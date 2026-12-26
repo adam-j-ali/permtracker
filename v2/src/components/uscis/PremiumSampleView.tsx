@@ -151,7 +151,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
       title="Premium processing, in our sample"
       foldOnPhone
       // On an I-129 page it's what people came for; elsewhere it opens when asked for.
-      foldOnWide={form !== "I-129"}
+      foldOnWide
       foldLine={
         lead?.decidedIn
           ? `A premium ${form} is usually decided in ${formatInt(lead.decidedIn.days)} business ${lead.decidedIn.days === 1 ? "day" : "days"}.`

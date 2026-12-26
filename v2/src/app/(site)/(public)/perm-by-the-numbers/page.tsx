@@ -360,6 +360,8 @@ export default async function PermByTheNumbersPage() {
             <DecisionPeriods views={packViews(views)} bare grow />
           </Tile>
         ) : null}{" "}
+        {/* The reader's own next step, once the page has said what's waiting and how fast DOL decides. */}
+        <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="md:col-span-2 lg:col-span-12" />{" "}
 
         {waitTrend && waitNewest ? (
           <Tile
@@ -610,8 +612,6 @@ export default async function PermByTheNumbersPage() {
         datasets={[...DATASETS, ...GLANCE_DATASETS]}
         className="mt-10 border-t-2 border-border pt-4"
       />{" "}
-      {/* The page ends on the reader's own next step: these figures, for their own case. */}
-      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-12 max-w-2xl" />
     </div>
   );
 }

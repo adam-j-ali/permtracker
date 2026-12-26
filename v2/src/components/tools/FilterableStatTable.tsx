@@ -132,6 +132,7 @@ export interface FilterableStatTableProps<T> {
   fullListFloor?: number;
   facets?: Facet<T>[];
   csv?: CsvSpec<T>;
+  /** Rows a page on a computer until the reader picks a size: the site's one size, 25 (usePagedRows). */
   pageSize?: number;
   /** A phone's rows a page until the reader picks a size, for rows taller than most. */
   phoneRows?: number;
@@ -209,7 +210,7 @@ export function FilterableStatTable<T>({
   fullListFloor,
   facets = [],
   csv,
-  pageSize: initialPageSize = 50,
+  pageSize: initialPageSize = 25,
   phoneRows = PHONE_ROWS,
   searchRemote,
   queryFromUrl = false,

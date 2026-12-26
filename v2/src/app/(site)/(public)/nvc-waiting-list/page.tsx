@@ -6,6 +6,7 @@
  */
 
 import { PhonePart } from "@/components/ui/phone-part";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { Spark as Trend } from "@/components/data/FigureVisual";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
@@ -179,6 +180,7 @@ export default async function NvcWaitingListPage() {
       </div>
 
       {!wl || !newest ? (
+        <>
         <p className="mt-10 max-w-2xl text-base text-soft">
           The waiting list hasn&apos;t been loaded yet. The State Department publishes it on its{" "}
           <a
@@ -190,7 +192,9 @@ export default async function NvcWaitingListPage() {
             immigrant visa statistics page
           </a>
           .
-        </p>
+        </p>{" "}
+        <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-6 max-w-5xl" />
+        </>
       ) : (
         <>
           <section className="mt-10" aria-labelledby="totals" data-answer="">
@@ -220,6 +224,7 @@ export default async function NvcWaitingListPage() {
               ))}
             </dl>
           </section>{" "}
+          <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-8 max-w-5xl" />{" "}
           {/* The consulate pause follows the totals it qualifies; the scope note stays above them. */}
           <ConsularPauseNote className="mt-6" />{" "}
 

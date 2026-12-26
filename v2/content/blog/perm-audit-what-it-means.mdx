@@ -2,7 +2,7 @@
 title: "My PERM got audited. Is that bad?"
 description: "An audit asks for proof and decides nothing. What the letter asks for, how it differs from an RFI, and what it costs in time."
 date: "2026-08-28"
-updated: "2026-12-14"
+updated: "2026-12-26"
 author: "PERM Tracker team"
 image: "/images/content/heroes/blog/perm-audit-what-it-means.webp"
 imageAlt: "Section G of Form ETA-9089, the job's requirements, the answers an audit most often questions"
@@ -15,71 +15,71 @@ seoDescription: "What a PERM audit actually is, how it differs from an RFI, the 
 published: true
 ---
 
-An audit is DOL asking the employer to prove what the application already said. It's a request for documents, and it arrives with a deadline attached. It isn't a finding against the case, and it isn't a denial. To see whether a case is in audit, type its number into PERM Tracker's free [case lookup](/perm-case-status). It shows DOL's own record, pending cases included.
+An audit isn't a denial. DOL is asking the employer to prove what the application already said, by a deadline. To see whether a case is in audit, type its number into PERM Tracker's free [case lookup](/perm-case-status), which shows DOL's own record, pending cases included.
 
-It also isn't always about your case at all. [20 CFR 656.20(a)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.20) says review of an application "may lead to an audit," and then adds, in the same paragraph, that "certain applications may be selected randomly for audit and quality control purposes." Some audits are a sample.
+<Callout type="important" title="The one date that matters: 30 days from the letter">
+If the employer misses it, DOL denies the case, and there's no appeal. The Certifying Officer, the DOL official who decides, may grant one extension of up to 30 more days.
+</Callout>
+
+**Why this case?** It may be nothing in the case. [20 CFR 656.20(a)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.20) says review "may lead to an audit," and also that "certain applications may be selected randomly for audit and quality control purposes."
 
 ## Audit, RFI, supervised recruitment: three different letters
 
-People call all three of these an audit. DOL runs them as separate instruments with separate deadlines, and it tracks them as separate statuses in separate queues.
+People call all three an audit. DOL runs them separately, each with its own deadline and status.
 
 <ComparisonTable
   headers={["What arrived", "What it is", "The deadline"]}
   rows={[
-    ["Audit letter", "A formal instrument under 20 CFR 656.20. It states the documentation the employer must submit and warns that the application will be denied if the documents aren't sent in time.", "30 days from the date of the letter. The Certifying Officer may grant one extension of up to 30 more days, at their discretion."],
-    ["RFI (request for information)", "Under 20 CFR 656.20(d), the Certifying Officer may request supplemental information or documentation at any point before a final determination, whether in the course of an audit or not. Narrower than an audit and not a formal audit.", "Whatever the letter says. The regulation sets no fixed window for this one."],
-    ["Supervised recruitment", "DOL takes the recruitment over. The employer advertises where the Officer directs, in wording the Officer approves first, and applications go to the Officer rather than to the employer.", "A draft advertisement to the Certifying Officer within 30 days of being told supervised recruitment is required (20 CFR 656.21(b)(1))."]
+    ["Audit letter", "A formal demand for listed documents, under 20 CFR 656.20. It warns that the application will be denied if they aren't sent in time.", "30 days from the date of the letter, plus one extension of up to 30 days if the Officer allows it"],
+    ["RFI (request for information)", "A narrower request, which the Officer can make at any point before a final decision, in an audit or not (656.20(d))", "Whatever the letter says. The regulation sets no fixed window."],
+    ["Supervised recruitment", "DOL takes the recruitment over. The employer advertises where the Officer directs, in wording the Officer approves first, and applications go to the Officer.", "A draft ad to the Officer within 30 days of being told it's required (656.21(b)(1))"]
   ]}
 />
 
-The 30-day audit deadline is the one to take seriously, and not only because missing it denies the case. Under 656.20(a)(3), failing to provide the documentation in time "constitutes a refusal to exhaust available administrative remedies," and the review procedure at 656.26 then isn't available. Missing the date loses the case and closes the appeal too.
+**Why a missed audit deadline can't be appealed:** the rule says it "constitutes a refusal to exhaust available administrative remedies" (656.20(a)(3)), so the review in 656.26 isn't available.
 
-There's a second consequence further out. A substantial failure to provide documentation can also lead the Certifying Officer to require supervised recruitment on that employer's **future** filings for up to two years.
+**It can reach later cases too.** After a substantial failure to provide documents, the Officer can require supervised recruitment on that employer's future filings for up to two years.
 
 ## What the audit letter asks for
 
-The letter itself lists the documents, so nothing here replaces reading it. In practice it's the recruitment file:
+The letter lists the documents, so read it first. In practice it's the recruitment file:
 
 - the recruitment report describing every step and every applicant
 - the ads and postings with their dates
 - the State Workforce Agency job order
 - proof of the notice of filing
-- resumes received, with a lawful job-related reason recorded for each rejection
-- a business necessity justification for any requirement that goes beyond the norm for the occupation
+- resumes received, with a lawful job-related reason for each rejection
+- a business necessity justification for any requirement beyond the norm for the occupation
 
-Firms that keep that file from day one hand it over. Firms that build it after the letter arrives have 30 days to reconstruct a year of recruitment. The [recruitment checklist](/guides/perm-recruitment-checklist) is the documentation set, laid out step by step.
-
-## What an audit does to the timeline
-
-Audited cases leave the ordinary queue and join a slower one. Until October 31, 2026, DOL printed both positions on its own [processing times page](https://flag.dol.gov/processingtimes): an Analyst Review queue and a separate Audit Review queue, each stamped with the filing month DOL had reached in it. PERM Tracker kept every reading, and they're free to download on [open data](/open-data).
-
-Comparing the two months gave the real answer to "how much longer", in the only terms DOL published it: the audit queue sat behind analyst review, and the gap between the two positions was the cost of the audit.
-
-DOL now prints its average days to a decision without either month. <DolNow />
-
-That average includes audited and unaudited cases together, so it's the wrong figure to use for a case you already know was audited. The last audit queue positions DOL printed, up to October 31, 2026, are the nearest thing to the right one.
-
-## Does an audit mean the case is going to be denied
-
-No, and PERM Tracker won't put a number on it either, for a reason worth stating plainly.
-
-For RFIs, there's something real to report. [The RFI and audit page](/perm-rfi-audit) follows what happens to cases after an RFI is issued, and the measured outcome is that most of them end in a certification. That page carries the counts, the median time an RFI takes to resolve as a population figure, and the as-of date on both. Read it there rather than from a number quoted here.
-
-### Why there's no audit rate
-
-For audits specifically, PERM Tracker publishes no rate at all, because that measurement has a hole in it. PERM Tracker's own count of cases pending an audit response still read zero on December 14, 2026, and zero is plainly wrong: DOL's own page listed an Audit Review queue with cases in it until October 31, 2026.
-
-A missing measurement isn't a finding, and publishing the zero, or a plausible number in its place, would be worse than saying so.
-
-Two things also stay off the page on principle. A rate over a group isn't a probability for one member of it, and anything of that shape next to a real case number would be read as a forecast for that specific case.
-
-For what the record does support about denials, [the denial rates page](/perm-denial-risk) cuts DOL's decided cases by offered wage, by fiscal year, and by the three questions the ETA-9089 itself asks. Denials are rare and heavily concentrated, and the page says what a group rate can and can't tell you.
+A firm that kept the file from day one hands it over. One that didn't has 30 days to rebuild it, and the [recruitment checklist](/guides/perm-recruitment-checklist) lists every piece.
 
 ## What the worker can do while it's pending
 
-The clock is running on somebody else's desk. PERM applications are filed by the employer under [20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17), so the audit letter went to the employer and its attorney, the documents come from the employer's files, and the response is the employer's to make. There's no step in the regulation that's yours.
+Nothing in the regulation is yours to do. The employer files the PERM ([20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17)), so the letter went to the employer and its attorney, and the answer comes from them.
 
-You can watch it. [PERM case status](/perm-case-status) shows the status DOL currently holds against a case number, in plain English, and will email you once when it changes. `PENDING AUDIT RESPONSE` means DOL is waiting on the employer. When that changes, you'll see it.
+You can watch it. [PERM case status](/perm-case-status) shows DOL's status in plain English and emails you when it changes. `PENDING AUDIT RESPONSE` means DOL is waiting on the employer.
+
+## What an audit does to the timeline
+
+It takes longer, because audited cases leave the ordinary queue for a slower one. How much longer isn't published any more. Until October 31, 2026, DOL's [processing times page](https://flag.dol.gov/processingtimes) printed the month it had reached in each queue, and the gap between the two was the cost of an audit. Every reading is free to download on [open data](/open-data).
+
+<Callout type="info" title="What DOL prints now">
+<DolNow />
+
+That average mixes audited and unaudited cases, so don't use it for a case you know was audited. The last audit positions, up to October 31, 2026, are the nearest thing.
+</Callout>
+
+## Does an audit mean the case is going to be denied
+
+No. An audit decides nothing, and denials are rare across PERM.
+
+| What you want to know | What the record shows |
+|---|---|
+| How do cases end after an RFI? | Most are certified. [The RFI and audit page](/perm-rfi-audit) has the counts, the median time and their dates. |
+| How do cases end after an audit? | We publish no rate, because our count has a hole in it. It read zero on December 14, 2026, while DOL's own page listed an Audit Review queue with cases in it until October 31. |
+| Which cases get denied? | [The denial rates page](/perm-denial-risk) splits decided cases by wage, year and three questions on the form. |
+
+None of these is the odds for one case, because a rate over a group isn't a forecast for one member of it.
 
 ## Related
 

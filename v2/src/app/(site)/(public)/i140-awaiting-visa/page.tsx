@@ -65,6 +65,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatShareOf } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PhonePart } from "@/components/ui/phone-part";
 
 const TITLE = "Approved I-140s Waiting for a Visa Number";
 const DESCRIPTION =
@@ -192,6 +194,7 @@ export default async function I140AwaitingVisaPage() {
           The page splits it by category and country of birth, and shows how it moved since USCIS&apos;s last count.
         </p>
       </header>
+      <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-6 max-w-5xl" />{" "}
 
       {!awaiting || !table ? (
         <QuarterlyEmpty file="eb_i140_i360_i526_performancedata" />
@@ -235,30 +238,38 @@ export default async function I140AwaitingVisaPage() {
           </section>
 
           {awaiting.previous ? (
-            <section id="movement" className="mt-12 scroll-mt-24">
-              <FigurePlate
-                title="What moved since the last count"
-                subject={`${monthLabel(awaiting.previous.asOf)} to ${monthLabel(awaiting.asOf)}`}
-                caption={
-                  <>
-                    {totalMove ? (
-                      <>
-                        The whole count went from {n(totalMove.from)} to {n(totalMove.to)}, a change of{" "}
-                        <b className="font-bold text-foreground">{totalMove.delta > 0 ? "+" : ""}{totalMove.delta.toLocaleString("en-US")}</b>.{" "}
-                      </>
-                    ) : null}
-                    A cell falls when the visa bulletin advances past those beneficiaries
-                    and they file, or when petitions are withdrawn or revoked. It rises
-                    as new approvals join the wait. Bars to the right of the line rose, bars to the left fell.
-                  </>
-                }
-                source={<>USCIS, two consecutive quarterly counts.</>}
-              >
-                {moveRows.length > 0 ? <MoveRows label="What moved since the last count" rows={moveRows} /> : (
-                  <p className="text-base text-muted-foreground">No cell moved between the two counts.</p>
-                )}
-              </FigurePlate>
-            </section>
+            <PhonePart
+              title="What moved since the last count"
+              line={totalMove ? `The whole count went from ${n(totalMove.from)} to ${n(totalMove.to)}.` : "Which categories and countries rose or fell."}
+              className="mt-10 sm:mt-0"
+            >
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>figure>div:first-of-type]:sr-only">
+              <section id="movement" className="mt-12 scroll-mt-24">
+                <FigurePlate
+                  title="What moved since the last count"
+                  subject={`${monthLabel(awaiting.previous.asOf)} to ${monthLabel(awaiting.asOf)}`}
+                  caption={
+                    <>
+                      {totalMove ? (
+                        <span className="max-sm:hidden">
+                          The whole count went from {n(totalMove.from)} to {n(totalMove.to)}, a change of{" "}
+                          <b className="font-bold text-foreground">{totalMove.delta > 0 ? "+" : ""}{totalMove.delta.toLocaleString("en-US")}</b>.{" "}
+                        </span>
+                      ) : null}
+                      A cell falls when the visa bulletin advances past those beneficiaries
+                      and they file, or when petitions are withdrawn or revoked. It rises
+                      as new approvals join the wait. Bars to the right of the line rose, bars to the left fell.
+                    </>
+                  }
+                  source={<>USCIS, two consecutive quarterly counts.</>}
+                >
+                  {moveRows.length > 0 ? <MoveRows label="What moved since the last count" rows={moveRows} /> : (
+                    <p className="text-base text-muted-foreground">No cell moved between the two counts.</p>
+                  )}
+                </FigurePlate>
+              </section>
+              </div>
+            </PhonePart>
           ) : null}
 
           {history && history.asOfs.length > 2 ? (
@@ -313,126 +324,130 @@ export default async function I140AwaitingVisaPage() {
       )}
 
       {classCountry && indiaYears.length > 0 ? (
-        <section id="by-year" className="mt-12 scroll-mt-24">
-          <FigurePlate
-            title="I-140 petitions by the year filed"
-            subject={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}, as of ${asOfQuarterLabel(classCountry.asOf)}`}
-            caption={
-              <>
-                <KeepWhole>
-                  {"How many I-140s for people born in India USCIS received each fiscal year, and where they stand now. A " +
-                    "recent year is mostly pending because it hasn't been decided yet. Approvals didn't fall."}
-                </KeepWhole>
-              </>
-            }
-            source={<>USCIS, {classCountry.sourceFile}, by fiscal year received. The newest year is partial.</>}
-          >
-            <ColumnChart
-              label="I-140 petitions for India by the fiscal year USCIS received them"
-              unit="petitions"
-              height="h-48"
-              names={axisNames(indiaYears.length, [indiaYears.length - 1, 0, Math.floor(indiaYears.length / 2)].map((at) => ({ at, label: `FY${indiaYears[at]!.fy}` })))}
-              columns={indiaYears.map((y) => {
-                const all = allYears.find((a) => a.fy === y.fy);
-                const of = all && all.total > 0 ? `, ${formatShareOf(y.total, all.total)} of every country's` : "";
-                return {
-                  key: String(y.fy),
-                  label: `FY${y.fy}`,
-                  value: y.total,
-                  href: searchOn() ? searchRows("uscis-i140-class-country", { country: "India", preference: "ALL", fy: String(y.fy) }) : undefined,
-                  tip: `FY${y.fy}\n${n(y.total)} received${of}\n${n(y.approved)} approved, ${n(y.denied)} denied, ${n(y.pending)} pending`,
-                  parts: [
-                    { value: y.approved, fill: "bg-chart-green", label: "Approved" },
-                    { value: y.denied, fill: "bg-chart-red", label: "Denied" },
-                    { value: y.pending, fill: "bg-chart-yellow", label: "Pending" },
-                  ],
-                };
-              })}
-            />{" "}
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
-              {[["Approved", "bg-chart-green"], ["Denied", "bg-chart-red"], ["Pending", "bg-chart-yellow"]].map(([name, fill]) => (
-                <Fragment key={name}>
-                  {" "}
-                  <li className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className={`size-3 border border-input ${fill}`} /> {name}
-                  </li>
-                </Fragment>
-              ))}
-            </ul>{" "}
-            <FinePrint summary="Every year in figures" className="mt-3">
-              <ScrollBox cue label="I-140 petitions for India by fiscal year">
-                <table className="w-full text-sm sm:min-w-[560px]">
-                  <thead>
-                    <tr className="border-b border-border text-left">
-                      {["Received in", "Petitions", "Of every country's", "Approved", "Denied", "Pending", "Denied, of decided"].map((h, i) => (
-                        <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${i ? "text-right" : ""} ${[2, 4, 5, 6].includes(i) ? "max-sm:hidden" : ""}`}>{h}{" "}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="tabular-nums">
-                    {[...indiaYears].reverse().map((y) => {
-                      const all = allYears.find((a) => a.fy === y.fy);
-                      return (
-                        <tr key={y.fy} className="border-b border-border/50 max-sm:[&>td]:align-top">
-                          <th scope="row" className="py-1.5 pr-3 text-left font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">
-                            FY{y.fy}{" "}
-                            <FoldedFigures across
-                              wrap
-                              items={[
-                                { key: "share", label: "Of every country's", value: all && all.total > 0 ? formatShareOf(y.total, all.total) : null },
-                                { key: "denied", label: "Denied", value: n(y.denied) },
-                                { key: "pending", label: "Pending", value: n(y.pending) },
-                                { key: "rate", label: "Denied, of decided", value: y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : null },
-                              ]}
-                            />
-                          </th>
-                          <td className="py-1.5 pr-3 text-right">{n(y.total)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{all && all.total > 0 ? formatShareOf(y.total, all.total) : ""}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right">{n(y.approved)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{n(y.denied)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{n(y.pending)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : ""}{" "}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </ScrollBox>
-            </FinePrint>{" "}
-            {latestFullFy !== null ? (
-              <div className="mt-6 border-t border-border/60 pt-4">
-                <p className="text-sm font-bold text-muted-foreground">
-                  Approvals by class, FY{latestFullFy}, petitions received that year
-                </p>{" "}
-                <ScrollBox cue label="Approvals by class" className="mt-2">
-                  <table className="pin-first min-w-[560px] w-full text-sm">
+        <PhonePart row title="I-140 petitions by the year filed" line={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}.`} className="sm:mt-0">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>figure>div:first-of-type]:sr-only">
+          <section id="by-year" className="mt-12 scroll-mt-24">
+            <FigurePlate
+              title="I-140 petitions by the year filed"
+              subject={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}, as of ${asOfQuarterLabel(classCountry.asOf)}`}
+              caption={
+                <>
+                  <KeepWhole>
+                    {"How many I-140s for people born in India USCIS received each fiscal year, and where they stand now. A " +
+                      "recent year is mostly pending because it hasn't been decided yet. Approvals didn't fall."}
+                  </KeepWhole>
+                </>
+              }
+              source={<>USCIS, {classCountry.sourceFile}, by fiscal year received. The newest year is partial.</>}
+            >
+              <ColumnChart
+                label="I-140 petitions for India by the fiscal year USCIS received them"
+                unit="petitions"
+                height="h-48"
+                names={axisNames(indiaYears.length, [indiaYears.length - 1, 0, Math.floor(indiaYears.length / 2)].map((at) => ({ at, label: `FY${indiaYears[at]!.fy}` })))}
+                columns={indiaYears.map((y) => {
+                  const all = allYears.find((a) => a.fy === y.fy);
+                  const of = all && all.total > 0 ? `, ${formatShareOf(y.total, all.total)} of every country's` : "";
+                  return {
+                    key: String(y.fy),
+                    label: `FY${y.fy}`,
+                    value: y.total,
+                    href: searchOn() ? searchRows("uscis-i140-class-country", { country: "India", preference: "ALL", fy: String(y.fy) }) : undefined,
+                    tip: `FY${y.fy}\n${n(y.total)} received${of}\n${n(y.approved)} approved, ${n(y.denied)} denied, ${n(y.pending)} pending`,
+                    parts: [
+                      { value: y.approved, fill: "bg-chart-green", label: "Approved" },
+                      { value: y.denied, fill: "bg-chart-red", label: "Denied" },
+                      { value: y.pending, fill: "bg-chart-yellow", label: "Pending" },
+                    ],
+                  };
+                })}
+              />{" "}
+              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
+                {[["Approved", "bg-chart-green"], ["Denied", "bg-chart-red"], ["Pending", "bg-chart-yellow"]].map(([name, fill]) => (
+                  <Fragment key={name}>
+                    {" "}
+                    <li className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={`size-3 border border-input ${fill}`} /> {name}
+                    </li>
+                  </Fragment>
+                ))}
+              </ul>{" "}
+              <FinePrint summary="Every year in figures" className="mt-3">
+                <ScrollBox cue label="I-140 petitions for India by fiscal year">
+                  <table className="w-full text-sm sm:min-w-[560px]">
                     <thead>
                       <tr className="border-b border-border text-left">
-                        <th className="py-1.5 pr-4 font-bold max-sm:w-36">Class{" "}</th>
-                        {countries.map((c) => (
-                          <th key={c} className="py-1.5 pr-3 text-right font-bold">{c === "All Countries" ? "All" : c}{" "}</th>
+                        {["Received in", "Petitions", "Of every country's", "Approved", "Denied", "Pending", "Denied, of decided"].map((h, i) => (
+                          <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${i ? "text-right" : ""} ${[2, 4, 5, 6].includes(i) ? "max-sm:hidden" : ""}`}>{h}{" "}</th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody>
-                      {classApprovals(classCountry.cells, "All Countries", latestFullFy).map((cls) => (
-                        <tr key={cls.code} className="border-b border-border/50">
-                          <td className="py-1.5 pr-4">{keepWhole(cls.label)} <span className="font-mono text-muted-foreground">({cls.code})</span>{" "}</td>
-                          {countries.map((c) => {
-                            const v = classApprovals(classCountry.cells, c, latestFullFy).find((x) => x.code === cls.code)?.approved;
-                            return (
-                              <td key={c} className="py-1.5 pr-3 text-right font-mono tabular-nums">{v === undefined ? "n/a" : v.toLocaleString("en-US")}{" "}</td>
-                            );
-                          })}
-                        </tr>
-                      ))}
+                    <tbody className="tabular-nums">
+                      {[...indiaYears].reverse().map((y) => {
+                        const all = allYears.find((a) => a.fy === y.fy);
+                        return (
+                          <tr key={y.fy} className="border-b border-border/50 max-sm:[&>td]:align-top">
+                            <th scope="row" className="py-1.5 pr-3 text-left font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">
+                              FY{y.fy}{" "}
+                              <FoldedFigures across
+                                wrap
+                                items={[
+                                  { key: "share", label: "Of every country's", value: all && all.total > 0 ? formatShareOf(y.total, all.total) : null },
+                                  { key: "denied", label: "Denied", value: n(y.denied) },
+                                  { key: "pending", label: "Pending", value: n(y.pending) },
+                                  { key: "rate", label: "Denied, of decided", value: y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : null },
+                                ]}
+                              />
+                            </th>
+                            <td className="py-1.5 pr-3 text-right">{n(y.total)}{" "}</td>
+                            <td className="py-1.5 pr-3 text-right max-sm:hidden">{all && all.total > 0 ? formatShareOf(y.total, all.total) : ""}{" "}</td>
+                            <td className="py-1.5 pr-3 text-right">{n(y.approved)}{" "}</td>
+                            <td className="py-1.5 pr-3 text-right max-sm:hidden">{n(y.denied)}{" "}</td>
+                            <td className="py-1.5 pr-3 text-right max-sm:hidden">{n(y.pending)}{" "}</td>
+                            <td className="py-1.5 pr-3 text-right max-sm:hidden">{y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : ""}{" "}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </ScrollBox>
-              </div>
-            ) : null}
-          </FigurePlate>
-        </section>
+              </FinePrint>{" "}
+              {latestFullFy !== null ? (
+                <div className="mt-6 border-t border-border/60 pt-4">
+                  <p className="text-sm font-bold text-muted-foreground">
+                    Approvals by class, FY{latestFullFy}, petitions received that year
+                  </p>{" "}
+                  <ScrollBox cue label="Approvals by class" className="mt-2">
+                    <table className="pin-first min-w-[560px] w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border text-left">
+                          <th className="py-1.5 pr-4 font-bold max-sm:w-36">Class{" "}</th>
+                          {countries.map((c) => (
+                            <th key={c} className="py-1.5 pr-3 text-right font-bold">{c === "All Countries" ? "All" : c}{" "}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {classApprovals(classCountry.cells, "All Countries", latestFullFy).map((cls) => (
+                          <tr key={cls.code} className="border-b border-border/50">
+                            <td className="py-1.5 pr-4">{keepWhole(cls.label)} <span className="font-mono text-muted-foreground">({cls.code})</span>{" "}</td>
+                            {countries.map((c) => {
+                              const v = classApprovals(classCountry.cells, c, latestFullFy).find((x) => x.code === cls.code)?.approved;
+                              return (
+                                <td key={c} className="py-1.5 pr-3 text-right font-mono tabular-nums">{v === undefined ? "n/a" : v.toLocaleString("en-US")}{" "}</td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </ScrollBox>
+                </div>
+              ) : null}
+            </FigurePlate>
+          </section>
+          </div>
+        </PhonePart>
       ) : null}
 
       <section className="mt-12">
@@ -461,7 +476,7 @@ export default async function I140AwaitingVisaPage() {
         </ul>
       </section>
 
-      <StepBothSources here="/i140-awaiting-visa" groups={["i140"]} />{" "}
+      <StepBothSources here="/i140-awaiting-visa" groups={["i140"]} foldOnPhone />{" "}
       <PageBasics title="More questions"
         page="i140-awaiting-visa"
         figures={{

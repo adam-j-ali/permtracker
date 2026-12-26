@@ -115,6 +115,8 @@ test("PERM by the numbers draws every tile and the card sorter, which pauses", a
     await expect(page.locator(`#${id}-h`), `tile #${id}`).toHaveCount(1);
   }
   await expect(page.getByRole("link", { name: /Download the files/ })).toHaveAttribute("href", "/open-data");
+  // The sorter sits in the part that says how the page counts, shut until a reader opens it.
+  await page.locator("summary").filter({ hasText: "How we count it" }).click();
   const pause = page.getByRole("button", { name: "Pause the card sorter" });
   await pause.scrollIntoViewIfNeeded();
   await pause.click();

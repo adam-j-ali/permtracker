@@ -11,6 +11,7 @@ import { unpackGroups, type PackedGroups } from "@/lib/warnPack";
 import { entityHref } from "@/lib/entityPayload";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { warnStateName } from "@/lib/warnStates";
+import { cn } from "@/lib/utils";
 
 /**
  * The notices matched to a sponsor, drawn two ways before the table: by the
@@ -35,7 +36,9 @@ import { warnStateName } from "@/lib/warnStates";
  * month, state and sponsor, and those counts are what the page carries.
  */
 
-const SPONSORS_DRAWN = 8;
+const SPONSORS_DRAWN = 16;
+/** On a phone the sponsors stop here: the table below has every one. */
+const PHONE_SPONSORS = 8;
 const STATES_DRAWN = 12;
 
 const monthShort = (d: string) =>
@@ -155,11 +158,11 @@ export function WarnOverview({ groups, tableHoldsAll, thisMonth, search = false 
         </figcaption>{" "}
         <ChartTips label="Sponsors by employees named in their layoff notices" className="mt-5">
           <ol className="space-y-0 sm:space-y-2">
-            {top.map((s) => (
+            {top.map((s, i) => (
               <Fragment key={s.slug}>
                 <li
                   data-tip={`${s.name}\n${formatInt(s.notices)} ${s.notices === 1 ? "notice" : "notices"}\n${formatInt(s.employees)} employees`}
-                  className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_4.5rem] items-center gap-3 [&>*]:min-w-0"
+                  className={cn("grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_4.5rem] items-center gap-3 [&>*]:min-w-0", i >= PHONE_SPONSORS && "max-sm:hidden")}
                 >
                   <Link
                     href={entityHref("employer", s.slug)}

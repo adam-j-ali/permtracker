@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { PhonePart } from "@/components/ui/phone-part";
 import { UscisFigureChart, type UscisFigureChartProps } from "@/components/uscis/UscisFigureChart";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SectionFold } from "@/components/ui/section-fold";
@@ -18,6 +19,7 @@ export function UscisFigurePart({
   tablePages,
   foldOnWide = false,
   source,
+  foldOnPhone,
   children,
 }: {
   id: string;
@@ -32,6 +34,8 @@ export function UscisFigurePart({
   /** Shut under its answer at every width: for a question that sits below a page's own answer. */
   foldOnWide?: boolean;
   source: { label: string; href: string; quarterEnd: string };
+  /** On a phone the part waits behind its title, with the answer as the line under it. */
+  foldOnPhone?: boolean;
   /** Anything more to say under the chart. */
   children?: ReactNode;
 }) {
@@ -51,7 +55,7 @@ export function UscisFigurePart({
       </p>
     </>
   );
-  return (
+  const part = (
     <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-title`}>
       {foldOnWide ? (
         <SectionFold headingId={`${id}-title`} headingClass="" foldOnWide title={keepWhole(title)} line={answer}>
@@ -69,5 +73,12 @@ export function UscisFigurePart({
         </>
       )}
     </section>
+  );
+  if (!foldOnPhone || foldOnWide) return part;
+  return (
+    <PhonePart title={title} line={answer} className="mt-10 sm:mt-0">
+      {/* The closed title and its line stay when open, so the section's own are for a screen reader and a computer. */}
+      <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only max-sm:[&>section>h2+p]:hidden">{part}</div>
+    </PhonePart>
   );
 }

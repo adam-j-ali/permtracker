@@ -1128,9 +1128,9 @@ describe("filterBySearch", () => {
     });
 
     it("finds a case by any receipt it holds", () => {
-      const green = projectCaseForCard(createMockCase({ _id: "n4", i485ReceiptNumber: "IOE0900000101", eadReceiptNumber: "IOE0900000102" }), "2025-01-15");
-      expect(filterBySearch([...numbered, green], "ioe0900000101").map((c) => c._id)).toEqual(["n4"]);
-      expect(filterBySearch([...numbered, green], "IOE0900000102").map((c) => c._id)).toEqual(["n4"]);
+      const green = projectCaseForCard(createMockCase({ _id: "n4", i485ReceiptNumber: "IOE0000000071", eadReceiptNumber: "IOE0000000072" }), "2025-01-15");
+      expect(filterBySearch([...numbered, green], "ioe0000000071").map((c) => c._id)).toEqual(["n4"]);
+      expect(filterBySearch([...numbered, green], "IOE0000000072").map((c) => c._id)).toEqual(["n4"]);
     });
 
     it("finds a case with no name or employer by what its own page calls it", () => {

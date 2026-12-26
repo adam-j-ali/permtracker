@@ -855,10 +855,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     : undefined;
   const sampleSection =
     sample && sampleShown ? (
-      <PageSection foldOnPhone
+      <PageSection foldOnPhone foldOnWide
         id="sample"
         title={`How far USCIS has got with online ${page.form}s`}
-        foldLine={byMonth ? `At least half of those filed through ${monthWords(byMonth.reached.month)} are decided.` : undefined}
+        foldLine={byMonth ? `At least half of those filed through ${monthWords(byMonth.reached.month)} are decided.` : "Each filing month's share decided, from our sample."}
       >
         <SampleMonthProgress
           doc={sample}
@@ -1038,7 +1038,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     <>
       {/* The I-140 page's own reports hold the picker, under one heading: the same step isn't answered twice. */}
       {howSoon && !(page.form === "I-140" && summary) ? (
-        <PageSection foldOnPhone id="how-soon" title={soon!.title} foldLine={howSoonLine}>
+        <PageSection foldOnPhone foldOnWide id="how-soon" title={soon!.title} foldLine={howSoonLine}>
           {howSoon}
         </PageSection>
       ) : null}{" "}
@@ -1063,6 +1063,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <PageSection
           id="reported"
           foldOnPhone
+          foldOnWide
           title={`What people reported about their own ${page.form}s`}
           foldLine={saidLine}
         >
@@ -1655,8 +1656,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               before the long record. */}
           {reported}{" "}
           {hasStepTimes(sampleSteps, [page.form]) ? (
-            <PhonePart row title="How long each step takes" line={stepLine}>
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart row shutOn="both" title="How long each step takes" line={stepLine}>
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />
               </div>
             </PhonePart>
@@ -1697,8 +1698,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         // The chapter bar's "Pick a period": USCIS reports this form by fiscal quarter, so a quarter is the finest pick.
         <div id="pick" className="scroll-mt-24">
           {quarters.length > 0 && pickNewest ? (
-            <PhonePart row title="Pick a quarter" line={newest?.completed != null ? `${formatInt(newest.completed)} decided in ${quarterLabel(newest.slot.fy, newest.slot.quarter)}.` : undefined}>
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart row shutOn="both" title="Pick a quarter" line={newest?.completed != null ? `${formatInt(newest.completed)} decided in ${quarterLabel(newest.slot.fy, newest.slot.quarter)}.` : undefined}>
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
             <section className="mt-12" aria-labelledby="pick-title">
               <h2 id="pick-title" className={SECTION_TITLE}>
                 Pick a quarter
@@ -1757,11 +1758,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {/* One section for the quarters: the medians, then what came in, was decided and waited. Both anchors land in it. */}
           <PageSection
             foldOnPhone
+            foldOnWide
             id={page.noTime ? "workload" : "median"}
             title="Each quarter"
             foldLine={quarterFigures}
           >
-            {quarterFigures ? <p className="mt-2 max-w-3xl text-lg leading-relaxed max-sm:hidden">{keepWhole(quarterFigures)}</p> : null}{" "}
             {page.noTime ? null : (
               <>
                 <h3 className="mt-6 font-heading text-xl font-bold">Median months</h3>{" "}
@@ -2253,7 +2254,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       end={
         <>
-      <PageSection id="next" title="Where to go next" foldOnPhone foldLine="Tools for your own case, and every other form.">
+      <PageSection id="next" title="Where to go next" foldOnPhone foldOnWide foldLine="Tools for your own case, and every other form.">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
             // The calendar works from USCIS's posted times: a form with none would open on another form's.
