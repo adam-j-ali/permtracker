@@ -2,7 +2,7 @@
 title: "How to read the PERM data"
 description: "A working guide to the live DOL figures, the data pages and the calculators: what each number means, where it comes from, and which answers your question."
 date: "2026-08-24"
-updated: "2026-12-24"
+updated: "2026-12-26"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/reading-the-perm-data.webp"
 imageAlt: "The open data page: the visa bulletin archive and DOL's processing-times readings, as CSV and JSON"
@@ -13,52 +13,42 @@ seoTitle: "How to Read the PERM Data"
 seoDescription: "What DOL's queue position, the average to a determination, and the backlog counts actually mean, and which PERM page or calculator answers which question."
 published: true
 ---
-DOL publishes figures about the PERM queue, and most of the confusion
-around processing times comes from reading them as something they aren’t.
-This guide walks through each number on [where every step stands](/today),
-PERM Tracker's hub, which updates the day DOL changes its figures. Then it covers each of the data
-pages and each of the [calculators](/calculators), in the order a case meets them.
 
-<ComparisonTable
-  headers={["Question", "Page", "What it shows"]}
-  rows={[
-    ["How many wage requests are ahead of mine?", "The prevailing wage queue", "The requests waiting ahead of the month yours was received"],
-    ["When are my recruitment and filing dates?", "The deadline calculator", "Exact dates, from the arithmetic in the regulations"],
-    ["Where does my case stand?", "PERM case status", "DOL's status in its own words, a plain-English reading, and the undecided cases filed ahead"],
-    ["Which month is DOL reviewing?", "The PERM backlog page", "The filing month analyst review is working, and what's still undecided in each month"],
-    ["How fast is DOL deciding?", "Decision activity", "Decisions by day and by week, and what happened to the cases decided"],
-    ["What does an RFI, audit or appeal status mean?", "The review-stage page", "What each status means, who acts, the deadline, and how many cases stand at each stage"],
-    ["When might DOL decide my case?", "The decision estimator", "Every model its data supports for your filing month, labelled"],
-    ["How long will the I-140 take?", "The I-140 calculator", "USCIS's published time beside its own queue arithmetic"],
-    ["Where does my date stand in the bulletin?", "Your place in the green card line", "Your date against the visa bulletin, and which way the cutoff has moved"],
-  ]}
-/>
+Most confusion about PERM processing times comes from reading one of DOL's figures as something it isn't. PERM Tracker shows them all on [where every step stands](/today), which updates the day DOL changes them. This guide says what each one means, and which page answers your question.
 
-## Start with your own case number
+<Callout type="info" title="Where the figures stand today">
+<DolNow />
+</Callout>
 
-[PERM case status](/perm-case-status) takes one PERM case number and shows
-what DOL holds against it. It gives the status in DOL's own words with a
-plain-English reading beside it, how many undecided cases were filed ahead
-of it, and the sponsoring employer's published record.
+## Which page answers your question
 
-The statuses are
-DOL's own case status. A case decided in the last few
-hours shows at DOL first.
+Start with your own case number if you have one, then pick the question you're asking.
 
-There are two limits to know before you type a number in. Current case numbers
-look like `G-100-26125-868956`. The shorter 2022 and 2023 form
-(`A-23043-00641`) is looked up too, but its middle block isn't a readable
-filing date, so no queue position is drawn from one. And a status alert can only be set on a
-case that can still change, because there's nothing to report on a case DOL
-has already decided.
+| Your question | Where it's answered |
+|---|---|
+| Where does my case stand? | [PERM case status](/perm-case-status): DOL's status, what it means and how many undecided cases were filed ahead |
+| Which month is DOL reviewing? | [The PERM backlog page](/perm-queue), with what's still undecided in each month |
+| When might DOL decide my case? | [The decision estimator](/tools/perm-timeline-calculator): every model the data supports for your month, labelled, even when they disagree |
+| Can you tell me when DOL reaches my month? | [A queue alert](/perm-queue#wait), one email and nothing after it |
+| How many wage requests are ahead of mine? | [The prevailing wage queue](/tools/pwd-calculator), a count with no model |
+| When are my recruitment and filing dates? | [The deadline calculator](/tools/perm-deadline-calculator): exact dates, from the arithmetic in the regulations |
+| How long will the I-140 take? | [The I-140 queue](/uscis-processing-times/i-140#queue): USCIS's published time beside its own queue arithmetic |
+| Where does my date stand in the bulletin? | [Your place in the green card line](/tools/i485-queue-position), and which way the cutoff has moved |
+| How long is the whole road? | [The green card timeline](/tools/green-card-timeline). The wait for a visa number has no figure, because it depends on the bulletin. |
+
+The other [calculators](/calculators) are on one page.
+
+## Looking up one case
+
+[PERM case status](/perm-case-status) shows DOL's status in its own words, a plain reading beside it, and the employer's published record. A case decided in the last few hours shows at DOL first.
+
+- **Current numbers** look like `G-100-26125-868956`.
+- **Older numbers**, from 2022 and 2023, look like `A-23043-00641`. They're looked up too, but the middle block isn't a readable filing date, so they get no place in line.
+- **Alerts** work only on a case that can still change.
 
 ## The queue position
 
-The headline figure on [the PERM backlog page](/perm-queue) is the filing month DOL is
-working on right now in analyst review, [the queue nearly every case sits in](/guides/how-the-perm-queue-works).
-Subtract your filing month from that month and you have your rough distance
-in queue terms. The queue tape on [where every step stands](/today) draws the
-same fact: cleared months solid, waiting months empty, the frontier flagged.
+It's the filing month DOL's analysts are working on now, in [the queue nearly every case sits in](/guides/how-the-perm-queue-works). Count the months from there to your filing month, and that's your rough distance.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/reading-the-perm-data-wall.webp"
@@ -69,115 +59,41 @@ same fact: cleared months solid, waiting months empty, the frontier flagged.
   aspectRatio={1600 / 1408}
 />
 
-
-Keep two cautions in mind. The position is a month, and DOL clears a month
-over weeks, so it can't promise a date. Audited cases also
-sit in a separate, slower queue, and DOL hasn't printed where it stands since October 31, 2026.
+- **It's a month, never a promised date.** DOL takes weeks to clear one.
+- **Audited cases wait elsewhere.** Their queue is separate and slower, and DOL hasn't printed where it stands since October 31, 2026.
 
 ## The average, and why it disagrees with everyone
 
-DOL also publishes an average number of days to a determination. On
-August 24, 2026 it said 372, while public tools reported anywhere from 335 to
-503 that same day\. The spread has mechanical causes (different populations, different
-windows, different data ages), and the [methodology page](/methodology)
-takes them apart one by one. When two numbers disagree, the first question
-is what each one is measuring, and the second is when its data was
-published.
+DOL's average is how many days its decided cases took, so it looks back. On August 24, 2026 it said 372, while public tools reported anywhere from 335 to 503.
+
+They were counting different cases, over different windows, from data of different ages. When two numbers disagree, ask what each one measures, then when its data was published. The [methodology page](/methodology) takes the differences one by one.
 
 ## How much is still waiting, and how fast DOL is clearing it
 
-DOL's quarterly disclosure files carry a decision date on every row and no
-pending rows at all, so the size of its own backlog can't be derived from
-them at any level of effort. [The backlog page](/perm-queue) is built from
-a per-case scan instead: how many cases are still undecided in each filing
-month, and which DOL queue each one is standing in.
+DOL's quarterly files list only decided cases, so they can't show the backlog. Two pages fill that in:
 
-[Decision activity](/perm-decision-activity) is the other half of the same
-question. It counts the decisions DOL issued by day and by week. It also
-shows the shape of its working week and what happened to the cases it decided.
-The page reports what has already happened and forecasts nothing, because the
-rate the queue moved last month isn't a promise about next month.
+- [The backlog page](/perm-queue) counts the cases still undecided in each filing month, and the queue each one is standing in.
+- [Decision activity](/perm-decision-activity) counts DOL's decisions by day and week, and how they came out. It doesn't forecast, because last month's pace isn't a promise about next month.
 
 ## RFI, audits and appeals
 
-[The review-stage page](/perm-rfi-audit) covers the statuses DOL puts in
-front of an applicant with no explanation attached: RFI issued, pending
-audit response, supervised recruitment, reconsideration, BALCA. Each one
-gets what it means, who has to act, the deadline the regulation sets, and
-the section it comes from. A live count sits beside it, showing how many cases
-are standing at each stage. It exists nowhere else, because the
-disclosure files hold no pending cases.
+[The review-stage page](/perm-rfi-audit) explains the statuses DOL shows with no explanation: RFI issued, pending audit response, supervised recruitment, reconsideration and BALCA. For each, it gives what it means, who has to act, the deadline, the regulation and a live count of the cases there.
 
-The page publishes no audit rate and no probability that a given case draws
-an RFI. A rate over a group isn't a forecast for a member of it. PERM
-Tracker's own audit measurement currently reads zero, which is a hole in
-the data rather than a finding. DOL's processing times page showed an Audit Review queue until October 31, 2026, so the true figure plainly isn't zero.
+It gives no audit rate and no odds that your case draws an RFI. Our own audit count reads zero, which is a hole in the data: DOL's page showed an Audit Review queue until October 31, 2026. And a rate over a group isn't a forecast for one member of it.
 
-## Which calculator answers which question
+## States, wages, employers and law firms
 
-Before filing, the [prevailing wage queue](/tools/pwd-calculator) counts
-how many wage requests sit ahead of the month yours was received, with no
-model involved. The [deadline calculator](/tools/perm-deadline-calculator) is
-the one exact tool in the set. Recruitment windows, the quiet period and the
-ETA-9089 filing window are arithmetic in the regulations, so those dates are
-computed rather than estimated.
+These pages read DOL's published decisions, so they describe past cases. None of their rates is the odds for one case.
 
-While you wait, the [decision estimator](/tools/perm-timeline-calculator)
-shows every model its data supports for your filing month, labelled, and lets
-them disagree. If you want one email when DOL reaches your month, set a
-[queue alert](/perm-queue#wait). It fires once and nothing else
-follows it.
-
-After certification, the [I-140 calculator](/uscis-processing-times/i-140#queue) puts
-USCIS's published processing time next to its own queue arithmetic, and the
-gap between the two is the useful part.
-[Your place in the green card line](/tools/i485-queue-position) shows where a
-date stands against the visa bulletin and which way the cutoff has been
-moving. It moves backwards more often than you might expect.
-
-For the whole picture, the [green card timeline](/tools/green-card-timeline)
-draws every stage to scale, including the one nobody can number. That stage
-is the wait for a visa number. It depends on the bulletin, so the timeline
-shows it as an open question with no figure.
-
-## The whole field: states, wages, sponsors
-
-[PERM sponsorship by citizenship](/perm-countries) shows each country's decisions on DOL's old form, FY2016 to FY2024.
-
-The disclosure files carry more than timing, and three pages cut the same
-quarter three ways. The [state map](/perm-by-state) places every filing at
-its worksite state. Volume and wages swing hard by state, but median days
-barely move, because DOL works one national queue wherever the case was
-filed.
-
-The [wages page](/perm-wages) gives median offered wages by
-occupation. These are committed figures from federal filings rather than
-survey estimates.
-
-And the [employers page](/perm-employers) ranks every
-sponsor in the window, searchable, with each one's approval rate and median
-days. It's useful for checking a sponsor's track record. It can't predict
-your own case's pace, which only the filing month decides.
-
-## Who filed it, and what gets denied
-
-Two more cuts of the same files answer questions the aggregates above
-can’t. The [law firms page](/perm-attorneys) ranks every firm filing PERM
-cases.
-
-It's the only public benchmark an attorney has for their own
-practice against the field. It also lets a beneficiary see whether the
-firm on their case has done this before.
-
-The [denial rates
-page](/perm-denial-risk) shows what gets denied: by offered wage,
-by fiscal year, and by the three questions the ETA-9089 asks about layoffs,
-ownership interest and full-time status. Denials are rare and concentrated,
-and none of those rates is a probability for a single case.
+| Page | What it shows |
+|---|---|
+| [States](/perm-by-state) | Filings by worksite. Volume and wages vary a lot, and median days barely move, because DOL works one national queue. |
+| [Wages](/perm-wages) | Median offered wages by occupation, from the filings themselves |
+| [Employers](/perm-employers) | Every sponsor, with its approval rate and median days. It shows a track record. Your case's pace depends on its filing month. |
+| [Law firms](/perm-attorneys) | Every firm filing PERM cases, and how many |
+| [Denial rates](/perm-denial-risk) | Denials by wage, by year, and by the form's questions on layoffs, ownership and full-time status |
+| [Citizenship](/perm-countries) | Each country's decisions on DOL's old form, FY2016 to FY2024 |
 
 ## For caseloads
 
-Every date the deadline calculator produces, the [tracker](/signup)
-computes automatically per case, with alerts and calendar sync. The public
-calculators and the tracker run the same regulatory arithmetic from one
-shared engine, so the two can never disagree.
+A free account's [tracker](/signup) works out every date the deadline calculator does, for each case, with alerts and calendar sync. Both run on the same rules, so their dates agree.
