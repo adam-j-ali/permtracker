@@ -390,6 +390,10 @@ html:has(.chapter-ground) {
 .fold-live[open] > summary * {
   color: inherit;
 }
+/* An ink band inside a title keeps its own light text: the inherited colour is the page's ink in the dark theme. */
+.fold-live[open] > summary .dark {
+  color: var(--foreground);
+}
 /* The caret follows its own fold: a fold inside an open one would otherwise read as open. */
 details[open] > summary > .phonefold-caret {
   rotate: 180deg;
