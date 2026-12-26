@@ -32,6 +32,7 @@ import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { cn } from "@/lib/utils";
 import { choiceVariants } from "@/components/ui/choice";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { PhonePart } from "@/components/ui/phone-part";
 import { useListSize, writeQuery } from "@/components/ui/pagination";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
@@ -1082,6 +1083,13 @@ export function ChangeFeedBrowser({
 
       {!hasObserved ? null : feed ? (
         <div className="mt-6">
+          {feed.transitions[0] ? (
+            <PhonePart
+              title="The most common changes"
+              line={`${feed.transitions[0].fromStatus} to ${feed.transitions[0].toStatus} leads with ${formatInt(feed.transitions[0].n)}.`}
+              className="mb-4 sm:mb-0"
+            >
+              <div className="max-sm:pt-3">
           <ul className="m-0 mb-4 flex list-none flex-wrap gap-2 p-0">
             {(allChips || fromStatus || toStatus ? feed.transitions : feed.transitions.slice(0, CHIPS_SHOWN)).map((t) => {
               const on = fromStatus === t.fromStatus && toStatus === t.toStatus;
@@ -1122,6 +1130,9 @@ export function ChangeFeedBrowser({
             >
               {allChips ? "Show the busiest only" : `Show all ${feed.transitions.length} kinds of change`}
             </button>
+          ) : null}{" "}
+              </div>
+            </PhonePart>
           ) : null}{" "}
           <p className="text-base text-soft" aria-live="polite">
             {/* TRUE WITH THE SCRIPT BROKEN, TOO. This branch is what the

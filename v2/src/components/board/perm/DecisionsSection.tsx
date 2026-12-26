@@ -41,7 +41,8 @@ import { dayFromFor } from "@/lib/db/stepPerm";
 import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
-import { OutcomeMix } from "@/components/activity/OutcomeMix";
+import { OutcomeMix, calendarQuarterWords } from "@/components/activity/OutcomeMix";
+import { PhonePart } from "@/components/ui/phone-part";
 import { ChangeFeedBrowser } from "@/components/activity/ChangeFeedBrowser";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getActivitySeries } from "@/lib/db/activity";
@@ -65,6 +66,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { newestDaySaid } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { DECISIONS_DATASETS } from "./datasets";
@@ -173,6 +175,8 @@ export async function DecisionsSection({ part = "board", afterChart }: {
 
   if (recordPart) {
     const answer = newestDaySaid(live?.days ?? [], today);
+    const lastQuarter = quarters.at(-1);
+    const busiest = extremes.busiest[0];
     return (
       <div>
         <JsonLdScript schema={schema} />{" "}
@@ -247,11 +251,12 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           {/* WHERE THE SAME CASES LIVE, said plainly. A reader who has just
               found a case here has an obvious next question, and every one of
               these answers it from the same corpus. */}
+          <PhonePart title="The same cases, other ways in" line="Look up one case, browse them all, or see the queue." className="mt-6 sm:mt-0">
           <nav
             aria-label="Related records"
-            className="mt-6 max-w-3xl bg-sage p-4 border-2 border-border"
+            className="mt-6 max-w-3xl bg-sage p-4 border-2 border-border max-sm:mt-3"
           >
-            <p className="text-sm font-bold">
+            <p className="text-sm font-bold max-sm:sr-only">
               The same cases, other ways in
             </p>{" "}
             <ul className="mt-2 grid grid-cols-1 gap-2 text-base sm:grid-cols-2">
@@ -275,7 +280,8 @@ export async function DecisionsSection({ part = "board", afterChart }: {
                 </Fragment>
               ))}
             </ul>
-          </nav>{" "}
+          </nav>
+          </PhonePart>{" "}
           <FinePrint summary="What this record covers, and what's left out">
             <p>
               DOL publishes no timestamp of its own. Observations begin{" "}
@@ -339,21 +345,33 @@ export async function DecisionsSection({ part = "board", afterChart }: {
         </p>
       ) : null}
 
-      {quarters.length > 0 ? (
-        <FigurePlate
+      {lastQuarter ? (
+        <PhonePart
           title="What happened to them"
-          subject="Share of decided cases, by calendar quarter"
-          caption="These shares don't say why: a share of decisions can't separate a change in how DOL adjudicates from a change in who's filing."
-          source="DOL PERM disclosure files and flag.dol.gov"
-          className="mt-10"
+          line={`${lastQuarter.deniedPct.toFixed(2)}% of decisions were denials in ${calendarQuarterWords(lastQuarter.quarter)}.`}
+          className="mt-10 sm:mt-0"
         >
-          <OutcomeMix quarters={quarters} />
-        </FigurePlate>
-      ) : null}
+          <FigurePlate
+            title="What happened to them"
+            subject="Share of decided cases, by calendar quarter"
+            caption="These shares don't say why: a share of decisions can't separate a change in how DOL adjudicates from a change in who's filing."
+            source="DOL PERM disclosure files and flag.dol.gov"
+            className="mt-10 max-sm:mt-4 max-sm:[&>div:first-of-type>span:first-of-type]:sr-only"
+          >
+            <OutcomeMix quarters={quarters} />
+          </FigurePlate>
+        </PhonePart>
+      ) : null}{" "}
 
-      {extremes.busiest.length > 0 ? (
-        <section className="mt-10">
-          <h2 className={SECTION_TITLE}>
+      {busiest ? (
+        <PhonePart
+          title="The heaviest and lightest days"
+          line={`The busiest had ${formatInt(busiest.total)} decisions, on ${longDate(busiest.date)}.`}
+          row
+          className="sm:mt-0"
+        >
+        <section className="mt-10 max-sm:mt-4">
+          <h2 className={cn(SECTION_TITLE, "max-sm:sr-only")}>
             The heaviest and lightest days
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -403,9 +421,11 @@ export async function DecisionsSection({ part = "board", afterChart }: {
             </>
           ) : null}
         </section>
+        </PhonePart>
       ) : null}
 
-      <section className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+      <PhonePart title="Your place in line, and the cases" line="The decision estimator, processing times and the case browser." row className="sm:mt-0">
+      <section className="mt-12 max-sm:mt-4 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="bg-sage p-6 border-2 shadow-hard-sm border-border">
           <h2 className="font-heading text-lg font-bold">How many filed ahead of your month?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -447,6 +467,7 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           </p>
         </div>
       </section>
+      </PhonePart>
 
       </div>
     );
