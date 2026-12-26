@@ -92,6 +92,9 @@ export function getPostBySlug(type: ContentType, slug: string): Post | null {
     seoTitle: data.seoTitle as string | undefined,
     seoDescription: data.seoDescription as string | undefined,
     explains: Array.isArray(data.explains) ? (data.explains as unknown[]).map(String) : undefined,
+    picture: data.picture as string | undefined,
+    href: data.href as string | undefined,
+    action: data.action as string | undefined,
   };
 
   return { slug, type, meta, content };
