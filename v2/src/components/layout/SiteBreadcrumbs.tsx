@@ -4,7 +4,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { CaretLeftIcon, CaretRightIcon, ClockIcon } from "@phosphor-icons/react";
 
-import { LiveTag, useLive } from "@/components/data/LiveTag";
+import { LiveTag, useLive, useReadToday } from "@/components/data/LiveTag";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { isArticlePath } from "@/lib/breadcrumbNames";
 import { breadcrumbSchema, breadcrumbTrail, trailEndsAtPage, trailNamesPage } from "@/lib/breadcrumbs";
@@ -64,6 +64,7 @@ export function SiteBreadcrumbs({
   const source = readRoute ? LIVE_SOURCE[readRoute] : undefined;
   const readAt = checkedAt ?? (source ? sources?.readAt?.[source] : null) ?? null;
   const live = useLive(readAt);
+  const timeAlone = useReadToday(readAt) && live;
   if (!pageName && isArticlePath(pathname)) return null;
   const route = routeOf(pathname);
   const ownCopy = Boolean(pageName) || date !== undefined;
@@ -141,26 +142,30 @@ export function SiteBreadcrumbs({
         </ol>
       </nav>{" "}
       {day ? (
-        // On a phone the tag, or a clock, stands for the word, and a live page prints the time alone, so the link up
-        // keeps its room beside it; screen readers still hear it all.
+        // On a phone the tag, or a clock, stands for the word, and a live page prints the time alone while the read is
+        // from today, so the link up keeps its room beside it; screen readers still hear it all.
         <p className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
           {live ? <LiveTag at={readAt} className="mr-1" /> : <ClockIcon aria-hidden="true" className="size-3.5 sm:hidden" />}{" "}
           <span className="max-sm:sr-only">Updated</span>{" "}
           <time dateTime={updated!}>
-            <span className={live ? "sr-only sm:hidden" : "sm:hidden"}>{monthDay(updated!) ?? day}</span>{" "}
+            <span className={timeAlone || (live && easternDay(readAt!) !== updated) ? "sr-only sm:hidden" : "sm:hidden"}>{monthDay(updated!) ?? day}</span>{" "}
             <span className="hidden sm:inline">{day}</span>
           </time>
           {/* The time of the read, on the page's own day; a page whose day is another says when it was checked. */}
           {readAt ? (
             easternDay(readAt) === updated ? (
               <span className="sm:-ml-1">
-                <span className={live ? "max-sm:sr-only" : undefined}>, </span>
+                <span className={timeAlone ? "max-sm:sr-only" : undefined}>, </span>
                 {clockLabel(readAt)}
               </span>
             ) : (
               <span className="sm:-ml-1">
                 <span className="max-sm:sr-only">{`, checked ${checkedLabel(readAt)}`}</span>{" "}
-                {live ? <span aria-hidden="true" className="sm:hidden">{clockLabel(readAt)}</span> : null}
+                {live ? (
+                  <span aria-hidden="true" className="sm:hidden">
+                    {timeAlone ? clockLabel(readAt) : `${monthDay(easternDay(readAt))}, ${clockLabel(readAt)}`}
+                  </span>
+                ) : null}
               </span>
             )
           ) : null}

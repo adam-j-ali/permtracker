@@ -23,6 +23,13 @@ describe("each day's decisions say their day in words", () => {
     expect(days("2026-12-24T01:00:00Z").days[0]).toEqual(["today so far (Wednesday, Dec 23)", 381]);
   });
 
+  it("never calls a closed day's few decisions the day so far", () => {
+    const on = (date: string) => (withDaysSaid({ perm: { decidedByDay: [{ date }] } }, Date.parse("2026-12-20T15:00:00Z")).perm as { decidedByDay: { day: string }[] }).decidedByDay[0]!.day;
+    expect(on("2026-12-20")).toBe("today (Sunday, Dec 20), a day DOL is closed");
+    expect(on("2026-12-19")).toBe("yesterday (Saturday, Dec 19), a day DOL was closed");
+    expect(on("2026-12-18")).toBe("Friday, Dec 18");
+  });
+
   it("a count that couldn't be read is passed on as it came", () => {
     const unread = { perm: { pending: null, decidedByDay: null } };
     expect(withDaysSaid(unread, 0)).toBe(unread);

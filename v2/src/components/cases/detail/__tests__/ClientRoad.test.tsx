@@ -42,6 +42,16 @@ describe("a client's own kind of case, on the firm's page", () => {
     for (const a of links) expect(pages).toContain(a.getAttribute("href"));
   });
 
+  it("links each form's page once, at the first of its steps still to come", () => {
+    for (const caseData of [{ caseBasis: "i751", i751FilingDate: "2026-05-04" }, { caseBasis: "n400", n400FilingDate: "2026-05-04" }, CASE]) {
+      const { container, unmount } = show({}, caseData);
+      const hrefs = [...container.querySelectorAll('a[href^="/uscis-processing-times/"]')].map((a) => a.getAttribute("href"));
+      expect(hrefs.length).toBeGreaterThan(0);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+      unmount();
+    }
+  });
+
   it("doesn't ask on a case with no step under way", () => {
     show({ ask: true }, { caseBasis: "tps" });
     expect(screen.queryByText(/asked about/)).toBeNull();

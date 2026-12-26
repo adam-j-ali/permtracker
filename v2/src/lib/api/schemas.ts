@@ -184,10 +184,12 @@ export const QueueSchema = z
               certified: z.number().int().describe("Certified."),
               denied: z.number().int().describe("Denied."),
               withdrawn: z.number().int().describe("Withdrawn."),
+              closed: z.boolean().describe("True on a day DOL doesn't work: a weekend, a federal holiday or a day closed by executive order. A low count then isn't a slowdown."),
             }),
           )
           .nullable()
           .describe("PERM decisions by day for the last two weeks, newest first, counted by our own checks of DOL's case statuses (DOL prints no daily count). DOL decides few on weekends and federal holidays. Null when it can't be read."),
+        closedToday: z.string().nullable().describe("One sentence when DOL is closed today, e.g. DOL is closed today, Saturday. Null on a day it works."),
         queues: z
           .array(printedQueue)
           .describe("The months DOL printed for its PERM queues. Empty since October 31, 2026, when DOL stopped printing a PERM month: decidingNow gives the month by our own check."),
