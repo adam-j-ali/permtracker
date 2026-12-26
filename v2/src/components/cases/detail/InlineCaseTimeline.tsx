@@ -35,6 +35,9 @@ export interface InlineCaseTimelineProps {
    */
   caseData: CaseWithDates;
 
+  /** A person's own case: only the steps that hold a date, each named by its row and never again in the legend. */
+  own?: boolean;
+
   /**
    * Additional CSS classes
    */
@@ -232,6 +235,7 @@ function getRangeBarsForRow(
  */
 export function InlineCaseTimeline({
   caseData,
+  own = false,
   className,
 }: InlineCaseTimelineProps) {
   // Get today's date for window calculation
@@ -292,8 +296,8 @@ export function InlineCaseTimeline({
     // The step itself runs through the markers, from its filing to its decision or today; validity periods sit below.
     const span = stepSpans.find((s) => s.stage === row.stage);
     return { ...row, milestones: rowMilestones, rangeBars: span ? [span, ...rowRangeBars] : rowRangeBars, span };
-  }).filter((row) => base.includes(row.stage) || row.milestones.length > 0 || row.rangeBars.length > 0);
-  const legendStages = rowData.map((row) => row.stage);
+  }).filter((row) => (!own && base.includes(row.stage)) || row.milestones.length > 0 || row.rangeBars.length > 0);
+  const legendStages = own ? [] : rowData.map((row) => row.stage);
 
   return (
     <div className={cn("w-full", className)} data-scroll-target="timeline">
