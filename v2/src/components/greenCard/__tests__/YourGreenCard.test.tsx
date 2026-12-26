@@ -25,6 +25,9 @@ const whole = (text: string, root: HTMLElement = document.body) =>
  * the road with the next step's window under it, lists their numbers with the one line that places each, and says what's
  * next and what they follow. A part with nothing to say (no step to do now) isn't drawn.
  */
+/** The card a heading names, inside "How you compare". */
+const card = (name: string) => within(screen.getByRole("region", { name: "How you compare" })).getByRole("heading", { name }).closest("article")!;
+
 describe("Your green card", () => {
   it("opens with the step and how long, and lights it on the road with what's next", () => {
     render(<I485AtFieldOffice />);
@@ -48,7 +51,7 @@ describe("Your green card", () => {
     render(<RegularI140 />);
     const next = screen.getByRole("region", { name: "What's next" });
     expect(within(next).getAllByRole("listitem")).toHaveLength(2);
-    const peers = screen.getByRole("region", { name: "People like you" });
+    const peers = card("People like you");
     // Every kind of source in its own row, named as the site names it, open on the page.
     for (const name of ["The agency", "Our count", "People's reports"]) expect(within(peers).getByText(name)).toBeInTheDocument();
     const agency = within(peers).getByText((_, el) => el?.tagName === "DD" && /8 in 10 EB-2/.test(el.textContent ?? ""));
@@ -75,7 +78,7 @@ describe("Your green card", () => {
 
   it("hides people like you for a home that holds a receipt but no month to place it in, as before", () => {
     render(<YourGreenCard data={{ ...I140_REGULAR, peers: null }} />);
-    expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "People like you" })).not.toBeInTheDocument();
   });
 
   it("offers the silent updates of the receipts still waiting: on the one receipt, or once for several", () => {
@@ -94,8 +97,7 @@ describe("Your green card", () => {
     const side = (standing: "waiting" | "ahead" | "decided" | null) => {
       cleanup();
       render(<YourGreenCard data={{ ...I140_REGULAR, peers: { ...I140_REGULAR.peers!, share: 0.6, standing } }} />);
-      const peers = screen.getByRole("region", { name: "People like you" });
-      return within(peers).queryByText(/^(You're still waiting|Yours is decided)$/)?.closest("[data-peer-side]")?.getAttribute("data-peer-side") ?? null;
+      return card("People like you").querySelector("[data-peer-side]")?.getAttribute("data-peer-side") ?? null;
     };
     expect(side("waiting")).toBe("waiting");
     expect(side("ahead")).toBe("decided");
@@ -189,10 +191,12 @@ describe("Your green card, dated", () => {
 
   it("places the person in DOL's line and in the green card line, each figure with what it rests on, dated", () => {
     render(<WaitingAtDol />);
-    const place = screen.getByRole("region", { name: "Your place in line" });
+    const place = screen.getByRole("region", { name: "How you compare" });
     const dol = within(place).getByRole("heading", { name: "DOL's PERM line" }).closest("article")!;
     // DOL's analyst queue, drawn month by month as the case page draws it.
-    expect(within(dol).getByText("cases ahead of yours in line", { exact: false })).toBeInTheDocument();
+    expect(within(dol).getByText("Cases ahead of yours, by the month they were filed")).toBeInTheDocument();
+    // How many are ahead is the answer card's figure: never printed a second time over the chart.
+    expect(within(dol).queryByText("cases ahead of yours in line", { exact: false })).not.toBeInTheDocument();
     expect(whole("Counted from our check of DOL's case records on Dec 8, 2026. DOL decides about 620 cases a day.", dol)).toBeInTheDocument();
     expect(within(dol).getByRole("link", { name: "Your case's estimate, in full" })).toHaveAttribute("href", "/cases/sample-perm");
     const line = within(place).getByRole("heading", { name: "Visa availability, EB-2 India" }).closest("article")!;
@@ -200,10 +204,21 @@ describe("Your green card, dated", () => {
     expect(within(line).getByRole("link", { name: "Visa availability, in full" })).toHaveAttribute("href", "/tools/i485-queue-position");
   });
 
-  it("says what to add when a line can't place the person, with no figure", () => {
-    render(<RegularI140 />);
-    const line = within(screen.getByRole("region", { name: "Your place in line" })).getByRole("heading", { name: "Visa availability" }).closest("article")!;
-    expect(whole("Add your country of birth to the case, and this shows whether your date is current.", line)).toBeInTheDocument();
+  it("asks once for the fact a line and the next steps both want, with the button that adds it, and draws no empty card", () => {
+    render(<YourGreenCard data={I140_REGULAR} roadKey="c1" />);
+    expect(within(screen.getByRole("region", { name: "How you compare" })).queryByRole("heading", { name: "Visa availability" })).not.toBeInTheDocument();
+    const next = screen.getByRole("region", { name: "What's next" });
+    expect(next.textContent!.match(/Add your country of birth/g)).toHaveLength(1);
+    expect(within(next).getByRole("link", { name: "Add it" })).toHaveAttribute("href", "/cases/c1?edit=1");
+  });
+
+  it("asks for each missing fact when they differ", () => {
+    const lines = ["Your priority date is the day your I-140 is filed. Once that date is on your case, this shows whether your date is current."];
+    render(<YourGreenCard data={{ ...I140_REGULAR, places: [{ ...I140_REGULAR.places![0]!, lines }] }} roadKey="c1" />);
+    const next = screen.getByRole("region", { name: "What's next" });
+    expect(whole("Add your country of birth to the case to date these steps.", next)).toBeInTheDocument();
+    expect(whole(lines[0]!, next)).toBeInTheDocument();
+    expect(within(next).getByRole("link", { name: "Add them" })).toBeInTheDocument();
   });
 
   it("says what each step ahead's window rests on, or why there's none", () => {
@@ -226,7 +241,7 @@ describe("Your green card, dated", () => {
 
   it("gives the sample no place in line: its dates aren't the person's", () => {
     render(<SampleOnly />);
-    expect(screen.queryByRole("region", { name: "Your place in line" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "How you compare" })).not.toBeInTheDocument();
   });
 });
 
@@ -265,7 +280,7 @@ describe("Your green card, for a new account holding only the sample case", () =
     const alerts = screen.getByRole("region", { name: "Your alerts" });
     expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings?tab=notifications");
     // People like you shows only with its figures: no empty card asking for a receipt.
-    expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "People like you" })).not.toBeInTheDocument();
   });
 
   it("offers its own short tour on a sample home, and only there", () => {

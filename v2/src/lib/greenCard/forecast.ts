@@ -538,14 +538,17 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
         ? `Your priority date is the day your ${first} is filed. Once that date is on your case, this shows whether your date is current.`
         : "Add your green card category to the case, and this shows whether your date is current.",
     ];
+    place.asks = true;
     return place;
   }
   if (!chargeable(f)) {
     place.lines = ["Add your country of birth to the case, and this shows whether your date is current."];
+    place.asks = true;
     return place;
   }
   if (!bl) {
     place.lines = [`Add your ${family ? "family" : "preference"} category to the case, and this shows whether your date is current.`];
+    place.asks = true;
     return place;
   }
   place.title = `Visa availability, ${lineName(bl.category, bl.country)}`;

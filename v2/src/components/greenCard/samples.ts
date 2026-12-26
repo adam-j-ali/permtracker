@@ -174,6 +174,7 @@ export const I140_REGULAR: GreenCardHomeData = {
       title: "Visa availability",
       ahead: null,
       lines: ["Add your country of birth to the case, and this shows whether your date is current."],
+      asks: true,
       href: "/tools/i485-queue-position",
     },
   ],
