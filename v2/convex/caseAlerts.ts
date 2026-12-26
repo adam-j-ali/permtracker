@@ -2325,6 +2325,7 @@ export const sweepCaseChanges = internalAction({
             ...(ratingUrl
               ? ["", `How useful were these alerts? Rate them from 1 to 5: ${ratingUrl}`]
               : []),
+            `Email preferences: ${prefsUrl}`,
             `Stop these alerts: ${unsubUrl}`,
             "",
             "PERM Tracker",

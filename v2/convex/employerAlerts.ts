@@ -1125,7 +1125,7 @@ export function caseAlertRows(news: readonly CaseMove[]): AlertRow[] {
 function rowText(r: AlertRow): string[] {
   return [
     `  Recorded ${r.dateLabel}: ${r.sentence}.`,
-    ...(r.cases ?? []).map((c) => `    ${c.number}${c.note ? ` (${c.note})` : ""}`),
+    ...(r.cases ?? []).map((c) => `    ${c.number}${c.note ? ` (${c.note})` : ""}: ${c.url}`),
     ...(r.more && r.more > 0 ? [`    and ${r.more.toLocaleString("en-US")} more, listed on its page`] : []),
   ];
 }

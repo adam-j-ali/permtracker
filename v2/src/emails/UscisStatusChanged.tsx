@@ -21,10 +21,13 @@
  * @module
  */
 
+import { Link } from "react-email";
+
 import { RECEIPT_DATE_NOTE, receiptDateSentence } from "../../convex/lib/alertChangeWords";
 import { formOf, receiptsBox, type NextSteps } from "../../convex/lib/alertNextSteps";
 import type { AlertUseOffer } from "../../convex/lib/alertUses";
 import { SITE_URL } from "../../convex/lib/links";
+import { USCIS_STATUS_PAGE } from "../../convex/lib/uscisWatch";
 import {
   EmailLayout,
   EmailLinkList,
@@ -154,7 +157,13 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
 
       {box ? <NextStep {...box} /> : null}
 
-      <Small>USCIS is the authority on every case, and its own case status page has today’s.</Small>
+      <Small>
+        USCIS is the authority on every case, and{" "}
+        <Link href={USCIS_STATUS_PAGE} className="em-link" style={{ color: "#3A3A3A", textDecorationLine: "underline" }}>
+          its own case status page
+        </Link>{" "}
+        has today’s.
+      </Small>
 
       <OfferLine offer={offer} />
 

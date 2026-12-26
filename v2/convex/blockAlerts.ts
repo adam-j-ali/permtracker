@@ -859,9 +859,10 @@ export const sendForBlock = internalAction({
         // This one follow's stop, as the line says (the block stop link turns off every block of the address).
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "block", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
+        const mail = blockMail(args.block, f.form, news, snap.byForm, stop, prefsUrl);
         const html = await renderOrTextOnly(ctx, "blockAlerts.sendForBlock.render", async () => {
           const { FollowNews } = await import("../src/emails/FollowNews");
-          return FollowNews(blockMail(args.block, f.form, news, snap.byForm, stop, prefsUrl));
+          return FollowNews(mail);
         });
         return {
           title: news.subject,
@@ -874,6 +875,7 @@ export const sendForBlock = internalAction({
               `${args.block}, a USCIS receipt block you follow on PERM Tracker:`,
               "",
               ...news.lines,
+              ...(mail.bars ? [`${mail.bars.title}: ${mail.bars.rows.map((r) => r.label).join(", ")}.`] : []),
               "",
               `See every case in the block: ${blockUrl(args.block, f.form)}`,
               "",

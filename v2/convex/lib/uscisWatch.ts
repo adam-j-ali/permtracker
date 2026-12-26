@@ -100,6 +100,9 @@ export function receiptPageUrl(receipt: string): string {
   return `${SITE_URL}/uscis-case-status?receipt=${encodeURIComponent(receipt)}`;
 }
 
+/** USCIS's own case status page, the authority on every receipt. */
+export const USCIS_STATUS_PAGE = "https://egov.uscis.gov/casestatus/landing.do";
+
 /**
  * The receipt's block on the receipt-blocks pages (receiptBlocks.ts: online and paper numbers alike), or the index for
  * a number with no block.
