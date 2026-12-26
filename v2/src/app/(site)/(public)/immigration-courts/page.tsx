@@ -5,7 +5,7 @@
  * Court totals; each judge's own figures are on /immigration-judges. No person or case is named.
  */
 import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
-import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { CourtNextStep } from "@/components/courts/CourtNextStep";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
@@ -123,7 +123,7 @@ export default async function ImmigrationCourtsPage() {
         <AnswerShare line={answer} path="/immigration-courts" />{" "}
         <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
       </header>{" "}
-      <StageClosingBox stage="protected" source="immigration-courts" className="mt-6 max-w-5xl" />{" "}
+      <CourtNextStep first="court" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
       <FigureRow className="mt-8">
         <Figure
           kind="measured"

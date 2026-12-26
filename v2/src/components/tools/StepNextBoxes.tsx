@@ -1,6 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { consulateBoxLinks } from "@/lib/stageLinks";
 import { BulletinAlertForm } from "./BulletinAlertForm";
 import { cn } from "@/lib/utils";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -14,12 +17,13 @@ export function BulletinNextStep({ className }: { className?: string }) {
   // The form is its own box, with its own heading ("Email me when my cutoff moves").
   return (
     <section aria-label="Visa bulletin alert" className={className}>
-      <BulletinAlertForm source="data-page-end" />
+      <BulletinAlertForm source="data-page-end" short />
     </section>
   );
 }
 
 export function ConsulateNextStep({ className }: { className?: string }) {
+  const links = consulateBoxLinks(usePathname() ?? "");
   return (
     <section aria-label="Consulates and the National Visa Center" className={cn("object p-5 sm:p-6", className)}>
       <h2 className={`text-balance ${CARD_TITLE}`}>Waiting on a visa interview?</h2>{" "}
@@ -28,16 +32,16 @@ export function ConsulateNextStep({ className }: { className?: string }) {
         Center&apos;s own backlog.
       </p>{" "}
       <ul className="mt-4 flex flex-col gap-3 text-base sm:flex-row sm:gap-8">
-        <li>
-          <Link href="/consular-posts" className="link font-bold inline-flex min-h-11 items-center">
-            Find your consulate
-          </Link>
-        </li>{" "}
-        <li>
-          <Link href="/nvc-waiting-list" className="link font-bold inline-flex min-h-11 items-center">
-            The National Visa Center&apos;s backlog
-          </Link>
-        </li>
+        {links.map((l) => (
+          <Fragment key={l.href}>
+            {" "}
+            <li>
+              <Link href={l.href} className="link font-bold inline-flex min-h-11 items-center">
+                {l.label}
+              </Link>
+            </li>
+          </Fragment>
+        ))}
       </ul>
     </section>
   );

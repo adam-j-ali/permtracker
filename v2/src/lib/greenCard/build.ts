@@ -293,11 +293,11 @@ function peersFrom(
       {
         kind: "measured",
         text: c.full
-          ? `Our check of USCIS's Case Status page, every one of the ${formatInt(c.counted)} cases filed that month.`
-          : `Our check of USCIS's Case Status page, a random sample of ${formatInt(c.counted)} of the cases filed that month.`,
+          ? `Every one of the ${formatInt(c.counted)} cases filed that month, in our large sample of USCIS receipts.`
+          : `A random ${formatInt(c.counted)} of the cases filed that month, from our large sample of USCIS receipts.`,
       },
     ],
-    source: "Our check of USCIS's Case Status page",
+    source: "Our large sample of USCIS receipts",
     href: `/uscis-processing-times/${form.toLowerCase()}`,
   };
 }

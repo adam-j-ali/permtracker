@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { CaseChange } from "@/lib/db/changes";
 import { summariseDay } from "@/lib/dailyUpdate";
 import { START_JUMP } from "@/lib/monthStart";
-import { lastLabel, monthOutcomes, soFarHeading, soFarLabel, startedOn, tallyDay, type DayMove, type TodaySoFar } from "@/lib/todaySoFar";
+import { isLcaWorkday } from "@/lib/perm";
+import { closedLine, lastLabel, monthOutcomes, soFarHeading, soFarLabel, startedOn, tallyDay, type DayMove, type TodaySoFar } from "@/lib/todaySoFar";
 
 // 2:47 PM EST on Tue Dec 1 2026 (UTC-5).
 const AT_247 = Date.UTC(2026, 11, 1, 19, 47);
@@ -71,6 +72,33 @@ describe("the words on the reading", () => {
 
   it("names the last whole day so it isn't read as today", () => {
     expect(lastLabel({ day: "2026-11-30" })).toBe("Monday, Nov 30, the whole day");
+  });
+});
+
+describe("closedLine", () => {
+  const at = (month: number, day: number, hourUtc: number) => Date.UTC(2026, month - 1, day, hourUtc);
+
+  it("says nothing on a day DOL works, a count of none included", () => {
+    expect(closedLine("2026-12-23", 0, at(12, 23, 19))).toBeNull();
+  });
+
+  it("names a weekend, a holiday and a day closed by executive order", () => {
+    expect(closedLine("2026-12-26", 0, at(12, 26, 13))).toBe("DOL is closed today, Saturday.");
+    expect(closedLine("2026-12-25", 0, at(12, 25, 15))).toBe("DOL is closed today for Christmas Day.");
+    expect(closedLine("2026-12-24", 0, at(12, 24, 15))).toBe("DOL is closed today by executive order.");
+  });
+
+  it("counts what came out anyway", () => {
+    expect(closedLine("2026-12-26", 1203, at(12, 26, 20))).toBe("DOL is closed today, Saturday. 1,203 still came out.");
+  });
+
+  it("names the day before 7 AM on Monday, while DOL's day is still Sunday's", () => {
+    expect(closedLine("2026-12-27", 0, at(12, 28, 10))).toBe("DOL was closed on Sunday, Dec 27.");
+  });
+
+  it("goes by the work's own rule: LCAs went out on Dec 24 2026", () => {
+    expect(closedLine("2026-12-24", 0, at(12, 24, 15), isLcaWorkday)).toBeNull();
+    expect(closedLine("2026-12-25", 0, at(12, 25, 15), isLcaWorkday)).toBe("DOL is closed today for Christmas Day.");
   });
 });
 

@@ -4,7 +4,7 @@ import { Tile } from "@/components/numbers/Tile";
 import { CatchingUp } from "@/components/pwd/CatchingUp";
 import { formatInt } from "@/lib/format";
 import { catchingUp, type PwdQueueDoc } from "@/lib/pwdNow";
-import { dayName, lastLabel, soFarLabel } from "@/lib/todaySoFar";
+import { closedLine, dayName, lastLabel, soFarLabel } from "@/lib/todaySoFar";
 import type { PwdDayTally, PwdTodaySoFar } from "@/lib/pwdToday";
 import { longDate, monthDay } from "@convex/lib/months";
 import { BAND_TITLE } from "@/lib/pageTitle";
@@ -28,6 +28,8 @@ const partsOf = (t: PwdDayTally) => [
 
 export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | null; queue: PwdQueueDoc | null }) {
   const flow = queue ? catchingUp(queue) : null;
+  // On a day DOL is closed, its last working day stands alone.
+  const closed = reading?.last ? closedLine(reading.day, reading.today?.counts.decided ?? 0, reading.now) : null;
 
   const dayCols: Column[] = (queue?.days ?? []).map((d) => {
     const split = d.issued !== undefined && d.withdrawn !== undefined;
@@ -63,14 +65,14 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
       {reading && (reading.today || reading.last) ? (
         <section id="today" aria-labelledby="today-h" className="mt-12 scroll-mt-24">
           <h2 id="today-h" className={BAND_TITLE}>
-            What DOL decided today
+            {closed ? "DOL's last working day" : "What DOL decided today"}
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             PERM wage requests that left DOL&apos;s line, by our check of its case status: a wage set, a withdrawal or another
-            end.
+            end.{closed ? ` ${closed}` : null}
           </p>{" "}
           <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-            {reading.today ? (
+            {closed ? null : reading.today ? (
               <div>
                 <p className="text-sm font-bold">{soFarLabel(reading, reading.now)}</p>{" "}
                 <div className="mt-2">

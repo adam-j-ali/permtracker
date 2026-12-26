@@ -167,7 +167,6 @@ export default async function SelfPetitionPage() {
           {keepWhole(lead)}
         </p>
       </header>
-      <StageClosingBox stage="road" source="self-petition" className="mt-6 max-w-5xl" />{" "}
 
       {paths.length ? (
         <section aria-labelledby="approved-h" className="mt-10" id="approved">
@@ -193,6 +192,8 @@ export default async function SelfPetitionPage() {
           </FinePrint>
         </section>
       ) : null}{" "}
+
+      <StageClosingBox stage="i140" source="self-petition" className="mt-8 max-w-5xl" />{" "}
 
       <section aria-labelledby="paths-h" className="mt-12" id="paths">
         <h2 id="paths-h" className={SECTION_TITLE}>

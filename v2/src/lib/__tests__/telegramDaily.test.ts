@@ -87,6 +87,13 @@ describe("the day message's parts", () => {
     expect(byPart.lca).toBeUndefined();
   });
 
+  it("says DOL is closed on a Saturday, never that nothing is decided yet", () => {
+    const parts = composeDailyParts({ ...inputs, day: "2026-12-26", perm: day({}), permSteps: null, pwd: day({}), lca: day({}), lcaDay: null });
+    const byPart = Object.fromEntries(parts.map((p) => [p.part, p]));
+    for (const p of ["perm", "pwd", "lca"] as const) expect(byPart[p]).toMatchObject({ empty: true });
+    expect([byPart.perm!.lines[0], byPart.pwd!.lines[0], byPart.lca!.lines[0]]).toEqual(Array(3).fill("DOL is closed today, Saturday."));
+  });
+
   it("names the newest whole day for a part read once a day, and says when today's come (Dec 8 2026)", () => {
     // DOL's LCA and H-2 decisions are checked once, before 7 AM, so they count to the DOL day before; a USCIS day is
     // whole once its cases have been checked again. At 8 PM each said "none today", which read as a day with nothing.

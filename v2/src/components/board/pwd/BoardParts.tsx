@@ -8,7 +8,7 @@ import { lastFigure } from "@/components/board/perm/BoardParts";
 import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { pwdTodayText, type PwdDayTally, type PwdTodaySoFar } from "@/lib/pwdToday";
-import { dayName } from "@/lib/todaySoFar";
+import { closedLine, dayName } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 
 /**
@@ -43,15 +43,19 @@ const ICON = "text-primary-text";
 
 export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBefore, recent }: PwdNowStripProps) {
   const ownLast = weekBefore !== undefined;
-  const text = reading ? pwdTodayText(reading, now) : null;
-  const today = text && ownLast ? { ...text, last: null } : text;
+  const closed = reading ? closedLine(reading.day, reading.today?.counts.decided ?? 0, now) : null;
   const last =
     ownLast && reading?.last
-      ? lastFigure(reading.last, weekBefore ?? null, {
-          href: "#days",
-          text: `${dayName(reading.last.day)}: ${formatInt(reading.last.counts.issued)} with a wage set`,
-        })
+      ? lastFigure(
+          reading.last,
+          weekBefore ?? null,
+          { href: "#days", text: `${dayName(reading.last.day)}: ${formatInt(reading.last.counts.issued)} with a wage set` },
+          closed,
+        )
       : null;
+  // On a day DOL is closed the last full day is the figure, and today gets none beside it.
+  const text = reading && !(closed && last) ? pwdTodayText(reading, now) : null;
+  const today = text && ownLast ? { ...text, last: null } : text;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (

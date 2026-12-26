@@ -85,6 +85,9 @@ describe("a week against the week before", () => {
       dir: "down",
       tone: "neutral",
     });
+    expect(weekTrend({ last7: 300, prior7: 400 }, ["Christmas Day", "Day off by executive order"])?.text).toBe(
+      "25% fewer than the week before (400), with Christmas Day and a day off by executive order in it",
+    );
     expect(weekTrend({ last7: 300, prior7: null }, [])).toBeNull();
     expect(weekTrend({ last7: 300, prior7: 0 }, [])).toBeNull();
   });

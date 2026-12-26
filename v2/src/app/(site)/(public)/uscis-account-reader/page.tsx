@@ -19,6 +19,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { PhonePart } from "@/components/ui/phone-part";
+import { formatInt } from "@/lib/format";
+import { searchCodes } from "@/lib/uscis/accountCodes";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
@@ -178,8 +180,8 @@ export default function UscisAccountReaderPage() {
 
       <AccountReaderInvite />{" "}
 
-      <PhonePart title="What each code means" className="max-sm:mt-3">
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+      <PhonePart shutOn="both" title="What each code means" className="max-sm:mt-3" line={`${formatInt(searchCodes("").length)} codes, each with what it means and what to do.`}>
+        <div className="max-sm:[&>section]:mt-4 [&>section>h2]:sr-only">
           <section id="codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="codes-h">
             <h2 id="codes-h" className={SECTION_TITLE}>
               What each code means

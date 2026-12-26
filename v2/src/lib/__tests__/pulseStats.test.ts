@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ActivityDay } from "../activityStats";
-import { certifiedShare, pulseHeadline, pulseSummary, recentWeekdays, sameWeekdaysBefore } from "../pulseStats";
+import { certifiedShare, newestDaySaid, pulseHeadline, pulseSummary, recentWeekdays, sameWeekdaysBefore } from "../pulseStats";
 
 const d = (date: string, total: number, certified = total): ActivityDay => ({
   date,
@@ -164,5 +164,22 @@ describe("pulseSummary", () => {
 
   it("returns null with nothing on record", () => {
     expect(pulseSummary([])).toBeNull();
+  });
+});
+
+describe("newestDaySaid", () => {
+  const xmas = [d("2026-12-16", 640), d("2026-12-18", 547), d("2026-12-23", 381), d("2026-12-24", 4), d("2026-12-25", 1)];
+
+  it("leads with DOL's last working day on a Saturday after a holiday, never Christmas Day's one case", () => {
+    expect(newestDaySaid(xmas, "2026-12-26")).toBe("By our check, DOL decided 381 PERM cases on Wednesday, Dec 23. That's 259 fewer than the Wednesday before.");
+  });
+
+  it("sets no comparison against a week DOL was closed on that day", () => {
+    // Thanksgiving was the Thursday before Dec 3.
+    expect(newestDaySaid([d("2026-11-26", 2), d("2026-12-03", 600)], "2026-12-04")).toBe("By our check, DOL decided 600 PERM cases on Thursday, Dec 3.");
+  });
+
+  it("says nothing with no whole working day on record", () => {
+    expect(newestDaySaid([d("2026-12-26", 3)], "2026-12-27")).toBeNull();
   });
 });

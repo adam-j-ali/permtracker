@@ -65,6 +65,7 @@ import { getActivitySeries } from "@/lib/db/activity";
 import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { dolAverageLine, dolNow, waitLead } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
+import { isDolWorkday } from "@/lib/pulseStats";
 import { startedOn, startedSentence } from "@/lib/todaySoFar";
 import { getPermStep } from "@/lib/db/stepPerm";
 import { PermRecordProvider } from "./PickedDecisions";
@@ -281,7 +282,7 @@ export async function PermBoard({
 
   // The figure each folded heading says.
   const lastDay = reading?.last ? `${formatInt(reading.last.counts.decided)} decided ${monthDay(reading.last.day) ?? reading.last.day}` : null;
-  const todayDecided = daily?.kind === "day" && reading?.today ? `${formatInt(reading.today.counts.decided)} decided today so far` : lastDay;
+  const todayDecided = daily?.kind === "day" && reading?.today && isDolWorkday(reading.day) ? `${formatInt(reading.today.counts.decided)} decided today so far` : lastDay;
   const oldest = front ? `Oldest open month: ${formatMonth(front.month)}` : null;
   const newestCensus = census.months.at(-1);
   const reviewSaid = reviewNow === null ? null : `${formatInt(reviewNow)} in analyst review`;

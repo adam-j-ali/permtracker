@@ -34,8 +34,9 @@ import {
   type AlertCategory,
 } from "@convex/lib/bulletinLineNames";
 import { longDate } from "@convex/lib/months";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { DateInput } from "@/components/forms/DateInput";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** Short enough to read whole in the closed box on a phone. */
 const FAMILY_LABEL: Record<(typeof FAMILY_ALERT_CATEGORIES)[number], string> = {
@@ -69,6 +70,26 @@ type Country = (typeof COUNTRIES)[number]["value"];
 
 const isCountry = (v: string | null): v is Country => COUNTRIES.some((c) => c.value === v);
 
+/** The line and the date to watch: open, or for a short box behind a line that names them. */
+function Choices({ short, picked, children }: { short: boolean; picked: string; children: React.ReactNode }) {
+  if (!short) return <>{children}</>;
+  return (
+    <PhoneFold
+      phoneOnly
+      plain
+      className="mt-3"
+      title={
+        <span className="min-w-0 flex-1 py-1">
+          <span className="block font-bold">{keepWhole(picked)}</span>{" "}
+          <span className="block text-sm leading-snug text-soft">Change the category, country or chart</span>
+        </span>
+      }
+    >
+      {children}
+    </PhoneFold>
+  );
+}
+
 export function BulletinAlertForm({
   source,
   initialCategory = "EB2",
@@ -77,6 +98,7 @@ export function BulletinAlertForm({
   headingLevel = "h2",
   bare = false,
   channels = false,
+  short = false,
   extraOptIn,
 }: {
   source: string;
@@ -99,6 +121,8 @@ export function BulletinAlertForm({
   bare?: boolean;
   /** The same news as a browser notification or a Telegram message, for the line picked in the form. */
   channels?: boolean;
+  /** A closing box, under a page's answer: on a phone only the email and the button stand open, over what's picked. */
+  short?: boolean;
   /** "h3" where the form sits under a section heading of its own (the alerts page). */
   headingLevel?: "h2" | "h3";
   initialCategory?: AlertCategory;
@@ -205,53 +229,60 @@ export function BulletinAlertForm({
           Your priority date is <strong>{priorityLabel}</strong><KeepWhole>{". Pick the category on your I-140 and your country of birth, and set each cutoff we send against that date."}</KeepWhole>
         </p>
       ) : null}
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        <div>
-          <Label htmlFor={catId}>Category</Label>{" "}
-          <SelectInput
-            id={catId}
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            options={CATEGORIES}
-            className="mt-2 h-12"
-          />
-        </div>{" "}
-        <div>
-          <Label htmlFor={countryId}>Country of birth</Label>{" "}
-          <SelectInput
-            id={countryId}
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            options={COUNTRIES.map((c) => ({ value: c.value, label: c.label }))}
-            className="mt-2 h-12"
-          />
-        </div>{" "}
-        <div>
-          <Label htmlFor={chartId}>Chart</Label>{" "}
-          <SelectInput
-            id={chartId}
-            value={chart}
-            onChange={(e) => setChart(e.target.value)}
-            options={CHARTS.map((c) => ({ value: c.value, label: c.label }))}
-            className="mt-2 h-12"
-          />
-        </div>{" "}
-        {BULLETIN_DATE_OPEN ? (
+      <Choices
+        short={short}
+        picked={`${CATEGORIES.find((c) => c.value === category)?.label ?? category}, ${COUNTRIES.find((c) => c.value === country)?.label ?? country}, ${CHARTS.find((c) => c.value === chart)?.label ?? chart}`}
+      >
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div>
-            <Label htmlFor={ownId}>Your priority date (optional)</Label>{" "}
-            <DateInput
-              id={ownId}
-              value={own}
-              onChange={(e) => setOwn(e.target.value)}
-              aria-describedby={`${ownId}-why`}
+            <Label htmlFor={catId}>Category</Label>{" "}
+            <SelectInput
+              id={catId}
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              options={CATEGORIES}
               className="mt-2 h-12"
-            />{" "}
-            <p id={`${ownId}-why`} className="mt-1.5 text-sm text-muted-foreground">
-              The email then says whether your date is current.
-            </p>
-          </div>
-        ) : null}{" "}
-        <div className={BULLETIN_DATE_OPEN ? "sm:col-span-2" : undefined}>
+            />
+          </div>{" "}
+          <div>
+            <Label htmlFor={countryId}>Country of birth</Label>{" "}
+            <SelectInput
+              id={countryId}
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              options={COUNTRIES.map((c) => ({ value: c.value, label: c.label }))}
+              className="mt-2 h-12"
+            />
+          </div>{" "}
+          <div>
+            <Label htmlFor={chartId}>Chart</Label>{" "}
+            <SelectInput
+              id={chartId}
+              value={chart}
+              onChange={(e) => setChart(e.target.value)}
+              options={CHARTS.map((c) => ({ value: c.value, label: c.label }))}
+              className="mt-2 h-12"
+            />
+          </div>{" "}
+          {BULLETIN_DATE_OPEN ? (
+            <div>
+              <Label htmlFor={ownId}>Your priority date (optional)</Label>{" "}
+              <DateInput
+                id={ownId}
+                value={own}
+                onChange={(e) => setOwn(e.target.value)}
+                aria-describedby={`${ownId}-why`}
+                className="mt-2 h-12"
+              />{" "}
+              <p id={`${ownId}-why`} className="mt-1.5 text-sm text-muted-foreground">
+                The email then says whether your date is current.
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </Choices>{" "}
+      <div className="mt-4">
+        <div>
           <Label htmlFor={emailId}>Email</Label>{" "}
           <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="mt-2" />
         </div>

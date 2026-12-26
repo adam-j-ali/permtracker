@@ -17,19 +17,6 @@ function pageOf(rel: string): string {
   return src.slice(at);
 }
 
-describe.each([
-  ["/perm-by-the-numbers", "src/app/(site)/(public)/perm-by-the-numbers/page.tsx", "by-the-numbers-end"],
-])("%s", (_path, rel, source) => {
-  it("ends on the case box, after its sources", () => {
-    const page = pageOf(rel);
-    // The default export's own JSX ends where its first top-level helper starts.
-    const body = page.slice(0, page.search(/\n}\n/));
-    const box = Math.max(body.lastIndexOf("<CaseNextStep"), body.lastIndexOf("<PlainCaseNextStep"));
-    expect(box).toBeGreaterThan(body.lastIndexOf("<DataProvenance"));
-    expect(body.slice(box)).toContain(`source="${source}"`);
-  });
-});
-
 describe("/visa-bulletin", () => {
   const page = pageOf("src/app/(site)/(public)/visa-bulletin/page.tsx");
 

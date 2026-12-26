@@ -464,7 +464,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               Where these come from
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
-              Our sample lists each case whose status changed to a decision on USCIS&apos;s public Case Status page. These are the cases it saw, not every case.
+              Our large sample of USCIS receipts lists each case whose status changed to a decision. These are the cases it saw, not every case.
             </p>{" "}
             <p className="mt-2 text-base leading-relaxed">
               A decision&apos;s day is the one USCIS&apos;s own notice gives, such

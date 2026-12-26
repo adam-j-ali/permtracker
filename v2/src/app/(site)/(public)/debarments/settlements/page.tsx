@@ -21,6 +21,7 @@ import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
+import { SectionFold } from "@/components/ui/section-fold";
 
 /**
  * Settlements and suspensions: what the Justice and Labor Departments did to work-visa sponsors since
@@ -64,6 +65,7 @@ export default async function SettlementsPage() {
   const records = await getSponsorRecords([...announcedOn.keys()], (s) => announcedOn.get(s)!);
   const perm = SETTLEMENTS.filter((a) => a.program === "PERM");
   const barred = SETTLEMENTS.filter((a) => a.bar?.months);
+  const newestAction = ENFORCEMENT_ACTIONS.map((a) => a.date).sort().at(-1)!;
   const clouderaLast = records.get("cloudera-inc")?.lastPerm ?? null;
 
   return (
@@ -124,9 +126,7 @@ export default async function SettlementsPage() {
       </section>{" "}
 
       <section className="mt-14" aria-labelledby="cloudera">
-        <h2 id="cloudera" className={SECTION_TITLE}>
-          Cloudera, the one barred from PERM
-        </h2>{" "}
+        <SectionFold headingId="cloudera" headingClass="" foldOnWide title="Cloudera, the one barred from PERM" line={`It agreed on ${shortDate(CLOUDERA.settled)} to file no PERM application for 24 months.`}>
         <p className="mt-2 max-w-3xl text-base text-soft">
           It agreed to file no PERM application for 24 months.{" "}
           {clouderaLast
@@ -136,18 +136,18 @@ export default async function SettlementsPage() {
         <div className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
           <ClouderaTrack lastPerm={clouderaLast} today={today} />
         </div>
+      </SectionFold>
       </section>{" "}
 
       <section className="mt-14" aria-labelledby="all">
-        <h2 id="all" className={SECTION_TITLE}>
-          Each action, and DOL&apos;s record beside it
-        </h2>{" "}
+        <SectionFold headingId="all" headingClass="" foldOnWide title="Each action, and DOL's record beside it" line={`${ENFORCEMENT_ACTIONS.length} actions, the newest ${shortDate(newestAction)}.`}>
         <p className="mt-2 max-w-3xl text-base text-soft">
           Newest first. The record is DOL&apos;s live case data for the company&apos;s page here. LCAs are
           counted from the day the action was announced. Nothing in these agreements stops a company filing
           LCAs: the one bar on filing, in the Cloudera settlement, covers PERM alone.
         </p>{" "}
         <ActionList actions={ENFORCEMENT_ACTIONS} records={records} />
+      </SectionFold>
       </section>{" "}
 
       <section className="mt-14 max-w-3xl" aria-labelledby="notes">

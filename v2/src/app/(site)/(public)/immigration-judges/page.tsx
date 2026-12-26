@@ -4,7 +4,7 @@
  * ended, beside the courts' (perm_docs['eoir_courts']). Judges by EOIR's code and name only; no person or case.
  */
 import type { Metadata } from "next";
-import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { CourtNextStep } from "@/components/courts/CourtNextStep";
 import Link from "next/link";
 import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
@@ -109,7 +109,7 @@ export default async function ImmigrationJudgesPage() {
         </p>{" "}
         <AnswerShare line={answer} path="/immigration-judges" />
       </header>{" "}
-      <StageClosingBox stage="protected" source="immigration-judges" className="mt-6 max-w-5xl" />{" "}
+      <CourtNextStep first="judge" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
       <FigureRow className="mt-10">
         <Figure
           kind="measured"

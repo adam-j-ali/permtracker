@@ -185,7 +185,7 @@ describe("people like you, from the receipt's own month", () => {
       standing: "waiting",
       href: "/uscis-processing-times/i-485",
     });
-    expect(h.peers!.rows).toEqual([{ kind: "measured", text: "Our check of USCIS's Case Status page, every one of the 45,720 cases filed that month." }]);
+    expect(h.peers!.rows).toEqual([{ kind: "measured", text: "Every one of the 45,720 cases filed that month, in our large sample of USCIS receipts." }]);
   });
 
   it("puts an approved receipt ahead of the ones still waiting, and names a sampled month as a draw", () => {
@@ -193,7 +193,7 @@ describe("people like you, from the receipt's own month", () => {
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", approved)], figures: { [I485]: withCohort(I485, "I-485", 0.38, false) }, alerts: [], today: TODAY })!;
     expect(h.peers!.line).toBe("38% of the I-485s filed online in May 2026 are decided. Yours is among them, ahead of the 62% still waiting.");
     expect(h.peers!.standing).toBe("ahead");
-    expect(h.peers!.rows[0]!.text).toMatch(/a random sample of/);
+    expect(h.peers!.rows[0]!.text).toMatch(/^A random [0-9,]+ of the cases filed that month/);
   });
 
   it("never calls a denied receipt ahead of anyone", () => {

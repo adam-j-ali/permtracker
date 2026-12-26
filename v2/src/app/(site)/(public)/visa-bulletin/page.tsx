@@ -281,7 +281,11 @@ export default async function VisaBulletinPage() {
   });
 
   const eb2 = (country: string) => twoCountries.find((r) => r.category === "EB2" && r.country === country)?.finalAction;
-  const twoCountriesLine = `EB-2 final action in ${monthLabel(last.bulletinMonth)}: India ${eb2("india")}, all other countries ${eb2("worldwide")}.`;
+  const [india, others] = [eb2("india"), eb2("worldwide")];
+  const twoCountriesLine =
+    india && others
+      ? `EB-2 final action in ${monthLabel(last.bulletinMonth)}: India ${india}, all other countries ${others}.`
+      : `Every category in the ${monthLabel(last.bulletinMonth)} bulletin, for the two you pick.`;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24">

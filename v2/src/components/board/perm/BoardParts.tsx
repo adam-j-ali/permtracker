@@ -10,7 +10,7 @@ import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { change } from "@/lib/search/compare";
 import { changeWords } from "@/lib/step/summary";
-import { dayName, soFarLabel, type DayTally, type TodaySoFar } from "@/lib/todaySoFar";
+import { closedLine, dayName, soFarLabel, type DayTally, type TodaySoFar } from "@/lib/todaySoFar";
 import { cn } from "@/lib/utils";
 import { easternDay } from "@convex/lib/time";
 import { monthDay, weekdayName } from "@convex/lib/months";
@@ -65,6 +65,8 @@ export function lastFigure(
   last: DayDecided | null,
   weekBefore: DayDecided | null,
   link: { href: string; text: string },
+  /** Why today has no figure of its own beside this one, on a day DOL is closed. */
+  closed: string | null = null,
 ): { label: string; value: string; note: ReactNode; trend?: FigureTrend } | null {
   if (!last) return null;
   const vs = weekBefore ? weekWords(last.counts.decided, weekBefore) : null;
@@ -73,9 +75,13 @@ export function lastFigure(
     value: formatInt(last.counts.decided),
     trend: vs ? { text: vs.text, dir: vs.dir, tone: "info" } : undefined,
     note: (
-      <Link href={link.href} className="link -my-3 inline-flex min-h-11 items-center">
-        {link.text}
-      </Link>
+      <>
+        {/* The tap area reaches 44px around the words, so a link on two lines keeps its own height. */}
+        <Link href={link.href} className="link relative inline-block after:absolute after:inset-x-0 after:-inset-y-3">
+          {link.text}
+        </Link>
+        {closed ? <>{" "}<span className="mt-1 block">{closed}</span></> : null}
+      </>
     ),
   };
 }
@@ -88,6 +94,14 @@ function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label
       {`${dayName(last.day)}: ${formatInt(last.counts.decided)}`}
     </PendingLink>
   ) : null;
+  const closed = closedLine(reading.day, reading.today?.counts.decided ?? 0, now);
+  if (closed && last) {
+    return {
+      label: `Decided ${monthDay(last.day) ?? last.day}`,
+      value: formatInt(last.counts.decided),
+      note: `${formatInt(last.counts.certified)} certified, ${dayName(last.day)}. ${closed}`,
+    };
+  }
   if (reading.today) {
     const t = reading.today.counts;
     return {
@@ -110,14 +124,21 @@ function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label
 
 export function NowStrip({ working, reading, now, waiting, wait, weekBefore, recent }: NowStripProps) {
   const ownLast = weekBefore !== undefined;
-  const today = reading ? todayFigure(reading, now, ownLast) : null;
+  const closed = reading ? closedLine(reading.day, reading.today?.counts.decided ?? 0, now) : null;
   const last =
     reading?.last && ownLast
-      ? lastFigure(reading.last, weekBefore ?? null, {
-          href: `/perm-updates/${reading.last.day}`,
-          text: `${dayName(reading.last.day)}: ${formatInt(reading.last.counts.certified)} certified`,
-        })
+      ? lastFigure(
+          reading.last,
+          weekBefore ?? null,
+          {
+            href: `/perm-updates/${reading.last.day}`,
+            text: `${dayName(reading.last.day)}: ${formatInt(reading.last.counts.certified)} certified`,
+          },
+          closed,
+        )
       : null;
+  // On a day DOL is closed the last full day is the figure, and today gets none beside it.
+  const today = reading && !(closed && last) ? todayFigure(reading, now, ownLast) : null;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (

@@ -101,7 +101,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 109,
     llms: "data",
     about:
-      "Type a receipt number or block, online (IOE) or paper (EAC, WAC, LIN, SRC, NBC, MSC, YSC), to see how cases filed near it are moving: the share of each online block's sampled cases USCIS shows as approved, per form, with a 95% margin, the newest block where approvals appear, and each paper block's cases checked so far by status. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From receipt numbers checked daily on USCIS's own Case Status page. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
+      "Type a receipt number or block, online (IOE) or paper (EAC, WAC, LIN, SRC, NBC, MSC, YSC), to see how cases filed near it are moving: the share of each online block's sampled cases USCIS shows as approved, per form, with a 95% margin, the newest block where approvals appear, and each paper block's cases checked so far by status. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From a large sample of USCIS receipts. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
   },
   {
     path: "/uscis-case-status",
@@ -109,7 +109,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-status",
     llms: "data",
     about:
-      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert writes when its status changes, usually within the hour. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
+      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our large sample of USCIS receipts saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert writes when its status changes, usually within the hour. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
     path: "/after-perm",
@@ -789,7 +789,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, read on USCIS's own Case Status page, by form, service center (online or a paper lockbox) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
+      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, service center (online or a paper lockbox) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
   },
   {
     path: "/uscis-first-in-first-out",
@@ -937,7 +937,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 125,
     llms: "data",
     about:
-      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year. From our own sample of USCIS's Case Status page, which filing months each week's approvals came from, how many of the requests received any week since July 2025 are approved and how long they took, and the median wait of each week's approvals. It gives no predicted date.",
+      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year. From our own large sample of USCIS receipts, which filing months each week's approvals came from, how many of the requests received any week since July 2025 are approved and how long they took, and the median wait of each week's approvals. It gives no predicted date.",
   },
   {
     path: "/visa-wait-times",

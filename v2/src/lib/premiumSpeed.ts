@@ -120,7 +120,7 @@ export function premiumSpeedLimits(doc: PremiumSpeedDoc): string[] {
   const [n, same, one] = doc.rule;
   return [
     "This is the 15-business-day kind. National interest waivers and EB-1C petitions have 45 business days, and we can't tell those from regular cases. Petitions that were denied, asked for evidence first, or moved to premium after filing aren't in it either.",
-    `The cases are our own sample of USCIS's Case Status page. Across every week we hold, ${formatInt(own)} show the day USCIS received them. The other ${formatInt(near)} take it from the receipt numbers around them.${n > 0 ? ` Checked on ${formatInt(n)} cases that show their own day, that gave the same business day for ${formatInt(same)} and was one day off for ${formatInt(one)}.` : ""}`,
+    `The cases are our own large sample of USCIS receipts. Across every week we hold, ${formatInt(own)} show the day USCIS received them. The other ${formatInt(near)} take it from the receipt numbers around them.${n > 0 ? ` Checked on ${formatInt(n)} cases that show their own day, that gave the same business day for ${formatInt(same)} and was one day off for ${formatInt(one)}.` : ""}`,
   ];
 }
 

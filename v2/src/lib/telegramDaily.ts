@@ -16,6 +16,8 @@ import { daysBetween } from "@convex/lib/time";
 import { monthYear } from "@convex/lib/months";
 import { DAILY_PART_TITLES, type DailyPart, type DailyPartWords } from "@convex/lib/telegramDailyParts";
 import { SITE_URL } from "@/lib/constants/site";
+import { isLcaWorkday } from "@/lib/perm";
+import { closedLine } from "@/lib/todaySoFar";
 import type { DecisionRow } from "@/lib/uscisDecisions";
 
 export { DAILY_DEFAULTS, DAILY_PARTS, parseDailyArgs, type DailyArgs, type DailyPart } from "@convex/lib/telegramDailyParts";
@@ -127,6 +129,9 @@ const PERM_STEPS: [keyof PermSteps, (k: number) => string][] = [
   ["appeals", (k) => plural(k, "appeal", "appeals") + " (reconsideration, review or BALCA)"],
 ];
 
+/** "DOL is closed today, Saturday.", in place of a count of none on a day nobody was at work. */
+const closedToday = (day: string, works?: (iso: string) => boolean) => closedLine(day, 0, Date.parse(`${day}T17:00:00Z`), works);
+
 function permPart(i: DailyInputs): DailyPartText | null {
   if (!i.perm) return null;
   const p = i.perm;
@@ -138,7 +143,7 @@ function permPart(i: DailyInputs): DailyPartText | null {
     if (months) lines.push(months);
     const wait = waitLine(p, i.day, "filing", p.certified === total ? "They" : "The certified cases");
     if (wait) lines.push(wait);
-  } else lines.push("No PERM decisions yet today.");
+  } else lines.push(closedToday(i.day) ?? "No PERM decisions yet today.");
   const steps = i.permSteps ? PERM_STEPS.filter(([k]) => i.permSteps![k] > 0).map(([k, word]) => word(i.permSteps![k])) : [];
   if (steps.length) lines.push(`Also today: ${steps.join(", ")}.`);
   if (i.permFront) lines.push(`DOL is now deciding cases filed in ${i.permFront.month}, by ${i.permFront.by}.`);
@@ -160,7 +165,7 @@ function pwdPart(i: DailyInputs): DailyPartText | null {
     const wait = waitLine(c, i.day, "the request", "They");
     if (wait) lines.push(wait);
   } else {
-    lines.push("No wage determinations yet today.");
+    lines.push(closedToday(i.day) ?? "No wage determinations yet today.");
     if (i.pwdQueue) lines.push(i.pwdQueue);
   }
   return part("pwd", lines, [{ label: "Wage requests", url: `${SITE_URL}/pwd-cases` }], { empty: c.certified === 0 });
@@ -197,7 +202,8 @@ function lcaLike(
     );
     const wait = waitLine(c, counted, "filing", c.certified === total ? "They" : "The certified ones");
     if (wait) lines.push(wait);
-  } else lines.push(earlier ? `None decided on ${dayWords(on)}.` : "None decided yet today.");
+  } else if (earlier) lines.push(`None decided on ${dayWords(on)}.`);
+  else lines.push(closedToday(day, which === "lca" ? isLcaWorkday : undefined) ?? "None decided yet today.");
   if (earlier) lines.push(COMES_TOMORROW);
   return part(which, lines, [{ label, url }], { empty: total === 0 });
 }

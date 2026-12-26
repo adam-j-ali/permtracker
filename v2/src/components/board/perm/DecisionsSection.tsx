@@ -39,7 +39,7 @@ import { dolDays } from "@/lib/dolDays";
 import { decisionViews } from "@/lib/decisionPeriods";
 import { dayFromFor } from "@/lib/db/stepPerm";
 import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
-import { daysBetween, dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { OutcomeMix } from "@/components/activity/OutcomeMix";
 import { ChangeFeedBrowser } from "@/components/activity/ChangeFeedBrowser";
@@ -62,6 +62,7 @@ import {
 import { decidedMonths } from "@/lib/decidedByYear";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
+import { newestDaySaid } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -93,26 +94,11 @@ function monthYear(iso: string | undefined): string | null {
   });
 }
 
-/**
- * The newest complete day of our daily check and the same weekday before it, in one sentence, or null with no such day.
- * Both are days the check holds; a day it doesn't hold is never read as zero.
- */
-export function newestDaySaid(days: readonly ActivityDay[], today: string): string | null {
-  const whole = days.filter((d) => d.date < today);
-  const newest = whole.at(-1);
-  if (!newest) return null;
-  const named = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
-  const said = `By our check, DOL decided ${formatInt(newest.total)} PERM ${newest.total === 1 ? "case" : "cases"} on ${named(newest.date, { weekday: "long", month: "short", day: "numeric" })}`;
-  const weekday = named(newest.date, { weekday: "long" });
-  const before = whole.find((d) => d.date === dayFromNumber(dayNumber(newest.date) - 7));
-  if (!before) return `${said}.`;
-  const change = newest.total - before.total;
-  // A second sentence: the date and the difference side by side read as one number.
-  if (change === 0) return `${said}. That's the same as the ${weekday} before.`;
-  return `${said}. That's ${formatInt(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than the ${weekday} before.`;
-}
-
-export async function DecisionsSection({ part = "board" }: { part?: "board" | "record" } = {}) {
+export async function DecisionsSection({ part = "board", afterChart }: {
+  part?: "board" | "record";
+  /** The record page's one next step, under its sentence and its yearly chart. */
+  afterChart?: React.ReactNode;
+} = {}) {
   const recordPart = part === "record";
   const [series, mirrorSize, activity, windows, checks, wageDocs] = await Promise.all([
     getActivitySeries(),
@@ -204,8 +190,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
           subject="Every PERM case DOL decided, by fiscal year, and any year by month"
           caption={
             <>
-              In October 2025 the files hold two determinations in thirty days. This page doesn{"\u2019"}t establish why
-              October stopped.
+              DOL decided almost nothing in October 2025, during the federal shutdown.
             </>
           }
           source="DOL PERM disclosure files and flag.dol.gov"
@@ -214,6 +199,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
           <DecisionsByYear months={decidedMonths(held)} from={held[0]![0]!.date} through={held[held.length - 1]!.at(-1)!.date} />
         </FigurePlate>
       ) : null}
+      {afterChart}
 
       {activity ? (
         <section id="day" className="mt-10 scroll-mt-24">

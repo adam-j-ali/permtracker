@@ -55,7 +55,7 @@ export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: Decis
         </ul>
       )}{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
-        <KeepWhole>{`From our sample of receipt numbers on USCIS's Case Status page. ${LETTERS_CAUTION}`}</KeepWhole>
+        <KeepWhole>{`From our large sample of USCIS receipts. ${LETTERS_CAUTION}`}</KeepWhole>
       </p>{" "}
       <p>
         <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center font-bold">

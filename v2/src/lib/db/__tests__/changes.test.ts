@@ -375,6 +375,21 @@ describe("what the feed refuses to do", () => {
     expect(activity?.calendar.observedSince).toBe("2026-08-27");
   });
 
+  it("opens on DOL's newest working day, never a weekend's or a holiday's handful", async () => {
+    // Labor Day was Monday, Sep 7 2026.
+    vi.setSystemTime(new Date("2026-09-08T08:00:00Z"));
+    mockDb({
+      perm: [
+        { ts: ms("2026-09-04") + 3_600_000, n: 500, expiries: 0 },
+        { ts: ms("2026-09-05") + 3_600_000, n: 4, expiries: 0 },
+        { ts: ms("2026-09-07") + 3_600_000, n: 2, expiries: 0 },
+      ],
+    });
+    const activity = await getChangeActivity(null, 10);
+    expect(activity?.calendar.days[0]?.date).toBe("2026-09-07");
+    expect(activity?.day.date).toBe("2026-09-04");
+  });
+
   it("clamps the caller's row limit to the cap", async () => {
     mockDb();
     await getChangeDay("2026-09-02", 999_999);
