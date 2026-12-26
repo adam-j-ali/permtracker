@@ -40,7 +40,7 @@ def case(i: int, category: str | None, wait: int) -> dict:
 
 
 def everything(cases: list[dict]) -> dict:
-    return {**rs.all_summaries(cases, TODAY, reports=[], listed=cases), **rs.step_days(cases, TODAY), **rs.place_days(cases, TODAY)}
+    return {**rs.all_summaries(cases, TODAY, reports=[]), **rs.step_days(cases, TODAY), **rs.place_days(cases, TODAY)}
 
 
 green = [case(i, "EB-2", 90) for i in range(40)] + [case(i, "Family", 120) for i in range(40)]

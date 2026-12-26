@@ -62,6 +62,11 @@ describe("approvals reported in the last week", () => {
     expect(by.greenCardOn).toBeNull();
   });
 
+  it("counts in whole groups of RECENT_MIN, so one more approval changes nothing by itself", () => {
+    const count = (n: number) => recentApprovals(Array.from({ length: n }, () => ead("2026-11-17")), TODAY)!.steps.find((s) => s.id === "eadOn")?.count;
+    expect([4, 5, 6, 9, 10, 14].map(count)).toEqual([null, 5, 5, 5, 10, 10]);
+  });
+
   it("a count just under the floor stays hidden", () => {
     const r = recentApprovals(["2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17"].map(ead), TODAY)!;
     expect(r.steps.find((s) => s.id === "eadOn")?.count).toBeNull();

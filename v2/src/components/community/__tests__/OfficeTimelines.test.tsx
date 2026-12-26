@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { OFFICE_LIST_OPENS_AT, toOfficeRow, type TimelineRecord } from "@/lib/communityTimeline";
+import { OFFICE_LIST_OPENS_AT, TIMELINE_LAG, toOfficeRow, type TimelineRecord } from "@/lib/communityTimeline";
 import type { StepFigure } from "@/lib/reportedSummary";
 import { officeByCode } from "@/lib/uscisOffices";
 
@@ -41,7 +41,7 @@ function viewOf(records: TimelineRecord[]): OfficeTimelineView {
     opensAt: OFFICE_LIST_OPENS_AT,
     open,
     capped: false,
-    rows: open ? shared.map(toOfficeRow) : [],
+    rows: open ? shared.map((r) => toOfficeRow(r)) : [],
   };
 }
 
@@ -118,9 +118,10 @@ describe("OfficeTimelines", () => {
     expect(html(view)).toContain("Employment-based timelines shared from");
   });
 
-  it("gives a step its month when the person left the I-485 date out", () => {
+  it("gives no month and no days when the person left the I-485 date out, and says why a month can be missing", () => {
     const out = html(viewOf([rec(0, { i485FiledOn: undefined }), rec(1), rec(2)]));
-    expect(out).toContain("Not given");
-    expect(out).toContain("in Jun 2025");
+    expect(out).toContain("No month yet");
+    expect(out).not.toContain("Jun 2025");
+    expect(htmlText(out).replaceAll("&#x27;", "'")).toContain(TIMELINE_LAG);
   });
 });

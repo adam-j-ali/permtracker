@@ -34,7 +34,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
-import { BOARD_OPENS_AT, METRIC_MIN_N, OFFICE_LIST_OPENS_AT, shareProgress } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, METRIC_MIN_N, OFFICE_LIST_OPENS_AT, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
 import { officeByCode, officeHref } from "@/lib/uscisOffices";
 import { ReportedOverview } from "@/components/community/ReportedOverview";
 import { getReportedOverview } from "@/lib/db/communityReports";
@@ -108,9 +108,8 @@ export const revalidate = 21600;
 type Board = Awaited<ReturnType<typeof fetchBoard>>;
 
 async function fetchBoard() {
-  // Today's Eastern day, so the week's approvals end today; the page redraws every few hours. That read's cache key
-  // changes each day, so a failed first read of a new day falls back to the plain board, whose key never changes:
-  // the page then loses only the week, never the whole board.
+  // The day is only the cache key, so a new day reads a new board (the server ends the week itself). A failed first
+  // read of a new day falls back to the plain board, whose key never changes and whose week names its own days.
   return queryStatic(api.communityTimelines.board, { today: easternDay(Date.now()) }, revalidate).catch((error: unknown) => {
     softFail("green-card-timelines/page.fetchBoard(today)", null)(error);
     return queryStatic(api.communityTimelines.board, {}, revalidate);
@@ -336,7 +335,7 @@ export default async function GreenCardTimelinesPage() {
           {summary?.week ? (
             <RecentApprovals recent={summary.week} month={month} links={monthLinks} />
           ) : board?.recent ? (
-            <RecentApprovals recent={board.recent} month={month} links={monthLinks} />
+            <RecentApprovals recent={board.recent} month={month} links={monthLinks} atLeast />
           ) : month ? (
             <ThirtyDayLine month={month} links={monthLinks} className="mt-8 max-w-3xl" />
           ) : null}{" "}
@@ -494,15 +493,15 @@ export default async function GreenCardTimelinesPage() {
           <section className="mt-12 max-sm:mt-0" aria-labelledby="board-h">
             <SectionFold headingId="board-h" title="Timelines shared here" line={`${formatInt(board.total)} shared on this site, ${formatInt(board.shared)} of them listed.`}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. Every one counts in the figures above. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
+                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. They join the figures above five at a time, so no figure gives one person away. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
               </p>{" "}
               {board.open ? (
                 <>
                   <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                     {board.shared > board.rows.length
                       ? `The newest ${board.rows.length.toLocaleString("en-US")} of ${board.shared.toLocaleString("en-US")} shared timelines, one row each. `
-                      : "One row per shared timeline, newest first. "}
-                    Days are counted from the first step the person gave. No case number or employer is shown.
+                      : "One row per shared timeline, by month, newest first. "}
+                    Days are counted from the first step the person gave. No case number or employer is shown. {TIMELINE_LAG}
                   </p>
                   <div className="mt-4">
                     <BoardKey rows={board.rows} />
@@ -518,7 +517,7 @@ export default async function GreenCardTimelinesPage() {
                   </p>{" "}
                   <p className="mt-2">
                     A list with a handful of rows lets anyone pick one person out, so it stays shut until there are
-                    enough to read as a crowd. The figures above already count every case, these included.
+                    enough to read as a crowd. They already join the figures above, five at a time.
                   </p>
                 </NoteBanner>
               )}

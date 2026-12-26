@@ -113,7 +113,7 @@ function sharedView(n: number) {
     opensAt: OFFICE_LIST_OPENS_AT,
     open,
     capped: false,
-    rows: open ? records.map(toOfficeRow) : [],
+    rows: open ? records.map((r) => toOfficeRow(r)) : [],
   };
 }
 
@@ -609,7 +609,7 @@ describe("a USCIS office's page", () => {
       const at = (i: number, category?: string) =>
         ({ public: true, status: "approved", updatedAt: Date.UTC(2026, 8, 1 + i), i485FiledOn: "2025-05-01", greenCardOn: "2026-02-20", category }) as TimelineRecord;
       const records = [at(0), at(1, "eb2"), at(2, "eb3"), at(3, "family-ir"), at(4, "f2a")];
-      queryStatic.mockResolvedValue({ total: 5, shared: 5, opensAt: OFFICE_LIST_OPENS_AT, open: true, capped: false, rows: records.map(toOfficeRow) });
+      queryStatic.mockResolvedValue({ total: 5, shared: 5, opensAt: OFFICE_LIST_OPENS_AT, open: true, capped: false, rows: records.map((r) => toOfficeRow(r)) });
       const { container } = await page("hartford-connecticut");
       const rowsShown = () =>
         [...container.querySelectorAll("#timelines tbody tr")].filter((r) => !hidden(r)).map((r) => r.querySelector("td")?.textContent?.trim());

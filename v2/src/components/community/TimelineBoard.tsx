@@ -167,11 +167,14 @@ export function RecentApprovals({
   recent,
   month,
   links,
+  atLeast = false,
 }: {
   recent: Pick<RecentApprovals, "from" | "through"> & { steps: readonly { id: string; label: string; count: number | null }[] };
   /** The last 30 days' decisions from every source, said under the week's (the summary's headline). */
   month?: ThirtyDays | null;
   links?: ThirtyDayLinks;
+  /** The counts are whole groups of five (the board's own week): "5 or more". */
+  atLeast?: boolean;
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
   const few = recent.steps.filter((s) => s.count === null);
@@ -188,7 +191,7 @@ export function RecentApprovals({
           {counted.map((s) => (
             <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
               <span>{keepWhole(s.label)}</span>{" "}
-              <span className="font-heading text-xl font-bold tabular-nums">{s.count!.toLocaleString("en-US")}</span>{" "}
+              <span className="font-heading text-xl font-bold tabular-nums">{`${s.count!.toLocaleString("en-US")}${atLeast ? " or more" : ""}`}</span>{" "}
             </li>
           ))}
         </ul>
@@ -260,7 +263,7 @@ function rowMarks(r: BoardRow): { id: string; day: number }[] {
   return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0 }] : []), ...dated].sort((a, b) => a.day - b.day);
 }
 
-/** The row's one month: its start's, or the I-485's where the row is on its office's list too. */
+/** The row's one month: the I-485's where it has one that shows, else its start's (convex/lib/communityTimeline.ts settled). */
 const rowMonth = (r: BoardRow) => {
   const start = rowStart(r);
   if (start?.month) return { id: start.id as string, month: start.month };
@@ -272,7 +275,7 @@ const rowMonth = (r: BoardRow) => {
 const startText = (r: BoardRow) => {
   const start = rowStart(r);
   const at = rowMonth(r);
-  if (!start) return "No date given";
+  if (!start) return "No month yet";
   if (!at) return stopName(start.id);
   return at.id === start.id ? `${stopName(start.id)}, ${monthName(at.month)}` : `${stopName(start.id)} (${stopName(at.id)} ${monthName(at.month)})`;
 };

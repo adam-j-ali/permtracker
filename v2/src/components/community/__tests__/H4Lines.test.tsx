@@ -54,7 +54,7 @@ describe("the H-4 line on an office's list", () => {
       opensAt: OFFICE_LIST_OPENS_AT,
       open: true,
       capped: false,
-      rows: records.map(toOfficeRow),
+      rows: records.map((r) => toOfficeRow(r)),
       codes: [],
     };
     const out = text(renderToStaticMarkup(<OfficeTimelines office={officeByCode("HAR")!} view={view} />));

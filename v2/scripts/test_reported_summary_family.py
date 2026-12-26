@@ -45,7 +45,7 @@ def count(summary: dict, sid: str) -> int | None:
 
 cases = ([i485(150 + i, 100, "EB-2") for i in range(40)] + [i485(350 + i, 300, "Family") for i in range(40)]
          + [consular(120 + i, 60, "Family") for i in range(30)] + [consular(120 + i, 90, "EB-3") for i in range(30)])
-out = rs.all_summaries(cases, TODAY, listed=cases)
+out = rs.all_summaries(cases, TODAY)
 emp, fam = out["all"], out.get("family")
 check(median(emp, "i485-gc") == 100, f"the overall I-485 figure counts employment cases only: {median(emp, 'i485-gc')}")
 check(fam is not None and median(fam, "i485-gc") == 300, f"family cases have their own figures: {fam and median(fam, 'i485-gc')}")
@@ -59,14 +59,14 @@ check(rs.summarize([c for c in cases if c["category"] != "Family"], TODAY)["head
 # Dec 12 2026 item) counts in neither group's figures, nor its office's, until a source gives its category.
 unclear = [{**i485(550 + i, 500, ""), "category": None, "basis": "unclear", "office": "TAM"} for i in range(40)]
 plain = [{**i485(150 + i, 100, ""), "category": None, "office": "TAM"} for i in range(40)]
-out2 = rs.all_summaries(cases + unclear + plain, TODAY, listed=cases + unclear + plain)
+out2 = rs.all_summaries(cases + unclear + plain, TODAY)
 check(count(out2["all"], "i485-gc") == 80, f"unclear reports stay out of the employment figures: {count(out2['all'], 'i485-gc')}")
 check(count(out2["family"], "i485-gc") == 40, f"and out of the family figures: {count(out2['family'], 'i485-gc')}")
 office = out2.get("office:TAM")
 check(office is not None and office["cases"] == 40 and "office-family:TAM" not in out2,
       f"and out of their office's figures, either group: {office and office['cases']}")
 named = [{**c, "category": "EB-2"} for c in unclear]
-out3 = rs.all_summaries(cases + named, TODAY, listed=cases + named)
+out3 = rs.all_summaries(cases + named, TODAY)
 check(count(out3["all"], "i485-gc") == 80, f"a category from any source places it: {count(out3['all'], 'i485-gc')}")
 
 print(f"\n{failures} failure(s)")
