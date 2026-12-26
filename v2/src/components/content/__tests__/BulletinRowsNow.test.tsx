@@ -42,8 +42,8 @@ describe("BulletinRowsNow", () => {
     // Act
     await show({ categories: ["EB3", "EW3"] });
     // Assert
-    const table = screen.getByRole("table");
-    expect(within(table).getByText(/November 2026 visa bulletin/)).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: /November 2026 visa bulletin/ });
+    expect(screen.getByRole("link", { name: "November 2026 visa bulletin" })).toBeInTheDocument();
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual([
       "Country of birth",
       "EB-3 skilled and professional",

@@ -41,42 +41,45 @@ export async function BulletinRowsNow({
   const cell = (cat: string, country: CountryKey) =>
     cells.find((c) => c.category === cat && c.country === country)?.latest ?? null;
   return (
-    <ScrollBox cue label={`${chartName}s in the ${month} visa bulletin`} className="my-6 overscroll-x-none">
-      <table className="w-full border border-border text-sm">
-        <caption className="caption-top pb-2 text-left text-sm text-muted-foreground">
-          {chartName}s in the{" "}
-          <Link href="/visa-bulletin" className="link">
-            {month} visa bulletin
-          </Link>
-          , the newest this site holds.
-        </caption>
-        <thead>
-          <tr className="bg-muted">
-            <th scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
-              Country of birth{" "}
-            </th>
-            {rows.map((cat) => (
-              <th key={cat} scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
-                {CATEGORY_LABEL[cat] ?? cat}{" "}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {COUNTRIES.map((country) => (
-            <tr key={country}>
-              <th scope="row" className="border border-border px-4 py-2 text-left font-medium">
-                {COUNTRY_LABEL[country]}{" "}
+    <div className="my-6">
+      {/* Above the box, never a caption inside it: the button that scrolls the table stood on the link. */}
+      <p className="pb-2 text-sm text-muted-foreground">
+        {chartName}s in the{" "}
+        <Link href="/visa-bulletin" className="link">
+          {month} visa bulletin
+        </Link>
+        , the newest this site holds.
+      </p>{" "}
+      <ScrollBox cue label={`${chartName}s in the ${month} visa bulletin`} className="overscroll-x-none">
+        <table className="w-full border border-border text-sm" aria-label={`${chartName}s in the ${month} visa bulletin`}>
+          <thead>
+            <tr className="bg-muted">
+              <th scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
+                Country of birth{" "}
               </th>
               {rows.map((cat) => (
-                <td key={cat} className="border border-border whitespace-nowrap px-4 py-2 font-mono tabular-nums">
-                  {cutoffLabel(cell(cat, country))}{" "}
-                </td>
+                <th key={cat} scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
+                  {CATEGORY_LABEL[cat] ?? cat}{" "}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+          </thead>
+          <tbody>
+            {COUNTRIES.map((country) => (
+              <tr key={country}>
+                <th scope="row" className="border border-border px-4 py-2 text-left font-medium">
+                  {COUNTRY_LABEL[country]}{" "}
+                </th>
+                {rows.map((cat) => (
+                  <td key={cat} className="border border-border whitespace-nowrap px-4 py-2 font-mono tabular-nums">
+                    {cutoffLabel(cell(cat, country))}{" "}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollBox>
+    </div>
   );
 }

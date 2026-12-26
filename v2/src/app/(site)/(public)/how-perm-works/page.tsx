@@ -3,7 +3,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
-import { DolNow } from "@/components/content/DolNow";
 import { JourneyNow } from "@/components/content/JourneyNow";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
@@ -67,6 +66,16 @@ function Pictures({ names }: { names: BoldPictureName[] }) {
   );
 }
 
+/**
+ * A step's words with its drawing: the drawing first on a phone, beside the words on a computer. Two columns, never a
+ * float: a drawing's own class floats it, and a section shorter than its drawing let it run into the next one.
+ */
+const Beside = ({ drawing, children }: { drawing: React.ReactNode; children: React.ReactNode }) => (
+  <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+    <div className="min-w-0 lg:col-start-2 lg:row-start-1">{drawing}</div>{" "}
+    <div className="min-w-0 lg:col-start-1 lg:row-start-1">{children}</div>
+  </div>
+);
 const Lines = ({ children }: { children: React.ReactNode }) => <div className="max-w-2xl space-y-2 text-base leading-relaxed">{children}</div>;
 /** A step's live figure, with what it rests on under it. */
 const Now = ({ children, from }: { children: React.ReactNode; from?: string }) => (
@@ -105,6 +114,9 @@ export default async function HowPermWorksPage() {
   const risk = stats?.risk?.baseline ?? null;
   const filesTo = freshness["perm-cases"]?.asOf ?? null;
   const decided = risk && filesTo ? longDate(filesTo) : null;
+  // The files' first fiscal year starts in October of the year before.
+  const firstYear = Math.min(...(stats?.risk?.byYear ?? []).map((y) => Number(/\d{4}/.exec(y.bucket)?.[0])).filter((y) => y > 2000));
+  const since = Number.isFinite(firstYear) ? ` from October ${firstYear - 1}` : "";
   const india = board?.finalAction.find((c) => c.category === "EB2" && c.country === "india")?.latest ?? null;
   const bulletin = board && india ? `${bulletinMonthLabel(board.lastMonth)} bulletin: India's EB-2 final action date is ${cutoffLabel(india)}.` : null;
 
@@ -117,7 +129,7 @@ export default async function HowPermWorksPage() {
           <KeepWhole>{"How PERM works, in pictures"}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
-          <KeepWhole>{"An employer asks DOL for a wage, recruits, files the PERM, then files an I-140. When your date comes up, you ask for the card."}</KeepWhole>
+          <KeepWhole>{"An employer asks the Labor Department what the job must pay, advertises it, then files the PERM and I-140. When it's your turn, you file."}</KeepWhole>
         </p>{" "}
         <p className="mt-3 text-base">
           <Link href={GUIDE} className="link inline-flex min-h-11 items-center">
@@ -133,7 +145,7 @@ export default async function HowPermWorksPage() {
             <KeepWhole>{"Before an employer can sponsor you for a green card, it usually has to show the Department of Labor (DOL) that it looked for a US worker and couldn't find one. That's PERM. The employer does the filing."}</KeepWhole>
           </p>
         </Lines>{" "}
-        {risk && decided ? <Now>{`DOL decided ${formatInt(risk.decided)} PERM cases in its files to ${decided}.`}</Now> : null}{" "}
+        {risk && decided ? <Now>{`DOL decided ${formatInt(risk.decided)} PERM cases${since} to ${decided}.`}</Now> : null}{" "}
         <FinePrint summary="The law" className="mt-3">
           <p>
             <a href="https://www.law.cornell.edu/uscode/text/8/1182#a_5_A" className="link" target="_blank" rel="noopener">
@@ -158,44 +170,43 @@ export default async function HowPermWorksPage() {
       </PageSection>{" "}
 
       <PageSection id="wage" title="3. The wage request">
-        <PwdQueueFigure />{" "}
-        <Lines>
-          <p>
-            <KeepWhole>{"The employer asks DOL what the job has to pay. DOL answers with the prevailing wage, and the job can't be offered for less."}</KeepWhole>
-          </p>{" "}
-          <p>
-            <DolNow show="pwd" />
-          </p>
-        </Lines>{" "}
-        {pwd ? <Now from={rests("pwd")}>{`A wage request takes ${pwd} now.`}</Now> : null}{" "}
-        <More href="/pwd-cases">Wage requests, day by day</More>
+        <Beside drawing={<PwdQueueFigure />}>
+          <Lines>
+            <p>
+              <KeepWhole>{"The employer asks DOL what the job has to pay. DOL answers with the prevailing wage, and the job can't be offered for less."}</KeepWhole>
+            </p>
+          </Lines>{" "}
+          {pwd ? <Now from={rests("pwd")}>{`A wage request takes ${pwd} now.`}</Now> : null}{" "}
+          <More href="/pwd-cases">Wage requests, day by day</More>
+        </Beside>
       </PageSection>{" "}
 
       <PageSection id="recruitment" title="4. Recruitment and the filing window">
-        <FilingWindowFigure />{" "}
-        <Lines>
-          <p>
-            <KeepWhole>{"The employer advertises the job and records everyone who answers. The PERM goes in at least 30 days after the last required step ends, and no more than 180 days after the first one began."}</KeepWhole>
-          </p>
-        </Lines>{" "}
-        <FinePrint summary="When the wage determination runs out first" className="mt-3">
-          <PwdValidityFigure />
-        </FinePrint>{" "}
-        <More href="/perm-recruitment">What employers do to recruit</More>
+        <Beside drawing={<FilingWindowFigure />}>
+          <Lines>
+            <p>
+              <KeepWhole>{"The employer advertises the job and records everyone who answers. The PERM goes in at least 30 days after the last required step ends, and no more than 180 days after the first one began."}</KeepWhole>
+            </p>
+          </Lines>{" "}
+          <FinePrint summary="When the wage determination runs out first" className="mt-3">
+            <div className="[&_.figure-side]:my-4 lg:[&_.figure-side]:float-none lg:[&_.figure-side]:ml-0">
+              <PwdValidityFigure />
+            </div>
+          </FinePrint>{" "}
+          <More href="/perm-recruitment">What employers do to recruit</More>
+        </Beside>
       </PageSection>{" "}
 
       <PageSection id="review" title={<KeepWhole>{"5. DOL reviews the PERM"}</KeepWhole>}>
-        <QueueFigure />{" "}
-        <Lines>
-          <p>
-            <KeepWhole>{"DOL works through cases in the order they were filed. The day the PERM is filed becomes your priority date: your place in line for a green card."}</KeepWhole>
-          </p>{" "}
-          <p>
-            <DolNow />
-          </p>
-        </Lines>{" "}
-        {perm ? <Now from={rests("perm")}><KeepWhole>{`A PERM takes ${perm} now.`}</KeepWhole></Now> : null}{" "}
-        <More href="/perm-queue">Which month DOL is on</More>
+        <Beside drawing={<QueueFigure />}>
+          <Lines>
+            <p>
+              <KeepWhole>{"DOL works through cases in the order they were filed. The day the PERM is filed becomes your priority date: your place in line for a green card."}</KeepWhole>
+            </p>
+          </Lines>{" "}
+          {perm ? <Now from={rests("perm")}><KeepWhole>{`A PERM takes ${perm} now.`}</KeepWhole></Now> : null}{" "}
+          <More href="/perm-queue">Which month DOL is on</More>
+        </Beside>
       </PageSection>{" "}
 
       <PageSection
@@ -204,14 +215,15 @@ export default async function HowPermWorksPage() {
         foldOnPhone
         foldLine={risk ? `DOL denied ${risk.denialRate}% of decided cases.` : "An RFI, an audit, a denial or an appeal."}
       >
-        <RfiFigure />{" "}
-        <Lines>
-          <p>
-            <KeepWhole>{"DOL can certify the case, ask for documents in an RFI or an audit, order supervised recruitment, or deny it. A denial can be reconsidered or appealed."}</KeepWhole>
-          </p>
-        </Lines>{" "}
-        {risk && decided ? <Now>{`DOL denied ${risk.denialRate}% of decided cases (${formatInt(risk.denied)} of ${formatInt(risk.decided)}) in its files to ${decided}.`}</Now> : null}{" "}
-        <More href="/perm-denial-risk">Denial rates, by job and state</More>
+        <Beside drawing={<RfiFigure />}>
+          <Lines>
+            <p>
+              <KeepWhole>{"DOL can certify the case, ask for documents in an RFI or an audit, order supervised recruitment, or deny it. A denial can be reconsidered or appealed."}</KeepWhole>
+            </p>
+          </Lines>{" "}
+          {risk && decided ? <Now>{`DOL denied ${risk.denialRate}% of decided cases (${formatInt(risk.denied)} of ${formatInt(risk.decided)})${since} to ${decided}.`}</Now> : null}{" "}
+          <More href="/perm-denial-risk">Denial rates, by job and state</More>
+        </Beside>
       </PageSection>{" "}
 
       <PageSection
@@ -220,16 +232,17 @@ export default async function HowPermWorksPage() {
         foldOnPhone
         foldLine={i140 ? `USCIS takes ${i140} on an EB-2 one now.` : "The employer asks USCIS to approve you."}
       >
-        <I140ClocksFigure example="the example here" />{" "}
-        <Lines>
-          <p>
-            <KeepWhole>{"With the PERM certified, the employer files an I-140 with USCIS. USCIS checks that the employer can pay the wage and that you met the job's requirements."}</KeepWhole>
-          </p>
-        </Lines>{" "}
-        {i140 ? <Now from={rests("i140")}><KeepWhole>{`USCIS's newest quarterly median for an I-140 is ${i140}.`}</KeepWhole></Now> : null}{" "}
-        <More href="/uscis-processing-times/i-140">
-          <KeepWhole>{"I-140 processing times"}</KeepWhole>
-        </More>
+        <Beside drawing={<I140ClocksFigure example="the example here" />}>
+          <Lines>
+            <p>
+              <KeepWhole>{"With the PERM certified, the employer files an I-140 with USCIS. USCIS checks that the employer can pay the wage and that you met the job's requirements."}</KeepWhole>
+            </p>
+          </Lines>{" "}
+          {i140 ? <Now from={rests("i140")}><KeepWhole>{`An EB-2 I-140 takes ${i140} now.`}</KeepWhole></Now> : null}{" "}
+          <More href="/uscis-processing-times/i-140">
+            <KeepWhole>{"I-140 processing times"}</KeepWhole>
+          </More>
+        </Beside>
       </PageSection>{" "}
 
       <PageSection
@@ -238,14 +251,15 @@ export default async function HowPermWorksPage() {
         foldOnPhone
         foldLine={bulletin ?? "Each category has its own line, by country of birth."}
       >
-        <BulletinFigure />{" "}
-        <Lines>
-          <p>
-            <KeepWhole>{"An approved I-140 holds your place. Your turn comes when the visa bulletin's date passes your priority date."}</KeepWhole>
-          </p>
-        </Lines>{" "}
-        <BulletinRowsNow categories={["EB2", "EB3"]} />{" "}
-        <More href="/tools/i485-queue-position">Your place in line</More>
+        <Beside drawing={<BulletinFigure />}>
+          <Lines>
+            <p>
+              <KeepWhole>{"An approved I-140 holds your place. Your turn comes when the visa bulletin's date passes your priority date."}</KeepWhole>
+            </p>
+          </Lines>{" "}
+          <BulletinRowsNow categories={["EB2", "EB3"]} />{" "}
+          <More href="/tools/i485-queue-position">Your place in line</More>
+        </Beside>
       </PageSection>{" "}
 
       <PageSection
