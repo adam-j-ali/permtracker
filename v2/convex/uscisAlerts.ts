@@ -104,6 +104,7 @@ import { receiptChangeLines, receiptChangeSentence, receiptDateLines, receiptDat
 import { fillFromApi, receiptHistoryOn, recordNewDay, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
 import { RECEIPT_DATE_ALERT_OPEN } from "./lib/receiptDateOpen";
 import { newestDay, owedChange } from "./lib/receiptDates";
+import { alertUseOffer, offerText, owedByEmail } from "./lib/alertUses";
 import { longDate } from "./lib/months";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
@@ -626,7 +627,7 @@ export const recordResults = internalMutation({
           await ctx.db.patch(w._id, { lastAlertedStatus: r.status, alertDue: undefined, ...(uscisOn ? { lastAlertedOn: uscisOn } : {}) });
           continue;
         }
-        const change = owedChange(w, { status: r.status, uscisOn });
+        const change = await owedByEmail(ctx, w, { status: r.status, uscisOn });
         // The first day seen under the status they know: the baseline, told nothing.
         if (change === null && uscisOn && w.lastAlertedOn === undefined) await ctx.db.patch(w._id, { lastAlertedOn: uscisOn });
         const due = change !== null;
@@ -837,7 +838,7 @@ export const claimDue = internalMutation({
     for (const row of await watchesFor(ctx, args.email)) {
       if (row.confirmedAt === undefined || row.alertDue !== true) continue;
       const held = await receiptRow(ctx, row.receipt);
-      if (!held?.status || owedChange(row, held) === null) {
+      if (!held?.status || (await owedByEmail(ctx, row, held)) === null) {
         await ctx.db.patch(row._id, { alertDue: undefined });
         continue;
       }
@@ -903,7 +904,7 @@ async function stampTold(
   await ctx.db.patch(row._id, {
     ...after,
     ...(sameStatus ? { dateToldAt: now } : { lastAlertedAt: now }),
-    alertDue: current && owedChange(after, current) !== null ? true : undefined,
+    alertDue: current && (await owedByEmail(ctx, { ...row, ...after }, current)) !== null ? true : undefined,
     sendingAt: undefined,
     sendingStatus: undefined,
     sendingOn: undefined,
@@ -976,9 +977,12 @@ export const sendForAddress = internalAction({
       // A receipt's last alert asks how useful they were, once for the email (convex/alertRatings.ts).
       const ratingUrl = receiptRatingsOn() && changed.some((i) => i.isFinal) ? await receiptRatingLink(args.email, secret) : null;
 
+      // Whether to tell them of new dates too, asked of someone whose follow is from before the policy named that.
+      const offer = (await ctx.runMutation(internal.alertUses.askAboutDates, { ids })) ? await alertUseOffer(args.email, "receiptDate", secret) : null;
+
       const html = await renderOrTextOnly(ctx, "uscisAlerts.sendForAddress.render", async () => {
         const { UscisStatusChanged } = await import("../src/emails/UscisStatusChanged");
-        return UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next, ratingUrl });
+        return UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next, ratingUrl, offer });
       });
 
       const result = await deliverAlert(ctx, {
@@ -1021,6 +1025,7 @@ export const sendForAddress = internalAction({
           ]),
           ...nextStepsText(next),
           "USCIS is the authority on every case. Its own page has today's status: https://egov.uscis.gov/casestatus/landing.do",
+          ...offerText(offer),
           ...(ratingUrl ? ["", `How useful were these alerts? Rate them from 1 to 5: ${ratingUrl}`] : []),
           "",
           `Email preferences: ${prefsUrl}`,

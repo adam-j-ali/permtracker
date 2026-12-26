@@ -15,6 +15,8 @@ const { matchesToTell, wageRequests } = await import("../lib/pipelineMatchReads"
 const { subscribedReply } = await import("../casePushAlerts");
 const { linkedReply, caseMessage } = await import("../lib/telegramWords");
 const { matchPromises } = await import("../lib/matchWords");
+const { consentKey } = await import("../lib/policyConsentStore");
+const { NVC_SEASONAL_VERSION } = await import("../lib/policyConsent");
 const { caseWatchStep } = await import("../lib/caseWatchRules");
 
 const H2B = "P-400-26240-000101";
@@ -29,12 +31,15 @@ const filing = (n: string, title = "Laborer", day = "2026-11-02"): Filing => ({ 
 let filings: Filing[];
 let feed: Record<string, string>;
 let asked: string[];
+/** The day DOL issued the wage or approved the order. */
+let issuedAt: number;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   filings = [];
   feed = {};
   asked = [];
+  issuedAt = ISSUED_AT;
   query.mockReset();
   query.mockImplementation(async (statements: { sql: string; args?: unknown[] }[]) =>
     statements.map(({ sql, args = [] }) => {
@@ -44,7 +49,7 @@ beforeEach(() => {
       if (s.includes("employer_slug, employer_name, job_title FROM seasonal_case_status")) {
         return a.map((n) => ({ case_number: n, employer_slug: "example-inc", employer_name: "Example Inc", job_title: "Laborer" }));
       }
-      if (s.includes("FROM seasonal_case_events")) return a.map((n) => ({ case_number: n, seen: ISSUED_AT }));
+      if (s.includes("FROM seasonal_case_events")) return a.map((n) => ({ case_number: n, seen: issuedAt }));
       if (s.includes("WHERE pwd_number = ?") || s.includes("job_order_number = ?")) return filings.filter((f) => feed[f.case_number] === a[a.length - 1]);
       if (s.includes("SELECT case_number, pwd_number")) return a.filter((n) => feed[n]).map((n) => ({ case_number: n, pwd_number: feed[n] }));
       if (s.includes("FROM seasonal_case_status WHERE employer_slug")) {
@@ -58,6 +63,7 @@ beforeEach(() => {
   vi.stubEnv("CONVEX_SITE_URL", "https://example.convex.site");
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
+  vi.stubEnv("ALERT_USES_TEXT_DAY", "2026-12-01");
 });
 afterEach(async () => {
   await settleScheduled();
@@ -122,11 +128,35 @@ describe("telling it", () => {
     }
   });
 
-  it("puts it in the account's notifications for a saved case", async () => {
+  it("on its first run, sends nothing to a follow from before the text, then one email at most once its owner agreed", async () => {
+    filings = [1, 2, 3].map((n) => filing(`H-400-26306-00000${n}`));
+    const sends: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: { body?: string }) => {
+      sends.push(JSON.parse(init?.body ?? "{}") as Record<string, unknown>);
+      return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    const t = createTestContext();
+    const long = NOW - 300 * 86_400_000;
+    await t.run((ctx) =>
+      ctx.db.insert("caseStatusAlerts", { email: "crew@example.com", caseNumber: H2B, createdAt: long, confirmedAt: long, decidedAt: long, lastSeenStatus: "DETERMINATION ISSUED" }),
+    );
+    expect(await t.action(internal.pipelineMatches.sweep, {})).toEqual({ looked: 0, sent: 0, queued: 0, failed: 0 });
+    await t.run(async (ctx) => ctx.db.insert("alertUseConsents", { key: await consentKey("crew@example.com"), use: "seasonalNext", shown: 1, agreedAt: NOW }));
+    // Issued more than a year before the applications were filed: not this wage's.
+    issuedAt = Date.parse("2025-10-05T18:30:00Z");
+    expect(await t.action(internal.pipelineMatches.sweep, {})).toMatchObject({ looked: 1, sent: 0 });
+    issuedAt = ISSUED_AT;
+    expect(await t.action(internal.pipelineMatches.sweep, {})).toMatchObject({ looked: 1, sent: 1 });
+    expect(await t.action(internal.pipelineMatches.sweep, {})).toMatchObject({ looked: 1, sent: 0 });
+    expect(sends).toHaveLength(1);
+    for (const f of filings) expect(String(sends[0]!.text)).toContain(f.case_number);
+  });
+
+  it("puts it in the account's notifications for a saved case, once the account allows it", async () => {
     filings = [filing("C-500-26306-000001")];
     const t = createTestContext();
     await t.run(async (ctx) => {
-      const userId = await ctx.db.insert("users", { email: "firm@example.com" });
+      const userId = await ctx.db.insert("users", { email: "firm@example.com", signupPolicyVersion: "2026-12-26" });
       await ctx.db.insert("cases", {
         userId, employerName: "Example Inc", positionTitle: "Laborer", beneficiaryIdentifier: "Client 1", caseNumber: CW1, liveStatus: "DETERMINATION ISSUED",
         caseStatus: "pwd", progressStatus: "working", rfiEntries: [], rfeEntries: [], notes: [], isProfessionalOccupation: false, isFavorite: false,
@@ -134,6 +164,8 @@ describe("telling it", () => {
         createdAt: 0, updatedAt: 0,
       } as never);
     });
+    expect(await t.action(internal.savedCaseMatches.sweep, {})).toEqual({ looked: 0, told: 0 });
+    await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("users").first())!._id, { signupPolicyVersion: NVC_SEASONAL_VERSION }));
     expect(await t.action(internal.savedCaseMatches.sweep, {})).toEqual({ looked: 1, told: 1 });
     const [note] = await t.run((ctx) => ctx.db.query("notifications").collect());
     expect(note!.title).toBe("A CW-1 application that may be for this case");

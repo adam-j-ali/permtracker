@@ -184,6 +184,7 @@ import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
 import { bulletinStartUrl } from "./lib/bulletinStartLink";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { awaitsNextStep } from "../src/lib/stepAfter";
 import { formatAsOf } from "../src/lib/dolFormat";
 import {
   canonicalStatus,
@@ -221,6 +222,7 @@ import {
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
 import { deliverAlert, deliveredSince } from "./lib/alertDelivery";
+import { alertUseOffer, offerText } from "./lib/alertUses";
 import { dropQueued } from "./lib/alertOutboxStore";
 import {
   CASE_ALERT_KEY,
@@ -2134,6 +2136,13 @@ export const sweepCaseChanges = internalAction({
         const ratingUrl =
           isFinal && ratingsOn() ? await ratingLink(sub.email, sub.caseNumber, unsubscribeSecret()) : null;
         const noun = programNoun(program);
+        // Whether to tell them of the application that may follow this filing, asked of someone whose follow is from
+        // before the policy named that. A filing DOL refused has none to follow.
+        const mayFollow = !isFinal || awaitsNextStep(sub.caseNumber, status);
+        const offer =
+          mayFollow && (await ctx.runMutation(internal.alertUses.askAboutNext, { id: sub._id }))
+            ? await alertUseOffer(sub.email, "seasonalNext", unsubscribeSecret(), sub.caseNumber)
+            : null;
         // The map is keyed off this same list, so the fallback is unreachable.
         // It says the sentence WITHOUT a date rather than an empty string, so
         // an impossible miss degrades to honest copy instead of a blank line
@@ -2269,6 +2278,7 @@ export const sweepCaseChanges = internalAction({
               unsubscribeUrl: unsubUrl,
               prefsUrl,
               ratingUrl,
+              offer,
               next,
               alsoLinks,
               // The ask for post-PERM dates goes with a PERM case's
@@ -2329,6 +2339,7 @@ export const sweepCaseChanges = internalAction({
             isFinal
               ? "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and we'll email you only if it moves."
               : "We'll email you again if it moves again.",
+            ...offerText(offer),
             ...(ratingUrl
               ? ["", `How useful were these alerts? Rate them from 1 to 5: ${ratingUrl}`]
               : []),

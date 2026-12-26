@@ -48,11 +48,13 @@ import { longDate } from "./lib/months";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
-import { MATCH_CAP, type NextFiling } from "./lib/pipelineMatch";
+import { MATCH_CAP, matchWindowOpen, type NextFiling } from "./lib/pipelineMatch";
+import { easternDay } from "./lib/time";
 import { matchCaseUrl, matchCaveat, matchLead, matchTitle } from "./lib/matchWords";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests, type WageRequest } from "./lib/pipelineMatchReads";
 import { MAX_CASES_PER_ADDRESS } from "./caseAlerts";
 import { awaitsNextStep, stepOf } from "../src/lib/stepAfter";
+import { nextFilingCovered } from "./lib/alertUses";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 
 const log = createLogger("PipelineMatches");
@@ -83,6 +85,8 @@ export const issuedWageWatches = internalQuery({
       .withIndex("by_alert_sweep", (q) => q.eq("unsubscribedAt", undefined).eq("caseClosedAt", undefined))) {
       if (++read > SUBSCRIPTIONS_READ) break;
       if (!row.confirmedAt || !row.lastSeenStatus || !awaitsNextStep(row.caseNumber, row.lastSeenStatus)) continue;
+      // A seasonal follow from before the policy named this waits for its owner's yes (convex/lib/alertUses.ts).
+      if (!(await nextFilingCovered(ctx, row))) continue;
       out.push({ _id: row._id, email: row.email, caseNumber: row.caseNumber });
       if (out.length >= args.limit) break;
     }
@@ -259,6 +263,8 @@ export const sweep = internalAction({
     for (const watch of watches) {
       const request = requests.get(watch.caseNumber);
       if (!request) continue;
+      // A seasonal follow looks for as long as its form says (`windowDays`, src/lib/stepAfter.ts).
+      if (stepOf(watch.caseNumber)!.id !== "perm" && !matchWindowOpen(request.issuedOn, easternDay(), watch.caseNumber)) continue;
       const state = await ctx.runQuery(internal.pipelineMatches.toldAndWatched, {
         id: watch._id,
         email: watch.email,

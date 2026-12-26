@@ -150,5 +150,6 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   webhookEvents: { kind: "pruned", rule: "deleted after KEEP_DAYS (30, convex/webhookDelivery.ts)" },
   webhookDeliveries: { kind: "pruned", rule: "deleted with their event after 30 days, and with the account" },
   webhookFeedState: { kind: "bounded", rule: "one row per feed: what it last saw" },
+  alertUseConsents: { kind: "record", rule: "kept: the consent record, one row per address and use, under the address's one-way code" },
   policyConsents: { kind: "record", rule: "kept: the consent record, one row per address and policy version" },
 };

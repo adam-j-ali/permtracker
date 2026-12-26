@@ -17,6 +17,7 @@ import { isLiveContactEventType } from "./marketingWebhook";
 import { undeliverableFrom } from "./lib/resendEvents";
 import { Webhook } from "svix";
 import { verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { ALERT_USE_PAGE, alertUsePurpose, isAlertUse } from "./lib/alertUses";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION, isPolicyVersion, policyAcceptPurpose } from "./lib/policyConsent";
 import {
   badLinkPage,
@@ -3031,6 +3032,48 @@ http.route({
       status === "already" ? "Already accepted" : "Accepted",
       `Thank you. The updated policy now applies to the email we send you. <a href="${POLICY_CHANGES}">Read it any time</a>.`,
     );
+  }),
+});
+
+// ============================================================================
+// Saying yes to a new thing an alert may tell (convex/lib/alertUses.ts)
+//
+// The line in the alert opens this page. GET shows what it would send and a POST button, for the same reason the
+// policy's page does: a scanner that opens the link agrees to nothing.
+// ============================================================================
+
+http.route({
+  path: "/prefs/also",
+  method: "GET",
+  handler: httpAction(async (_ctx, req) => {
+    const params = new URL(req.url).searchParams;
+    const token = (params.get("token") ?? "").slice(0, 512);
+    const use = params.get("use");
+    const secret = process.env.UNSUBSCRIBE_SECRET;
+    if (!token || !isAlertUse(use) || !secret) return badLinkPage();
+    if (!(await verifyUnsubscribeToken(token, secret, alertUsePurpose(use)))) return badLinkPage("This link was changed.");
+    const words = ALERT_USE_PAGE[use];
+    return messagePage(words.title, escapeHtml(words.ask), { post: `/prefs/also?token=${encodeURIComponent(token)}&use=${use}`, label: "Yes, tell me" });
+  }),
+});
+
+http.route({
+  path: "/prefs/also",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const params = new URL(req.url).searchParams;
+    const use = params.get("use");
+    if (!isAlertUse(use)) return badLinkPage();
+    const said = await ctx.runMutation(internal.alertUses.agree, { token: (params.get("token") ?? "").slice(0, 512), use, ip: callerIp(req) });
+    if (said === "throttled") {
+      return htmlPage(
+        "Too many tries",
+        `<h1>Too many tries</h1><p class="muted">This connection has sent a lot of requests in the last hour. Wait a little and try the link again.</p>`,
+        429,
+      );
+    }
+    if (said === "bad") return badLinkPage("This link was changed.");
+    return messagePage(said === "already" ? "You've already said yes" : "Done", escapeHtml(ALERT_USE_PAGE[use].done));
   }),
 });
 

@@ -44,7 +44,9 @@ import {
   StatusRail,
 } from "./components";
 import type { FigureRow } from "./components/FigureTable";
+import { OfferLine } from "./components/OfferLine";
 import { RatingRow } from "./components/RatingRow";
+import type { AlertUseOffer } from "../../convex/lib/alertUses";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
 import { SITE_URL } from "../../convex/lib/links";
 import { caseStatusTint } from "../lib/statusTone";
@@ -115,6 +117,8 @@ export interface CaseStatusChangedProps {
    * opens is what records the score, never the link itself.
    */
   ratingUrl?: string | null;
+  /** The question whether to tell them of the application that may follow this filing, or null. */
+  offer?: AlertUseOffer | null;
   /**
    * What comes next, on a final status: the step after this one and the alert
    * that helps with it (convex/lib/alertNextSteps.ts). Null on a status with
@@ -151,6 +155,7 @@ export function CaseStatusChanged({
   prefsUrl,
   timelineUrl = null,
   ratingUrl = null,
+  offer = null,
   next = null,
   alsoLinks,
 }: CaseStatusChangedProps) {
@@ -301,6 +306,8 @@ export function CaseStatusChanged({
           </EmailButton>
         </Section>
       ) : null}
+
+      <OfferLine offer={offer} />
 
       {isFinal && ratingUrl ? (
         <RatingRow question="How useful were these alerts?" baseUrl={ratingUrl} />

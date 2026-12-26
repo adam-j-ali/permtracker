@@ -26,7 +26,9 @@ import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import { Link, Section, Text } from "react-email";
 import { EmailButton, EmailLayout, EmailLinkList, NextStepsBlock, StatusRail } from "./components";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { OfferLine } from "./components/OfferLine";
 import { RatingRow } from "./components/RatingRow";
+import type { AlertUseOffer } from "../../convex/lib/alertUses";
 import type { NextSteps } from "../../convex/lib/alertNextSteps";
 import { TermNotes } from "./components/TermNotes";
 import { stepTexts } from "../lib/emailTerms";
@@ -71,9 +73,11 @@ export interface UscisStatusChangedProps {
   next?: NextSteps | null;
   /** The five rating boxes' link (`receiptRatingLink`) when a receipt's status is final, or null for no row. */
   ratingUrl?: string | null;
+  /** The question whether to tell them of new dates too, or null. */
+  offer?: AlertUseOffer | null;
 }
 
-export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null, ratingUrl = null }: UscisStatusChangedProps) {
+export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null, ratingUrl = null, offer = null }: UscisStatusChangedProps) {
   const several = items.length > 1;
   const first = items[0];
   const anyDate = items.some((i) => i.newDate);
@@ -171,6 +175,8 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
       <Text className="em-text-secondary" style={styles.authority}>
         USCIS is the authority on every case, and its own case status page has today&rsquo;s.
       </Text>
+
+      <OfferLine offer={offer} />
 
       {ratingUrl ? <RatingRow question="How useful were these alerts?" baseUrl={ratingUrl} /> : null}
 

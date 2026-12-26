@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { alertUseValidator } from "./lib/alertUses";
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
 import { visaKindValidator, visaLookSource, visaLookValidator, visaStatusKeyValidator } from "./lib/visaLooks";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
@@ -99,6 +100,18 @@ export default defineSchema({
     noticeSentAt: v.optional(v.number()),
     acceptedAt: v.optional(v.number()),
   }).index("by_key_version", ["key", "version"]),
+
+  /**
+   * A new thing an email alert may tell about a follow made before the policy named it (convex/lib/alertUses.ts): one
+   * row per address and use, keyed like `policyConsents`. `shown` counts the emails that asked; `agreedAt` is the yes.
+   */
+  alertUseConsents: defineTable({
+    key: v.string(),
+    use: alertUseValidator,
+    shown: v.number(),
+    shownAt: v.optional(v.number()),
+    agreedAt: v.optional(v.number()),
+  }).index("by_key_use", ["key", "use"]),
 
   // Separate table for app-specific user data (survives Clerk migration)
   userProfiles: defineTable({

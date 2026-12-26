@@ -33,6 +33,8 @@ beforeEach(() => {
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
   vi.stubEnv("USCIS_RECEIPT_HISTORY", "on");
+  // Every follow here is made after the text naming new dates; convex/__tests__/alertUses.test.ts has the older ones.
+  vi.stubEnv("ALERT_USES_TEXT_DAY", "2026-12-19");
   global.fetch = (async (_url: unknown, init?: { body?: string }) => {
     sends.push(JSON.parse(init?.body ?? "{}"));
     return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -105,6 +107,23 @@ describe("a new date on the same status", () => {
     await check(t, [A, BIO, "2026-12-18"]);
     expect(alerts()).toHaveLength(0);
     expect((await rows(t)).watch.lastAlertedOn).toBe("2026-12-18");
+  });
+
+  it("emails nobody on the first check after it's switched on, however many already watch", async () => {
+    open.value = false;
+    const t = createTestContext();
+    for (const [who, receipt] of [[PERSON, A], [PERSON, B], [OTHER, B]] as const) await watch(t, who, receipt);
+    await check(t, [A, BIO, "2026-11-03"], [B, BIO, "2026-11-04"]);
+    later();
+    // USCIS moved both days while it was off.
+    await check(t, [A, BIO, "2026-12-01"], [B, BIO, "2026-12-02"]);
+    open.value = true;
+    later();
+    await check(t, [A, BIO, "2026-12-18"], [B, BIO, "2026-12-19"]);
+    expect(alerts()).toHaveLength(0);
+    later();
+    await check(t, [A, BIO, "2026-12-18"], [B, BIO, "2026-12-20"]);
+    expect(alerts().map((s) => [s.to].flat()[0]).sort()).toEqual([OTHER, PERSON]);
   });
 
   it("gives a change of status its own email, and its day is the next baseline", async () => {

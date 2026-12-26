@@ -109,6 +109,8 @@ export type TokenPurpose =
    * mailed for one version never accepts another (`policyAcceptPurpose` in convex/lib/policyConsent.ts).
    */
   | `policy-accept:${string}`
+  /** Say yes to one new thing an alert may tell (convex/lib/alertUses.ts), which is part of the purpose. */
+  | `alert-use:${string}`
   /**
    * A case's second reminder recipient (convex/reminderRecipients.ts): confirm the invitation, stop the reminders, or
    * "Don't invite me again" from the invitation. The recipient row's id is part of the purpose, so a link for one row
