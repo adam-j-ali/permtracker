@@ -24,9 +24,19 @@ describe("one case, once", () => {
     expect(sameAsylumCase({ ipHash: "ip-1", asylumOffice: "newark" }, saved())).toBe(false);
   });
 
-  it("keeps one row holding both, what was shared first, and one person", () => {
-    const rows = asylumCasesOnce([{ ipHash: "ip-1", i589FiledOn: "2024-01-10", asylumInterviewOn: "2026-03-04" }], [saved({ asylumInterviewOn: "2026-03-04" })]);
+  it("keeps the saved case's row, with what it lacks from the timeline, and one person", () => {
+    const rows = asylumCasesOnce([{ ipHash: "ip-1", i589FiledOn: "2024-01-10", asylumInterviewOn: "2026-03-04" }], [saved({ asylumInterviewOn: undefined })]);
     expect(rows).toEqual([{ ...WHOLE, asylumInterviewOn: "2026-03-04", ipHash: "account:1" }]);
+  });
+
+  it("never puts a saved case's facts on what somebody typed: five guesses at its day leave it one person's", () => {
+    const day = "2024-01-10";
+    // Each connection is first tied to a decoy account of its own, then types the one day it guessed.
+    const decoys = [1, 2, 3, 4, 5].map((n): AsylumSource => ({ ipHash: `account:decoy-${n}`, i589FiledOn: `2020-01-0${n}`, asylumInterviewOn: `2021-01-0${n}` }));
+    const typed = [1, 2, 3, 4, 5].flatMap((n): AsylumSource[] => [{ ...decoys[n - 1]!, ipHash: `ip-${n}` }, { ipHash: `ip-${n}`, i589FiledOn: day }]);
+    const rows = asylumCasesOnce(typed, [...decoys, saved()]);
+    expect(rows.filter((r) => r.asylumOutcome || r.asylumOffice || r.asylumDecidedOn)).toEqual([saved()]);
+    expect(people(rows.filter((r) => r.asylumOutcome))).toBe(1);
   });
 
   it("counts a connection's other timelines, and the account's other cases, as that one person's", () => {
@@ -45,7 +55,7 @@ describe("one case, once", () => {
 
   it("changes nothing where nobody did both", () => {
     const other = saved({ i589FiledOn: "2022-01-01", asylumBiometricsOn: "2022-02-02", asylumInterviewOn: "2023-01-01", asylumDecidedOn: "2023-02-01" });
-    expect(asylumCasesOnce([WHOLE], [other])).toEqual([WHOLE, other]);
+    expect(asylumCasesOnce([WHOLE], [other])).toEqual([other, WHOLE]);
     expect(asylumCasesOnce([], [other])).toEqual([other]);
   });
 });
