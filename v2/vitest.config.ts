@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // A development copy's kept answers, the database client mocked (Dec 26 2026).
+  "src/lib/db/__tests__/devReadCache.test.ts",
   // USCIS's sandbox for the admin's demo, the session, Convex and the database mocked (Dec 25 2026).
   "src/lib/uscis/__tests__/sandboxSession.test.ts",
   "src/lib/uscis/__tests__/receiptCheck.test.ts",
