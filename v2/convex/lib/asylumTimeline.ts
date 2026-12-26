@@ -82,25 +82,36 @@ export function sameAsylumCase(a: AsylumSource, b: AsylumSource): boolean {
 
 /**
  * Shared timelines and counted saved cases with each case once. A person can do both, and filling the form from the case
- * makes that the usual way: the two become the saved case's row, holding what it lacks from the timeline nearest to it,
- * and every timeline from that connection counts as the account's, so one person never adds two to a figure's people.
+ * makes that the usual way. Each connection whose timeline is a saved case counts as that case's account, one account at
+ * most, so a person who shared from two places is still one. The timeline nearest to a case fills what the case lacks, and
+ * any other timeline of the same case is left out.
  *
- * Facts only ever go from a timeline to a saved case, and each fills one at most. Anyone can type a day into the form, so a
- * saved case's facts on every timeline that names its day would let one person count as five, and show what theirs held.
+ * Facts only ever go from a timeline to a saved case, and only to the account its connection counts as. Anyone can type a
+ * day into the form: a saved case's facts on every timeline that names its day would let one person count as five and show
+ * what theirs held, and one connection's facts on five accounts' cases would do the same with what it typed.
  */
 export function asylumCasesOnce(shared: readonly AsylumSource[], saved: readonly AsylumSource[]): AsylumSource[] {
-  const used = new Set<AsylumSource>();
-  const account = new Map<string, string>();
   const sameDays = (a: AsylumSource, b: AsylumSource) => ASYLUM_DATES.filter(({ id }) => a[id] && a[id] === b[id]).length;
+  const pairs = shared
+    .flatMap((t) => saved.filter((c) => sameAsylumCase(t, c)).map((c) => ({ t, c, days: sameDays(t, c) })))
+    .sort((a, b) => b.days - a.days);
+  const account = new Map<string, string>();
+  for (const { t, c } of pairs) if (!account.has(t.ipHash)) account.set(t.ipHash, c.ipHash);
+  const joined = pairs.filter(({ t, c }) => account.get(t.ipHash) === c.ipHash);
+  const counted = new Set(joined.map(({ t }) => t));
+  const filled = new Set<AsylumSource>();
   const own = saved.map((c) => {
-    const [t] = shared.filter((s) => !used.has(s) && sameAsylumCase(s, c)).sort((a, b) => sameDays(b, c) - sameDays(a, c));
-    if (!t) return c;
-    used.add(t);
-    if (!account.has(t.ipHash)) account.set(t.ipHash, c.ipHash);
-    const typed = Object.fromEntries(ASYLUM_FIELDS.flatMap((f) => (t[f] && !c[f] ? [[f, t[f]]] : [])));
-    return { ...typed, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v)) } as AsylumSource;
+    const near = joined.find((p) => p.c === c && !filled.has(p.t))?.t;
+    if (!near) return c;
+    filled.add(near);
+    const row: Record<string, string> = {};
+    for (const f of ASYLUM_FIELDS) {
+      const v = c[f] || near[f];
+      if (v) row[f] = v;
+    }
+    return { ...row, ipHash: c.ipHash } as AsylumSource;
   });
-  return [...own, ...shared.filter((t) => !used.has(t)).map((t) => ({ ...t, ipHash: account.get(t.ipHash) ?? t.ipHash }))];
+  return [...own, ...shared.filter((t) => !counted.has(t)).map((t) => ({ ...t, ipHash: account.get(t.ipHash) ?? t.ipHash }))];
 }
 
 /** The four waits the totals print, each between two of the days. */

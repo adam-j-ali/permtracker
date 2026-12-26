@@ -39,6 +39,18 @@ describe("one case, once", () => {
     expect(people(rows.filter((r) => r.asylumOutcome))).toBe(1);
   });
 
+  it("puts what one connection typed on one account's cases at most: five guesses at five accounts are one person's", () => {
+    const five = [1, 2, 3, 4, 5].map((n): AsylumSource => ({ ipHash: `account:${n}`, i589FiledOn: `2024-01-0${n}` }));
+    const rows = asylumCasesOnce(five.map((c) => ({ ...c, ipHash: "ip-1", asylumDecidedOn: "2026-04-02", asylumOutcome: "denied" as const })), five);
+    expect(people(rows.filter((r) => r.asylumOutcome))).toBe(1);
+    expect(people(rows)).toBe(5);
+  });
+
+  it("counts a person who shared the same case from two places once, and the case once", () => {
+    const rows = asylumCasesOnce([WHOLE, { ...WHOLE, ipHash: "ip-2" }], [saved()]);
+    expect(rows).toEqual([saved()]);
+  });
+
   it("counts a connection's other timelines, and the account's other cases, as that one person's", () => {
     const rows = asylumCasesOnce([WHOLE, { ...WHOLE, i589FiledOn: "2020-05-01", asylumBiometricsOn: undefined, asylumInterviewOn: "2021-05-01", asylumDecidedOn: undefined, asylumOutcome: undefined }],
       [saved(), saved({ i589FiledOn: "2019-01-01", asylumBiometricsOn: undefined, asylumInterviewOn: "2019-06-01", asylumDecidedOn: undefined, asylumOutcome: undefined })]);
