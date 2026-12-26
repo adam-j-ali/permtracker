@@ -891,7 +891,7 @@ function MonthActivity({
                   <span className="font-heading text-lg font-bold">{l}</span>{" "}
                   <span className="font-mono text-sm tabular-nums">{shown}</span>
                 </span>{" "}
-                <span className="mt-auto block h-2 border border-input bg-soft-wait" aria-hidden="true">
+                <span className="mt-auto block h-2 border border-input bg-chart-waiting" aria-hidden="true">
                   <span className="block h-full bg-primary" style={{ width: `${Math.round(share * 100)}%` }} />
                 </span>
               </Link>

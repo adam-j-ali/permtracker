@@ -159,7 +159,7 @@ export function QueueTape({
                   turned && i === pairLeft && "max-sm:justify-end max-sm:pr-1",
                   turned && i === pairRight && "max-sm:justify-start max-sm:pl-1",
                   // Still waiting reads soft yellow, not blank (round 3, Oct 15 2026).
-                  !cleared && !isFrontier && "bg-soft-wait",
+                  !cleared && !isFrontier && "bg-chart-waiting",
                   cleared && "bg-primary",
                   isFrontier && "bg-primary/70",
                 )}
@@ -181,7 +181,7 @@ export function QueueTape({
                     i === months.length - 1 && "max-sm:text-right",
                     turned && i === pairLeft && "max-sm:text-right",
                     turned && i === pairRight && "max-sm:text-left",
-                    cleared || isFrontier ? "text-black/80" : "text-muted-foreground",
+                    cleared || isFrontier ? "text-black/80" : "text-foreground",
                     // Room is tight: see labelClass.
                     labelClass(i),
                   )}
@@ -235,7 +235,7 @@ export function QueueTape({
           Processed
         </span>{" "}
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-3 w-3 border border-foreground/40 bg-soft-wait" />
+          <span aria-hidden="true" className="h-3 w-3 border border-foreground/40 bg-chart-waiting" />
           Still pending
         </span>
       </figcaption>

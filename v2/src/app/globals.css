@@ -202,6 +202,7 @@
   --rail-hover: #FFFFFF;       /* a data-rail row under the pointer: lifted to white, lime edge */
   --soft-good: #D5EBCD;        /* certified, issued, decided */
   --soft-wait: #FBEFC2;        /* in DOL's line, in process, waiting */
+  --chart-waiting: #FBEFC2;    /* the still-waiting part of a drawn bar */
   --soft-warn: #F9DDBB;        /* the employer's own step, a correction */
   /* withdrawn is --soft-purple since Oct 27 2026 (owner: red denied, green certified,
      yellow filed, purple withdrawn) */
@@ -307,6 +308,7 @@
   --rail-hover: #26352A;
   --soft-good: #1F3A22;
   --soft-wait: #3A3214;
+  --chart-waiting: #7D6A1F;    /* 3:1 on a card, where soft-wait reads as mud */
   --soft-warn: #3E2A14;
   --soft-bad: #3F1D1A;
   --soft-info: #1B2A42;
@@ -505,6 +507,7 @@ details[open] > summary > .phonefold-caret {
   --color-rail-hover: var(--rail-hover);
   --color-soft-good: var(--soft-good);
   --color-soft-wait: var(--soft-wait);
+  --color-chart-waiting: var(--chart-waiting);
   --color-soft-warn: var(--soft-warn);
   --color-soft-bad: var(--soft-bad);
   --color-soft-info: var(--soft-info);

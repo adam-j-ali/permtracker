@@ -16,7 +16,7 @@ describe("FilingMonthBars", () => {
     expect(cols).toHaveLength(3);
     // A month with some still waiting: a yellow cap over a green body.
     const mixed = cols[1]!;
-    expect(mixed.children[0]!.className).toContain("bg-soft-wait");
+    expect(mixed.children[0]!.className).toContain("bg-chart-waiting");
     expect(mixed.children[1]!.className).toContain("bg-primary");
     expect(container.innerHTML).not.toContain("bg-foreground");
   });
