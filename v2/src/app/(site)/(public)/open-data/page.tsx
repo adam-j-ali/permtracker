@@ -378,7 +378,7 @@ function DatasetPanel<T extends object>({
 
       {preview.length > 0 && (
         <ScrollBox label="The first rows of the file" className="border-b border-border bg-muted/60">
-          <table className="w-full min-w-[26rem] border-collapse font-mono text-sm">
+          <table className="pin-first w-full min-w-[26rem] border-collapse font-mono text-sm">
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr className="border-b-2 border-border">

@@ -414,7 +414,7 @@ export default async function UscisRfeRatesPage() {
         </ul>{" "}
         <FinePrint summary="Every visa and year as a table" className="mt-4">
           <ScrollBox cue label="RFE share by visa and fiscal year">
-            <table className="min-w-[900px] w-full text-sm">
+            <table className="pin-first min-w-[900px] w-full text-sm">
               <thead>
                 <tr className="border-b-2 border-border text-left">
                   <th className="py-1.5 pr-3 font-bold">Visa{" "}</th>

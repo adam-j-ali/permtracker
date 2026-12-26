@@ -65,6 +65,7 @@ import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { formatAsOf } from "@/lib/dolFormat";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { FORM_PAGES, slotNamed, type FormPage } from "@/lib/uscisForms";
 import { KEY_FORMS, leadRow } from "@/lib/uscisKeyForms";
@@ -498,14 +499,14 @@ export default async function UscisProcessingTimesPage() {
                         <FoldCaret />
                       </summary>{" "}
                       <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
-                        <table className="min-w-[760px] w-full text-sm">
+                        <table className="w-full text-sm max-[359px]:[&_td]:px-1.5 max-[359px]:[&_th]:px-1.5 sm:min-w-[760px]">
                           <thead>
                             <tr className="border-b border-border text-left">
                               <th className="px-4 py-2 font-bold">Form{" "}</th>
                               <th className="px-2 py-2 text-right font-bold">Median{" "}</th>
-                              <th className="px-2 py-2 font-bold">Title{" "}</th>
-                              <th className="px-2 py-2 text-right font-bold">Received{" "}</th>
-                              <th className="px-2 py-2 text-right font-bold">Decided{" "}</th>
+                              <th className="px-2 py-2 font-bold max-sm:hidden">Title{" "}</th>
+                              <th className="px-2 py-2 text-right font-bold max-sm:hidden">Received{" "}</th>
+                              <th className="px-2 py-2 text-right font-bold max-sm:hidden">Decided{" "}</th>
                               <th className="px-4 py-2 text-right font-bold">Pending{" "}</th>
                             </tr>
                           </thead>
@@ -515,7 +516,7 @@ export default async function UscisProcessingTimesPage() {
                               return (
                                 <Fragment key={`${r.form}|${r.title}`}>
                                   <tr id={daca?.id} className={daca ? "scroll-mt-24" : "border-b border-border/50"}>
-                                    <td className="px-4 py-1.5 font-mono font-bold">
+                                    <td className="px-4 py-1.5 font-mono font-bold max-sm:align-top min-[360px]:max-sm:w-1/2">
                                       {/* A form with no page of its own opens its quarters in the search. */}
                                       {searchOn() && !FORM_PAGES.some((f) => f.form === r.form) ? (
                                         <Link href={searchRows("uscis-form-quarters", { form: r.form })} className={cn(ROW_LINK, "whitespace-nowrap")}>
@@ -524,12 +525,21 @@ export default async function UscisProcessingTimesPage() {
                                       ) : (
                                         r.form
                                       )}{" "}
+                                      <FoldedFigures
+                                        wrap
+                                        className="font-sans"
+                                        items={[
+                                          { key: "title", label: "Title", value: <>{r.title}{daca?.suffix}</> },
+                                          { key: "received", label: "Received", value: r.received === null ? "n/a" : r.received.toLocaleString("en-US") },
+                                          { key: "decided", label: "Decided", value: r.completed === null ? "n/a" : r.completed.toLocaleString("en-US") },
+                                        ]}
+                                      />
                                     </td>
-                                    <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">{monthsLabel(r.medianMonths)}{" "}</td>
-                                    <td className="px-2 py-1.5">{keepWhole(r.title)}{daca?.suffix}{" "}</td>
-                                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.received === null ? "n/a" : r.received.toLocaleString("en-US")}{" "}</td>
-                                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.completed === null ? "n/a" : r.completed.toLocaleString("en-US")}{" "}</td>
-                                    <td className="px-4 py-1.5 text-right font-mono tabular-nums">{r.pending === null ? "n/a" : r.pending.toLocaleString("en-US")}{" "}</td>
+                                    <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums max-sm:align-top">{monthsLabel(r.medianMonths)}{" "}</td>
+                                    <td className="px-2 py-1.5 max-sm:hidden">{keepWhole(r.title)}{daca?.suffix}{" "}</td>
+                                    <td className="px-2 py-1.5 text-right font-mono tabular-nums max-sm:hidden">{r.received === null ? "n/a" : r.received.toLocaleString("en-US")}{" "}</td>
+                                    <td className="px-2 py-1.5 text-right font-mono tabular-nums max-sm:hidden">{r.completed === null ? "n/a" : r.completed.toLocaleString("en-US")}{" "}</td>
+                                    <td className="px-4 py-1.5 text-right font-mono tabular-nums max-sm:align-top">{r.pending === null ? "n/a" : r.pending.toLocaleString("en-US")}{" "}</td>
                                   </tr>
                                   {daca ? (
                                     <tr className="border-b border-border/50">

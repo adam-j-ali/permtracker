@@ -20,6 +20,7 @@ import Link from "next/link";
 
 import { TrackerFinder } from "@/components/compare/TrackerFinder";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { RivalEvidence } from "@/components/compare/RivalEvidence";
@@ -73,19 +74,19 @@ const checked = checkedPhrase(readingDays(RIVALS));
 function FitTable({ trackers }: { trackers: readonly Tracker[] }) {
   return (
     <ScrollBox label="Who each site suits, its data and its cost" className="mt-3 border-2 border-border">
-      <table className="w-full min-w-[56rem] border-collapse text-left text-base">
+      <table className="w-full sm:min-w-[56rem] border-collapse text-left text-base">
         <thead className="bg-tint">
           <tr>
-            <th scope="col" className="sticky left-0 w-36 bg-tint px-3 py-3 font-heading font-bold sm:w-52">Site{" "}</th>
-            <th scope="col" className="px-3 py-3 font-heading font-bold">Best for{" "}</th>
-            <th scope="col" className="px-3 py-3 font-heading font-bold">Data from{" "}</th>
-            <th scope="col" className="px-3 py-3 font-heading font-bold">Cost{" "}</th>
+            <th scope="col" className="left-0 w-36 bg-tint sm:sticky px-3 py-3 font-heading font-bold sm:w-52">Site{" "}</th>
+            <th scope="col" className="px-3 py-3 font-heading font-bold max-sm:hidden">Best for{" "}</th>
+            <th scope="col" className="px-3 py-3 font-heading font-bold max-sm:hidden">Data from{" "}</th>
+            <th scope="col" className="px-3 py-3 font-heading font-bold max-sm:hidden">Cost{" "}</th>
           </tr>
         </thead>
         <tbody>
           {trackers.map((t) => (
             <tr key={t.slug} className="border-t border-border/25">
-              <th scope="row" className="sticky left-0 border-r-2 border-border bg-card px-3 py-2 align-top font-bold">
+              <th scope="row" className="left-0 border-border bg-card px-3 py-2 align-top font-bold sm:sticky sm:border-r-2">
                 {t.slug === PERM_TRACKER.slug ? (
                   <span className="inline-flex min-h-11 items-center">{t.name}</span>
                 ) : (
@@ -93,10 +94,18 @@ function FitTable({ trackers }: { trackers: readonly Tracker[] }) {
                     {t.name}
                   </Link>
                 )}{" "}
+                <FoldedFigures
+                  className="pb-2"
+                  items={[
+                    { key: "fit", label: "Best for", value: t.bestFor },
+                    { key: "data", label: "Data from", value: t.dataFrom },
+                    { key: "cost", label: "Cost", value: t.price },
+                  ]}
+                />
               </th>
-              <td className="px-3 py-4 align-top">{keepWhole(t.bestFor)}{" "}</td>
-              <td className="px-3 py-4 align-top">{keepWhole(t.dataFrom)}{" "}</td>
-              <td className="px-3 py-4 align-top">{keepWhole(t.price)}{" "}</td>
+              <td className="px-3 py-4 align-top max-sm:hidden">{keepWhole(t.bestFor)}{" "}</td>
+              <td className="px-3 py-4 align-top max-sm:hidden">{keepWhole(t.dataFrom)}{" "}</td>
+              <td className="px-3 py-4 align-top max-sm:hidden">{keepWhole(t.price)}{" "}</td>
             </tr>
           ))}
         </tbody>
