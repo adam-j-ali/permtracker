@@ -410,12 +410,8 @@ export default async function MethodologyPage() {
             Is each source current?
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Every source, the newest data it holds, and whether that&apos;s as new as the source&apos;s own schedule says it
-            should be.
-          </p>{" "}
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            A source can run past its schedule because it has posted nothing newer or its own site is offline, and the
-            table says which. One that has newer figures we don&apos;t hold yet is overdue.
+            Every source, the newest data it holds, and whether that&apos;s on schedule. Where it isn&apos;t, the table says why: the
+            source has posted nothing newer, its site is offline, or it has figures we don&apos;t hold yet.
           </p>{" "}
           <div className="mt-5">
             <SourceStatusTable freshness={freshness} />
