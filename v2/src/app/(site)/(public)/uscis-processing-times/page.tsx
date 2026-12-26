@@ -426,8 +426,14 @@ export default async function UscisProcessingTimesPage() {
                     ))}
                   </ul>
                   {i140History.length > 0 || i485ebHistory.length > 0 ? (
-                    <div className="mt-6 border-t border-border/60 pt-4">
-                      <p className="text-sm font-bold text-muted-foreground">Since the factsheet, by quarter</p>{" "}
+                    <PhonePart
+                      title="Since the factsheet, by quarter"
+                      line={`${quarterLabel(quarter.fy, quarter.quarter)}: ${[
+                        i140History.at(-1)?.medianMonths != null ? `I-140 ${monthsPhrase(i140History.at(-1)!.medianMonths!)}` : null,
+                        i485ebHistory.at(-1)?.medianMonths != null ? `employment-based I-485 ${monthsPhrase(i485ebHistory.at(-1)!.medianMonths!)}` : null,
+                      ].filter(Boolean).join(", ")}.`}
+                      shutOn="both"
+                    >
                       <ScrollBox label="Medians by quarter since the factsheet" className="mt-2">
                         <table className="w-full max-w-lg text-sm">
                           <thead>
@@ -453,7 +459,7 @@ export default async function UscisProcessingTimesPage() {
                           </tbody>
                         </table>
                       </ScrollBox>
-                    </div>
+                    </PhonePart>
                   ) : null}
                 </FigurePlate>
               </PhonePart>
@@ -651,9 +657,7 @@ export default async function UscisProcessingTimesPage() {
         </ul>
       </section>
 
-      <PhonePart title="Both sides, step by step" className="mt-12">
-        <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} />
-      </PhonePart>{" "}
+      <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} foldOnPhone foldOnWide />{" "}
       <PageBasics page="uscis-processing-times" title="More questions" />{" "}
       <DataProvenance datasets={[...DATASETS, ...(owed ? (["uscis-net-backlog"] as const) : [])]} />
     </div>

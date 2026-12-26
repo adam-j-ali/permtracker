@@ -51,9 +51,9 @@ export async function DataProvenance({
   const all: Record<string, DatasetFreshness> = await getFreshness().catch(softFail<Record<string, DatasetFreshness>>("DataProvenance.getFreshness", {}));
   // A type-guard filter: .filter(Boolean) doesn't narrow away the
   // `| undefined` that noUncheckedIndexedAccess puts on all[d].
-  const rows = datasets
-    .map((d) => all[d])
-    .filter((r): r is DatasetFreshness => r !== undefined);
+  const rows = onePerName(
+    datasets.map((d) => all[d]).filter((r): r is DatasetFreshness => r !== undefined),
+  );
   if (rows.length === 0) return null;
   const stale = rows.filter((r) => r.stale);
   const fresh = rows.filter((r) => !r.stale);
@@ -152,6 +152,20 @@ export async function DataProvenance({
       </div>
     </div>
   );
+}
+
+/**
+ * Datasets that share a public name (every place people report cases) are one source to a reader: the one still
+ * refreshing with the newest date stands for them, so the line never says a name twice and warns only when all stopped.
+ */
+function onePerName(rows: readonly DatasetFreshness[]): DatasetFreshness[] {
+  const kept = new Map<string, DatasetFreshness>();
+  for (const r of rows) {
+    const had = kept.get(label(r.dataset));
+    const better = !had || (had.stale && !r.stale) || (had.stale === r.stale && (r.asOf ?? "") > (had.asOf ?? ""));
+    if (better) kept.set(label(r.dataset), r);
+  }
+  return [...kept.values()];
 }
 
 /**

@@ -438,7 +438,7 @@ export default async function GreenCardTimelinesPage() {
             </section>
           ) : null}
 
-          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
+          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone foldOnWide />{" "}
           {hasStepTimes(stepTimes) ? (
             <PhonePart title="Step times from the receipts we watch" line={stepTimesLine(stepTimes)} row shutOn="both">
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">

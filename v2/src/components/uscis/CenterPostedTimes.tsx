@@ -33,6 +33,7 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
       <PagedTable
         label="Posted times at SCOPS and the service centers"
         noun="times"
+        perPage={10}
         className="mt-4"
         boxClassName="border-2 border-border"
         tableClassName={byOffice ? "w-full min-w-[38rem] border-collapse text-left text-sm" : "w-full border-collapse text-left text-sm"}
