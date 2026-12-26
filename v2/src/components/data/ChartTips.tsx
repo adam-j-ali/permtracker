@@ -39,6 +39,9 @@ import { useFinger } from "./useFinger";
  * taps in a week (Dec 2026, PostHog), people tapping to compare months with
  * nothing saying how to open one. In the pop-up it moves nothing on the page.
  *
+ * A chart whose marks open into something in place (a year into its months) passes `onOpen` in place of the pages: the
+ * same click, second tap or Enter hands it the mark, and a tap's pop-up has the same "Open ..." as a button.
+ *
  * A chart still owns its accessible summary (an `aria-label` or a screen-reader
  * table); the pop-up adds detail, it isn't the only route to the numbers.
  *
@@ -68,6 +71,7 @@ export function ChartTips({
   className,
   scroll,
   startAtEnd = false,
+  onOpen,
   children,
 }: {
   /** What the chart shows, for the keyboard focus announcement. */
@@ -77,6 +81,8 @@ export function ChartTips({
   scroll?: string;
   /** A scrolling chart whose newest end is on the right opens scrolled there. */
   startAtEnd?: boolean;
+  /** What opening a mark does, for marks with no page of their own. */
+  onOpen?: (mark: Element) => void;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -95,7 +101,10 @@ export function ChartTips({
     // A real link or button inside the mark does its own job.
     if (target instanceof Element && target.closest("a, button")) return false;
     const href = el?.getAttribute("data-href");
-    if (!href) return false;
+    if (!href) {
+      if (el && onOpen) onOpen(el);
+      return Boolean(el && onOpen);
+    }
     // A row on this page: the browser's own move, so `:target` marks the row (the router's push doesn't).
     if (href.startsWith("#")) window.location.hash = href;
     else pushWithProgress(router, href);
@@ -139,7 +148,8 @@ export function ChartTips({
     show: (el) => show(el, "touch"),
     hide,
     again: (target) => {
-      if (!open(markAt(target), target)) hide();
+      // The showing mark, not the one under the finger: a tap over a short column means that column.
+      if (!open(activeRef.current, target)) hide();
     },
   });
 
@@ -227,7 +237,7 @@ export function ChartTips({
         </div>
       )}
       <div role="status" aria-live="polite" className="sr-only">
-        {shown ? `${shown.lines.join(", ")}${shown.pinned === "keys" && shown.href ? `. Press Enter to open ${shown.name}` : ""}` : ""}
+        {shown ? `${shown.lines.join(", ")}${shown.pinned === "keys" && (shown.href || onOpen) ? `. Press Enter to open ${shown.name}` : ""}` : ""}
       </div>
       {shown ? (
         <TipBox lines={shown.lines} mark={activeMark} chart={chartBox} onOutside={hide}>
@@ -241,6 +251,10 @@ export function ChartTips({
                 Open {shown.name}
               </Link>
             )
+          ) : shown.pinned === "touch" && onOpen ? (
+            <button type="button" tabIndex={-1} className="chart-tip-open" onClick={() => open(activeRef.current)}>
+              Open {shown.name}
+            </button>
           ) : null}
         </TipBox>
       ) : null}
