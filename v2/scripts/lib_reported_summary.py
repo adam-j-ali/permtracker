@@ -1496,6 +1496,56 @@ def detail_view(rows: list[dict], today: dt.date) -> dict:
     return out
 
 
+# Shared asylum timelines (convex/lib/asylumTimeline.ts), whose totals follow stricter rules than any other report's. The
+# rules are set once, in scripts/data/asylum_figure_rules.json, with what the Privacy Policy promises.
+ASYLUM_KEY = "asylum"
+ASYLUM_WAITS = ("filedToFingerprints", "filedToInterview", "interviewToDecision", "filedToDecision")
+ASYLUM_OUTCOMES = ("granted", "referred", "denied")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "asylum_figure_rules.json"), encoding="utf-8") as _f:
+    ASYLUM_RULES = json.load(_f)
+
+
+def _asylum_wait(rows: list[dict], wait: str) -> tuple[int, int] | None:
+    """The median in whole weeks and how many people it's over, or None under the floor. People, never timelines: one
+    connection may have shared up to three."""
+    took = [r for r in rows if isinstance(r.get(wait), int)]
+    people = len({r["person"] for r in took})
+    if people < ASYLUM_RULES["minPeople"]:
+        return None
+    return round(statistics.median(r[wait] for r in took) / 7), people
+
+
+def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[dict | None, int]:
+    """How the shared cases ended, and how many decisions the last published version held. A new version is published only
+    once enough decisions came in since that one, so one more report never shows as one changed number."""
+    count = {o: sum(1 for r in rows if r.get("outcome") == o) for o in ASYLUM_OUTCOMES}
+    total, last = sum(count.values()), int(stored.get("lastDecisions") or 0)
+    if total < ASYLUM_RULES["minDecisions"]:
+        return None, last
+    if last and total < last + ASYLUM_RULES["minNewDecisions"]:
+        return stored.get("outcomes"), last
+    return {"asOf": today.isoformat(), **count}, total
+
+
+def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
+    """The asylum totals: each wait's median over everyone, with how many people; each office's medians alone, with no
+    count beside them; and how cases ended, for all offices together. `stored` is the version published before: until it's
+    `rebuildDays` old it's returned as it was, so comparing two versions never shows what one report changed that day."""
+    if stored and today < dt.date.fromisoformat(stored["builtOn"]) + dt.timedelta(days=ASYLUM_RULES["rebuildDays"]):
+        return stored
+    # The same case shared twice from one connection is one case.
+    once = list({json.dumps(r, sort_keys=True): r for r in rows}.values())
+    everyone = [{"id": w, "weeks": got[0], "people": got[1]} for w in ASYLUM_WAITS if (got := _asylum_wait(once, w))]
+    offices = []
+    for office in sorted({r["office"] for r in once if r.get("office")}):
+        here = [r for r in once if r.get("office") == office]
+        waits = [{"id": w, "weeks": got[0]} for w in ASYLUM_WAITS if (got := _asylum_wait(here, w))]
+        if waits:
+            offices.append({"id": office, "waits": waits})
+    outcomes, last = _asylum_outcomes(once, today, stored or {})
+    return {"builtOn": today.isoformat(), "all": everyone, "offices": offices, "outcomes": outcomes, "lastDecisions": last}
+
+
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
                   events: list[dict] | None = None, silent: list[dict] | None = None,
                   listed: list[dict] | None = None,

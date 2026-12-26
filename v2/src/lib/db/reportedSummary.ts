@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 
+import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
+import { ASYLUM_FIGURES_KEY, parseAsylumFigures, type AsylumFigures } from "../asylumFigures";
 import { parseReportView, reportView, type BusiestPost, type PostReportMonths, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
 import {
@@ -58,6 +60,13 @@ export const getPostSummary = async (slug: string): Promise<PlaceSummary | null>
  * "niw-eb1-details"): totals only, each group past its floor. Null before the build makes them.
  */
 export const getWorkDetailOutcomes = async (): Promise<WorkDetailOutcomes | null> => parseWorkDetailOutcomes(await read(WORK_DETAILS_KEY));
+
+/**
+ * What shared asylum timelines add up to (the build's "asylum"), or null while there's nothing that may show. Nothing is
+ * read while asylum timelines are closed.
+ */
+export const getAsylumFigures = async (): Promise<AsylumFigures | null> =>
+  ASYLUM_TIMELINES_OPEN ? parseAsylumFigures(await read(ASYLUM_FIGURES_KEY)) : null;
 
 /** People with your priority date (the build's "priority-dates"): every line, or null before the build makes it. */
 export const getPriorityDateView = async (): Promise<PriorityDateView | null> => parsePriorityDateView(await read("priority-dates"));

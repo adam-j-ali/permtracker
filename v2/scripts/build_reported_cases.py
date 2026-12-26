@@ -495,6 +495,8 @@ def export_lists(doc: dict) -> dict[str, list[dict]]:
         out["reports"] = doc["reports"]
     if "details" in doc:  # the NIW and EB-1 details, apart from every date, from Dec 21 2026
         out["details"] = doc["details"]
+    if "asylum" in doc:  # shared asylum timelines as day counts, for their totals only; sent only while they're open
+        out["asylum"] = doc["asylum"]
     for name, rows in out.items():
         if not isinstance(rows, list):
             raise RuntimeError(f"Convex's export answered with a {name} list that isn't one: {str(rows)[:200]}")
@@ -593,6 +595,8 @@ SINCE_PAUSE = "since-pause"
 ACCOUNT_CODES = "account-codes"
 # The NIW and EB-1 details' totals (lib_reported_summary.DETAILS_KEY).
 DETAIL_TOTALS = "niw-eb1-details"
+# The shared asylum timelines' totals (lib_reported_summary.ASYLUM_KEY).
+ASYLUM_TOTALS = "asylum"
 
 
 def public_cases(cases: list[dict]) -> list[dict]:
@@ -620,6 +624,15 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
                                            details=details),
                          **rs.step_days(rs.prepared(listed), today),
                          **rs.place_days(rs.prepared(listed), today)}.items()}
+
+
+def stored_summary(db, key: str) -> dict | None:
+    """One stored summary, or None when there isn't one yet."""
+    from lib_db import query_rows
+    if not table_exists(db, SUMMARY_TABLE):
+        return None
+    got = query_rows(db, f"SELECT body FROM {SUMMARY_TABLE} WHERE key = ?", [key])  # nosemgrep: a constant table name
+    return json.loads(got[0][0]) if got else None
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:
@@ -700,13 +713,16 @@ def build(a: argparse.Namespace) -> int:
         # The NIW and EB-1 details: never merged with the dated sources; None without Convex's list.
         raw_details = sources.pop("details", None)
         details = [detail_row(r) for r in raw_details] if raw_details is not None else None
+        # The asylum timelines, never merged with anything; None when Convex sent none, open or not.
+        asylum = sources.pop("asylum", None)
         # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
         events = account_events(sources["timelines"]) if sources.get("timelines") else None
         if events is not None:
             events += sheet_account_events(sources.get("sheets") or [])
-        # The parts made only with Convex's lists stay as they were when it didn't send them.
+        # The parts made only with Convex's lists stay as they were when it didn't send them. The asylum totals stay only
+        # when Convex wasn't read at all: read and with no asylum list, asylum timelines are closed, and the totals go.
         keep = ((() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
-                + (() if details is not None else (DETAIL_TOTALS,)))
+                + (() if details is not None else (DETAIL_TOTALS,)) + (() if shared is not None else (ASYLUM_TOTALS,)))
         cases, counts = build_cases(sources)
         if events is not None:
             events = events_by_person(events, cases)
@@ -731,6 +747,10 @@ def build(a: argparse.Namespace) -> int:
         from lib_db import et_today
         steps.write_steps(db, steps.step_rows(cases, dt.date.fromisoformat(et_today())))
         bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
+        if asylum is not None:
+            import lib_reported_summary as rs
+            totals = rs.asylum_view(asylum, dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))
+            bodies[ASYLUM_TOTALS] = json.dumps(totals, sort_keys=True, separators=(",", ":"))
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
                         cadence="hourly", note=line, max_age_days=3)
