@@ -26,6 +26,7 @@ export function Tile({
   level = 2,
   className,
   foldOnPhone,
+  foldOnWide = false,
 }: {
   id: string;
   /** What the tile is about, named above its figure, where a board holds many subjects ("I-140", "Asylum"). */
@@ -44,6 +45,8 @@ export function Tile({
   className?: string;
   /** On a phone the picture and its note sit behind this line, which says what they show. */
   foldOnPhone?: string;
+  /** With `foldOnPhone`: shut on a computer too. */
+  foldOnWide?: boolean;
 }) {
   const Heading = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
   const picture = (
@@ -74,6 +77,7 @@ export function Tile({
           phoneOnly
           anchored
           plain
+          shutOn={foldOnWide ? "both" : "phone"}
           className="mt-3 sm:flex sm:flex-1 sm:flex-col sm:[&::details-content]:flex sm:[&::details-content]:flex-1 sm:[&::details-content]:flex-col"
           title={<span className="py-1 text-base font-semibold underline underline-offset-4">{foldOnPhone}</span>}
         >
