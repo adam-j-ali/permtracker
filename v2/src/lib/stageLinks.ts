@@ -303,6 +303,7 @@ const OWN_LOOKUP: readonly RegExp[] = [
   /^\/i485-by-field-office$/,
   /^\/perm-rfi-audit(\/|$)/,
   /^\/consular-posts$/,
+  /^\/(uscis-rfe-rates)$/,
 ];
 
 /** Whether the data pages' frame (DataShell) ends this page with the box for its step. A page it does this for draws none of its own. */
