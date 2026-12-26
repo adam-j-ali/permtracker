@@ -457,7 +457,7 @@ export default async function PermRfiAuditPage() {
         </Section>
 
         {/* 5. OCCUPATIONS ------------------------------------------------- */}
-        {occupations ? (
+        {occupations && occupations.rows.length > 0 ? (
           <Section
             id="occupations"
             foldOnPhone
