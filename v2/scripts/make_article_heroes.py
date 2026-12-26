@@ -28,6 +28,9 @@ one, and article-pictures.test.ts holds the frontmatter to this file.
 `scripts/article-figures.json` does the same for pictures inside an article's
 text (keys `<type>/<slug>/<name>`), kept at their own shape rather than cut to
 4:3, in public/images/content/figures/<type>/<slug>-<name>.webp.
+
+`--phone` makes only the phone's copies of those pictures (captured with PHONE=1), beside each as `-phone.webp`, and
+writes src/lib/content/phoneFigures.json: each one's size, which the article's page needs before the picture arrives.
 """
 
 import argparse
@@ -230,14 +233,48 @@ def figure(key: str, s: dict, a: argparse.Namespace) -> Image.Image:
     return im
 
 
+PHONE_W = 780
+
+
+def phone_figures(a: argparse.Namespace) -> int:
+    """The inline captures at a phone's width, each cut back to a blank band, with their sizes listed."""
+    figures = json.loads((ROOT / "scripts" / "article-figures.json").read_text())
+    listed_at = ROOT / "src" / "lib" / "content" / "phoneFigures.json"
+    listed = json.loads(listed_at.read_text()) if listed_at.exists() else {}
+    bad = 0
+    for key, s in figures.items():
+        shot = a.captures / f"{key}.png"
+        if "capture" not in s or (a.only and key not in a.only) or not shot.exists():
+            continue
+        kind, rest = key.split("/", 1)
+        src = f"/images/content/figures/{kind}/{rest.replace('/', '-')}.webp"
+        im = trim_to_gap(Image.open(shot).convert("RGB"), 0.4)
+        if im.width != PHONE_W:
+            im = im.resize((PHONE_W, round(im.height * PHONE_W / im.width)), Image.LANCZOS)
+        if im.height < 200:
+            print(f"FAIL {key}: only {im.height}px tall, a shut fold or an empty part")
+            bad += 1
+            continue
+        dest = ROOT / "public" / src.lstrip("/").replace(".webp", "-phone.webp")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        im.save(dest, "WEBP", quality=80, method=6)
+        listed[src] = [im.width, im.height]
+        print(f"ok {key} {im.width}x{im.height} {dest.stat().st_size // 1024} KB")
+    listed_at.write_text(json.dumps(dict(sorted(listed.items())), indent=1) + "\n")
+    return 1 if bad else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--photos", type=pathlib.Path, required=True)
     ap.add_argument("--forms", type=pathlib.Path, required=True)
     ap.add_argument("--captures", type=pathlib.Path, required=True)
     ap.add_argument("--heroes-only", action="store_true", help="make the header pictures and leave the inline figures alone")
+    ap.add_argument("--phone", action="store_true", help="make the phone's copies of the inline captures, nothing else")
     ap.add_argument("only", nargs="*")
     a = ap.parse_args()
+    if a.phone:
+        return phone_figures(a)
     spec = json.loads((ROOT / "scripts" / "article-heroes.json").read_text())
     bad = 0
     figures = json.loads((ROOT / "scripts" / "article-figures.json").read_text())
