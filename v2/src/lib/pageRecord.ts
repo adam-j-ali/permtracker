@@ -1009,6 +1009,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "What every earlier bulletin for the coming month did, per employment category and country, beside USCIS's count of I-485 applications ahead of each cutoff, with a chart comparing countries' cutoffs over time. Measured from the archive and never predicted. It rolls forward when the next bulletin lands.",
   },
   {
+    path: "/how-perm-works",
+    sitemap: 141,
+    card: "guides",
+    llms: "content",
+    about:
+      "PERM in pictures for someone new to it: the wage request, recruitment, DOL's review, the I-140, the visa wait and the card, with who does each step and how long each takes now.",
+  },
+  {
     path: "/methodology",
     sitemap: 39,
     card: "methodology",
