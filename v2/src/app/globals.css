@@ -429,6 +429,81 @@ details:not([open]) > summary .fold-caret,
   }
 }
 
+/* The line a part starts with: ink, with the lime tab. */
+@utility part-edge {
+  position: relative;
+  border-top: 4px solid var(--border);
+  padding-top: 1.5rem;
+  &::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 4rem;
+    height: 4px;
+    background: var(--primary);
+  }
+}
+
+/* One edge per part: a part of a page that opens with its own heading starts with the ink line and the lime tab
+   PageSection draws, so it never runs into the part above it. Nothing is written on a page for it: the heading's
+   class (SECTION_TITLE, or CARD_TITLE on the h2 of a section outside a box) is enough. A part with a line of its own, a box, a form and a fold keep theirs; `part-plain`
+   leaves the line out where the page already draws the seam. */
+@layer components {
+  main :is(section, nav, div):is(
+      :has(> .section-title:first-child),
+      section:has(> div:first-child > .section-title:first-child),
+      :is(section, nav):has(> h2.card-title:first-child):not([class*="bg-"], .grid > *)
+    ):not(
+      [class*="border-"], .part-plain, .part-edge > *, [class*="border-t-"] > div, section > div:first-child, .grid > div, .flex > div, .object, .object *, .border-2 *, .figure-cell *, details *, form *, [role="dialog"] *
+    ) {
+    @apply part-edge;
+  }
+  /* A part that folds only on a phone stands open on a computer, its heading inside the fold's own title. */
+  @media (min-width: 640px) {
+    main .fold-part:has(> summary .section-title):not([class*="border-t-4"] > *, .object *, .border-2 *, details details) {
+      @apply part-edge;
+    }
+  }
+}
+
+/* A part that folds to one row (components/ui/phone-fold.tsx, section-fold.tsx, phone-part.tsx) has a line above and a
+   line below. Rows that follow each other share one: the second drops its own, whichever wrapper each sits in.
+   `fold-row` is a phone's, `fold-row-wide` a computer's. */
+@media (max-width: 639.98px) {
+  .fold-row {
+    border-block: 2px solid var(--border);
+  }
+  .fold-row + .fold-row,
+  :is(.fold-row, :has(> .fold-row:last-child), :has(> :last-child > .fold-row:last-child), :has(> :last-child > :last-child > .fold-row:last-child)) + :is(section, div) > .fold-row:is(:first-child, [aria-hidden]:first-child + *),
+  :is(.fold-row, :has(> .fold-row:last-child), :has(> :last-child > .fold-row:last-child), :has(> :last-child > :last-child > .fold-row:last-child)) + :is(section, div) > :first-child > .fold-row:is(:first-child, [aria-hidden]:first-child + *),
+  :is(.fold-row, :has(> .fold-row:last-child), :has(> :last-child > .fold-row:last-child), :has(> :last-child > :last-child > .fold-row:last-child)) + .fold-row {
+    border-top: 0;
+  }
+}
+@media (min-width: 640px) {
+  .fold-row-wide {
+    border-block: 2px solid var(--border);
+  }
+  .fold-row-wide + .fold-row-wide,
+  :is(.fold-row-wide, :has(> .fold-row-wide:last-child), :has(> :last-child > .fold-row-wide:last-child), :has(> :last-child > :last-child > .fold-row-wide:last-child)) + :is(section, div) > .fold-row-wide:is(:first-child, [aria-hidden]:first-child + *),
+  :is(.fold-row-wide, :has(> .fold-row-wide:last-child), :has(> :last-child > .fold-row-wide:last-child), :has(> :last-child > :last-child > .fold-row-wide:last-child)) + :is(section, div) > :first-child > .fold-row-wide:is(:first-child, [aria-hidden]:first-child + *),
+  :is(.fold-row-wide, :has(> .fold-row-wide:last-child), :has(> :last-child > .fold-row-wide:last-child), :has(> :last-child > :last-child > .fold-row-wide:last-child)) + .fold-row-wide {
+    border-top: 0;
+  }
+}
+
+/* A title that opens something answers the mouse: a wash that reaches past its words, never a move. The ink bar of an
+   open fold and a title that's only a heading at this width (no pointer events) have none. */
+@media (hover: hover) {
+  :is(main, aside) details:not(.fold-live[open]) > summary:hover {
+    background-color: var(--accent);
+    box-shadow:
+      -0.5rem 0 0 var(--accent),
+      0.5rem 0 0 var(--accent);
+  }
+}
+
 /* A link in running text: green ink, always underlined (so it never rests on
    colour alone), the underline thickening on hover. The one link style for
    prose, notes and answers; navigation and buttons have their own. */

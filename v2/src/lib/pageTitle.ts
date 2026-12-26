@@ -75,11 +75,11 @@ export const PAGE_TITLE = "font-heading text-4xl font-bold leading-tight sm:text
 /** The same on a signed-in, sign-in or shared-link page, one step smaller: the page's work starts right under it. */
 export const APP_PAGE_TITLE = "font-heading text-3xl font-bold leading-[1.1] sm:text-4xl";
 
-/** A page's section heading, public or signed in. */
-export const SECTION_TITLE = "font-heading text-2xl font-bold";
+/** A page's section heading, public or signed in. `section-title` draws the line its part starts with (globals.css, "One edge per part"). */
+export const SECTION_TITLE = "section-title font-heading text-2xl font-bold";
 
 /** The heading of a card or a box inside a section. */
-export const CARD_TITLE = "font-heading text-xl font-bold";
+export const CARD_TITLE = "card-title font-heading text-xl font-bold";
 
 /** The heading of a full-width band on a page that introduces the product (the homepage, the attorneys' page). */
-export const BAND_TITLE = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
+export const BAND_TITLE = "section-title font-heading text-3xl font-bold leading-tight sm:text-4xl";

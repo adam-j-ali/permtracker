@@ -303,7 +303,7 @@ export default async function PlaceInLinePage() {
           <PhoneFold
             anchored
             shutOn="both"
-            className="border-b-2 border-border [&>summary]:py-2"
+            className="fold-row fold-row-wide [&>summary]:py-2"
             title={
               <hgroup className="min-w-0 flex-1">
                 <h2 className={SECTION_TITLE}>FAQs</h2>{" "}

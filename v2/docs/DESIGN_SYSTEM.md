@@ -111,6 +111,11 @@ never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
   figure, a form or a table), folded detail, one next step, at most three related
   links, footer. At most five boxes and one lime element in the first two screens,
   and never a card inside a card.
+- **One edge per part** (owner, Dec 26 2026): where one part ends and the next begins is always drawn, once. A section
+  that opens with `SECTION_TITLE` (or an h2 in `CARD_TITLE` outside a box) starts with the 4px ink line and the lime tab,
+  from globals.css, so no page writes it. A part folded to one row is `fold-row` (phone) or `fold-row-wide` (computer):
+  a 2px line above and below, and rows in a run share theirs. `part-plain` leaves the line out where the page already
+  draws the seam. Everything that opens or leads somewhere answers the mouse with a wash or an underline, never a move.
 - **First things first** (owner, Nov 11 2026), the order inside that shape on every page:
   1. the way in: the search or lookup box, or a tool's own inputs, in the first screen at every width;
   2. the overview: the answer, or three summary figures at most;

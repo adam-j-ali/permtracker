@@ -32,7 +32,7 @@ export function SectionFold({
       anchored
       row
       shutOn={foldOnWide ? "both" : "phone"}
-      className={foldOnWide ? "sm:mt-6 sm:border-b-2 sm:border-border sm:[&>summary]:py-2" : undefined}
+      className={foldOnWide ? "fold-row-wide sm:mt-6 sm:[&>summary]:py-2" : undefined}
       title={
         <hgroup className="min-w-0 flex-1">
           <h2 id={headingId} className={cn(SECTION_TITLE, headingClass)}>

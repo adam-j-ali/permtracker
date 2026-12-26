@@ -278,6 +278,7 @@ function TermMap({ names }: { names: Map<string, string> }) {
   return (
     <section aria-labelledby="glossary-map" className="mt-10">
       <PhoneFold
+        row
         title={
           <h2 id="glossary-map" className={SECTION_TITLE}>
             Where each term comes up

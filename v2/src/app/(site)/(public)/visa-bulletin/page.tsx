@@ -328,6 +328,7 @@ export default async function VisaBulletinPage() {
         <>
           <PhoneFold
             anchored
+            row
             className="mt-12"
             title={
               <h2 className={SECTION_TITLE}>

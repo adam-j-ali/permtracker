@@ -10,6 +10,7 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
+import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import {
   inMonths,
   marginWords,
@@ -69,7 +70,7 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
 
   return (
     <div className="max-w-3xl">
-      <H id={`${WEEKLY_WAITS_ID}-title`} className={`font-heading font-bold ${H === "h2" ? "text-2xl sm:text-3xl" : "text-xl"}`}>
+      <H id={`${WEEKLY_WAITS_ID}-title`} className={H === "h2" ? SECTION_TITLE : CARD_TITLE}>
         <KeepWhole>{`How long approved ${w.form}s had waited, week by week`}</KeepWhole>
       </H>{" "}
       <div className="mt-4 flex flex-wrap items-end gap-3">

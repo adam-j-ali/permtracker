@@ -658,7 +658,7 @@ function Section({
           anchored
           row
           shutOn={foldOnWide ? "both" : "phone"}
-          className={cn(foldOnWide && "sm:border-b-2 sm:border-border sm:[&>summary]:py-2")}
+          className={cn(foldOnWide && "fold-row-wide sm:[&>summary]:py-2")}
           title={
             <hgroup className="min-w-0 flex-1">
               {heading}{" "}
