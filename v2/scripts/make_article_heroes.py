@@ -30,7 +30,8 @@ text (keys `<type>/<slug>/<name>`), kept at their own shape rather than cut to
 4:3, in public/images/content/figures/<type>/<slug>-<name>.webp.
 
 `--phone` makes only the phone's copies of those pictures (captured with PHONE=1), beside each as `-phone.webp`, and
-writes src/lib/content/phoneFigures.json: each one's size, which the article's page needs before the picture arrives.
+writes src/lib/content/phoneFigures.json: each one's size, which the article's page needs before the picture arrives,
+and the day it was taken.
 """
 
 import argparse
@@ -38,6 +39,8 @@ import io
 import json
 import pathlib
 import sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from PIL import Image
 
@@ -234,6 +237,42 @@ def figure(key: str, s: dict, a: argparse.Namespace) -> Image.Image:
 
 
 PHONE_W = 780
+# Pictures of the app the attorneys' page already keeps a phone copy of (scripts/tour_shots.py): used as they are.
+TOUR_COPIES = ("case-detail-light", "cases-light")
+
+
+def end_between_lines(im: Image.Image, keep_min: float = 0.5) -> Image.Image:
+    """A tall capture cut back to the last empty band across its middle, so it never ends partway through a line, a
+    button or a row. Read inside the edges: a phone's capture often runs down the inside of one bordered box, whose
+    sides never leave a whole row blank."""
+    import numpy as np
+
+    a = np.asarray(im.convert("L"), dtype=np.int16)
+    side = max(1, int(im.width * 0.07))
+    inner = a[:, side : im.width - side]
+    blank = inner.max(axis=1) - inner.min(axis=1) <= 8
+    h = im.height
+    # The last of an open part's ink bar above it goes too.
+    dark = 0
+    while dark < 80 and inner[dark].mean() < 60:
+        dark += 1
+    if 0 < dark < 80:
+        return end_between_lines(im.crop((0, dark, im.width, h)), keep_min)
+    # An empty stretch above the first line is a gap between two parts of the page, never part of the picture.
+    first = int(np.argmin(blank))
+    if first > 64:
+        return end_between_lines(im.crop((0, first - 32, im.width, h)), keep_min)
+    if blank[-12:].all():
+        return im
+    run = 0
+    for y in range(h - 1, int(h * keep_min), -1):
+        run = run + 1 if blank[y] else 0
+        if run >= 18:
+            top = y
+            while top > 0 and blank[top - 1]:
+                top -= 1
+            return im.crop((0, 0, im.width, min(h, top + 18)))
+    return im
 
 
 def phone_figures(a: argparse.Namespace) -> int:
@@ -242,13 +281,21 @@ def phone_figures(a: argparse.Namespace) -> int:
     listed_at = ROOT / "src" / "lib" / "content" / "phoneFigures.json"
     listed = json.loads(listed_at.read_text()) if listed_at.exists() else {}
     bad = 0
+    for f in ("article-shots", "section-shots"):
+        for e in json.loads((ROOT / "scripts" / f"{f}.json").read_text()):
+            if "phone" in e:
+                figures[f"shots/{e['name']}"] = {"capture": {}, "phone": e["phone"]}
     for key, s in figures.items():
         shot = a.captures / f"{key}.png"
+        kind, rest = key.split("/", 1)
+        src = f"/images/content/{'' if kind == 'shots' else 'figures/'}{kind}/{rest.replace('/', '-')}.webp"
+        # `"phone": false` keeps the wide copy on a phone, whatever an earlier run listed.
+        if s.get("phone") is False:
+            listed.pop(src, None)
+            continue
         if "capture" not in s or (a.only and key not in a.only) or not shot.exists():
             continue
-        kind, rest = key.split("/", 1)
-        src = f"/images/content/figures/{kind}/{rest.replace('/', '-')}.webp"
-        im = trim_to_gap(Image.open(shot).convert("RGB"), 0.4)
+        im = end_between_lines(Image.open(shot).convert("RGB"))
         if im.width != PHONE_W:
             im = im.resize((PHONE_W, round(im.height * PHONE_W / im.width)), Image.LANCZOS)
         if im.height < 200:
@@ -258,8 +305,16 @@ def phone_figures(a: argparse.Namespace) -> int:
         dest = ROOT / "public" / src.lstrip("/").replace(".webp", "-phone.webp")
         dest.parent.mkdir(parents=True, exist_ok=True)
         im.save(dest, "WEBP", quality=80, method=6)
-        listed[src] = [im.width, im.height]
+        # The day it was taken, for its credit; an `alt` of its own where the phone's copy shows other figures.
+        taken = datetime.fromtimestamp(shot.stat().st_mtime, ZoneInfo("America/New_York"))
+        listed[src] = {"size": [im.width, im.height], "taken": f"{taken:%B} {taken.day}, {taken.year}"}
+        if isinstance(s.get("phone"), dict) and s["phone"].get("alt"):
+            listed[src]["alt"] = s["phone"]["alt"]
         print(f"ok {key} {im.width}x{im.height} {dest.stat().st_size // 1024} KB")
+    for name in TOUR_COPIES:
+        src = f"/images/for-attorneys/{name}.webp"
+        with Image.open(ROOT / "public" / src.lstrip("/").replace(".webp", "-phone.webp")) as im:
+            listed[src] = {"size": [im.width, im.height]}
     listed_at.write_text(json.dumps(dict(sorted(listed.items())), indent=1) + "\n")
     return 1 if bad else 0
 

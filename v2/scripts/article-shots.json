@@ -5,7 +5,11 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "maxHeight": 760
+  }
  },
  {
   "name": "pwd-cases-page",
@@ -13,7 +17,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "lca-cases-page",
@@ -21,7 +28,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "perm-cases-page",
@@ -29,7 +39,13 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "h:Decided cases",
+   "maxHeight": 700,
+   "alt": "The search of decided PERM cases: one box that takes a case number, an employer, a law firm or a job title"
+  }
  },
  {
   "name": "queue",
@@ -38,7 +54,12 @@
   "width": 1280,
   "height": 820,
   "settle": 1500,
-  "clip": "main section:has-text(\"Still waiting, month by month\")"
+  "clip": "main section:has-text(\"Still waiting, month by month\")",
+  "phone": {
+   "wait": 3500,
+   "clip": "h:Every filing month",
+   "maxHeight": 760
+  }
  },
  {
   "name": "processing-times",
@@ -54,7 +75,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "employers-index",
@@ -62,7 +86,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "attorneys",
@@ -70,7 +97,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "wages",
@@ -79,7 +109,12 @@
   "width": 1280,
   "height": 820,
   "settle": 1500,
-  "clip": "#by-job"
+  "clip": "#by-job",
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#by-job",
+   "maxHeight": 900
+  }
  },
  {
   "name": "by-state",
@@ -87,7 +122,12 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "h:The whole country",
+   "maxHeight": 900
+  }
  },
  {
   "name": "denial-risk",
@@ -95,7 +135,12 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "h:By what the form declares",
+   "maxHeight": 900
+  }
  },
  {
   "name": "rfi-audit",
@@ -103,7 +148,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "deadline-calculator",
@@ -111,7 +159,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "timeline-calculator",
@@ -119,7 +170,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "pwd-calculator",
@@ -127,7 +181,10 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500
+  }
  },
  {
   "name": "salary-explorer",
@@ -135,7 +192,13 @@
   "wait": "#explore",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#explore",
+   "maxHeight": 900,
+   "alt": "The filters on the wages page, What does this job pay on a PERM?: occupation, worksite state, fiscal year and outcome, then city and industry, above the pay for the cases they pick"
+  }
  },
  {
   "name": "priority-date",
@@ -152,28 +215,50 @@
   "wait": "main",
   "width": 1280,
   "height": 1350,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:main ol.track-stack",
+   "maxHeight": 952,
+   "alt": "The first two steps on December 26, 2026: DOL's middle wage request decision on December 23 was filed September 16, 2026, about 3 months, and its middle PERM decision that day was filed May 15, 2026, about 7½ months"
+  }
  },
  {
   "name": "pwd-result-decided",
   "url": "https://permtracker.app/perm-case-status?case=P-100-26092-751498",
   "clip": "main section:has-text(\"DOL's determination\")",
   "wait": "main",
-  "width": 1280
+  "width": 1280,
+  "phone": {
+   "wait": 3500,
+   "clip": "h:DOL's determination",
+   "maxHeight": 900
+  }
  },
  {
   "name": "lca-result",
   "url": "https://permtracker.app/perm-case-status?case=I-200-26239-199948",
   "clip": "main section:has-text(\"The record\")",
   "wait": "main",
-  "width": 1280
+  "width": 1280,
+  "phone": {
+   "wait": 3500,
+   "clip": "h:The record",
+   "maxHeight": 900
+  }
  },
  {
   "name": "perm-result",
   "url": "https://permtracker.app/perm-case-status?case=G-100-25150-032574",
   "clip": "main section",
   "wait": "main",
-  "width": 1280
+  "width": 1280,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:main section[data-answer]",
+   "maxHeight": 700,
+   "url": "/perm-case-status?case=G-100-26120-856451"
+  }
  },
  {
   "name": "home-mobile",
@@ -190,7 +275,11 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:main form"
+  }
  },
  {
   "name": "uscis-case-status-result",
@@ -209,7 +298,12 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#median-or-80",
+   "maxHeight": 880
+  }
  },
  {
   "name": "uscis-processing-times-i765-i131",
@@ -218,7 +312,12 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#green-card-forms",
+   "maxHeight": 900
+  }
  },
  {
   "name": "i485-by-field-office-table",
@@ -227,7 +326,12 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#busiest",
+   "maxHeight": 700
+  }
  },
  {
   "name": "i140-awaiting-visa-eb2-india",
@@ -236,7 +340,12 @@
   "wait": "main",
   "width": 1280,
   "height": 820,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#by-country",
+   "maxHeight": 900
+  }
  },
  {
   "name": "h2a-timing",
@@ -245,7 +354,14 @@
   "wait": "main",
   "width": 1280,
   "height": 900,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#seasonal-timing",
+   "maxHeight": 900,
+   "url": "/perm-case-status?case=H-300-26350-435362",
+   "alt": "When DOL usually decides a pending H-2A application, the middle half of past decisions drawn as a bar before the start date with the 30-day deadline marked"
+  }
  },
  {
   "name": "h2b-timing",
@@ -254,6 +370,12 @@
   "wait": "main",
   "width": 1280,
   "height": 900,
-  "settle": 1500
+  "settle": 1500,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:#seasonal-timing",
+   "maxHeight": 900,
+   "url": "/perm-case-status?case=H-400-26341-410738"
+  }
  }
 ]

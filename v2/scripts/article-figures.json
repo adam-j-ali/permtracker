@@ -28,6 +28,11 @@
   "alt": "The six numbered stages from a prevailing wage request to a green card, each with who acts and the terms that come up at it",
   "trim": {
    "bottom": 122
+  },
+  "phone": {
+   "scroll": null,
+   "clip": "fold:Where each term comes up",
+   "maxHeight": 470
   }
  },
  "blog/what-an-employers-perm-record-shows/firms": {
@@ -40,6 +45,10 @@
   "alt": "What they file, on the page for Microsoft Corporation: the median wage offered, the jobs it files for beside the law firms that filed its cases",
   "trim": {
    "bottom": 327
+  },
+  "phone": {
+   "clip": "fold:Its jobs, industries and law firms",
+   "maxHeight": 760
   }
  },
  "blog/what-law-firm-volume-tells-you/practice": {
@@ -52,6 +61,9 @@
   "alt": "The practice, on the page for Fragomen: a search of its filings, then the employers it files for, led by Apple, Intel and NVIDIA, beside the jobs its cases are for",
   "trim": {
    "bottom": 378
+  },
+  "phone": {
+   "maxHeight": 435
   }
  },
  "guides/read-the-denial-and-audit-rates/by-occupation": {
@@ -60,7 +72,10 @@
    "clip": "h:By occupation"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Denial rates by occupation for jobs with at least 100 decided cases, each bar marked against the field rate"
+  "alt": "Denial rates by occupation for jobs with at least 100 decided cases, each bar marked against the field rate",
+  "phone": {
+   "maxHeight": 1000
+  }
  },
  "blog/what-to-do-while-you-wait/watch": {
   "capture": {
@@ -73,11 +88,14 @@
  },
  "guides/find-your-dol-case-number/december-case": {
   "capture": {
-   "url": "/perm-case-status?case=G-200-25335-445745",
+   "url": "/perm-case-status?case=G-100-26190-087551",
    "clip": "sel:main section[data-answer]"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The answer for a PERM case filed December 1, 2025: in analyst review, 668 cases ahead of it in DOL's normal queue, estimated decision around October 16, 2026"
+  "credit": "Screenshot of permtracker.app, December 26, 2026",
+  "alt": "The answer for a PERM case filed July 8, 2026: in analyst review, 16,419 cases filed before it still waiting in DOL's line, and an estimated decision around January 26, 2027",
+  "phone": {
+   "maxHeight": 488
+  }
  },
  "guides/find-your-dol-case-number/neighbours": {
   "capture": {
@@ -85,7 +103,10 @@
    "clip": "h:Filed the same day"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The PERM cases filed the same day as one case: 101 on October 10, 2026, one withdrawn so far, with the case numbers next to it"
+  "alt": "The PERM cases filed the same day as one case: 101 on October 10, 2026, one withdrawn so far, with the case numbers next to it",
+  "phone": {
+   "alt": "The PERM cases filed the same day as one case: 463 on October 9, 2026, 6 withdrawn so far, with the case numbers next to it"
+  }
  },
  "guides/look-up-a-sponsor/before-perm": {
   "capture": {
@@ -94,7 +115,10 @@
    "maxHeight": 1000
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "The newest wage requests and H-1B LCAs at Microsoft, opened from the fold Its newest filings in each program. Each row gives the case number, job, filing date and status."
+  "alt": "The newest wage requests and H-1B LCAs at Microsoft, opened from the fold Its newest filings in each program. Each row gives the case number, job, filing date and status.",
+  "phone": {
+   "maxHeight": 700
+  }
  },
  "guides/look-up-an-lca-by-number/pending-lca": {
   "capture": {
@@ -103,7 +127,10 @@
    "maxHeight": 800
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The record for LCA I-200-26283-293024: Google LLC, Staff Software Engineer, filed October 10, 2026, last checked against DOL October 15"
+  "alt": "The record for LCA I-200-26283-293024: Google LLC, Staff Software Engineer, filed October 10, 2026, last checked against DOL October 15",
+  "phone": {
+   "alt": "The record for LCA I-200-26283-293024: Google LLC, Staff Software Engineer, filed October 10, 2026, first seen in its status October 19"
+  }
  },
  "guides/the-data-pages-and-what-each-answers/case-search": {
   "capture": {
@@ -122,7 +149,10 @@
    "maxHeight": 800
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The record for wage request P-100-26282-289980: Google LLC, filed October 9, 2026, last checked against DOL October 15"
+  "alt": "The record for wage request P-100-26282-289980: Google LLC, filed October 9, 2026, last checked against DOL October 15",
+  "phone": {
+   "alt": "The record for wage request P-100-26282-289980: Google LLC, filed October 8, 2026, last checked against DOL December 25"
+  }
  },
  "guides/tracking-a-case-without-an-account/on-hold-case": {
   "capture": {
@@ -130,7 +160,10 @@
    "clip": "sel:main section[data-answer]"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The answer for a PERM case filed October 7, 2026 that DOL shows as Application On Hold"
+  "alt": "The answer for a PERM case filed October 7, 2026 that DOL shows as Application On Hold",
+  "phone": {
+   "maxHeight": 498
+  }
  },
  "guides/what-an-lca-is/decided-lca": {
   "capture": {
@@ -139,7 +172,11 @@
    "maxHeight": 800
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "A certified LCA for Microsoft Corporation, Software Engineering, filed May 22, 2026"
+  "alt": "A certified LCA for Microsoft Corporation, Software Engineering, filed May 22, 2026",
+  "phone": {
+   "maxHeight": 682,
+   "alt": "DOL's record of a certified LCA: $213,495 a year offered, the occupation, the prevailing wage and the worksite"
+  }
  },
  "blog/what-to-do-while-you-wait/under-review": {
   "capture": {
@@ -149,6 +186,11 @@
   "alt": "Employers under review: a box to check one employer, then DOL's newest employer-wide move, 20 cases at The Kroger Company put on hold on December 10, 2026",
   "trim": {
    "bottom": 129
+  },
+  "phone": {
+   "clip": "from:DOL's newest move",
+   "maxHeight": 640,
+   "alt": "DOL's newest employer-wide move: 20 PERM cases at The Kroger Company put on hold on December 10, 2026"
   }
  },
  "blog/why-perm-cases-are-denied/wage-bands": {
@@ -157,7 +199,10 @@
    "clip": "hp:By offered wage"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Denial rates by offered wage band, from 4.96% under $40,000 to 1.35% between $130,000 and $160,000"
+  "alt": "Denial rates by offered wage band, from 4.96% under $40,000 to 1.35% between $130,000 and $160,000",
+  "phone": {
+   "alt": "Denial rates by offered wage band, the highest under $80,000"
+  }
  },
  "blog/is-my-company-still-filing-perm/years": {
   "capture": {
@@ -214,14 +259,19 @@
    "maxHeight": 1100
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The LCA search for Google: newest filings first, each with its case number, status, job title and the day it was filed"
+  "alt": "The LCA search for Google: newest filings first, each with its case number, status, job title and the day it was filed",
+  "phone": false
  },
  "guides/what-an-lca-is/h1b-employers": {
   "capture": {
    "url": "/h1b-employers"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The busiest H-1B employers for FY2025: 531,108 certified H-1B LCAs from 59,740 employers"
+  "alt": "The busiest H-1B employers for FY2025: 531,108 certified H-1B LCAs from 59,740 employers",
+  "phone": {
+   "clip": "h:The 100 busiest",
+   "alt": "The busiest H-1B employers for FY2026, each with its certified LCAs"
+  }
  },
  "guides/what-an-lca-is/e3-lca": {
   "capture": {
@@ -247,7 +297,8 @@
    ]
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The live list of PERM filings newer than DOL's published files, searched for Adobe: case numbers, statuses, job titles and filing dates"
+  "alt": "The live list of PERM filings newer than DOL's published files, searched for Adobe: case numbers, statuses, job titles and filing dates",
+  "phone": false
  },
  "guides/look-up-a-law-firm/firm-search": {
   "capture": {
@@ -260,15 +311,20 @@
   "alt": "The case search narrowed to one law firm, listing its decided cases with employer, job, state, wage and filing date",
   "trim": {
    "top": 62
-  }
+  },
+  "phone": false
  },
  "blog/what-dol-publishes-about-perm/certified-case": {
   "capture": {
-   "url": "/perm-case-status?case=G-100-26138-922734",
-   "clip": "sel:main section[data-answer]"
+   "url": "/perm-case-status?case=G-100-26120-856451",
+   "clip": "sel:main section[data-answer]",
+   "maxHeight": 268
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The answer for a PERM case DOL has certified, filed May 18, 2026"
+  "credit": "Screenshot of permtracker.app, December 26, 2026",
+  "alt": "The answer for a PERM case DOL has certified: filed April 30, 2026, certified by December 14, 228 days",
+  "phone": {
+   "maxHeight": 436
+  }
  },
  "guides/how-the-perm-queue-works/where-it-sits": {
   "capture": {
@@ -276,15 +332,21 @@
    "clip": "fold:Where it sits"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Where one PERM case filed in October 2026 sits: DOL processed through December 2025, with the undecided cases of every month between drawn as bars"
+  "alt": "Where one PERM case filed in October 2026 sits: DOL processed through December 2025, with the undecided cases of every month between drawn as bars",
+  "phone": {
+   "alt": "Where one PERM case filed in October 2026 sits: the oldest month still open is January 2026, with 42,065 undecided cases from the months before this one"
+  }
  },
  "guides/read-your-priority-date-history/rfi-case": {
   "capture": {
-   "url": "/perm-case-status?case=G-100-25353-499268",
+   "url": "/perm-case-status?case=G-100-26120-856063",
    "clip": "sel:main section[data-answer]"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The answer for a PERM case filed December 18, 2025 that DOL shows as RFI Issued"
+  "credit": "Screenshot of permtracker.app, December 26, 2026",
+  "alt": "The answer for a PERM case filed April 30, 2026 that DOL shows as RFI Issued",
+  "phone": {
+   "maxHeight": 488
+  }
  },
  "guides/tracking-a-case-without-an-account/answer": {
   "capture": {
@@ -292,7 +354,11 @@
    "clip": "sel:main section[data-answer]"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The answer for a PERM case filed October 10, 2026: in analyst review, with the cases ahead of it and an estimated decision around March 7, 2027"
+  "alt": "The answer for a PERM case filed October 10, 2026: in analyst review, with the cases ahead of it and an estimated decision around March 7, 2027",
+  "phone": {
+   "maxHeight": 498,
+   "alt": "The answer for a PERM case filed October 9, 2026: in analyst review, with 44,910 cases ahead of it and an estimated decision around March 19, 2027"
+  }
  },
  "guides/waiting-on-your-green-card/status-meaning": {
   "capture": {
@@ -334,7 +400,10 @@
    "clip": "h:Where it sits in DOL's wage queue"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Where one pending wage request sits: the requests ahead of it and an estimated determination between January 1 and January 19, 2027"
+  "alt": "Where one pending wage request sits: the requests ahead of it and an estimated determination between January 1 and January 19, 2027",
+  "phone": {
+   "alt": "Where one pending wage request sits: 19,562 requests ahead of it and an estimated determination between January 22 and January 27, 2027"
+  }
  },
  "guides/how-the-visa-bulletin-works/line-page": {
   "capture": {
@@ -350,7 +419,10 @@
    "clip": "h:How the queue has moved"
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "All 23 DOL readings of its analyst review position, August 1, 2025 to October 21, 2026, drawn as steps climbing from April 2024 filings to January 2026"
+  "alt": "All 23 DOL readings of its analyst review position, August 1, 2025 to October 21, 2026, drawn as steps climbing from April 2024 filings to January 2026",
+  "phone": {
+   "alt": "How far DOL's analyst review has moved, from December 2019 filings in 2020 to January 2026 filings on October 21, 2026"
+  }
  },
  "blog/why-perm-cases-are-denied/every-queue": {
   "capture": {
@@ -359,7 +431,8 @@
    "maxHeight": 550
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "DOL's updates to its PERM processing times from August 31 to October 31, 2026: analyst review moved from November 2025 to January 2026 while audit review held at December 2025, and the October 31 update printed neither month, only an average of 300 days"
+  "alt": "DOL's updates to its PERM processing times from August 31 to October 31, 2026: analyst review moved from November 2025 to January 2026 while audit review held at December 2025, and the October 31 update printed neither month, only an average of 300 days",
+  "phone": false
  },
  "guides/look-up-a-law-firm/pace": {
   "capture": {
@@ -368,7 +441,10 @@
    "maxHeight": 1180
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "How fast the PERM queue advances: 2.20 filing months cleared per calendar month over the six determination months to September 2026, on a scale from 0.33 to 2.50, drawn as steps from October 2023 to September 2026"
+  "alt": "How fast the PERM queue advances: 2.20 filing months cleared per calendar month over the six determination months to September 2026, on a scale from 0.33 to 2.50, drawn as steps from October 2023 to September 2026",
+  "phone": {
+   "alt": "How fast the PERM queue advances: 2.20 filing months cleared per calendar month over the six determination months to September 2026, on a scale from 0.33 to 2.50"
+  }
  },
  "guides/dol-average-vs-your-wait/monthly": {
   "capture": {
@@ -394,7 +470,8 @@
    "clip": "h:What DOL decided from December 2025"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "What DOL decided from December 2025 lately, day by day, and the share decided for each employer's first letter"
+  "alt": "What DOL decided from December 2025 lately, day by day, and the share decided for each employer's first letter",
+  "phone": false
  },
  "guides/how-the-visa-bulletin-works/october-did": {
   "capture": {
@@ -403,7 +480,8 @@
    "maxHeight": 900
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "What the October 2026 bulletin did to each employment-based final action cutoff, by category and country, against September"
+  "alt": "What the October 2026 bulletin did to each employment-based final action cutoff, by category and country, against September",
+  "phone": false
  },
  "guides/find-your-dol-case-number/rfi-queue": {
   "capture": {
@@ -411,7 +489,8 @@
    "clip": "fold:Where the rest of December 2025 is"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Which queue the rest of December 2025 is in: 4,448 of the 4,976 cases still open in analyst review, 527 out of filing order and one under appeal"
+  "alt": "Which queue the rest of December 2025 is in: 4,448 of the 4,976 cases still open in analyst review, 527 out of filing order and one under appeal",
+  "phone": false
  },
  "guides/the-data-pages-and-what-each-answers/pulse": {
   "capture": {
@@ -510,6 +589,9 @@
   "alt": "Approved I-140s awaiting a visa number: USCIS's count as of June 2026, 856,662 approved petitions waiting in every category and 356,360 of them India-born in EB-2",
   "trim": {
    "bottom": 261
+  },
+  "phone": {
+   "alt": "Approved I-140s awaiting a visa number: USCIS's count as of September 2026, 928,828 approved petitions waiting in every category and 567,771 of them for people born in India"
   }
  },
  "blog/how-perm-wage-data-is-published/thin-job": {
@@ -517,7 +599,8 @@
    "url": "/perm-wages/compliance-officers"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The Compliance Officers page: 87 PERM filings, a $100,922 median wage, and a note that its approval rate can't be told apart from the field"
+  "alt": "The Compliance Officers page: 87 PERM filings, a $100,922 median wage, and a note that its approval rate can't be told apart from the field",
+  "phone": false
  },
  "guides/the-perm-deadlines-that-matter/calculator-result": {
   "capture": {
@@ -686,7 +769,8 @@
    "maxHeight": 900
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "Case cards on a phone: an RFI due in 7 days in red, an I-140 deadline in 14 days in amber"
+  "alt": "Case cards on a phone: an RFI due in 7 days in red, an I-140 deadline in 14 days in amber",
+  "phone": false
  },
  "guides/ultimate-perm-guide-2026/case-detail-phone": {
   "capture": {
@@ -697,7 +781,8 @@
    "width": 430
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "A case's page on a phone: its stage, its tags and the next thing due, an RFI response in 7 days"
+  "alt": "A case's page on a phone: its stage, its tags and the next thing due, an RFI response in 7 days",
+  "phone": false
  },
  "blog/best-immigration-case-management-tools/recruitment-form": {
   "capture": {
@@ -724,7 +809,8 @@
    "width": 430
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "The calendar on a phone as a list by week: an RFI response due October 8 and an expiry on October 15"
+  "alt": "The calendar on a phone as a list by week: an RFI response due October 8 and an expiry on October 15",
+  "phone": false
  },
  "guides/ultimate-perm-guide-2026/notifications": {
   "capture": {
@@ -749,6 +835,9 @@
   "alt": "The cases DOL moved on one day, counted by the status each moved from and to: certified to withdrawn, RFI issued back to analyst review, denied to pending appeal",
   "trim": {
    "bottom": 59
+  },
+  "phone": {
+   "maxHeight": 596
   }
  },
  "guides/perm-denied-what-happens-next/dol-faq-deadline": {
@@ -824,6 +913,9 @@
   "trim": {
    "top": 23,
    "bottom": 26
+  },
+  "phone": {
+   "click": "button:has-text('Every bulletin')"
   }
  },
  "blog/final-h1b-perm-wage-rule/lookup": {
@@ -859,7 +951,10 @@
    "maxHeight": 560
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "DHS's estimate of one person's chance in the weighted H-1B lottery at each wage level, as bars that grow from Level I to Level IV, against a dashed line for everyone's chance under the old random draw"
+  "alt": "DHS's estimate of one person's chance in the weighted H-1B lottery at each wage level, as bars that grow from Level I to Level IV, against a dashed line for everyone's chance under the old random draw",
+  "phone": {
+   "maxHeight": 484
+  }
  },
  "blog/uscis-palantir-marriage-cases/i130-decisions": {
   "photo": {
