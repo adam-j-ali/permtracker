@@ -1,14 +1,17 @@
 "use client";
 
 /**
- * The admin page's sections as tabs, so a growing page reads as four short
+ * The admin page's sections as tabs, so a growing page reads as a few short
  * ones. The chosen tab is the URL hash (#alerts) and nothing else, so a reload,
  * a shared link, an emailed link that came through sign-in, Back and Forward,
  * and a second link followed while the page is open all land on the section
  * they name. Arrow keys move between tabs, per the WAI-ARIA tabs pattern.
+ *
+ * A tab's `aliases` are the older addresses it answers, emailed links included (#reviews is a section of
+ * To review): the tab opens and the element with that id is brought into view.
  */
 
-import { useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { choiceVariants } from "@/components/ui/choice";
 
 export interface AdminTab {
@@ -17,6 +20,8 @@ export interface AdminTab {
   /** A count shown beside the label, when there is one worth seeing. */
   badge?: string | null;
   content: ReactNode;
+  /** Older section names this tab answers. */
+  aliases?: readonly string[];
 }
 
 const TAB_EVENT = "pt:admin-tab";
@@ -34,13 +39,27 @@ function subscribeHash(onChange: () => void): () => void {
 
 const readHash = () => window.location.hash.slice(1);
 
+/**
+ * Brings the section an address names into view once it's on the page, and again when `ready` turns, since what
+ * loads above it moves it.
+ */
+export function ScrollToSection({ ready }: { ready: boolean }) {
+  const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(hash);
+    if (el?.hasAttribute("data-admin-section")) el.scrollIntoView?.();
+  }, [hash, ready]);
+  return null;
+}
+
 export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
   // Read from the address on every render and every hash change: read once, a
   // link followed while the page was open, or an address that settled a moment
   // after the tabs mounted (a sign-in's navigation), left the old tab showing.
   // These tabs only mount in the browser, after the admin data loads.
   const fromHash = useSyncExternalStore(subscribeHash, readHash, () => "");
-  const active = tabs.some((t) => t.id === fromHash) ? fromHash : (tabs[0]?.id ?? "");
+  const active = tabs.find((t) => t.id === fromHash || t.aliases?.includes(fromHash))?.id ?? tabs[0]?.id ?? "";
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   function choose(id: string, focus = false) {

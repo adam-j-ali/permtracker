@@ -1,6 +1,6 @@
 {
  "about": "The properties schema.org allows on each type this site emits, read from each type's own page (its property table, the supertypes' rows included). Written by scripts/schema_vocab.py.",
- "read": "2026-12-22",
+ "read": "2026-12-25",
  "types": {
   "AboutPage": {
    "source": "https://schema.org/AboutPage",
@@ -3103,6 +3103,52 @@
     "VideoObject",
     "MediaObject",
     "CreativeWork",
+    "Thing"
+   ]
+  },
+  "WebAPI": {
+   "source": "https://schema.org/WebAPI",
+   "properties": [
+    "additionalType",
+    "aggregateRating",
+    "alternateName",
+    "areaServed",
+    "audience",
+    "availableChannel",
+    "award",
+    "brand",
+    "broker",
+    "category",
+    "description",
+    "disambiguatingDescription",
+    "documentation",
+    "hasCertification",
+    "hasOfferCatalog",
+    "hoursAvailable",
+    "identifier",
+    "image",
+    "isRelatedTo",
+    "isSimilarTo",
+    "logo",
+    "mainEntityOfPage",
+    "name",
+    "offers",
+    "owner",
+    "potentialAction",
+    "provider",
+    "providerMobility",
+    "review",
+    "sameAs",
+    "serviceOutput",
+    "serviceType",
+    "slogan",
+    "subjectOf",
+    "termsOfService",
+    "url"
+   ],
+   "from": [
+    "WebAPI",
+    "Service",
     "Thing"
    ]
   },

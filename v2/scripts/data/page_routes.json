@@ -32,6 +32,7 @@
     "/debarments",
     "/debarments/settlements",
     "/developers",
+    "/developers/mcp",
     "/editorial-standards",
     "/email-preferences",
     "/embed/case-status",
@@ -191,6 +192,10 @@
     "/~offline"
   ],
   "added": {
+    "/developers/mcp": {
+      "day": "2026-12-25",
+      "reason": "Is there an immigration MCP server? The address, how to add it to Claude, Claude Code and Cursor, the tools and their limits."
+    },
     "/admin/uscis-calls": {
       "day": "2026-12-25",
       "reason": "For the admin alone, while USCIS's demo is open: which calls did the site just make to USCIS's test system, with each one's status and headers, and the button that points the admin's own lookup there."

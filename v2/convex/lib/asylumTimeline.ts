@@ -12,11 +12,11 @@ import { OFFICE_OUTCOMES, type OfficeOutcome } from "./caseOutcomes";
 import { daysBetweenOrNull } from "./time";
 
 /**
- * Whether an asylum timeline can be shared. Off until the Privacy Policy's "Timelines You Share" names what one holds
+ * Whether an asylum timeline can be shared. On only while the Privacy Policy's "Timelines You Share" names what one holds
  * (policy-covers-switches.test.ts holds this to that text). While off, the form offers no asylum choice, the HTTP layer
  * drops the six fields, every save refuses the category, no export sends one, and no page shows a figure from them.
  */
-export const ASYLUM_TIMELINES_OPEN = false as boolean;
+export const ASYLUM_TIMELINES_OPEN = true as boolean;
 
 /**
  * An asylum case's days at the asylum office, in the order it meets them. `after` names the days each can't come before:

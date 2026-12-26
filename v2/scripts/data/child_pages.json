@@ -3,6 +3,7 @@
   "pages": {
     "/compare/uscis-apps": "/compare",
     "/debarments/settlements": "/debarments",
+    "/developers/mcp": "/developers",
     "/perm-attorneys/browse": "/perm-attorneys",
     "/perm-employers/browse": "/perm-employers",
     "/perm-wages/browse": "/perm-wages",

@@ -1,6 +1,6 @@
 # permtracker
 
-The [PERM Tracker](https://permtracker.app) API for Python and the command line.
+The [PERM Tracker](https://permtracker.app) immigration data API for Python and the command line: USCIS, H-1B, PERM, LCA and visa bulletin records, also served to AI assistants over MCP.
 
 - DOL case status for PERM, wage requests, H-1B LCAs, H-2A, H-2B and CW-1
 - When a pending PERM case is likely to be decided

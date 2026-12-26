@@ -1948,11 +1948,6 @@
     "source": "https://commons.wikimedia.org/wiki/File:50yearcalendar.JPG",
     "alt": "A round brass desk calendar that covers 50 years, with the months around its upper edge and the days of the month below"
   },
-  "changelog/a-picture-on-every-page": {
-    "drawing": "wait",
-    "credit": "Drawing: PERM Tracker",
-    "alt": "A stopwatch"
-  },
   "changelog/how-many-from-your-filing-month": {
     "drawing": "month",
     "credit": "Drawing: PERM Tracker",
@@ -2085,5 +2080,15 @@
     "credit": "Photo: The National Archives (UK) / Wikimedia Commons, CC BY 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:A_view_of_the_server_room_at_The_National_Archives.jpg",
     "alt": "Rows of dark server racks with green and blue lights along a narrow aisle in the server room of The National Archives in Britain"
+  },
+  "changelog/green-card-wait-by-category": {
+    "drawing": "wait",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A stopwatch"
+  },
+  "changelog/add-your-asylum-dates": {
+    "drawing": "interview",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two people talking across a desk"
   }
 }

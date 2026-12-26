@@ -12,7 +12,7 @@ export const SERVER_CARD = {
   version: API_VERSION,
   title: "PERM Tracker",
   description: "U.S. immigration records: PERM, wage requests, H-1B LCAs, the visa bulletin and USCIS figures.",
-  websiteUrl: "https://permtracker.app/developers",
+  websiteUrl: "https://permtracker.app/developers/mcp",
   repository: { url: "https://github.com/adam-j-ali/permtracker", source: "github" },
   remotes: [{ type: "streamable-http", url: "https://permtracker.app/mcp" }],
 } as const;
@@ -23,6 +23,8 @@ export function serverCardResponse(): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
+      // A document for directories and assistants, open to them in robots.ts, never a search result.
+      "X-Robots-Tag": "noindex",
       "Cache-Control": "public, max-age=3600",
     },
   });

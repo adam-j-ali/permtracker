@@ -67,5 +67,15 @@ describe("AdminTabs", () => {
     expect(badge.className).not.toMatch(/text-muted-foreground/);
     expect(badge.className).toMatch(/text-current/);
   });
+
+  it("answers an older section name with the tab that holds it now", () => {
+    const merged = [tabs[0]!, { id: "review", label: "To review", aliases: ["firm-claims", "reviews"], content: <p>review body</p> }];
+    for (const old of ["reviews", "firm-claims"]) {
+      window.history.replaceState(null, "", `/admin#${old}`);
+      const view = render(<AdminTabs tabs={merged} />);
+      expect(selected(), old).toBe("To review");
+      view.unmount();
+    }
+  });
 });
 

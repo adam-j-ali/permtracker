@@ -174,7 +174,7 @@ export default async function StatusPage() {
           </li>{" "}
           <li>
             <Link href="/developers" className="link inline-flex min-h-11 items-center">
-              API and AI assistants
+              Immigration data API
             </Link>
           </li>
         </ul>

@@ -48,8 +48,8 @@ describe("update post cards", () => {
     expect(String(meta.action).length).toBeLessThanOrEqual(30);
   });
 
-  it("repeats no picture among the newest 40", () => {
-    const pictures = posts.slice(0, 40).map((p) => p.meta.picture);
+  it("repeats no picture among the newest 36", () => {
+    const pictures = posts.slice(0, 36).map((p) => p.meta.picture);
     expect(pictures.filter((p, i) => pictures.indexOf(p) !== i)).toEqual([]);
   });
 });

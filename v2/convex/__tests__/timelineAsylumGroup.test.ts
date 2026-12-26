@@ -60,9 +60,9 @@ describe("the asylum group", () => {
     for (const none of [undefined, null, "nonsense"]) expect(basisOf(none)).toBe("employment");
   });
 
-  it("is offered by no form and refused by every save", () => {
+  it("is no green card category, and a save keeps no green card date on it", () => {
     expect(CATEGORIES.map((c) => c.id)).not.toContain(ASYLUM_CATEGORY.id);
-    expect(validateTimeline({ category: "asylum", route: "adjustment", i485FiledOn: "2026-01-12" }, TODAY)).toMatchObject({ ok: false, field: "category" });
+    expect(validateTimeline({ category: "asylum", route: "adjustment", i485FiledOn: "2026-01-12" }, TODAY)).toMatchObject({ ok: false, code: "no-dates" });
   });
 
   it("changes nothing on the board, an office's list, the export or the evening count", async () => {

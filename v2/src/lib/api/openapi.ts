@@ -35,9 +35,9 @@ import { FLAG_PROGRAMS } from "@/lib/flagCaseNumber";
 import { FINDER_PROGRAMS } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
 
-import { API_BASE, DEVELOPERS_URL, MCP_URL, STATUS_URL } from "./addresses";
+import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
-import { API_ERRORS, errorAnchor, errorsWithStatus } from "./errors";
+import { errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
   ConsulateSchema,
@@ -1567,7 +1567,6 @@ function errorStatuses(e: EndpointDoc): number[] {
 }
 
 export function openApiDocument(): Record<string, unknown> {
-  const free = API_PLANS.free;
   const schemas: Record<string, unknown> = { Meta: jsonSchema(MetaSchema), Problem: jsonSchema(ProblemSchema) };
   const paths: Record<string, unknown> = {};
 
@@ -1646,15 +1645,12 @@ export function openApiDocument(): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "PERM Tracker API",
+      title: "PERM Tracker: US immigration data API",
       summary: "Federal PERM, prevailing wage, H-1B, USCIS, consulate and visa bulletin records, as JSON.",
       version: API_VERSION,
       description:
-        `U.S. employment-based immigration records from the Department of Labor, USCIS and the State Department, as JSON: a case by its number, cases found without one, DOL's processing times and the pending queue, an estimate of a PERM decision date, the visa bulletin and the chart USCIS accepts I-485 filings by, each employer's, law firm's and occupation's PERM record, USCIS's I-140 and I-485 figures, USCIS's posted processing times by form and office, the approval shares in PERM Tracker's sample of USCIS receipt numbers, each consulate's interview line, the timelines people reported, and how close the estimates land.\n\n` +
-        `Every answer names its source, the date it's true for and the page that shows it. The same reads are offered to AI assistants as tools at ${MCP_URL}.\n\n` +
-        `Whether the site is running, and when each source behind the answers was last read, is at ${STATUS_URL}.\n\n` +
-        `Free plan: ${free.perMinute} calls a minute, ${free.perDay} a day, ${free.perMonth.toLocaleString("en-US")} a month. A sandbox key (pt_test_) answers fixed sample data and is never counted.\n\n` +
-        `Errors are RFC 9457 problem documents that also carry the \`error\` object version 1 has always sent. The codes: ${API_ERRORS.map((x) => x.code).join(", ")}.`,
+        "US immigration data from the Department of Labor, USCIS, the State Department and the immigration courts as JSON: PERM, prevailing wage, H-1B LCA, consulate, court and visa bulletin records. " +
+        `Every answer names its source and the date it's true for, and AI assistants get the same reads as tools at ${MCP_URL} with no key.`,
       termsOfService: "https://permtracker.app/api-terms",
       contact: { name: "PERM Tracker", email: "support@permtracker.app", url: DEVELOPERS_URL },
       license: { name: "API terms; the data is CC BY 4.0", url: "https://permtracker.app/api-terms" },

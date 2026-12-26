@@ -364,6 +364,8 @@ const nextConfig: NextConfig = {
       // it takes, because a site arguing its numbers are checkable does not
       // get to drop the list of times they were not.
       { source: "/corrections", destination: "/changelog/corrections", permanent: true },
+      // An update post renamed for what it now says.
+      { source: "/changelog/a-picture-on-every-page", destination: "/changelog/green-card-wait-by-category", permanent: true },
       { source: "/tutorials", destination: "/guides", permanent: true },
       { source: "/resources", destination: "/guides", permanent: true },
       { source: "/tutorials/:slug", destination: "/guides/:slug", permanent: true },

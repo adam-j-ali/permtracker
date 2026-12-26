@@ -10,30 +10,18 @@
 import type { Metadata } from "next";
 import {
   ArrowRightIcon,
-  BellRingingIcon,
-  BooksIcon,
-  BriefcaseIcon,
   BroadcastIcon,
-  BuildingsIcon,
   CalendarCheckIcon,
   CaretDownIcon,
-  ClockCountdownIcon,
   DatabaseIcon,
   DownloadSimpleIcon,
   EyeIcon,
-  GavelIcon,
-  GlobeHemisphereWestIcon,
   KeyIcon,
-  ListMagnifyingGlassIcon,
-  MagnifyingGlassIcon,
   PaperPlaneTiltIcon,
   PlugsConnectedIcon,
   ProhibitIcon,
-  QueueIcon,
   SealCheckIcon,
   TerminalWindowIcon,
-  UserCircleIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,9 +30,8 @@ import { API_LIVE_DAILY_CAP, API_PLANS, GRANTABLE_SCOPES, SCOPE_LABELS } from "@
 import { RETRY_DELAYS_MS, WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS } from "@convex/lib/webhookSign";
 import { API_CHANGES } from "@/lib/api/changes";
 import { API_ERRORS, errorAnchor } from "@/lib/api/errors";
-import { API_BASE, API_VERSION, ENDPOINTS, MCP_TOOLS, MCP_URL, TAGS } from "@/lib/api/openapi";
+import { API_BASE, API_VERSION, ENDPOINTS, MCP_URL, TAGS } from "@/lib/api/openapi";
 import { receiptLookupOpen } from "@/lib/api/receiptLookupOpen";
-import { RETIRED_TOOLS } from "@/lib/api/mcpTools";
 import { longDate } from "@convex/lib/months";
 import { SANDBOX_CASE_NUMBERS } from "@/lib/api/sandbox";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -56,6 +43,12 @@ import { ChapterFold } from "@/components/entities/ChapterFold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
+import { CodeBlock } from "@/components/developers/CodeBlock";
+import { tagIcon } from "@/components/developers/tagIcon";
+import { webApiSchema } from "@/components/developers/webApiSchema";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
@@ -65,9 +58,9 @@ import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 
-const TITLE = "PERM Tracker API and MCP Server";
+const TITLE = "Immigration Data API: PERM, H-1B, USCIS";
 const DESCRIPTION =
-  "PERM, wage, H-1B, USCIS, consulate, court and visa bulletin records as JSON, and as tools for Claude, Cursor and other AI assistants. Free keys.";
+  "A free API for US immigration data: PERM, prevailing wage, H-1B, USCIS, consulate, court and visa bulletin records as JSON, with webhooks.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -89,33 +82,18 @@ const SAMPLE_ASKED = "October 22, 2026";
 const SAMPLE_COMMAND = `curl "${API_BASE}/lookup/employer?name=Google"`;
 const SAMPLE_ANSWER = "{\n  \"data\": {\n    \"query\": \"Google\",\n    \"match\": \"exact\",\n    \"employer\": {\n      \"name\": \"Google LLC\",\n      \"slug\": \"google-llc\",\n      \"url\": \"https://permtracker.app/perm-employers/google-llc\",\n      \"page\": \"perm\",\n      \"perm\": {\n        \"published\": 1617,\n        \"certified\": 1608,\n        \"denied\": 4,\n        \"certifiedShare\": 0.998,\n        \"pending\": 15,\n        \"newestFiling\": \"2026-09-25\",\n        \"filingsLast12Months\": 15\n      },\n      \"h1bLcas\": 66768,\n      \"wageRequests\": null\n    },\n    \"shareFloor\": 30\n  },\n  \"meta\": {\n    \"source\": \"U.S. Department of Labor, OFLC PERM and LCA disclosure files (decided cases) and FLAG case status (pending)\",\n    \"asOf\": \"2026-06-30\",\n    \"url\": \"https://permtracker.app/perm-employers/google-llc\"\n  }\n}";
 
-function Code({ children }: { children: string }) {
-  return (
-    <pre className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere] bg-tint px-4 py-3 font-mono text-sm leading-relaxed border-2 border-border">
-      <code>{children}</code>
-    </pre>
-  );
-}
-
-/** An icon for each family of endpoints, by the family's name; a new family gets the database. */
-const TAG_ICONS: ReadonlyArray<[RegExp, typeof DatabaseIcon]> = [
-  [/case/i, MagnifyingGlassIcon],
-  [/queue/i, QueueIcon],
-  [/tim/i, ClockCountdownIcon],
-  [/estimat|predict/i, CalendarCheckIcon],
-  [/employer|layoff|debar/i, BuildingsIcon],
-  [/firm|attorney/i, UsersThreeIcon],
-  [/wage|lca|job/i, BriefcaseIcon],
-  [/consul|visa|bulletin/i, GlobeHemisphereWestIcon],
-  [/court|immigration/i, GavelIcon],
-  [/report|communit/i, BroadcastIcon],
-  [/record|uscis/i, BooksIcon],
-  [/lookup|search/i, ListMagnifyingGlassIcon],
-  [/export/i, DownloadSimpleIcon],
-  [/webhook|watch/i, BellRingingIcon],
-  [/account/i, UserCircleIcon],
+/** What the API covers, in the words people search: one sentence, one call and the fold that lists the rest. */
+const COVERS: ReadonlyArray<{ title: string; tag: string; says: string; call: string }> = [
+  { title: "PERM case status API", tag: "Cases", says: "One case by its number: status, filing date, employer and, once decided, DOL's record.", call: "/cases/{caseNumber}" },
+  { title: "H-1B and LCA data API", tag: "Employers, law firms and occupations", says: "The spread of H-1B wages for an occupation, from the labor condition applications filed for it.", call: "/wages/lca" },
+  { title: "Prevailing wage API", tag: "Employers, law firms and occupations", says: "DOL's four prevailing wage levels for an occupation, by state.", call: "/wages/levels" },
+  { title: "USCIS data API", tag: "USCIS", says: "USCIS's posted processing times by form and office, its I-140 and I-485 figures and more.", call: "/uscis/processing-times" },
+  { title: "Visa bulletin API", tag: "Visa bulletin", says: "Each month's visa bulletin charts as printed, back to June 2005.", call: "/visa-bulletin" },
+  { title: "Consulate and immigration court data API", tag: "Consulates", says: "Each consulate's interview line, and each immigration court's cases waiting and decisions.", call: "/consulates" },
 ];
-const tagIcon = (name: string) => TAG_ICONS.find(([re]) => re.test(name))?.[1] ?? DatabaseIcon;
+
+/** The id of a family's fold, which a card above links to and `OpenOnHash` opens. */
+const foldId = (tag: string) => `api-${tag.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
 /** One figure drawn large beside what it counts. */
 function Stat({ icon: Icon, figure, words }: { icon: typeof DatabaseIcon; figure: string; words: string }) {
@@ -257,19 +235,48 @@ export default function DevelopersPage() {
     },
   ];
 
+  const faqs = [
+    {
+      q: "Is the immigration data API free?",
+      a: `Yes. Every account gets the Plus plan's limits, free: ${plus.perMinute} calls a minute and ${formatInt(plus.perDay)} a day.`,
+    },
+    {
+      q: "Do I need a key?",
+      a: "For most calls, yes, and it's free from Settings. The lookups and the health check need none, and neither does the MCP server.",
+    },
+    {
+      q: "Can I look up a USCIS receipt number?",
+      a: receiptLookupOpen()
+        ? "Yes, with a key. POST /v1/uscis/receipt-status answers the last status we saw for one number. Send only your own, or one whose owner asked you to check it."
+        : "Not one number at a time through the API. It answers USCIS figures by receipt block and month from our sample. One receipt number can be looked up on this site's USCIS case status page.",
+    },
+    {
+      q: "Can I use it in a product people pay for?",
+      a: `Yes. The API terms allow commercial use. Credit "${OPEN_DATA_CREDIT}" where you show results, don't resell access to the API, and don't build a copy of the whole dataset.`,
+    },
+  ];
+
   return (
     <>
+    <JsonLdScript schema={webApiSchema({ path: "/developers", name: "PERM Tracker immigration data API", description: DESCRIPTION })} />
+    <JsonLdScript schema={getFAQPageSchema(faqs.map((f) => ({ question: f.q, answer: f.a })))} />
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <header className="pt-10 sm:pt-12">
         <PagePicture name="plug" />{" "}
-        <h1 className={PAGE_TITLE}>API and AI assistants</h1>{" "}
+        <h1 className={PAGE_TITLE}>Immigration data API</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          <span className="max-sm:block">The federal records behind this site and the figures we build from them,</span>{" "}
-          <span className="max-sm:mt-1 max-sm:block">as JSON and as tools for Claude, Cursor and other assistants.</span>
+          {keepWhole("PERM, H-1B, USCIS, visa bulletin and court records as JSON. A key is free.")}
         </p>{" "}
         <Link href="/settings?tab=api-keys" className={`${buttonVariants()} mt-4`}>
           Get a free key
-        </Link>
+        </Link>{" "}
+        <p className="mt-3 text-base text-soft">
+          For Claude or Cursor, use the{" "}
+          <Link href="/developers/mcp" className="link inline-block py-2.5">
+            Immigration MCP server
+          </Link>
+          .
+        </p>
       </header>
     </div>{" "}
     {/* One request and the answer it got: for a developer, the answer is the picture. */}
@@ -310,12 +317,35 @@ export default function DevelopersPage() {
               <s.icon className="ml-auto size-10 shrink-0" weight="duotone" aria-hidden="true" />
             </p>{" "}
             <p className="mt-3 text-base leading-relaxed text-soft">{s.body}</p>{" "}
-            <Code>{s.code}</Code>{" "}
+            <CodeBlock>{s.code}</CodeBlock>{" "}
           </li>
         ))}
       </ol>
 
       <OpenOnHash />
+      <section className="mt-12" aria-labelledby="covers">
+        <h2 id="covers" className={SECTION_TITLE}>
+          What the API covers
+        </h2>{" "}
+        <ul className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+          {COVERS.map((c) => {
+            const Icon = tagIcon(c.tag);
+            return (
+              <li key={c.title} className="flex flex-col bg-card p-5 border-3 shadow-hard border-border">
+                <Icon className="size-10" weight="duotone" aria-hidden="true" />{" "}
+                <h3 className="mt-3 font-heading text-xl font-bold">{keepWhole(c.title)}</h3>{" "}
+                <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(c.says)}</p>{" "}
+                <p className="mt-3 font-mono text-sm [overflow-wrap:anywhere]">GET /v1{c.call}</p>{" "}
+                <a href={`#${foldId(c.tag)}`} className="link mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 font-bold">
+                  {c.tag === "Employers, law firms and occupations" ? "Employer and wage" : c.tag} endpoints{" "}
+                  <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       <section className="mt-12" aria-labelledby="limits">
         <h2 id="limits" className={SECTION_TITLE}>
           Plans
@@ -391,7 +421,7 @@ export default function DevelopersPage() {
           const Icon = tagIcon(tag.name);
           return (
             /* One row a family: icon, name and count, the whole row opening its endpoints (ChapterFold's own look). */
-            <details key={tag.name} className="fold-live group mt-2" suppressHydrationWarning>
+            <details key={tag.name} id={foldId(tag.name)} className="fold-live group mt-2 scroll-mt-28" suppressHydrationWarning>
               <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 bg-tint px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
                 <h3 className="min-w-0 flex-1 font-heading text-lg font-bold underline-offset-4 group-hover:underline">{keepWhole(tag.name)}</h3>{" "}
@@ -440,14 +470,14 @@ export default function DevelopersPage() {
         })}{" "}
         <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
           <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">The shape of every answer{" "}<FoldCaret /></summary>
-          <Code>{`{
+          <CodeBlock>{`{
   "data": { ... },
   "meta": {
     "source": "Who published the records",
     "asOf": "YYYY-MM-DD, the date the data is true for",
     "url": "The page on permtracker.app showing the same thing"
   }
-}`}</Code>
+}`}</CodeBlock>
           <p className="mt-3 text-sm leading-relaxed text-soft">
             Headers carry the limits: RateLimit-Remaining for the minute, X-Calls-Today and X-Calls-Month as used out of
             allowed.
@@ -486,7 +516,7 @@ export default function DevelopersPage() {
             code <code className="font-mono">unknown_endpoint</code>, and a real endpoint asked with the wrong method
             answers 405 with no body.
           </p>{" "}
-        <Code>{`{
+        <CodeBlock>{`{
   "type": "https://permtracker.app/developers#error-rate-limited",
   "title": "Too many calls this minute",
   "status": 429,
@@ -494,7 +524,7 @@ export default function DevelopersPage() {
   "code": "rate_limited",
   "retryAfter": 42,
   "error": { "code": "rate_limited", "message": "...", "retryAfter": 42, "docs": "https://permtracker.app/developers" }
-}`}</Code>
+}`}</CodeBlock>
         </More>{" "}
         <ScrollBox cue label="Error codes" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full text-left text-sm max-sm:block sm:min-w-[640px]">
@@ -577,8 +607,8 @@ export default function DevelopersPage() {
           <Stat icon={DatabaseIcon} figure={formatInt(plus.exportRowsPerDay)} words="export rows a day on Plus" />{" "}
           <Stat icon={BroadcastIcon} figure={formatInt(plus.liveLookupsPerDay)} words="live DOL lookups a day on Plus" />
         </ul>{" "}
-        <Code>{`curl -H "Authorization: Bearer YOUR_KEY" \
-"${API_BASE}/exports/cases?q=acme&state=CA&format=csv"`}</Code>{" "}
+        <CodeBlock>{`curl -H "Authorization: Bearer YOUR_KEY" \
+"${API_BASE}/exports/cases?q=acme&state=CA&format=csv"`}</CodeBlock>{" "}
         <More summary="How exports and live lookups count">
           <p>
             <code className="font-mono">/v1/exports/cases</code> takes the case search&rsquo;s own parameters and returns
@@ -638,14 +668,14 @@ export default function DevelopersPage() {
         <Pairs label="Webhook events" heads={["Event", "It's sent when"]} rows={WEBHOOK_EVENTS.map((ev) => [ev, WEBHOOK_EVENT_LABELS[ev]])} />{" "}
         <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
           <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">A delivery, and how to check its signature{" "}<FoldCaret /></summary>
-          <Code>{WEBHOOK_EXAMPLE}</Code>{" "}
+          <CodeBlock>{WEBHOOK_EXAMPLE}</CodeBlock>{" "}
           <p className="mt-3 text-sm leading-relaxed text-soft">
             The body&rsquo;s version is 2. Version 1 had no version field, and every field it sent is still there by
             the same name, so code written for it keeps working. The signature is HMAC-SHA256, keyed by your secret
             without its whsec_ prefix (base64-decoded), over the id, the timestamp and the raw body joined by dots. Refuse a timestamp more than five minutes off, and use the
             id to skip a delivery you&rsquo;ve already handled: it&rsquo;s the same on every retry.
           </p>{" "}
-          <Code>{VERIFY_EXAMPLE}</Code>
+          <CodeBlock>{VERIFY_EXAMPLE}</CodeBlock>
         </details>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           Answer with any 2xx within 10 seconds.
@@ -666,75 +696,13 @@ export default function DevelopersPage() {
         <h2 id="assistants" className={SECTION_TITLE}>
           AI assistants
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base text-soft">
-          {MCP_TOOLS.length} read-only tools over the Model Context Protocol, covering every read endpoint. Each
-          calls the same code as its endpoints, so an assistant and the API can&rsquo;t disagree.
-        </p>{" "}
-        <ul id="mcp-tools" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
-          {MCP_TOOLS.map((t) => {
-            const Icon = tagIcon(t.name.replaceAll("_", " "));
-            return (
-              <li key={t.name} className="border-2 border-border bg-tint px-4 py-3">
-                <p className="flex items-center gap-3">
-                  <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
-                  <span className="min-w-0">
-                    <span className="block text-base font-bold leading-snug">{keepWhole(t.title)}</span>{" "}
-                    <span className="block break-all font-mono text-sm text-soft">{t.name}</span>
-                  </span>
-                </p>{" "}
-                <details className="group/fold">
-                  <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                    What it answers <FoldCaret />
-                  </summary>{" "}
-                  <p className="text-sm leading-relaxed text-soft">{keepWhole(t.summary)}</p>
-                </details>
-              </li>
-            );
-          })}
-        </ul>{" "}
-        <ListPages listId="mcp-tools" total={MCP_TOOLS.length} perPage={MCP_TOOLS.length} phonePerPage={6} paramKey="tools" noun="tools" />{" "}
-        <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
-          <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">Older tool names{" "}<FoldCaret /></summary>
-          <p className="mt-3 text-sm leading-relaxed text-soft">
-            Tools that answer the same kind of question were joined in version 1.12, so an assistant reads a shorter list.
-            A call under an old name is still answered. The list an assistant sees shows the new names only.
-          </p>{" "}
-          <ul className="mt-3 space-y-1 text-sm">
-            {Object.entries(RETIRED_TOOLS).map(([old, now]) => (
-              <li key={old}>
-                <code className="font-mono font-bold">{old}</code> is now <code className="font-mono">{now}</code>{" "}
-              </li>
-            ))}
-          </ul>
-        </details>{" "}
-        <div className="mt-6 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-3">
-          <div>
-            <h3 className="font-heading text-lg font-bold">Claude</h3>{" "}
-            <p className="mt-1 text-sm leading-relaxed text-soft">
-              Add a custom connector with this address. No key needed{receiptLookupOpen() ? ", except to look up a receipt number" : ""}.
-            </p>
-            <Code>{MCP_URL}</Code>
-          </div>{" "}
-          <div>
-            <h3 className="font-heading text-lg font-bold">Claude Code</h3>{" "}
-            <p className="mt-1 text-sm leading-relaxed text-soft">The header is optional{receiptLookupOpen() ? ", except to look up a receipt number" : ""}.</p>
-            <Code>{`claude mcp add --transport http permtracker \\\n${MCP_URL} \\\n--header "Authorization: Bearer YOUR_KEY"`}</Code>
-          </div>{" "}
-          <div>
-            <h3 className="font-heading text-lg font-bold">Cursor</h3>{" "}
-            <p className="mt-1 text-sm leading-relaxed text-soft">In mcp.json.</p>
-            <Code>{`{
-  "mcpServers": {
-    "permtracker": {
-      "url": "${MCP_URL}",
-      "headers": {
-        "Authorization": "Bearer YOUR_KEY"
-      }
-    }
-  }
-}`}</Code>
-          </div>
-        </div>
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          Claude, Cursor and other assistants can read the same records.{" "}
+          <Link href="/developers/mcp" className="font-bold link">
+            Set up the Immigration MCP server
+          </Link>
+          .
+        </p>
       </section>
 
       <section className="mt-12" aria-labelledby="what-changed">
@@ -759,6 +727,13 @@ export default function DevelopersPage() {
             ))}
           </ol>
         </ChapterFold>
+      </section>
+
+      <section className="mt-12" aria-labelledby="questions">
+        <h2 id="questions" className={SECTION_TITLE}>
+          Questions
+        </h2>{" "}
+        <FaqList items={faqs} />
       </section>
 
       <section className="mt-12 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">

@@ -9,7 +9,7 @@
   "bin": { "permtracker": "dist/cli.js" },
   "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
   "engines": { "node": ">=18" },
-  "keywords": ["perm", "dol", "immigration", "green card", "visa bulletin", "h-1b", "lca", "prevailing wage"],
+  "keywords": ["immigration", "uscis", "h1b", "h-1b", "perm", "lca", "visa-bulletin", "mcp", "dol", "green card", "prevailing wage"],
   "author": "PERM Tracker <support@permtracker.app> (https://permtracker.app)",
   "homepage": "https://permtracker.app/developers",
   "license": "MIT",

@@ -475,7 +475,9 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/perm-by-the-numbers", name: "PERM by the numbers" },
   AFTER_PERM,
   { href: "/badges", name: "Badges" },
-  { href: "/developers", name: "API and AI assistants" },
+  { href: "/developers", name: "Immigration data API" },
+  // Reached from the API's page.
+  { href: "/developers/mcp", name: "Immigration MCP server" },
   // Whether the site is running and each source is current: in the footer beside the API's page.
   { href: "/status", name: "Site status" },
   { href: "/extension", name: "PERM Tracker for Chrome" },

@@ -10,7 +10,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { GET as serverCardRoute } from "../mcp/server-card/route";
 import robots from "../robots";
+import { GET as openapiRoute } from "../v1/openapi.json/route";
+import { GET as postmanRoute } from "../v1/postman.json/route";
 
 const PUBLIC = path.join(process.cwd(), "src/app/(site)/(public)");
 
@@ -63,6 +66,22 @@ describe("robots.txt", () => {
 
   it("still blocks the API itself", () => {
     expect(allowed("/api/case-search", list(rules.allow), list(rules.disallow))).toBe(false);
+  });
+
+  it("opens the API's and the MCP server's documents, never their answers (Dec 25 2026)", () => {
+    const [allow, disallow] = [list(rules.allow), list(rules.disallow)];
+    for (const doc of ["/v1/openapi.json", "/v1/postman.json", "/mcp/server-card"]) {
+      expect(allowed(doc, allow, disallow), doc).toBe(true);
+    }
+    for (const answer of ["/v1/lookup", "/v1/cases", "/mcp"]) {
+      expect(allowed(answer, allow, disallow), answer).toBe(false);
+    }
+  });
+
+  it("keeps each of those documents out of search results", async () => {
+    for (const GET of [openapiRoute, postmanRoute, serverCardRoute]) {
+      expect((await GET()).headers.get("X-Robots-Tag")).toBe("noindex");
+    }
   });
 
   it("keeps crawlers off searches with a name in the address, and the search pages open", () => {
