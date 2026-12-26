@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarBlankIcon, FlagIcon, MapPinIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -257,25 +258,39 @@ export default async function BorderEncountersPage() {
         <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{`Every count is CBP's own, read from the encounter files on`}</KeepWhole>{" "}
-          <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
-            its Nationwide Encounters page
-          </a>
-          . Each file covers four fiscal years, and CBP revises a year until it closes, so each year here comes from the
-          newest file that covers it.
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed">
-          People held after an encounter are counted on{" "}
-          <Link href={ICE_DETENTION_PATH} className="link">
-            the ICE detention page
-          </Link>
-          , and their cases before an immigration judge on{" "}
-          <Link href="/immigration-courts" className="link">
-            the immigration court backlog page
-          </Link>
-          .
-        </p>
+        <FactRows
+          className="mt-3 mb-3"
+          rows={[
+            {
+              label: "Source",
+              body: (
+                <>
+                  <KeepWhole>{`CBP's own counts, from the encounter files on`}</KeepWhole>{" "}
+                  <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
+                    its Nationwide Encounters page
+                  </a>
+                  .
+                </>
+              ),
+            },
+            { label: "Updates", body: "Each file covers four fiscal years, and CBP revises a year until it closes. Each year here comes from the newest file that covers it." },
+            {
+              label: "What happens next",
+              body: (
+                <>
+                  <Link href={ICE_DETENTION_PATH} className="link">
+                    People held by ICE
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/immigration-courts" className="link">
+                    their cases before a judge
+                  </Link>
+                  .
+                </>
+              ),
+            },
+          ]}
+        />
         {searchOn() ? (
           <p className="mt-1 text-base">
             <PendingLink href="/case-search?programs=cbp-encounters" className="link inline-flex min-h-11 items-center font-bold">

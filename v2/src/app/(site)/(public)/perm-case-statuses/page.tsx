@@ -5,6 +5,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
 import { ArrowDownIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { FinePrint } from "@/components/data/FinePrint";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
@@ -661,23 +662,26 @@ export default async function PermCaseStatusesPage() {
 
       <section className="mt-14 max-w-3xl">
         <h2 className={SECTION_TITLE}>Where these words come from</h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"DOL's case-status search shows one status per case and never explains it. The regulations (20 CFR " +
-              "part 656 for PERM and wage requests, part 655 for LCAs, H-2A and H-2B) define the steps with a " +
-              "deadline. The rest are workflow words, described here by what the workflow shows."}
-          </KeepWhole>
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
+        <FactRows
+          className="mt-4"
+          rows={[
+            { label: "DOL's search", body: "It shows one status per case and never explains it." },
+            {
+              label: "The regulations",
+              body: <KeepWhole>{"They define the steps with a deadline: 20 CFR part 656 for PERM and wage requests, part 655 for LCAs, H-2A and H-2B."}</KeepWhole>,
+            },
+            { label: "The rest", body: "Workflow words, described here by what the workflow shows." },
+          ]}
+        />{" "}
+        <p className="mt-4 text-base leading-relaxed text-soft">
           <Link href="/perm-case-status" className="link">
             Look up a case number
           </Link>{" "}
-          to see its status, or see every case at one review stage on{" "}
+          to see its status, and to get an email when it changes. Or see every case at one review stage on{" "}
           <Link href="/perm-rfi-audit" className="link">
             the RFI and audit page
           </Link>
-          . On a case that hasn&apos;t been decided, the case page takes an email address and sends a message when the
-          status changes. You confirm the address first, and the link in each email stops the alerts.
+          .
         </p>
       </section>
       {/* The shared end of a data page: an email or a free account. */}

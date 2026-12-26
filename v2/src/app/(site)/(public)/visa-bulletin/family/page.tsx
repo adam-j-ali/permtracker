@@ -1,4 +1,5 @@
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
+import { FactRows } from "@/components/data/FactRows";
 import { MoreText } from "@/components/data/MoreText";
 import { easternDay } from "@convex/lib/time";
 import { EarlierMonthFolds } from "@/components/bulletin/EarlierMonthFolds";
@@ -312,25 +313,35 @@ export default async function FamilyBulletinPage() {
 
       <section className="mt-10 max-w-3xl">
         <h2 className={SECTION_TITLE}>What this page doesn&apos;t do</h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"It gives no queue position. USCIS publishes its I-485 inventory by priority date only for employment " +
-              "categories, so a family “queue position” from any source is a guess. When the date check says when a " +
-              "cutoff may reach your date, it's the cutoff's own past pace, with how far off that pace has been."}
-          </KeepWhole>
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          Each bulletin is read from the State Department&apos;s pages the day it appears. The employment cutoffs,
-          month by month, are on{" "}
-          <Link href="/tools/i485-queue-position#bulletin" className="link">
-            your place in the green card line
-          </Link>{" "}
-          and the coming month&apos;s pattern on{" "}
-          <Link href="/visa-bulletin" className="link">
-            the next bulletin
-          </Link>
-          .
-        </p>
+        <FactRows
+          className="mt-4"
+          rows={[
+            {
+              label: "Your place in line",
+              body: (
+                <KeepWhole>
+                  {"USCIS publishes its I-485 inventory by priority date only for employment categories, so a family “queue position” from any source is a guess."}
+                </KeepWhole>
+              ),
+            },
+            { label: "A promised date", body: "When the date check says when a cutoff may reach your date, it's the cutoff's own past pace, with how far off that pace has been." },
+            {
+              label: "On other pages",
+              body: (
+                <>
+                  <Link href="/tools/i485-queue-position#bulletin" className="link">
+                    The employment cutoffs, month by month
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/visa-bulletin" className="link">
+                    the next bulletin
+                  </Link>
+                  . Each bulletin is read from the State Department&apos;s pages the day it appears.
+                </>
+              ),
+            },
+          ]}
+        />
       </section>
       <GuideNext slug="marrying-a-us-citizen">{"Marrying a US citizen or permanent resident"}</GuideNext>{" "}
       <GuidesFor page="/visa-bulletin/family" skip={["marrying-a-us-citizen"]} />{" "}

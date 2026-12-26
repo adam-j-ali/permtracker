@@ -9,6 +9,7 @@ import {
   StampIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
@@ -239,25 +240,29 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
       </PageSection>{" "}
 
       <PageSection id="meaning" title="What the posted time means">
-        <div className="max-w-3xl space-y-3 text-base leading-relaxed">
-          <p>
-            {keepWhole(
-              `USCIS's processing-times page prints one time for ${subject.printsOne}: the time within which it finished 80% of the ${plural} it decided over the past six months.${
-                only ? ` At ${only.name} in its ${day(only.last.published)} posting, 8 in 10 were decided within ${only.last.text}, and 2 in 10 took longer.` : ""
+        <FactRows
+          className="max-w-3xl"
+          rows={[
+            {
+              label: "What it counts",
+              body: keepWhole(
+                `One time for ${subject.printsOne}: the time within which USCIS finished 80% of the ${plural} it decided over the past six months.`,
+              ),
+            },
+            ...(only ? [{ label: "In plain words", body: `At ${only.name}, 8 in 10 were decided within ${only.last.text}, and 2 in 10 took longer (posted ${day(only.last.published)}).` }] : []),
+            {
+              label: "Filing today",
+              body: `The time looks back at petitions already decided.${
+                only && moved?.dir === "up"
+                  ? ` While it's rising, as it has since the ${day(only.first.published)} posting, a petition filed today can take longer.`
+                  : only && moved?.dir === "down"
+                    ? ` While it's falling, as it has since the ${day(only.first.published)} posting, a petition filed today can take less.`
+                    : ""
               }`,
-            )}
-          </p>{" "}
-          <p>
-            {`The posted time looks back at petitions USCIS has already decided.${
-              only && moved?.dir === "up"
-                ? ` While it's rising, as it has since its ${day(only.first.published)} posting, a petition filed today can take longer than the time posted.`
-                : only && moved?.dir === "down"
-                  ? ` While it's falling, as it has since its ${day(only.first.published)} posting, a petition filed today can take less than the time posted.`
-                  : ""
-            }`}
-          </p>{" "}
-          {meaningAfter}
-        </div>
+            },
+          ]}
+        />{" "}
+        <div className="mt-4 max-w-3xl text-base leading-relaxed">{meaningAfter}</div>
       </PageSection>{" "}
 
       <PageSection id="next" title="Where to go next">

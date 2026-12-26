@@ -153,30 +153,21 @@ export function browseStaticParams(): Array<{ letter: string }> {
 const BROWSE_NOTE: Record<EntityKind, ReactNode> = {
   employer: (
     <>
-      DOL spells one company several ways, so a sponsor can sit under the same
-      letter more than once: <b className="font-bold">DISH NETWORK LLC</b> and{" "}
-      <b className="font-bold">DISH NETWORK L.L.C.</b> are one employer filing
-      under two names. Around 5,000 of the names here carry more than one
-      spelling. Each employer page pools them and says which other spellings DOL
-      printed.
+      DOL spells one company several ways: <b className="font-bold">DISH NETWORK LLC</b> and{" "}
+      <b className="font-bold">DISH NETWORK L.L.C.</b> are one employer. Around 5,000 of these names have more than one spelling, and
+      each employer&apos;s page adds them together.
     </>
   ),
   attorney: (
     <>
-      A practice can appear here several times over, and unlike the employer
-      index these aren&apos;t pooled. DOL prints Fragomen under six different
-      spellings, and each one takes its own page with its own rank. A firm
-      page counts only the filings under the spelling it matched, so read a
-      single firm&apos;s total as a floor.
+      DOL prints Fragomen under six spellings, and unlike the employers, each one has its own page and rank here. So read one
+      firm&apos;s total as a floor.
     </>
   ),
   occupation: (
     <>
-      Occupations are grouped by the title DOL prints, but the six-digit SOC
-      code underneath is what the filings actually join on, and DOL writes the
-      same code two ways: <b className="font-bold">15-1252.00</b> on most rows
-      and <b className="font-bold">15-1252</b> on the rest. Both spellings are
-      pooled here, which is worth about a quarter of the cases on a busy
+      DOL writes the same job code two ways: <b className="font-bold">15-1252.00</b> on most rows and{" "}
+      <b className="font-bold">15-1252</b> on the rest. Both are counted together here, about a quarter of the cases on a busy
       occupation.
     </>
   ),

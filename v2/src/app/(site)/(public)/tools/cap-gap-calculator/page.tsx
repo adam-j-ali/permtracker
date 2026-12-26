@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import { FactRows } from "@/components/data/FactRows";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { CapGapPart, CptPart, OptDaysPart, OptJobDaysPart, StemListPart, StemReportsPart } from "@/components/tools/CapGapCalculator";
@@ -113,13 +114,16 @@ export default function CapGapCalculatorPage() {
           <li>You aren&apos;t selected, so no petition is filed for you.</li>{" "}
           <li>You leave the US before the change of status is approved: USCIS treats the request as abandoned.</li>
         </ul>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed">
-          <KeepWhole>
-            {"If the petition is denied, withdrawn, revoked or not selected, DHS says you have 60 days to leave, " +
-              "counted from the notice or from the end of your program or OPT, whichever is later. Ask your " +
-              "school's DSO for an updated I-20 when the extension starts: it's your proof."}
-          </KeepWhole>
-        </p>{" "}
+        <FactRows
+          className="mt-4 max-w-2xl"
+          rows={[
+            {
+              label: "Time to leave",
+              body: "DHS says you have 60 days if the petition is denied, withdrawn, revoked or not selected. They're counted from the notice or from the end of your program or OPT, whichever is later.",
+            },
+            { label: "Your proof", body: <KeepWhole>{"An updated I-20. Ask your school's DSO for it when the extension starts."}</KeepWhole> },
+          ]}
+        />{" "}
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Sources: the rule as{" "}
           <a className="link" href="https://www.federalregister.gov/documents/2024/12/18/2024-29354/modernizing-h-1b-requirements-providing-flexibility-in-the-f-1-program-and-program-improvements" target="_blank" rel="noopener noreferrer">
