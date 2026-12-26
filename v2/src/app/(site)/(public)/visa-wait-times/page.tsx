@@ -222,7 +222,8 @@ export default async function VisaWaitTimesPage() {
       {india.length > 0 && slots.length > 1 ? (
         <PageSection
           id="india"
-          title="How India's consulates moved" foldOnPhone
+          title="How India's consulates moved" foldOnPhone foldOnWide
+          foldLine={indiaLong ? `${indiaLong.post} has India's longest wait: ${waitWords(indiaLong)}.` : "Each consulate's wait, month by month."}
           lede={`The next work-visa interview at each, month by month from ${monthYear(slots[0]!.month) ?? slots[0]!.month}.`}
         >
           <SearchParamsBoundary>
