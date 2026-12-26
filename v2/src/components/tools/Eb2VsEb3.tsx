@@ -362,7 +362,7 @@ function LineCard({
       <h3 id={headingId} className="font-heading text-2xl font-bold">
         {LINE_NAME[line]}
       </h3>{" "}
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-base [&>*]:min-w-0">
+      <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-base [&>dd]:whitespace-nowrap">
         <dt className="text-muted-foreground">Final action{month ? `, ${formatMonth(month)}` : ""}</dt>{" "}
         <dd className="font-bold tabular-nums">{cutoffLabel(fa)}</dd>{" "}
         <dt className="text-muted-foreground">Dates for filing</dt>{" "}
