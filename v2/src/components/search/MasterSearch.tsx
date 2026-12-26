@@ -321,7 +321,7 @@ export function MasterSearch({
   // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with
   // its own figures between, it heads the list instead.
   const sheet = (
-    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className={cn("mt-4", !inColumn && "lg:hidden")} />
+    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick={courts && !dol ? "wide" : true} className={cn("mt-4", !inColumn && "lg:hidden")} />
   );
   const heading = listTitle ? <h2 className={SECTION_TITLE}>{keepWhole(listTitle)}</h2> : null;
 
@@ -620,7 +620,6 @@ export function MasterSearch({
                 onRetry={courtAnswer.retry}
                 onChange={(q) => show(q)}
                 per={per}
-                path={path}
                 heading={dol ? <p className="mt-1 text-base text-soft">Counted from EOIR&apos;s own monthly case file, beside the DOL cases above.</p> : undefined}
                 scrollTo={listScroll}
               />

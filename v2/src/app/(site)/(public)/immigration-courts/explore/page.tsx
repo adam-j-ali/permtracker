@@ -67,16 +67,13 @@ export default async function CourtDecisionsPage() {
             {answer}
           </p>
         ) : null}{" "}
-        {detail ? <p className="mt-3 text-base leading-relaxed">{detail}</p> : null}{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          Count them any way below: by court, judge, year, nationality, outcome, representation, custody or case type, one
-          at a time or mixed.
-        </p>
+        {detail ? <p className="mt-3 text-base leading-relaxed text-soft">{detail}</p> : null}
       </header>{" "}
       <MasterSearch
         preset={COURT_DECISIONS}
         path={PATH}
         paused={!searchOn()}
+        inColumn
         label="Find a court, a judge or a nationality"
         note="Type any part of a name: a judge's surname, a city, a country."
         examples={COURT_FIND_EXAMPLES}

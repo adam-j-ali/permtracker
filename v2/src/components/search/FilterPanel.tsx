@@ -60,6 +60,9 @@ export const FILTER_SECTIONS = [
 ] as const;
 export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection | "records";
 
+/** The programs' section while the courts or a list of records is picked alone. */
+const OTHER_RECORDS = "Search other records";
+
 /**
  * The sections a search's panel holds, in its order: the program first, DOL's filters while DOL's cases are asked
  * for (the sort among them), the courts' while the courts are picked, and a list of records' while one is.
@@ -67,11 +70,10 @@ export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection |
 export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, string])[] {
   const dol = dolAsked(q);
   const set = recordSet(q.records.set);
-  return [
-    ...FILTER_SECTIONS.filter(([key]) => (dol || key === "program") && (REPORT_PLACES_ON || key !== "report")),
-    ...(q.court.on ? COURT_SECTIONS : []),
-    ...(set ? [["records", set.label] as const] : []),
-  ];
+  const own = [...(q.court.on ? COURT_SECTIONS : []), ...(set ? [["records", set.label] as const] : [])];
+  // Picked alone, the courts or a list lead with their own filters, and the other programs come last.
+  if (!dol) return [...own, ["program", OTHER_RECORDS]];
+  return [...FILTER_SECTIONS.filter(([key]) => REPORT_PLACES_ON || key !== "report"), ...own];
 }
 
 /** Whether a section holds a choice, for the quick buttons' marks. */
@@ -215,9 +217,11 @@ export function FilterPanel({
   if (!dol) {
     return (
       <div className="space-y-6">
-        {programs}{" "}
         {recordFilters}{" "}
-        {courtFilters}
+        {courtFilters}{" "}
+        <Fold id={sec("program")} title={OTHER_RECORDS} active={false} open={openSection === "program"} onOpen={() => {}}>
+          {programs}
+        </Fold>
       </div>
     );
   }

@@ -37,7 +37,8 @@ export function FilterSheet({
   onApply: (next: SearchQuery) => void;
   socNames?: Record<string, string>;
   names?: { employers: Record<string, string>; firms: Record<string, string>; pages?: Record<string, string> };
-  quick?: boolean;
+  /** `wide`: the section buttons from a tablet up, where a phone has its own buttons of the same names under the answer. */
+  quick?: boolean | "wide";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -60,10 +61,13 @@ export function FilterSheet({
   const active = chipsOf(query, {}).filter((c) => c.id !== "text").length;
   const n = cases ? counts.total : null;
 
+  // The sheet sorts DOL's cases alone; the court decisions and the record lists sort by their own columns.
+  const title = dolAsked(query) ? "Filters and sort" : "Filters";
+
   const trigger = (
     <DialogTrigger className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
       <SlidersHorizontalIcon aria-hidden="true" className="size-5" />{" "}
-      <span>{active ? `Filters and sort (${active})` : "Filters and sort"}</span>
+      <span>{active ? `${title} (${active})` : title}</span>
     </DialogTrigger>
   );
   return (
@@ -83,10 +87,16 @@ export function FilterSheet({
           // The sheet's own button leads the list, so the sections take no row of their own on a phone.
           <ul className="flex flex-wrap gap-2" aria-label="Filter or sort by">
             <li>{trigger}</li>{" "}
+            {/* The same names head the answer's own choices on that page, so these say what they do. */}
+            {quick === "wide" ? (
+              <li aria-hidden="true" className="flex min-h-11 items-center text-sm font-semibold max-sm:hidden">
+                Narrow to
+              </li>
+            ) : null}{" "}
             {sectionsFor(query).map(([key, label]) => {
               const on = sectionActive(query, key);
               return (
-                <li key={key}>
+                <li key={key} className={quick === "wide" ? "max-sm:hidden" : undefined}>
                   <button
                     type="button"
                     onClick={() => openAt(key)}
@@ -96,6 +106,7 @@ export function FilterSheet({
                     )}
                   >
                     {on ? <CheckIcon aria-hidden="true" className="size-4" weight="bold" /> : null}
+                    {quick === "wide" ? <span className="sr-only">Narrow to{" "}</span> : null}
                     <span>{label}</span>
                     {on ? <span className="sr-only"> (set)</span> : null}
                   </button>{" "}
@@ -107,7 +118,7 @@ export function FilterSheet({
       </div>
       <DialogContent className="top-auto bottom-0 left-0 z-[70] grid max-h-[88dvh] w-full max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 border-x-0 border-b-0 p-0 pb-[env(safe-area-inset-bottom)] sm:max-w-none">
         <div className="border-b-2 border-border px-4 pt-4 pb-3 pr-14">
-          <DialogTitle>Filters and sort</DialogTitle>{" "}
+          <DialogTitle>{title}</DialogTitle>{" "}
           <DialogDescription>
             {cases ? "Each pick recounts the cases. The list changes when you press Show." : `The ${draft.court.on ? "decisions" : "rows"} change when you press Show.`}
           </DialogDescription>
