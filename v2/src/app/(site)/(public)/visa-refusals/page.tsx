@@ -7,6 +7,7 @@
  * Expired by /api/revalidate-consular when a year's table is stored.
  */
 
+import { ListPages } from "@/components/ui/list-pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AirplaneTiltIcon, HouseIcon, IdentificationCardIcon } from "@phosphor-icons/react/ssr";
@@ -276,11 +277,13 @@ export default async function VisaRefusalsPage() {
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h3 className="font-heading text-lg font-bold">Immigrant visas</h3>{" "}
-            <BarRows className="mt-3" label={`Immigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "ivFound", "ivOvercome", "primary")} />
+            <BarRows id="iv-grounds" className="mt-3" label={`Immigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "ivFound", "ivOvercome", "primary")} />{" "}
+            <ListPages listId="iv-grounds" total={10} perPage={10} phonePerPage={5} paramKey="iv" noun="grounds" />
           </div>{" "}
           <div>
             <h3 className="font-heading text-lg font-bold">Nonimmigrant visas</h3>{" "}
-            <BarRows className="mt-3" label={`Nonimmigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "nivFound", "nivOvercome", "blue", groundHref)} />
+            <BarRows id="niv-grounds" className="mt-3" label={`Nonimmigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "nivFound", "nivOvercome", "blue", groundHref)} />{" "}
+            <ListPages listId="niv-grounds" total={10} perPage={10} phonePerPage={5} paramKey="niv" noun="grounds" />
           </div>
         </div>
       </section>

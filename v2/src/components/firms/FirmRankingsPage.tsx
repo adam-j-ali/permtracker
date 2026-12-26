@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 import { Fragment } from "react";
 import { BuildingsIcon, FilesIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
@@ -280,7 +281,8 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
         />
       </FigureRow>{" "}
       <Split program={program} totals={totals} fy={fy} place={place} />{" "}
-      <BarRows label={`The busiest law firms by ${p.noun}, FY${fy}, ${place}`} rows={bars(program, list)} className="mt-8" />{" "}
+      <BarRows id={`busiest-firms-${program}`} label={`The busiest law firms by ${p.noun}, FY${fy}, ${place}`} rows={bars(program, list)} className="mt-8" />{" "}
+      <ListPages listId={`busiest-firms-${program}`} total={Math.min(BARS_SHOWN, list.length)} perPage={BARS_SHOWN} phonePerPage={8} paramKey={`firms-${program}`} noun="firms" />{" "}
       {program === "perm" ? <WaitSpread list={list.slice(0, BARS_SHOWN)} /> : null}{" "}
       {rest.length > 0 ? (
         <FinePrint summary={`Ranks ${BARS_SHOWN + 1} to ${list.length}`} className="mt-6">
