@@ -637,6 +637,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       const early = filedOrBiometrics(now, "n400Filed", "n400Biometrics");
       const three = val("naturalizationPath") === "three";
       const interview = now?.key === "n400Interview";
+      const filed = !notFiled && (interview || now?.key === "n400Biometrics");
       return [
         { field: "residentSinceDate", kind: "date", question: "When did you become a permanent resident?", help: "The date under Resident since on your green card. Your first day to file is counted from it.", step: null, reached: notFiled },
         { field: "naturalizationPath", kind: "choice", question: "Which rule are you filing under?", help: "Five years as a permanent resident, or three years married to and living with a U.S. citizen.", step: null, reached: notFiled },
@@ -645,7 +646,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         { field: "n400ReceiptNumber", kind: "number", question: "What's your N-400 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "N-400", reached: early },
         { field: "n400FilingDate", kind: "date", question: "When was your N-400 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "N-400", reached: early },
         { field: "n400BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "n400Biometrics" },
-        { field: "i485FieldOffice", kind: "office", question: "Which field office has your case?", help: "It's on your interview notice. USCIS posts its N-400 time for each field office.", step: "Interview", reached: interview },
+        { field: "i485FieldOffice", kind: "office", question: "Which field office has your case?", help: "USCIS posts its N-400 time for each field office, so this dates your decision. It's the office for your address, and it's on your interview notice.", step: "Interview", reached: filed },
         { field: "n400InterviewDate", kind: "date", question: "When is your interview?", help: "The day on your interview notice.", step: "Interview", reached: interview },
       ];
     },

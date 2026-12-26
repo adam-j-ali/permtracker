@@ -27,17 +27,24 @@ export function CardMailNote({ caseData, className }: { caseData: Record<string,
           </KeepWhole>
         </p>
       ) : null}{" "}
-      <p>
-        Once your USCIS account shows a USPS tracking number, follow the card on{" "}
-        <a href="https://tools.usps.com/tracking/" target="_blank" rel="noopener noreferrer" className="link">
-          USPS tracking
-        </a>
-        . If it doesn&apos;t come,{" "}
-        <a href="https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-uscis-issued-notices-and-documents" target="_blank" rel="noopener noreferrer" className="link">
-          see what USCIS says to do
-        </a>
-        .
-      </p>
+      <CardTracking />
     </div>
+  );
+}
+
+/** The two official pages for following a card in the mail: the green card's, and an OPT's or an H-4's work permit's. */
+export function CardTracking({ className }: { className?: string }): ReactNode {
+  return (
+    <p className={className}>
+      Once your USCIS account shows a USPS tracking number, follow the card on{" "}
+      <a href="https://tools.usps.com/tracking/" target="_blank" rel="noopener noreferrer" className="link">
+        USPS tracking
+      </a>
+      . If it doesn&apos;t come,{" "}
+      <a href="https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-uscis-issued-notices-and-documents" target="_blank" rel="noopener noreferrer" className="link">
+        see what USCIS says to do
+      </a>
+      .
+    </p>
   );
 }

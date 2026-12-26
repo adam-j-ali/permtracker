@@ -2,7 +2,8 @@
  * The one line under a road on the waiting side's home that says when: the day to act by or from where the road has one
  * (the first sentence its case page gives, from the same rule), else when USCIS likely decides the step it's on (the case
  * page's own estimate, in its own words), else where a green card road at the visa bulletin stands (bulletinWhen.ts),
- * else the one date the road is missing to say it. An H-1B, H-2 or CW-1 road has its own rule (workVisaWhen.ts). Null
+ * else the one date the road is missing to say it, else what the step waits on or asks for in words, or the fact that
+ * would let it say more (src/lib/myCase/stepWords.ts). An H-1B, H-2 or CW-1 road has its own rule (workVisaWhen.ts). Null
  * when none applies: the road then says its step and no more.
  */
 import { dacaRenewalLines } from "@convex/lib/daca";
@@ -16,6 +17,8 @@ import { tpsWeekLines } from "@convex/lib/tps";
 
 import { roadEstimateLines, roadEstimateWindow, roadStepAsks, roadStepLines, type RoadEstimate } from "@/lib/caseRoadView";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+
+import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
 
 import { bulletinWhen } from "./bulletinWhen";
 import { workVisaWhen } from "./workVisaWhen";
@@ -58,8 +61,8 @@ export function laneWhen(c: Record<string, unknown>, facts: LaneFacts, today: st
     if (line) return line;
   }
   if (facts.household) return null;
-  if (basis === "o1") return o1PeriodLines(c, today, day)[0] ?? null;
-  return bulletinWhen(c, today) ?? missingDate(basis, c);
+  const known = basis === "o1" ? (o1PeriodLines(c, today, day)[0] ?? null) : bulletinWhen(c, today);
+  return known ?? missingDate(basis, c) ?? stepWords(c, today, day)?.text ?? stepAsk(c);
 }
 
 /** The date that would let the road say when, asked only while it isn't on the case (the rules above came up empty). */

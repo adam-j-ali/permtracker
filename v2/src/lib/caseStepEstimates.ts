@@ -145,6 +145,8 @@ export interface StepFiguresPayload {
   i485RfeDecision?: ReportedStep | null;
   /** People's reported days from the I-485's approval to the card in the mail (the "gc-card" step). */
   cardMail?: ReportedStep | null;
+  /** USCIS's posted times for a work visa's petition (the I-129, a CW-1's I-129CW), by the visa: an H-1B's kinds as their shortest and longest. */
+  petitionVisas?: Partial<Record<"h1b" | "h2a" | "h2b" | "cw1", OfficialTime>>;
   /**
    * People's reported days from the I-485's filing to the biometrics appointment (the "i485-bio" step), with the day
    * the figures were counted. USCIS posts no time for the step and publishes no queue, so this is its only estimate.
@@ -941,6 +943,26 @@ export function ownH1bPace(
   if (!lane || lane.median === null || lane.n < OWN_H1B_FLOOR) return null;
   const days = Math.round(lane.median);
   return { by: plusDays(filed, days), days, n: lane.n, premium: asked !== null };
+}
+
+/**
+ * When a pending work visa petition is likely decided by USCIS's posted time for its visa, in a sentence. An H-1B's time
+ * differs by what the petition asks for, which the case doesn't keep, so its line gives both ends. Null once decided, or
+ * for a premium petition, which its own clock dates.
+ */
+export function visaPetitionLine(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): string | null {
+  const visa = c.caseType === "h1b" || c.caseType === "h2a" || c.caseType === "h2b" || c.caseType === "cw1" ? c.caseType : null;
+  const time = visa ? figures?.petitionVisas?.[visa] : null;
+  const filed = isoDayOf(visa === "h1b" ? c.h1bFilingDate : c.h2PetitionFilingDate);
+  const decided = visa === "h1b" ? c.h1bApprovalDate || c.h1bDenialDate : c.h2PetitionApprovalDate || c.h2PetitionDenialDate;
+  if (!time || !filed || decided || c.premiumStartDate || c.petitionRevokedDate) return null;
+  // A request for evidence stops the wait the posted time counts.
+  if (Array.isArray(c.rfeEntries) && c.rfeEntries.length > 0) return null;
+  const [from, to] = [plusDays(filed, time.min * DAYS_PER_MONTH), plusDays(filed, time.max * DAYS_PER_MONTH)];
+  const posted = postedTimeWords(time.postedOn, day);
+  if (to < today) return `By ${posted}, a decision was likely by ${day(to)}. That day has passed.`;
+  if (from === to) return `By ${posted}, 8 in 10 are decided by ${day(to)}.`;
+  return `By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`;
 }
 
 /** DOL's legal limit on an LCA (20 CFR 655.740(a)(1)). */

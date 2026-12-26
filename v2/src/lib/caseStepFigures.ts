@@ -155,6 +155,22 @@ export function o1PostedTime(posted: UscisPosted | null, today: string): Officia
 }
 
 /**
+ * USCIS's posted times for a work visa's I-129, from its newest posting while it's current, by the row's own label: the
+ * H-1B's (abroad, a change of status, an extension) and the H-2A's (named and unnamed workers) as their shortest and
+ * longest, the H-2B's one. The CW-1's is on its own form, the I-129CW. A row with a note and no time is left out.
+ */
+export function visaPetitionTimes(posted: UscisPosted | null, today: string): NonNullable<StepFiguresPayload["petitionVisas"]> {
+  if (!posted || !isCurrent(posted, today)) return {};
+  const time = (visa: RegExp, form = "I-129"): OfficialTime | null => {
+    const rows = posted.newest.filter((r) => r.form === form && r.posted !== null && visa.test(r.label ?? ""));
+    const months = rows.map((r) => r.posted!);
+    return rows.length > 0 ? { min: Math.min(...months), max: Math.max(...months), postedOn: posted.published, where: rows[0]!.officeLabel ?? rows[0]!.office } : null;
+  };
+  const all = { h1b: time(/^H-1B - /), h2a: time(/^H-2A - /), h2b: time(/^H-2B - /), cw1: time(/^CW-1 - /, "I-129CW") };
+  return Object.fromEntries(Object.entries(all).filter(([, t]) => t !== null)) as NonNullable<StepFiguresPayload["petitionVisas"]>;
+}
+
+/**
  * USCIS's posted time for an F-1 student's work permit, from its newest posting while it's current: the I-765 row USCIS
  * calls "Based on a request by a qualified F-1 academic student [(c)(3)]", one row for every (c)(3) category, (B) and
  * (C) included (6 months at Service Center Operations in the December 9 2026 posting). Found by the category in its
@@ -439,6 +455,7 @@ export function buildStepFigures(input: {
     n400: n400PostedTime(input.posted, input.today, input.office ?? null),
     o1: o1PostedTime(input.posted, input.today),
     opt: optPostedTime(input.posted, input.today),
+    petitionVisas: visaPetitionTimes(input.posted, input.today),
     i751: i751PostedTime(input.posted, input.today),
     h4: h4PostedTime(input.posted, input.today),
     h4Stay: h4StayPostedTime(input.posted, input.today),

@@ -14,8 +14,10 @@ import { FORM_PAGES } from "./uscisForms";
 export const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
   asylum: "I-589",
   adjustment: "I-485",
+  tpsBiometrics: "I-821",
   tpsWorkPermit: "I-765",
   tpsDecision: "I-821",
+  dacaBiometrics: "I-821D",
   dacaWorkPermit: "I-765",
   dacaDecision: "I-821D",
   n400Biometrics: "N-400",
@@ -23,6 +25,7 @@ export const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
   o1Decision: "I-129",
   optDecision: "I-765",
   k1Decision: "I-129F",
+  k1GreenCard: "I-485",
   h4Decision: "I-765",
   h4StayDecision: "I-539",
   i751Biometrics: "I-751",
