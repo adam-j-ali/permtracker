@@ -27,8 +27,8 @@ FILLER = frozenset({"email", "e", "mail", "mailto", "contact", "and", "or", "at"
 # More pages than this named by an address means the rule went wrong, never the file.
 MAX_PAGES = 200
 # The same for the stored names one run may change, counted as distinct (table, slug, name): past it nothing is
-# written, since a rule gone wrong would blank names across the case tables.
-MAX_CHANGES = 200
+# written, since a rule gone wrong would blank names across the case tables. The whole history held 193 on Dec 26 2026.
+MAX_CHANGES = 400
 
 FirmAt = Callable[[str], "tuple[str, str] | None"]
 
