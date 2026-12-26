@@ -32,7 +32,7 @@ import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { PersonCasesCard } from "@/components/cases/detail/PersonCasesCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { ClientRoad } from "@/components/cases/detail/ClientRoad";
-import { UnsavedEdits } from "@/components/cases/detail/UnsavedEdits";
+import { UnsavedEdits, useLeaveTab } from "@/components/cases/detail/UnsavedEdits";
 import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
 import { SavedAccountSection } from "@/components/cases/detail/SavedAccountSection";
 import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
@@ -496,6 +496,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const [activeTab, setActiveTabState] = useState<TabId>(
     isTabId(tabInAddress) && !hiddenTabs?.includes(tabInAddress) ? tabInAddress : "overview",
   );
+  const leaveTab = useLeaveTab();
   const setActiveTab = useCallback(
     (tab: TabId) => {
       setActiveTabState(tab);
@@ -507,8 +508,11 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // How often Edit was pressed on the person's own case: here, or on a card or link that brought them (editOwnCaseHref).
   const [editing, setEditing] = useState(searchParams.get("edit") === "1" ? 1 : 0);
   const editOwn = () => {
-    if (activeTab !== "overview") setActiveTab("overview");
-    setEditing((n) => n + 1);
+    if (activeTab === "overview") return setEditing((n) => n + 1);
+    leaveTab(() => {
+      setActiveTab("overview");
+      setEditing((n) => n + 1);
+    });
   };
 
   const isClosed = caseData.caseStatus === "closed";
@@ -725,7 +729,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
       <CaseDetailTabs
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={(tab) => (tab === activeTab ? undefined : leaveTab(() => setActiveTab(tab)))}
         hidden={hiddenTabs}
         petitionForm={petitionFormOf(caseData)}
         // A person's own road sits on the page, not in the case manager's folder.
