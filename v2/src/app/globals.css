@@ -392,6 +392,10 @@ html:has(.chapter-ground) {
 .fold-live[open] > summary * {
   color: inherit;
 }
+/* A filled chip keeps its own text colour: the bar's is the page's ground, which on a light fill can't be read. */
+.fold-live[open] > summary [data-slot="badge"] {
+  color: revert-layer;
+}
 /* Over the "On this page" bar it reaches as far as that bar's ground, or the bar's chips show on both sides of it: the
    bar's own margins, then what it measured. Paint, so nothing scrolls to it. A fold inside a bordered card keeps to its
    card. */

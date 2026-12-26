@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
+import { cn } from "@/lib/utils";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -106,6 +107,10 @@ const GLANCE_DATASETS = [
 
 // The drawing and its kit load only here.
 const CardSorterFigure = dynamic(() => import("@/components/figures/card-sorter/CardSorterFigure"));
+
+/** The box beside the first figure is as tall as it is: its foot fills what's left, never a blank strip. */
+const FILLS =
+  "flex flex-col [&>div:last-child]:flex [&>div:last-child]:grow [&>div:last-child]:flex-col [&>div:last-child>*:last-child]:grow";
 
 const TITLE = "PERM Statistics From DOL's Own Records";
 const H1 = "PERM by the numbers";
@@ -339,10 +344,13 @@ export default async function PermByTheNumbersPage() {
           />
         </Tile>{" "}
 
+        {/* The reader's own next step, under the first figure on a phone and beside it on a computer. */}
+        <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className={cn("md:col-span-2 lg:col-span-5", FILLS)} />{" "}
+
         {pulse ? (
           <Tile
             id="decided"
-            className="lg:col-span-5"
+            className="lg:col-span-12"
             figure={formatInt(pulse.day.total)}
             claim={`decided on ${weekdayOf(pulse.day.date)}, ${monthDay(pulse.day.date)}`}
             sub={
@@ -360,8 +368,6 @@ export default async function PermByTheNumbersPage() {
             <DecisionPeriods views={packViews(views)} bare grow />
           </Tile>
         ) : null}{" "}
-        {/* The reader's own next step, once the page has said what's waiting and how fast DOL decides. */}
-        <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="md:col-span-2 lg:col-span-12" />{" "}
 
         {waitTrend && waitNewest ? (
           <Tile

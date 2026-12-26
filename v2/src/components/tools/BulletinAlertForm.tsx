@@ -36,7 +36,7 @@ import {
 import { longDate } from "@convex/lib/months";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { DateInput } from "@/components/forms/DateInput";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** Short enough to read whole in the closed box on a phone. */
 const FAMILY_LABEL: Record<(typeof FAMILY_ALERT_CATEGORIES)[number], string> = {
@@ -70,7 +70,7 @@ type Country = (typeof COUNTRIES)[number]["value"];
 
 const isCountry = (v: string | null): v is Country => COUNTRIES.some((c) => c.value === v);
 
-/** The line and the date to watch: open, or for a short box behind "More choices", which says what's picked. */
+/** The line and the date to watch: open, or for a short box behind a line that names them. */
 function Choices({ short, picked, children }: { short: boolean; picked: string; children: React.ReactNode }) {
   if (!short) return <>{children}</>;
   return (
@@ -80,8 +80,8 @@ function Choices({ short, picked, children }: { short: boolean; picked: string; 
       className="mt-3"
       title={
         <span className="min-w-0 flex-1 py-1">
-          <span className="block font-bold">More choices</span>{" "}
-          <span className="block text-sm leading-snug text-soft">{picked}</span>
+          <span className="block font-bold">{keepWhole(picked)}</span>{" "}
+          <span className="block text-sm leading-snug text-soft">Change the category, country or chart</span>
         </span>
       }
     >
@@ -231,7 +231,7 @@ export function BulletinAlertForm({
       ) : null}
       <Choices
         short={short}
-        picked={`${CATEGORIES.find((c) => c.value === category)?.label ?? category}, ${COUNTRIES.find((c) => c.value === country)?.label ?? country}, ${CHARTS.find((c) => c.value === chart)?.label ?? chart}.`}
+        picked={`${CATEGORIES.find((c) => c.value === category)?.label ?? category}, ${COUNTRIES.find((c) => c.value === country)?.label ?? country}, ${CHARTS.find((c) => c.value === chart)?.label ?? chart}`}
       >
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div>
