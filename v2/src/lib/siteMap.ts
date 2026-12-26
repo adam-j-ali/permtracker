@@ -113,6 +113,7 @@ export type DataSection =
   | "immigration-judges"
   | "immigration-appeals"
   | "asylum-clock"
+  | "unlawful-presence"
   | "green-card-renewal"
   | "pwd-validity"
   | "deadlines"
@@ -282,6 +283,8 @@ export const SECTIONS: DataNavSection[] = [
   // when TPS and DACA joined Other visas).
   s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),
   // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
+  // Beside why visas are refused: the 3 and 10-year bars are met at the interview, after a person has left.
+  t("unlawful-presence", "Consulate", "Unlawful presence calculator", "/tools/unlawful-presence", "Whether the 3 or 10-year bar applies, and when it ends."),
   t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview","When NVC should reach the month your documents were accepted, at your consulate."),
 
   // The steps past the green card: removing the conditions on a two-year card, then citizenship.

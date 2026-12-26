@@ -148,6 +148,7 @@
     "/timeline",
     "/today",
     "/tools/asylum-clock",
+    "/tools/unlawful-presence",
     "/tools/cap-gap-calculator",
     "/tools/compare-my-offer",
     "/tools/cspa-age-calculator",
@@ -319,6 +320,10 @@
     "/tools/green-card-renewal": {
       "day": "2026-12-22",
       "reason": "When can I renew my ten-year green card? The first day Form I-90 can go in, six months before the card expires, from 8 CFR 264.5, USCIS's own page and the form's instructions. The I-751 page answers for a two-year card, and the I-90 processing time page says how long USCIS takes once it's filed."
+    },
+    "/tools/unlawful-presence": {
+      "day": "2026-12-26",
+      "reason": "Does the 3 or 10-year unlawful presence bar apply to me, and until when? One plain stay past an I-94 or without inspection, counted under INA 212(a)(9)(B), with no date and an attorney instead for anything that stops or moves the count. The I-131 page says only what a trip on advance parole can cost."
     },
     "/tools/asylum-clock": {
       "day": "2026-12-07",

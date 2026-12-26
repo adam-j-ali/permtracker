@@ -629,6 +629,13 @@
   "picture": "email"
  },
  {
+  "slug": "unlawful-presence",
+  "path": "/tools/unlawful-presence",
+  "title": "Unlawful presence calculator",
+  "label": "Whether the 3 or 10-year bar applies, and when it ends.",
+  "picture": "passport"
+ },
+ {
   "slug": "i751-filing-window",
   "path": "/tools/i751-filing-window",
   "title": "I-751 filing window",

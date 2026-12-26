@@ -55,6 +55,9 @@ export function I485DeniedNote({ caseData, className }: { caseData: Record<strin
           unlawful presence, and more than 180 of them can keep a person out for three years after leaving.{" "}
           <NewTabLink href="https://www.uscis.gov/laws-and-policy/other-resources/unlawful-presence-and-inadmissibility" className="link">
             Unlawful presence at USCIS
+          </NewTabLink>{" "}
+          <NewTabLink href="/tools/unlawful-presence" className="link">
+            Count your days
           </NewTabLink>
         </>
       ),
