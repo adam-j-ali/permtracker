@@ -526,6 +526,12 @@ export interface RfeEntry {
   respondedOn?: string;
   outcome?: RfeOutcomeId;
 }
+/**
+ * Whether a listed row says an RFE's days, counted like every other day on it. Off until the Privacy Policy's "Timelines You
+ * Share" names them (policy-covers-switches.test.ts). While off, a row says an RFE, its form and how it ended, never a day.
+ */
+export const RFE_DAYS_OPEN = false as boolean;
+
 /** RFEs a timeline keeps beyond its first (an RFE on the I-140 and another on the I-485, say). */
 export const MAX_MORE_RFES = 3;
 
@@ -1680,7 +1686,7 @@ function h4Of(r: TimelineRecord, today: string): H4Summary | null {
   return { extensionDays, workPermitDays, together: workPermitDays !== null && h4EadRoute(r) === "with-i539" };
 }
 
-/** An RFE as a row says it: its days are counted from the row's start, null when not given or too new to show. */
+/** An RFE as a row says it: its days are counted from the row's start, null when not given, too new to show, or while RFE_DAYS_OPEN is off. */
 export interface RowRfe {
   form: RfeFormId;
   reason: RfeReasonId | null;
@@ -1853,7 +1859,7 @@ export const TIMELINE_LAG =
  * `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center.
  * `figures`: the days with a rule of their own that join the row, each while its switch is on.
  */
-export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates()): BoardRow {
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): BoardRow {
   const { row: r, dates, month } = settled(raw, today);
   const origin = dates.permFiledOn ?? null;
   // Most people here never had a PERM: their days count from the first date they gave.
@@ -1861,7 +1867,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
   const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
   const monthFor = (id: RowStep) => (id === month ? dates[id]!.slice(0, 7) : null);
   const from = startId ? dates[startId] : undefined;
-  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null, ...rfeDays(e, from) }));
+  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null, ...rfeDays(e, from, rfeDaysOpen) }));
   return {
     filedMonth: origin ? monthFor("permFiledOn") : null,
     category: r.category ?? null,
@@ -1887,7 +1893,10 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
   };
 }
 
-const rfeDays = (e: RfeEntry, from: string | undefined) => ({ issuedDay: daysOnward(from, e.issuedOn), answeredDay: daysOnward(from, e.respondedOn) });
+const rfeDays = (e: RfeEntry, from: string | undefined, open: boolean) => ({
+  issuedDay: open ? daysOnward(from, e.issuedOn) : null,
+  answeredDay: open ? daysOnward(from, e.respondedOn) : null,
+});
 
 /** The days past the road's own a row draws: the consulate's on every case abroad, any other where it shows. */
 const rowExtras = (r: TimelineRecord, dates: RowDates, open: readonly FigureDate[]): (DetailDateId | FigureDateId)[] => [
@@ -1972,12 +1981,12 @@ export interface OfficeRow {
   stops: { id: OfficeStopId; day: number | null; month: null }[];
   /** The other days the row has (premium asked for, the move to an office, the card's arrival, a denial, an I-130's interview), from the I-485 filing. Their own list, as the table's columns are `stops`. */
   figures: { id: DetailDateId | FigureDateId; day: number }[];
-  /** An RFE on the I-485, how it ended and its days from the I-485 filing; null when none was reported or its day is too new. */
+  /** An RFE on the I-485, how it ended and, while RFE_DAYS_OPEN is on, its days from the I-485 filing; null when none was reported or its day is too new. */
   rfe: Pick<RowRfe, "outcome" | "issuedDay" | "answeredDay"> | null;
   updates: UpdatesSummary | null;
 }
 
-export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), figures: readonly FigureDate[] = figureDates()): OfficeRow {
+export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): OfficeRow {
   const { row: r, dates } = settled(raw, today);
   const origin = dates.i485FiledOn ?? null;
   return {
@@ -1994,7 +2003,7 @@ export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), f
       const day = daysOnward(origin ?? undefined, dates[id]);
       return day === null ? [] : [{ id, day }];
     }),
-    rfe: ((e) => (e ? { outcome: e.outcome ?? null, ...rfeDays(e, origin ?? undefined) } : null))(rfesOf(r).find((e) => e.form === "i485")),
+    rfe: ((e) => (e ? { outcome: e.outcome ?? null, ...rfeDays(e, origin ?? undefined, rfeDaysOpen) } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
   };
 }

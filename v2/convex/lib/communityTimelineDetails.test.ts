@@ -236,6 +236,6 @@ describe("more than one RFE", () => {
     const row = toBoardRow(one);
     expect(row.rfes.map((x) => x.form)).toEqual(["i140", "i485"]);
     expect(row.rfe).toMatchObject({ form: "i140" });
-    expect(toOfficeRow(one).rfe).toEqual({ outcome: "approved", issuedDay: 294, answeredDay: 298 });
+    expect(toOfficeRow(one, undefined, undefined, true).rfe).toEqual({ outcome: "approved", issuedDay: 294, answeredDay: 298 });
   });
 });

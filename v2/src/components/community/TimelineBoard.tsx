@@ -405,7 +405,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   );
 }
 
-/** "RFE on the I-140 day 120, answered day 160, approved after it". The days are optional: a backend older than Dec 26 2026 sends none. */
+/** "RFE on the I-140 day 120, answered day 160, approved after it". A row has no days while RFE_DAYS_OPEN is off, and a backend older than Dec 26 2026 sends none. */
 export function rfeText(e: { form: string; outcome: string | null; issuedDay?: number | null; answeredDay?: number | null }): string {
   const day = (n: number | null | undefined) => (n === null || n === undefined ? "" : ` day ${n.toLocaleString("en-US")}`);
   const answered = day(e.answeredDay);

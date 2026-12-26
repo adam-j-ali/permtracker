@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkTimeline } from "./communityTimelineNvc";
-import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
+import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, RFE_DAYS_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
 
 const TODAY = "2026-12-24";
 const save = (input: TimelineInput, open = figureDates(true, true)) =>
@@ -108,12 +108,19 @@ describe("an RFE's days, on a listed row", () => {
     rfeForm: "i140", rfeIssuedOn: "2025-03-01", rfeRespondedOn: "2025-04-01", rfeOutcome: "approved",
     moreRfes: [{ form: "i485", reason: "medical", issuedOn: "2025-06-02", respondedOn: "2025-06-20", outcome: "approved" }],
   } as unknown as TimelineRecord;
-  const rfes = (day: string) => toBoardRow(rec, false, false, day).rfes.map((e) => [e.form, e.issuedDay, e.answeredDay, e.outcome]);
+  const rfes = (day: string, open = true) => toBoardRow(rec, false, false, day, undefined, open).rfes.map((e) => [e.form, e.issuedDay, e.answeredDay, e.outcome]);
 
-  it("shows each as days on both lists, never a date", () => {
+  it("says no day on either list while the switch is off, and still the RFE and how it ended", () => {
+    expect(RFE_DAYS_OPEN).toBe(false);
+    expect(rfes(TODAY, RFE_DAYS_OPEN)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
+    expect(toBoardRow(rec, false, false, TODAY).rfe).toEqual({ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(toOfficeRow(rec, TODAY).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+  });
+
+  it("shows each as days on both lists once it's on, never a date", () => {
     expect(rfes(TODAY)).toEqual([["i140", 50, 81, "approved"], ["i485", 143, 161, "approved"]]);
-    expect(toOfficeRow(rec, TODAY).rfe).toEqual({ outcome: "approved", issuedDay: 143, answeredDay: 161 });
-    expect(JSON.stringify([toBoardRow(rec, true, true, TODAY), toOfficeRow(rec, TODAY)])).not.toMatch(/20\d\d-\d\d-\d\d/);
+    expect(toOfficeRow(rec, TODAY, undefined, true).rfe).toEqual({ outcome: "approved", issuedDay: 143, answeredDay: 161 });
+    expect(JSON.stringify([toBoardRow(rec, true, true, TODAY, undefined, true), toOfficeRow(rec, TODAY, undefined, true)])).not.toMatch(/20\d\d-\d\d-\d\d/);
   });
 
   it("leaves out an RFE too new to show, and an answer too new with how it ended", () => {

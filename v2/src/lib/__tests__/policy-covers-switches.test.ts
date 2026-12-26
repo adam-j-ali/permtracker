@@ -14,7 +14,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
@@ -468,6 +468,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: INTERVIEW_FOR_OPEN,
     heading: "Timelines You Share",
     says: /interview[\s"+]+was[\s"+]+held[\s"+]+or[\s"+]+waived[\s\S]{0,120}whole[\s"+]+family/,
+  },
+  {
+    name: "RFE_DAYS_OPEN (the days of a request for evidence, on a listed timeline's row)",
+    on: RFE_DAYS_OPEN,
+    heading: "Timelines You Share",
+    says: passage("each request for evidence USCIS sent you", "its row shows the days too, as days from filing, never the dates", 500),
   },
   {
     name: "DENIED_DATES_OPEN (the day USCIS denied an I-140 or I-485, on a shared timeline)",
