@@ -10,8 +10,8 @@ import { easternDay } from "@convex/lib/time";
 /**
  * The visa bulletin read for each line the given cases stand in (/api/bulletin-line, the route the public bulletin
  * pages and the case page's line card read), once per line. It returns the one way to put the reading on a case for
- * the road (`visaCurrent`, src/lib/visaAvailability.ts): a case whose line hasn't come, or failed, goes as it was, so
- * the visa step is never ticked without the bulletin read.
+ * the road (`visaCurrent`, src/lib/visaAvailability.ts): a case whose line hasn't come, or failed, carries
+ * `visaUnread`, so the visa step is never ticked and a pending I-485 is never dated without the bulletin read.
  */
 export function useVisaCurrent(cases: readonly object[] | null | undefined): <T extends object>(c: T) => T {
   const keys = [...new Set((cases ?? []).map((c) => lineKeyOf(c)).filter((k): k is string => k !== null))].sort().join(",");
@@ -48,6 +48,7 @@ export function useVisaCurrent(cases: readonly object[] | null | undefined): <T 
 
   return useCallback(<T extends object>(c: T): T => {
     const key = lineKeyOf(c);
-    return key && read[key] ? withVisaCurrent(c, read[key]!, today) : c;
+    if (!key) return c;
+    return read[key] ? withVisaCurrent(c, read[key]!, today) : { ...c, visaUnread: true };
   }, [read, today]);
 }

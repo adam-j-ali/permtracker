@@ -208,6 +208,8 @@ describe("roadStepLines", () => {
     // Current, unread, or decided: as before.
     expect(roadStepWindow(figures, { ...filed, visaCurrent: true }, "i485")).not.toBeNull();
     expect(roadStepWindow(figures, { ...filed, visaCurrent: null }, "i485")).not.toBeNull();
+    // Asked for and not read, still out or failed: no day, since the bulletin may rule it out.
+    expect(roadStepWindow(figures, { i485FilingDate: "2026-07-15", visaUnread: true }, "i485")).toBeNull();
     expect(roadStepLines(figures, { ...filed, i485ApprovalDate: "2027-01-02" }, day)).toEqual({});
   });
 
