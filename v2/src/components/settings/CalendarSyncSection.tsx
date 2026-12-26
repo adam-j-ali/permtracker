@@ -50,6 +50,7 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { SettingsCard } from "./SettingsCard";
 import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
+import { connectErrorWords } from "@/lib/google/connectErrors";
 import { APPOINTMENT_SYNC_OPEN, calendarPreferencesOf } from "@convex/lib/calendarTypes";
 import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
@@ -370,7 +371,6 @@ export default function CalendarSyncSection({
   useEffect(() => {
     const connected = searchParams.get("connected");
     const error = searchParams.get("error");
-    const errorDetails = searchParams.get("error_details");
 
     if (connected === "true") {
       analytics.capture("calendar_sync_enabled");
@@ -378,33 +378,7 @@ export default function CalendarSyncSection({
       // Clean up URL params
       router.replace("/settings?tab=calendar-sync", { scroll: false });
     } else if (error) {
-      // Map error codes to user-friendly messages
-      const errorMessages: Record<string, string> = {
-        oauth_init_failed: "Couldn’t start Google sign-in. Try again.",
-        credentials_not_configured:
-          "Google Calendar isn’t set up on our side. Email support@permtracker.app.",
-        missing_env_vars:
-          "Google Calendar isn’t set up on our side. Email support@permtracker.app.",
-        no_code: "You cancelled the Google sign-in. Try again.",
-        state_mismatch:
-          "The sign-in check didn’t pass. Clear your cookies and try again.",
-        token_exchange_failed:
-          "Couldn’t reach Google. Try again, or check your Google account permissions.",
-        store_tokens_failed:
-          "Couldn’t save the connection. Try again.",
-        no_user: "Please sign in first to connect your calendar.",
-      };
-
-      // Use specific error details if provided, otherwise use mapped message
-      let message = errorMessages[error] || "Failed to connect Google Calendar";
-      if (errorDetails) {
-        message = decodeURIComponent(errorDetails);
-      }
-
-      toast.error(message, {
-        duration: 6000, // Show longer for important errors
-        description: error !== "no_code" ? `Error code: ${error}` : undefined,
-      });
+      toast.error(connectErrorWords(error), { duration: 8000 });
 
       // Clean up URL params
       router.replace("/settings?tab=calendar-sync", { scroll: false });

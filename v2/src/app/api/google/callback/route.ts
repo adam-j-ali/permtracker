@@ -25,6 +25,7 @@ import {
   exchangeCodeForTokens,
   CALENDAR_SCOPE,
 } from "@/lib/google/oauth";
+import { connectErrorPath, type ConnectError } from "@/lib/google/connectErrors";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
   if (error) {
     console.log("[Google OAuth] User denied or error:", error);
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=access_denied", request.url)
+      new URL(connectErrorPath("access_denied"), request.url)
     );
   }
 
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
   if (!code || !state) {
     console.error("[Google OAuth] Missing code or state");
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=missing_params", request.url)
+      new URL(connectErrorPath("missing_params"), request.url)
     );
   }
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
   if (!storedState) {
     console.error("[Google OAuth] No stored state cookie");
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=no_state_cookie", request.url)
+      new URL(connectErrorPath("no_state_cookie"), request.url)
     );
   }
 
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest) {
   if (storedState !== state) {
     console.error("[Google OAuth] State mismatch - possible CSRF attack");
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=state_mismatch", request.url)
+      new URL(connectErrorPath("state_mismatch"), request.url)
     );
   }
 
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
   if (!statePayload) {
     console.error("[Google OAuth] Invalid state payload");
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=invalid_state", request.url)
+      new URL(connectErrorPath("invalid_state"), request.url)
     );
   }
 
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
   if (!user) {
     console.error("[Google OAuth] No user found");
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=no_user", request.url)
+      new URL(connectErrorPath("no_user"), request.url)
     );
   }
 
@@ -99,7 +100,7 @@ export async function GET(request: NextRequest) {
       "[Google OAuth] User mismatch - state userId does not match current user"
     );
     return NextResponse.redirect(
-      new URL("/settings?tab=calendar-sync&error=user_mismatch", request.url)
+      new URL(connectErrorPath("user_mismatch"), request.url)
     );
   }
 
@@ -134,7 +135,7 @@ export async function GET(request: NextRequest) {
     captureError(err);
 
     // Determine specific error message
-    let errorCode = "token_exchange_failed";
+    let errorCode: ConnectError = "token_exchange_failed";
     if (err instanceof Error) {
       if (err.message.includes("refresh token")) {
         errorCode = "no_refresh_token";
@@ -144,7 +145,7 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.redirect(
-      new URL(`/settings?tab=calendar-sync&error=${errorCode}`, request.url)
+      new URL(connectErrorPath(errorCode), request.url)
     );
   }
 }
