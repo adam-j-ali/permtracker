@@ -50,7 +50,6 @@ function OfficeHistory({ title, office, history }: { title: string; office: stri
             label={`${title}, ${office}: ${l.heading.toLowerCase()}`}
             noun="cases"
             dateLabel={(d) => monthYear(d.slice(0, 7)) ?? d}
-            minWidth="min-w-[18rem]"
             xTicks={2}
           />{" "}
           {l.withheld > 0 ? (
