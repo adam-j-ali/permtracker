@@ -23,7 +23,7 @@ const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">"
  * back into it until nothing changes: taking a tag out can join two halves into a new one ("<scr<b></b>ipt>"), so one
  * pass is never enough.
  */
-const strip = (html: string): string => {
+export const textOfHtml = (html: string): string => {
   let text = html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n");
@@ -62,7 +62,7 @@ export function replySubject(subject: string): string {
 
 /** The quote for a stored message, or null when it holds no words. `name` is the greeting's name for the sender. */
 export function replyQuoteOf(msg: { bodyText?: string; bodyHtml?: string; _creationTime: number }, name: string): ReplyQuote | null {
-  const raw = msg.bodyText?.trim() ? msg.bodyText : msg.bodyHtml ? strip(msg.bodyHtml) : "";
+  const raw = msg.bodyText?.trim() ? msg.bodyText : msg.bodyHtml ? textOfHtml(msg.bodyHtml) : "";
   let text = ownPart(raw.replace(/\r\n?/g, "\n").replace(UNSEEN, ""))
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")

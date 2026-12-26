@@ -1003,9 +1003,18 @@ export default defineSchema({
     repliedAt: v.optional(v.number()),
     replyMessageId: v.optional(v.string()),
 
+    // The admin mail screen (convex/supportInbox.ts): the conversation's first message id, the words its search
+    // reads, and when it was opened there (unset: new).
+    thread: v.optional(v.string()),
+    find: v.optional(v.string()),
+    readAt: v.optional(v.number()),
+
     // Timestamps
     createdAt: v.number(),
   })
+    .index("by_thread", ["thread", "createdAt"])
+    .index("by_read_at", ["readAt"])
+    .searchIndex("search_find", { searchField: "find" })
     .index("by_status", ["status"])
     // A message Cloudflare delivers twice (a retry) is stored once.
     .index("by_message_id", ["messageId"])

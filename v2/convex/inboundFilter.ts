@@ -20,6 +20,7 @@ import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { HELD_KEEP_DAYS, isSenderKey, senderKey, senderKeys, verdictFor, type AiOpinion, type MailForCheck, type SenderLists } from "./lib/spamCheck";
+import { isMachineMail } from "./lib/supportThreads";
 import { MS_PER_DAY } from "./lib/time";
 
 /** The message ids a thread header names, at most ten. */
@@ -175,9 +176,6 @@ const listRowValidator = v.object({
   reasons: v.array(v.string()),
   status: v.string(),
 });
-
-/** Machine mail the recent list leaves out: DMARC reports and a service's notices. */
-const isMachineMail = (row: Doc<"supportEmails">) => row.notice === true || row.toEmail.toLowerCase().startsWith("dmarc");
 
 /**
  * Held mail, newest first, and the mail that got through lately, for the admin

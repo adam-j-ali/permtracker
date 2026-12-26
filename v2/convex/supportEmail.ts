@@ -24,6 +24,7 @@ import { SITE_URL } from "./lib/links";
 import { replyGreetingName } from "./lib/replyName";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { inboxFields } from "./lib/supportThreads";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { MS_PER_DAY } from "./lib/time";
 
@@ -84,6 +85,7 @@ export const storeSupportEmail = internalMutation({
     return await ctx.db.insert("supportEmails", {
       ...args,
       ...(await bodyToKeep(ctx, args.fromEmail, { bodyHtml: args.bodyHtml, bodyText: args.bodyText })),
+      ...inboxFields(args, Date.now()),
       createdAt: Date.now(),
     });
   },
@@ -134,6 +136,7 @@ export const storeCloudflareInbound = internalMutation({
       ...(aiFailed ? { aiFailed: true } : {}),
       ...(spamReasons && spamReasons.length > 0 ? { spamReasons: spamReasons.slice(0, 12) } : {}),
       ...(held ? { heldAt: now } : {}),
+      ...inboxFields({ ...fields, notice, held }, now),
       resendEmailId: `cloudflare:${args.messageId}`.slice(0, 600),
       status: held ? "held" : forwarded ? "forwarded" : "received",
       createdAt: now,
@@ -411,6 +414,7 @@ export const markReplied = internalMutation({
       replyBody: args.replyBody,
       replyMessageId: args.replyMessageId,
       repliedAt: Date.now(),
+      readAt: Date.now(),
     });
   },
 });
