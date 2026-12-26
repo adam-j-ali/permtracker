@@ -28,4 +28,14 @@ describe("DateRuler's count", () => {
     // Assert
     expect(container.textContent).toContain("10 days left, of 240 in all.");
   });
+
+  it("calls the last day today, never 0 days left", () => {
+    // Arrange, Act
+    const { container } = render(
+      <DateRuler from="2026-12-01" to="2027-07-28" today="2027-07-28" fromLabel="Starts" toLabel="Ends" emptyHint="" inclusive />,
+    );
+    // Assert
+    expect(container.textContent).toContain("Today is the day.");
+    expect(container.textContent).not.toMatch(/\b0 days/);
+  });
 });
