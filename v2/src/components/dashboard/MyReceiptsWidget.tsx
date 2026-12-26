@@ -113,10 +113,10 @@ export function MyReceiptRow({
         <div>
           {block ? (
             <>
-              <ApprovedBar mix={block.mix} label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block}`} />{" "}
+              <ApprovedBar mix={block.mix} label={`The ${block.form} cases in ${block.block}`} />{" "}
               <p className="text-sm text-muted-foreground">
-                <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link inline-flex min-h-11 items-center">
-                  {`${block.block}: ${formatShareOf(approved, block.mix.total)} approved`}
+                <Link href={`/uscis-receipt-blocks/${block.block}#form=${block.form}`} className="link inline-flex min-h-11 items-center">
+                  <KeepWhole>{`${formatShareOf(approved, block.mix.total)} of the ${block.form}s received the same days are approved`}</KeepWhole>
                 </Link>
               </p>
             </>
@@ -216,7 +216,7 @@ export default function MyReceiptsWidget(): ReactNode {
       ) : null}
       {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
       {room ? <ReceiptPasteBox room={room} /> : null}{" "}
-      <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" />{" "}
+      <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" offer={receipts.length === 0 || receipts.some((r) => r.watch.state !== "on")} />{" "}
       {/* Several numbers at once: the search box takes a pasted list. */}
       <p className="border-t border-border px-5 py-1 text-sm">
         <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">

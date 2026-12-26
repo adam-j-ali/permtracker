@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildGreenCardHome, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "../build";
 import { consulateAsk, homeForecast, lineAsk, type HomePlanFigures } from "../forecast";
-import { monthWindow } from "../home";
+import { compareLine, monthWindow } from "../home";
 import { caseStepEstimate } from "@/lib/caseStepEstimate";
 import { caseRoadView, roadEstimateLines } from "@/lib/caseRoadView";
 import { buildStepFigures } from "@/lib/caseStepFigures";
@@ -400,13 +400,21 @@ describe("each number against the usual for its form and step", () => {
         form: "I-485",
         seen: null,
         reached: null,
-        block: { block: "IOE00000", asOf: TODAY, every: true, received: { from: "2026-03-02", to: "2026-03-04" }, mix: { total: 0, groups: [], waiting: [] }, line: "" },
+        block: null,
+        coverage: { every: true, received: { from: "2026-03-02", to: "2026-03-04" } },
       },
     };
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", undefined, "")], figures, alerts: [], stepFigures: STEP_FIGURES, today: TODAY })!;
     expect(h.numbers[0]!.compare).toBe(
       "280 to 282 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
     );
+  });
+
+  it("reads a decision off the case before anyone has read the number, and says a usual time in whole days", () => {
+    const permit: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", i485FilingDate: "2026-03-02", eadFilingDate: "2026-03-02", eadApprovalDate: "2026-07-14" };
+    const h = home({ cases: [permit], receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-765", "eadReceiptNumber")], stepFigures: STEP_FIGURES });
+    expect(h.numbers.find((n) => n.kind === "receipt")).toMatchObject({ status: "Approved", grp: "approved", since: "2026-07-14" });
+    expect(compareLine({ days: [299, 299], decided: false }, { kind: "range", low: 176.552, high: 255.696, of: "it ran" })).toBe("299 days in, past the 177 to 256 days it ran.");
   });
 
   it("says nothing it can't place: a form with no usual time here, or a number with no day to count from", () => {
