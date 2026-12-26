@@ -208,10 +208,9 @@ function StagesLine({
         <Fragment key={p.label}>
           {i > 0 ? (i === parts.length - 1 && rest <= 0 ? " and " : ", ") : ""}
           {formatInt(p.n)} {keepWhole(p.label)}
-        {" "}
         </Fragment>
       ))}
-      {rest > 0 ? `, and ${formatInt(rest)} in none of those three` : ""}. A case in
+      {rest > 0 ? `, and ${formatInt(rest)} in none of those` : ""}. A case in
       a request for information or an audit is out of filing order, and DOL
       publishes those queues separately.
     </p>

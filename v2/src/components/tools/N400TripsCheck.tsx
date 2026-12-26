@@ -58,7 +58,7 @@ export function N400TripsCheck({ path, filingOn }: { path: NaturalizationPath; f
             <button
               type="button"
               onClick={() => setTrips((all) => (all.length > 1 ? all.filter((_, j) => j !== i) : [{ left: "", returned: "" }]))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center border-2 border-input"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center border-2 border-input sm:w-11"
               aria-label={`Remove trip ${i + 1}`}
             >
               <XIcon size={18} weight="bold" aria-hidden="true" />
