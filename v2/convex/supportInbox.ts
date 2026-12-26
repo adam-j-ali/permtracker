@@ -8,10 +8,11 @@ import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { action, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
 import { fileMail } from "./lib/mailRows";
 import { textOfHtml } from "./lib/replyQuote";
+import { replyGreetingName } from "./lib/replyName";
 
 type Mail = Doc<"supportEmails">;
 type Row = Doc<"mailRows">;
@@ -159,6 +160,54 @@ export const thread = query({
         messages.push({ id: `${m._id}:reply`, way: "out" as const, name: null, address: m.toEmail, to: m.fromEmail, cc: [], at: m.repliedAt ?? m.createdAt, subject: m.subject, text: m.replyBody, attachments: [] });
     }
     return { messages: messages.sort((a, b) => a.at - b.at) };
+  },
+});
+
+/** The longest reply taken from the screen. */
+const REPLY_MAX = 10_000;
+
+/** The message a reply from the screen answers: the newest one of its conversation. Admin only, for the action below too. */
+async function answering(ctx: QueryCtx, key: string) {
+  await requireAdmin(ctx);
+  const newest = (await ofThread(ctx, key))[0];
+  const m = newest ? await ctx.db.get("supportEmails", newest.mail) : null;
+  if (!newest || !m || newest.kind === "machine" || newest.kind === "held") return null;
+  return { id: m._id, to: m.fromEmail, name: replyGreetingName(m.fromName, m.fromEmail), answered: m.repliedAt !== undefined };
+}
+
+/** Who a reply would go to and the name it greets, to show around the words before they're sent. Null: nobody to answer. */
+export const replyTo = query({
+  args: { key: v.string() },
+  returns: v.union(v.null(), v.object({ to: v.string(), name: v.string(), answered: v.boolean() })),
+  handler: async (ctx, { key }) => {
+    const found = await answering(ctx, key);
+    return found && { to: found.to, name: found.name, answered: found.answered };
+  },
+});
+
+export const answeringNow = internalQuery({
+  args: { key: v.string() },
+  returns: v.union(v.null(), v.object({ id: v.id("supportEmails"), to: v.string(), name: v.string(), answered: v.boolean() })),
+  handler: async (ctx, { key }) => await answering(ctx, key),
+});
+
+/**
+ * Sends the admin's reply to a conversation's newest message, by the same route as one sent by hand
+ * (supportEmail.replyToEmail: the greeting, their message quoted under it, the sign-off, the day's count). `to` is the
+ * address the screen showed: a message that arrived since from anyone else stops it. A message holds one reply, so a
+ * second to the same one waits until they write again.
+ */
+export const reply = action({
+  args: { key: v.string(), to: v.string(), name: v.string(), body: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    const found: { id: Mail["_id"]; to: string; answered: boolean } | null = await ctx.runQuery(internal.supportInbox.answeringNow, { key: args.key });
+    if (!found || found.to !== args.to) throw new Error("This conversation changed. Open it again before you reply.");
+    if (found.answered) throw new Error("This message already has its reply.");
+    const body = args.body.trim();
+    if (!body || body.length > REPLY_MAX) throw new Error(`A reply holds 1 to ${REPLY_MAX.toLocaleString("en-US")} characters.`);
+    await ctx.runAction(internal.supportEmail.replyToEmail, { supportEmailId: found.id, replyBody: body, recipientName: args.name.trim().slice(0, 100) || undefined });
+    return null;
   },
 });
 

@@ -9,6 +9,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
 type Mail = Doc<"supportEmails">;
+type Row = Doc<"mailRows">;
 
 /** Machine mail no list shows: DMARC reports and a service's notices. */
 export const isMachineMail = (row: Pick<Mail, "notice" | "toEmail">): boolean =>
@@ -29,7 +30,7 @@ export function emailPreview(row: Pick<Mail, "bodyText" | "bodyHtml">): string {
 }
 
 /** Where the screen lists a message. */
-function kindOf(m: Mail): Doc<"mailRows">["kind"] {
+function kindOf(m: Mail): Row["kind"] {
   if (isMachineMail(m)) return "machine";
   if (m.status === "held") return "held";
   if (m.status === "archived") return "archived";
@@ -42,22 +43,15 @@ const firstId = (header: string | undefined): string | undefined => header?.matc
 export const namedThread = (m: Pick<Mail, "messageId" | "inReplyTo" | "references">): string =>
   (firstId(m.references) ?? firstId(m.inReplyTo) ?? m.messageId).slice(0, 320);
 
-const sameSender = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
-
 /**
- * The conversation a new message is filed under. Its headers are the sender's own words, so it joins one only when the
- * mail already there came from the same address: a stranger who names someone else's message starts their own, and can't
- * stand as its newest sender. Held and machine mail joins nothing.
+ * The conversation a message is filed under: the mail it says it started from, and the address it came from. The headers
+ * are the sender's own words, so the address is part of the key: a stranger who names someone else's message, or takes
+ * its id, starts their own conversation and never stands in that person's. Held and machine mail is each its own, so
+ * mail held under a person's address can't move their conversation out of sight.
  */
-async function threadFor(ctx: MutationCtx, m: Mail, kind: Doc<"mailRows">["kind"]): Promise<string> {
-  const own = m.messageId.slice(0, 320);
-  const named = namedThread(m);
-  if (named === own || kind === "held" || kind === "machine") return own;
-  const there = await ctx.db
-    .query("mailRows")
-    .withIndex("by_thread", (q) => q.eq("thread", named))
-    .first();
-  return !there || sameSender(there.address, m.fromEmail) ? named : own;
+function threadFor(m: Mail, kind: Row["kind"]): string {
+  const key = `${namedThread(m)}|${m.fromEmail.trim().toLowerCase().slice(0, 320)}`;
+  return kind === "held" || kind === "machine" ? `${key}|${m._id}` : key;
 }
 
 /** How much of a message's text the search reads. */
@@ -80,7 +74,7 @@ export async function fileMail(ctx: MutationCtx, id: Id<"supportEmails">, read =
   const subject = m.subject.slice(0, SUBJECT_MAX);
   await ctx.db.insert("mailRows", {
     mail: id,
-    thread: await threadFor(ctx, m, kind),
+    thread: threadFor(m, kind),
     kind,
     ...(m.fromName?.trim() ? { name: m.fromName.trim().slice(0, 200) } : {}),
     address: m.fromEmail.slice(0, 320),

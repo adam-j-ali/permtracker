@@ -1032,7 +1032,7 @@ export default defineSchema({
    */
   mailRows: defineTable({
     mail: v.id("supportEmails"),
-    /** The conversation: the id of the message that started it. */
+    /** The conversation: the message that started it and the sender's address (lib/mailRows.ts threadFor). */
     thread: v.string(),
     kind: v.union(v.literal("open"), v.literal("answered"), v.literal("archived"), v.literal("held"), v.literal("machine")),
     name: v.optional(v.string()),
