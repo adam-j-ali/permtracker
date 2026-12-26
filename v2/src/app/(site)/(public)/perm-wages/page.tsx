@@ -36,14 +36,13 @@ import {
   getWageBandRates,
   getWageBandRatesByYear,
 } from "@/lib/db/wages";
-import { FaqList } from "@/components/tools/FaqList";
 import { WageExplorer } from "@/components/wages/WageExplorer";
 import { TwoMarketsNote } from "@/components/wages/TwoMarketsNote";
 import { JobPayViews } from "@/components/wages/PayViews";
 import { DenialByWageBand } from "@/components/wages/DenialByWageBand";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { PageBasics } from "@/components/data/PageBasics";
+import { BASICS, PageBasics } from "@/components/data/PageBasics";
 import { formatInt } from "@/lib/format";
 import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
@@ -351,13 +350,8 @@ export default async function PermWagesPage() {
           </p>
         </div>
       </section>
-      <section className="mt-12" aria-labelledby="wage-faqs">
-        <h2 id="wage-faqs" className={SECTION_TITLE}>
-          Questions
-        </h2>{" "}
-        <FaqList items={FAQS} />
-      </section>
-      <PageBasics page="perm-wages" />{" "}
+      {/* The page's own four, then the two plain ones: one list. The structured data carries the four, as strings. */}
+      <PageBasics page="perm-wages" title="Questions" entries={[...FAQS, ...BASICS["perm-wages"]!]} />{" "}
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Filings newer than DOL&apos;s last published file aren&apos;t in this table: DOL reports the occupation and the wage only when it publishes the decided case. Those cases are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
