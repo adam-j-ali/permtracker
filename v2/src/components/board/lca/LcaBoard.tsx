@@ -35,6 +35,7 @@ import { lineFromDays, waitPhrase } from "@/lib/pwdLine";
 import { softFail } from "@/lib/softRead";
 import { lcaRecords } from "@/lib/step/lcaRecords";
 import { LCA_STEP } from "@/lib/step/schemes";
+import { isLcaWorkday } from "@/lib/perm";
 import { easternDay } from "@/lib/time";
 import { longDate, monthDay } from "@convex/lib/months";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -92,7 +93,8 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
   const reading = reads ? lcaToday(days, asOf, now) : null;
   const waits = reads ? lcaWaits(reads.waits) : [];
   const newestWait = waits.at(-1) ?? null;
-  const newestDecided = [...days].reverse().find((d) => d.total > 0) ?? null;
+  // A closed day's few never stand for a day's work.
+  const newestDecided = [...days].reverse().find((d) => d.total > 0 && isLcaWorkday(d.date)) ?? null;
   const flow = reads ? lcaFlow(days, reads.filedByDay, today) : null;
   // Where DOL is: the earliest busy filing day it hasn't decided half of (the wage request line's rule).
   const line = reads && readDay ? lineFromDays(reads.filedByDay, reads.inProcessByDay, readDay) : null;
