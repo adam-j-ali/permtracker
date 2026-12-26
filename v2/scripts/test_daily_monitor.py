@@ -1346,7 +1346,7 @@ def ai_assistant_visits_are_counted() -> None:
         ("2026-10-27", "google.com", None, "/", 50),
     ]
     summary, lines = dm.ai_referral_lines(rows, "2026-10-27")
-    check(summary == "6 visits from AI assistants yesterday (ChatGPT 5, Perplexity 1); 10 in 8 days",
+    check(summary == "About 6 visits from AI assistants yesterday (ChatGPT 5, Perplexity 1); 10 in 8 days",
           f"yesterday's assistant visits by assistant, and the week ({summary})")
     check(any(ln.startswith("Landing pages yesterday: /perm-queue 4, / 2") for ln in lines), f"the pages they land on ({lines})")
     check(dm.ai_referral_lines([], "2026-10-27")[0] == "No visits from AI assistants in 8 days", "none says so")
@@ -1399,6 +1399,7 @@ def ai_assistant_visits_are_counted() -> None:
     finally:
         dm.http_json = real_http
     check(seen and f"LIMIT {dm.AI_ROWS_CAP}" in seen[0], f"the AI query sets its own row cap ({seen[:1]})")
+    check("sampled_one_in" in seen[0], "the AI query counts a sampled load for the loads it stands for")
     check(any("row cap" in ln for ln in capped), f"a full answer says the cap was reached ({capped[-1:]})")
 
 

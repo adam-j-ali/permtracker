@@ -1449,8 +1449,8 @@ def ai_referral_lines(rows, yday: str) -> tuple[str, list[str]]:
         by_page[path] = by_page.get(path, 0) + n
     total = sum(by_ai.values())
     parts = ", ".join(f"{k} {v:,}" for k, v in sorted(by_ai.items(), key=lambda kv: (-kv[1], kv[0])))
-    summary = (f"{total:,} visits from AI assistants yesterday ({parts}); {week:,} in 8 days" if total
-               else f"No visits from AI assistants yesterday; {week:,} in 8 days")
+    summary = (f"About {total:,} visits from AI assistants yesterday ({parts}); {week:,} in 8 days" if total
+               else f"No visits from AI assistants yesterday; about {week:,} in 8 days")
     lines = []
     if by_page:
         top = sorted(by_page.items(), key=lambda kv: (-kv[1], kv[0]))[:6]
@@ -1497,13 +1497,16 @@ def assistant_fetch_line(doc: dict | None, yday: str) -> str:
 
 def ai_referrals(key: str) -> tuple[str, list[str]]:
     """Visitors whose first pageview came from an assistant, by day, assistant and landing page (PostHog)."""
-    q = ("SELECT toDate(toTimeZone(timestamp, 'America/New_York')) AS d, properties.$referring_domain AS rd, "
+    # Page loads are sampled (src/lib/analyticsSample.ts), so a person counts as many as their load stood for. Without it
+    # the week of Dec 14 2026 read as a fall from 2,532 visits to 523, and nothing had changed but the sampling.
+    q = ("SELECT d, rd, url, p, sum(w) AS n FROM ("
+         "SELECT toDate(toTimeZone(timestamp, 'America/New_York')) AS d, properties.$referring_domain AS rd, "
          "if(position(properties.$current_url, 'utm_source=') > 0, properties.$current_url, '') AS url, "
-         "properties.$pathname AS p, count(DISTINCT person_id) AS n FROM events "
+         "properties.$pathname AS p, person_id, max(coalesce(toInt(properties.sampled_one_in), 1)) AS w FROM events "
          "WHERE event = '$pageview' AND timestamp > now() - INTERVAL 8 DAY "
          "AND (properties.$referring_domain IN (" + ", ".join(f"'{d}'" for d in AI_ASSISTANTS) + ", "
          + ", ".join(f"'www.{d}'" for d in AI_ASSISTANTS) + ") OR position(properties.$current_url, 'utm_source=') > 0) "
-         f"GROUP BY d, rd, url, p LIMIT {AI_ROWS_CAP}")
+         f"GROUP BY d, rd, url, p, person_id) GROUP BY d, rd, url, p LIMIT {AI_ROWS_CAP}")
     d = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
                   {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                   json.dumps({"query": {"kind": "HogQLQuery", "query": q}}).encode())
