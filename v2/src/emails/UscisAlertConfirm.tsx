@@ -2,6 +2,7 @@
  * The confirmation for USCIS receipt alerts. A typo watches someone else's case, so each number stands above the button
  * with the office its first letters name. No status is shown: a receipt isn't checked until it's confirmed.
  */
+import { EXAMPLE_ONLINE_RECEIPT } from "../lib/uscis/exampleReceipts";
 import { Section } from "react-email";
 
 import { ConfirmEmail, Facts, Para } from "./components";
@@ -111,7 +112,7 @@ const styles = {
 } as const;
 
 UscisAlertConfirm.PreviewProps = {
-  receipts: [{ receipt: "IOE0000000012", office: "USCIS online filing (ELIS)", dolCaseNumber: "G-100-26070-123456" }],
+  receipts: [{ receipt: EXAMPLE_ONLINE_RECEIPT, office: "USCIS online filing (ELIS)", dolCaseNumber: "G-100-26070-123456" }],
   confirmUrl: "https://permtracker.app/uscis-alert/confirm?token=preview",
 } satisfies UscisAlertConfirmProps;
 
