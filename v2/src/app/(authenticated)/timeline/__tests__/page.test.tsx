@@ -211,11 +211,10 @@ describe("TimelinePage - Empty State", () => {
     expect(headings.length).toBeGreaterThan(0);
   });
 
-  it("still shows TimelineControls in empty state", () => {
+  it("shows no range or case picker with no case to draw", () => {
     renderWithProviders(<TimelinePage />);
-
-    // The range row should be present, with 6 months the one in use
-    expect(screen.getByRole("button", { name: "6 months" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { level: 1, name: "Timeline" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "6 months" })).toBeNull();
   });
 
   it("offers one way forward when there are no cases", () => {
@@ -451,7 +450,7 @@ describe("TimelinePage - Layout", () => {
 describe("TimelinePage - Time Range State", () => {
   it("uses 6 months as default when preferences timeRange is undefined", () => {
     // Mock with empty preferences (no timeRange)
-    setupMocks({ preferences: {} as any, cases: [] });
+    setupMocks({ preferences: {} as any, cases: [createMockTimelineCase()] });
 
     renderWithProviders(<TimelinePage />);
 
@@ -460,7 +459,7 @@ describe("TimelinePage - Time Range State", () => {
   });
 
   it("uses timeRange from preferences", () => {
-    setupMocks({ preferences: { timeRange: 12 }, cases: [] });
+    setupMocks({ preferences: { timeRange: 12 }, cases: [createMockTimelineCase()] });
 
     renderWithProviders(<TimelinePage />);
 

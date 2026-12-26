@@ -122,7 +122,7 @@ const DEADLINE_KINDS = [
 /** An account with no case: what the board will hold, and the way to start it. */
 function NoCasesPanel(): ReactNode {
   return (
-    <div className="mt-5 grid grid-cols-1 gap-5 border-2 border-border bg-tint p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
+    <div className="grid grid-cols-1 gap-5 border-2 border-border bg-tint p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
       <div className="min-w-0">
         <p className="font-heading text-xl font-bold">Your first case fills this board</p>{" "}
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -206,7 +206,7 @@ export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhen
       {data.overdue.length > 0 ? (
         <div data-testid="deadlines-late-strip" aria-hidden="true" className="h-1.5 bg-destructive" />
       ) : null}
-      <WidgetHeader id="deadlines-title" title="Deadlines" count={total} action={
+      <WidgetHeader id="deadlines-title" title="Deadlines" count={noCases ? undefined : total} action={
           <span className="flex flex-wrap items-center justify-end gap-x-4">
             <PrintWeek items={[...data.overdue, ...data.thisWeek]} />{" "}
             <WidgetLink href="/calendar">Calendar</WidgetLink>
@@ -214,7 +214,7 @@ export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhen
         }
       />
       <div className="p-5">
-        <p className="font-heading text-xl font-bold leading-snug sm:text-2xl">{deadlineAnswer(data, openCases)}</p>
+        {noCases ? null : <p className="font-heading text-xl font-bold leading-snug sm:text-2xl">{deadlineAnswer(data, openCases)}</p>}
         {noCases ? (
           <NoCasesPanel />
         ) : (

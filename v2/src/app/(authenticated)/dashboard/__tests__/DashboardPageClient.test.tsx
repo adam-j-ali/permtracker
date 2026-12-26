@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 
-const state = vi.hoisted(() => ({ profile: undefined as unknown }));
+const state = vi.hoisted(() => ({ profile: undefined as unknown, cases: 1 }));
 
 vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -12,6 +12,7 @@ vi.mock("convex/react", () => ({
     const name = getFunctionName(ref);
     if (name === "users:currentUser") return { _id: "u", name: "Chrome Review", _creationTime: Date.now() };
     if (name === "users:currentUserProfile") return state.profile;
+    if (name === "dashboard:getSummary") return { pwd: { count: state.cases }, closed: { count: 0 } };
     if (name === "deadlineEnforcement:isEnforcementEnabled") return false;
     if (name === "myRoad:openRoads") return { tps: false, daca: false, n400: false, o1: false, opt: false, i751: false, h4: false, k1: false };
     if (name === "i485jReceipts:isOpen") return false;
@@ -56,6 +57,7 @@ const SEP_20 = Date.parse("2026-09-20T12:00:00-04:00");
  */
 describe("the dashboard's first part", () => {
   beforeEach(() => {
+    state.cases = 1;
     state.profile = undefined;
   });
 
@@ -69,6 +71,16 @@ describe("the dashboard's first part", () => {
     state.profile = { _id: "p", userType: "individual", jobTitle: "Waiting on my own case", createdAt: SEP_20, _creationTime: SEP_20 };
     const { container } = render(<DashboardPageClient />);
     expect(parts(container)[0]).toBe("home");
+  });
+
+  it("counts nothing for a case manager with no case, and leaves the one button to the deadlines panel", () => {
+    state.profile = { _id: "p", userType: "individual", jobTitle: "Immigration Attorney", createdAt: DEC_8, _creationTime: DEC_8 };
+    state.cases = 0;
+    const { container, queryByRole } = render(<DashboardPageClient />);
+    expect(parts(container)[0]).toBe("deadlines");
+    expect(parts(container)).not.toContain("summary");
+    expect(parts(container)).not.toContain("activity");
+    expect(queryByRole("link", { name: "Add a case" })).toBeNull();
   });
 
   it("stays the deadlines for an attorney, however new the account", () => {

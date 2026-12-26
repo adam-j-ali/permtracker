@@ -324,6 +324,9 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   // What's hidden by the person's own choices, which "Show everything" clears.
   const somethingHidden = preferences.hiddenCases.length > 0 || preferences.hiddenDeadlineTypes.length > 0;
 
+  // No case at all: the panel below holds the one button, and there's nothing to filter or sync yet.
+  const noCase = calendarCases.length === 0 && (showingAll || everyCase?.length === 0);
+
   return (
     <div
       data-tour="calendar-view"
@@ -341,7 +344,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         />
         {/* On a phone the button to add a case stays beside the title, as on every other page, and Google's goes under. */}
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-        {userProfile !== undefined && !isGoogleConnected ? (
+        {userProfile !== undefined && !isGoogleConnected && !noCase ? (
           <Link
             href="/settings?tab=calendar-sync"
             className={buttonVariants({ variant: "outline" }) + " min-h-11 shrink-0 max-sm:order-last"}
@@ -360,28 +363,30 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
             {syncOn ? "Synced to Google Calendar" : "Google Calendar sync is off"}
           </Link>
         ) : null}
-        <AddCaseButton />
+        {noCase ? null : <AddCaseButton />}
         </div>
       </div>
 
       {/* Filters */}
-      <div className="mb-4">
-        <CalendarFilters
-          allCases={allCasesForSelection}
-          hiddenCases={preferences.hiddenCases}
-          hiddenDeadlineTypes={preferences.hiddenDeadlineTypes as DeadlineType[]}
-          showCompleted={showCompleted}
-          onShowCompletedChange={(value) => choose({ showCompleted: value })}
-          showClosed={showClosed}
-          onShowClosedChange={(value) => choose({ showClosed: value })}
-          hasWorkVisa={(calendarCases ?? []).some((c) => caseTypeOf(c) !== "green-card")}
-          hasGreenCardStage={(calendarCases ?? []).some((c) => hasGreenCardDates(c))}
-        />
-      </div>
+      {noCase ? null : (
+        <div className="mb-4">
+          <CalendarFilters
+            allCases={allCasesForSelection}
+            hiddenCases={preferences.hiddenCases}
+            hiddenDeadlineTypes={preferences.hiddenDeadlineTypes as DeadlineType[]}
+            showCompleted={showCompleted}
+            onShowCompletedChange={(value) => choose({ showCompleted: value })}
+            showClosed={showClosed}
+            onShowClosedChange={(value) => choose({ showClosed: value })}
+            hasWorkVisa={(calendarCases ?? []).some((c) => caseTypeOf(c) !== "green-card")}
+            hasGreenCardStage={(calendarCases ?? []).some((c) => hasGreenCardDates(c))}
+          />
+        </div>
+      )}
 
       {/* Calendar, or what to do when there's nothing on it */}
       {calendarCases.length === 0 ? (
-        showingAll || everyCase?.length === 0 ? (
+        noCase ? (
           <NothingToShow title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
             <Button onClick={() => pushWithProgress(router, "/cases/new")}>
               <PlusIcon className="mr-2 size-4" aria-hidden="true" />

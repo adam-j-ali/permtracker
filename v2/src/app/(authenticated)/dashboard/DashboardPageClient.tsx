@@ -25,12 +25,16 @@ import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { sideOf } from "@/lib/audience";
+import { holdsNoCase } from "@/lib/holdsNoCase";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { dashboardOrder, type DashboardPart } from "@/lib/dashboardOrder";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
 const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
+
+/** The parts that count or list what's on the cases: left out until there's one, when the deadlines panel says how to start. */
+const NEEDS_A_CASE: ReadonlySet<DashboardPart> = new Set(["summary", "activity"]);
 
 /** Each dashboard part, placed by `dashboardOrder`. A server a release behind lacks some queries: those parts sit in a
  * boundary so the dashboard keeps everything else. */
@@ -74,6 +78,8 @@ export function DashboardPageClient() {
   // The account's side decides which parts come first (sideOf, src/lib/dashboardOrder.ts). Nothing is placed until the
   // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.
   const profile = useQuery(api.users.currentUserProfile);
+  // The tiles' own counts, asked for with the same arguments, so this shares their subscription.
+  const noCase = holdsNoCase(useQuery(api.dashboard.getSummary));
   // Setup's reading of the side counts the answer given at sign-up until it's saved as the role (sideWithPick).
   const setupSide = useOnboardingOptional()?.side ?? null;
   const hasRunEnforcement = useRef(false);
@@ -137,7 +143,7 @@ export function DashboardPageClient() {
   // Someone waiting on their own case has one heading (the home's own), with the same "Add a case" button beside it.
   return (
     <div className="space-y-8">
-      {profile === undefined ? <DashboardSkeleton /> : waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />}
+      {profile === undefined ? <DashboardSkeleton /> : waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} addCase={!noCase} />}
       <CarriedCaseCard />
       <CarriedNumberCard />
       <PastedReadsSaver />
@@ -149,7 +155,7 @@ export function DashboardPageClient() {
         : (() => {
             const side = setupSide ?? sideOf(profile);
             // The waiting side's deadline list shows only when the road has a deadline.
-            return dashboardOrder(side).map((part) => (
+            return dashboardOrder(side).filter((part) => !(noCase && side !== "waiting" && NEEDS_A_CASE.has(part))).map((part) => (
               <Fragment key={part}>
                 {part === "deadlines" && side === "waiting" ? (
                   <DeadlineHeroWidget hideWhenEmpty />

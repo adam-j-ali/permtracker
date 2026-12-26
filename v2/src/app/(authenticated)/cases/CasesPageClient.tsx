@@ -990,7 +990,7 @@ function CaseManagerCases() {
     return <CasesLoadingSkeleton />;
   }
 
-  // Moving cases in and out: at the foot of the list, beside the pager (and under an empty account's panel).
+  // Moving cases in and out: at the foot of the list, beside the pager.
   const importExport = (
     <DropdownMenu modal={false} open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
       <DropdownMenuTrigger asChild>
@@ -1056,7 +1056,15 @@ function CaseManagerCases() {
           <SharedWithYouList className="mb-8" />
         </ErrorBoundary>
         <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
-        <div className="mt-4 flex justify-center">{importExport}</div>
+        {/* The panel holds the other ways in, and there's nothing to export yet. */}
+        {pasteOpen ? (
+          <div className="mt-4 flex justify-center">
+            <Button variant="outline" className="h-11 w-full md:w-auto" onClick={() => setAccountOpen(true)}>
+              <IdentificationCardIcon className="size-4" aria-hidden="true" />
+              Add from a USCIS account
+            </Button>
+          </div>
+        ) : null}
         {accountOpen ? <AccountPasteDialog onClose={() => setAccountOpen(false)} /> : null}
         {/* An account with no cases yet can bring its cases in: the moment someone with a spreadsheet arrives. */}
         <ImportModal
