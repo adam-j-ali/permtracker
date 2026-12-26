@@ -33,7 +33,10 @@ describe("/daca, what recent approvals say", () => {
     getWeeklyWaits.mockResolvedValue(DOC);
     const { container } = await shown();
     expect(container.querySelector("#approvals")?.textContent).toContain("November 2026 (40%, after a median of 28 days) and April 2026 (30%, after a median of 256 days)");
-    expect(container.querySelector("#not-filed")?.textContent).toContain("(46%) were approved within 150 days.");
+    // Two figures side by side, each with its base and the weeks counted.
+    expect(container.querySelector("#not-filed")?.textContent).toContain("46%");
+    expect(container.querySelector("#not-filed")?.textContent).toContain("approved within 150 days");
+    expect(container.querySelector("#not-filed")?.textContent).toMatch(/[0-9,]+ of [0-9,]+ requests we checked, received /);
     expect(container.querySelector("#approval-waits")?.textContent).toContain("had waited a median of 170 days, give or take 4");
     expect(container.querySelector("#filed")?.textContent).toContain("We don't predict your approval date.");
 

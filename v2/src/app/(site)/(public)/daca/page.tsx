@@ -20,8 +20,10 @@ import { getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { FIRST_REQUESTS, NO_FORECAST, approvedWithin, withinLine } from "@/lib/dacaRecord";
+import { FIRST_REQUESTS, NO_FORECAST, NO_FORECAST_TEST, approvedWithin } from "@/lib/dacaRecord";
+import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -161,8 +163,13 @@ export default async function DacaPage() {
               How people who filed when you did are doing
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{`${NO_FORECAST} Here is what has happened to the requests received the same week as yours.`}</KeepWhole>
+              <KeepWhole>{`${NO_FORECAST} Here's what happened to requests received the same week as yours.`}</KeepWhole>
             </p>{" "}
+            <FinePrint summary="How we tested this" className="mt-1">
+              <p>
+                <KeepWhole>{NO_FORECAST_TEST}</KeepWhole>
+              </p>
+            </FinePrint>{" "}
             <DacaFiledWeek record={record} />{" "}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>{"These are the online I-821Ds in our own large sample of USCIS receipts."}</KeepWhole>
@@ -174,14 +181,26 @@ export default async function DacaPage() {
             </h2>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed">
               <p>
-                <KeepWhole>{`USCIS says: “${WHEN_WORDS}”`}</KeepWhole>{" "}
-                {dacaPage}.
+                <KeepWhole>{`File ${RENEWAL_LATEST_DAYS} to ${RENEWAL_EARLIEST_DAYS} days before your DACA ends. Filing earlier won't get a faster decision.`}</KeepWhole>
               </p>{" "}
-              {within.map((w) => (
-                <p key={w.days}>
-                  <KeepWhole>{withinLine(w)}</KeepWhole>
+              <FinePrint summary="What USCIS says">
+                <p>
+                  <KeepWhole>{`“${WHEN_WORDS}”`}</KeepWhole> {dacaPage}.
                 </p>
-              ))}{" "}
+              </FinePrint>{" "}
+              {within.length ? (
+                <ul className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
+                  {within.map((w) => (
+                    <li key={w.days} className="border-2 border-border bg-card p-4">
+                      <p className="font-heading text-3xl font-bold tabular-nums">{formatShareOf(w.approved, w.filed)}</p>{" "}
+                      <p className="mt-1 font-semibold">{`approved within ${w.days} days`}</p>{" "}
+                      <p className="mt-1 text-sm leading-snug text-muted-foreground">
+                        <KeepWhole>{`${formatInt(w.approved)} of ${formatInt(w.filed)} requests we checked, received ${day(w.from)} to ${day(w.to)}`}</KeepWhole>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}{" "}
               <p>
                 <KeepWhole>{"Enter the day your DACA ends at the top of this page to see the same count for the days you have left."}</KeepWhole>
               </p>

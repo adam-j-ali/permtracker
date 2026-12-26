@@ -128,8 +128,9 @@ export function withinLine(w: WithinDays): string {
 }
 
 /** Why no date is given, with what the test found. Typed from the backtest of the day it names. */
-export const NO_FORECAST =
-  "We don't predict your approval date. We tested four ways of doing it on every week since January 2024: a range meant to hold for 8 in 10 people held for fewer than 6 in 10 of those who filed in the second half of 2025 (tested December 24, 2026).";
+export const NO_FORECAST = "We don't predict your approval date.";
+export const NO_FORECAST_TEST =
+  "We tested four ways of doing it on every week since January 2024: a range meant to hold for 8 in 10 people held for fewer than 6 in 10 of those who filed in the second half of 2025 (tested December 24, 2026).";
 
 /** What the status page can't tell apart, and what that does to the counts. */
 export const FIRST_REQUESTS =
