@@ -452,7 +452,7 @@ export function FilterPanel({
         }}
       >
         <p className="text-sm text-soft">
-          The receipts in our large sample of USCIS receipts. USCIS publishes no employer for a receipt.
+          The receipts in our large USCIS sample. USCIS publishes no employer for a receipt.
         </p>{" "}
         <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Form</p>{" "}
         <PickMany
