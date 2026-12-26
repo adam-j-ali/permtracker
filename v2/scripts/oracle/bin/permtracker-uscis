@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|job-boards|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|job-boards|careers-links|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -494,6 +494,7 @@ case "$job" in
   seasonal-jobs) site_refresh_env; python3 scripts/ingest_seasonal_jobs.py || { rc=1; fail ingest_seasonal_jobs.py "ingest exited non-zero"; } ;;
   # The job lists employers' own sites link to (scripts/data/job_boards.json), then those employers' pages.
   job-boards) site_refresh_env; python3 scripts/ingest_job_boards.py || { rc=1; fail ingest_job_boards.py "ingest exited non-zero"; } ;;
+  careers-links) site_refresh_env; python3 scripts/ingest_careers_links.py || { rc=1; fail ingest_careers_links.py "ingest exited non-zero"; } ;;
   # The reference sources beside the PERM record (Oct 5 2026). Each loader
   # records its own ok or failed row and skips a file it has already loaded.
   # Census runs after the wage tables: it reads DOL's county-to-area list.

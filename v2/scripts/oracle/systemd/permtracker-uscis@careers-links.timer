@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule for permtracker-uscis@careers-links
+# Employers' careers pages, checked weekly; the site shows none unseen for 14 days.
+[Timer]
+OnCalendar=Sun *-*-* 09:05:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@careers-links.service
+
+[Install]
+WantedBy=timers.target
