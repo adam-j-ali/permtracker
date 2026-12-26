@@ -20,7 +20,7 @@ import { openIdentity } from "./lib/accountLock";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { getCurrentUserId, getCurrentUserIdOrNull, extractUserIdFromAction } from "./lib/auth";
+import { getCurrentUserIdOrNull, getUserIdForLastingAccess, extractUserIdFromAction } from "./lib/auth";
 import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
 import { isTokenExpired } from "./lib/googleHelpers";
 import { loggers } from "./lib/logging";
@@ -82,7 +82,7 @@ export const storeGoogleTokens = mutation({
     scopes: v.array(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getUserIdForLastingAccess(ctx);
     return storeTokens(ctx, userId, args);
   },
 });

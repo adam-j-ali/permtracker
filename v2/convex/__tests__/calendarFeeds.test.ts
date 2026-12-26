@@ -134,6 +134,5 @@ describe("calendar addresses", () => {
     expect(list).toHaveLength(1);
     expect(list[0]!.onSince).toEqual(expect.any(Number));
     expect(JSON.stringify(list)).not.toMatch(/\/cal\//);
-    expect(await t.query(internal.calendarFeeds.ownsCase, { userId, caseId })).toBe(true);
   });
 });

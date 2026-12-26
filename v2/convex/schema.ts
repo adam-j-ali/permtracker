@@ -123,6 +123,9 @@ export default defineSchema({
    */
   googleSecuritySeen: defineTable({ key: v.string() }).index("by_key", ["key"]),
 
+  /** The sign-up and sign-in codes whose address refused them, by their email's tag alone (convex/refusedCodes.ts). */
+  refusedCodes: defineTable({ tag: v.string() }).index("by_tag", ["tag"]),
+
   /** The code sent to an address an account asked to move to: one a person, 10 minutes, its hash only. */
   emailMoveCodes: defineTable({
     userId: v.id("users"),

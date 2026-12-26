@@ -211,8 +211,8 @@ describe("watch and stop from the extension", () => {
     await t.run((ctx) => ctx.db.patch(a, { deletedAt: Date.now() }));
     expect(await t.query(api.extensionLink.account, { tokenHash: hash })).toBeNull();
     expect(
-      await t.mutation(internal.extensionLink.insertSession, { userId: a, tokenHash: "0".repeat(64), extensionId: EXT }),
-    ).toMatchObject({ ok: false });
+      await as(t, a).mutation(internal.extensionLink.insertSession, { userId: a, tokenHash: "0".repeat(64), extensionId: EXT }),
+    ).toMatchObject({ ok: false, message: expect.stringContaining("being deleted") });
   });
 });
 

@@ -13,6 +13,7 @@ import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
 import { codeFlowV, guardCodeFlows, hashPass, needsCodePass, requireSignupPass } from "./lib/turnstilePass";
 import { CODES_ASKED_OFTEN } from "./lib/authMailGate";
+import { codeTagOf } from "./lib/codeTag";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
@@ -315,7 +316,8 @@ function guardPasswordProvider(provider: typeof password): GuardedPassword {
  * Every flow reads the address the way the account is filed (accountAddress). Convex Auth compares the address a code
  * is checked with to the account's own, so without this "Pat@Example.com" could never pass the code its own sign-up,
  * sign-in or reset sent. An emailed code is read as it was sent (codeAsSent): the sign-up, sign-in and reset boxes send
- * it as typed. A code asked for with no password is answered here, the same for every address (users.codeAsked).
+ * it as typed. A code asked for with no password is answered here, the same for every address (users.codeAsked). A page's
+ * key goes on with the code its sign-up or sign-in sends (convex/lib/codeTag.ts).
  */
 function oneAddress(authorize: GuardedPassword["options"]["authorize"]): GuardedPassword["options"]["authorize"] {
   return async (params, ctx) => {
@@ -334,7 +336,9 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
     if (p.flow === "reset-verification" && typeof p.email === "string" && typeof p.code === "string") {
       await ctx.runMutation(internal.users.resetCodeComing, { email: p.email, codeHash: await hashPass(p.code) });
     }
-    const result = await authorize(p, ctx);
+    const codeTag = await codeTagOf(p.codeKey);
+    const sending: typeof ctx & { codeTag?: string } = codeTag ? { ...ctx, codeTag } : ctx;
+    const result = await authorize(p, sending);
     // Only after the library accepted the code and set the password: it throws otherwise.
     if (p.flow === "reset-verification" && result?.sessionId && typeof p.email === "string") {
       try {

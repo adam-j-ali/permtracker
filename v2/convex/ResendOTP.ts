@@ -5,6 +5,7 @@ import { isEmailBlocked } from "./lib/emailBlocklist";
 import { AUTH_MAIL_NOT_SENT, chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
+import { codeTags } from "./lib/codeTag";
 import { withoutEmails } from "./lib/redactEmails";
 
 // At runtime @convex-dev/auth passes the Convex action ctx as a 2nd arg to the
@@ -16,6 +17,8 @@ import { withoutEmails } from "./lib/redactEmails";
 // sending limit (convex/lib/authMailGate.ts), so we type the minimum.
 type SendCtx = ChargeCtx & {
   scheduler: { runAfter: (delay: number, fn: unknown, args: unknown) => Promise<unknown> };
+  /** The mark for the page waiting to hear about this code (oneAddress in convex/auth.ts). */
+  codeTag?: string;
 };
 
 export const ResendOTP = Email({
@@ -58,6 +61,7 @@ export const ResendOTP = Email({
       to: [email],
       subject: "PERM Tracker: Your verification code",
       html,
+      tags: codeTags(ctx),
     });
     const { error } = sent;
     if (error) {

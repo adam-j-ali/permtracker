@@ -56,7 +56,7 @@
  * @module
  */
 import { ConvexError, v, type Infer } from "convex/values";
-import { openIdentity } from "./lib/accountLock";
+import { openIdentity, signedInNow } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -80,7 +80,7 @@ import { accountBesideFirm } from "./lib/accountBesideFirm";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROAD_NOT_SHARED } from "./lib/firmRoads";
 import { isCaseBasis, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
-import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
 import { receiptsOfCase } from "./lib/caseReceipts";
@@ -143,6 +143,8 @@ const EXPIRE_BATCH = 200;
 export const CANT_INVITE = "We can't send an invitation to that address.";
 const BAD_ADDRESS = "That email address doesn't look right.";
 const NO_CASE = "We couldn't find that case.";
+const SIGN_IN_TO_INVITE = "Sign in to invite someone.";
+const SIGN_IN_TO_RESEND = "Sign in to send it again.";
 const NOT_OPEN = "Sharing a case with a client isn't available yet.";
 const DAY_SPENT = `You've sent ${CLIENT_INVITES_PER_ACCOUNT.limit} invitations today. You can send more tomorrow.`;
 const POOL_FULL = "We've sent as many invitations as we can today. Please try again tomorrow.";
@@ -378,6 +380,7 @@ export const admitInvite = internalMutation({
   returns: admittedV,
   handler: async (ctx, args): Promise<Admitted> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN_TO_INVITE };
     const email = normaliseRecipientEmail(args.email);
     if (!email) return { ok: false, message: BAD_ADDRESS };
 
@@ -471,6 +474,7 @@ export const admitResend = internalMutation({
   returns: admittedV,
   handler: async (ctx, args): Promise<Admitted> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN_TO_RESEND };
     const row = await ctx.db.get("clientCaseLinks", args.linkId);
     if (!row || row.ownerId !== args.userId || row.status !== "invited" || !row.email) {
       return { ok: false, message: "That invitation isn't waiting anymore." };
@@ -580,7 +584,7 @@ export const invite = action({
   handler: async (ctx, args): Promise<Answer> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
     const userId = await actionUser(ctx);
-    if (!userId) return { ok: false, message: "Sign in to invite someone." };
+    if (!userId) return { ok: false, message: SIGN_IN_TO_INVITE };
     // The cheap guard first: v.string() takes about a megabyte.
     if (args.email.length > RECIPIENT_EMAIL_MAX + 64) return { ok: false, message: BAD_ADDRESS };
     const { key, tokenHash } = await freshKey();
@@ -602,7 +606,7 @@ export const resend = action({
   handler: async (ctx, args): Promise<Answer> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
     const userId = await actionUser(ctx);
-    if (!userId) return { ok: false, message: "Sign in to send it again." };
+    if (!userId) return { ok: false, message: SIGN_IN_TO_RESEND };
     const { key, tokenHash } = await freshKey();
     const admitted: Admitted = await ctx.runMutation(internal.clientCaseLinks.admitResend, {
       userId,
@@ -718,7 +722,7 @@ export const accept = mutation({
   returns: acceptV,
   handler: async (ctx, { key }) => {
     if (!CLIENT_LINK_OPEN) return { ok: false as const, message: NOT_OPEN };
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getUserIdForLastingAccess(ctx);
     const row = await rowByKey(ctx, key);
     if (!row || !opens(row)) return { ok: false as const, message: NOT_VALID };
     if (!(await linkedCase(ctx, row))) return { ok: false as const, message: NOT_VALID };

@@ -36,7 +36,7 @@
  * (convex/lib/alertWebhooks.ts).
  */
 import { ConvexError, v } from "convex/values";
-import { openIdentity } from "./lib/accountLock";
+import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 
 import {
   action,
@@ -50,7 +50,6 @@ import {
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
-import { lockedByAdmin } from "./lib/accountLock";
 import { serverDoorOpen } from "./lib/serverDoor";
 import { API_KEY_HASH_RE, randomBase62 } from "./lib/apiKeyFormat";
 import { NO_WEBHOOKS_MESSAGE, entitlementFor, hasScope } from "./lib/apiPlans";
@@ -270,6 +269,9 @@ export const mine = query({
   },
 });
 
+const SIGN_IN_TO_ADD = "Sign in to add a webhook.";
+const SIGN_IN_TO_CHANGE = "Sign in to change a webhook.";
+const SIGN_IN_TO_WATCH = "Sign in to add a watch.";
 const ALREADY_AN_ENDPOINT = "That address is already an endpoint. Change its events in Settings instead.";
 const created = v.object({ ok: v.literal(true), id: v.string(), secret: v.string() });
 type Created = { ok: true; id: string; secret: string } | Failure;
@@ -307,7 +309,7 @@ export const createEndpoint = action({
   returns: v.union(created, failure),
   handler: async (ctx, args): Promise<Created> => {
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to add a webhook." };
+    if (!identity) return { ok: false, message: SIGN_IN_TO_ADD };
     if (args.events.length > 20) return { ok: false, message: "That's more events than exist." };
     const r = await buildEndpoint(ctx, { userId: extractUserIdFromAction(identity.subject) }, args.url.slice(0, 4096), args.events);
     // Only the API's door is answered with the endpoint that's there.
@@ -336,6 +338,7 @@ export const insertEndpoint = internalMutation({
       acct = k.account;
     } else if (args.userId !== undefined) {
       userId = args.userId;
+      if ((await signedInNow(ctx)) !== userId) return { ok: false, message: SIGN_IN_TO_ADD };
       const user = await ctx.db.get(userId);
       if (!user || user.deletedAt) return { ok: false, message: "This account is being deleted." };
       if (!(await isEmailVerified(ctx, userId))) {
@@ -377,7 +380,7 @@ export const insertEndpoint = internalMutation({
 
 async function ownEndpoint(ctx: MutationCtx, endpointId: string): Promise<Doc<"webhookEndpoints">> {
   const userId = await getCurrentUserIdOrNull(ctx);
-  if (!userId) throw new ConvexError("Sign in to change a webhook.");
+  if (!userId) throw new ConvexError(SIGN_IN_TO_CHANGE);
   const id = ctx.db.normalizeId("webhookEndpoints", endpointId);
   const e = id ? await ctx.db.get(id) : null;
   if (!e || e.userId !== userId) throw new ConvexError("That webhook isn't one of yours.");
@@ -445,6 +448,7 @@ export const replaceSecret = internalMutation({
       if ("ok" in k) return k;
       account = k.account.account;
     } else if (args.userId !== undefined) {
+      if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN_TO_CHANGE };
       account = (await accountOf(ctx, args.userId))?.account;
     }
     const e = await accountEndpoint(ctx, account, args.endpointId);
@@ -488,7 +492,7 @@ export const rotateSecret = action({
   returns: v.union(rotated, failure),
   handler: async (ctx, args): Promise<Rotated | Failure> => {
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to change a webhook." };
+    if (!identity) return { ok: false, message: SIGN_IN_TO_CHANGE };
     return await newSecret(ctx, { userId: extractUserIdFromAction(identity.subject) }, args.endpointId);
   },
 });
@@ -680,6 +684,7 @@ export const insertWatch = internalMutation({
       acct = k.account;
     } else if (args.userId !== undefined) {
       userId = args.userId;
+      if ((await signedInNow(ctx)) !== userId) return { ok: false as const, message: SIGN_IN_TO_WATCH };
       const user = await ctx.db.get(userId);
       if (!user || user.deletedAt) return { ok: false as const, message: "This account is being deleted." };
       if (!(await isEmailVerified(ctx, userId))) {
@@ -726,7 +731,7 @@ export const addWatch = action({
   returns: v.union(watched, failure),
   handler: async (ctx, args): Promise<Watched> => {
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to add a watch." };
+    if (!identity) return { ok: false, message: SIGN_IN_TO_WATCH };
     const t = await resolveTarget(args.kind, args.target);
     if ("ok" in t) return t;
     const r: Watched = await ctx.runMutation(internal.webhooks.insertWatch, {

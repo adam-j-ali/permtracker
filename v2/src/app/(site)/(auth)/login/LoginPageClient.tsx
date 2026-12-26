@@ -41,6 +41,7 @@ import {
 import { authRateLimitText, REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
+import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
 import { SignedOutNote } from "@/components/auth/SignedOutNote";
 import { sessionOf, signedOutReason } from "@/lib/auth/signedOut";
 import { maySendOn, sendOn } from "@/lib/auth/sendOn";
@@ -72,6 +73,12 @@ export function LoginPageClient() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
+  const sentCode = useRefusedCode(step === "verification");
+  const changeAddress = () => {
+    setPassword("");
+    sentCode.toEmailBox();
+    setStep("login");
+  };
   // An autofilled email or password must enable the button: see useFormDomSync.
   const credentialsFormRef = useFormDomSync({ email: setEmail, password: setPassword });
   // Never ticked from last time: the next person here may be someone else.
@@ -182,6 +189,7 @@ export function LoginPageClient() {
       formData.set("email", email);
       formData.set("password", password);
       formData.set("flow", "signIn");
+      formData.set("codeKey", sentCode.newKey());
 
       const result = await signIn("password", formData);
       authBreadcrumb("login_signin_completed");
@@ -345,11 +353,15 @@ export function LoginPageClient() {
           </h1>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Your email hasn&apos;t been verified yet. We&apos;ve sent a 12-character
-            verification code to{" "}
-            <span className="font-semibold text-foreground">{email}</span>
-          </p>
+          {sentCode.refused ? (
+            <RefusedCode address={email} onChangeAddress={changeAddress} />
+          ) : (
+            <p className="text-base leading-relaxed text-muted-foreground">
+              Your email hasn&apos;t been verified yet. We&apos;ve sent a 12-character
+              verification code to{" "}
+              <span className="font-semibold text-foreground">{email}</span>
+            </p>
+          )}
 
           <form onSubmit={handleVerificationSubmit} className="space-y-5">
             <input type="hidden" name="email" value={email} />
@@ -374,6 +386,7 @@ export function LoginPageClient() {
 
             <Button
               type="submit"
+              variant={sentCode.refused ? "outline" : "default"}
               className="w-full"
               loading={isLoading}
               loadingText="Verifying..."
@@ -382,18 +395,20 @@ export function LoginPageClient() {
             </Button>
           </form>
 
-          <div className="pt-4 text-center border-t-2 border-border">
-            <button
-              onClick={() => setStep("login")}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
-            >
-              <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
-              Back to sign in
-            </button>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Didn&apos;t get the code? Go back and sign in again to resend it.
-            </p>
-          </div>
+          {!sentCode.refused && (
+            <div className="pt-4 text-center border-t-2 border-border">
+              <button
+                onClick={() => setStep("login")}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+              >
+                <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
+                Back to sign in
+              </button>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Didn&apos;t get the code? Go back and sign in again to resend it.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     );

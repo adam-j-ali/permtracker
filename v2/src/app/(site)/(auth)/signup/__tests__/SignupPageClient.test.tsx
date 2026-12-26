@@ -13,7 +13,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
  * refusal is one PostHog event and a breadcrumb, never a Sentry issue per press.
  */
 
-const { signIn, capture, captureError, toastError, verifyCheck, widget } = vi.hoisted(() => ({
+const { signIn, capture, captureError, toastError, verifyCheck, widget, refusal } = vi.hoisted(() => ({
+  refusal: { answer: { status: "success", data: false } as { status: string; data?: boolean }, asked: [] as unknown[] },
   signIn: vi.fn(),
   verifyCheck: vi.fn(),
   widget: { mounts: 0, auto: true, solve: null as null | (() => void) },
@@ -26,6 +27,10 @@ vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) })
 vi.mock("convex/react", () => ({
   useAction: () => verifyCheck,
   useMutation: () => vi.fn().mockResolvedValue(null),
+  useQuery_experimental: ({ args }: { args: unknown }) => {
+    refusal.asked.push(args);
+    return args === "skip" ? { status: "pending" } : refusal.answer;
+  },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/signup" }));
 vi.mock("@/lib/toast", () => ({
@@ -74,6 +79,8 @@ beforeEach(() => {
   widget.mounts = 0;
   widget.auto = true;
   widget.solve = null;
+  refusal.answer = { status: "success", data: false };
+  refusal.asked.length = 0;
   verifyCheck.mockResolvedValue({ success: true, pass: "one-time-pass" });
   window.history.replaceState(null, "", "/signup?next=%2Fcases%2Fabc");
 });
@@ -207,5 +214,63 @@ describe("which one are you, asked first", () => {
     render(<SignupPageClient />);
     fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
     expect(window.localStorage.getItem("pt-signup-side")).toBe("waiting");
+  });
+});
+
+describe("a code its address refused", () => {
+  async function toCodeStep() {
+    signIn.mockResolvedValue({ signingIn: false });
+    const page = render(<SignupPageClient />);
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@exmaple.com" } });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Pat Lee" } });
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), { target: { value: "a-long-password" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    await screen.findByLabelText("Verification code");
+    return page;
+  }
+
+  it("says so beside the way back, and keeps what was typed apart from the password", async () => {
+    refusal.answer = { status: "success", data: true };
+    await toCodeStep();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "We couldn't deliver the code to person@exmaple.com. Check the spelling, or use another address.",
+    );
+    expect(screen.queryByText(/We've sent a 12-character/)).toBeNull();
+    // One way back. The box stays, for an address that passes its mail on.
+    expect(screen.queryByRole("button", { name: "Back to signup" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Verify email" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change the address" }));
+    const email = screen.getByLabelText<HTMLInputElement>(/^Email/);
+    expect(email.value).toBe("person@exmaple.com");
+    expect(document.activeElement).toBe(email);
+    expect(screen.getByLabelText<HTMLInputElement>(/^Name/).value).toBe("Pat Lee");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /Waiting on my own case/ })).toBeChecked();
+    expect(screen.getByLabelText<HTMLInputElement>(/^Password/, { selector: "input" }).value).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks with the key this sign-up sent, a new one each time, and only on the code step", async () => {
+    await toCodeStep();
+    const sent = (n: number) => (signIn.mock.calls[n]![1] as FormData).get("codeKey");
+    expect(sent(0)).toMatch(/^[0-9a-f]{64}$/);
+    expect(refusal.asked.at(-1)).toEqual({ key: sent(0) });
+    expect(screen.getByText(/We've sent a 12-character/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to signup" }));
+    expect(refusal.asked.at(-1)).toBe("skip");
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    await screen.findByLabelText("Verification code");
+    expect(sent(1)).toMatch(/^[0-9a-f]{64}$/);
+    expect(sent(1)).not.toBe(sent(0));
+    expect(refusal.asked.at(-1)).toEqual({ key: sent(1) });
+  });
+
+  it.each([["error"], ["pending"]])("says nothing while the answer is %s", async (status) => {
+    refusal.answer = { status };
+    await toCodeStep();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Back to signup" })).toBeTruthy();
   });
 });

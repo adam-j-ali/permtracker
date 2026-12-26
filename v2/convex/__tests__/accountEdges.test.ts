@@ -6,6 +6,7 @@
  * caught, and its code read here.
  */
 import { ConvexError } from "convex/values";
+import { Webhook } from "svix";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authRateLimitText } from "../../src/lib/auth/rateLimitText";
@@ -18,7 +19,8 @@ import { subscriptionRows } from "../lib/mailKinds";
 import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
 import { hashPass, issuePass, newPass, PASS_REFUSED } from "../lib/turnstilePass";
 
-const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0, down: false }));
+type Tag = { name: string; value: string };
+const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], tags: [] as (Tag[] | undefined)[], n: 0, down: false }));
 
 // Each code the providers make is recorded, so a test can type it back as the person would.
 vi.mock("../lib/crypto", async (importOriginal) => {
@@ -38,9 +40,10 @@ vi.mock("../lib/crypto", async (importOriginal) => {
 vi.mock("resend", () => ({
   Resend: class {
     emails = {
-      send: async (m: { to: string[] }) => {
+      send: async (m: { to: string[]; tags?: Tag[] }) => {
         if (mail.down) return { data: null, error: { name: "application_error", message: "down" }, headers: null };
         mail.to.push(...m.to);
+        mail.tags.push(m.tags);
         return { data: { id: "sent" }, error: null, headers: null };
       },
     };
@@ -166,6 +169,7 @@ afterAll(() => {
 beforeEach(() => {
   mail.codes.length = 0;
   mail.to.length = 0;
+  mail.tags.length = 0;
   mail.down = false;
 });
 
@@ -409,6 +413,99 @@ describe("what a stranger learns about an address", () => {
         .then(() => "", (e: Error) => e.message);
     expect(await said(PW2)).toMatch(/already exists/);
     expect(await said(PW)).toContain(ACCOUNT_LOCKED_TEXT);
+  });
+});
+
+describe("a code the address refused", () => {
+  const WEBHOOK_SECRET = Buffer.from("refused-code-test-secret-0123").toString("base64");
+  const KEY = "ab".repeat(32);
+  const lastTags = () => mail.tags[mail.tags.length - 1];
+  beforeEach(() => vi.stubEnv("RESEND_WEBHOOK_SECRET", WEBHOOK_SECRET));
+
+  /** Resend's signed word about the newest code, as its webhook sends it. */
+  async function resendSays(t: T, type: string, extra: object = {}) {
+    const raw = JSON.stringify({
+      type,
+      created_at: "2026-12-26T20:00:00.000Z",
+      data: {
+        email_id: "e1",
+        to: mail.to.slice(-1),
+        subject: "PERM Tracker: Your verification code",
+        tags: Object.fromEntries((lastTags() ?? []).map((tag) => [tag.name, tag.value])),
+        ...extra,
+      },
+    });
+    const at = new Date();
+    const res = await t.fetch("/resend-inbound", {
+      method: "POST",
+      headers: {
+        "svix-id": "msg_1",
+        "svix-timestamp": String(Math.floor(at.getTime() / 1000)),
+        "svix-signature": new Webhook(WEBHOOK_SECRET).sign("msg_1", at, raw),
+      },
+      body: raw,
+    });
+    expect(res.status).toBe(200);
+  }
+  const bounce = (type = "Permanent") => ({ bounce: { type, subType: "General", message: "mailbox unavailable" } });
+  const refused = (t: T, key = KEY) => t.query(api.refusedCodes.refused, { key });
+
+  it("is told to the browser that asked for it, by the key it made, and to nobody else", async () => {
+    const t = createTestContext();
+    await flow(t, { flow: "signUp", email: "typo@example.com", password: PW, turnstilePass: await pass(t), codeKey: KEY });
+    expect(mail.to).toEqual(["typo@example.com"]);
+    expect(JSON.stringify(lastTags())).not.toContain(KEY);
+    expect(await refused(t)).toBe(false);
+
+    await resendSays(t, "email.bounced", bounce());
+    await resendSays(t, "email.bounced", bounce());
+    expect(await refused(t)).toBe(true);
+    expect(await refused(t, "cd".repeat(32))).toBe(false);
+    expect(await refused(t, "typo@example.com")).toBe(false);
+    // Kept: that a code with this mark was refused. No address, no account.
+    const rows = await t.run((ctx) => ctx.db.query("refusedCodes").collect());
+    expect(rows).toEqual([{ _id: expect.anything(), _creationTime: expect.anything(), tag: lastTags()![0]!.value }]);
+
+    // Signing in later with that address sends another code, and hears about its own.
+    const again = "ef".repeat(32);
+    await flow(t, { flow: "signIn", email: "typo@example.com", password: PW, codeKey: again });
+    expect(await refused(t, again)).toBe(false);
+    await resendSays(t, "email.bounced", bounce());
+    expect(await refused(t, again)).toBe(true);
+  });
+
+  it("says nothing for a full inbox, a spam report, or an address our mail already stopped for", async () => {
+    const t = createTestContext();
+    await flow(t, { flow: "signUp", email: "full@example.com", password: PW, turnstilePass: await pass(t), codeKey: KEY });
+    await resendSays(t, "email.bounced", bounce("Transient"));
+    await resendSays(t, "email.bounced", { bounce: { type: "Permanent", subType: "OnAccountSuppressionList", message: "on the list" } });
+    await resendSays(t, "email.complained");
+    await resendSays(t, "email.suppressed", { suppressed: { type: "OnAccountSuppressionList", message: "on the list" } });
+    expect(await refused(t)).toBe(false);
+  });
+
+  // A reset is asked for with an address alone, so a refusal told there would say the address has an account.
+  it("is never told about a reset, or a code asked for with no password", async () => {
+    const t = createTestContext();
+    await signUp(t, "pat@example.com", PW);
+    for (const asked of ["reset", "email-verification"]) {
+      const sent = mail.to.length;
+      await flow(t, { flow: asked, email: "pat@example.com", turnstilePass: await pass(t), codeKey: KEY });
+      await new Promise((done) => setTimeout(done, 1));
+      await t.finishInProgressScheduledFunctions();
+      expect(mail.to).toHaveLength(sent + 1);
+      expect(lastTags()).toBeUndefined();
+      await resendSays(t, "email.bounced", bounce());
+    }
+    expect(await refused(t)).toBe(false);
+  });
+
+  it("signs up all the same with no key, or one that isn't a key", async () => {
+    const t = createTestContext();
+    for (const [i, codeKey] of [undefined, "", "short", "Z".repeat(64), "a".repeat(5000)].entries()) {
+      expect(await flow(t, { flow: "signUp", email: `n${i}@example.com`, password: PW, turnstilePass: await pass(t), codeKey })).toBeNull();
+      expect(lastTags()).toBeUndefined();
+    }
   });
 });
 

@@ -11,7 +11,7 @@
  */
 
 import { getAuthUserId } from "./authUserId";
-import { sessionEnded } from "./accountLock";
+import { sessionEnded, signedInNow } from "./accountLock";
 import { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 
@@ -26,6 +26,16 @@ export async function getCurrentUserId(ctx: AuthContext): Promise<Id<"users">> {
   if (userId === null) {
     throw new Error("not authenticated");
   }
+  return userId;
+}
+
+/**
+ * As getCurrentUserId, for a write whose access outlasts the session (a connected calendar, a browser's notifications,
+ * a second person's reminders): the session must not be past its end either.
+ */
+export async function getUserIdForLastingAccess(ctx: MutationCtx): Promise<Id<"users">> {
+  const userId = await signedInNow(ctx);
+  if (userId === null) throw new Error("not authenticated");
   return userId;
 }
 
