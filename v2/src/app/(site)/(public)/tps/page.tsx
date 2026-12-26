@@ -433,9 +433,9 @@ export default async function TpsPage() {
         </section>
       ) : null}{" "}
       {news.length > 0 ? (
-        <section id="news" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="news-title">
+        <section id="news" className="mt-12 scroll-mt-24" aria-labelledby="news-title">
           <SectionFold headingId="news-title" headingClass="" foldOnWide title="The newest TPS notices" line={`${news.length} notices, the newest ${day(news[0]!.publicationDate)}.`}>
-          <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">
+          <div className="mt-4 max-w-3xl border-2 border-border bg-card shadow-hard-sm">
             {news.map((n) => (
               <DocRow key={n.documentNumber} doc={n} today={today} />
             ))}
