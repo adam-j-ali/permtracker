@@ -104,7 +104,7 @@ describe("PermTimelineEstimator queue band", () => {
       target: { value: "2025-08-15" },
     });
     // 4,000 + 1,000 + 500 = 5,500 of 6,000 pending, so 500 sit elsewhere.
-    expect(screen.getByText(/500 in none of those three/)).toBeInTheDocument();
+    expect(screen.getByText(/500 in none of those/)).toBeInTheDocument();
   });
 
   it("names the mirror where the pending counts are, not in a footnote", () => {

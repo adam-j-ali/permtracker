@@ -47,7 +47,7 @@ export function H1bMaxOutCalculator() {
 
   return (
     <div className="object p-5 sm:p-8">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
         <div>
           <Label htmlFor={startId}><KeepWhole>{"First day of H-1B status"}</KeepWhole></Label>{" "}
           <DateInput id={startId} value={start} onChange={(e) => setStart(e.target.value)} className="mt-1.5" />{" "}

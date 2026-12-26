@@ -90,9 +90,15 @@ export function DeadlineWindowDiagram({
   const d1 = Math.max(...rows.map((r) => dayNumber(r.to)));
   if (d1 <= d0) return null;
   const draw = ({ W, ROW_H, left, over, font }: typeof WIDE | typeof NARROW, box: string) => {
-    const H = PAD.top + rows.length * ROW_H + PAD.bottom;
     const px = (iso: string) =>
       left + ((dayNumber(iso) - d0) / (d1 - d0)) * (W - left - PAD.right);
+    // The two end dates sit on one line unless they'd print over each other (a phone's narrow axis), then the second drops.
+    const size = over ? 14 : 12;
+    const wide = (iso: string) => formatAsOf(iso).length * size * 0.6;
+    const first = rows[0]!.from;
+    const last = rows[rows.length - 1]!.to;
+    const drop = px(last) - wide(last) < px(first) + wide(first) + 8 ? size + 4 : 0;
+    const H = PAD.top + rows.length * ROW_H + PAD.bottom + drop;
 
     const FILL = {
       muted: "var(--muted-foreground)",
@@ -122,15 +128,15 @@ export function DeadlineWindowDiagram({
                 x1={px(t.iso)}
                 x2={px(t.iso)}
                 y1={PAD.top - 8}
-                y2={H - PAD.bottom + 6}
+                y2={H - PAD.bottom - drop + 6}
                 stroke="var(--border)"
                 strokeOpacity="0.3"
               />
               <text
                 x={px(t.iso)}
-                y={H - PAD.bottom + 24}
+                y={H - PAD.bottom - drop + 24 + (t.anchor === "end" ? drop : 0)}
                 textAnchor={t.anchor}
-                fontSize={over ? 14 : 12}
+                fontSize={size}
                 fontFamily="var(--font-mono)"
                 fontWeight="700"
                 fill="var(--foreground)"

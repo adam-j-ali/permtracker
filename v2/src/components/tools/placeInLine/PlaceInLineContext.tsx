@@ -96,7 +96,7 @@ export function PlaceInLineForm({ className }: { className?: string }) {
         isPicked={(l) => l.category === linked.category && l.country === linked.country && (l.priorityDate ?? "") === linked.priorityDate}
         onPick={(l) => linked.set({ category: l.category, country: l.country, ...(l.priorityDate ? { priorityDate: l.priorityDate } : {}) })}
       />{" "}
-      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <Label htmlFor={`${uid}-category`} className="text-sm font-bold">
             Category
