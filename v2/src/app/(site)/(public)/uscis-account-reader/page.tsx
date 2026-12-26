@@ -33,7 +33,7 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
  * say. The page says plainly that a code is never a decision.
  */
 
-const TITLE = "Read Your USCIS Account Updates and Codes";
+const TITLE = "USCIS API Check: Read Updates and Codes";
 const DESCRIPTION =
   "Paste what your USCIS online account shows to see each update by date, and look up what any code means, like FTA0, FTA1 or H008. It stays in your browser.";
 
@@ -105,7 +105,7 @@ export default function UscisAccountReaderPage() {
       <IndexHeader
         picture="plug"
         title="Read your USCIS account updates"
-        lede="Paste what your USCIS account shows, or choose its files, and see every update, your office and USCIS's own estimate."
+        lede="Paste what your USCIS account shows, or choose its files, and see every update, your office and USCIS's own estimate. People call this checking the USCIS API."
         aside={
           <p className="text-base leading-relaxed text-soft">
             Nothing to paste yet?{" "}

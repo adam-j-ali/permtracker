@@ -4,6 +4,12 @@ import { SITE_URL } from "@/lib/constants/site";
 /** Public pages whose path starts with a disallowed prefix. */
 export const PUBLIC_UNDER_A_DISALLOW = ['/api-terms']
 
+/**
+ * The documents that describe the API and the MCP server, open under '/v1' and '/mcp': a directory or an assistant
+ * reads them to list us. Each answers noindex, so none shows as a search result; the answers themselves stay closed.
+ */
+export const DOCUMENTS_UNDER_A_DISALLOW = ['/v1/openapi.json', '/v1/postman.json', '/mcp/server-card']
+
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = SITE_URL
 
@@ -121,7 +127,7 @@ export default function robots(): MetadataRoute.Robots {
         // '/api' blocked '/api-terms' until Oct 4 2026, and Search Console
         // listed it "indexed, though blocked by robots.txt".
         // robots-public-pages.test.ts checks every public page against this.
-        allow: ['/', ...PUBLIC_UNDER_A_DISALLOW],
+        allow: ['/', ...PUBLIC_UNDER_A_DISALLOW, ...DOCUMENTS_UNDER_A_DISALLOW],
         disallow: authDisallow,
       },
       ...freeloaders.map((bot) => ({ userAgent: bot, disallow: '/' })),

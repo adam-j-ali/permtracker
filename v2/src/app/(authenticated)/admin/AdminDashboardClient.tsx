@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, type ComponentProps } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
+import { AnalyticsPanel } from "@/components/admin/analytics/AnalyticsPanel";
 import type { GoogleDay } from "@/lib/db/googleDays";
-import { AdminStatsGrid } from "@/components/admin/AdminStatsGrid";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { useListSize } from "@/components/ui/pagination";
 import { ActivityPanel, DigestPanel, SubscriptionsPanel } from "@/components/admin/SignalsPanel";
 import { BudgetPools, DeliveryPanel } from "@/components/admin/DeliveryPanel";
-import { AdminTabs } from "@/components/admin/AdminTabs";
+import { AdminTabs, ScrollToSection } from "@/components/admin/AdminTabs";
+import { FoldCaret } from "@/components/data/Fold";
 import { ScorecardPanel } from "@/components/admin/ScorecardPanel";
 import { FigureScoresPanel } from "@/components/admin/FigureScoresPanel";
 import { DevelopersPanel } from "@/components/admin/DevelopersPanel";
@@ -33,7 +34,21 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
-export default function AdminDashboardClient({ dolMonth = null, uscisCalls = false }: { dolMonth?: string | null; uscisCalls?: boolean; google?: GoogleDay[] }) {
+/** Mounted only while its tab is open, so the daily rows are asked for only then. */
+function AnalyticsTab({ skip, ...props }: Omit<ComponentProps<typeof AnalyticsPanel>, "growth"> & { skip: boolean }) {
+  const growth = useQuery(api.growth.forAdmin, skip ? "skip" : {});
+  return <AnalyticsPanel growth={growth} {...props} />;
+}
+
+export default function AdminDashboardClient({
+  dolMonth = null,
+  uscisCalls = false,
+  google = [],
+}: {
+  dolMonth?: string | null;
+  uscisCalls?: boolean;
+  google?: GoogleDay[];
+}) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
   // Server-side pagination state
@@ -157,6 +172,26 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
     );
   }
 
+  // To review: whatever has something waiting comes first, and the tab's badge counts it all.
+  const sections = [
+    { id: "firm-claims", waiting: firmClaims ? firmClaims.review.length + firmClaims.edits.length : 0, content: <FirmClaimsPanel data={firmClaims} /> },
+    {
+      id: "reviews",
+      waiting: reviews?.waiting.length ?? 0,
+      content: (
+        <div className="space-y-10">
+          <ReviewsPanel data={reviews} />
+          <AlertRatingsPanel data={alertRatings} />
+          <ConsularReportsPanel data={consularReports} />
+        </div>
+      ),
+    },
+    { id: "timelines", waiting: timelinesWaiting(timelines), content: <TimelinesPanel data={timelines} /> },
+  ];
+  const reviewSections = [...sections].sort((a, b) => Number(b.waiting > 0) - Number(a.waiting > 0));
+  const waitingTotal = sections.reduce((n, s) => n + s.waiting, 0);
+  const digestAsked = typeof window !== "undefined" && window.location.hash === "#digest";
+
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 space-y-8">
       {/* Header */}
@@ -170,7 +205,7 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
               Admin dashboard
             </h1>{" "}
             <p className="text-muted-foreground">
-              Users, alerts and email, and the weekly digest
+              Analytics, users, things to review, alerts and email
             </p>
           </div>
         </div>
@@ -192,34 +227,23 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
       <AdminTabs
         tabs={[
           {
-            id: "overview",
-            label: "Overview",
+            id: "analytics",
+            label: "Analytics",
+            aliases: ["overview"],
             content: (
-              <div className="space-y-8">
-                <AdminStatsGrid data={data} />
-                {delivery ? <BudgetPools pools={delivery.pools} queue={delivery.confirmationQueue} day={delivery.emailDay} /> : <Skeleton className="h-64" />}
-                {signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
-                <QuizResultsPanel data={quizResults} />
-                <ChatToolsPanel data={chatTools} />
-              </div>
-            ),
-          },
-          {
-            id: "alerts",
-            label: "Alerts and email",
-            badge:
-              inboxFilter && inboxFilter.held.length > 0
-                ? `${inboxFilter.held.length} held`
-                : delivery && delivery.outbox.queued > 0
-                  ? `${delivery.outbox.queued} to send`
-                  : null,
-            content: (
-              <div className="space-y-8">
-                <InboxFilterPanel data={inboxFilter} />
-                {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
-                {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
-                <TelegramPanel data={telegram} />
-              </div>
+              <AnalyticsTab
+                skip={skip}
+                google={google}
+                totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }}
+                account={data}
+                uses={
+                  <>
+                    <QuizResultsPanel data={quizResults} />
+                    <ChatToolsPanel data={chatTools} />
+                  </>
+                }
+                latest={signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
+              />
             ),
           },
           {
@@ -253,9 +277,54 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
             ),
           },
           {
-            id: "digest",
-            label: "Weekly digest",
-            content: signals ? <DigestPanel signals={signals} /> : <Skeleton className="h-48" />,
+            id: "review",
+            label: "To review",
+            aliases: ["firm-claims", "reviews", "timelines"],
+            badge: waitingTotal > 0 ? `${waitingTotal} waiting` : null,
+            content: (
+              <div className="space-y-12">
+                <ScrollToSection ready={Boolean(firmClaims && reviews && timelines && alertRatings && consularReports)} />
+                {reviewSections.map((section) => (
+                  <div key={section.id} id={section.id} data-admin-section className="scroll-mt-24">
+                    {section.content}
+                  </div>
+                ))}
+              </div>
+            ),
+          },
+          {
+            id: "alerts",
+            label: "Alerts and email",
+            aliases: ["digest"],
+            badge:
+              inboxFilter && inboxFilter.held.length > 0
+                ? `${inboxFilter.held.length} held`
+                : delivery && delivery.outbox.queued > 0
+                  ? `${delivery.outbox.queued} to send`
+                  : null,
+            content: (
+              <div className="space-y-8">
+                <ScrollToSection ready={Boolean(signals && delivery)} />
+                <InboxFilterPanel data={inboxFilter} />
+                {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
+                {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
+                <TelegramPanel data={telegram} />
+                <details className="group/fold">
+                  <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
+                    Daily email budgets <FoldCaret />
+                  </summary>
+                  <div className="mt-3">
+                    {delivery ? <BudgetPools pools={delivery.pools} queue={delivery.confirmationQueue} day={delivery.emailDay} /> : <Skeleton className="h-64" />}
+                  </div>
+                </details>
+                <details id="digest" data-admin-section className="group/fold scroll-mt-24" open={digestAsked || undefined}>
+                  <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
+                    Weekly digest <FoldCaret />
+                  </summary>
+                  <div className="mt-3">{signals ? <DigestPanel signals={signals} /> : <Skeleton className="h-48" />}</div>
+                </details>
+              </div>
+            ),
           },
           {
             id: "scorecard",
@@ -266,33 +335,6 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
                 <ScorecardPanel />
               </div>
             ),
-          },
-          {
-            id: "firm-claims",
-            label: "Firm claims",
-            badge:
-              firmClaims && firmClaims.review.length + firmClaims.edits.length > 0
-                ? `${firmClaims.review.length + firmClaims.edits.length} waiting`
-                : null,
-            content: <FirmClaimsPanel data={firmClaims} />,
-          },
-          {
-            id: "reviews",
-            label: "Reviews",
-            badge: reviews && reviews.waiting.length > 0 ? `${reviews.waiting.length} waiting` : null,
-            content: (
-              <div className="space-y-10">
-                <ReviewsPanel data={reviews} />
-                <AlertRatingsPanel data={alertRatings} />
-                <ConsularReportsPanel data={consularReports} />
-              </div>
-            ),
-          },
-          {
-            id: "timelines",
-            label: "Timelines",
-            badge: timelinesWaiting(timelines) > 0 ? `${timelinesWaiting(timelines)} waiting` : null,
-            content: <TimelinesPanel data={timelines} />,
           },
           {
             id: "developers",

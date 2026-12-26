@@ -275,7 +275,7 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
           <h3 className="text-base font-bold">Latest signups</h3>
           <PagedList listClassName="mt-1 divide-y divide-border" items={recentUsers} noun="sign-ups" label="Latest signups" render={(u) => (
               <li key={`${u.email}-${u.createdAt}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
+                <span data-private className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
                 <span className="text-sm tabular-nums text-muted-foreground">{when(u.createdAt)}</span>
               </li>
             )} />

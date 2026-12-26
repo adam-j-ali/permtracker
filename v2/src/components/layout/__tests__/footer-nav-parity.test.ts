@@ -46,6 +46,7 @@ const REACHED_FROM_PARENT: Record<string, string> = {
   "/soc-codes/browse": "the A to Z strip on the SOC code finder",
   "/visa-bulletin/family": "a tab on the visa bulletin page",
   "/visa-bulletin/categories": "a tab on the visa bulletin page",
+  "/developers/mcp": "the line under the heading of the API's page, and its AI assistants section",
   "/debarments/settlements": "the band on the debarments page, and every settled employer's page",
   "/niw-processing-time": "the NIW and EB-1A table on the self-petition page, the I-140 page's way on and the chooser's NIW result",
   "/uscis-filing-fees": "a link on the processing times page, the premium processing page, the green card cost page and every form page",
