@@ -5,6 +5,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import I140ClocksFigure from "@/components/figures/i140-clocks/I140ClocksFigure";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
+import { H1bTransferChecklist } from "@/components/tools/H1bTransferChecklist";
 import { JobChangeCheck } from "@/components/tools/JobChangeCheck";
 import { PriorityDateRetentionCalculator } from "@/components/tools/PriorityDateRetentionCalculator";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -12,6 +13,7 @@ import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { longDate } from "@convex/lib/months";
+import { H1B_TRANSFER_ID, H1B_TRANSFER_READ } from "@/lib/h1bTransfer";
 import { JOB_CHANGE_RULES } from "@/lib/perm";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -115,6 +117,18 @@ export default function JobChangeCheckPage() {
 
       <section className="mt-10" aria-label="Check your case">
         <JobChangeCheck />
+      </section>{" "}
+
+      <section id={H1B_TRANSFER_ID} aria-labelledby="h1b-transfer-title" className="mt-12 scroll-mt-24">
+        <h2 id="h1b-transfer-title" className={SECTION_TITLE}>
+          <KeepWhole>H-1B transfer checklist</KeepWhole>
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          <KeepWhole>
+            {`Moving your H-1B to a new employer means that employer files its own petition for you. These are the steps in order, each with the rule it comes from, read ${longDate(H1B_TRANSFER_READ)}. Your ticks stay in this browser.`}
+          </KeepWhole>
+        </p>{" "}
+        <H1bTransferChecklist />
       </section>{" "}
 
       <section id="exact-days" aria-labelledby="exact-days-title" className="mt-12 scroll-mt-24">
