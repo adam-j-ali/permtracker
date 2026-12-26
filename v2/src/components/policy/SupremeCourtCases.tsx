@@ -33,7 +33,7 @@ function CaseRow({ c, today }: { c: CourtCase; today: string }) {
       <summary className="doc-sum">
         <span className="min-w-0 flex-1">
           <span className="pol-head">
-            <span className={`pol-badge border-foreground ${!isOpen(c) ? "bg-chart-sage text-foreground" : "bg-chart-yellow text-black"}`}>
+            <span className={`pol-badge border-foreground ${!isOpen(c) ? "bg-chart-sage text-black" : "bg-chart-yellow text-black"}`}>
               {isOpen(c) ? courtStage(c, today) : c.outcome}
             </span>{" "}
             <span className="pol-meta">{`No. ${c.docket}`}</span>

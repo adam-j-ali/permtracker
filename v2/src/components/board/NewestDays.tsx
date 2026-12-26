@@ -20,6 +20,8 @@ const FILL = { good: "bg-data-good-ink", bad: "bg-data-bad-ink", other: "bg-data
 function Tile({ line, d }: { line: (typeof LINES)[number]; d: NewestDay }) {
   const total = d.good + d.bad + d.other;
   const parts = (["good", "bad", "other"] as const).map((k) => ({ k, n: d[k], word: line[k] })).filter((p) => p.n > 0);
+  // A bar of one colour says nothing its count doesn't.
+  const oneSided = parts.some((p) => p.n / total >= 0.95);
   return (
     <li className="flex flex-col bg-tint p-5">
       <h3 className="font-heading text-lg font-bold">
@@ -29,11 +31,13 @@ function Tile({ line, d }: { line: (typeof LINES)[number]; d: NewestDay }) {
         <span className="font-heading text-4xl font-bold tabular-nums">{formatInt(total)}</span>{" "}
         <span className="text-base text-soft">{`decided on ${monthDay(d.day) ?? d.day}`}</span>
       </p>{" "}
-      <div aria-hidden="true" className="mt-3 flex h-5 border-2 border-foreground">
-        {parts.map((p) => (
-          <div key={p.k} className={cn("h-full", FILL[p.k])} style={{ width: `${(p.n / total) * 100}%`, minWidth: "4px" }} />
-        ))}
-      </div>{" "}
+      {oneSided ? null : (
+        <div aria-hidden="true" className="mt-3 flex h-5 border-2 border-foreground">
+          {parts.map((p) => (
+            <div key={p.k} className={cn("h-full", FILL[p.k])} style={{ width: `${(p.n / total) * 100}%`, minWidth: "4px" }} />
+          ))}
+        </div>
+      )}{" "}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
         {parts.map((p) => (
           <li key={p.k} className="inline-flex items-center gap-2">

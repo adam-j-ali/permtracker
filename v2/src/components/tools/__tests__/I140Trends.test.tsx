@@ -92,13 +92,15 @@ describe("I140Trends", () => {
     expect(screen.queryByLabelText(/FY2026 Q3/)).not.toBeInTheDocument();
   });
 
-  it("gives each quarter a receipts row and an outcome row", () => {
+  it("gives each quarter a receipts column and an outcome column, both in a table", () => {
     render(<I140Trends rows={ROWS} />);
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "E21" } });
-    expect(screen.getByLabelText("FY2025 Q1: 12,000 received")).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("FY2025 Q1: 11,000 approved, 280 denied"),
-    ).toBeInTheDocument();
+    const cells = (name: string) =>
+      within(screen.getByRole("table", { name }))
+        .getAllByRole("row")
+        .map((row) => row.textContent?.replace(/\s+/g, " ").trim());
+    expect(cells("I-140 receipts per quarter")).toContain("FY2025 Q1 12,000");
+    expect(cells("I-140s approved against denied, per quarter")).toContain("FY2025 Q1 11,280 11,000 280");
   });
 
   it("shows the denial rate as a line once there are two points", () => {

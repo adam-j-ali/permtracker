@@ -71,7 +71,6 @@ function RfeMonths({ doc, since }: { doc: SampleRfeDoc; since: string | null }) 
 /** How often each form's cases in our sample showed a request for evidence, and the days from it to a decision. */
 export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: StepTimesDoc | null }) {
   if (!doc || doc.forms.length === 0) return null;
-  const top = Math.max(...doc.forms.map((f) => f.high));
   return (
     <section id="our-sample" className="mt-12 scroll-mt-24" aria-labelledby="our-sample-title">
       <h2 id="our-sample-title" className={SECTION_TITLE}>
@@ -89,9 +88,6 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
             <li key={f.form} className="border-2 border-border bg-card p-4">
               <h3 className="font-heading text-lg font-bold">{keepWhole(f.form)}</h3>{" "}
               <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{one(f.share)}</p>{" "}
-              <div aria-hidden="true" className="mt-2 h-3 border border-border bg-background">
-                <div className="h-full bg-chart-blue" style={{ width: `${(f.share / top) * 100}%` }} />
-              </div>{" "}
               <p className="mt-2 text-base leading-relaxed">
                 {`of ${formatInt(f.cases)} cases showed a request (${formatInt(f.asked)}), ${marginWords(rfeMargin(f))}.`}
               </p>{" "}
