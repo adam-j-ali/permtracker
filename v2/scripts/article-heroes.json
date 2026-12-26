@@ -2102,5 +2102,17 @@
     "credit": "Photo: Petr Ovralov / Wikimedia Commons, CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Bride_holds_wedding_bands_(Unsplash).jpg",
     "alt": "Two gold wedding bands held in the open hands of someone in a white lace dress"
+  },
+  "guides/wrong-i-94-how-to-correct-it": {
+    "photo": {
+      "file": "cbp-officer-stamps-passport-dhs.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    "credit": "Photo: U.S. Customs and Border Protection / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:200313-H-NI589-371_(49656143321).jpg",
+    "alt": "Gloved hands stamping a passport at a border officer's counter"
   }
 }
