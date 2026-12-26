@@ -187,7 +187,6 @@ export function QueueReached({
       </Section>
 
       <EmailLinkList
-        label="Also on PERM Tracker"
         items={[
           {
             href: `${SITE_URL}/case-search`,

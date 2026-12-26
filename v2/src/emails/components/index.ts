@@ -9,7 +9,7 @@ export type { EmailLayoutProps } from "./EmailLayout";
 export { EmailHero } from "./EmailHero";
 export type { EmailHeroProps, EmailPicture, HeroTint } from "./EmailHero";
 
-export { Facts, ItemList, LineLink, MainButton, NextStep, Para, PartTitle, Small } from "./EmailParts";
+export { Facts, ItemList, LineLink, MainButton, NextStep, Para, PartTitle, Small, WhichCase } from "./EmailParts";
 
 export { BAR_FILL, BarList } from "./BarList";
 export type { BarRow } from "./BarList";
@@ -30,14 +30,14 @@ export type { EmailHeaderProps } from "./EmailHeader";
 export { QueueStamp, MONO_STACK, SANS_STACK } from "./QueueStamp";
 export type { QueueStampProps } from "./QueueStamp";
 
-export { StatusRail } from "./StatusRail";
+export { STATUS_BLOCK, StatusRail } from "./StatusRail";
 export type { StatusRailProps } from "./StatusRail";
 
 export { FigureTable } from "./FigureTable";
 export type { FigureRow, FigureTableProps } from "./FigureTable";
 
 export { EmailLinkList } from "./EmailLinkList";
-export type { EmailLinkListProps, EmailLinkListItem } from "./EmailLinkList";
+export type { EmailLinkListItem } from "./EmailLinkList";
 
 export { NextStepsBlock } from "./NextStepsBlock";
 export type { NextStepsBlockProps } from "./NextStepsBlock";

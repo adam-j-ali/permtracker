@@ -42,6 +42,7 @@ import { longDate } from "./months";
 import { EASTERN_TIMEZONE, easternDay, MS_PER_DAY } from "./time";
 import { calculateETA9089Expiration } from "./perm/calculators/eta9089";
 import { calculateDenialReviewDeadline } from "./perm/calculators/denialReview";
+import { roadAuthUrl } from "./roadNumbers";
 import { shareTimelineHref } from "./timelineShareRoads";
 import { isPermWageRequest, type FlagProgram } from "../../src/lib/flagCaseNumber";
 
@@ -442,6 +443,52 @@ export function nextStepsFor(input: NextStepInput): NextSteps | null {
   return null;
 }
 
+/**
+ * The steps as an email prints them. Its road strip draws what's after them, so "The rest of the way" is left out, and
+ * a case's own timeline form takes the place of the general one.
+ */
+export function stepsForEmail(next: NextSteps | null, timelineUrl: string | null = null): NextSteps | null {
+  if (!next) return null;
+  const share = `${SITE_URL}${NEXT_PATHS.shareTimeline.split(/[?#]/)[0]}`;
+  return {
+    steps: next.steps.filter((s) => s !== REST_OF_THE_WAY),
+    links: timelineUrl
+      ? next.links.map((l) => (l.href.startsWith(share) ? { href: timelineUrl, text: "Add your dates to this case as they come, so others can see how long each step takes" } : l))
+      : next.links,
+  };
+}
+
+/**
+ * The one next step on a case or a receipt still waiting: the person's own road, which holds it and what follows it.
+ * Null once it's decided (its own next steps say what to do), on bad news, and for a number no green card road holds.
+ */
+export function roadBox(number: string, is: { isFinal: boolean; bad: boolean }): { title: string; body: string; href: string; button: string } | null {
+  const href = is.isFinal || is.bad ? null : roadAuthUrl("/signup", number);
+  if (!href) return null;
+  return { title: "See what comes after this", body: "Your own road shows when it's likely decided and every step after it.", href, button: "See my road" };
+}
+
+/** The road's next step for a receipt alert: null beside another button, after bad news, and when only a date is new. */
+export function receiptsBox(
+  items: readonly { receipt: string; tone: "good" | "bad" | "neutral"; isFinal: boolean; newDate?: unknown }[],
+  next: NextSteps | null,
+): ReturnType<typeof roadBox> {
+  const changed = items.filter((i) => !i.newDate);
+  if (next?.steps.some((s) => s.button) || changed.some((i) => i.tone === "bad") || changed.every((i) => i.isFinal)) return null;
+  const [first] = items;
+  if (first && items.length === 1) return roadBox(first.receipt, { isFinal: false, bad: false });
+  // Every receipt this address follows shows in an account opened with it (caseReceipts.mine's followed).
+  return {
+    title: "See them all on one road",
+    body: "An account with this address shows every receipt you follow, when each is likely decided and every step after it.",
+    href: `${SITE_URL}/signup?side=waiting`,
+    button: "See my road",
+  };
+}
+
+/** The road's box as the plain text prints it. */
+export const boxText = (box: ReturnType<typeof roadBox>): string[] => (box ? [`${box.title}. ${box.body}`, `${box.button}: ${box.href}`, ""] : []);
+
 /** Every link a block carries, in its order: each step's, then the further reading. */
 export function allLinks(next: NextSteps | null): NextLink[] {
   if (!next) return [];
@@ -492,7 +539,8 @@ export function alsoLinksFor(input: Pick<NextStepInput, "program" | "status" | "
   if (!input.isFinal && input.program === "pwd") {
     out.push({ href: at(NEXT_PATHS.processingTimes), text: "The month DOL's wage-request queue has reached" });
   }
-  out.push({ href: at(NEXT_PATHS.methodology), text: "Where every figure in this email comes from" });
+  // A decided case's email carries no figures to source.
+  if (!input.isFinal) out.push({ href: at(NEXT_PATHS.methodology), text: "Where every figure in this email comes from" });
   return out;
 }
 
@@ -564,7 +612,7 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
 ];
 
 /** The form a USCIS receipt is for, as its page names it ("I-485", "G-325A", "I-129CW"), or null. */
-function formOf(form: string | null): string | null {
+export function formOf(form: string | null): string | null {
   const m = /^\s*([GIN])-?(\d+[A-Z]{0,2})\b/i.exec(form ?? "");
   return m ? `${m[1]!.toUpperCase()}-${m[2]!.toUpperCase()}` : null;
 }
@@ -622,6 +670,7 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
         body: "Your dates help people at your office see how long each step takes. It's anonymous and takes a minute.",
         // An approved I-485 adjusted status in the US; the receipt doesn't say its basis, so the form asks it.
         link: { href: at(shareTimelineHref({ basis: null, route: "adjustment" })), text: "Add your dates to the green card timelines" },
+        button: true,
       },
     ];
   }
@@ -683,11 +732,15 @@ const WHILE_IT_WAITS: Readonly<Record<string, readonly NextStep[]>> = {
 
 /**
  * What comes next after one or more receipts moved, or null when nothing honest follows (a denial, a withdrawal, an
- * approval of anything but an I-140). Several receipts share one block: a step already named isn't named twice.
+ * approval of anything but an I-140). Several receipts share one block: the one USCIS is waiting on comes first, a
+ * receipt that only waits says nothing beside one that was decided or needs an answer, and no step is named twice.
  */
 export function receiptNextSteps(moves: readonly ReceiptMove[]): NextSteps | null {
+  const needsAnswer = (m: ReceiptMove) => m.tone === "bad" && !m.isFinal;
+  const news = moves.filter((m) => m.isFinal || needsAnswer(m));
+  const told = news.length > 0 ? [...news.filter(needsAnswer), ...news.filter((m) => !needsAnswer(m))] : moves;
   const steps: NextStep[] = [];
-  for (const s of moves.flatMap(receiptSteps)) {
+  for (const s of told.flatMap(receiptSteps)) {
     if (!steps.some((t) => t.title === s.title)) steps.push(s);
   }
   return steps.length > 0 ? { steps, links: [] } : null;

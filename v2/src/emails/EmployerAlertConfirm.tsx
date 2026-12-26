@@ -69,7 +69,7 @@ export function EmployerAlertConfirm({
       previewText={preview(kind, employerName, each)}
       footerText={`This address was entered to follow ${kind === "court" ? "the " : ""}${employerName} on PERM Tracker. It isn’t confirmed yet.`}
       title="Confirm your follow"
-      line={kind === "employer" ? (each ? "Every case, one by one." : "Its PERM cases, when DOL moves them as a group.") : undefined}
+      line={kind === "employer" ? (each ? "Its PERM cases, case by case." : "Its PERM cases, when DOL moves them as a group.") : undefined}
       picture={words.picture}
       includesNews={includesNews}
       includesNewsletter={includesNewsletter}

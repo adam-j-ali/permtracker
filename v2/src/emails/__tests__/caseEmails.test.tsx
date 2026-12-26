@@ -23,12 +23,12 @@ import { statusMeaning } from "@/lib/caseStatusVocabulary";
 
 const CONFIRM_URL = "https://example.convex.site/case-alert/confirm?token=abc";
 const UNSUB_URL = "https://example.convex.site/case-alert/unsubscribe?token=abc";
-const CASE = "P-100-26125-868956";
+const CASE = "P-100-26118-123456";
 
 const confirmProps = {
   caseNumber: CASE,
   currentStatus: "IN PROCESS",
-  employerName: "Psomagen, Inc.",
+  employerName: "Example Systems, Inc.",
   asOf: "August 26, 2026",
   confirmUrl: CONFIRM_URL,
 };
@@ -36,7 +36,7 @@ const confirmProps = {
 /** The ordinary case: still moving, and an RFI, which is the hardest one. */
 const liveProps: CaseStatusChangedProps = {
   caseNumber: CASE,
-  employerName: "Psomagen, Inc.",
+  employerName: "Example Systems, Inc.",
   jobTitle: "Senior Biomedical Laboratory Technologist",
   fromStatus: "IN PROCESS",
   toStatus: "RFI ISSUED",
@@ -54,22 +54,24 @@ const liveProps: CaseStatusChangedProps = {
   ],
   contextProvenance:
     "Counted from DOL's own case status, checked daily, as of August 26, 2026.",
-  rfiRows: [
-    { label: "Resolved RFIs observed", value: "2,151" },
-    { label: "Of those, ended certified", value: "1,799" },
-    { label: "Ended denied", value: "210" },
-    { label: "Withdrawn", value: "142" },
-  ],
+  rfi: { resolved: 2151, certified: 1799, denied: 210, withdrawn: 142 },
   rfiProvenance:
     "Observed across 211,719 tracked cases. Underlying source: DOL case status on flag.dol.gov.",
-  employerRows: null,
+  employer: null,
   employerProvenance: null,
   employerUrl: null,
   caseUrl: `https://permtracker.app/perm-case-status?case=${CASE}`,
   unsubscribeUrl: UNSUB_URL,
 };
 
-/** The bad-news case: final, not certified, employer record instead of a funnel. */
+/** The employer's record, for a case still waiting. */
+const EMPLOYER: Partial<CaseStatusChangedProps> = {
+  employer: { total: 47, certified: 44, denied: 3, medianDays: 412 },
+  employerProvenance: "DOL's published PERM disclosure files, FY2024 to FY2026.",
+  employerUrl: "https://permtracker.app/perm-employers/example-systems-inc",
+};
+
+/** The bad-news case: final, not certified. */
 const closedProps: CaseStatusChangedProps = {
   ...liveProps,
   fromStatus: "ANALYST REVIEW",
@@ -77,15 +79,9 @@ const closedProps: CaseStatusChangedProps = {
   tone: "closed",
   meaning: "DOL refused the application. A denial carries appeal rights.",
   isFinal: true,
-  rfiRows: null,
+  rfi: null,
   rfiProvenance: null,
-  employerRows: [
-    { label: "Decisions DOL has published", value: "47" },
-    { label: "Of those, certified", value: "44" },
-    { label: "Denied", value: "3" },
-  ],
-  employerProvenance: "DOL's published PERM disclosure files, FY2024 to FY2026.",
-  employerUrl: "https://permtracker.app/perm-employers/psomagen-inc",
+  ...EMPLOYER,
 };
 
 /** The rendered document with the shared layout's `<style>` blocks removed. */
@@ -102,7 +98,7 @@ function withoutStylesheets(html: string): string {
  * true for both tones and proves nothing.
  */
 function statusBlock(html: string): { tone: string; style: string } {
-  const tag = /<td[^>]*class="cs-block-(live|closed|wait|bad|withdrawn)"[^>]*>/.exec(
+  const tag = /<td[^>]*class="cs-block-(live|closed|wait|aside|bad|withdrawn)"[^>]*>/.exec(
     withoutStylesheets(html),
   );
   if (!tag) throw new Error("no status block found in the rendered email");
@@ -245,16 +241,16 @@ describe("case email templates", () => {
     const { live } = await renderAll();
     // A rail with an empty top stop reads as "your case started here", which is
     // a different and false claim.
-    expect(live).toContain("IN PROCESS");
-    expect(live).toContain("RFI ISSUED");
+    expect(live).toContain("In Process");
+    expect(live).toContain("RFI Issued");
     expect(live).toContain("Was");
     expect(live).toContain("Now");
   });
 
   it("fills the new status with its own colour, not two opacities", async () => {
     const { live, closed } = await renderAll();
-    // An RFI waits on the employer (yellow); a denial is red.
-    expect(statusBlock(live).tone).toBe("wait");
+    // An RFI waits on the employer (orange); a denial is red.
+    expect(statusBlock(live).tone).toBe("aside");
     expect(statusBlock(live).style).toContain("#E8A33D");
     expect(statusBlock(closed).tone).toBe("bad");
     expect(statusBlock(closed).style).toContain("#E05A44");
@@ -290,7 +286,7 @@ describe("case email templates", () => {
       CaseStatusChanged({
         ...liveProps,
         contextRows: liveProps.contextRows.map((r) => ({ ...r, value: "111" })),
-        rfiRows: (liveProps.rfiRows ?? []).map((r) => ({ ...r, value: "222" })),
+        rfi: { resolved: 222, certified: 200, denied: 20, withdrawn: 2 },
       }),
     );
     for (const stale of ["906", "8,172", "7,899", "63,603", "2,151", "1,799"]) {
@@ -299,12 +295,18 @@ describe("case email templates", () => {
   });
 
   it("gives every figure group its own provenance line", async () => {
-    const { live, closed } = await renderAll();
+    const { live } = await renderAll();
     expect(live).toContain("as of August 26, 2026");
     expect(live).toContain("211,719");
     // Two datasets with two as-of dates need two groups; one line under mixed
     // sources is false about half of them.
-    expect(closed).toContain("FY2024 to FY2026");
+    const waiting = await render(CaseStatusChanged({ ...liveProps, toStatus: "ANALYST REVIEW", rfi: null, ...EMPLOYER }));
+    expect(waiting).toContain("FY2024 to FY2026");
+  });
+
+  it("shows no count of other cases once DOL has decided", async () => {
+    const { closed } = await renderAll();
+    for (const gone of ["Where this sits", "at this employer", "earlier RFIs", "63,603"]) expect(closed).not.toContain(gone);
   });
 
   it("stands the employer record down when the RFI funnel is showing", async () => {
@@ -312,13 +314,11 @@ describe("case email templates", () => {
     const both = await render(
       CaseStatusChanged({
         ...liveProps,
-        employerRows: closedProps.employerRows,
-        employerProvenance: closedProps.employerProvenance,
-        employerUrl: closedProps.employerUrl,
+        ...EMPLOYER,
       }),
     );
     expect(both).toContain("2,151");
-    expect(both).not.toContain("Decisions DOL has published");
+    expect(both).not.toContain("at this employer");
   });
 
   // -------------------------------------------------------------------------
@@ -444,7 +444,7 @@ describe("case email templates", () => {
         toStatus: "DENIED - BALCA DISMISSED",
       }),
     );
-    expect(html).toContain("DENIED - BALCA DISMISSED");
+    expect(html).toContain("Denied - BALCA Dismissed");
     // Pinned to one line it would push a phone sideways.
     const value = /<span[^>]*class="cs-block-value"[^>]*>/.exec(withoutStylesheets(html));
     expect(value, "no status value element found").not.toBeNull();
@@ -460,7 +460,7 @@ describe("the confirmation names the right filing", () => {
    * the kind of wrong that makes a reader doubt the whole subscription.
    */
   const base = {
-    caseNumber: "P-100-26092-751498",
+    caseNumber: "P-100-26092-123456",
     currentStatus: "IN PROCESS",
     employerName: "Google LLC",
     asOf: "2 September 2026",

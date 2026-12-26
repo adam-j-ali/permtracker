@@ -62,6 +62,21 @@ export function LineLink({ href, children }: { href: string; children: string })
   );
 }
 
+/** The line under a hero: what the case is, then its number in the data face. */
+export function WhichCase({ what, number }: { what?: string | null; number?: string | null }) {
+  return (
+    <>
+      {what ? (
+        <>
+          {what}
+          <br />
+        </>
+      ) : null}
+      {number ? <span style={styles.caseNumber}>{number}</span> : null}
+    </>
+  );
+}
+
 /** What one thing is, a label over each value. `mono` is for a number people copy. */
 export function Facts({ rows }: { rows: readonly { label: string; value: React.ReactNode; mono?: boolean }[] }) {
   return (
@@ -165,6 +180,7 @@ const styles = {
   fact: { padding: "10px 0", borderTop: "1px solid #D9D9D9" },
   factLabel: { display: "block", fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px" },
   factValue: { display: "block", fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "25px" },
+  caseNumber: { fontFamily: MONO_STACK, fontWeight: 700 as const },
   factMono: { display: "block", fontFamily: MONO_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "25px" },
   items: { margin: "0 0 20px 0" },
   item: { borderTop: "1px solid #D9D9D9" },
@@ -183,7 +199,7 @@ const styles = {
     padding: "10px 0",
   },
   itemBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
-  next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "8px 0 24px 0" },
+  next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "16px 0 24px 0" },
   nextTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 4px 0" },
   nextBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "0 0 14px 0" },
 } as const;

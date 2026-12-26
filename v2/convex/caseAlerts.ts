@@ -202,6 +202,7 @@ import {
   statusTableFor,
   type FlagProgram,
 } from "../src/lib/flagCaseNumber";
+import { caseStatusTint, prettyStatus } from "../src/lib/statusTone";
 import {
   makeUnsubscribeToken,
   verifyUnsubscribeToken,
@@ -243,9 +244,12 @@ import { WATCH_AFTER_DECISION_MS, isLapse } from "./lib/caseWatchRules";
 import { isPlausibleEmail } from "./lib/emailShape";
 import {
   alsoLinksFor,
+  boxText,
   filingDayOnRecord,
+  stepsForEmail,
   nextStepsFor,
   nextStepsText,
+  roadBox,
 } from "./lib/alertNextSteps";
 import { dayRecordMoved } from "./lib/caseDecisionDay";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
@@ -2085,8 +2089,10 @@ export const sweepCaseChanges = internalAction({
     // any one case's check date, which is why the per-case date is carried
     // separately in `observedAt`.
     const provenanceByProgram = new Map<FlagProgram, string>();
+    let permAsOf: string | null = null;
     for (const program of new Set(sending.map((c) => c.program))) {
       const asOf = await mirrorAsOf(program);
+      if (program === "perm") permAsOf = asOf;
       provenanceByProgram.set(
         program,
         `Counted from DOL's own case status, checked daily${asOf ? `, as of ${asOf}` : ""}.`,
@@ -2177,7 +2183,10 @@ export const sweepCaseChanges = internalAction({
               return null;
             })
           : null;
-        const next = nextStepsFor({
+        // The ask for post-PERM dates goes with a PERM case's certification only: an expiry, a denial or another
+        // program's approval has nothing after it to report here.
+        const timelineUrl = program === "perm" && /^CERTIFIED$/i.test(status.trim()) ? `${caseUrl}#timeline` : null;
+        const steps = nextStepsFor({
           program,
           caseNumber: sub.caseNumber,
           status,
@@ -2190,7 +2199,9 @@ export const sweepCaseChanges = internalAction({
           employerName: context.employerName,
           jobTitle: context.jobTitle,
         });
+        const next = stepsForEmail(steps, timelineUrl);
         const alsoLinks = alsoLinksFor({ program, status, isFinal });
+        const road = roadBox(sub.caseNumber, { isFinal, bad: caseStatusTint(status) === "bad" });
 
         const contextRows = [
           { label: "Cases now at this status", value: formatInt(context.nowInStatus) },
@@ -2212,42 +2223,13 @@ export const sweepCaseChanges = internalAction({
             : []),
         ];
 
-        const showFunnel =
-          program === "perm" && showsRfiFunnel(status) && funnel !== null;
-        const rfiRows = showFunnel
-          ? [
-              { label: "Resolved RFIs observed", value: formatInt(funnel.resolved) },
-              {
-                label: "Of those, ended certified",
-                value: formatInt(funnel.certified),
-              },
-              { label: "Ended denied", value: formatInt(funnel.denied) },
-              { label: "Withdrawn", value: formatInt(funnel.withdrawn) },
-            ]
+        const rfi = program === "perm" && showsRfiFunnel(status) ? funnel : null;
+        const rfiProvenance = rfi
+          ? `Observed across ${formatInt(rfi.tracked)} tracked cases, from DOL's case status on flag.dol.gov${permAsOf ? `, as of ${permAsOf}` : ""}.`
           : null;
-
-        const employerRows =
-          context.employer && context.employer.total > 0
-            ? [
-                {
-                  label: "Decisions DOL has published",
-                  value: formatInt(context.employer.total),
-                },
-                {
-                  label: "Of those, certified",
-                  value: formatInt(context.employer.certified),
-                },
-                { label: "Denied", value: formatInt(context.employer.denied) },
-                ...(context.employer.medianDays !== null
-                  ? [
-                      {
-                        label: "Median days to a decision",
-                        value: formatInt(context.employer.medianDays),
-                      },
-                    ]
-                  : []),
-              ]
-            : null;
+        const employer = context.employer && context.employer.total > 0 ? context.employer : null;
+        const employerProvenance = "DOL's published PERM disclosure files, FY2024 to FY2026.";
+        const employerUrl = context.employer ? `${SITE_URL}/perm-employers/${context.employer.slug}` : null;
 
         const html = await renderOrTextOnly(
           ctx,
@@ -2268,16 +2250,11 @@ export const sweepCaseChanges = internalAction({
               observedAt,
               contextRows,
               contextProvenance,
-              rfiRows,
-              rfiProvenance: funnel
-                ? `Observed across ${formatInt(funnel.tracked)} tracked cases. Underlying source: DOL case status on flag.dol.gov.`
-                : null,
-              employerRows,
-              employerProvenance:
-                "DOL's published PERM disclosure files, FY2024 to FY2026.",
-              employerUrl: context.employer
-                ? `${SITE_URL}/perm-employers/${context.employer.slug}`
-                : null,
+              rfi,
+              rfiProvenance,
+              employer,
+              employerProvenance,
+              employerUrl,
               caseUrl,
               unsubscribeUrl: unsubUrl,
               prefsUrl,
@@ -2285,13 +2262,6 @@ export const sweepCaseChanges = internalAction({
               offer,
               next,
               alsoLinks,
-              // The ask for post-PERM dates goes with a PERM case's
-              // certification only: an expiry, a denial or another program's
-              // approval has nothing after it to report here.
-              timelineUrl:
-                program === "perm" && /^CERTIFIED$/i.test(status.trim())
-                  ? `${caseUrl}#timeline`
-                  : null,
             });
           },
         );
@@ -2308,7 +2278,7 @@ export const sweepCaseChanges = internalAction({
           listUnsubscribe: unsubUrl,
           summary: {
             title: sub.caseNumber,
-            line: `${sub.lastSeenStatus} to ${status}`,
+            line: `${prettyStatus(sub.lastSeenStatus!)} to ${prettyStatus(status)}`,
             url: caseUrl,
             tone: !isFinal ? "neutral" : tone === "live" ? "good" : "bad",
           },
@@ -2325,21 +2295,29 @@ export const sweepCaseChanges = internalAction({
             // A final status IS the decision, so the disclaimer is for the rest.
             ...(isFinal ? [] : ["It isn't a decision on your case and it isn't a prediction of one."]),
             "",
+            `Open this case: ${caseUrl}`,
+            "",
             ...nextStepsText(next),
-            ...(rfiRows
+            // Counts of other cases are for a case still waiting on DOL, in the HTML too.
+            ...(rfi && !isFinal
               ? [
-                  "RFIs that have since resolved:",
-                  ...rfiRows.map((r) => `  ${r.label}: ${r.value}`),
-                  "That's a count of other cases. It says nothing about how yours resolves.",
+                  `How ${formatInt(rfi.resolved)} earlier RFIs ended: ${formatInt(rfi.certified)} certified, ${formatInt(rfi.denied)} denied, ${formatInt(rfi.withdrawn)} withdrawn.`,
+                  `${rfiProvenance} That's a count of other cases. It says nothing about how yours resolves.`,
                   "",
                 ]
               : []),
-            "Where this sits:",
-            ...contextRows.map((r) => `  ${r.label}: ${r.value}`),
-            contextProvenance,
-            "",
-            `Open this case: ${caseUrl}`,
-            "",
+            ...(employer && !isFinal && !rfi
+              ? [
+                  `How DOL decided ${formatInt(employer.total)} ${employer.total === 1 ? "case" : "cases"} at this employer: ${formatInt(employer.certified)} certified, ${formatInt(employer.denied)} denied.${employer.medianDays !== null ? ` Half were decided within ${formatInt(employer.medianDays)} days.` : ""}`,
+                  employerProvenance,
+                  `Every PERM decision DOL has published for this employer: ${employerUrl}`,
+                  "",
+                ]
+              : []),
+            ...(isFinal ? [] : ["Where this sits:", ...contextRows.map((r) => `  ${r.label}: ${r.value}`), contextProvenance, ""]),
+            ...boxText(road),
+            ...alsoLinks.map((l) => `${l.text}: ${l.href}`),
+            ...(alsoLinks.length > 0 ? [""] : []),
             isFinal
               ? "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and we'll email you only if it moves."
               : "We'll email you again if it moves again.",

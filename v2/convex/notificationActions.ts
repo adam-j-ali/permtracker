@@ -48,7 +48,7 @@ import { SITE_URL } from "./lib/links";
 import { caseInSentence } from "./lib/caseLabel";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
 import { digestItemWords } from "./lib/deadlineDigestWords";
-import { forSavedCase, nextStepsFor, type NextSteps } from "./lib/alertNextSteps";
+import { stepsForEmail, forSavedCase, nextStepsFor, type NextSteps } from "./lib/alertNextSteps";
 import { isProgramApproval, programOf } from "../src/lib/flagCaseNumber";
 
 // App URL for generating links (falls back to production URL)
@@ -162,7 +162,7 @@ function decidedCaseNext(
   const s = status.trim().toUpperCase();
   const isPerm = program === "perm";
   return forSavedCase(
-    nextStepsFor({
+    stepsForEmail(nextStepsFor({
       program,
       caseNumber,
       status: s,
@@ -171,7 +171,7 @@ function decidedCaseNext(
       certifiedOn: isPerm && s === "CERTIFIED" ? decision.decidedOn : null,
       // A denial gets the rule alone: the day the watch saw it can follow the letter's date (convex/caseAlerts.ts).
       deniedOn: null,
-    }),
+    })),
     caseUrl,
   );
 }
@@ -223,6 +223,8 @@ export const sendStatusChangeEmail = internalAction({
     const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName, roadName: args.roadName }, "Your case");
     const subject = isNew
       ? `New case: ${who}`
+      : args.previousStatus === args.newStatus
+        ? `${who}: USCIS updated it, with no new status`
       : `${who}: ${changeLabel} moved from ${args.previousStatus} to ${args.newStatus}`;
 
     await sendNotificationEmail(ctx, {

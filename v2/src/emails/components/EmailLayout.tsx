@@ -12,6 +12,7 @@ import * as React from "react";
 import { POSTAL_ADDRESS } from "../../lib/constants/about";
 import { SITE_URL } from "../../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../../convex/lib/mailKinds";
+import { EmailKeepWhole } from "./EmailKeepWhole";
 import { EmailHero, HERO_FILL, type EmailHeroProps } from "./EmailHero";
 
 export interface EmailLayoutProps {
@@ -172,7 +173,8 @@ const DARK_MODE_STYLES = [
   "  .qa-yours-label { color: #B4B4BC !important; }",
   // The before-and-after strip's new status keeps its fill and its ink: 9.82:1 on the lime, 2.14:1 if it inverted.
   "  .cs-block-live { background-color: #2ECC40 !important; color: #000001 !important; }",
-  "  .cs-block-wait { background-color: #E8A33D !important; color: #000001 !important; }",
+  "  .cs-block-wait { background-color: #F6C65B !important; color: #000001 !important; }",
+  "  .cs-block-aside { background-color: #E8A33D !important; color: #000001 !important; }",
   "  .cs-block-bad { background-color: #E05A44 !important; color: #000001 !important; }",
   "  .cs-block-withdrawn { background-color: #C3AEEB !important; color: #000001 !important; }",
   "  .cs-block-closed { background-color: #FAFAFA !important; color: #000001 !important; }",
@@ -263,7 +265,9 @@ export function EmailLayout({
           {/* Footer */}
           <Section style={styles.footer}>
             <Text className="em-text-secondary" style={styles.footerText}>
-              {footerText || "You\u0027re receiving this email because you have notifications enabled for your PERM Tracker account."}
+              <EmailKeepWhole>
+                {footerText || "You\u0027re receiving this email because you have notifications enabled for your PERM Tracker account."}
+              </EmailKeepWhole>
             </Text>
             {/* What the reader can turn off, then the site's own links: two rows, so a phone never strands one of them. */}
             {stopLink || !hideSettingsLink ? (

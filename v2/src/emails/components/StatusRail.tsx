@@ -25,8 +25,8 @@ export interface StatusRailProps {
 /** Each tint's block: its class (the dark-mode sheet names it) and a fill ink reads on. */
 export const STATUS_BLOCK: Record<CaseStatusTint, { name: string; fill: string }> = {
   good: { name: "live", fill: "#2ECC40" },
-  wait: { name: "wait", fill: "#E8A33D" },
-  aside: { name: "wait", fill: "#E8A33D" },
+  wait: { name: "wait", fill: "#F6C65B" },
+  aside: { name: "aside", fill: "#E8A33D" },
   bad: { name: "bad", fill: "#E05A44" },
   withdrawn: { name: "withdrawn", fill: "#C3AEEB" },
   flat: { name: "closed", fill: "#FAFAFA" },

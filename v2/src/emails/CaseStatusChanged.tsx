@@ -22,37 +22,42 @@
  *
  * ## What it deliberately does not include
  *
- * A percentage anywhere near this reader's own case. The employer block gives
- * counts ("44 of 47 certified") rather than a rate, because a rate over n=47
- * reads as precision the sample cannot carry and a denominator you have to
- * work out is a denominator nobody works out.
+ * A percentage anywhere near this reader's own case. The employer's record and
+ * the RFIs that have resolved are counts, each named on its own bar.
  *
- * The RFI funnel, which is the one genuinely reassuring figure here, appears on
- * exactly one status. Pasting it into a denial would be grotesque, and
- * `showsRfiFunnel` in the vocabulary module is the single place that decides.
+ * Any count at all once DOL has decided: the queue is behind this reader, and a
+ * denial is no place for an employer's record. The RFI funnel appears on
+ * exactly one status, which `showsRfiFunnel` in the vocabulary module decides.
  *
  * @module
  */
 
-import { Link, Section, Text } from "react-email";
 import {
-  EmailButton,
+  BAR_FILL,
+  BarList,
   EmailLayout,
   EmailLinkList,
   FigureTable,
+  MainButton,
+  NextStep,
   NextStepsBlock,
+  Para,
+  Small,
   StatusRail,
+  WhichCase,
 } from "./components";
 import type { FigureRow } from "./components/FigureTable";
 import { OfferLine } from "./components/OfferLine";
 import { RatingRow } from "./components/RatingRow";
 import type { AlertUseOffer } from "../../convex/lib/alertUses";
-import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { formatInt } from "../../convex/lib/format";
 import { SITE_URL } from "../../convex/lib/links";
-import { caseStatusTint } from "../lib/statusTone";
-import { roadAuthUrl } from "../../convex/lib/roadNumbers";
-import type { NextLink, NextSteps } from "../../convex/lib/alertNextSteps";
-import { EMAIL_TERMS, stepTexts, termNotes } from "../lib/emailTerms";
+import { isPermWageRequest, roadBox, type NextLink, type NextSteps } from "../../convex/lib/alertNextSteps";
+import { caseHeadline } from "../lib/emailHeadlines";
+import { roadAfter } from "../lib/emailRoad";
+import { EMAIL_TERMS, termNotes } from "../lib/emailTerms";
+import { programNoun, programOf } from "../lib/flagCaseNumber";
+import { caseStatusTint, prettyStatus } from "../lib/statusTone";
 
 export interface CaseStatusChangedProps {
   /** DOL case number, normalised, e.g. "P-100-26125-868956". */
@@ -85,14 +90,14 @@ export interface CaseStatusChangedProps {
   /** Provenance for `contextRows`. Names the source and the as-of date. */
   contextProvenance: string;
 
-  /** The RFI outcome funnel, on RFI alerts only. */
-  rfiRows?: readonly FigureRow[] | null;
-  /** Provenance for `rfiRows`. */
+  /** How the RFIs that have resolved ended, on RFI alerts only. */
+  rfi?: { resolved: number; certified: number; denied: number; withdrawn: number } | null;
+  /** Provenance for `rfi`. */
   rfiProvenance?: string | null;
 
   /** The employer's own record in DOL's decided corpus, when we can match it. */
-  employerRows?: readonly FigureRow[] | null;
-  /** Provenance for `employerRows`. */
+  employer?: { total: number; certified: number; denied: number; medianDays: number | null } | null;
+  /** Provenance for `employer`. */
   employerProvenance?: string | null;
   /** Deep link to the employer's page, when one exists. */
   employerUrl?: string | null;
@@ -104,14 +109,6 @@ export interface CaseStatusChangedProps {
   /** The address's preference page, every alert it holds, as a magic link scoped by token. Optional for callers that predate it. */
   prefsUrl?: string;
   /**
-   * The case page's timeline form, sent only when a PERM case has just been
-   * CERTIFIED. After certification the public record stops: USCIS publishes
-   * nothing per case, so the only way the next person learns how long the
-   * I-140 and I-485 take is from people like this reader adding their dates.
-   * Optional because mail already built by older callers must still render.
-   */
-  timelineUrl?: string | null;
-  /**
    * The feedback page with its token, for the "how useful were these alerts"
    * row. Shown on the final email only, when the sender passes it; the page it
    * opens is what records the score, never the link itself.
@@ -119,18 +116,9 @@ export interface CaseStatusChangedProps {
   ratingUrl?: string | null;
   /** The question whether to tell them of the application that may follow this filing, or null. */
   offer?: AlertUseOffer | null;
-  /**
-   * What comes next, on a final status: the step after this one and the alert
-   * that helps with it (convex/lib/alertNextSteps.ts). Null on a status with
-   * nothing honest to add.
-   */
+  /** What comes next, on a final status (`stepsForEmail(nextStepsFor(...))`), or null with nothing honest to add. */
   next?: NextSteps | null;
-  /**
-   * The "Also on PERM Tracker" links after the employer's own page. Omitted by
-   * older callers, which get the two links every alert carried before Oct 16
-   * 2026; the sweep passes `alsoLinksFor`, which names DOL's PERM queue only
-   * to someone still waiting in it.
-   */
+  /** The onward links after everything else (`alsoLinksFor`). */
   alsoLinks?: readonly NextLink[];
 }
 
@@ -145,27 +133,27 @@ export function CaseStatusChanged({
   observedAt = null,
   contextRows,
   contextProvenance,
-  rfiRows = null,
+  rfi = null,
   rfiProvenance = null,
-  employerRows = null,
+  employer = null,
   employerProvenance = null,
   employerUrl = null,
   caseUrl,
   unsubscribeUrl,
   prefsUrl,
-  timelineUrl = null,
   ratingUrl = null,
   offer = null,
   next = null,
-  alsoLinks,
+  alsoLinks = [],
 }: CaseStatusChangedProps) {
-  // Three figure groups in one email is a spec sheet. When the RFI funnel is
-  // showing it is the more useful of the two, so the employer record stands
-  // down rather than both being crammed in.
-  const showEmployer =
-    employerRows !== null && employerRows.length > 0 && rfiRows === null;
-
-  const roadUrl = roadAuthUrl("/signup", caseNumber);
+  const program = programOf(caseNumber);
+  const tint = caseStatusTint(toStatus);
+  // The queue, the employer's record and the RFIs before it are for a case still waiting on DOL.
+  const showRfi = !isFinal && rfi !== null;
+  const showEmployer = !isFinal && employer !== null && !showRfi;
+  const road = roadBox(caseNumber, { isFinal, bad: tint === "bad" });
+  const drawn =
+    tint !== "good" || !next ? null : program === "perm" ? roadAfter("perm") : isPermWageRequest(caseNumber) ? roadAfter("wage") : null;
   return (
     <EmailLayout
       previewText={
@@ -173,250 +161,106 @@ export function CaseStatusChanged({
         `${caseNumber}${employerName ? ` at ${employerName}` : ""}`.replace(/\.?$/, ".") +
         (observedAt ? ` DOL\u2019s record has shown it since at least ${observedAt}.` : "")
       }
+      hero={{
+        title: caseHeadline(program === "seasonal" ? "filing" : programNoun(program), toStatus),
+        line: <WhichCase what={jobTitle && employerName ? `${jobTitle} at ${employerName}` : employerName} number={caseNumber} />,
+        tint,
+      }}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
+      stopLink={{ href: unsubscribeUrl, label: "Stop these alerts" }}
       footerText={
         isFinal
           ? `You asked to be told when DOL's status for ${caseNumber} changed. DOL has decided it. We'll keep watching for a year in case it's appealed or reopened, and we'll email you only if it moves.`
           : `You asked to be told when DOL's status for ${caseNumber} changed. We'll email you again if it moves again.`
       }
-      footerExtra={
-        <Text className="em-text-secondary" style={styles.footerExtra}>
-          <Link
-            href={unsubscribeUrl}
-            className="em-link"
-            style={styles.footerLink}
-          >
-            Stop these alerts
-          </Link>
-        </Text>
-      }
     >
-      {/*
-        The identity block, above the rail and quieter than it. The case number
-        is how the reader knows which of their cases this is, not what the
-        email is about, so it is set at reading size in the data face rather
-        than as a headline.
-      */}
-      <Section style={styles.identity}>
-        <Text className="em-text" style={styles.caseNumber}>
-          {caseNumber}
-        </Text>
-        {employerName ? (
-          <Text className="em-text-secondary" style={styles.employer}>
-            {employerName}
-            {jobTitle ? `, ${jobTitle}` : ""}
-          </Text>
-        ) : null}
-      </Section>
+      <StatusRail fromStatus={prettyStatus(fromStatus)} toStatus={prettyStatus(toStatus)} tint={tint} />
 
-      <StatusRail fromStatus={fromStatus} toStatus={toStatus} tint={caseStatusTint(toStatus)} />
-
+      {/* With "What comes next" below, the reader has the step that follows, so no line says we can't explain the status. */}
       {meaning ? (
-        <Text className="em-text-body" style={styles.body}>
-          {meaning}
-        </Text>
+        <Para>{meaning}</Para>
       ) : next ? null : (
-        // With "What comes next" below, the reader has the step that follows;
-        // saying we won't guess at the status right above it read as a contradiction.
-        <Text className="em-text-body" style={styles.body}>
-          DOL hasn&rsquo;t published what this status means,
-          so ask your attorney or employer what it means for you. The counts below
-          are what we can say.
-        </Text>
+        <Para>DOL hasn’t published what this status means, so ask your attorney or employer what it means for you.</Para>
       )}
 
-      {termNotes([
-        fromStatus,
-        toStatus,
-        meaning,
-        ...stepTexts(next),
-      // At RFI ISSUED the status sentence above already says what an RFI is.
-      ]).filter((note) => !(toStatus === "RFI ISSUED" && meaning && note === EMAIL_TERMS.rfi.note)).map((note) => (
-        <Text key={note} className="em-text-secondary" style={styles.caveat}>
-          {note}
-        </Text>
-      ))}
+      {/* At RFI ISSUED the sentence above already says what an RFI is. */}
+      {termNotes([fromStatus, toStatus, meaning])
+        .filter((note) => !(toStatus === "RFI ISSUED" && meaning && note === EMAIL_TERMS.rfi.note))
+        .map((note) => (
+          <Small key={note}>{note}</Small>
+        ))}
 
-      <Text className="em-text-secondary" style={styles.caveat}>
-        {observedAt
+      <Small>
+        {(observedAt
           ? `DOL\u2019s record has shown this status since at least ${observedAt}.`
-          : "We don\u2019t have a date for when DOL\u2019s record first showed this status."}
-        {/* A final status IS DOL's decision, so the disclaimer written for the
-            statuses before one would contradict the email (fixed Oct 6 2026). */}
-        {isFinal ? null : (
-          <>
-            {" "}
-            It isn&rsquo;t a decision on your case and it isn&rsquo;t a prediction
-            of one.
-          </>
-        )}
-      </Text>
+          : "We don\u2019t have a date for when DOL\u2019s record first showed this status.") +
+          // A final status IS DOL's decision, so the disclaimer is for the statuses before one.
+          (isFinal ? "" : " It isn\u2019t a decision on your case and it isn\u2019t a prediction of one.")}
+      </Small>
 
-      {next ? <NextStepsBlock next={next} /> : null}
+      <MainButton href={caseUrl}>Open this case</MainButton>
 
-      {rfiRows && rfiRows.length > 0 ? (
+      {next ? <NextStepsBlock next={next} road={drawn} /> : null}
+
+      {showRfi && rfi ? (
         <>
-          <FigureTable
-            heading="RFIs that have since resolved"
-            rows={rfiRows}
-            provenance={rfiProvenance ?? ""}
+          <BarList
+            title={`How ${formatInt(rfi.resolved)} earlier RFIs ended`}
+            rows={[
+              { label: `${formatInt(rfi.certified)} certified`, share: (100 * rfi.certified) / rfi.resolved, fill: BAR_FILL.good },
+              { label: `${formatInt(rfi.denied)} denied`, share: (100 * rfi.denied) / rfi.resolved, fill: BAR_FILL.bad },
+              { label: `${formatInt(rfi.withdrawn)} withdrawn`, share: (100 * rfi.withdrawn) / rfi.resolved, fill: BAR_FILL.withdrawn },
+            ]}
           />
-          <Text className="em-text-secondary" style={styles.caveatAfterTable}>
-            That&rsquo;s a count of other cases and the population it came from.
-            It says nothing about how yours resolves.
-          </Text>
+          <Small>{`${rfiProvenance ?? ""} That’s a count of other cases. It says nothing about how yours resolves.`.trim()}</Small>
         </>
       ) : null}
 
-      <FigureTable
-        heading="Where this sits"
-        rows={contextRows}
-        provenance={contextProvenance}
-      />
-
-      {showEmployer && employerRows ? (
-        <FigureTable
-          heading="This employer in DOL's decided record"
-          rows={employerRows}
-          provenance={employerProvenance ?? ""}
-        />
+      {showEmployer && employer ? (
+        <>
+          <BarList
+            title={`How DOL decided ${formatInt(employer.total)} ${employer.total === 1 ? "case" : "cases"} at this employer`}
+            rows={[
+              { label: `${formatInt(employer.certified)} certified`, share: (100 * employer.certified) / employer.total, fill: BAR_FILL.good },
+              { label: `${formatInt(employer.denied)} denied`, share: (100 * employer.denied) / employer.total, fill: BAR_FILL.bad },
+            ]}
+          />
+          <Small>
+            {[employer.medianDays !== null ? `Half were decided within ${formatInt(employer.medianDays)} days.` : "", employerProvenance ?? ""]
+              .filter(Boolean)
+              .join(" ")}
+          </Small>
+        </>
       ) : null}
 
-      <Section style={styles.cta}>
-        <EmailButton href={caseUrl} variant="primary">
-          Open this case
-        </EmailButton>
-      </Section>
+      {isFinal ? null : <FigureTable heading="Where this sits" rows={contextRows} provenance={contextProvenance} />}
 
-      {timelineUrl ? (
-        <Section style={styles.ask}>
-          <Text className="em-text-body" style={styles.body}>
-            After certification the public record stops. USCIS doesn&rsquo;t
-            publish the I-140 or the I-485 case by case, so the only way the
-            next person learns how long they take is from people who went
-            through them. When yours move, you can add the dates to this case.
-            PERM Tracker checks your PERM dates against DOL and keeps the case
-            number off the public board. Your timeline shows there only if you
-            tick the box.
-          </Text>
-          <EmailButton href={timelineUrl} variant="outline">
-            Add your dates when they come
-          </EmailButton>
-        </Section>
-      ) : null}
+      {road ? <NextStep {...road} /> : null}
 
       <OfferLine offer={offer} />
 
-      {isFinal && ratingUrl ? (
-        <RatingRow question="How useful were these alerts?" baseUrl={ratingUrl} />
-      ) : null}
+      {isFinal && ratingUrl ? <RatingRow question="How useful were these alerts?" baseUrl={ratingUrl} /> : null}
 
       <EmailLinkList
-        label="Also on PERM Tracker"
         items={[
-          ...(roadUrl ? [{ href: roadUrl, text: "See this case on your own road: when it's likely decided and what comes next" }] : []),
           ...(showEmployer && employerUrl
-            ? [
-                {
-                  href: employerUrl,
-                  text: "Every PERM decision DOL has published for this employer",
-                },
-              ]
+            ? [{ href: employerUrl, text: "Every PERM decision DOL has published for this employer" }]
             : []),
-          ...(alsoLinks ?? [
-            {
-              href: `${SITE_URL}/perm-queue#wait`,
-              text: "The filing month DOL's queue has reached",
-            },
-            {
-              href: `${SITE_URL}/methodology`,
-              text: "Where every figure in this email comes from",
-            },
-          ]),
+          ...alsoLinks,
         ]}
       />
     </EmailLayout>
   );
 }
 
-const styles = {
-  identity: {
-    marginBottom: "28px",
-  },
-  caseNumber: {
-    fontFamily: MONO_STACK,
-    color: "#000001",
-    fontSize: "15px",
-    fontWeight: 700 as const,
-    letterSpacing: "0.02em",
-    lineHeight: "20px",
-    margin: "0",
-  },
-  employer: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "4px 0 0 0",
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 16px 0",
-  },
-  caveat: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 4px 0",
-  },
-  caveatAfterTable: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    // Clear of the provenance line above it. At 4px the two read as one block,
-    // and they are two different claims: one says where the numbers came from,
-    // the other says what they do not mean.
-    margin: "18px 0 4px 0",
-  },
-  cta: {
-    marginTop: "32px",
-    marginBottom: "4px",
-  },
-  ask: {
-    marginTop: "28px",
-    marginBottom: "4px",
-  },
-  footerExtra: {
-    color: "#5F5F67",
-    fontSize: "14px",
-    lineHeight: "18px",
-    margin: "0 0 12px 0",
-  },
-  footerLink: {
-    color: "#5F5F67",
-    textDecoration: "underline",
-    // 18px as plain inline text, under the 44px floor, and this is a
-    // standalone control on its own line so the floor binds. `inline-block` is
-    // what puts the padding inside the hit box: a taller line-height would look
-    // bigger and still be 18px to a thumb.
-    display: "inline-block",
-    padding: "13px 4px",
-  },
-} as const;
-
-/** Preview props for the React Email dev server. Real figures from the mirror. */
+/** Made-up figures and numbers, for the React Email dev server. */
 CaseStatusChanged.PreviewProps = {
-  caseNumber: "P-100-26125-868956",
-  employerName: "Psomagen, Inc.",
-  jobTitle: "Senior Biomedical Laboratory Technologist",
-  fromStatus: "IN PROCESS",
+  caseNumber: "G-100-26070-123456",
+  employerName: "Example Systems, Inc.",
+  jobTitle: "Software Engineer",
+  fromStatus: "ANALYST REVIEW",
   toStatus: "RFI ISSUED",
   tone: "live",
   meaning:
@@ -429,22 +273,11 @@ CaseStatusChanged.PreviewProps = {
     { label: "Of those, still pending", value: "7,899" },
     { label: "Pending cases filed earlier", value: "63,603" },
   ],
-  contextProvenance:
-    "Counted from DOL's own case status, as of August 26, 2026.",
-  rfiRows: [
-    { label: "Resolved RFIs observed", value: "2,151" },
-    { label: "Of those, ended certified", value: "1,799" },
-    { label: "Ended denied", value: "210" },
-    { label: "Withdrawn", value: "142" },
-  ],
-  rfiProvenance:
-    "Observed across 211,719 tracked cases. Underlying source: DOL case status on flag.dol.gov, as of August 26, 2026.",
-  employerRows: null,
-  employerProvenance: null,
-  employerUrl: null,
-  caseUrl: `${SITE_URL}/perm-case-status?case=P-100-26125-868956`,
-  unsubscribeUrl:
-    "https://example.convex.site/case-alert/unsubscribe?token=abc",
+  contextProvenance: "Counted from DOL's own case status, as of August 26, 2026.",
+  rfi: { resolved: 2151, certified: 1799, denied: 210, withdrawn: 142 },
+  rfiProvenance: "Observed across 211,719 tracked cases, from DOL's case status on flag.dol.gov, as of August 26, 2026.",
+  caseUrl: `${SITE_URL}/perm-case-status?case=G-100-26070-123456`,
+  unsubscribeUrl: `${SITE_URL}/case-alert/unsubscribe?token=abc`,
 } satisfies CaseStatusChangedProps;
 
 export default CaseStatusChanged;

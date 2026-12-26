@@ -13,9 +13,7 @@
  * @module
  */
 
-import { Link, Section, Text } from "react-email";
-import { EmailButton, EmailLayout } from "./components";
-import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, Facts, LineLink, MainButton, Para, PartTitle, Small } from "./components";
 import { matchCaveat, matchFooter, matchLead, matchTitle } from "../../convex/lib/matchWords";
 import { stepOf } from "../lib/stepAfter";
 
@@ -55,155 +53,54 @@ export function PossiblePermMatch({
 }: PossiblePermMatchProps) {
   const step = stepOf(pwdCaseNumber);
   const how = { named, count: candidates.length };
-  const what = candidates.length === 1 ? step?.application : `${candidates.length} ${step?.applicationNoun}s`;
+  const several = candidates.length > 1;
+  const what = several ? `${candidates.length} ${step?.applicationNoun}s` : step?.application;
   return (
     <EmailLayout
       previewText={`${employerName} filed ${what} for ${jobTitle} after your ${step?.was}.`}
+      hero={{ title: matchTitle(pwdCaseNumber, how), tint: "blue", picture: "find" }}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
+      stopLink={{ href: unsubscribeUrl, label: `Stop emails about this ${step?.first}` }}
       footerText={matchFooter(pwdCaseNumber)}
-      footerExtra={
-        <Text className="em-text-secondary" style={styles.footerExtra}>
-          <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            {`Stop emails about this ${step?.first}`}
-          </Link>
-        </Text>
-      }
     >
-      <Section style={styles.identity}>
-        <Text className="em-text-secondary" style={styles.eyebrow}>
-          {matchTitle(pwdCaseNumber, how)}
-        </Text>
-        <Text className="em-text-body" style={styles.lead}>
-          {`${matchLead({ pwdCaseNumber, issuedOn, employerName, ...how }, { explain: true })}.`}
-        </Text>
-      </Section>
+      <Para>{`${matchLead({ pwdCaseNumber, issuedOn, employerName, ...how }, { explain: true })}.`}</Para>
 
-      {candidates.map((c) => (
-        <Section key={c.caseNumber} style={styles.card}>
-          <Text className="em-text" style={styles.caseNumber}>
-            {c.caseNumber}
-          </Text>
-          <Text className="em-text-secondary" style={styles.detail}>
-            {`${c.employerName}, ${c.jobTitle}`}
-          </Text>
-          <Text className="em-text-secondary" style={styles.detail}>
-            {`Filed ${c.filedOn}`}
-          </Text>
-          <Section style={styles.buttons}>
-            <EmailButton href={c.caseUrl} variant="primary">
-              Open this case
-            </EmailButton>
-            <Text style={styles.watchRow}>
-              <Link href={c.watchUrl} className="em-link-strong" style={styles.watchLink}>
-                Watch this case
-              </Link>
-            </Text>
-          </Section>
-        </Section>
+      {candidates.map((c, i) => (
+        <div key={c.caseNumber}>
+          {several ? <PartTitle>{`${i + 1} of ${candidates.length}`}</PartTitle> : null}
+          <Facts
+            rows={[
+              { label: "Case number", value: c.caseNumber, mono: true },
+              { label: "Employer and job", value: `${c.employerName}, ${c.jobTitle}` },
+              { label: "Filed", value: c.filedOn },
+            ]}
+          />
+          {several ? <LineLink href={c.caseUrl}>{`Open ${c.caseNumber}`}</LineLink> : <MainButton href={c.caseUrl}>Open this case</MainButton>}
+          <LineLink href={c.watchUrl}>{several ? `Watch ${c.caseNumber}` : "Watch this case"}</LineLink>
+        </div>
       ))}
 
-      <Text className="em-text-body" style={styles.body}>
-        {matchCaveat(pwdCaseNumber, { ...how, jobTitle })}
-      </Text>
-      <Text className="em-text-secondary" style={styles.caveat}>
-        Watching a case starts its own alerts, and asks you to confirm by email first.
-      </Text>
+      <Small>Watching a case starts its own alerts, and asks you to confirm by email first.</Small>
+      <Para>{matchCaveat(pwdCaseNumber, { ...how, jobTitle })}</Para>
     </EmailLayout>
   );
 }
 
-const styles = {
-  identity: { marginBottom: "20px" },
-  eyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    margin: "0 0 8px 0",
-  },
-  lead: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "17px",
-    lineHeight: "26px",
-    margin: "0",
-  },
-  card: {
-    border: "2px solid #000001",
-    padding: "16px 18px",
-    marginBottom: "14px",
-  },
-  caseNumber: {
-    fontFamily: MONO_STACK,
-    color: "#000001",
-    fontSize: "16px",
-    fontWeight: 700 as const,
-    letterSpacing: "0.02em",
-    lineHeight: "22px",
-    margin: "0",
-  },
-  detail: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "4px 0 0 0",
-  },
-  buttons: { marginTop: "14px" },
-  watchRow: { margin: "4px 0 0 0" },
-  watchLink: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "15px",
-    fontWeight: 600 as const,
-    textDecorationLine: "underline" as const,
-    display: "inline-block",
-    padding: "12px 0",
-    lineHeight: "20px",
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "12px 0 8px 0",
-  },
-  caveat: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "21px",
-    margin: "0 0 4px 0",
-  },
-  footerExtra: {
-    color: "#5F5F67",
-    fontSize: "14px",
-    lineHeight: "18px",
-    margin: "0 0 12px 0",
-  },
-  footerLink: {
-    color: "#5F5F67",
-    textDecoration: "underline",
-    display: "inline-block",
-    padding: "13px 4px",
-  },
-} as const;
-
 PossiblePermMatch.PreviewProps = {
-  pwdCaseNumber: "P-100-26118-846661",
+  pwdCaseNumber: "P-100-26118-123456",
   employerName: "Example Systems, Inc.",
   jobTitle: "IT Project Manager Lead",
   issuedOn: "September 2, 2026",
   candidates: [
     {
-      caseNumber: "G-100-26286-296040",
+      caseNumber: "G-100-26286-123456",
       employerName: "Example Systems, Inc.",
       jobTitle: "IT Project Manager Lead",
       filedOn: "October 13, 2026",
-      caseUrl: "https://permtracker.app/perm-case-status?case=G-100-26286-296040",
-      watchUrl: "https://permtracker.app/perm-case-status?case=G-100-26286-296040#watch",
+      caseUrl: "https://permtracker.app/perm-case-status?case=G-100-26286-123456",
+      watchUrl: "https://permtracker.app/perm-case-status?case=G-100-26286-123456#watch",
     },
   ],
   unsubscribeUrl: "https://permtracker.app/prefs/unsubscribe?token=abc&kind=case&id=sample",

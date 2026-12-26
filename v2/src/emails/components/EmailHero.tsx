@@ -46,12 +46,12 @@ export interface EmailHeroProps {
   picture?: EmailPicture;
 }
 
-/** Each fill, light enough for ink. A status's is the site's own; `aside` waits like `wait`. */
+/** Each fill, light enough for ink. A status's is the site's own, but a denial opens soft: its strip carries the red. */
 export const HERO_FILL: Record<Exclude<HeroTint, "plain">, string> = {
   good: "#2ECC40",
-  wait: "#E8A33D",
+  wait: "#F6C65B",
   aside: "#E8A33D",
-  bad: "#E05A44",
+  bad: "#FBE3DE",
   withdrawn: "#C3AEEB",
   flat: "#FAFAFA",
   lime: "#DDF5E0",

@@ -117,10 +117,10 @@ describe("the change email", () => {
     const html = await render(UscisStatusChanged({ items: [moved, alsoMoved], unsubscribeUrl: STOP_URL, prefsUrl: PREFS_URL }));
     keep("changed-two", html);
     const text = words(html);
-    expect(text).toContain("USCIS changed the status of 2 of your receipts.");
+    expect(text).toContain("2 of your receipts moved");
     expect(text).toContain("at 4:12 AM ET, Nov 24");
     expect(text).toContain("at 4:14 AM ET, Nov 24");
-    expect(text).toContain("See EAC3500000000 on PERM Tracker");
+    expect(text).toContain("EAC3500000000");
     expect(html).toContain(alsoMoved.statusUrl);
     // The PERM case link only for the receipt that has one.
     expect(text.match(/Your PERM case/g)).toHaveLength(1);

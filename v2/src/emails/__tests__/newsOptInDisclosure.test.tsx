@@ -47,9 +47,9 @@ const TEMPLATES = [
     name: "CaseAlertConfirm",
     build: (includesNews?: boolean) =>
       CaseAlertConfirm({
-        caseNumber: "P-100-26125-868956",
+        caseNumber: "P-100-26118-123456",
         currentStatus: "IN PROCESS",
-        employerName: "Psomagen, Inc.",
+        employerName: "Example Systems, Inc.",
         asOf: "August 5, 2026",
         confirmUrl: CONFIRM_URL,
         includesNews,

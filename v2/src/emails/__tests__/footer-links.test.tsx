@@ -50,7 +50,7 @@ const subscriberMail: Array<[string, (over?: { prefsUrl?: string }) => React.Rea
     (over = {}) =>
       CaseStatusChanged({
         caseNumber: "G-100-26001-000001",
-        employerName: "Psomagen, Inc.",
+        employerName: "Example Systems, Inc.",
         jobTitle: "Senior Biomedical Laboratory Technologist",
         fromStatus: "IN PROCESS",
         toStatus: "RFI ISSUED",
@@ -60,8 +60,6 @@ const subscriberMail: Array<[string, (over?: { prefsUrl?: string }) => React.Rea
         observedAt: "August 5, 2026",
         contextRows: [{ label: "Cases now at this status", value: "906" }],
         contextProvenance: "Counted from DOL's own case status, checked daily, as of August 26, 2026.",
-        rfiRows: [],
-        rfiProvenance: null,
         caseUrl: "https://permtracker.app/perm-case-status?case=G-100-26001-000001",
         unsubscribeUrl: UNSUB,
         prefsUrl: PREFS,

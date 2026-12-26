@@ -62,7 +62,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteQueued, SUBSCRIBE_IP_LIMIT, windowFor } from "./lib/alertBudgets";
-import { nextStepsText, receiptNextSteps } from "./lib/alertNextSteps";
+import { boxText, nextStepsText, receiptNextSteps, receiptsBox } from "./lib/alertNextSteps";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isPlausibleEmail } from "./lib/emailShape";
@@ -1025,7 +1025,9 @@ export const sendForAddress = internalAction({
             "",
           ]),
           ...nextStepsText(next),
+          ...boxText(receiptsBox(items, next)),
           "USCIS is the authority on every case. Its own page has today's status: https://egov.uscis.gov/casestatus/landing.do",
+          `What each USCIS case status means: ${SITE_URL}/uscis-case-statuses`,
           ...offerText(offer),
           ...(ratingUrl ? ["", `How useful were these alerts? Rate them from 1 to 5: ${ratingUrl}`] : []),
           "",

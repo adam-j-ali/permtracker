@@ -21,7 +21,7 @@ import {
   bulletinNextSteps,
   forSavedCase,
   type NextStepInput,
-  nextStepsFor,
+  nextStepsFor, stepsForEmail,
   nextStepsText,
   receiptNextSteps,
 } from "@convex/lib/alertNextSteps";
@@ -98,14 +98,13 @@ const caseAlert = (over: Partial<CaseStatusChangedProps>, input?: NextStepInput)
     observedAt: "October 15, 2026",
     contextRows: [{ label: "Cases now at this status", value: "906" }],
     contextProvenance: "Counted from DOL's own case status, checked daily.",
-    employerRows: [{ label: "Decisions DOL has published", value: "47" }],
+    employer: { total: 47, certified: 44, denied: 3, medianDays: 412 },
     employerUrl: `${SITE_URL}/perm-employers/example-systems-inc`,
     caseUrl: CASE_URL,
     unsubscribeUrl: actionUrl("/case-alert/unsubscribe", TOKEN),
     prefsUrl: PREFS,
     ratingUrl: `${SITE_URL}${RATING_PATH}?token=${TOKEN}&c=${CASE}`,
-    timelineUrl: `${CASE_URL}#timeline`,
-    ...(input ? { next: nextStepsFor(input), alsoLinks: alsoLinksFor(input) } : {}),
+    ...(input ? { next: stepsForEmail(nextStepsFor(input), `${CASE_URL}#timeline`), alsoLinks: alsoLinksFor(input) } : {}),
     ...over,
   });
 
@@ -127,10 +126,10 @@ const CASE_INPUTS: Record<string, NextStepInput> = {
   "a denied PERM": decided({ status: "DENIED", approved: false, certifiedOn: null, deniedOn: "2026-10-15" }),
   "the appeals board's denial": decided({ status: "DENIED - BALCA AFFIRMED", approved: false, certifiedOn: null }),
   "an RFI": decided({ status: "RFI ISSUED", isFinal: false, approved: false }),
-  "a PERM job's wage": decided({ program: "pwd", caseNumber: "P-100-26118-846661", status: "DETERMINATION ISSUED" }),
-  "an H-1B job's wage": decided({ program: "pwd", caseNumber: "P-200-26118-846661", status: "DETERMINATION ISSUED" }),
-  "an H-1B LCA": decided({ program: "lca", caseNumber: "I-200-26118-846661" }),
-  "an E-3 LCA": decided({ program: "lca", caseNumber: "I-203-26118-846661" }),
+  "a PERM job's wage": decided({ program: "pwd", caseNumber: "P-100-26118-123456", status: "DETERMINATION ISSUED" }),
+  "an H-1B job's wage": decided({ program: "pwd", caseNumber: "P-200-26118-123456", status: "DETERMINATION ISSUED" }),
+  "an H-1B LCA": decided({ program: "lca", caseNumber: "I-200-26118-123456" }),
+  "an E-3 LCA": decided({ program: "lca", caseNumber: "I-203-26118-123456" }),
 };
 
 const receipt = (over: Partial<UscisChangedItem>): UscisChangedItem => ({

@@ -5,6 +5,7 @@
  */
 import { Section } from "react-email";
 
+import { EmailKeepWhole } from "./EmailKeepWhole";
 import { SANS_STACK } from "./QueueStamp";
 
 export type StepState = "done" | "now" | "next" | "ahead";
@@ -31,7 +32,9 @@ export function StepStrip({ steps }: { steps: readonly StripStep[] }) {
                 className={`ss-${s.state}`}
                 style={{ ...styles.cell, ...FILL[s.state], ...(i > 0 ? styles.divided : {}) }}
               >
-                <span style={styles.name}>{s.name}</span> <span style={styles.state}>{s.note ?? WORD[s.state]}</span>
+                <span style={styles.name}>
+                  <EmailKeepWhole>{s.name}</EmailKeepWhole>
+                </span> <span style={styles.state}>{s.note ?? WORD[s.state]}</span>
               </td>
             ))}
           </tr>

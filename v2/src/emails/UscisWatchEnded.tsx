@@ -4,9 +4,7 @@
  * watch just went, and the person never knew they'd stopped hearing.
  */
 
-import { Text } from "react-email";
-import { EmailButton, EmailLayout } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, MainButton, Para, WhichCase } from "./components";
 import { EXAMPLE_ONLINE_RECEIPT } from "../lib/uscis/exampleReceipts";
 
 export interface UscisWatchEndedProps {
@@ -22,21 +20,18 @@ export function UscisWatchEnded({ receipts, lookupUrl, prefsUrl }: UscisWatchEnd
   return (
     <EmailLayout
       previewText={`We've stopped watching ${which}, a year after its final status.`}
+      hero={{
+        title: `We’ve stopped watching ${several ? `${receipts.length} receipts` : "a receipt"}`,
+        line: several ? receipts.join(", ") : <WhichCase number={receipts[0]} />,
+      }}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
       footerText={`This is the last email about ${several ? "these receipts" : "this receipt"}.`}
     >
-      <Text className="em-text-body" style={styles.lede}>
-        {several
-          ? `We've stopped watching ${receipts.join(", ")}. Each reached a final status a year ago.`
-          : `We've stopped watching ${which}. It reached a final status a year ago.`}
-      </Text>{" "}
-      <Text className="em-text-body" style={styles.lede}>
-        You can sign a receipt up again at any time, and we&apos;ll email you when its status changes.
-      </Text>{" "}
-      <EmailButton href={lookupUrl} variant="primary">
-        Watch a receipt again
-      </EmailButton>
+      <Para>
+        {`${several ? "Each" : "It"} reached a final status a year ago. You can sign a receipt up again at any time, and we’ll email you when its status changes.`}
+      </Para>
+      <MainButton href={lookupUrl}>Watch a receipt again</MainButton>
     </EmailLayout>
   );
 }
@@ -49,12 +44,3 @@ UscisWatchEnded.PreviewProps = {
 
 export default UscisWatchEnded;
 
-const styles = {
-  lede: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 20px 0",
-  },
-};
