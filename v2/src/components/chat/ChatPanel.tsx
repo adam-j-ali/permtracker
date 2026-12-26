@@ -244,6 +244,8 @@ export function ChatPanel({
 
   const isProcessing = status === 'submitted' || status === 'streaming';
   const [noticeOpen, setNoticeOpen] = useState(false);
+  // The question tapped before the terms were agreed to; asked once they are.
+  const [waiting, setWaiting] = useState<string | null>(null);
   const noticeId = useId();
   const errorText = chatErrorText(error ?? undefined, lastMessage?.role === 'assistant' && lastMessage.content.trim() !== '');
   // Actions in the interrupted reply already ran; Try again carries on from
@@ -384,7 +386,8 @@ export function ChatPanel({
               Loading your conversation…
             </div>
           ) : messages.length === 0 ? (
-            <ChatStart side={side} onAsk={consent ? undefined : onAsk} />
+            // Before the terms are agreed to, a tapped question waits: nothing is sent until then.
+            <ChatStart side={side} {...(consent ? { onAsk: onAsk && ((q: string) => setWaiting((w) => (w === q ? null : q))), picked: waiting } : { onAsk })} />
           ) : (
             <div className="space-y-4" aria-live="polite" aria-busy={isProcessing}>
               {firstShown > 0 && (
@@ -543,7 +546,12 @@ export function ChatPanel({
 
       {/* Input Area, or the one-time "I agree" until the person has agreed */}
       {consent ? (
-        <ChatConsentCard onAccept={consent.onAccept} />
+        <ChatConsentCard
+          onAccept={async () => {
+            await consent.onAccept();
+            if (waiting) onAsk?.(waiting);
+          }}
+        />
       ) : (
       <ChatInput
         value={input}

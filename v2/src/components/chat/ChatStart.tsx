@@ -1,6 +1,9 @@
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import { BoldPicture } from "@/components/ui/bold-picture";
+
 import { keepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
 
 type Side = "waiting" | "managing" | null;
 
@@ -31,12 +34,18 @@ const NEVER = [
   "Your citizenship, your passport and visa days, or your immigration court details",
 ] as const;
 
-/** An empty conversation: questions to tap for this account's side, and what the assistant can and can't read. */
-export function ChatStart({ side, onAsk }: { side: Side; onAsk?: (question: string) => void }) {
+/**
+ * An empty conversation: questions to tap for this account's side, and what the assistant can and can't read. Before the
+ * person has agreed to the chat's terms a tap only picks the question (`picked`); it's asked once they agree.
+ */
+export function ChatStart({ side, onAsk, picked }: { side: Side; onAsk?: (question: string) => void; /** Set before the terms are agreed to: the question waiting, or null. */ picked?: string | null }) {
   return (
     <div className="flex flex-1 flex-col justify-center gap-5 text-base">
       <div>
-        <p className="font-heading text-lg font-bold">What do you want to know?</p>{" "}
+        <div className="flex items-center gap-4">
+          <BoldPicture name="find" framed eager className="w-20 shrink-0" />{" "}
+          <p className="font-heading text-xl font-bold leading-tight">What do you want to know?</p>
+        </div>{" "}
         {onAsk ? (
           <ul className="mt-3 flex flex-col gap-2">
             {QUESTIONS[side ?? "waiting"].map((q) => (
@@ -44,7 +53,11 @@ export function ChatStart({ side, onAsk }: { side: Side; onAsk?: (question: stri
                 <button
                   type="button"
                   onClick={() => onAsk(q)}
-                  className="min-h-11 w-full border-2 border-border bg-card px-3 py-2 text-left font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  {...(picked === undefined ? {} : { "aria-pressed": picked === q })}
+                  className={cn(
+                    "min-h-11 w-full border-2 border-border px-3 py-2 text-left font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    picked === q ? "bg-primary text-black" : "bg-card hover:bg-muted",
+                  )}
                 >
                   {q}
                 </button>
