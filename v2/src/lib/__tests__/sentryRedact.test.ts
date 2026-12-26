@@ -1,12 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { redactBrowserEvent, scrubLog, scrubPrivate, scrubPrivateOnSend } from "../sentryRedact";
+import { hideLabels, redactBrowserEvent, scrubLog, scrubPrivate, scrubPrivateOnSend } from "../sentryRedact";
 
 /** No email address leaves the browser for Sentry (Nov 4 2026: the signed-in person's address went as the user). */
 describe("redactBrowserEvent", () => {
   it("keeps the user's id and drops the address and name", async () => {
     const e = await redactBrowserEvent({ user: { id: "u1", email: "jane@example.test", username: "Jane Doe" } });
     expect(e.user).toEqual({ id: "u1" });
+  });
+
+  it("drops the words of a clicked element's label, which can be a case's title", async () => {
+    const e = await redactBrowserEvent({
+      breadcrumbs: [
+        { category: "ui.click", message: 'div.card[aria-label="Jane Doe, "Acme" [EB-2]"] > button#open.btn[aria-label="Open Jane Doe"][type="button"][title="Acme"]' },
+        { category: "ui.click", message: 'a.link[aria-label="Jane > Doe"]' },
+        { category: "navigation", data: { to: "/cases" } },
+      ],
+    });
+    expect(e.breadcrumbs[0]!.message).toBe('div.card[aria-label] > button#open.btn[aria-label][type="button"][title]');
+    expect(e.breadcrumbs[1]!.message).toBe("a.link[aria-label]");
+    expect(hideLabels('input[type="text"]')).toBe('input[type="text"]');
   });
 
   it("replaces every address in the message, exceptions, breadcrumbs, request and extra", async () => {
