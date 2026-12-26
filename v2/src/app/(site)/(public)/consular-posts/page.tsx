@@ -338,7 +338,7 @@ export default async function ConsularPostsPage() {
         </PhonePart>
       ) : null}
 
-      <PhonePart title="Every consulate" className="max-sm:mt-3">
+      <PhonePart title="Every consulate" line={`${formatInt(posts.length)} consulates, each with its scheduling months.`} className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12" aria-labelledby="every-post" data-embed="consular-posts">
             <h2 id="every-post" className={SECTION_TITLE}>
