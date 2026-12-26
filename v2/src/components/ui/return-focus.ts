@@ -19,6 +19,10 @@ export function leavingMenu(item: Element): void {
   left = button ? { button, at: Date.now() } : null;
 }
 
+/** A tab hands the cursor to the open one of its row: a dialog can ask before a change of tab, and only the open tab is reached by Tab. */
+const openTabOf = (at: HTMLElement): HTMLElement =>
+  (at.getAttribute("role") === "tab" && at.closest('[role="tablist"]')?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')) || at;
+
 type FocusHandler = ((event: Event) => void) | undefined;
 
 /** The two focus handlers of a dialog's content, a caller's own run first: one that prevents the default keeps its say. */
@@ -35,7 +39,7 @@ export function useReturnFocus(onOpenAutoFocus: FocusHandler, onCloseAutoFocus: 
       onCloseAutoFocus?.(event);
       if (event.defaultPrevented || !opener.current?.isConnected) return;
       event.preventDefault();
-      opener.current.focus();
+      openTabOf(opener.current).focus();
     },
   };
 }

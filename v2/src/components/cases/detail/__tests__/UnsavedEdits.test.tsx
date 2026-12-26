@@ -83,6 +83,18 @@ describe("changing tab on a case page", () => {
     expect(leave()).toHaveBeenCalledTimes(1);
   });
 
+  it("puts the cursor on the tab that's open after the question, on Stay and on Leave", async () => {
+    render(<UnsavedEdits><Tabs /></UnsavedEdits>);
+    fireEvent.change(note(), { target: { value: "Call the office" } });
+    for (const [answer, open] of [[/stay/i, /notes/i], [/leave/i, /overview/i]] as const) {
+      tab(/notes/i).focus();
+      fireEvent.keyDown(tab(/notes/i), { key: "Home" });
+      fireEvent.click(screen.getByRole("button", { name: answer }));
+      await act(() => new Promise((done) => setTimeout(done, 20)));
+      expect(document.activeElement).toBe(tab(open));
+    }
+  });
+
   it("doesn't ask for a name being typed above the tabs, which stays open", () => {
     render(<UnsavedEdits><Tabs /></UnsavedEdits>);
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
