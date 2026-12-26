@@ -218,6 +218,7 @@ export function BulletinAlertForm({
   const Heading = headingLevel;
   const form = (
     <form
+      method="post"
       ref={observe}
       onFocusCapture={onFocusCapture}
       onSubmit={handleSubmit}

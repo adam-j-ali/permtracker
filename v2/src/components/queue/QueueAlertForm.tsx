@@ -186,7 +186,7 @@ export function QueueAlertForm({
   }
 
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} className={cn(frame, "print:hidden")}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} className={cn(frame, "print:hidden")}>
       {bare ? null : (
         <h2 className={CARD_TITLE}>Email me when DOL reaches my month</h2>
       )}{" "}

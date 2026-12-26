@@ -72,7 +72,7 @@ export function TpsFollowForm({ countries, className }: { countries: readonly { 
   }
 
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={`${id}-note`} className={box}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={`${id}-note`} className={box}>
       <h2 className={CARD_TITLE}>Email me about one country&apos;s TPS</h2>{" "}
       <p className="mt-2 text-base">When a new notice names it: a re-registration window, an extension or an end. At most one email a day.</p>{" "}
       <p className="mt-2 text-sm text-muted-foreground">

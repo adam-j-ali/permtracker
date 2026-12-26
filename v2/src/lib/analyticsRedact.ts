@@ -130,15 +130,16 @@ const ADDRESS_FIELDS = [
 /**
  * Parameters whose whole value is private whatever its shape: a looked-up case (`case`),
  * a USCIS receipt (`receipt`), a number carried to the person's road (`road`, src/lib/carriedCase.ts) and the
- * sealed review-link token (`t`, which opens to the reader's address on our server). The name must start at a `?`
+ * sealed review-link token (`t`, which opens to the reader's address on our server), and any password box or the code
+ * Settings asks for. A plain `code` stays: it's a page's own word (a USCIS account code). The name must start at a `?`
  * or `&`, so `showcase=` and `format=` are left alone; inside an encoded return address (sign-in's `next`) the
  * same names start at `%3F` or `%26`, and the value ends at the next `%26`.
  */
-const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
+const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
 
 /** The same parameters inside a sentence, where the value also ends at a space or a quote, and at the start of a query
  * reported on its own, without its question mark. */
-const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
+const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
 
 /**
  * A string with every share key, private parameter, and case or receipt number replaced, for an error report: a

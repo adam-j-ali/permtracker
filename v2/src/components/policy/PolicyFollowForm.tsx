@@ -79,7 +79,7 @@ export function PolicyFollowForm({ className }: { className?: string }) {
   }
 
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} noValidate={false} aria-describedby={noteId} className={box}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} noValidate={false} aria-describedby={noteId} className={box}>
       <h2 className={CARD_TITLE}>Email me when a policy changes</h2>{" "}
       <fieldset className="mt-3">
         <legend className="text-base">Pick what to hear about. At most one email a day.</legend>{" "}
