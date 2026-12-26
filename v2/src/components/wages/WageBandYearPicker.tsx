@@ -98,7 +98,7 @@ export function WageBandYearPicker({ years, pooled, pooledName }: { years: reado
                 <tr key={b.from} className="border-b border-border/25 max-sm:[&>td]:align-top">
                   <th scope="row" className="py-1.5 pr-3 font-normal max-sm:align-top">
                     {b.band}{" "}
-                    <FoldedFigures
+                    <FoldedFigures across
                       wrap
                       items={[
                         { key: "denied", label: "Denied", value: formatInt(b.denied) },

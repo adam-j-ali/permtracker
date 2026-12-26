@@ -75,7 +75,7 @@ export function PendingWorkPermits({ quarters, search = false }: { quarters: Pen
               <tr key={bucket} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">
                   {keepWhole(bucket)}{" "}
-                  <FoldedFigures wrap items={PENDING_SERIES.slice(2).map((s) => ({ key: s.key, label: s.label, value: formatInt(last.series[s.key]![i]?.[2] ?? 0) }))} />
+                  <FoldedFigures across wrap items={PENDING_SERIES.slice(2).map((s) => ({ key: s.key, label: s.label, value: formatInt(last.series[s.key]![i]?.[2] ?? 0) }))} />
                 </th>
                 {PENDING_SERIES.map((s) => (
                   <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">

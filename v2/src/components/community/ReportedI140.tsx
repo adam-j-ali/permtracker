@@ -134,7 +134,7 @@ export function ReportedI140({
               <tr key={`${f.category}-${f.premium}`} className="border-b border-border max-sm:[&>td]:align-top">
                 <th scope="row" className="py-1.5 pr-3 text-left font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
                   {rowLabel(f.category, f.premium)}{" "}
-                  <FoldedFigures
+                  <FoldedFigures across
                     wrap
                     className="font-normal"
                     items={[

@@ -1873,7 +1873,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                       <tr key={slotShort(t.slot)}>
                         <th scope="row" className="max-sm:align-top sm:whitespace-nowrap">
                           {slotShort(t.slot)}{" "}
-                          <FoldedFigures
+                          <FoldedFigures across
                             wrap
                             items={[
                               { key: "received", label: "Received", value: monthCount(t.received) },
@@ -2011,7 +2011,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <tr key={m}>
                   <th scope="row" className="max-sm:align-top">
                     {monthWords(m)}{" "}
-                    <FoldedFigures
+                    <FoldedFigures across
                       wrap
                       items={[
                         { key: "received", label: "Received", value: monthCount(p.received) },

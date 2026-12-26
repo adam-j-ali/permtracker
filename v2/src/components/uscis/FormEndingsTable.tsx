@@ -41,7 +41,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
               <tr key={r.form} className="border-t border-border/40 max-sm:[&>td]:align-top">
                 <th scope="row" className="p-2 font-bold max-sm:align-top min-[360px]:max-sm:w-3/5">
                   {r.form === OTHER_FORMS ? r.form : keepWhole(r.form)}{" "}
-                  <FoldedFigures
+                  <FoldedFigures across
                     wrap
                     items={[
                       { key: "denied", label: "Denied", value: formatInt(r.denied) },

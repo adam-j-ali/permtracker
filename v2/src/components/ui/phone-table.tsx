@@ -19,24 +19,31 @@ export function sortWords(label: string, desc: boolean, kind: "date" | "number" 
  * Each folded column's figure, named, below `sm` only: on a line of its own, or sharing lines with `wrap`. A row
  * direction is never spelled `flex-row`: globals.css has its own rule of that name, which would show this block on a
  * wide screen.
+ *
+ * `across`: in a narrow name column a label and its figure part onto two lines. This holds each on one line, running
+ * under the row's other cells: the block claims no width of its own, so the column stays as it was. Only where every
+ * other cell a phone shows holds one short line (nothing is covered) and the longest "label: value" still fits the
+ * table at 320.
  */
 export function FoldedFigures({
   items,
   wrap,
+  across,
   className,
 }: {
   items: readonly { key: string; label: string; value: ReactNode }[];
   wrap?: boolean;
+  across?: boolean;
   className?: string;
 }) {
   return (
     <>
       {/* The space keeps the row's name apart from the first label where the two are read as one line of text. */}{" "}
-      <span data-folded="" className={cn("folded sm:hidden", wrap ? "flex-wrap gap-x-4" : "flex-col", className)}>
+      <span data-folded="" className={cn("folded sm:hidden", across ? "w-0 flex-col" : wrap ? "flex-wrap gap-x-4" : "flex-col", className)}>
         {items.map(({ key, label, value }) =>
           value === null || value === undefined || value === false || value === "" ? null : (
             <Fragment key={key}>
-              <span>
+              <span className={across ? "whitespace-nowrap" : undefined}>
                 <span className="text-muted-foreground">{keepWhole(label)}:</span>{" "}
                 {keepWhole(value)}
               </span>{" "}

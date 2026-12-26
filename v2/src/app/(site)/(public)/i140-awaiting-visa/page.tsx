@@ -376,7 +376,7 @@ export default async function I140AwaitingVisaPage() {
                         <tr key={y.fy} className="border-b border-border/50 max-sm:[&>td]:align-top">
                           <th scope="row" className="py-1.5 pr-3 text-left font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">
                             FY{y.fy}{" "}
-                            <FoldedFigures
+                            <FoldedFigures across
                               wrap
                               items={[
                                 { key: "share", label: "Of every country's", value: all && all.total > 0 ? formatShareOf(y.total, all.total) : null },

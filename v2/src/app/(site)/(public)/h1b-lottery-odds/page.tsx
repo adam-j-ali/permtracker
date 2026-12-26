@@ -348,7 +348,7 @@ export default function H1bLotteryOddsPage() {
                 <tr key={y.fy} className="border-b border-border last:border-b-0 max-sm:[&>td]:align-top">
                   <th scope="row" className="px-3 max-[359px]:px-1.5 py-3 font-bold max-sm:align-top min-[360px]:max-sm:w-1/2">
                     FY{y.fy}{" "}
-                    <FoldedFigures
+                    <FoldedFigures across
                       wrap
                       className="font-normal"
                       items={[
