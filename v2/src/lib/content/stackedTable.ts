@@ -3,7 +3,8 @@ import { Children, isValidElement, type ReactNode } from "react";
 /**
  * An article's table of words on a phone: three or more columns of sentences are too narrow to read side by side, so
  * each row becomes a short block, its first cell as the heading and every other cell after its column's name
- * (globals.css, `table[data-stack]`). A table of figures stays a table, because it's read down its columns.
+ * (globals.css, `table[data-stack]`). A table of figures stays a table, because it's read down its columns, unless its
+ * columns can't stand side by side on a phone: then a figure would sit off the screen, so it stacks too.
  */
 
 /** The words in a cell; a live part (`<DolNow />`) counts as a short figure. */
@@ -18,9 +19,25 @@ export function textOf(node: ReactNode): string {
 /** A cell with more than this many letters is a phrase, not a figure or a date. */
 const PHRASE = 20;
 
-/** Whether a phone should stack these rows: three or more columns, and at least half the cells after the first a phrase. */
-export function stacksOnPhone(columns: number, rows: readonly (readonly ReactNode[])[]): boolean {
+/** An article's width on a 390px phone, and roughly what a letter and a cell's padding take at its table's size. */
+const PHONE = 360;
+const LETTER = 7.5;
+const PADDING = 20;
+
+/** The narrowest these columns can be drawn: each as wide as its longest word. */
+function narrowest(columns: number, rows: readonly (readonly ReactNode[])[]): number {
+  return Array.from({ length: columns }, (_, c) =>
+    Math.max(0, ...rows.flatMap((r) => textOf(r[c]).split(/[\s\u2014/]+/).map((w) => w.length))),
+  ).reduce((sum, letters) => sum + letters * LETTER + PADDING, 0);
+}
+
+/**
+ * Whether a phone should stack these rows: three or more columns, and either at least half the cells after the first
+ * a phrase, or columns too wide to stand side by side.
+ */
+export function stacksOnPhone(columns: number, rows: readonly (readonly ReactNode[])[], headers: readonly ReactNode[] = []): boolean {
   if (columns < 3) return false;
+  if (narrowest(columns, [headers, ...rows]) > PHONE) return true;
   const cells = rows.flatMap((r) => r.slice(1)).map((c) => textOf(c).trim().length);
   return cells.length > 0 && cells.filter((n) => n > PHRASE).length * 2 >= cells.length;
 }
