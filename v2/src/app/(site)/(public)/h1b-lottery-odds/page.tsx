@@ -40,6 +40,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
+import { SectionFold } from "@/components/ui/section-fold";
 import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "H-1B Lottery Odds by Year";
@@ -369,9 +370,7 @@ export default function H1bLotteryOddsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="after-registration">
-        <h2 id="after-registration" className={SECTION_TITLE}>
-          After your employer registers you
-        </h2>{" "}
+        <SectionFold headingId="after-registration" title="After your employer registers you" line={`The FY${H1B_SEASON.fy} season, step by step`}>
         <p className="mt-2 max-w-2xl text-base text-soft">
           <KeepWhole>
             {`The FY${H1B_SEASON.fy} season, step by step. A registration that isn't picked stays "Submitted", because ` +
@@ -405,6 +404,7 @@ export default function H1bLotteryOddsPage() {
           <a href={H1B_SEASON.capSeasonPage} className="link" rel="noopener" target="_blank">its cap season page</a>{" "}and{" "}
           <a href={H1B_SEASON.rule} className="link" rel="noopener" target="_blank">8 CFR 214.2(h)</a>.
         </p>
+        </SectionFold>
       </section>{" "}
 
       {/* What the reader can do if the lottery passes them by: each road outside it, side by side, with who it's
