@@ -161,7 +161,7 @@ export function DateRuler({
           ) : (
             <>
               <span className="font-heading text-3xl font-bold tabular-nums">{formatInt(Math.abs(left))}</span>{" "}
-              {Math.abs(left) === 1 ? "day" : "days"} past.
+              {Math.abs(left) === 1 ? "day" : "days"} past that date.
             </>
           )}
         </p>

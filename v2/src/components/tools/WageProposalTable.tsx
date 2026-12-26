@@ -36,26 +36,26 @@ export function WageProposalTable({ levels }: { levels: readonly LevelWage[] }) 
         today&apos;s.
       </p>{" "}
       <ScrollBox cue label="Each wage level today and from February 9, 2027" className="mt-4">
-        <table className="w-full border-collapse sm:min-w-[520px] border-t-2 border-[var(--object-border)] text-left text-base">
+        <table className="w-full border-collapse sm:min-w-[520px] border-t-2 border-[var(--object-border)] text-left text-sm sm:text-base">
           <caption className="sr-only">Each wage level for this job and area: today&apos;s figure, and what the final rule makes it</caption>
           <thead className="bg-sage">
             <tr>
-              <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">Level{" "}</th>
-              <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">Today{" "}</th>
-              <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">From Feb 9, 2027{" "}</th>
+              <th scope="col" className="px-1.5 py-3 sm:px-3 text-sm font-bold">Level{" "}</th>
+              <th scope="col" className="px-1.5 py-3 sm:px-3 text-sm font-bold">Today{" "}</th>
+              <th scope="col" className="px-1.5 py-3 sm:px-3 text-sm font-bold">From Feb 9, 2027{" "}</th>
             </tr>
           </thead>
           <tbody>
             {floors.map((f) => (
               <tr key={f.level} className="border-t-2 border-border/40 align-top">
-                <th scope="row" className="px-2 py-3 sm:px-3 text-left">
+                <th scope="row" className="px-1.5 py-3 sm:px-3 text-left">
                   <span className="block font-heading font-bold">{`Level ${f.level} `}</span>{" "}
                   <span className="block text-sm font-normal text-soft">
                     {`${nth(LEVEL_PERCENTILES[f.level].today)} to ${nth(LEVEL_PERCENTILES[f.level].proposed)} percentile `}
                   </span>
                 </th>
-                <td className="px-2 py-3 sm:px-3 tabular-nums">{`${usd(f.today.yearly)} `}</td>
-                <td className="px-2 py-3 sm:px-3">
+                <td className="px-1.5 py-3 sm:px-3 tabular-nums">{`${usd(f.today.yearly)} `}</td>
+                <td className="px-1.5 py-3 sm:px-3">
                   {f.proposed.kind === "unknown" ? (
                     <span>Higher than today. DOL publishes no figure that high yet. </span>
                   ) : (

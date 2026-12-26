@@ -94,7 +94,7 @@ export function DeadlineWindowDiagram({
       left + ((dayNumber(iso) - d0) / (d1 - d0)) * (W - left - PAD.right);
     // The two end dates sit on one line unless they'd print over each other (a phone's narrow axis), then the second drops.
     const size = over ? 14 : 12;
-    const wide = (iso: string) => formatAsOf(iso).length * size * 0.6;
+    const wide = (iso: string) => (formatAsOf(iso) ?? "").length * size * 0.6;
     const first = rows[0]!.from;
     const last = rows[rows.length - 1]!.to;
     const drop = px(last) - wide(last) < px(first) + wide(first) + 8 ? size + 4 : 0;
