@@ -164,7 +164,7 @@ export async function StepBothSources({
       foldLine={`${measuredAll.length} ${measuredAll.length === 1 ? "step" : "steps"} timed from people's cases, beside each agency's figure.`}
     >
       <SourceSwitch kinds={kinds}>
-        <div className="grid grid-cols-1 gap-10">
+        <div className="@container grid grid-cols-1 gap-10">
           {groups.map((g) => {
             const h = official[g];
             const steps = stepsIn(summary.steps, g);
@@ -178,8 +178,8 @@ export async function StepBothSources({
                     <KeepWhole>{STEP_GROUP_NAMES[g]}</KeepWhole>
                   </h3>
                 ) : null}{" "}
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-                  <div className="lg:w-60 lg:flex-none">
+                <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
+                  <div className="@3xl:w-60 @3xl:flex-none">
                     {h ? (
                       <FigureRow>
                         <AgencyFigure g={g} h={h} here={here} />
