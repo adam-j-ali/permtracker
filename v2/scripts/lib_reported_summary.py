@@ -1643,7 +1643,7 @@ def _asylum_wait(rows: list[dict], wait: str) -> tuple[int, int] | None:
 def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[dict | None, int]:
     """How the shared cases ended, and how many decisions the last published version held. A new version is published only
     once the count has moved far enough from that one, up or down, so one report shared or removed never shows as one
-    changed number, and removed ones don't stay counted."""
+    changed number: a removed one leaves the published count once the total has moved by five (minDecisionsMoved)."""
     count = {o: sum(1 for r in rows if r.get("outcome") == o) for o in ASYLUM_OUTCOMES}
     total, last = sum(count.values()), int(stored.get("lastDecisions") or 0)
     if total < ASYLUM_RULES["minDecisions"]:
