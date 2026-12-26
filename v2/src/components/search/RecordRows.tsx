@@ -297,7 +297,7 @@ function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | u
   if (!f.held && (v === null || v === undefined || (v === "" && !f.blank)) && !grouped) {
     return (
       <>
-        <span aria-hidden="true" className="text-soft">–</span>
+        <span aria-hidden="true" className="text-soft">–</span>{" "}
         <span className="sr-only">{f.kind === "text" ? "No name given" : "None recorded"}</span>
       </>
     );

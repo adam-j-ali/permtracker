@@ -2,6 +2,7 @@
  * The month names, once. Convex-safe and browser-safe, so the site, the
  * emails and the backend all spell a month from the same list.
  */
+import { daysBetween } from "./time";
 
 /** A month as every URL, form, table and query here writes it: `2026-03`, months 01 to 12 only. */
 export const ISO_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -114,7 +115,7 @@ export function monthDay(iso: string | null | undefined): string | null {
  */
 export function dayTicks(days: readonly string[]): (iso: string) => string {
   const sorted = [...days].sort();
-  const long = sorted.length > 1 && Date.parse(sorted[sorted.length - 1]!) - Date.parse(sorted[0]!) >= 364 * 86_400_000;
+  const long = sorted.length > 1 && daysBetween(sorted[0]!, sorted[sorted.length - 1]!) >= 364;
   return (iso) => {
     const said = monthDay(iso);
     if (!said || !long) return said ?? iso;
