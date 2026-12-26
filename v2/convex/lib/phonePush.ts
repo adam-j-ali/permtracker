@@ -8,9 +8,11 @@
  */
 
 export const NTFY_URL = "https://ntfy.sh/";
-export type PushLevel = "urgent" | "high" | "clear";
+/** `news` is something good to know, with nothing to do about it. */
+export type PushLevel = "urgent" | "high" | "clear" | "news";
 
-const PRIORITY: Record<PushLevel, string> = { urgent: "urgent", high: "high", clear: "default" };
+const PRIORITY: Record<PushLevel, string> = { urgent: "urgent", high: "high", clear: "default", news: "default" };
+const TAG: Record<PushLevel, string> = { urgent: "warning", high: "warning", clear: "white_check_mark", news: "bell" };
 
 // Simple tokens, each judged in code, so no pattern can backtrack on a long input; and a cap on the text first.
 const MAX_TEXT = 2000;
@@ -87,7 +89,7 @@ export async function pushPhone(
       headers: {
         Title: scrub(title),
         Priority: PRIORITY[level],
-        Tags: level === "clear" ? "white_check_mark" : "warning",
+        Tags: TAG[level],
       },
     });
     return res.ok ? { ok: true, why: "" } : { ok: false, why: `ntfy answered ${res.status}` };

@@ -5,6 +5,8 @@
  * Used by content utility functions and route pages.
  */
 
+import type { BoldPictureName } from "@/lib/boldPictures";
+
 /**
  * Three sections. Tutorials and resources merged into guides (their old URLs
  * 301 there), because a few dozen articles cannot justify five listing pages,
@@ -44,6 +46,10 @@ export interface PostMeta {
   seoDescription?: string; // Override for meta description
   /** Policy documents this article explains, by the feed's document number; /policy-changes links each to it. */
   explains?: string[];
+  /** An update post's picture (lib/boldPictures.ts), the page its headline is about and the words on the button there. */
+  picture?: BoldPictureName;
+  href?: string;
+  action?: string;
 }
 
 export interface Post {
@@ -90,7 +96,7 @@ export const CONTENT_TYPE_CONFIG: Record<
   },
   changelog: {
     label: "Update",
-    plural: "Changelog",
+    plural: "What's new",
     byline: "PERM Tracker team",
     // Names the corrections log, which moved onto this page when
     // `/corrections` was retired. This string is the changelog's one line in

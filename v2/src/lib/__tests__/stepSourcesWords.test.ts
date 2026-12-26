@@ -10,8 +10,8 @@ import { figuresLinkText, sourcesLede } from "@/lib/stepSources";
 describe("the words around a step's figures", () => {
   it("links an agency's figure as the agency's, and our count as ours", () => {
     expect(figuresLinkText("i140", "official")).toBe("The I-140: the agency's figures");
-    expect(figuresLinkText("perm", "measured")).toBe("PERM: our daily count");
-    expect(figuresLinkText("pwd", "measured")).toBe("The wage request: our daily count");
+    expect(figuresLinkText("perm", "measured")).toBe("PERM: our count");
+    expect(figuresLinkText("pwd", "measured")).toBe("The wage request: our count");
   });
 
   it("says whose figures the section holds", () => {

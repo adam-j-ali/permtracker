@@ -37,6 +37,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### Your USCIS case
 
 - [How long do I have to tell USCIS I moved?](https://permtracker.app/guides/which-uscis-office-has-your-case#if-you-move)
+- [Is there a USCIS API?](https://permtracker.app/guides/uscis-api)
 - [What is the USCIS filing fee for my form?](https://permtracker.app/uscis-filing-fees)
 - [How much does an employment green card cost, and who pays?](https://permtracker.app/tools/green-card-fees#who-pays)
 - [USCIS told me two different places for my case. Which is right?](https://permtracker.app/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers)
@@ -591,7 +592,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 - [Blog](https://permtracker.app/blog): Data notes, explainers and practice notes on PERM, written from the Labor Department's own records.
 - [Guides](https://permtracker.app/guides): Plain-English guides for each step, from your case number to your green card.
-- [Changelog](https://permtracker.app/changelog): Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.
+- [What's new](https://permtracker.app/changelog): Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.
 
 ## Blog posts
 
@@ -602,7 +603,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 - [The guides post a-guide](https://permtracker.app/guides/a-guide) (updated December 1, 2026): What the guides post a-guide says.
 
-## Changelog
+## What's new
 
 - [The changelog post corrections](https://permtracker.app/changelog/corrections) (updated December 2, 2026): What the changelog post corrections says.
 

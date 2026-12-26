@@ -62,6 +62,32 @@ def pulls() -> None:
           f"each day asks for pages, queries, and pages by country and by device: {asked}")
 
 
+class Held:
+    """gsc_pull's database, in memory."""
+    def __init__(self) -> None:
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        for ddl in g.DDL:
+            self.db.execute(ddl)
+
+    def execute(self, sql: str, args: list | None = None):
+        return self.db.execute(sql, args or [])
+
+
+def totals() -> None:
+    held = Held()
+    held.db.executemany("INSERT INTO gsc_pages VALUES (?, ?, ?, ?, 1.0)",
+                        [("2026-12-18", "/a", 3, 40), ("2026-12-18", "/b", 1, 10), ("2026-12-10", "/a", 2, 20)])
+    was = g.query_dicts
+    g.query_dicts = lambda db, sql, args=(): [dict(r) for r in db.execute(sql, list(args)).fetchall()]
+    try:
+        g.store_totals(held, ["2026-12-18"])
+    finally:
+        g.query_dicts = was
+    got = [tuple(r) for r in held.db.execute("SELECT * FROM gsc_days ORDER BY day")]
+    check(got == [("2026-12-10", 2, 20), ("2026-12-18", 4, 50)], f"adds up the day just read and an older one with no total, and no day it never held: {got}")
+
+
 def week() -> None:
     def day(n: int) -> str:
         return (dt.date(2026, 12, 18) - dt.timedelta(days=n)).isoformat()
@@ -135,6 +161,7 @@ def main() -> int:
     check(rows == [("2026-12-18", "https://permtracker.app/", 7, 90, 2.35)], f"keeps a row's figures as numbers: {rows}")
     segments()
     pulls()
+    totals()
     week()
     intents()
     print(f"{len(FAILS)} failed")

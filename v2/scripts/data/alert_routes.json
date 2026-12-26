@@ -277,6 +277,20 @@
       "repeat": "Each suspension."
     },
     {
+      "id": "notice.attorney-signup",
+      "runs": "notices",
+      "channel": "email",
+      "what": "An attorney, a paralegal, HR or an employer made an account, or first said that's their side. A short note reaches your phone too, 8 AM to 10 PM.",
+      "repeat": "Once for each account, ever."
+    },
+    {
+      "id": "notice.attorney-first-case",
+      "runs": "notices",
+      "channel": "email",
+      "what": "An attorney-side account added its first case. A short note reaches your phone too, 8 AM to 10 PM.",
+      "repeat": "Once for each account, ever."
+    },
+    {
       "id": "notice.signup-spike",
       "runs": "notices",
       "channel": "email",

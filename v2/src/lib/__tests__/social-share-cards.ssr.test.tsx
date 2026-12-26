@@ -26,7 +26,6 @@ import {
   cardCredit,
   cardPictureKind,
   generateArticleOG,
-  HEADERS_WITH_LIVE_FIGURES,
   loadCardPicture,
 } from "@/lib/content/og-image";
 import { isWholeHero } from "@/lib/content/wholeHeroes";
@@ -183,11 +182,10 @@ describe("an article card", () => {
       const spec = heroes[`${type}/${slug}`];
       if (!spec || !post.meta.image) continue;
       const kind = cardPictureKind(post.meta);
-      const expected = "capture" in spec || HEADERS_WITH_LIVE_FIGURES.has(post.meta.image) ? "page" : isWholeHero(post.meta.image) ? "whole" : "photo";
+      const expected = "capture" in spec ? "page" : "drawing" in spec || isWholeHero(post.meta.image) ? "whole" : "photo";
       if (kind !== expected) wrong.push(`${type}/${slug}: ${kind}, expected ${expected}`);
     }
     expect(wrong).toEqual([]);
-    for (const image of HEADERS_WITH_LIVE_FIGURES) expect(existsSync(join(ROOT, "public", image)), image).toBe(true);
   });
 
   it("draws no img for a page capture, so its figures can't reach the card", async () => {

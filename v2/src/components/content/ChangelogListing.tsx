@@ -22,14 +22,15 @@ const CHANGELOG_SORTS = SORTS.filter((s) => s.id !== "topic" && s.id !== "shorte
  * The changelog with a search box, a filter by kind of change and a sort beside it (owner, Nov 2 2026), the
  * kind and the sort in the address. The rows are ChangelogTimeline's, newest first unless sorted otherwise.
  */
-export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
+export default function ChangelogListing({ posts, above }: { posts: PostSummary[]; /** The entry drawn big above the list, left out of it until a reader searches, filters or sorts. */ above?: string }) {
   const [search, setSearch] = React.useState("");
   const [kindParam, setQuery] = useQueryParam("kind");
   const [sortParam] = useQueryParam("sort");
   const kind = (KINDS as readonly string[]).includes(kindParam) ? kindParam : "";
   const sort = sortOf(sortParam, "newest");
 
-  const inKind = posts.filter((p) => !kind || p.meta.category === kind);
+  const asked = Boolean(search.trim() || kind || sort !== "newest");
+  const inKind = posts.filter((p) => (!kind || p.meta.category === kind) && (asked || p.slug !== above));
   const shown = sortPosts(
     inKind.filter((p) => hasEveryWord(search, [p.meta.title, p.meta.description])),
     sort,
@@ -53,7 +54,7 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
               setSearch(value);
               setQuery({ page: null });
             }}
-            placeholder="Search the changelog..."
+            placeholder="Search the updates..."
           />
         </div>{" "}
         <label className="flex flex-col gap-1 text-sm font-semibold max-[359px]:col-span-2">

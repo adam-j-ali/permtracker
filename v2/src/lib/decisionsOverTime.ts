@@ -95,7 +95,7 @@ export interface DecisionsOver {
   daily: { from: string; to: string; approved: number; denied: number; filling: boolean } | null;
   /** USCIS's own count, over the picked months it covers. */
   monthly: { from: string; to: string; months: number; approved: number; denied: number; missing: string[] } | null;
-  /** The pick reaches back before our daily count, and USCIS reports nothing for this form. */
+  /** The pick reaches back before our count, and USCIS reports nothing for this form. */
   startsLater: boolean;
 }
 
@@ -118,7 +118,7 @@ export function decisionsOver(f: FormDecisions, pick: TimeFrame): DecisionsOver 
   return { daily, monthly: monthsOver(f, pick, reach), startsLater: !f.official && !!d && asked.from < d.from };
 }
 
-/** USCIS's months inside the pick: the ones before our daily count, or the one month asked for. */
+/** USCIS's months inside the pick: the ones before our count, or the one month asked for. */
 function monthsOver(f: FormDecisions, pick: TimeFrame, reach: { earliest: string; today: string }): DecisionsOver["monthly"] {
   if (!f.official) return null;
   const first = reach.earliest.slice(0, 7);

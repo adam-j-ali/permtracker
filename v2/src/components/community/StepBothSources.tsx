@@ -27,7 +27,7 @@ import reportedSteps from "../../../scripts/data/reported_steps.json";
 const SHOWN_ROWS = 10;
 
 /**
- * Both sources for a step, on every page about it: the step's headline figure (the agency's own, or our daily count
+ * Both sources for a step, on every page about it: the step's headline figure (the agency's own, or our count
  * of its records, each marked with its kind and dated and linked to its page) beside how long people's own cases
  * took (the hourly summary of every reported case, src/lib/db/reportedSummary.ts). Every step before, during and
  * after PERM shows both (the owner's call, Nov 20 2026), and scripts and tests hold every step page to it

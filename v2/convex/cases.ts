@@ -129,6 +129,7 @@ import { sideOf } from "./lib/audience";
 import { FIRM_ROADS_CLOSED, firmRoadRefused, firmRoadsOpen } from "./lib/firmRoads";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { sentenceStart } from "./lib/reminderRecipients";
+import { lookAfterCase } from "./lib/practiceNews";
 
 const log = loggers.cases;
 
@@ -1094,6 +1095,8 @@ export async function insertCaseByCreateRules(
     log.error('Failed to log case creation', { resourceId: caseId, error: auditError instanceof Error ? auditError.message : String(auditError) });
     await recordError(ctx, "mutation", `${source}.audit`, auditError, { userId, resourceId: caseId.toString() });
   }
+
+  if (args.isSample !== true) await lookAfterCase(ctx, userId);
 
   // Schedule Google Calendar sync for the new case (best-effort, non-blocking)
   // Only sync if case-level calendarSyncEnabled is not explicitly false
@@ -3528,6 +3531,7 @@ export const importCases = mutation({
       if (was) replaced.push({ was, now: caseId });
     }
 
+    if (importedCount > 0) await lookAfterCase(ctx, userId);
     return { importedCount, skippedCount, replacedCount, replaced, validationWarnings };
   },
 });

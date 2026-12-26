@@ -374,7 +374,7 @@ export const LEARN_PAGES: readonly SitePage[] = [
   { href: "/editorial-standards", name: "Editorial standards" },
   { href: "/estimate-scorecard", name: "Estimate scorecard" },
   { href: "/about", name: "About" },
-  { href: "/changelog", name: "Changelog" },
+  { href: "/changelog", name: "What's new" },
 ];
 
 /**

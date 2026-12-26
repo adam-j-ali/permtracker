@@ -10,17 +10,17 @@ import type { SourceKind } from "@/lib/sourceKind";
  * ship showing one source.
  */
 
-/** Each step's name, the start of a link's words ("The wage request: our daily count"). From the road (src/lib/road.ts). */
+/** Each step's name, the start of a link's words ("The wage request: our count"). From the road (src/lib/road.ts). */
 export const STEP_GROUP_NAMES = Object.fromEntries(
   [BESIDE_THE_ROAD, ...ROAD].flatMap((s) => (s.reported ? [[s.reported.group, s.reported.name]] : [])),
 ) as Record<StepGroup, string>;
 
 /**
- * A step figure's link words, saying whose figure it is: an agency's own ("the agency's figures") or our daily count of
+ * A step figure's link words, saying whose figure it is: an agency's own ("the agency's figures") or our count of
  * its records (kind "measured": PERM, wage requests, LCAs). Until Nov 25 2026 every one said "the agency's".
  */
 export function figuresLinkText(group: StepGroup, kind: SourceKind): string {
-  return `${STEP_GROUP_NAMES[group]}: ${kind === "official" ? "the agency's figures" : "our daily count"}`;
+  return `${STEP_GROUP_NAMES[group]}: ${kind === "official" ? "the agency's figures" : "our count"}`;
 }
 
 /** The two-sources section's opening line, naming the kinds of figure it holds. */

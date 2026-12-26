@@ -28,7 +28,7 @@
       "file": "dashboard-light.webp",
       "focus": [
         0.5,
-        0.0
+        0
       ]
     },
     "credit": "The PERM Tracker app, drawn from a sample firm's cases",
@@ -115,7 +115,7 @@
     "pdf": {
       "file": "eta9089.pdf",
       "page": 1,
-      "top": 0.0,
+      "top": 0,
       "anchor": "bottom"
     },
     "credit": "Form ETA-9089, page 2, the box DOL fills in. U.S. Department of Labor",
@@ -203,7 +203,7 @@
     "pdf": {
       "file": "eta9089.pdf",
       "page": 4,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9089, Section H: recruitment information. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf",
@@ -237,7 +237,7 @@
     "pdf": {
       "file": "eta9089-appA.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9089 Appendix A, page 1. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-AppendixA-Expires02-28-29.pdf",
@@ -248,7 +248,7 @@
       "file": "calendar-light.webp",
       "focus": [
         0.5,
-        0.0
+        0
       ]
     },
     "credit": "The PERM Tracker app, drawn from a sample firm's cases",
@@ -259,7 +259,7 @@
       "file": "case-detail-light.webp",
       "focus": [
         0.5,
-        0.0
+        0
       ]
     },
     "credit": "The PERM Tracker app, drawn from a sample firm's cases",
@@ -269,8 +269,8 @@
     "tour": {
       "file": "cases-light.webp",
       "focus": [
-        0.0,
-        0.0
+        0,
+        0
       ]
     },
     "credit": "The PERM Tracker app, drawn from a sample firm's cases",
@@ -280,7 +280,7 @@
     "pdf": {
       "file": "eta9141.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9141, page 1. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/Form%20ETA-9141%20-%20508%20Compliant%20-%20Expires%2007-31-2026.pdf",
@@ -297,7 +297,7 @@
     "pdf": {
       "file": "eta9035.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9035 and 9035E, page 1. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/Form%20ETA-9035_exp%2010.31.2027.pdf",
@@ -354,7 +354,7 @@
     "pdf": {
       "file": "i-140.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form I-140, page 1. U.S. Citizenship and Immigration Services, edition 06/07/24",
     "source": "https://www.uscis.gov/sites/default/files/document/forms/i-140.pdf",
@@ -364,7 +364,7 @@
     "pdf": {
       "file": "visabulletin_October2026.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "The October 2026 Visa Bulletin, page 1. U.S. Department of State",
     "source": "https://adoption.state.gov/content/dam/visas/Bulletins/visabulletin_October2026.pdf",
@@ -399,7 +399,7 @@
     "pdf": {
       "file": "i-485supj.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form I-485 Supplement J, page 1. U.S. Citizenship and Immigration Services, edition 09/18/26",
     "source": "https://www.uscis.gov/sites/default/files/document/forms/i-485supj.pdf",
@@ -409,7 +409,7 @@
     "pdf": {
       "file": "i-693.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form I-693, page 1. U.S. Citizenship and Immigration Services, edition 01/20/25",
     "source": "https://www.uscis.gov/sites/default/files/document/forms/i-693.pdf",
@@ -443,7 +443,7 @@
     "pdf": {
       "file": "i-485.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form I-485, page 1. U.S. Citizenship and Immigration Services, edition 09/18/26",
     "source": "https://www.uscis.gov/sites/default/files/document/forms/i-485.pdf",
@@ -498,7 +498,7 @@
     "pdf": {
       "file": "eta9142a.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9142A, page 1. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/FR_01_%20Form%20ETA-9142A_11-30-2025.pdf",
@@ -508,7 +508,7 @@
     "pdf": {
       "file": "eta9142b.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9142B, page 1. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/Form-ETA-9142B-1205-0509.pdf",
@@ -638,7 +638,7 @@
     "pdf": {
       "file": "eta9089.pdf",
       "page": 3,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9089, Section G: job requirements. U.S. Department of Labor",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf",
@@ -719,62 +719,39 @@
     "alt": "A beige two-drawer filing cabinet with both drawers pulled open, full of hanging file folders"
   },
   "changelog/a-clearer-site-and-did-you-mean": {
-    "capture": {
-      "url": "/uscis-rfe-rates",
-      "clip": "fromm:Every I-129 visa, by fiscal year"
-    },
-    "credit": "Screenshot of permtracker.app, October 28, 2026",
-    "alt": "How often USCIS asked for more evidence on each I-129 work visa, a small chart per visa by fiscal year, on permtracker.app"
+    "drawing": "find",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A drawer of folders with a map pin on the green one"
   },
   "changelog/search-by-job-and-the-recruitment-record": {
-    "capture": {
-      "url": "/perm-recruitment",
-      "clip": "fromm:How long before filing"
-    },
-    "credit": "Screenshot of permtracker.app, October 28, 2026",
-    "alt": "How long before filing each PERM recruitment step ran, against the rule's 30-to-180-day window, on permtracker.app"
+    "drawing": "employer",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two office buildings under a magnifying glass"
   },
   "changelog/layoffs-rules-and-every-step-today": {
-    "capture": {
-      "url": "/policy-changes",
-      "clip": "fromm:Rules in the pipeline"
-    },
-    "credit": "Screenshot of permtracker.app, October 28, 2026",
-    "alt": "Rules on their way, each with its steps from White House review to the Federal Register, on permtracker.app"
+    "drawing": "news",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded newspaper"
   },
   "changelog/uscis-forms-firm-rankings-and-visa-waits": {
-    "capture": {
-      "url": "/uscis-processing-times/i-140",
-      "clip": "fromm:Median months, quarter by quarter"
-    },
-    "credit": "Screenshot of permtracker.app, October 29, 2026",
-    "alt": "USCIS's median months for the I-140 quarter by quarter, and what it received, decided and had waiting, as columns, on permtracker.app"
+    "drawing": "interview",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two people talking across a desk"
   },
   "changelog/the-whole-green-card-plan": {
-    "capture": {
-      "url": "/tools/green-card-timeline?where=perm-certified&pd=2025-03-14&cat=EB2&country=worldwide",
-      "clip": "fromm:How long each step takes"
-    },
-    "credit": "Screenshot of permtracker.app, October 28, 2026",
-    "alt": "The green card timeline drawn as a chart: each step from the PERM to the green card as a dated bar, on permtracker.app"
+    "drawing": "calculator",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A calculator"
   },
   "changelog/alerts-in-minutes-and-measured-estimates": {
-    "tour": {
-      "file": "notifications-light.webp",
-      "focus": [
-        0.5,
-        0.0
-      ]
-    },
-    "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-    "alt": "PERM Tracker notifications: deadline reminders and status changes, newest first"
+    "drawing": "bell",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A desk bell"
   },
   "changelog/case-status-and-first-party-data": {
-    "capture": {
-      "url": "/perm-case-status"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "The PERM case lookup on permtracker.app"
+    "drawing": "stamp",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A rubber stamp pressing a green mark onto paper"
   },
   "changelog/corrections": {
     "photo": {
@@ -789,93 +766,59 @@
     "alt": "A seventeenth-century painting of the printer's proofreader Cornelis Kiel at his desk, holding a glass to his eye to check a printed sheet"
   },
   "changelog/every-case-every-sponsor": {
-    "capture": {
-      "url": "/perm-employers/browse"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "Every PERM employer with a page, A to Z"
+    "drawing": "find",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A drawer of folders with a map pin on the green one"
   },
   "changelog/january-2026-visual-refresh": {
-    "tour": {
-      "file": "dashboard-dark.webp",
-      "focus": [
-        0.5,
-        0.0
-      ]
-    },
-    "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-    "alt": "The PERM Tracker dashboard in dark mode"
+    "drawing": "wait",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A stopwatch"
   },
   "changelog/launch-perm-tracker-2": {
-    "tour": {
-      "file": "hub-dark.webp",
-      "focus": [
-        0.0,
-        0.0
-      ]
-    },
-    "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-    "alt": "The PERM Tracker Deadlines panel in dark mode"
+    "drawing": "card",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A green card standing in a holder"
   },
   "changelog/law-firms-and-denial-rates": {
-    "capture": {
-      "url": "/perm-attorneys/berry-appleman-leiden-llp"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "Berry Appleman & Leiden's PERM record on permtracker.app"
+    "drawing": "scales",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A pair of scales"
   },
   "changelog/live-data-and-two-doors": {
-    "capture": {
-      "url": "/"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "The permtracker.app homepage: a case lookup and DOL's live queue"
+    "drawing": "compass",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A compass"
   },
   "changelog/march-2026-timeline-and-ux": {
-    "tour": {
-      "file": "timeline-light.webp",
-      "focus": [
-        0.0,
-        0.0
-      ]
-    },
-    "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-    "alt": "The PERM Tracker timeline: every case's stages laid out by month"
+    "drawing": "month",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A wall calendar with one day raised in green"
   },
   "changelog/one-page-per-employer": {
-    "capture": {
-      "url": "/perm-employers/amazon-com-services-llc"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "Amazon's employer page, which now gathers every program it files under any spelling"
+    "drawing": "employer",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two office buildings under a magnifying glass"
   },
   "changelog/open-data-api-and-seasonal-visas": {
-    "capture": {
-      "url": "/seasonal-cases"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "H-2A, H-2B and CW-1 filings on permtracker.app, counted by form"
+    "drawing": "safe",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A blue safe with a dial"
   },
   "changelog/september-bulletin-layoffs-and-rules": {
-    "capture": {
-      "url": "/policy-changes"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "Policy changes on the record: every rule and notice on these programs from the Federal Register"
+    "drawing": "month",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A wall calendar with one day raised in green"
   },
   "changelog/the-whole-field-three-ways": {
-    "capture": {
-      "url": "/perm-by-state"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "PERM filings state by state, as a map"
+    "drawing": "map",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded map with a pin and a route"
   },
   "changelog/uscis-data-and-following-employers": {
-    "capture": {
-      "url": "/i485-by-field-office"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "The I-485 by field office: what each USCIS office received, decided and holds"
+    "drawing": "bell",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A desk bell"
   },
   "guides/dol-average-vs-your-wait": {
     "photo": {
@@ -947,7 +890,7 @@
     "pdf": {
       "file": "fr-2026-18631.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Federal Register, 91 FR 57807, September 11, 2026 (proposed rule). Office of the Federal Register",
     "source": "https://www.govinfo.gov/content/pkg/FR-2026-09-11/pdf/2026-18631.pdf",
@@ -969,7 +912,7 @@
     "pdf": {
       "file": "cfr656-17.pdf",
       "page": 1,
-      "top": 0.0,
+      "top": 0,
       "anchor": "bottom"
     },
     "credit": "20 CFR 656.17, Code of Federal Regulations, 2025 edition. U.S. Government Publishing Office",
@@ -1072,7 +1015,7 @@
     "pdf": {
       "file": "eta9141.pdf",
       "page": 1,
-      "top": 0.0,
+      "top": 0,
       "anchor": "bottom"
     },
     "credit": "Form ETA-9141, page 2. U.S. Department of Labor, expires 07/31/2026",
@@ -1083,7 +1026,7 @@
     "pdf": {
       "file": "cfr656-17.pdf",
       "page": 4,
-      "top": 0.0,
+      "top": 0,
       "anchor": "bottom"
     },
     "credit": "20 CFR 656.17, Code of Federal Regulations, 2025 edition. U.S. Government Publishing Office",
@@ -1116,7 +1059,7 @@
     "pdf": {
       "file": "cfr656-17.pdf",
       "page": 3,
-      "top": 0.0,
+      "top": 0,
       "anchor": "bottom"
     },
     "credit": "20 CFR 656.17, Code of Federal Regulations, 2025 edition. U.S. Government Publishing Office",
@@ -1137,7 +1080,7 @@
     "pdf": {
       "file": "uscis-aos-chart.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Adjusting Status to Become a U.S. Permanent Resident. U.S. Citizenship and Immigration Services",
     "source": "https://www.uscis.gov/sites/default/files/document/charts/AoS_WebGraphic_V6_En.pdf",
@@ -1171,7 +1114,7 @@
     "pdf": {
       "file": "eta9089-appD.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9089 Appendix D, page 1. U.S. Department of Labor, expires 02/28/2029",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-AppendixD-Expires02-28-29.pdf",
@@ -1181,7 +1124,7 @@
     "pdf": {
       "file": "eta9089-approved-section-a.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9089, section A. U.S. Department of Labor, from the copy the Office of Management and Budget approved in February 2026",
     "source": "https://www.reginfo.gov/public/do/PRAViewICR?ref_nbr=202509-1205-009",
@@ -1191,7 +1134,7 @@
     "pdf": {
       "file": "eta9089-final.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form ETA-9089 Final Determination, page 1. U.S. Department of Labor, expires 02/28/2029",
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Final-Determination-Expires02-28-29.pdf",
@@ -1201,7 +1144,7 @@
     "pdf": {
       "file": "fr-2026-20955.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Federal Register, 91 FR 65306, October 14, 2026 (final rule). Office of the Federal Register",
     "source": "https://www.govinfo.gov/content/pkg/FR-2026-10-14/pdf/2026-20955.pdf",
@@ -1279,7 +1222,7 @@
     "pdf": {
       "file": "fr-2026-20660.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Federal Register, 91 FR 64566, October 8, 2026 (proposed rule). Office of the Federal Register",
     "source": "https://www.govinfo.gov/content/pkg/FR-2026-10-08/pdf/2026-20660.pdf",
@@ -1289,7 +1232,7 @@
     "pdf": {
       "file": "fr-2007-e7-9250.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Federal Register, 72 FR 27904, May 17, 2007 (final rule). Office of the Federal Register",
     "source": "https://www.govinfo.gov/content/pkg/FR-2007-05-17/pdf/E7-9250.pdf",
@@ -1311,7 +1254,7 @@
     "pdf": {
       "file": "fr-2004-04-27653.pdf",
       "page": 0,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Federal Register, 69 FR 77326, December 27, 2004 (final rule). Office of the Federal Register",
     "source": "https://www.govinfo.gov/content/pkg/FR-2004-12-27/pdf/04-27653.pdf",
@@ -1382,7 +1325,7 @@
     "pdf": {
       "file": "karl-storz-2011-per-00040.pdf",
       "page": 15,
-      "top": 0.0,
+      "top": 0,
       "anchor": "bottom"
     },
     "credit": "Karl Storz Endoscopy-America, 2011-PER-00040 (Dec. 1, 2011), page 16. U.S. Department of Labor, Board of Alien Labor Certification Appeals",
@@ -1423,31 +1366,19 @@
     "alt": "A 1943 sign over a storefront that reads This Way to a Job, U.S. Employment Service"
   },
   "changelog/federal-records-and-three-calculators": {
-    "capture": {
-      "url": "/wage-violations",
-      "clip": "fromm:H-1B"
-    },
-    "credit": "Screenshot of permtracker.app, November 2, 2026",
-    "alt": "H-1B wage violations by fiscal year, and the largest back wages, on permtracker.app"
+    "drawing": "shield",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A shield with a green tick"
   },
   "changelog/layoffs-reported-on-perm": {
-    "capture": {
-      "url": "/perm-layoff-disclosures",
-      "clip": "fromm:Whose applications said yes"
-    },
-    "credit": "Screenshot of permtracker.app, November 3, 2026",
-    "alt": "The layoffs reported on PERM page: one hundred squares showing one employer's share of the applications that said yes"
+    "drawing": "belongings",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A box of desk belongings: a plant, a mug and files"
   },
   "changelog/where-dol-is-and-job-codes": {
-    "tour": {
-      "file": "job-code-light.webp",
-      "focus": [
-        0.5,
-        0.0
-      ]
-    },
-    "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-    "alt": "The case form's SOC code box offering the codes employers filed Operations Research Analyst under, with each code's share"
+    "drawing": "books",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A stack of books with a green bookmark"
   },
   "guides/immigrant-visa-interview-pause": {
     "photo": {
@@ -1462,22 +1393,14 @@
     "alt": "The US Embassy in London at Nine Elms, seen across the Thames from Pimlico"
   },
   "changelog/consulates-and-the-interview-pause": {
-    "capture": {
-      "url": "/consular-posts",
-      "clip": "sel:main figure",
-      "css": "main figure li:nth-child(n+9){display:none!important}"
-    },
-    "credit": "Screenshot of permtracker.app, November 3, 2026",
-    "alt": "The consulates page: how far back each post is scheduling employment cases, Dhaka, Manila, Ciudad Juárez and Guangzhou first"
+    "drawing": "belongings",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A box of desk belongings: a plant, a mug and files"
   },
   "changelog/every-visa-at-each-consulate": {
-    "capture": {
-      "url": "/consular-posts",
-      "clip": "sel:main figure",
-      "css": "main figure li:nth-child(n+9){display:none!important}"
-    },
-    "credit": "Screenshot of permtracker.app, November 5, 2026",
-    "alt": "The consulates page: how far back each post is scheduling cases, with a switch for employment, family preference and immediate relative visas"
+    "drawing": "rings",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two wedding rings on a cushion"
   },
   "guides/how-long-lca-certification-takes": {
     "photo": {
@@ -1600,43 +1523,19 @@
     "alt": "The U.S. Capitol's dome and columned west front, seen from below under a clear blue sky"
   },
   "changelog/find-a-case-without-its-number": {
-    "capture": {
-      "url": "/perm-case-status",
-      "wait": 4000,
-      "open": "button:has-text(\"Find it by employer and filing date\")",
-      "fill": [
-        {
-          "sel": "input[autocomplete=\"organization\"]",
-          "text": "UBS"
-        },
-        {
-          "sel": "section:has(> p:text-is(\"Find your case without the number\")) input[type=\"date\"]",
-          "text": "2026-01-05",
-          "wait": 2500
-        }
-      ],
-      "clip": "sel:main div:has(> form[method=\"get\"])",
-      "maxHeight": 1100
-    },
-    "credit": "Screenshot of permtracker.app, November 10, 2026",
-    "alt": "The case finder open under the case number box on permtracker.app, listing one employer's four PERM cases filed on January 5, 2026, each with its status"
+    "drawing": "employer",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two office buildings under a magnifying glass"
   },
   "changelog/the-answer-first-and-uscis-times-by-category": {
-    "capture": {
-      "url": "/",
-      "wait": 5000
-    },
-    "credit": "Screenshot of permtracker.app, November 10, 2026",
-    "alt": "The top of permtracker.app's homepage: the month DOL is working on with its chart on the left, and on the right the case number box with links to I-140 times, the visa bulletin and I-485 times"
+    "drawing": "interview",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two people talking across a desk"
   },
   "changelog/case-lists-start-with-the-search": {
-    "capture": {
-      "url": "/pwd-cases",
-      "wait": 7000,
-      "height": 1380
-    },
-    "credit": "Screenshot of permtracker.app, November 11, 2026",
-    "alt": "The top of permtracker.app's wage request list: the title, one box that takes an employer or a case number, and three figures with small charts under it"
+    "drawing": "practice",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open briefcase holding case files"
   },
   "blog/h1b-offers-after-the-weighted-lottery": {
     "photo": {
@@ -1651,54 +1550,29 @@
     "alt": "The Chet Holifield Federal Building in Laguna Niguel, California, a long, stepped federal office building, seen from a hill"
   },
   "changelog/when-dol-starts-the-next-month": {
-    "capture": {
-      "url": "/perm-queue",
-      "wait": 5000,
-      "clip": "sel:#next-month",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 16, 2026",
-    "alt": "The queue page's new section: when DOL will likely start March 2026, a bar of February's decided cases, and the band where the last three months began"
+    "drawing": "after",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Steps climbing to a green card"
   },
   "changelog/how-long-each-review-stage-takes": {
-    "capture": {
-      "url": "/perm-rfi-audit/reconsideration-appeals",
-      "wait": 5000,
-      "clip": "sel:#each-week",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 17, 2026",
-    "alt": "The reconsideration page's weekly chart: the PERM cases leaving reconsideration each week since August 31, split into certified, back to review, another step, and denied or NORD issued"
+    "drawing": "certificate",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A framed certificate with a green ribbon"
   },
   "changelog/decisions-by-day-week-month-or-year": {
-    "capture": {
-      "url": "/perm-decision-activity#by-month",
-      "wait": 6000,
-      "clip": "sel:#over-time",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 17, 2026",
-    "alt": "The decisions chart on its month view: PERM decisions in each of the last 12 months, split into certified, denied and withdrawn, each with a mark for the same days a year earlier, an empty frame for July 2026, and a typical year by month beside it"
+    "drawing": "podium",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A winners' podium with first place in green"
   },
   "changelog/account-updates-on-your-timeline": {
-    "capture": {
-      "url": "/i485-by-field-office/hartford-connecticut",
-      "wait": 6000,
-      "clip": "sel:#share",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 17, 2026",
-    "alt": "The timeline form's account updates: the first update dated June 1, 2026 on the I-485, its code typed under Other as XQ7 with the rule beneath it, and a second update waiting for its date"
+    "drawing": "fingerprint",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A fingerprint scanner"
   },
   "changelog/read-your-uscis-account-updates": {
-    "capture": {
-      "url": "/uscis-account-reader",
-      "wait": 6000,
-      "clip": "sel:[data-testid=reading]",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 17, 2026",
-    "alt": "The USCIS account reader after a paste: an I-485 with its receipt masked, four updates by date (IAF, FTA0 twice, IK1) each with a few words, and below them what each code is known to mean and where that reading comes from"
+    "drawing": "plug",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A plug going into a socket"
   },
   "guides/i485-timeline-each-step": {
     "photo": {
@@ -1750,80 +1624,29 @@
     "alt": "The U.S. Citizenship and Immigration Services sign and the Homeland Security seal on a stone wall outside the USCIS field office in Tampa, Florida"
   },
   "changelog/every-reported-case-every-figure": {
-    "capture": {
-      "url": "/green-card-timelines",
-      "clip": "h:Who's waiting, and where",
-      "width": 1000
-    },
-    "credit": "Screenshot of permtracker.app, November 20, 2026",
-    "alt": "Who's waiting, and where: the people heard from in the last year, at the furthest step each reported, counted from every source"
+    "drawing": "family",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two adults and a child"
   },
   "changelog/wage-level-estimate": {
-    "capture": {
-      "url": "/tools/wage-levels?soc=15-1252",
-      "steps": [
-        {
-          "select": "State",
-          "option": "California"
-        },
-        {
-          "select": "Area",
-          "option": "San Jose"
-        },
-        {
-          "click": "Look up the four levels"
-        },
-        {
-          "waitFor": "Which level will DOL likely give this job?"
-        },
-        {
-          "fill": "Months of experience the job requires",
-          "text": "40"
-        },
-        {
-          "waitFor": "Likely level"
-        }
-      ],
-      "clip": "h:Which level will DOL likely give this job?",
-      "width": 1280
-    },
-    "credit": "Screenshot of permtracker.app, November 20, 2026",
-    "alt": "The wage level estimate for a software developer job in San Jose: 40 months of required experience gives Level III, each step shown with the points it adds"
+    "drawing": "cap",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A graduation cap"
   },
   "changelog/dol-files-back-to-2008": {
-    "capture": {
-      "url": "/perm-queue",
-      "clip": "fromm:Is PERM getting faster?",
-      "maxHeight": 760,
-      "css": "aside.lg\\:block{display:none!important}"
-    },
-    "credit": "Screenshot of permtracker.app, November 23, 2026",
-    "alt": "The PERM processing times page answering whether PERM is getting faster, with the median wait month by month"
+    "drawing": "safe",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A blue safe with a dial"
   },
   "changelog/one-page-for-each-question": {
-    "capture": {
-      "url": "/perm-wages#explore",
-      "clip": "fromm:What does this job pay on a PERM?",
-      "maxHeight": 650,
-      "css": "aside.lg\\:block{display:none!important}"
-    },
-    "credit": "Screenshot of permtracker.app, November 24, 2026",
-    "alt": "PERM wages by job with its filters for occupation, worksite state, fiscal year and outcome, above the median and percentile figures"
+    "drawing": "news",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded newspaper"
   },
   "changelog/receipts-read-as-you-type": {
-    "capture": {
-      "url": "/uscis-case-status",
-      "steps": [
-        {
-          "fill": "Your USCIS receipt number",
-          "text": "LIN2604"
-        }
-      ],
-      "clip": "sel:form[action='/uscis-case-status']",
-      "maxHeight": 650
-    },
-    "credit": "Screenshot of permtracker.app, November 25, 2026",
-    "alt": "The USCIS receipt box with LIN2604 typed: it names the Nebraska Service Center and fiscal year 2026, and shows the number in its parts with six digits to come"
+    "drawing": "calculator",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A calculator"
   },
   "guides/what-uscis-case-statuses-mean": {
     "photo": {
@@ -1862,58 +1685,34 @@
     "alt": "The US Embassy compound in Manila on the shore of Manila Bay, seen from above, with Roxas Boulevard running past it"
   },
   "changelog/follow-a-receipt-block": {
-    "capture": {
-      "url": "/uscis-receipt-blocks",
-      "clip": "sel:section[aria-labelledby='reached-title']",
-      "maxHeight": 650
-    },
-    "credit": "Screenshot of permtracker.app, November 29, 2026",
-    "alt": "Which receipt month USCIS has reached, for cases filed online on November 29, 2026: March 2026 for the I-485, May 2026 for the I-765, February 2026 for the I-131 and March 2025 for the I-130, each with the share decided and the cases checked"
+    "drawing": "bell",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A desk bell"
   },
   "changelog/your-receipts-in-the-app": {
-    "capture": {
-      "url": "/green-card-timelines?category=EB-3&country=Rest+of+world&month=2023-05",
-      "clip": "sel:section#your-date",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 30, 2026",
-    "alt": "People with your priority date, for EB-3 charged to the rest of the world with a May 2023 priority date: 40 people reported a case, all 40 have filed an I-485, 8 have a work permit, 2 an interview and 23 a green card, half of them within 219 days of filing; below, the newest reports by month"
+    "drawing": "phone",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A phone with a green message popping out of its screen"
   },
   "changelog/how-far-uscis-has-got": {
-    "capture": {
-      "url": "/uscis-processing-times/i-140",
-      "clip": "sel:section#sample",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, November 30, 2026",
-    "alt": "How far USCIS has got with online I-140s: it has decided most filed through July 2026, 55% of that month's 24,458 cases, and 49% for August. A bar for each filing month shows October 2026 at 30% approved with 69% still open, rising to about 60% approved for the months back to January 2026."
+    "drawing": "crate",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A wooden crate of apples"
   },
   "changelog/receipt-blocks-and-a-daily-email": {
-    "capture": {
-      "url": "/uscis-receipt-blocks",
-      "clip": "sel:section[aria-labelledby='moved-title']",
-      "maxHeight": 640
-    },
-    "credit": "Screenshot of permtracker.app, December 1, 2026",
-    "alt": "The day's moves on the USCIS receipt blocks page for Monday, November 30: 60,931 cases changed status in 151 blocks, 32% to approved and 66% to a waiting step. Below, each of the busiest blocks has its own bar, led by IOE09391 with 17,650 changes."
+    "drawing": "email",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A letter coming out of a blue envelope, with a bell beside it"
   },
   "changelog/one-perm-board-and-telegram-alerts": {
-    "capture": {
-      "url": "/perm-queue",
-      "clip": "sel:#months",
-      "maxHeight": 900
-    },
-    "credit": "Screenshot of permtracker.app, December 2, 2026",
-    "alt": "The PERM board's filing months: a bar for each month PERM cases were filed, January 2025 to December 2026, certified in green, denied in red, withdrawn in purple and still waiting in yellow, with DOL marked at March 2026. Under it, November 2026: 8,034 filed and 7,911 still waiting."
+    "drawing": "phones",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Three phones showing lists, the middle one ticked"
   },
   "changelog/uscis-decisions-and-immigration-courts": {
-    "capture": {
-      "url": "/uscis-decisions?day=2026-12-05",
-      "clip": "sel:main",
-      "maxHeight": 840
-    },
-    "credit": "Screenshot of permtracker.app, December 7, 2026",
-    "alt": "The USCIS decisions by day page with Saturday, December 5 picked: 5,284 approved, 1,756 denied and 464 evidence requests, every decision 8,061, then the choices by form (I-765 1,705 first), by where it was filed (IOE 5,190, EAC 94) and by the month the receipt was issued."
+    "drawing": "books",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A stack of books with a green bookmark"
   },
   "guides/i140-sent-to-nvc-by-mistake": {
     "photo": {
@@ -1940,60 +1739,34 @@
     "alt": "A USCIS officer at a wooden podium reads to a row of candidates for citizenship standing in the sun at Grand Canyon National Park, with guests watching from the stone seats behind them"
   },
   "changelog/every-dol-update-and-any-receipt-month": {
-    "capture": {
-      "url": "/perm-queue",
-      "clip": "sel:#every-update",
-      "maxHeight": 840
-    },
-    "credit": "Screenshot of permtracker.app, December 7, 2026",
-    "alt": "The Every DOL update table on the PERM backlog page: October 31, 2026 with no queue month printed and 300 days over the last 30 days, then each earlier update with the month analyst review was working (January 2026 on October 21), audit review's month and the average days, down to August 7, 2026, the first row read from the Internet Archive's copy of DOL's page."
+    "drawing": "date",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A ruler with a green flag planted partway along it"
   },
   "changelog/every-list-a-page-at-a-time": {
-    "capture": {
-      "url": "/uscis-case-statuses",
-      "open": "#waiting details > summary",
-      "clip": "sel:#waiting",
-      "maxHeight": 900,
-      "wait": 4000
-    },
-    "credit": "Screenshot of permtracker.app, December 8, 2026",
-    "alt": "The Still in progress group on the USCIS case statuses page, opened: what the group means, what to do, the first 20 of USCIS's 42 wordings in two columns, and under them a pager reading 1 to 20 of 42 wordings, pages 1 to 3, and a rows-per-page choice with 20 picked."
+    "drawing": "folder",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open folder with a page inside"
   },
   "changelog/your-own-road-and-one-case-search": {
-    "capture": {
-      "url": "/signup",
-      "height": 846,
-      "wait": 5000
-    },
-    "credit": "Screenshot of permtracker.app, December 13, 2026",
-    "alt": "The sign-up page on permtracker.app. On the left, a sample of Your green card: an alert email reading DOL is now deciding April 2026, your filing month, a road of seven steps marked You're here: PERM, likely decided around Jan 12, 2027, the next step the I-140, 61% of April 2026 filings decided and 21,380 cases ahead. On the right, the form asks Which one are you?, with Waiting on my own case and Managing cases, then Sign up with Google and the email fields."
+    "drawing": "compass",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A compass"
   },
   "changelog/the-final-wage-rule-and-employers-on-hold": {
-    "capture": {
-      "url": "/blog/final-h1b-perm-wage-rule",
-      "clip": "from:What changes",
-      "maxHeight": 452,
-      "wait": 3000
-    },
-    "credit": "Screenshot of permtracker.app, December 13, 2026",
-    "alt": "The What changes section of the post on DOL's final wage rule: a table of the four prevailing wage levels from February 9, 2027, Level I moving from the 17th to the 34th percentile, Level II from the 34th to the 52nd, Level III from the 50th to the 70th and Level IV from the 67th to the 88th."
+    "drawing": "stamp",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A rubber stamp pressing a green mark onto paper"
   },
   "changelog/every-program-at-a-glance-and-the-money-checks": {
-    "capture": {
-      "url": "/perm-by-the-numbers",
-      "scroll": "text:Every program at a glance",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 14, 2026",
-    "alt": "Every program at a glance on PERM by the numbers: a tile for each program with its newest figure and a bar on one shared scale"
+    "drawing": "plane",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An aeroplane"
   },
   "changelog/is-my-employer-suspended-and-a-privacy-mask": {
-    "capture": {
-      "url": "/perm-employers/under-review",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 13, 2026",
-    "alt": "The top of Employers under review on permtracker.app: a box asking Is your employer suspended from PERM? with an Employer name field reading Start typing an employer, a line on what the page counts, then DOL's newest move of Thursday, December 10, 2026, DOL put 20 PERM cases at The Kroger Company on hold, with buttons to follow the employer, check a case, read what on hold means and what to do if your employer was suspended."
+    "drawing": "shield",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A shield with a green tick"
   },
   "blog/dol-h1b-perm-audit": {
     "photo": {
@@ -2056,58 +1829,34 @@
     "alt": "Newly married couples and their guests celebrating outside the Louis J. Lefkowitz State Office Building in Manhattan, home of the New York City Marriage Bureau"
   },
   "changelog/hearing-rooms-ice-detention-and-the-i130-road": {
-    "capture": {
-      "url": "/ice-detention",
-      "scroll": "text:ICE detention",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 21, 2026",
-    "alt": "The ICE detention page: people held on an average day each month, as columns, with the newest month marked"
+    "drawing": "gavel",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A judge's gavel"
   },
   "changelog/what-uscis-charges-form-by-form": {
-    "capture": {
-      "url": "/uscis-filing-fees",
-      "scroll": "#green-card",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 22, 2026",
-    "alt": "PERM Tracker's table of USCIS filing fees, with each form's fee on paper beside its fee online"
+    "drawing": "coins",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Stacks of coins, each taller than the last"
   },
   "changelog/every-step-at-every-office": {
-    "capture": {
-      "url": "/green-card-timelines",
-      "scroll": "#step-places",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 22, 2026",
-    "alt": "PERM Tracker's table of one green card step at every USCIS office, with how many people reported it, the middle wait and the days 9 in 10 were within"
+    "drawing": "signpost",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A signpost with three arrows"
   },
   "changelog/national-visa-center-week-by-week": {
-    "capture": {
-      "url": "/nvc-processing-times",
-      "scroll": "#week-by-week",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 24, 2026",
-    "alt": "PERM Tracker's NVC processing times page: a chart of how many days behind the National Visa Center was each week from October 26 to December 21, 2026, one line for new cases and one for documents"
+    "drawing": "passport",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A passport with a boarding pass tucked inside"
   },
   "changelog/work-visa-cases-and-a-fuller-today": {
-    "capture": {
-      "url": "/pwd-cases",
-      "scroll": "#pwd-h1b-h",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 22, 2026",
-    "alt": "PERM Tracker's chart of wage requests for H-1B, H-1B1 and E-3 jobs by the month they were filed, with the ones DOL has decided and the ones still waiting"
+    "drawing": "card",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A green card standing in a holder"
   },
   "changelog/ask-in-your-own-words-and-family-petitions": {
-    "capture": {
-      "url": "/visa-bulletin/family",
-      "scroll": "text:How many approved family petitions are waiting",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 22, 2026",
-    "alt": "The family visa bulletin page: approved family petitions waiting for a visa number, as columns by quarter, with the newest quarter marked"
+    "drawing": "find",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A drawer of folders with a map pin on the green one"
   },
   "blog/uscis-monthly-report-2026-11": {
     "photo": {
@@ -2164,7 +1913,7 @@
     "pdf": {
       "file": "f1040.pdf",
       "page": 1,
-      "top": 0.0
+      "top": 0
     },
     "credit": "Form 1040 (2026), page 1. Internal Revenue Service",
     "source": "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
@@ -2183,16 +1932,9 @@
     "alt": "An aisle of shelved case files at the USCIS National Benefits Center, folders standing on both sides"
   },
   "changelog/a-page-for-every-uscis-office": {
-    "photo": {
-      "file": "uscis-office-monument-sign-dekalb-georgia.jpg",
-      "focus": [
-        0.5,
-        0.5
-      ]
-    },
-    "credit": "Photo: Gulbenk / Wikimedia Commons, CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:U.S._Citizenship_and_Immigration_Service.jpg",
-    "alt": "The U.S. Citizenship and Immigration Services sign outside an office in DeKalb County, Georgia"
+    "drawing": "map",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded map with a pin and a route"
   },
   "guides/waited-over-a-year-for-uscis": {
     "photo": {
@@ -2207,24 +1949,14 @@
     "alt": "A round brass desk calendar that covers 50 years, with the months around its upper edge and the days of the month below"
   },
   "changelog/a-picture-on-every-page": {
-    "capture": {
-      "url": "/uscis-processing-times",
-      "width": 1100,
-      "height": 825,
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 24, 2026",
-    "alt": "PERM Tracker's USCIS processing times page: forms grouped under colour drawings, such as Green cards and Family and adoption, each with its plain name and how long half of its cases take"
+    "drawing": "wait",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A stopwatch"
   },
   "changelog/how-many-from-your-filing-month": {
-    "capture": {
-      "url": "/perm-queue/2026-05",
-      "width": 840,
-      "height": 630,
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 24, 2026",
-    "alt": "PERM Tracker's page for PERM cases filed in May 2026: 55% decided, 4,299 approved of 8,412 filed, drawn as one bar by status"
+    "drawing": "month",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A wall calendar with one day raised in green"
   },
   "guides/how-long-does-an-h4-extension-take": {
     "photo": {
@@ -2299,13 +2031,9 @@
     "alt": "Two drawings side by side: a shield with a tick, and a bar chart on a stand"
   },
   "changelog/who-is-approved-while-you-wait": {
-    "capture": {
-      "url": "/uscis-first-in-first-out?form=I-485",
-      "scroll": "section[aria-label=\"Your form and month\"]",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 24, 2026",
-    "alt": "PERM Tracker's first in, first out page: of 100 people who filed an I-485 in July 2026 and were still waiting on November 30, 8 were approved by December 19, beside 1 of 100 who filed in July 2025"
+    "drawing": "queue",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Boxes in line on a conveyor, one of them green"
   },
   "blog/uscis-myths-checked": {
     "photo": {
@@ -2320,34 +2048,19 @@
     "alt": "People seated on a lawn at Mount Vernon, George Washington's home, watching a speaker at a USCIS naturalization ceremony"
   },
   "changelog/uscis-myths-and-month-lines": {
-    "capture": {
-      "url": "/blog/uscis-myths-checked",
-      "scroll": "h2[id^=\"does-uscis-go\"]",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 25, 2026",
-    "alt": "PERM Tracker's article on USCIS myths: of the I-485s still waiting on November 30, 2026, 7.7% filed June to August 2026 were approved in the next 20 days, against 1.2% filed June to August 2025"
+    "drawing": "scales",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A pair of scales"
   },
   "changelog/approval-rates-over-time": {
-    "capture": {
-      "url": "/uscis-processing-times/i-914",
-      "clip": "css:#t-decisions",
-      "ready": "#t-decisions",
-      "width": 700,
-      "maxHeight": 500,
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 25, 2026",
-    "alt": "PERM Tracker's chart of the T visa approval rate by fiscal year: about 84 of every 100 decided applications were approved in FY2008 and 43 in FY2026"
+    "drawing": "bars",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Five columns of a chart, the last one green"
   },
   "changelog/visa-bulletin-countries-over-time": {
-    "capture": {
-      "url": "/visa-bulletin",
-      "scroll": "#compare",
-      "wait": 6000
-    },
-    "credit": "Screenshot of permtracker.app, December 25, 2026",
-    "alt": "PERM Tracker's chart of the EB-2 final action date from January 2024 to January 2027: India's moved forward 2 years, to March 1, 2014, and all other countries' 3 years and 2 months, to January 1, 2026"
+    "drawing": "globe",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A globe with a map pin"
   },
   "guides/visa-integrity-unit": {
     "photo": {
@@ -2360,5 +2073,17 @@
     "credit": "Photo: Astrotrain / Wikimedia Commons, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:Roma_ambaixada_EUA.jpg",
     "alt": "The US Embassy in Rome, a brick palace behind palm trees and an iron fence"
+  },
+  "guides/uscis-api": {
+    "photo": {
+      "file": "tna-server-room.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: The National Archives (UK) / Wikimedia Commons, CC BY 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_view_of_the_server_room_at_The_National_Archives.jpg",
+    "alt": "Rows of dark server racks with green and blue lights along a narrow aisle in the server room of The National Archives in Britain"
   }
 }

@@ -29,7 +29,7 @@ describe("asking DOL again about a case on appeal", () => {
     expect(recheckWords(same)).toBe("Still Reconsideration Appeals, checked with DOL at 12:30 PM ET.");
     const moved = await recheckCase(CASE, dol([{ caseNumber: CASE, caseStatus: "CERTIFIED" }]), NOW);
     expect(moved).toMatchObject({ ok: true, moved: true });
-    expect(recheckWords(moved)).toBe("DOL’s status is now Certified, checked at 12:30 PM ET. This page follows at our next daily check.");
+    expect(recheckWords(moved)).toBe("DOL’s status is now Certified, checked at 12:30 PM ET. This page follows at our next check.");
   });
 
   it("charges its budget first, and a spent one never reaches DOL or our records", async () => {

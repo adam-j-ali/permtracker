@@ -49,6 +49,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { errorSourceValidator } from "./lib/errorRecording";
+import { growthDays, growthWeeks } from "./lib/growthTables";
 import { alertKindValidator } from "./lib/alertKinds";
 import { telegramKind, telegramTarget } from "./lib/telegramKinds";
 import { contactEventTypeValidator } from "./marketingWebhook";
@@ -340,6 +341,9 @@ export default defineSchema({
     // When the welcome email was claimed, by the first sign-in or, when no browser reported one, by the server
     // (convex/users.ts welcomeIfUnreported). Whichever comes first sends it, once.
     welcomeSentAt: v.optional(v.number()),
+    // When the owner was told an attorney-side account joined, and that it added its first case (convex/practiceNews.ts).
+    practiceToldAt: v.optional(v.number()),
+    practiceCaseToldAt: v.optional(v.number()),
 
     // Timestamps
     createdAt: v.number(),
@@ -1434,7 +1438,9 @@ export default defineSchema({
      * the read down to live rows.
      */
     .index("by_alert_sweep", ["unsubscribedAt", "caseClosedAt", "lastCheckedAt"])
-    .index("by_created", ["createdAt"]),
+    .index("by_created", ["createdAt"])
+    /** One day's confirmations, for the admin's daily counts (convex/growth.ts). */
+    .index("by_confirmed", ["confirmedAt"]),
 
   /**
    * Receipt numbers typed into the USCIS lookup, for the sample to check with the numbers around them
@@ -3158,6 +3164,10 @@ export default defineSchema({
   })
     .index("by_case", ["caseId"])
     .index("by_user", ["userId"]),
+
+  /** The admin's Analytics tab, counts only (convex/lib/growthTables.ts). */
+  growthDays,
+  growthWeeks,
 
   /**
    * The uptime history (convex/uptime.ts): one row per Eastern day of 5-minute checks of the public site. Counts

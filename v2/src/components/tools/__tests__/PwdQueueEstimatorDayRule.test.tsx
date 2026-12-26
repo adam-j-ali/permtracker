@@ -10,7 +10,7 @@ import { PwdQueueEstimator } from "../PwdQueueEstimator";
 /**
  * D6 (Nov 25 2026): the wage request calculator's "Estimated determination" uses the day rule the case page and
  * /pwd-cases use (estimatePwdDay, about 0 days off in the backtest), for the middle of the month picked. DOL's month
- * table at its clearance rate (about 15 days off) stays only as the fallback when our daily count is missing or stale,
+ * table at its clearance rate (about 15 days off) stays only as the fallback when our count is missing or stale,
  * as on the case page.
  */
 
@@ -61,7 +61,7 @@ describe("the calculator's estimated determination", () => {
     expect(screen.queryByText(/requests a month DOL has been clearing/)).toBeNull();
   });
 
-  it("falls back to DOL's month table, and says why, when our daily count is missing", () => {
+  it("falls back to DOL's month table, and says why, when our count is missing", () => {
     view({ dayData: null, today: TODAY });
     expect(screen.getByText(/requests a month DOL has been clearing/)).toBeTruthy();
     expect(screen.getByText(/daily count, which dates a request by its day, isn't available/)).toBeTruthy();

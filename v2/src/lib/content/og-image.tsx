@@ -50,18 +50,10 @@ export function isOwnPageCapture(credit: string | undefined): boolean {
   return Boolean(credit?.startsWith("Screenshot of permtracker.app"));
 }
 
-/**
- * Headers that aren't screenshots of our pages yet still print figures that move: a sample firm's screen whose
- * job-code list shows DOL's live shares. Each is drawn like a page capture. A new header like it joins this list.
- */
-export const HEADERS_WITH_LIVE_FIGURES: ReadonlySet<string> = new Set([
-  "/images/content/heroes/changelog/where-dol-is-and-job-codes.webp",
-]);
-
-/** Which way a header reaches the card, from its path and its credit. */
-export function cardPictureKind(meta: Pick<PostMeta, "image" | "imageCredit">): CardPictureKind {
+/** Which way a header reaches the card, from its path and its credit. An update post's drawing is never cut. */
+export function cardPictureKind(meta: Pick<PostMeta, "image" | "imageCredit" | "picture">): CardPictureKind {
+  if (meta.picture) return "whole";
   if (isOwnPageCapture(meta.imageCredit)) return "page";
-  if (meta.image && HEADERS_WITH_LIVE_FIGURES.has(meta.image)) return "page";
   return isWholeHero(meta.image) ? "whole" : "photo";
 }
 
@@ -90,7 +82,7 @@ function titleSize(title: string): number {
 }
 
 /** The header file behind an article's `image`, read and made ready for the card; null if there isn't one. */
-export async function loadCardPicture(meta: Pick<PostMeta, "image" | "imageCredit" | "imagePosition">): Promise<CardPicture | null> {
+export async function loadCardPicture(meta: Pick<PostMeta, "image" | "imageCredit" | "imagePosition" | "picture">): Promise<CardPicture | null> {
   // Only an article header (/images/content/heroes/<type>/<slug>.webp) is read: heroCrops matches nothing else.
   if (!meta.image || !heroCrops(meta.image)) return null;
   const kind = cardPictureKind(meta);
