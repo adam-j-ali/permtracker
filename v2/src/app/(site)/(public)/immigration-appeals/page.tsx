@@ -27,11 +27,11 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirAppeals } from "@/lib/db/eoirAppeals";
-import { APPEAL_KINDS, APPEALS_PATH, APPEALS_SET, appealAnswer, appealOutcomes, outcomeShare, type AppealGroup, type AppealKind } from "@/lib/eoirAppeals";
+import { APPEAL_KINDS, APPEALS_PATH, APPEALS_SET, appealAnswer, appealOutcomes, outcomeShare, quarterCount, quarterMonths, type AppealGroup, type AppealKind } from "@/lib/eoirAppeals";
 import { COURTS_PATH } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { countTrend } from "@/lib/figureTrend";
-import { formatInt, formatShare } from "@/lib/format";
+import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { searchRows } from "@/lib/search/rowsHref";
@@ -40,6 +40,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
@@ -176,6 +177,20 @@ export default async function ImmigrationAppealsPage() {
   });
 
   const answer = appealAnswer(doc);
+  // What each part a phone keeps closed says under its title.
+  const aYearBack = doc.removal.quarters[Math.max(0, doc.removal.quarters.length - 4)];
+  const aYearBackCount = aYearBack ? quarterCount(aYearBack, "all") : null;
+  const quarterLine =
+    aYearBack && aYearBackCount && aYearBackCount.filed > 0
+      ? `Filed ${quarterMonths(aYearBack.quarter)}: ${formatShareOf(aYearBackCount.decided, aYearBackCount.filed)} decided so far.`
+      : "Pick the months an appeal was filed in.";
+  const waitingLine = yearBefore
+    ? `FY${yearBefore.fy}: ${formatInt(yearBefore.filed)} appeals filed, ${formatInt(yearBefore.decided)} decided.`
+    : `${formatInt(doc.waiting)} waiting on ${asOf}.`;
+  const endsLine =
+    person && government
+      ? `Sent back to the judge in ${fy}: ${outcomeShare(person, "remanded")} of people's appeals, ${outcomeShare(government, "remanded")} of the government's.`
+      : `Who appealed, and how each ${fy} appeal ended.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -260,174 +275,188 @@ export default async function ImmigrationAppealsPage() {
           </p>
         ) : null}
       </section>{" "}
-      <section id="by-quarter" aria-labelledby="quarter-title" className="mt-12 scroll-mt-24">
-        <h2 id="quarter-title" className={H2}>
-          How many are decided so far, by when they were filed
-        </h2>{" "}
-        <p className={LEAD}>Pick the months the appeal was filed in to see how many from then have a decision.</p>{" "}
-        <FigurePlate
-          title="Appeals decided so far"
-          subject="By the three months they were filed in, removal cases"
-          caption="A newer appeal has had less time to be decided, so its share is lower."
-          source={SOURCE}
-          className="mt-5"
-        >
-          <SearchParamsBoundary>
-            <AppealsByQuarter quarters={doc.removal.quarters} asOf={asOf} />
-          </SearchParamsBoundary>
-        </FigurePlate>
-      </section>{" "}
-      <section aria-labelledby="waiting-title" className="mt-12">
-        <h2 id="waiting-title" className={H2}>
-          What&apos;s waiting now
-        </h2>{" "}
-        <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-          <FigurePlate title="Waiting, by kind of appeal" subject={`${formatInt(doc.waiting)} on ${asOf}`} source={SOURCE}>
-            <BarRows rows={kindRows} label="Appeals waiting, by what is being appealed" />
-          </FigurePlate>{" "}
-          <FigurePlate
-            title="When the waiting ones were filed"
-            subject="Removal case appeals, by fiscal year (October to September)"
-            source={SOURCE}
-          >
-            <ColumnChart
-              tone="yellow"
-              label="Waiting appeals by the fiscal year they were filed in"
-              unit="Waiting"
-              first={`FY${doc.removal.waiting_since[0]?.fy ?? ""}`}
-              last={`FY${doc.removal.waiting_since.at(-1)?.fy ?? ""}`}
-              columns={doc.removal.waiting_since.map((w) => ({
-                key: String(w.fy),
-                label: w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`,
-                value: w.n,
-                partial: w.fy > doc.fy,
-                // Short over the column, where nine full counts run into each other; the tip and table give it whole.
-                top: new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: w.n < 10_000 ? 1 : 0 }).format(w.n),
-                tip: `${w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`}\n${formatInt(w.n)} still waiting`,
-                href: inSearch({ kind: "removal", outcome: "waiting", fy_filed: String(w.fy) }),
-              }))}
-              fitTops
-            />
-          </FigurePlate>
-        </div>{" "}
-        <FigurePlate
-          title="Appeals filed and decided each fiscal year"
-          subject="Every kind of appeal, October to September"
-          source={SOURCE}
-          className="mt-8"
-        >
-          <SeriesLines
-            label="Appeals filed and decided each fiscal year"
-            unit="Appeals"
-            counts={["appeal", "appeals"]}
-            series={[
-              { key: "filed", label: "Filed", look: "yellow" },
-              { key: "decided", label: "Decided", look: "green" },
-            ]}
-            points={throughFy(doc.series, (s) => s.fy, doc.fy).whole.map((s) => ({
-              key: String(s.fy),
-              label: `Fiscal year ${s.fy}`,
-              tick: `FY${String(s.fy).slice(2)}`,
-              values: { filed: s.filed, decided: s.decided },
-            }))}
-          />{" "}
-          {throughFy(doc.series, (s) => s.fy, doc.fy).later.map((s) => (
-            <p key={s.fy} className="mt-3 text-base">{`FY${s.fy} so far: ${formatInt(s.filed)} filed and ${formatInt(s.decided)} decided.`}</p>
-          ))}{" "}
-          {searchOn() ? (
-            <FinePrint summary="Open a year's appeals in search" className="mt-3">
-              <ul className="space-y-1">
-                {[...doc.series].reverse().map((s) => (
-                  <li key={s.fy} className="flex flex-wrap items-center gap-x-4">
-                    <span className="font-bold tabular-nums">{`FY${s.fy} `}</span>{" "}
-                    <Link href={inSearch({ fy_filed: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
-                      {`${formatInt(s.filed)} filed`}
-                    </Link>{" "}
-                    <Link href={inSearch({ fy_decided: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
-                      {`${formatInt(s.decided)} decided`}
-                    </Link>{" "}
-                  </li>
-                ))}
-              </ul>
-            </FinePrint>
-          ) : null}
-        </FigurePlate>
-      </section>{" "}
-      <section id="outcomes" aria-labelledby="outcomes-title" className="mt-12 scroll-mt-24">
-        <h2 id="outcomes-title" className={H2}>
-          How appeals end
-        </h2>{" "}
-        {person && government ? (
-          <p className={LEAD}>
-            {`In ${fy}, ${outcomeShare(person, "remanded")} of the appeals people filed in removal cases were sent back to the judge. Of the government's own, ${outcomeShare(government, "remanded")} were.`}
-          </p>
-        ) : null}{" "}
-        <FigurePlate
-          title={`How the ${fy} appeals ended`}
-          subject="Removal cases, by who appealed"
-          caption="When an appeal is dismissed without a full review, the judge's decision stands too. The usual reasons are that it came late, that the right to appeal was given up, or that the written argument (the brief) never came."
-          source={SOURCE}
-          className="mt-5"
-        >
-          <div className="space-y-8">
-            {person ? (
-              <div>
-                <h3 className="font-heading text-lg font-bold">The person appealed</h3>{" "}
-                <Outcomes group={person} label="How the person's appeals ended" of={{ kind: "removal", filed_by: "person" }} fy={doc.fy} />
-              </div>
+            <PhonePart title="How many are decided so far" line={quarterLine} className="mt-12 sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section id="by-quarter" aria-labelledby="quarter-title" className="mt-12 scroll-mt-24">
+            <h2 id="quarter-title" className={H2}>
+              How many are decided so far, by when they were filed
+            </h2>{" "}
+            <p className={LEAD}>Pick the months the appeal was filed in to see how many from then have a decision.</p>{" "}
+            <FigurePlate
+              title="Appeals decided so far"
+              subject="By the three months they were filed in, removal cases"
+              caption="A newer appeal has had less time to be decided, so its share is lower."
+              source={SOURCE}
+              className="mt-5"
+            >
+              <SearchParamsBoundary>
+                <AppealsByQuarter quarters={doc.removal.quarters} asOf={asOf} />
+              </SearchParamsBoundary>
+            </FigurePlate>
+          </section>
+        </div>
+      </PhonePart>{" "}
+            <PhonePart title="What's waiting now" line={waitingLine} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section aria-labelledby="waiting-title" className="mt-12">
+            <h2 id="waiting-title" className={H2}>
+              What&apos;s waiting now
+            </h2>{" "}
+            <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+              <FigurePlate title="Waiting, by kind of appeal" subject={`${formatInt(doc.waiting)} on ${asOf}`} source={SOURCE}>
+                <BarRows rows={kindRows} label="Appeals waiting, by what is being appealed" />
+              </FigurePlate>{" "}
+              <FigurePlate
+                title="When the waiting ones were filed"
+                subject="Removal case appeals, by fiscal year (October to September)"
+                source={SOURCE}
+              >
+                <ColumnChart
+                  tone="yellow"
+                  label="Waiting appeals by the fiscal year they were filed in"
+                  unit="Waiting"
+                  first={`FY${doc.removal.waiting_since[0]?.fy ?? ""}`}
+                  last={`FY${doc.removal.waiting_since.at(-1)?.fy ?? ""}`}
+                  columns={doc.removal.waiting_since.map((w) => ({
+                    key: String(w.fy),
+                    label: w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`,
+                    value: w.n,
+                    partial: w.fy > doc.fy,
+                    // Short over the column, where nine full counts run into each other; the tip and table give it whole.
+                    top: new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: w.n < 10_000 ? 1 : 0 }).format(w.n),
+                    tip: `${w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`}\n${formatInt(w.n)} still waiting`,
+                    href: inSearch({ kind: "removal", outcome: "waiting", fy_filed: String(w.fy) }),
+                  }))}
+                  fitTops
+                />
+              </FigurePlate>
+            </div>{" "}
+            <FigurePlate
+              title="Appeals filed and decided each fiscal year"
+              subject="Every kind of appeal, October to September"
+              source={SOURCE}
+              className="mt-8"
+            >
+              <SeriesLines
+                label="Appeals filed and decided each fiscal year"
+                unit="Appeals"
+                counts={["appeal", "appeals"]}
+                series={[
+                  { key: "filed", label: "Filed", look: "yellow" },
+                  { key: "decided", label: "Decided", look: "green" },
+                ]}
+                points={throughFy(doc.series, (s) => s.fy, doc.fy).whole.map((s) => ({
+                  key: String(s.fy),
+                  label: `Fiscal year ${s.fy}`,
+                  tick: `FY${String(s.fy).slice(2)}`,
+                  values: { filed: s.filed, decided: s.decided },
+                }))}
+              />{" "}
+              {throughFy(doc.series, (s) => s.fy, doc.fy).later.map((s) => (
+                <p key={s.fy} className="mt-3 text-base">{`FY${s.fy} so far: ${formatInt(s.filed)} filed and ${formatInt(s.decided)} decided.`}</p>
+              ))}{" "}
+              {searchOn() ? (
+                <FinePrint summary="Open a year's appeals in search" className="mt-3">
+                  <ul className="space-y-1">
+                    {[...doc.series].reverse().map((s) => (
+                      <li key={s.fy} className="flex flex-wrap items-center gap-x-4">
+                        <span className="font-bold tabular-nums">{`FY${s.fy} `}</span>{" "}
+                        <Link href={inSearch({ fy_filed: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
+                          {`${formatInt(s.filed)} filed`}
+                        </Link>{" "}
+                        <Link href={inSearch({ fy_decided: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
+                          {`${formatInt(s.decided)} decided`}
+                        </Link>{" "}
+                      </li>
+                    ))}
+                  </ul>
+                </FinePrint>
+              ) : null}
+            </FigurePlate>
+          </section>
+        </div>
+      </PhonePart>{" "}
+            <PhonePart title="How appeals end" line={endsLine} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section id="outcomes" aria-labelledby="outcomes-title" className="mt-12 scroll-mt-24">
+            <h2 id="outcomes-title" className={H2}>
+              How appeals end
+            </h2>{" "}
+            {person && government ? (
+              <p className={cn(LEAD, "max-sm:hidden")}>
+                {`In ${fy}, ${outcomeShare(person, "remanded")} of the appeals people filed in removal cases were sent back to the judge. Of the government's own, ${outcomeShare(government, "remanded")} were.`}
+              </p>
             ) : null}{" "}
-            {government ? (
-              <div>
-                <h3 className="font-heading text-lg font-bold">The government appealed</h3>{" "}
-                <Outcomes group={government} label="How the government's appeals ended" of={{ kind: "removal", filed_by: "government" }} fy={doc.fy} />
+            <FigurePlate
+              title={`How the ${fy} appeals ended`}
+              subject="Removal cases, by who appealed"
+              caption="When an appeal is dismissed without a full review, the judge's decision stands too. The usual reasons are that it came late, that the right to appeal was given up, or that the written argument (the brief) never came."
+              source={SOURCE}
+              className="mt-5"
+            >
+              <div className="space-y-8">
+                {person ? (
+                  <div>
+                    <h3 className="font-heading text-lg font-bold">The person appealed</h3>{" "}
+                    <Outcomes group={person} label="How the person's appeals ended" of={{ kind: "removal", filed_by: "person" }} fy={doc.fy} />
+                  </div>
+                ) : null}{" "}
+                {government ? (
+                  <div>
+                    <h3 className="font-heading text-lg font-bold">The government appealed</h3>{" "}
+                    <Outcomes group={government} label="How the government's appeals ended" of={{ kind: "removal", filed_by: "government" }} fy={doc.fy} />
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
-        </FigurePlate>
-      </section>{" "}
+            </FigurePlate>
+          </section>
+        </div>
+      </PhonePart>{" "}
       <section aria-labelledby="kinds-title" className="mt-12">
-        <h2 id="kinds-title" className={H2}>
+        <h2 id="kinds-title" className={cn(H2, "max-sm:sr-only")}>
           Other kinds of appeal
         </h2>{" "}
-        <p className={LEAD}>
-          {`Decided within a year counts the appeals filed in the last 12 months, waiting ones included. Median days counts only the ones decided in ${fy}.`}
-        </p>{" "}
-        <ScrollBox cue label="Each kind of appeal" className="mt-5 border-2 border-border bg-card">
-          <table className="w-full sm:min-w-[720px] text-left text-base">
-            <thead className="border-b-2 border-border bg-sage">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-bold">What&apos;s appealed{" "}</th>
-                <th scope="col" className={TH}>Waiting{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>{`Filed in ${fy}`}{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>{`Decided in ${fy}`}{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>Decided within a year{" "}</th>
-                <th scope="col" className={TH}>Median days{" "}</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {kinds.map(({ key, label, group }) => (
-                <tr key={key} className="border-b border-border last:border-b-0">
-                  <th scope="row" className="px-3 py-2 font-normal max-sm:align-top min-[360px]:max-sm:w-1/2">
-                    {label}{" "}
-                    <FoldedFigures across
-                      wrap
-                      items={[
-                        { key: "filed", label: `Filed in ${fy}`, value: formatInt(group.filed_fy) },
-                        { key: "decided", label: `Decided in ${fy}`, value: formatInt(group.decided_fy) },
-                        { key: "within", label: "Decided within a year", value: shareText(group.within["365"]) },
-                      ]}
-                    />
-                  </th>
-                  <td className={TD}>{formatInt(group.waiting)}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{formatInt(group.filed_fy)}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{formatInt(group.decided_fy)}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{shareText(group.within["365"])}{" "}</td>
-                  <td className={TD}>{group.decided_days ? formatInt(group.decided_days.median) : "Too few"}{" "}</td>
+        <PhonePart title="Other kinds of appeal" line={removal ? `${formatInt(doc.waiting - removal.waiting)} waiting outside removal cases.` : `${kinds.length} kinds of appeal.`} className="sm:mt-0">
+          <p className={LEAD}>
+            {`Decided within a year counts the appeals filed in the last 12 months, waiting ones included. Median days counts only the ones decided in ${fy}.`}
+          </p>{" "}
+          <ScrollBox cue label="Each kind of appeal" className="mt-5 border-2 border-border bg-card">
+            <table className="w-full sm:min-w-[720px] text-left text-base">
+              <thead className="border-b-2 border-border bg-sage">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-bold">What&apos;s appealed{" "}</th>
+                  <th scope="col" className={TH}>Waiting{" "}</th>
+                  <th scope="col" className={`${TH} max-sm:hidden`}>{`Filed in ${fy}`}{" "}</th>
+                  <th scope="col" className={`${TH} max-sm:hidden`}>{`Decided in ${fy}`}{" "}</th>
+                  <th scope="col" className={`${TH} max-sm:hidden`}>Decided within a year{" "}</th>
+                  <th scope="col" className={TH}>Median days{" "}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>{" "}
+              </thead>
+              <tbody className="tabular-nums">
+                {kinds.map(({ key, label, group }) => (
+                  <tr key={key} className="border-b border-border last:border-b-0">
+                    <th scope="row" className="px-3 py-2 font-normal max-sm:align-top min-[360px]:max-sm:w-1/2">
+                      {label}{" "}
+                      <FoldedFigures across
+                        wrap
+                        items={[
+                          { key: "filed", label: `Filed in ${fy}`, value: formatInt(group.filed_fy) },
+                          { key: "decided", label: `Decided in ${fy}`, value: formatInt(group.decided_fy) },
+                          { key: "within", label: "Decided within a year", value: shareText(group.within["365"]) },
+                        ]}
+                      />
+                    </th>
+                    <td className={TD}>{formatInt(group.waiting)}{" "}</td>
+                    <td className={`${TD} max-sm:hidden`}>{formatInt(group.filed_fy)}{" "}</td>
+                    <td className={`${TD} max-sm:hidden`}>{formatInt(group.decided_fy)}{" "}</td>
+                    <td className={`${TD} max-sm:hidden`}>{shareText(group.within["365"])}{" "}</td>
+                    <td className={TD}>{group.decided_days ? formatInt(group.decided_days.median) : "Too few"}{" "}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollBox>
+        </PhonePart>{" "}
         {bond ? (
           <div id="bond" className="mt-10 max-w-3xl scroll-mt-24">
             <PhoneFold
@@ -506,47 +535,51 @@ export default async function ImmigrationAppealsPage() {
           </div>
         ) : null}
       </section>{" "}
-      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-        <h2 id="how-title" className={CARD_TITLE}>
-          Where these come from
-        </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{`Each figure is worked out here from the Justice Department's monthly immigration court case file, dated ${asOf}, read from`}</KeepWhole>{" "}
-          <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
-            EOIR&apos;s FOIA Library
-          </a>
-          . EOIR is the office that runs the immigration courts and the Board. No person or case is named.
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          Our counts of appeals filed and decided each year are checked against{" "}
-          <a href={doc.checks.url} target="_blank" rel="noopener noreferrer" className="link">
-            EOIR&apos;s published totals
-          </a>{" "}
-          before they&apos;re stored.{" "}
-          {lastCheck
-            ? `Its count of appeals waiting is higher than the file's: ${formatInt(lastCheck.pending.eoir)} against ${formatInt(lastCheck.pending.ours)} at the end of FY${lastCheck.fy}. EOIR doesn't say how it counts them.`
-            : null}
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          {searchOn() ? (
-            <>
-              <Link href={searchRows(APPEALS_SET, { by: "outcome" })} className="link">
-                Search every appeal
-              </Link>{" "}
-              by year, kind, outcome or nationality.{" "}
-            </>
-          ) : null}
-          The cases still before a judge are on{" "}
-          <Link href={COURTS_PATH} className="link">
-            the immigration court backlog page
-          </Link>
-          , and each judge&apos;s decisions are on{" "}
-          <Link href={JUDGES_PATH} className="link">
-            the immigration judges page
-          </Link>
-          .
-        </p>
-      </section>{" "}
+            <PhonePart title="Where these come from" line={`EOIR's immigration court case file, dated ${asOf}.`} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+            <h2 id="how-title" className={CARD_TITLE}>
+              Where these come from
+            </h2>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              <KeepWhole>{`Each figure is worked out here from the Justice Department's monthly immigration court case file, dated ${asOf}, read from`}</KeepWhole>{" "}
+              <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
+                EOIR&apos;s FOIA Library
+              </a>
+              . EOIR is the office that runs the immigration courts and the Board. No person or case is named.
+            </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              Our counts of appeals filed and decided each year are checked against{" "}
+              <a href={doc.checks.url} target="_blank" rel="noopener noreferrer" className="link">
+                EOIR&apos;s published totals
+              </a>{" "}
+              before they&apos;re stored.{" "}
+              {lastCheck
+                ? `Its count of appeals waiting is higher than the file's: ${formatInt(lastCheck.pending.eoir)} against ${formatInt(lastCheck.pending.ours)} at the end of FY${lastCheck.fy}. EOIR doesn't say how it counts them.`
+                : null}
+            </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              {searchOn() ? (
+                <>
+                  <Link href={searchRows(APPEALS_SET, { by: "outcome" })} className="link">
+                    Search every appeal
+                  </Link>{" "}
+                  by year, kind, outcome or nationality.{" "}
+                </>
+              ) : null}
+              The cases still before a judge are on{" "}
+              <Link href={COURTS_PATH} className="link">
+                the immigration court backlog page
+              </Link>
+              , and each judge&apos;s decisions are on{" "}
+              <Link href={JUDGES_PATH} className="link">
+                the immigration judges page
+              </Link>
+              .
+            </p>
+          </section>
+        </div>
+      </PhonePart>{" "}
       <DataProvenance datasets={["eoir-appeals"]} className="mt-10" />
     </div>
   );
