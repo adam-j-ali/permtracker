@@ -333,8 +333,9 @@ export const INTERVIEW_OUTCOMES = [
 export type InterviewOutcomeId = (typeof INTERVIEW_OUTCOMES)[number]["id"];
 
 /**
- * Days with a rule of their own: a denied I-140 or I-485, the interview some relatives get on the I-130, and the
- * consulate's steps after its interview (abroad, the visa is `greenCardOn`). They count in the figures, and a listed
+ * Days with a rule of their own: a denied I-140 or I-485, the interview some relatives get on the I-130, the day the
+ * person was told their interview was scheduled (`notice`, which counts in how much notice people get and in no other
+ * figure), and the consulate's steps after its interview (abroad, the visa is `greenCardOn`). They count in the figures, and a listed
  * timeline's row shows them as days too (`ROW_STEPS`). Kept apart from DATE_FIELDS, so no office or case count draws one.
  * `filing` is the day each is counted from, and `approval` the one a denial can't sit beside and any other can't come
  * after. Each kind is taken only while its own switch is on.
@@ -343,6 +344,7 @@ export const FIGURE_DATES = [
   { id: "i140DeniedOn", label: "I-140 denied", kind: "denial", basis: "employment", routes: ["adjustment", "consular"], filing: "i140FiledOn", approval: "i140ApprovedOn" },
   { id: "i485DeniedOn", label: "I-485 denied", kind: "denial", basis: null, routes: ["adjustment"], filing: "i485FiledOn", approval: "greenCardOn" },
   { id: "i130InterviewOn", label: "Interview on the I-130", kind: "interview", basis: "family", routes: ["adjustment", "consular"], filing: "i130FiledOn", approval: "i130ApprovedOn" },
+  { id: "interviewScheduledOn", label: "Interview scheduled", kind: "notice", basis: null, routes: ["adjustment", "consular"], filing: "i485FiledOn", approval: "interviewOn" },
   { id: "consularAdminProcessingOn", label: GREEN_CARD_FIELD_LABELS.consularAdminProcessingDate, kind: "consulate", basis: null, routes: ["consular"], filing: "interviewOn", approval: "greenCardOn" },
   { id: "consularDocumentsSentOn", label: "Documents the 221(g) asked for sent", kind: "consulate", basis: null, routes: ["consular"], filing: "consularAdminProcessingOn", approval: "greenCardOn" },
   { id: "passportReturnedOn", label: "Passport back with the visa", kind: "consulate", basis: null, routes: ["consular"], filing: "greenCardOn", approval: "usEntryOn" },
@@ -352,7 +354,8 @@ export type FigureDate = (typeof FIGURE_DATES)[number];
 export type FigureDateId = FigureDate["id"];
 
 /**
- * Whether a shared timeline may keep a denial, an I-130's interview, and the consulate's steps after its interview (the
+ * Whether a shared timeline may keep a denial, an I-130's interview, the day its author was told their interview was
+ * scheduled, and the consulate's steps after its interview (the
  * 221(g) and its reason, the documents sent, the passport back and the entry to the US). Each is off until the Privacy Policy's
  * "Timelines You Share" names it (policy-covers-switches.test.ts holds them to that text). While one is off, the form
  * doesn't ask, the HTTP layer drops it (timelineTextFields), every save refuses it (validateTimeline), and no read hands
@@ -361,10 +364,11 @@ export type FigureDateId = FigureDate["id"];
 export const DENIED_DATES_OPEN = true as boolean;
 export const I130_INTERVIEW_OPEN = true as boolean;
 export const CONSULATE_STEPS_OPEN = true as boolean;
+export const INTERVIEW_SCHEDULED_OPEN = true as boolean;
 
 /** The figure dates a save takes. The caller passes the switches it imported, so a test can turn them. */
-export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN, consulate: boolean = CONSULATE_STEPS_OPEN): readonly FigureDate[] =>
-  FIGURE_DATES.filter((f) => ({ denial: denied, interview, consulate })[f.kind]);
+export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN, consulate: boolean = CONSULATE_STEPS_OPEN, notice: boolean = INTERVIEW_SCHEDULED_OPEN): readonly FigureDate[] =>
+  FIGURE_DATES.filter((f) => ({ denial: denied, interview, consulate, notice })[f.kind]);
 
 /** Whether these figure dates hold the consulate's steps, and so the 221(g)'s reason, which shares their switch. */
 export const takesHoldReason = (figures: readonly FigureDate[]): boolean => figures.some((f) => f.kind === "consulate");
@@ -690,6 +694,7 @@ export interface TimelineInput {
   i140DeniedOn?: string | null;
   i485DeniedOn?: string | null;
   i130InterviewOn?: string | null;
+  interviewScheduledOn?: string | null;
   consularAdminProcessingOn?: string | null;
   consularDocumentsSentOn?: string | null;
   passportReturnedOn?: string | null;
@@ -773,6 +778,7 @@ export interface TimelineFields {
   i140DeniedOn?: string;
   i485DeniedOn?: string;
   i130InterviewOn?: string;
+  interviewScheduledOn?: string;
   consularAdminProcessingOn?: string;
   consularDocumentsSentOn?: string;
   passportReturnedOn?: string;
@@ -1103,6 +1109,8 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   if (!DATE_FIELDS.some((f) => out[f.id] !== undefined)) {
     return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
   }
+  // The day is hidden once the interview was waived, so one left from before is dropped, not refused.
+  if (out.interview === "waived") delete out.interviewScheduledOn;
   // A figure date from the other kind of case is dropped with that kind's own dates.
   for (const f of figures) {
     if (f.basis !== null && f.basis !== basisOf(out.category)) delete out[f.id];
@@ -1114,8 +1122,13 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
       if (problem) return problem;
       continue;
     }
-    if (before(out[f.filing], on)) {
+    // Abroad there's no I-485: a consulate's interview comes after the petition.
+    const filed = f.kind === "notice" && out.route === "consular" ? (out.i140FiledOn ?? out.i130FiledOn) : out[f.filing];
+    if (before(filed, on)) {
       return { ok: false, code: "figure-date-order", field: f.id, message: `This day is before its filing: ${f.label}.` };
+    }
+    if (f.kind === "notice" && before(on, out[f.approval])) {
+      return { ok: false, code: "figure-date-order", field: f.id, message: "The interview is dated before the day you were told it was scheduled." };
     }
     if (f.kind === "denial" && out[f.approval] !== undefined) {
       return { ok: false, code: "figure-date-order", field: f.id, message: "The same filing is dated both approved and denied. Keep the one that stands." };

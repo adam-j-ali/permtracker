@@ -22,6 +22,9 @@ vi.mock("../lib/communityTimeline", async (importOriginal) => {
     get CONSULATE_STEPS_OPEN() {
       return flag.open;
     },
+    get INTERVIEW_SCHEDULED_OPEN() {
+      return flag.open;
+    },
   };
 });
 
@@ -94,6 +97,21 @@ describe("the days with a rule of their own", () => {
     expect(page.rows.flatMap((r) => r.stops.filter((s) => s.id === "i140DeniedOn").map((s) => s.fromStart))).toEqual([234]);
     expect(page.waiting.byStage.reduce((a, s) => a + s.count, 0)).toBe(11);
     expect(JSON.stringify(page)).not.toContain("2025-09-01");
+  });
+
+  it("send the day an interview was scheduled to the figures alone, and to the lists as days", async () => {
+    const told = { category: "eb2", route: "adjustment", i485FiledOn: "2025-01-10", fieldOffice: "HAR", interviewScheduledOn: "2025-08-01", interviewOn: "2025-09-03" };
+    const t = createTestContext();
+    expect((await t.mutation(internal.communityTimelines.save, args(1, told))).ok).toBe(false);
+    flag.open = true;
+    for (let n = 1; n < 13; n++) expect(await t.mutation(internal.communityTimelines.save, args(n, n === 1 ? told : { ...told, interviewScheduledOn: null }))).toMatchObject({ ok: true });
+    await approveAll(t);
+    expect((await t.query(internal.communityTimelines.exportForMerge, {})).filter((r) => r.interviewScheduledOn)).toMatchObject([{ interviewScheduledOn: "2025-08-01" }]);
+    const lists = [await t.query(api.communityTimelines.board, {}), await t.query(api.communityTimelines.office, { office: "HAR" })];
+    expect(lists.map((l) => JSON.stringify(l).split("interviewScheduledOn").length - 1)).toEqual([1, 1]);
+    expect(JSON.stringify(lists)).not.toMatch(/2025-0[89]-\d\d/);
+    flag.open = false;
+    expect(JSON.stringify([await t.query(internal.communityTimelines.exportForMerge, {}), (await t.query(api.communityTimelines.board, {})).rows])).not.toContain("interviewScheduledOn");
   });
 
   it("send the consulate's steps to the figures and never a date of them to the board, and clear them on an edit", async () => {

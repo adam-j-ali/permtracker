@@ -59,6 +59,7 @@ const STOPS = [
   { id: "i140DeniedOn", short: "I-140 denied" },
   { id: "i485DeniedOn", short: "I-485 denied" },
   { id: "i130InterviewOn", short: "I-130 interview" },
+  { id: "interviewScheduledOn", short: "Interview scheduled" },
   // A case finishing abroad: what comes after its interview (the visa's own mark is the green card's).
   { id: "consularAdminProcessingOn", short: "On hold under 221(g)" },
   { id: "consularDocumentsSentOn", short: "Documents sent" },
@@ -94,6 +95,7 @@ const DOT: Record<string, string> = {
   i140DeniedOn: "bg-data-bad",
   i485DeniedOn: "bg-data-bad",
   i130InterviewOn: "bg-card",
+  interviewScheduledOn: "bg-chart-blue",
   consularAdminProcessingOn: "bg-chart-yellow",
   consularDocumentsSentOn: "bg-chart-blue",
   passportReturnedOn: "bg-chart-blue",
@@ -183,7 +185,7 @@ export function BesideTheCase({
         <p>
           <KeepWhole>
             {(all.some((s) => s.id.includes("rfe-")) ? "Each RFE counts on its own form, the I-140 or the I-485, from every source that reports one. " : "") +
-              (all.some((s) => CONSULATE_SIDE.has(s.id)) ? "These dates come only from the timelines people saved here. " : "") +
+              (all.some((s) => CONSULATE_SIDE.has(s.id) && s.id !== "consular-notice") ? "What comes after the interview is counted only from the timelines people saved here. " : "") +
               (all.some((s) => s.id.startsWith("h4-")) ? "The H-4 dates come only from the timelines people saved here. " : "") +
               "Each figure counts the last 6 months, or 12 when 6 hold too few."}
           </KeepWhole>

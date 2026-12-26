@@ -179,6 +179,26 @@ def main() -> int:
     quiet = [{"category": "Family", "i130_receipt": "2025-06-01", "i130_interview": "2026-03-01"}] * 4
     named = lambda cs: {s["id"] for s in rs.summarize(cs, b.dt.date(2026, 11, 20), basis="family")["side"]}  # noqa: E731
     check("i130-interview" not in named(quiet) and "i130-interview" in named(quiet + quiet[:1]), "its figure isn't named under five cases")
+    # The day the author was told of the interview (INTERVIEW_SCHEDULED_OPEN): in how much notice people get and nowhere else.
+    abroad_told = {**abroad, "id": "a0", "interviewScheduledOn": "2026-07-02", "public": True}
+    told = [{**tl, "id": f"w{i}", "public": True, "permFiledOn": None, "permCertifiedOn": None, "i140FiledOn": None, "i140ApprovedOn": None, "rfeForm": None,
+             "premium": None, "premiumOn": None, "officeMovedOn": None, "cardArrivedOn": None, "biometricsOn": None, "eadOn": None, "apOn": None,
+             "i485FiledOn": f"2025-0{i + 1}-0{i + 1}", "interviewScheduledOn": f"2026-0{i + 2}-2{i + 3}", "interviewOn": f"2026-0{i + 3}-2{i + 3}", "greenCardOn": None}
+            for i in range(5)]
+    was, _ = b.build_cases({"timelines": [{**t, "interviewScheduledOn": None} for t in (*told, abroad_told)]})
+    now_, _ = b.build_cases({"timelines": [*told, abroad_told]})
+    plain = lambda cs: [{k: v for k, v in c.items() if k != "figures"} for c in cs]  # noqa: E731
+    check(len(now_) == 6 and plain(now_) == plain(was) and [b.case_row(c, 1) for c in now_] == [b.case_row(c, 1) for c in was]
+          and not any(t["interviewScheduledOn"] in json.dumps([b.case_row(c, 1) for c in now_]) for t in (*told, abroad_told)),
+          "it's in no column, joins no two reports and changes no stored case")
+    made = lambda cs: {s["id"]: s for k in ("steps", "side") for s in rs.summarize([c["figures"] for c in cs], b.dt.date(2026, 11, 20))[k]}  # noqa: E731
+    before, after_ = made(was), made(now_)
+    check(after_["notice-interview"]["allTime"] == 5 and before["notice-interview"]["allTime"] == 0
+          and 28 <= after_["notice-interview"]["median"] <= 31, f"five people's notice is a figure: {after_['notice-interview']}")
+    check({k for k in after_ if after_[k] != before.get(k)} == {"notice-interview"}, "and it moves no other figure: never how long the notice took to come")
+    check(rs.spans([c["figures"] for c in now_ if c["id"] == "timeline:a0"], next(s for s in rs.SIDE_STEPS if s["id"] == "consular-notice"))[0][1] == 30
+          and "consular-notice" not in after_, "a consulate's notice is a figure of its own, unnamed under five")
+    check(b.build_cases({"timelines": [{**told[0], "interviewScheduledOn": "2026-02"}]})[1]["left_out"] == 1, "only a whole day is one")
     # After the consulate's interview: a 221(g), its reason, the documents sent, the passport back and the entry.
     after = {"consularAdminProcessingOn": "2026-08-01", "holdReason": "documents", "consularDocumentsSentOn": "2026-08-10",
              "passportReturnedOn": "2026-09-04", "usEntryOn": "2026-10-02", "nvcWelcomeLetterOn": "2026-02-03", "nvcFeesPaidOn": "2026-02-09"}

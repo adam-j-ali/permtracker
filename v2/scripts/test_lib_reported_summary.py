@@ -208,7 +208,7 @@ def main() -> int:
         *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")),
         "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-bio", "i821d-bio", "i821d-first", "i821d-renewal", "i730", "wage-redetermination",
         "wage-director", "wage-balca", "perm-audit-answer", "perm-audit-decision", "perm-reconsideration", "perm-appeal", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied", "i130-interview",
-        "hold-visa", "hold-documents-visa", "visa-passport"]
+        "consular-notice", "hold-visa", "hold-documents-visa", "visa-passport"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",

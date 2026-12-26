@@ -101,7 +101,7 @@ STEPS = (
     _s("i485-office", "I-485 filed to the move to a field office", "i485_receipt", "transfer", "i485"),
     _s("i485-notice", "I-485 filed to the interview notice", "i485_receipt", "interview_scheduled", "i485"),
     _s("i485-interview", "I-485 filed to interview", "i485_receipt", "interview", "i485"),
-    _s("notice-interview", "Interview notice to the interview", "interview_scheduled", "interview", "i485"),
+    _s("notice-interview", "Interview notice to the interview", "interview_scheduled", "interview", "i485", told=True),
     _s("i485-gc", "I-485 filed to green card", "i485_receipt", "i485_decided", "i485"),
     _s("office-gc", "Move to a field office to green card", "transfer", "i485_decided", "i485"),
     _s("interview-gc", "Interview to green card", "interview", "i485_decided", "i485"),
@@ -218,8 +218,11 @@ SIDE_STEPS = (
 )
 # The interview some relatives get on the I-130 itself, from timelines shared here (I130_INTERVIEW_OPEN).
 I130_INTERVIEW = _s("i130-interview", "I-130 filed to its interview", "i130_receipt", "i130_interview", "side")
-# After the consulate's interview, from timelines shared here (CONSULATE_STEPS_OPEN).
+# How much notice a consulate gives of its interview, from every source that gives the letter's day, then what comes after
+# the interview, from timelines shared here (CONSULATE_STEPS_OPEN).
 CONSULATE_STEPS = (
+    _s("consular-notice", "Consulate interview letter to the interview", "consular_scheduled", "consular_interview", "side",
+       told=True),
     _s("hold-visa", "221(g) to visa issued", "consular_admin_processing", "visa_issued", "side"),
     _s("hold-documents-visa", "Documents sent for a 221(g) to visa issued", "consular_documents_sent", "visa_issued", "side"),
     _s("visa-passport", "Visa issued to passport back", "visa_issued", "passport_returned", "side"),
@@ -395,7 +398,9 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         # Reused or waived biometrics are no appointment: a day another source typed for them is not a wait.
         if b == "biometrics" and c.get("biometrics_how"):
             continue
-        (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
+        # How much notice people get (`told`) also reads the day a timeline's author gave, which no other figure may.
+        began = c.get(a) or (c.get("interview_told") if step.get("told") else None)
+        (start, rough_start), (end, rough_end) = _when(began), _when(c.get(b))
         if not start or not end or not (c.get(APPROVAL[b]) == "denied" if step.get("denied") else _approved(c, b)):
             continue
         later = _day(c.get(first)) if first else None

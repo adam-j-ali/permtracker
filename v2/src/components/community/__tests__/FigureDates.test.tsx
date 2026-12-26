@@ -19,6 +19,9 @@ vi.mock("@/lib/communityTimeline", async (importOriginal) => {
     get CONSULATE_STEPS_OPEN() {
       return flag.open;
     },
+    get INTERVIEW_SCHEDULED_OPEN() {
+      return flag.open;
+    },
   };
 });
 
@@ -59,6 +62,28 @@ describe("the days with a rule of their own, on the share form", () => {
     render(<Form start={{ category: "f2a", route: "consular" }} />);
     expect(screen.getByLabelText("Interview on the I-130")).toBeTruthy();
     expect(screen.queryByLabelText("I-485 denied")).toBeNull();
+  });
+
+  it("asks when the interview was scheduled beside one that was held, or as an extra while it's ahead, never both", () => {
+    const start: TimelineInput = { category: "eb2", route: "adjustment", i485FiledOn: "2025-01-10" };
+    const box = /told you it was scheduled/;
+    const ahead = "An interview that's scheduled and still ahead";
+    render(<Form start={{ ...start, interviewOn: "2025-09-03" }} guided />).unmount();
+    flag.open = true;
+    const waiting = render(<Form start={start} guided />);
+    expect(screen.queryByLabelText(box)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ahead, hidden: true }));
+    fireEvent.change(screen.getByLabelText(box), { target: { value: "2025-08-01" } });
+    expect(screen.getByTestId("kept").textContent).toContain('"interviewScheduledOn":"2025-08-01"');
+    fireEvent.click(screen.getByRole("button", { name: "Held", hidden: true }));
+    expect(screen.getAllByLabelText(box)).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: ahead, hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Waived/, hidden: true }));
+    expect(screen.queryByLabelText(box)).toBeNull();
+    expect(screen.getByTestId("kept").textContent).toContain('"interviewScheduledOn":null');
+    waiting.unmount();
+    render(<Form start={{ ...start, interviewOn: "2025-09-03" }} />);
+    expect(screen.getByLabelText(box)).toBeTruthy();
   });
 
   it("gives a denial its own screen among the extras, saying what a listed row shows", () => {

@@ -27,6 +27,7 @@ import {
   figureDatesFor,
   CONSULATE_STEPS_OPEN,
   I130_INTERVIEW_OPEN,
+  INTERVIEW_SCHEDULED_OPEN,
   H4_DATES,
   H4_EAD_ROUTES,
   I485_CENTERS,
@@ -558,11 +559,11 @@ export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DE
 }
 
 /** The days with a rule of their own (FIGURE_DATES) this road asks for; nothing while their switches are off. */
-export const figureDatesOn = (route: string, basis: Basis) => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN));
+export const figureDatesOn = (route: string, basis: Basis) => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN, INTERVIEW_SCHEDULED_OPEN));
 
 /** Their boxes, with what happens to them said under the first. */
 export function FigureDates({ uid, form, set, route, basis, kind }: { uid: string; form: TimelineInput; set: Set; route: string; basis: Basis; kind?: "denial" | "interview" }) {
-  const asked = figureDatesOn(route, basis).filter((f) => (kind === undefined ? f.kind !== "consulate" : f.kind === kind));
+  const asked = figureDatesOn(route, basis).filter((f) => (kind === undefined ? f.kind !== "consulate" && f.kind !== "notice" : f.kind === kind));
   if (asked.length === 0) return null;
   const denial = asked.some((f) => f.kind === "denial");
   return (
@@ -579,6 +580,26 @@ export function FigureDates({ uid, form, set, route, basis, kind }: { uid: strin
         {denial ? DENIAL_HINT : I130_INTERVIEW_HINT}
       </p>
     </>
+  );
+}
+
+/** Whether the interview's own answer has the day its author was told of it beside it: held, or dated. */
+export const interviewAnswered = (form: TimelineInput): boolean => form.interview === "held" || Boolean(form.interviewOn);
+
+/** The day the person was told their interview was scheduled, with what happens to it said under it. */
+export function InterviewNotice({ uid, form, set, className }: { uid: string; form: TimelineInput; set: Set; className?: string }) {
+  if (!INTERVIEW_SCHEDULED_OPEN) return null;
+  const id = `${uid}-interviewScheduledOn`;
+  return (
+    <div className={className}>
+      <Label htmlFor={id} className="text-base">
+        {`The day ${form.route === "consular" ? "the consulate" : "USCIS"} told you it was scheduled`}
+      </Label>
+      <DateInput id={id} value={form.interviewScheduledOn ?? ""} onChange={(e) => set("interviewScheduledOn", e.target.value || null)} aria-describedby={`${id}-hint`} className="mt-1.5 max-w-xs" />{" "}
+      <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted-foreground">
+        {NOTICE_HINT}
+      </p>
+    </div>
   );
 }
 
@@ -603,6 +624,7 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
 }
 
 const RFE_HINT = "These count in the figures. If your timeline is in the public lists, its row shows the days too, as days from filing: never the dates.";
+const NOTICE_HINT = "Optional. It counts in how much notice people get. If your timeline is in the public lists, its row shows this day too, as days from filing: never the date.";
 const DENIAL_HINT = "A denial counts in the figures. If your timeline is in the public lists, its row shows the denial too, as days from filing: never the date.";
 const I130_INTERVIEW_HINT = "This day counts in the figures. If your timeline is in the public lists, its row shows it too, as days from filing: never the date.";
 export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates or the reason.";
@@ -623,6 +645,7 @@ export function pickInterview(form: TimelineInput, set: Set, v: string | null): 
   set("interview", v || null);
   if (v !== "held" && form.interviewFor) set("interviewFor", null);
   if (v !== "held" && form.interviewCovered) set("interviewCovered", null);
+  if (v === "waived" && form.interviewScheduledOn) set("interviewScheduledOn", null);
 }
 
 /** One interview for the I-130 and the I-485: a tick on a held interview of a family-based case finishing in the US. */
@@ -686,6 +709,7 @@ function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; 
       />{" "}
       <InterviewForPick uid={uid} form={form} set={set} />{" "}
       <InterviewCoveredTick form={form} set={set} className="sm:col-span-2" />{" "}
+      {interviewAnswered(form) || form.interviewScheduledOn ? <InterviewNotice uid={uid} form={form} set={set} className="sm:col-span-2" /> : null}{" "}
       {route === "adjustment" ? <DetailDate uid={uid} id="officeMovedOn" form={form} set={set} /> : null}{" "}
       {route === "adjustment" ? <DetailDate uid={uid} id="cardArrivedOn" form={form} set={set} /> : null}
     </>

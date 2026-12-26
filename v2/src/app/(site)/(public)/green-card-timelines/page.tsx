@@ -380,9 +380,9 @@ export default async function GreenCardTimelinesPage() {
                   </PhonePart>
                 ) : null}{" "}
                 {besideLine(consulateSide) ? (
-                  <PhonePart title="After the consulate interview" line={besideLine(consulateSide)} row className="sm:mt-0">
+                  <PhonePart title="The consulate interview and after" line={besideLine(consulateSide)} row className="sm:mt-0">
                     <div className="max-sm:[&>div]:mt-4 max-sm:[&>div>h3]:sr-only">
-                      <BesideTheCase side={consulateSide} title="After the consulate interview" />
+                      <BesideTheCase side={consulateSide} title="The consulate interview and after" />
                     </div>
                   </PhonePart>
                 ) : null}{" "}
@@ -457,7 +457,7 @@ export default async function GreenCardTimelinesPage() {
                     side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
                     title="I-485 RFEs, family-based"
                   />{" "}
-                  <BesideTheCase side={family?.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="After the consulate interview, family-based" />{" "}
+                  <BesideTheCase side={family?.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="The consulate interview and after, family-based" />{" "}
                   {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
                 </div>
               </SectionFold>

@@ -234,6 +234,8 @@ def timeline_record(row: dict) -> dict:
         "biometrics": None if consular else row.get("biometricsOn"),
         "ead": row.get("eadOn"), "ap": row.get("apOn"), "transfer": row.get("officeMovedOn"),
         "interview": None if consular else row.get("interviewOn"),
+        # The day the author was told of the interview, at an office or a consulate: for the notice figures alone.
+        "interview_told": row.get("interviewScheduledOn"),
         "i485_decided": None if consular else approved or i485_denied,
         "i485_decision": None if consular else "approved" if approved else "denied" if i485_denied else None,
         "card": row.get("cardArrivedOn"),

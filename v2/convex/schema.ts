@@ -2040,6 +2040,7 @@ export default defineSchema({
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),
     i130InterviewOn: v.optional(v.string()),
+    interviewScheduledOn: v.optional(v.string()),
     consularAdminProcessingOn: v.optional(v.string()),
     consularDocumentsSentOn: v.optional(v.string()),
     passportReturnedOn: v.optional(v.string()),

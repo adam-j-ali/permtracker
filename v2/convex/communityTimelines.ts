@@ -36,6 +36,7 @@ import {
   DETAIL_DATES,
   figureDates,
   I130_INTERVIEW_OPEN,
+  INTERVIEW_SCHEDULED_OPEN,
   H4_DATES,
   H4_EAD_ROUTES,
   h4EadRoute,
@@ -197,6 +198,7 @@ const timelineInput = v.object({
   i140DeniedOn: v.optional(v.union(v.string(), v.null())),
   i485DeniedOn: v.optional(v.union(v.string(), v.null())),
   i130InterviewOn: v.optional(v.union(v.string(), v.null())),
+  interviewScheduledOn: v.optional(v.union(v.string(), v.null())),
   consularAdminProcessingOn: v.optional(v.union(v.string(), v.null())),
   consularDocumentsSentOn: v.optional(v.union(v.string(), v.null())),
   passportReturnedOn: v.optional(v.union(v.string(), v.null())),
@@ -310,7 +312,7 @@ function readCase(raw: string | undefined): string | undefined | null {
 }
 
 /** The figure dates taken now. Read at each call, as the switches are. */
-const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN);
+const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN, INTERVIEW_SCHEDULED_OPEN);
 
 /**
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
@@ -918,6 +920,7 @@ const mergeRowV = v.object({
   i140DeniedOn: v.optional(v.string()),
   i485DeniedOn: v.optional(v.string()),
   i130InterviewOn: v.optional(v.string()),
+  interviewScheduledOn: v.optional(v.string()),
   consularAdminProcessingOn: v.optional(v.string()),
   holdReason: v.optional(v.string()),
   consularDocumentsSentOn: v.optional(v.string()),
@@ -987,6 +990,8 @@ export const exportForMerge = internalQuery({
         : {}),
       ...(DENIED_DATES_OPEN ? { i140DeniedOn: r.i140DeniedOn, i485DeniedOn: r.i485DeniedOn } : {}),
       ...(I130_INTERVIEW_OPEN ? { i130InterviewOn: r.i130InterviewOn } : {}),
+      // For how much notice people get, and no other figure (scripts/lib_reported_cases.py FIGURE_FIELDS).
+      ...(INTERVIEW_SCHEDULED_OPEN ? { interviewScheduledOn: r.interviewScheduledOn } : {}),
       ...(CONSULATE_STEPS_OPEN && r.route === "consular"
         ? {
             consularAdminProcessingOn: r.consularAdminProcessingOn,
