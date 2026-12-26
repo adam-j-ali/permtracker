@@ -630,7 +630,6 @@ export const sendDeadlineDigestEmail = internalAction({
     const items = args.items as DeadlineDigestItem[];
     const { html, text } = await htmlAndText(
       DeadlineDigest({
-        userName: args.userName,
         items,
         baseUrl: appUrl,
         settingsUrl: `${appUrl}${NOTIFICATION_SETTINGS_PATH}`,

@@ -263,13 +263,13 @@ export const Assistant: Story = {
   render: () => <AssistantPanel />,
 };
 
-const DIGEST = (fixtures as Record<string, unknown>)["tour:digest"] as Pick<DeadlineDigestProps, "userName" | "items">;
+const DIGEST = (fixtures as Record<string, unknown>)["tour:digest"] as Pick<DeadlineDigestProps, "items">;
 
 /** Today's reminder email, rendered to HTML by the same renderer the sender uses. */
 function DigestEmail() {
   const [html, setHtml] = useState("");
   useEffect(() => {
-    void render(<DeadlineDigest userName={DIGEST.userName} items={DIGEST.items} />).then(setHtml);
+    void render(<DeadlineDigest items={DIGEST.items} />).then(setHtml);
   }, []);
   return (
     <div id="tour-capture" className="w-[640px] bg-white">

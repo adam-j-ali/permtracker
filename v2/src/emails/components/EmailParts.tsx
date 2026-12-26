@@ -105,7 +105,7 @@ export function Facts({ rows }: { rows: readonly { label: string; value: React.R
  * Several things that happened, one row each: a coloured edge (the status colour code, never the only sign), a small
  * line, and what happened as the row's own 44px link.
  */
-export function ItemList({ items }: { items: readonly { mark?: string; over?: string; title: string; href?: string; body?: string }[] }) {
+export function ItemList({ items }: { items: readonly { mark?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
   return (
     <Section style={styles.items}>
       {items.map((it, i) => (
@@ -131,6 +131,11 @@ export function ItemList({ items }: { items: readonly { mark?: string; over?: st
                 {it.body ? (
                   <Text className="em-text-body" style={styles.itemBody}>
                     <EmailKeepWhole>{it.body}</EmailKeepWhole>
+                  </Text>
+                ) : null}
+                {it.note ? (
+                  <Text className="em-text-secondary" style={styles.itemOver}>
+                    <EmailKeepWhole>{it.note}</EmailKeepWhole>
                   </Text>
                 ) : null}
               </td>

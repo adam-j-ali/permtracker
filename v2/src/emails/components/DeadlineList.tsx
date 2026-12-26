@@ -1,0 +1,84 @@
+/**
+ * Dates that are coming or have passed, most urgent first, under a heading for each week: which case, what it is (the
+ * row's own link), its day, and how far off it is in words. The edge's colour repeats the heading and is never the
+ * only sign. The daily reminders, their copy to a second person and the weekly summary share it.
+ */
+import { Section, Text } from "react-email";
+
+import { formatDateForDisplay, formatRelativeDays, type DigestDeadline } from "../../../convex/lib/digestHelpers";
+import type { HeroTint } from "./EmailHero";
+import { ItemList, PartTitle } from "./EmailParts";
+import { SANS_STACK } from "./QueueStamp";
+import { STATUS_BLOCK } from "./StatusRail";
+
+type Urgency = DigestDeadline["urgency"];
+
+export interface DeadlineListItem {
+  deadlineType: string;
+  deadlineDate: string;
+  daysUntil: number;
+  urgency: Urgency;
+  /** Which case it's on, when the email holds more than one. */
+  what?: string;
+  href?: string;
+  note?: string;
+}
+
+const GROUPS: readonly { key: Urgency; label: string; fill: string }[] = [
+  { key: "overdue", label: "Overdue", fill: STATUS_BLOCK.bad.fill },
+  { key: "urgent", label: "This week", fill: STATUS_BLOCK.aside.fill },
+  { key: "upcoming", label: "Next week", fill: STATUS_BLOCK.wait.fill },
+  { key: "later", label: "Coming up", fill: "#2563EB" },
+];
+
+/** The hero's fill for the most urgent date in the email. */
+export const URGENCY_TINT: Record<Urgency, HeroTint> = { overdue: "bad", urgent: "aside", upcoming: "wait", later: "blue" };
+
+/** "January 2, 2027, in 7 days". */
+export function dayWithDistance(d: Pick<DeadlineListItem, "deadlineDate" | "daysUntil">): string {
+  return `${formatDateForDisplay(d.deadlineDate)}, ${distance(d.daysUntil)}`;
+}
+
+/** "in 7 days", "tomorrow", "2 days overdue", inside a sentence. */
+export const distance = (daysUntil: number): string => formatRelativeDays(daysUntil).toLowerCase();
+
+export function DeadlineList({ items }: { items: readonly DeadlineListItem[] }) {
+  return (
+    <>
+      {GROUPS.map(({ key, label, fill }) => {
+        const rows = items.filter((i) => i.urgency === key);
+        if (rows.length === 0) return null;
+        return (
+          <Section key={key}>
+            <PartTitle>{`${label} (${rows.length})`}</PartTitle>
+            <ItemList
+              items={rows.map((r) => ({ mark: fill, over: r.what, title: r.deadlineType, href: r.href, body: dayWithDistance(r), note: r.note }))}
+            />
+          </Section>
+        );
+      })}
+    </>
+  );
+}
+
+/** One date on its own, large, with how far off it is where nothing above says so. */
+export function BigDate({ deadlineDate, daysUntil }: { deadlineDate: string; daysUntil?: number }) {
+  return (
+    <Section style={styles.wrap}>
+      <Text className="em-text" style={styles.day}>
+        {formatDateForDisplay(deadlineDate)}
+      </Text>
+      {daysUntil === undefined ? null : (
+        <Text className="em-text-body" style={styles.away}>
+          {formatRelativeDays(daysUntil).replace(/^in/, "In")}
+        </Text>
+      )}
+    </Section>
+  );
+}
+
+const styles = {
+  wrap: { margin: "0 0 16px 0" },
+  day: { fontFamily: SANS_STACK, color: "#000001", fontSize: "24px", fontWeight: 700 as const, lineHeight: "30px", margin: 0 },
+  away: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
+} as const;

@@ -28,7 +28,6 @@ function oneDeadline(employerName: string, daysUntil: number) {
   const urgency: DeadlineDigestItem["urgency"] =
     daysUntil < 0 ? "overdue" : daysUntil <= 7 ? "urgent" : daysUntil <= 14 ? "upcoming" : "later";
   return {
-    userName: "Test",
     items: [
       { caseId: "c1" as never, employerName, beneficiaryIdentifier: "John Doe", deadlineType: "PWD expiration", deadlineDate: "2026-01-15", daysUntil, urgency },
     ],

@@ -12,6 +12,7 @@ export type { EmailHeroProps, EmailPicture, HeroTint } from "./EmailHero";
 export { Facts, ItemList, LineLink, MainButton, NextStep, Para, PartTitle, Small, WhichCase } from "./EmailParts";
 
 export { BAR_FILL, BarList } from "./BarList";
+export { BigDate, DeadlineList, distance, URGENCY_TINT } from "./DeadlineList";
 export type { BarRow } from "./BarList";
 
 export { ConfirmEmail } from "./ConfirmEmail";

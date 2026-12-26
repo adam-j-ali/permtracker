@@ -188,7 +188,6 @@ describe("every email has a way out", () => {
   it("account mail links to Settings, never to the token page", async () => {
     const reminder = await render(
       DeadlineDigest({
-        userName: "A. Person",
         items: [
           { caseId: "c1" as never, employerName: "Acme Corp", beneficiaryIdentifier: "A. Person", deadlineType: "PWD expiration", deadlineDate: "2027-01-15", daysUntil: 7, urgency: "urgent" },
         ],
@@ -207,7 +206,7 @@ describe("every email has a way out", () => {
   // email's button an address with no page behind it (/settings/notifications).
   it("every account email's settings link opens the Notifications tab", async () => {
     const emails = {
-      reminder: await render(DeadlineDigest({ userName: "A. Person", items: [] })),
+      reminder: await render(DeadlineDigest({ items: [] })),
       weekly: await render(
         WeeklyDigest({
           digestContent: {
