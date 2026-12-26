@@ -154,7 +154,7 @@ describe("CalendarSyncSection", () => {
       );
 
       expect(screen.getByText("Google Calendar sync")).toBeInTheDocument();
-      expect(screen.getByText(/Automatically sync case deadlines to your Google Calendar/)).toBeInTheDocument();
+      expect(screen.getByText("Your deadlines, on your own calendar")).toBeInTheDocument();
     });
   });
 
@@ -513,14 +513,13 @@ describe("CalendarSyncSection", () => {
       }
     });
 
-    it("shows warning when sync enabled but not connected", async () => {
+    it("says the sync starts once Google is connected", async () => {
       renderWithProviders(
         <CalendarSyncSection profile={enabledNotConnectedProfile} />
       );
 
-      // Warning about connecting appears when masterEnabled is true but not connected
       await waitFor(() => {
-        expect(screen.getByText(/Connect your Google Calendar to start syncing deadlines/i)).toBeInTheDocument();
+        expect(screen.getByText("Starts as soon as you connect")).toBeInTheDocument();
       });
     });
   });
