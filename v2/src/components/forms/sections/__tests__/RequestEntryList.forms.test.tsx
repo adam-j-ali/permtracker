@@ -66,13 +66,13 @@ describe("an RFE list for one form", () => {
   it("adds an entry naming the I-485 in the I-485 list, and one naming no form in the I-140 list", () => {
     const { unmount } = renderList("I-485", [petition]);
     // The I-140's open request doesn't hold up the I-485's: one open request per form.
-    fireEvent.click(screen.getByRole("button", { name: "Add I-485 RFE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add I-485 RFE or notice" }));
     expect(read()[0]).toEqual(petition);
     expect(read()[1]?.form).toBe("I-485");
     unmount();
 
     renderList("I-140", [adjustment]);
-    fireEvent.click(screen.getByRole("button", { name: "Add RFE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add RFE or notice" }));
     expect(read()[0]).toEqual(adjustment);
     expect(read()[1]).not.toHaveProperty("form");
   });
@@ -80,7 +80,7 @@ describe("an RFE list for one form", () => {
   it("one its form's decision ended isn't active, and doesn't hold up the next", () => {
     const { unmount } = renderList("I-485", [adjustment]);
     expect(screen.getByTestId("rfe-entry")).toHaveTextContent("Active I-485 RFE");
-    expect(screen.getByRole("button", { name: "Add I-485 RFE" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add I-485 RFE or notice" })).toBeDisabled();
     unmount();
     render(
       <CaseFormProvider mode="edit" initialData={{ i485FilingDate: "2024-08-01", i485ApprovalDate: "2024-10-01", rfeEntries: [adjustment] }}>
@@ -88,6 +88,6 @@ describe("an RFE list for one form", () => {
       </CaseFormProvider>,
     );
     expect(screen.getByTestId("rfe-entry")).not.toHaveTextContent("Active");
-    expect(screen.getByRole("button", { name: "Add I-485 RFE" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add I-485 RFE or notice" })).toBeEnabled();
   });
 });

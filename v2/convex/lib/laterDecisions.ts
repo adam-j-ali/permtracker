@@ -15,7 +15,7 @@ import { caseBasisOf, hasNoGreenCard, isAsylum, needsLaborCertification, type Ca
 import { requestNoticeOf } from "./perm/rfeForms";
 import { caseTypeOf, type CaseType } from "./perm/workVisa";
 
-export const LATER_DECISIONS_OPEN: boolean = false;
+export const LATER_DECISIONS_OPEN: boolean = true;
 
 export const LATER_DECISIONS_CLOSED = "A notice of intent to deny or revoke can't be kept on a case yet.";
 

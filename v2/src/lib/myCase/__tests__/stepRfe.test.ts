@@ -124,11 +124,10 @@ describe("a request on the work permit or the travel document", () => {
 describe("a request on an H-1B's or H-2's own petition", () => {
   const H1B = { caseType: "h1b", h1bFilingDate: "2026-08-03" };
 
-  it("is offered on those cases alone, while an O-1's I-129 stays off", () => {
+  it("is offered on those cases and on an O-1's", () => {
     expect(stepRfeOffered("I-129", H1B)).toBe(true);
     expect(stepRfeOffered("I-129", { caseType: "cw1" })).toBe(true);
-    expect(stepRfeOffered("I-129", { caseBasis: "o1" })).toBe(false);
-    expect(stepRfeOffered("I-129")).toBe(false);
+    expect(stepRfeOffered("I-129", { caseBasis: "o1" })).toBe(true);
   });
 
   it("waits on the case's own petition days, never another kind's", () => {
@@ -149,7 +148,7 @@ describe("a request on an H-1B's or H-2's own petition", () => {
   it("offers another once the last one is answered, and none while one is open", () => {
     const one = savingStepRfe([], "I-129", null, draft, { newId: "r1", now: 5 });
     expect(stepSentChoices("I-129", { ...H1B, rfeEntries: one })).toEqual([]);
-    expect(stepSentChoices("I-129", { ...H1B, rfeEntries: [{ ...one[0], responseSubmittedDate: "2026-10-01" }] })).toEqual(["rfe"]);
+    expect(stepSentChoices("I-129", { ...H1B, rfeEntries: [{ ...one[0], responseSubmittedDate: "2026-10-01" }] })).toEqual(["rfe", "deny"]);
   });
 
   it("judges the day it came against that petition's filing", () => {

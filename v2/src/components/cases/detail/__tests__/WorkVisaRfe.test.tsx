@@ -23,7 +23,8 @@ beforeEach(() => {
 describe("on the person's own case", () => {
   it("adds one a question at a time, the due day typed once and any other form's kept", async () => {
     show({ ...H1B, rfeEntries: [OTHER] });
-    fireEvent.click(screen.getByRole("button", { name: "USCIS asked for more evidence" }));
+    fireEvent.click(screen.getByRole("button", { name: "USCIS sent a request or a notice" }));
+    fireEvent.click(screen.getByText("A request for evidence"));
     type(/What day did the request come/, "2026-04-01");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     // April 1 plus 84 days and 3 for mail is Saturday, June 27, so Monday the 29th.
@@ -59,7 +60,7 @@ describe("on the person's own case", () => {
   it("keeps an earlier one in sight and offers another once the newest is answered", () => {
     show({ ...H1B, rfeEntries: [{ ...RFE, id: "r0", receivedDate: "2026-02-20", responseDueDate: "2026-03-20", responseSubmittedDate: "2026-03-10" }, { ...RFE, responseSubmittedDate: "2026-05-01" }] });
     expect(screen.getByText("Earlier")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "USCIS asked for more evidence" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "USCIS sent a request or a notice" })).toBeInTheDocument();
   });
 
   it("shows nothing before the petition is filed", () => {
