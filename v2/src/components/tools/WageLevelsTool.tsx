@@ -87,8 +87,8 @@ function WageLadder({ levels, mark }: { levels: WageLevel[] | null; mark?: WageL
             levels
               ? // Under 768px: the level's name on the left, its figure on the right, the bar under both. Beside the
                 // bar, the figure had no room on a phone and ran out of the box (30px past it at 320).
-                "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-3 [&>*]:min-w-0"
-              : "grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 [&>*]:min-w-0",
+                "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-3 [&>*]:min-w-0"
+              : "grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-3 [&>*]:min-w-0",
           )}
         >
           <span className="leading-tight">
