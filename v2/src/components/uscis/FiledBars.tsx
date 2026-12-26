@@ -1,11 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { Fragment, useId } from "react";
+import Link from "next/link";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { formMonthPath } from "@/lib/uscisMonthShare";
+import { cn } from "@/lib/utils";
 import type { WhoseTurn } from "@/lib/uscisMonthPace";
 import { monthYear } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -13,6 +15,7 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 /** The address's name for the reader's own filing month, and its value for "before the oldest month drawn". */
 const PARAM = "filed";
 const OLDER = "older";
+const PHONE_LINKS = 6;
 
 /**
  * Which filing months a month's approvals came from, with the reader's own marked in lime and said in words. The pick
@@ -64,6 +67,7 @@ export function FiledBars({
     });
   }
   const newest = columns.at(-1);
+  const pages = turn.months.filter((m) => linked.includes(m.month)).sort((x, y) => y.month.localeCompare(x.month));
   const picked = turn.months.find((m) => m.month === yours);
   const sentence = picked
     ? `${picked.share} of the approved cases we can date were filed in ${monthYear(picked.month)}, the month you picked.`
@@ -102,7 +106,20 @@ export function FiledBars({
         last={newest?.label.replace(" (yours)", "") ?? ""}
         unit="approved"
         className="mt-5"
-      />
+      />{" "}
+      {pages.length ? (
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 text-base">
+          <span className="font-semibold">Open a month:</span>{" "}
+          {pages.map((m, i) => (
+            <Fragment key={m.month}>
+              {/* A phone lists the newest few; the rest stay in the page. */}
+              <Link href={formMonthPath(slug, m.month)} className={cn("link inline-flex min-h-11 items-center", i >= PHONE_LINKS && "max-sm:hidden")}>
+                {monthYear(m.month)}
+              </Link>{" "}
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
     </>
   );
 }
