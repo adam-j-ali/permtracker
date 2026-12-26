@@ -7,6 +7,7 @@
  */
 
 import type { Metadata } from "next";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
 import { ArrowSquareOutIcon, ChatCircleTextIcon, FilesIcon, FolderPlusIcon } from "@phosphor-icons/react/ssr";
 
@@ -137,6 +138,7 @@ export default async function NvcProcessingTimesPage() {
         </p>{" "}
         {newest ? <AnswerShare line={answerOf(newest)} path="/nvc-processing-times" /> : null}
       </header>{" "}
+      <StageClosingBox stage="consular" source="nvc-processing-times" className="mt-6 max-w-5xl" />{" "}
       {!newest ? (
         <EmptyState className="mt-8" title="No reading yet">
           State&apos;s weekly page hasn&apos;t been read yet. <a href={STATE_PAGE} className="link" target="_blank" rel="noopener noreferrer">See it there</a>.

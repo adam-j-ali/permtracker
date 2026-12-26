@@ -40,6 +40,7 @@ describe("one closing box a page", () => {
     ["perm-denial-risk/page.tsx", "<StageClosingBox", "</header>", "<AnswerPanel"],
     ["perm-by-state/page.tsx", "<StageClosingBox", "</header>", "<StatePeriodExplorer"],
     ["self-petition/page.tsx", "<StageClosingBox", "</header>", 'id="approved"'],
+    ["nvc-processing-times/page.tsx", "<StageClosingBox", "</header>", "<ToolPageFooter"],
     ["consular-posts/page.tsx", "<StageClosingBox", "<InterviewPostPicker", "<NewestMonthByPost"],
     ["visa-bulletin/[month]/page.tsx", "<BulletinAlertForm", 'title="Final action dates"', "{noFilingChart ? ("],
     ["visa-bulletin/categories/[line]/page.tsx", "<BulletinAlertForm", 'aria-labelledby="now"', 'aria-labelledby="once-current"'],
