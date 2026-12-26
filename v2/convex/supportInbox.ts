@@ -4,7 +4,7 @@
  * SECURITY: requireAdmin on every function here; the rows carry people's addresses and words. A message is given as text
  * only: its HTML never leaves the database, so nothing a stranger wrote can run or load on the admin page.
  */
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -202,10 +202,10 @@ export const reply = action({
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
     const found: { id: Mail["_id"]; to: string; answered: boolean } | null = await ctx.runQuery(internal.supportInbox.answeringNow, { key: args.key });
-    if (!found || found.to !== args.to) throw new Error("This conversation changed. Open it again before you reply.");
-    if (found.answered) throw new Error("This message already has its reply.");
+    if (!found || found.to !== args.to) throw new ConvexError("This conversation changed. Open it again before you reply.");
+    if (found.answered) throw new ConvexError("This message already has its reply.");
     const body = args.body.trim();
-    if (!body || body.length > REPLY_MAX) throw new Error(`A reply holds 1 to ${REPLY_MAX.toLocaleString("en-US")} characters.`);
+    if (!body || body.length > REPLY_MAX) throw new ConvexError(`A reply holds 1 to ${REPLY_MAX.toLocaleString("en-US")} characters.`);
     await ctx.runAction(internal.supportEmail.replyToEmail, { supportEmailId: found.id, replyBody: body, recipientName: args.name.trim().slice(0, 100) || undefined });
     return null;
   },

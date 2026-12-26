@@ -7,6 +7,7 @@
  */
 
 import { useAction, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useState } from "react";
 
 import { api } from "@convex/_generated/api";
@@ -53,9 +54,8 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
       setSure(false);
       focusNext(() => document.getElementById("mail-sent"));
     } catch (e) {
-      const said = e instanceof Error ? e.message : "";
-      // A production server hides why: its placeholder says nothing to a reader.
-      setError(said && !said.includes("Server Error") ? said : "Open the conversation again, or try once more.");
+      // Our own refusals carry their words; any other failure in production says only "Server Error".
+      setError(e instanceof ConvexError && typeof e.data === "string" ? e.data : "Open the conversation again, or try once more.");
       setSure(false);
     } finally {
       setSending(false);
