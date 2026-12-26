@@ -7,6 +7,7 @@
  */
 
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
@@ -34,6 +35,9 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
+
+/** On the three lines whose facts a person can pick for an asylum timeline, once they can (ASYLUM_FROM_CASE_OPEN). */
+const SHARED_PICKS = ASYLUM_FROM_CASE_OPEN ? `. ${ASYLUM_FROM_CASE_LINE}` : "";
 
 export const metadata: Metadata = withSocialCard({
   title: "Privacy policy",
@@ -316,7 +320,7 @@ export default function PrivacyPage() {
                     "to remind you before your interview, and, if you turn it on for that case, to check its status with USCIS " +
                     "every hour and email you when it changes, to show the last day to file a Form I-730 after a grant, and, " +
                     "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. We " +
-                    "never ask for your A-number"}
+                    "never ask for your A-number" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -336,7 +340,7 @@ export default function PrivacyPage() {
                     "appointments or Interviews in Settings, the fingerprint appointment, your asylum interview and " +
                     "your I-130 interview go on that calendar too, until the case is decided. They’re never in " +
                     "a firm’s client page or the assistant, and we don’t check the I-907’s number " +
-                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
+                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -353,7 +357,7 @@ export default function PrivacyPage() {
                     "your work permit, and to show the last day to ask the judge to reopen a case decided at a " +
                     "missed hearing. They’re never in a firm’s client page or the assistant. The asylum office’s decision counts in " +
                     "the public figures only as \"Your Cases in the Public Figures\" describes, and the Notice to Appear " +
-                    "and what a judge decided are never in them"}
+                    "and what a judge decided are never in them" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>

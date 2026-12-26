@@ -70,7 +70,10 @@ export function timelineRoadOf(c: GreenCardFields & { caseType?: unknown }): Tim
 export const SHARE_PAGE = "/green-card-timelines";
 export const SHARE_ANCHOR = "share";
 
-/** An asylum timeline, an I-751 or an N-400 is typed by hand on the public form, never filled from a saved case, so SHARE_ROADS gives it none. */
+/**
+ * An asylum timeline, an I-751 or an N-400 is never filled from a saved case by its road, so SHARE_ROADS gives it none. A
+ * person's own asylum case fills the form only with what they tick (src/components/cases/detail/AsylumTimelineShare.tsx).
+ */
 const bases = (): readonly Basis[] => ["employment", "family", ...(ASYLUM_TIMELINES_OPEN ? (["asylum"] as const) : []), ...(AFTER_CARD_TIMELINES_OPEN ? AFTER_CARD_FORMS.map((f) => f.id) : [])];
 const ROUTE_IDS: readonly string[] = ROUTES.map((r) => r.id);
 

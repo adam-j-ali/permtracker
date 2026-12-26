@@ -16,7 +16,7 @@ import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/green
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
-import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
+import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -712,6 +712,19 @@ describe("a switch is on only while the Privacy Policy describes it", () => {
     if (!LATER_DATES_COUNTED) return;
     expect(POLICY_CONSENT_VERSION >= LATER_DATES_VERSION, "POLICY_CONSENT_VERSION moves to LATER_DATES_VERSION").toBe(true);
     expect(POLICY_CHANGE_SUMMARIES[LATER_DATES_VERSION], "the version says what changed").toMatch(/I-485/);
+  });
+
+  it("a saved asylum case fills the share form under the approved sentence, on each of the three lines that hold its facts", () => {
+    expect(ASYLUM_FROM_CASE_LINE).toBe(
+      "If you choose to share an asylum timeline, we copy the ones you pick into its form for you to check, and nothing is shared until you press Save",
+    );
+    // Printed with the switch, so neither goes live without the other.
+    expect(POLICY).toContain('const SHARED_PICKS = ASYLUM_FROM_CASE_OPEN ? `. ${ASYLUM_FROM_CASE_LINE}` : "";');
+    const items = POLICY.split("<li>").filter((li) => li.includes("+ SHARED_PICKS}"));
+    expect(items).toHaveLength(3);
+    for (const [i, first] of ["For an asylum case, if you enter them: the day your I-589 was filed", "If you enter them: the day of your fingerprint appointment on an asylum case", "How a case was decided, if you enter it: for an asylum case"].entries()) {
+      expect(items[i]).toMatch(phrase(first));
+    }
   });
 
   it("the search words the policy names match the code's cap", async () => {

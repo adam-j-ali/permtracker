@@ -84,7 +84,7 @@ import {
   isAfterCard,
   toAfterCardRow,
 } from "./lib/afterCardTimeline";
-import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumTotalsRows } from "./lib/asylumTimeline";
+import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumCasesOnce, asylumTotalsRows } from "./lib/asylumTimeline";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { HOLD_REASONS } from "./lib/holdReasons";
@@ -1054,8 +1054,9 @@ export const exportAsylum = internalQuery({
   handler: async (ctx) => {
     if (!ASYLUM_TIMELINES_OPEN) return [];
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors.
-    return asylumTotalsRows([...rows.filter((r) => shows(r) && r.category === "asylum"), ...(await countedAsylumCases(ctx))]);
+    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors, and a person who did both
+    // counts once.
+    return asylumTotalsRows(asylumCasesOnce(rows.filter((r) => shows(r) && r.category === "asylum"), await countedAsylumCases(ctx)));
   },
 });
 
