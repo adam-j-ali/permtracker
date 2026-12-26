@@ -72,6 +72,7 @@ import {
   workDetailsRow,
 } from "./lib/communityTimeline";
 import { checkTimeline } from "./lib/communityTimelineNvc";
+import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { HOLD_REASONS } from "./lib/holdReasons";
@@ -316,6 +317,11 @@ async function refresh(ctx: MutationCtx, ...offices: (string | undefined)[]): Pr
   await ctx.scheduler.runAfter(0, internal.communityTimelines.refreshPages, { offices: codes });
 }
 
+/** The same for one timeline. No page shows an asylum one: its totals are worked out once a week. */
+async function refreshFor(ctx: MutationCtx, row: Doc<"communityTimelines">): Promise<void> {
+  if (isGreenCardTimeline(row)) await refresh(ctx, row.fieldOffice);
+}
+
 export const save = internalMutation({
   args: {
     caseNumber: v.optional(v.string()),
@@ -460,7 +466,7 @@ export const remove = internalMutation({
       return { ok: false, message: caseNumber !== undefined ? "There's no timeline from this browser on this case." : "There's no timeline from this browser." };
     }
     await ctx.db.delete(row._id);
-    if (isShown(row) && isGreenCardTimeline(row)) await refresh(ctx, row.fieldOffice);
+    if (isShown(row)) await refreshFor(ctx, row);
     return { ok: true, message: "Your timeline was removed." };
   },
 });
@@ -1145,6 +1151,11 @@ const adminRowV = v.object({
   /** How biometrics went, by its label; only while its switch is on. */
   biometrics: v.optional(v.string()),
   premium: v.boolean(),
+  /**
+   * An asylum timeline's office and what it decided, for the admin page alone. Apart from `office`, so nothing that
+   * prints a timeline's office elsewhere (the owner's email) can name one.
+   */
+  asylum: v.optional(v.object({ office: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()) })),
   /** The account updates as given; `typed` marks a code from "Other", which the owner reads before approving. */
   updates: v.array(v.object({ on: v.string(), form: v.union(v.string(), v.null()), code: v.union(v.string(), v.null()), typed: v.boolean() })),
   /** DOL's PERM dates first, then the person's own, each in the order a case meets them. */
@@ -1181,6 +1192,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
       const route = f.id === "h4EadFiledOn" ? labelOf(H4_EAD_ROUTES, r.h4EadRoute) : null;
       return [{ label: route ? `${f.label}, ${route.toLowerCase()}` : (f.label as string), on: r[f.id] as string, verified: false }];
     }),
+    ...(ASYLUM_TIMELINES_OPEN ? ASYLUM_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])) : []),
     ...(r.contacts ?? []).map((c) => ({ label: labelOf(CONTACT_KINDS, c.kind) ?? c.kind, on: c.on, verified: false })),
   ];
   const all = rfesOf(asRecord(r));
@@ -1209,6 +1221,9 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     interview: r.interview === "waived" ? "interview waived" : null,
     ...((x) => (BIOMETRICS_OUTCOME_OPEN && x ? { biometrics: x } : {}))(labelOf(BIOMETRICS_OUTCOMES, r.biometrics)),
     premium: r.premium === true,
+    ...(ASYLUM_TIMELINES_OPEN && !isGreenCardTimeline(r)
+      ? { asylum: { office: labelOf(ASYLUM_OFFICE_CHOICES, r.asylumOffice), outcome: labelOf(ASYLUM_OUTCOMES, r.asylumOutcome) } }
+      : {}),
     updates: (r.accountEvents ?? []).map((e) => ({
       on: e.on,
       form: labelOf(EVENT_FORMS, e.form),
@@ -1271,7 +1286,7 @@ export const approve = mutation({
     if (!row) throw new Error("That timeline no longer exists.");
     await ctx.db.patch(id, { status: "approved", reviewedAt: Date.now(), declineReason: undefined, editedAt: undefined });
     log.info("timeline approved", { office: row.fieldOffice ?? "none" });
-    await refresh(ctx, row.fieldOffice);
+    await refreshFor(ctx, row);
     return null;
   },
 });
@@ -1287,7 +1302,7 @@ export const decline = mutation({
     const wasShown = shows(row);
     await ctx.db.patch(id, { status: "declined", reviewedAt: Date.now(), declineReason: reason, editedAt: undefined });
     log.info("timeline declined", { reason });
-    if (wasShown) await refresh(ctx, row.fieldOffice);
+    if (wasShown) await refreshFor(ctx, row);
     return null;
   },
 });
@@ -1315,7 +1330,7 @@ export const removeByAdmin = mutation({
     if (!row) throw new Error("That timeline no longer exists.");
     await ctx.db.delete(id);
     log.info("timeline deleted", { wasShown: shows(row) });
-    if (shows(row)) await refresh(ctx, row.fieldOffice);
+    if (shows(row)) await refreshFor(ctx, row);
     return null;
   },
 });
@@ -1325,7 +1340,7 @@ async function setHidden(ctx: MutationCtx, id: Doc<"communityTimelines">["_id"],
   const row = await ctx.db.get(id);
   if (!row) throw new Error("That timeline no longer exists.");
   await ctx.db.patch(id, { hiddenAt: hidden ? Date.now() : undefined });
-  if (statusOf(row) === "approved") await refresh(ctx, row.fieldOffice);
+  if (statusOf(row) === "approved") await refreshFor(ctx, row);
 }
 
 /** SECURITY: requireAdmin. */
@@ -1349,7 +1364,10 @@ export const hide = internalMutation({
   },
 });
 
-/** What waits for the owner, for the email and the morning report: counts and ages, never a case number. */
+/**
+ * What waits for the owner, for the email and the morning report: counts and ages, never a case number, and for an
+ * asylum timeline only that it is one and how many days it holds, never a day, its office or what was decided.
+ */
 export const waitingForOwner = internalQuery({
   args: {},
   returns: v.array(v.object({ edited: v.boolean(), since: v.number(), line: v.string() })),
@@ -1362,6 +1380,7 @@ export const waitingForOwner = internalQuery({
     const line = (r: Doc<"communityTimelines">) => {
       const a = adminRow(r);
       const own = a.dates.filter((d) => !d.verified);
+      if (!isGreenCardTimeline(r)) return `${a.category}, ${own.length} ${own.length === 1 ? "date" : "dates"}`;
       const last = own[own.length - 1];
       return [a.office ?? "No office given", a.category, a.country, last ? `${last.label} ${last.on}` : null].filter(Boolean).join(", ");
     };

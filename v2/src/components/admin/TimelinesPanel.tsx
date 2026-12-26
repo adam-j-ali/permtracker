@@ -88,7 +88,9 @@ function TimelineCard({ r }: { r: Row }) {
   const deleteRef = useRef<HTMLButtonElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const firstReasonRef = useRef<HTMLButtonElement>(null);
-  const about = [r.office ?? "No office given", r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.biometrics ? `biometrics: ${r.biometrics}` : null, r.premium ? "premium I-140" : null]
+  const about = (r.asylum
+    ? [r.category, r.asylum.office ?? "No asylum office given", r.asylum.outcome]
+    : [r.office ?? "No office given", r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.biometrics ? `biometrics: ${r.biometrics}` : null, r.premium ? "premium I-140" : null])
     .filter(Boolean)
     .join(", ");
   return (
@@ -115,9 +117,13 @@ function TimelineCard({ r }: { r: Row }) {
             <dt className="font-bold">RFE</dt> <dd>{r.rfe}</dd>{" "}
           </>
         ) : null}
-        <dt className="font-bold">PERM case</dt> <dd className="[overflow-wrap:anywhere]">{r.caseNumber ? `${r.caseNumber} (only you see this)` : "None given"}</dd>{" "}
+        {r.asylum ? null : (
+          <>
+            <dt className="font-bold">PERM case</dt> <dd className="[overflow-wrap:anywhere]">{r.caseNumber ? `${r.caseNumber} (only you see this)` : "None given"}</dd>{" "}
+          </>
+        )}
         <dt className="font-bold">Saved</dt>{" "}
-        <dd>{`${when(r.createdAt)}${r.updatedAt !== r.createdAt ? `, changed ${when(r.updatedAt)}` : ""}${r.shared ? ", asked to be listed" : ", medians only"}`}</dd>{" "}
+        <dd>{`${when(r.createdAt)}${r.updatedAt !== r.createdAt ? `, changed ${when(r.updatedAt)}` : ""}${r.asylum ? ", totals only" : r.shared ? ", asked to be listed" : ", medians only"}`}</dd>{" "}
         {r.reviewedAt ? (
           <>
             <dt className="font-bold">Decided</dt> <dd>{`${when(r.reviewedAt)}${r.declineReason ? `: ${r.declineReason}` : ""}`}</dd>{" "}
@@ -127,7 +133,7 @@ function TimelineCard({ r }: { r: Row }) {
       <div className="mt-3 flex flex-wrap gap-2">
         {r.status !== "approved" ? (
           <button type="button" data-act="approve" disabled={busy} onClick={(e) => act(e.currentTarget, () => approve({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
-            Approve and show
+            {r.asylum ? "Approve and count" : "Approve and show"}
           </button>
         ) : null}{" "}
         {r.edited ? (

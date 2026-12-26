@@ -1788,7 +1788,7 @@ export function reviewFlags(r: TimelineRecord & { caseNumber?: string; permCheck
   const bio = gap(r.i485FiledOn, r.biometricsOn);
   if (bio !== null && bio < 0) flags.push("Biometrics is dated before the I-485 filing.");
   if (r.caseNumber && r.permCheckedAt !== undefined && !r.permFiledOn) flags.push("DOL's record has no case with this number.");
-  const typed = DATE_FIELDS.map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
+  const typed = [...DATE_FIELDS, ...ASYLUM_DATES].map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
   if (typed.length >= 3 && new Set(typed).size === 1) flags.push("Every date is the same day.");
   for (const code of typedCodes(r.accountEvents)) flags.push(`A typed code: ${code}.`);
   const events = r.accountEvents ?? [];
@@ -1877,7 +1877,7 @@ export function formHints(f: TimelineInput): string[] {
 
 /** How many self-reported dates two timelines share: the same step on the same day. Two or more is worth a look. */
 export function sharedDates(a: TimelineRecord, b: TimelineRecord): number {
-  return DATE_FIELDS.filter((f) => a[f.id] !== undefined && a[f.id] === b[f.id]).length;
+  return [...DATE_FIELDS, ...ASYLUM_DATES].filter((f) => a[f.id] !== undefined && a[f.id] === b[f.id]).length;
 }
 
 /** The stages the case page draws, in order, with whether anyone reported each. */

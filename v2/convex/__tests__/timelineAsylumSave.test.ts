@@ -39,6 +39,7 @@ beforeEach(() => {
 afterEach(async () => {
   // A save schedules the owner's notice: let it finish under this file's fetch stub (convexSettle.ts).
   await settleScheduled();
+  vi.unstubAllEnvs();
   global.fetch = originalFetch;
 });
 
@@ -136,6 +137,37 @@ describe("the save", () => {
     await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("communityTimelines").collect())[0]!._id, { status: "approved" }));
     const board = await t.query(api.communityTimelines.board, { today: TODAY });
     expect(JSON.stringify(board)).not.toMatch(/asylum|589|referred|newark/i);
+  });
+});
+
+describe("the owner's review", () => {
+  const pending = async (t: ReturnType<typeof createTestContext>) =>
+    t.run(async (ctx) => {
+      for (let i = 0; i < 2; i++) {
+        await ctx.db.insert("communityTimelines", { ...WHOLE, editKeyHash: `${i}`, ipHash: `ip${i}`, public: false, status: "pending", createdAt: 1, updatedAt: 1 });
+      }
+    });
+
+  it("names no day, office or decision in the line that's emailed", async () => {
+    const t = createTestContext();
+    await pending(t);
+    const lines = await t.query(internal.communityTimelines.waitingForOwner, {});
+    expect(lines.map((l) => l.line)).toEqual(Array(2).fill("Asylum (Form I-589), 4 dates"));
+  });
+
+  it("shows them on the admin page, with a repeat flagged", async () => {
+    const t = createTestContext();
+    await pending(t);
+    vi.stubEnv("ADMIN_EMAIL", "admin@timelines-test.com");
+    const id = await t.run((ctx) => ctx.db.insert("users", { email: "admin@timelines-test.com" }));
+    const admin = t.withIdentity({ subject: id, email: "admin@timelines-test.com" });
+    const { waiting } = await admin.query(api.communityTimelines.listForAdmin, {});
+    expect(waiting[0]).toMatchObject({
+      office: null, shared: false, category: "Asylum (Form I-589)",
+      asylum: { office: "Newark, NJ", outcome: "Referred to an immigration judge" },
+      flags: ["Another timeline shares 4 of its dates."],
+    });
+    expect(waiting[0]!.dates.map((d) => d.label)).toEqual(["I-589 filed", "Fingerprints taken", "Asylum interview", "Asylum office decision"]);
   });
 });
 
