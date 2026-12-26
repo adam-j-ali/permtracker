@@ -88,7 +88,10 @@ def shown_sources(case: dict) -> list[str]:
 
 
 def listed(case: dict) -> bool:
-    """Whether the case may be a row with its dates: posted in public, no repeat, nothing of this site's own in it."""
+    """Whether the case may be a row with its dates: posted in public, no repeat, nothing of this site's own in it, and
+    never an asylum case."""
+    if rs.case_basis(case) == "asylum":
+        return False
     names = shown_sources(case)
     return bool(case["shows"]) and not case["adds_nothing"] and bool(names) and not OWN_SOURCES & set(names)
 

@@ -656,11 +656,23 @@ def week(cases: list[dict], today: dt.date) -> dict:
     return {"from": start.isoformat(), "through": today.isoformat(), "steps": steps}
 
 
+#: An asylum case's category in the merge (Form I-589). It's no green card case: it's in none of their figures.
+ASYLUM = "Asylum"
+
+
+def green_card_cases(cases: list[dict]) -> list[dict]:
+    """The cases every green card figure reads. The ones that count every visa category (the consulate's steps, the
+    priority dates, the pause) read every case they're given, so asylum leaves before them."""
+    return [c for c in cases if case_basis(c) != "asylum"]
+
+
 def case_basis(c: dict) -> str | None:
-    """The group a case counts in: "family", "employment", or None for a report whose basis is unclear (it names a
-    family petition and an employment one as its own, and no source gave its category), counted in neither."""
+    """The group a case counts in: "family", "asylum", "employment", or None for a report whose basis is unclear (it names
+    a family petition and an employment one as its own, and no source gave its category), counted in none."""
     if c.get("category") == "Family":
         return "family"
+    if c.get("category") == ASYLUM:
+        return "asylum"
     if c.get("basis") == "unclear" and not c.get("category"):
         return None
     return "employment"
@@ -734,6 +746,7 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
     journey's order, for the picker. An employment step has a list for each category too ("days:eb3:<step>"), from
     FLOOR cases and where the step isn't one category's already; a consulate's step counts every visa, so it has none."""
     out, index = {}, {}
+    cases = green_card_cases(cases)
     for basis in ("employment", "family"):
         own = [c for c in cases if case_basis(c) == basis]
         for s in STEPS + (PLACED_SIDE if basis == "employment" else ()):
@@ -1491,9 +1504,9 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     they were read ("reports:..." and "since-pause"; None when the export didn't send them), the account updates'
     ("account-codes", when the export sent the timelines' updates), and the NIW and EB-1 details' (DETAILS_KEY, when
     the export sent them)."""
-    cases = prepared(cases)
+    cases = prepared(green_card_cases(cases))
     # The publicly listed cases, the only ones a place's figures count; without them no place has any.
-    listed = prepared(listed or [])
+    listed = prepared(green_card_cases(listed or []))
     out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
            "priority-dates": priority_date_view(cases, today)}
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today).items()})

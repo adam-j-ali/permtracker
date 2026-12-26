@@ -16,6 +16,7 @@ import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
   BOARD_OPENS_AT,
   CASE_STOPS,
+  ALL_CATEGORIES,
   CATEGORIES,
   COUNTRIES,
   DATE_FIELDS,
@@ -51,6 +52,7 @@ import {
   interviewShare,
   rfesOf,
   isListedCode,
+  isGreenCardTimeline,
   isPermCategory,
   isShown,
   readerConsentTime,
@@ -563,8 +565,11 @@ function byPlace<T>(rows: readonly T[], placeOf: (row: T) => string | undefined)
 /** Approved and not hidden, a legacy row counting as approved. The one gate on every public read. */
 const shows = (r: Doc<"communityTimelines">) => isShown({ status: statusOf(r), hiddenAt: r.hiddenAt });
 
+/** A shown green card timeline: what the public lists, their counts and the merged export hold. Asylum is in none. */
+const showsGreenCard = (r: Doc<"communityTimelines">) => shows(r) && isGreenCardTimeline(r);
+
 /** A shown timeline its author chose to list. One with a denial counts in the figures and is on no list. */
-const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r);
+const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r) && isGreenCardTimeline(r);
 
 const countV = v.object({ id: v.string(), label: v.string(), count: v.number() });
 const updatesV = v.union(v.null(), v.object({ count: v.number(), codes: v.array(v.string()), lastDay: v.union(v.number(), v.null()) }));
@@ -683,7 +688,7 @@ export const board = query({
     // Past the cap the page says the
     // figures cover the newest SCAN_CAP.
     const scanned = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    const all = scanned.filter(shows);
+    const all = scanned.filter(showsGreenCard);
     const records = all.map(asRecord);
     const shared = all.filter(listed);
     // A list opens by the people in it, never its rows: one person may share several cases.
@@ -772,7 +777,7 @@ export const office = query({
           .order("desc")
           .take(PER_OFFICE_READ)
       : [];
-    const all = read.filter(shows);
+    const all = read.filter(showsGreenCard);
     const shared = all.filter(listed);
     const open = peopleIn(shared) >= OFFICE_LIST_OPENS_AT;
     return {
@@ -875,7 +880,7 @@ export const exportForMerge = internalQuery({
   returns: v.array(mergeRowV),
   handler: async (ctx) => {
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    return rows.filter(shows).map((r) => ({
+    return rows.filter(showsGreenCard).map((r) => ({
       id: r._id,
       public: listed(r),
       updatedAt: r.updatedAt,
@@ -1181,7 +1186,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     edited: r.editedAt !== undefined,
     office: r.fieldOffice ? (officeByCode(r.fieldOffice)?.name ?? r.fieldOffice) : null,
     center: r.i485Center ? (officeByCode(r.i485Center)?.name ?? r.i485Center) : null,
-    category: labelOf(CATEGORIES, r.category),
+    category: labelOf(ALL_CATEGORIES, r.category),
     country: labelOf(COUNTRIES, r.country),
     route: r.route ?? null,
     applicant: labelOf(APPLICANTS, r.applicant),

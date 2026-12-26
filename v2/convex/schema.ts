@@ -1871,6 +1871,8 @@ export default defineSchema({
         v.literal("f2b"),
         v.literal("f3"),
         v.literal("f4"),
+        // Asylum (lib ASYLUM_CATEGORY): its own group, in no green card list or figure. No save takes it yet.
+        v.literal("asylum"),
       ),
     ),
     country: v.optional(

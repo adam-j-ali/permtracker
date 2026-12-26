@@ -10,6 +10,7 @@
 import { v } from "convex/values";
 
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { isGreenCardTimeline } from "./lib/communityTimeline";
 import { easternDay } from "./lib/time";
 import { chargeDailySend } from "./lib/telegramStore";
 
@@ -112,7 +113,7 @@ export const timelinesToday = internalQuery({
     let timelines = 0;
     for await (const r of ctx.db.query("communityTimelines").order("desc")) {
       if (easternDay(r._creationTime) < a.day) break;
-      if (easternDay(r._creationTime) === a.day && r.status === "approved" && r.hiddenAt === undefined) timelines++;
+      if (easternDay(r._creationTime) === a.day && r.status === "approved" && r.hiddenAt === undefined && isGreenCardTimeline(r)) timelines++;
     }
     let consulates = 0;
     for await (const r of ctx.db.query("consularReports").order("desc")) {

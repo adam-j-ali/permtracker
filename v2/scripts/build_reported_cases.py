@@ -123,7 +123,7 @@ def visastats_record(row: dict) -> dict | None:
 # Which family category it is stays beside it (`family_line`), for the figures that tell them apart.
 FAMILY_CATEGORIES = {"family-ir": "IR", "f1": "F1", "f2a": "F2A", "f2b": "F2B", "f3": "F3", "f4": "F4"}
 TIMELINE_CATEGORIES = {"eb1": "EB-1", "eb2": "EB-2", "eb2-niw": "EB-2 NIW", "eb3": "EB-3", "eb3-other": "EB-3 EW",
-                       **{k: "Family" for k in FAMILY_CATEGORIES}}
+                       **{k: "Family" for k in FAMILY_CATEGORIES}, "asylum": "Asylum"}
 CONSULAR_LINES = {"eb1": "EB-1", "eb2": "EB-2", "eb3": "EB-3", "ew": "EB-3 EW", "eb4": "EB-4", "eb5": "EB-5"}
 CENTERS_BY_NAME = {"nebraska": "NSC", "texas": "TSC"}
 CONSULAR_OUTCOME = {"waiting": "pending", "approved": "approved", "issued": "issued", "passport-returned": "issued",
@@ -206,6 +206,8 @@ def timeline_record(row: dict) -> dict:
         "source": "timeline", "key": str(row["id"]), "checked": True, "shows": bool(row.get("public")),
         "as_of": _et_day(row.get("updatedAt")),
         "category": TIMELINE_CATEGORIES.get(row.get("category") or ""),
+        # A category this build doesn't know (the site shipped one first) counts in no group, never as employment.
+        "basis": "unclear" if row.get("category") and row["category"] not in TIMELINE_CATEGORIES else None,
         "family_line": FAMILY_CATEGORIES.get(row.get("category") or ""),
         "chargeability": _country(row.get("country")),
         "office": row.get("fieldOffice"), "center": CENTERS_BY_NAME.get(row.get("i140Center") or ""),
@@ -282,6 +284,8 @@ def account_events(timelines: list[dict]) -> list[dict] | None:
         return None
     out = []
     for r in timelines:
+        if r.get("category") == "asylum":
+            continue  # the account codes' figures are the green card cases' alone
         for e in r.get("accountEvents") or []:
             form = e.get("form") or "I-485"
             if not e.get("code") or not e.get("on") or form not in EVENT_FILED:

@@ -47,15 +47,28 @@ export const CATEGORIES = [
   { id: "f3", label: "F3: married son or daughter of a US citizen", perm: false, basis: "family" },
   { id: "f4", label: "F4: brother or sister of a US citizen", perm: false, basis: "family" },
 ] as const;
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
-export type Basis = "employment" | "family";
+/**
+ * An asylum case (Form I-589), the third group: it starts with no petition and may never reach a green card, so it's in
+ * no figure, list or count of the other two. Kept out of CATEGORIES until its form opens, so nothing offers it and
+ * `validateTimeline` refuses it.
+ */
+export const ASYLUM_CATEGORY = { id: "asylum", label: "Asylum (Form I-589)", perm: false, basis: "asylum" } as const;
+
+/** Every category a stored timeline can have, for a label or a basis. A form offers CATEGORIES. */
+export const ALL_CATEGORIES = [...CATEGORIES, ASYLUM_CATEGORY] as const;
+export type CategoryId = (typeof ALL_CATEGORIES)[number]["id"];
+export type Basis = (typeof ALL_CATEGORIES)[number]["basis"];
 
 /** Whether a category is family-based: a relative's I-130 starts it, and it never counts with employment cases. */
 export const isFamilyCategory = (id: string | null | undefined): boolean =>
   CATEGORIES.some((c) => c.id === id && c.basis === "family");
 
 /** A timeline's basis, from its category; one with no category reads as employment, as every timeline did before. */
-export const basisOf = (category: string | null | undefined): Basis => (isFamilyCategory(category) ? "family" : "employment");
+export const basisOf = (category: string | null | undefined): Basis =>
+  ALL_CATEGORIES.find((c) => c.id === category)?.basis ?? "employment";
+
+/** Whether a timeline is a green card one, employment or family: the only ones a green card list, count or export holds. */
+export const isGreenCardTimeline = (t: { category?: string | null }): boolean => basisOf(t.category) !== "asylum";
 
 /** Whether a category goes through PERM, so a timeline in it can carry a PERM case number. */
 export const isPermCategory = (id: string): boolean => CATEGORIES.some((c) => c.id === id && c.perm);
@@ -993,7 +1006,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   }
   // A figure date from the other kind of case is dropped with that kind's own dates.
   for (const f of figures) {
-    if (f.basis !== null && f.basis !== (isFamilyCategory(out.category) ? "family" : "employment")) delete out[f.id];
+    if (f.basis !== null && f.basis !== basisOf(out.category)) delete out[f.id];
     const on = out[f.id];
     if (on === undefined) continue;
     if (f.kind === "consulate") {
