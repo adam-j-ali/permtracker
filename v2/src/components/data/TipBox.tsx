@@ -1,0 +1,78 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { placeTip } from "./chartTouch";
+
+/**
+ * The pop-up of any chart, drawn at the end of the page and placed by its measured size: over its mark, inside the
+ * screen, under the page's header. Drawn inside the chart, any box around it that scrolls or clips cut its first lines
+ * off, and an SVG shrank its text on a phone.
+ */
+export function TipBox({
+  lines,
+  mark,
+  chart,
+  onOutside,
+  children,
+}: {
+  /** The first is the heading. */
+  lines: readonly string[];
+  /** The mark it's about, as it stands now. */
+  mark: () => Element | null;
+  /** The chart it belongs to: a tap outside both puts it away, and a scroll inside moves it. */
+  chart: () => Element | null;
+  onOutside: () => void;
+  /** Under the lines: the link to the mark's page. */
+  children?: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  const place = useCallback(() => {
+    const tip = ref.current;
+    const box = mark()?.getBoundingClientRect();
+    if (!tip || !box) return;
+    // A mark scrolled out of its own box takes its pop-up out of sight with it.
+    const scroller = chart()?.querySelector(":scope > .chart-tips-scroll")?.getBoundingClientRect();
+    const middle = (box.left + box.right) / 2;
+    tip.style.visibility = scroller && (middle < scroller.left - 1 || middle > scroller.right + 1) ? "hidden" : "visible";
+    const width = document.documentElement.clientWidth;
+    const header = document.elementFromPoint?.(width / 2, 4)?.closest("header");
+    const at = placeTip(box, { width: tip.offsetWidth, height: tip.offsetHeight }, { width, height: window.innerHeight, top: header?.getBoundingClientRect().bottom ?? 0 });
+    const page = (tip.offsetParent ?? document.documentElement).getBoundingClientRect();
+    tip.style.left = `${at.left - page.left}px`;
+    tip.style.top = `${at.top - page.top}px`;
+  }, [mark, chart]);
+
+  // Every draw is a new mark or new words, so a new size.
+  useLayoutEffect(place);
+
+  useEffect(() => {
+    const root = chart();
+    const outside = (e: PointerEvent) => {
+      const at = e.target instanceof Node ? e.target : null;
+      if (e.pointerType !== "mouse" && !root?.contains(at) && !ref.current?.contains(at)) onOutside();
+    };
+    root?.addEventListener("scroll", place, { capture: true, passive: true });
+    window.addEventListener("resize", place);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      root?.removeEventListener("scroll", place, { capture: true });
+      window.removeEventListener("resize", place);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [chart, place, onOutside]);
+
+  return createPortal(
+    <div ref={ref} aria-hidden="true" className="chart-tip">
+      {lines.map((line, i) => (
+        <span key={i} className="block">
+          {line}
+        </span>
+      ))}
+      {children}
+    </div>,
+    document.body,
+  );
+}

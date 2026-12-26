@@ -2,6 +2,8 @@
 
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 
+import { TipBox } from "@/components/data/TipBox";
+import { useFinger } from "@/components/data/useFinger";
 import { unpackRows, type PackedRows } from "@/lib/packRows";
 
 /**
@@ -20,18 +22,16 @@ import { unpackRows, type PackedRows } from "@/lib/packRows";
  * KEYBOARD IS NOT OPTIONAL. This is the craft floor: a hover-only readout hides
  * the data from anyone not using a mouse, which on a phone is everybody. So the
  * layer is focusable, arrow keys step through points, Home and End jump to the
- * ends, and the active value is announced through a live region. On touch, a
- * tap and a drag both work because it listens to pointer events rather than
- * mouse events.
+ * ends, and the active value is announced through a live region. A finger
+ * reads a chart the way it reads every other one here (useFinger): the point
+ * under it stays after it lifts.
  *
  * THE SVG IS A GROUP, NOT AN IMAGE. The layer is a control (a slider), and an
  * element with role="img" hides everything inside it from assistive tech, so
  * the chart's <svg> takes role="group" with its summary as the aria-label.
  *
- * THE READOUT NEVER LEAVES THE FRAME. It flips to the other side of the cursor
- * past the midpoint, and clamps vertically, because a tooltip drawn outside the
- * viewBox is simply invisible: an SVG clips at its own edge and there is no
- * scrollbar to reveal it.
+ * THE READOUT IS PAGE TEXT (TipBox), not SVG text: drawn inside the chart it
+ * shrank with it, to under 10px on a phone, and covered the line it was about.
  */
 
 export interface HoverPoint {
@@ -51,28 +51,25 @@ export interface ChartHoverLayerProps {
   points: readonly HoverPoint[] | PackedRows;
   /** The plot rectangle in viewBox units: where the pointer is live. */
   plot: { x: number; y: number; width: number; height: number };
-  /** The parent viewBox, so the readout can be clamped inside it. */
-  viewBox: { width: number; height: number };
   /** Accessible name for the focusable layer. */
   label: string;
   /** Draw a vertical rule through the active point. Off for scatter-like charts. */
   rule?: boolean;
 }
 
-const CHAR = 7.4; // JetBrains Mono advance at 13px, measured, for box width.
-const LINE = 17;
-const PAD = 9;
-
 export function ChartHoverLayer({
   points: given,
   plot,
-  viewBox,
   label,
   rule = true,
 }: ChartHoverLayerProps) {
   const points = useMemo(() => ("r" in given ? unpackRows<HoverPoint>(given) : given), [given]);
   const [active, setActive] = useState<number | null>(null);
   const ref = useRef<SVGRectElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
+  const dotMark = useCallback(() => dot.current, []);
+  const chart = useCallback(() => ref.current?.ownerSVGElement ?? null, []);
+  const hide = useCallback(() => setActive(null), []);
   const liveId = useId();
 
   const nearest = useCallback(
@@ -95,6 +92,8 @@ export function ChartHoverLayer({
     [points, plot.x, plot.width],
   );
 
+  const finger = useFinger<number>({ at: (_, x) => nearest(x), current: () => active, show: setActive, hide, again: hide });
+
   const step = (delta: number) => {
     setActive((cur) => {
       const next = (cur ?? 0) + delta;
@@ -104,16 +103,6 @@ export function ChartHoverLayer({
 
   if (points.length === 0) return null;
   const p = active === null ? null : points[active] ?? null;
-
-  // Box geometry from the longest line, so it fits its own content.
-  const lines = p ? [p.label, p.value, ...(p.detail ? [p.detail] : [])] : [];
-  const boxW = Math.max(...lines.map((l) => l.length * CHAR), 90) + PAD * 2;
-  const boxH = lines.length * LINE + PAD * 2 - 4;
-  const flip = p ? p.x > plot.x + plot.width / 2 : false;
-  const boxX = p ? (flip ? p.x - boxW - 12 : p.x + 12) : 0;
-  const boxY = p
-    ? Math.max(2, Math.min(viewBox.height - boxH - 2, p.y - boxH / 2))
-    : 0;
 
   return (
     <g>
@@ -131,6 +120,7 @@ export function ChartHoverLayer({
             />
           ) : null}
           <circle
+            ref={dot}
             cx={p.x}
             cy={p.y}
             r="6"
@@ -138,31 +128,7 @@ export function ChartHoverLayer({
             stroke="var(--foreground)"
             strokeWidth="2.5"
           />
-          {/* Inverted panel: it has to read over the line, the fill and the
-              gridlines alike, and this is the site's existing high-contrast
-              pair rather than a new colour. */}
-          <rect
-            x={boxX}
-            y={boxY}
-            width={boxW}
-            height={boxH}
-            fill="var(--foreground)"
-            stroke="var(--foreground)"
-            strokeWidth="2"
-          />
-          {lines.map((l, i) => (
-            <text
-              key={l + i}
-              x={boxX + PAD}
-              y={boxY + PAD + 12 + i * LINE}
-              fontSize="13"
-              className="font-mono"
-              fill="var(--background)"
-              fontWeight={i === 1 ? 700 : 400}
-            >
-              {l}
-            </text>
-          ))}
+          <TipBox lines={[p.label, p.value, ...(p.detail ? [p.detail] : [])]} mark={dotMark} chart={chart} onOutside={hide} />
         </g>
       ) : null}
 
@@ -181,18 +147,26 @@ export function ChartHoverLayer({
         aria-valuenow={active ?? 0}
         aria-valuetext={p ? `${p.label}, ${p.value}` : label}
         aria-describedby={liveId}
-        style={{ cursor: "crosshair", outlineOffset: "2px" }}
+        className="chart-hover"
         onPointerMove={(e) => {
+          if (e.pointerType !== "mouse") return finger.move(e);
           const i = nearest(e.clientX);
           if (i !== null) setActive(i);
         }}
         onPointerDown={(e) => {
-          // A tap on touch should read out, not just a drag.
-          const i = nearest(e.clientX);
-          if (i !== null) setActive(i);
+          if (e.pointerType !== "mouse") finger.down(e);
         }}
-        onPointerLeave={() => setActive(null)}
-        onFocus={() => setActive((cur) => cur ?? 0)}
+        onPointerUp={(e) => {
+          if (e.pointerType !== "mouse") finger.up(e);
+        }}
+        onPointerCancel={finger.cancel}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") setActive(null);
+        }}
+        onFocus={(e) => {
+          // A tap focuses it too, after the finger has picked its point.
+          if (e.currentTarget.matches(":focus-visible")) setActive((cur) => cur ?? 0);
+        }}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") { e.preventDefault(); step(1); }

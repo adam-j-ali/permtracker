@@ -279,7 +279,6 @@ function FrontierSvg({
             width: W - PAD_L - PAD_R,
             height: H - PAD_T - PAD_B,
           }}
-          viewBox={{ width: W, height: H }}
           label="Queue position by month of determinations. Use the arrow keys to step through the months."
         />
       </svg>

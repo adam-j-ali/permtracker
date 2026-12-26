@@ -57,7 +57,7 @@ describe("BarRows tooltips", () => {
     const marks = container.querySelectorAll("[data-tip]");
     expect(marks).toHaveLength(3);
     fireEvent.pointerMove(marks[0]!, { pointerType: "mouse" });
-    expect(container.querySelector(".chart-tip")?.textContent).toContain("6.2 mo");
+    expect(document.querySelector(".chart-tip")?.textContent).toContain("6.2 mo");
   });
 });
 

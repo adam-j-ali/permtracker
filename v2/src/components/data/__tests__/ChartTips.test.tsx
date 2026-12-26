@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChartTips } from "../ChartTips";
 
@@ -33,57 +33,57 @@ function chart() {
 }
 
 const group = () => screen.getByRole("group");
-const tip = (container: HTMLElement) => container.querySelector(".chart-tip");
+const tip = () => document.querySelector(".chart-tip");
 
 describe("ChartTips", () => {
   it("shows a mark's figures when a mouse moves over it, and hides them on leaving", () => {
-    const { container } = chart();
+    chart();
     fireEvent.pointerMove(screen.getByTestId("b"), { pointerType: "mouse" });
-    expect(tip(container)?.textContent).toBe("Tue, Sep 29989 decided");
+    expect(tip()?.textContent).toBe("Tue, Sep 29989 decided");
     expect(screen.getByTestId("b").hasAttribute("data-tip-active")).toBe(true);
 
     fireEvent.pointerMove(screen.getByTestId("plain"), { pointerType: "mouse" });
-    expect(tip(container)).toBeNull();
+    expect(tip()).toBeNull();
     expect(screen.getByTestId("b").hasAttribute("data-tip-active")).toBe(false);
   });
 
   it("toggles on tap, and ignores mouse clicks so a click never hides a hovered mark", () => {
-    const { container } = chart();
+    chart();
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
-    expect(tip(container)?.textContent).toContain("712 decided");
+    expect(tip()?.textContent).toContain("712 decided");
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
-    expect(tip(container)).toBeNull();
+    expect(tip()).toBeNull();
 
     fireEvent.pointerMove(screen.getByTestId("a"), { pointerType: "mouse" });
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "mouse" });
-    expect(tip(container)?.textContent).toContain("712 decided");
+    expect(tip()?.textContent).toContain("712 decided");
   });
 
   it("is one tab stop whose arrow keys step through the marks and read each out", () => {
-    const { container } = chart();
+    chart();
     expect(group().getAttribute("tabindex")).toBe("0");
     fireEvent.keyDown(group(), { key: "ArrowRight" });
-    expect(tip(container)?.textContent).toContain("712 decided");
+    expect(tip()?.textContent).toContain("712 decided");
     fireEvent.keyDown(group(), { key: "ArrowRight" });
-    expect(tip(container)?.textContent).toContain("989 decided");
+    expect(tip()?.textContent).toContain("989 decided");
     expect(screen.getByRole("status").textContent).toBe("Tue, Sep 29, 989 decided");
     fireEvent.keyDown(group(), { key: "ArrowRight" });
-    expect(tip(container)?.textContent).toContain("989 decided");
+    expect(tip()?.textContent).toContain("989 decided");
     fireEvent.keyDown(group(), { key: "Home" });
-    expect(tip(container)?.textContent).toContain("712 decided");
+    expect(tip()?.textContent).toContain("712 decided");
     fireEvent.keyDown(group(), { key: "Escape" });
-    expect(tip(container)).toBeNull();
+    expect(tip()).toBeNull();
   });
 
   it("opens a mark's page on a click, a second tap or Enter, and leaves a mark without one alone", () => {
-    const { container } = linked();
+    linked();
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "mouse", button: 0 });
     expect(push).toHaveBeenCalledWith("/perm-decision-activity?day=2026-09-28#day");
 
     push.mockReset();
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
     expect(push).not.toHaveBeenCalled();
-    expect(tip(container)?.textContent).toContain("712 decided");
+    expect(tip()?.textContent).toContain("712 decided");
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
     expect(push).toHaveBeenCalledTimes(1);
 
@@ -99,24 +99,62 @@ describe("ChartTips", () => {
   });
 });
 
-describe("ChartTips: a picked mark with a page names its link", () => {
-  it("shows \"Open <mark>\" under the chart after a tap, and a tap on it isn't taken for the chart's", () => {
+describe("ChartTips: a tapped mark with a page names its link", () => {
+  const opens = () => document.querySelector(".chart-tip a");
+  it("has \"Open <mark>\" in the pop-up, and a tap on it isn't taken for the chart's", () => {
     linked();
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
-    const link = screen.getByRole("link", { name: "Open Mon, Sep 28" });
-    expect(link.getAttribute("href")).toBe("/perm-decision-activity?day=2026-09-28#day");
-    fireEvent.pointerUp(link, { pointerType: "touch" });
-    expect(screen.getByRole("link", { name: "Open Mon, Sep 28" })).toBeTruthy();
+    expect(opens()?.textContent).toBe("Open Mon, Sep 28");
+    expect(opens()?.getAttribute("href")).toBe("/perm-decision-activity?day=2026-09-28#day");
+    fireEvent.pointerUp(opens()!, { pointerType: "touch" });
+    expect(opens()).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("shows it for the keyboard too, and never for a mouse hover or a mark without a page", () => {
+  it("says the key that opens it to a keyboard, and offers nothing for a mouse hover or a mark without a page", () => {
     linked();
     fireEvent.pointerMove(screen.getByTestId("a"), { pointerType: "mouse" });
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(opens()).toBeNull();
     fireEvent.pointerUp(screen.getByTestId("b"), { pointerType: "touch" });
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(opens()).toBeNull();
     fireEvent.keyDown(group(), { key: "Home" });
-    expect(screen.getByRole("link", { name: "Open Mon, Sep 28" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Press Enter to open Mon, Sep 28");
+  });
+});
+
+describe("ChartTips: a finger", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("shows its mark while still down, and a scroll that starts on the chart shows nothing", () => {
+    chart();
+    fireEvent.pointerDown(screen.getByTestId("a"), { pointerType: "touch", pointerId: 1 });
+    act(() => vi.advanceTimersByTime(60));
+    expect(tip()?.textContent).toContain("712 decided");
+
+    fireEvent.pointerCancel(screen.getByTestId("a"), { pointerType: "touch", pointerId: 1 });
+    expect(tip()).toBeNull();
+    fireEvent.pointerDown(screen.getByTestId("b"), { pointerType: "touch", pointerId: 2 });
+    fireEvent.pointerCancel(screen.getByTestId("b"), { pointerType: "touch", pointerId: 2 });
+    act(() => vi.advanceTimersByTime(500));
+    expect(tip()).toBeNull();
+  });
+
+  it("keeps the mark it was showing when a scroll takes the finger, and drops it on a tap elsewhere", () => {
+    chart();
+    fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
+    fireEvent.pointerDown(screen.getByTestId("b"), { pointerType: "touch", pointerId: 1 });
+    act(() => vi.advanceTimersByTime(60));
+    fireEvent.pointerCancel(screen.getByTestId("b"), { pointerType: "touch", pointerId: 1 });
+    expect(tip()?.textContent).toContain("712 decided");
+    fireEvent.pointerDown(document.body, { pointerType: "touch", pointerId: 2 });
+    expect(tip()).toBeNull();
+  });
+
+  it("is drawn outside the chart, so no box around the chart can cut it", () => {
+    chart();
+    fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
+    expect(group().contains(tip())).toBe(false);
+    expect(tip()?.parentElement).toBe(document.body);
   });
 });

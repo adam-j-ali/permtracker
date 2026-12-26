@@ -2241,12 +2241,20 @@ html.privacy-mask [data-private] ::placeholder {
   .pin-first thead > tr > :first-child {
     background-color: inherit;
   }
+  /* A head with no colour of its own takes the card's: see-through, the pinned heading had the next one printed over it
+     once the table was scrolled. No weight, so a table's own class still wins. */
+  :where(.pin-first > thead) {
+    background-color: var(--card);
+  }
+  /* The pop-up of any chart (ChartTips), drawn at the end of the page and placed by script, under the page's header. */
   .chart-tip {
     position: absolute;
+    top: 0;
+    left: 0;
     z-index: 30;
     pointer-events: none;
     width: max-content;
-    max-width: 16rem;
+    max-width: min(18rem, calc(100vw - 16px));
     padding: 0.5rem 0.75rem;
     background: var(--foreground);
     color: var(--background);
@@ -2255,13 +2263,30 @@ html.privacy-mask [data-private] ::placeholder {
     font-size: 0.875rem;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
-    transform: translate(-50%, calc(-100% - 10px));
   }
-  .chart-tip[data-align="start"] {
-    transform: translate(-14px, calc(-100% - 10px));
+  /* A finger's pop-up names the mark's page: the one part of it that takes a tap. */
+  .chart-tip-open {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    pointer-events: auto;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .chart-tip[data-align="end"] {
-    transform: translate(calc(-100% + 14px), calc(-100% - 10px));
+  /* A finger sliding across reads the marks; up and down still scrolls the page. Not where a box around it scrolls sideways. */
+  .chart-tips,
+  .chart-hover {
+    touch-action: pan-y pinch-zoom;
+  }
+  .chart-hover {
+    cursor: crosshair;
+    outline-offset: 2px;
+  }
+  .chart-tips:has(> .chart-tips-scroll),
+  .scroll-box .chart-tips,
+  .overflow-x-auto .chart-tips {
+    touch-action: auto;
   }
   .chart-tip > :first-child {
     font-weight: 700;

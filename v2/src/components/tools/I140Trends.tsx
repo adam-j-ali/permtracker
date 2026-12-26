@@ -462,7 +462,6 @@ function DenialRateLine({
               width: W - PAD.l - PAD.r,
               height: H - PAD.t - PAD.b,
             }}
-            viewBox={{ width: W, height: H }}
             label="Denial rate by quarter. Use the arrow keys to step through the quarters."
           />
         </svg>

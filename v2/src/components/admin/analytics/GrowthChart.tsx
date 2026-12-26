@@ -3,11 +3,11 @@
 import { useState } from "react";
 
 import type { AlertKind, Growth } from "@convex/lib/growthShape";
-import { ColumnChart, type Column, type ColumnPart } from "@/components/numbers/ColumnChart";
+import { axisNames, ColumnChart, type Column, type ColumnPart } from "@/components/numbers/ColumnChart";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { choiceVariants } from "@/components/ui/choice";
-import { OpenAtEnd } from "@/components/ui/open-at-end";
 import { buckets, spanChange, type Bucket, type ChartMetric, type Grain, type Range } from "@/lib/admin/growth";
+import { monthTick } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,8 @@ export function chartColumns(growth: Growth, metric: ChartMetric, grain: Grain, 
       gap: b.value === null,
       now: b.current,
       partial: b.current,
-      mark: b.before ?? undefined,
+      // Past three months of days the marks are thinner than a line: the pop-up says the figure.
+      mark: shown.length > 100 ? undefined : (b.before ?? undefined),
       parts,
       tip: lines.join("\n"),
     };
@@ -83,10 +84,22 @@ export function chartColumns(growth: Growth, metric: ChartMetric, grain: Grain, 
   return { columns, stacks };
 }
 
+/** At most this many month names under a long chart, evenly apart. */
+const MONTHS_NAMED = 5;
+
+/** The months under a long chart, each under its first column, counted back from the newest. */
+function monthsUnder(columns: readonly Column[]) {
+  const starts = columns.flatMap((c, at) => (at > 0 && c.key.slice(0, 7) !== columns[at - 1]!.key.slice(0, 7) ? [{ at, label: (monthTick(c.key) ?? c.label).split(" ")[0]! }] : []));
+  const step = Math.ceil(starts.length / MONTHS_NAMED);
+  return axisNames(columns.length, starts.reverse().filter((_, i) => i % step === 0));
+}
+
 export function GrowthChart({ growth, metric, onMetric }: { growth: Growth; metric: ChartMetric; onMetric: (m: ChartMetric) => void }) {
   const [grain, setGrain] = useState<Grain>("day");
   const [range, setRange] = useState<Range>(30);
-  const { columns, stacks } = chartColumns(growth, metric, grain, range);
+  const { columns: all, stacks } = chartColumns(growth, metric, grain, range);
+  // The chart starts at the first period with a count: before it there's nothing to draw.
+  const columns = all.slice(Math.max(0, all.findIndex((c) => !c.gap)));
   const nothing = columns.every((c) => c.gap);
   const change = spanWords(spanChange(growth, metric, grain, range), grain);
   return (
@@ -106,25 +119,23 @@ export function GrowthChart({ growth, metric, onMetric }: { growth: Growth; metr
         <ChoiceRow label="Each column is a" hideLabel options={GRAINS} value={grain} onChange={setGrain} className="max-sm:w-full" rowClassName="max-sm:grid max-sm:grid-cols-3 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm" />{" "}
         <ChoiceRow label="How far back" hideLabel options={RANGES} value={`${range}`} onChange={(v) => setRange(Number(v) as Range)} className="max-sm:w-full" rowClassName="max-sm:grid max-sm:grid-cols-4 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm" />
       </div>{" "}
-      {/* Past a month of columns they keep a width that can be seen, and the chart opens at the newest. */}
+      {/* Every column fits the width, a year of days too: a finger sliding along reads each one. */}
       {nothing ? (
         <p className="mt-6 text-base text-muted-foreground">Waiting for the first day of these counts.</p>
       ) : (
-        <OpenAtEnd key={`${metric}-${grain}-${range}`} className="mt-4">
-          <div style={columns.length > 31 ? { minWidth: `${columns.length * 12}px` } : undefined} className="[&_[aria-label=Key]]:sticky [&_[aria-label=Key]]:left-0 [&_[aria-label=Key]]:w-fit">
-            <ColumnChart
-              height="h-48 sm:h-64"
-              columns={columns}
-              label={`${METRIC[metric].label} by ${grain}`}
-              unit={METRIC[metric].unit}
-              first={columns[0]?.label}
-              last={columns[columns.length - 1]?.label}
-              markKey="Same day a week before"
-              partialKey="Still filling"
-              gapKey="Not counted"
-            />
-          </div>
-        </OpenAtEnd>
+        <ColumnChart
+          className="mt-4"
+          height="h-48 sm:h-64"
+          columns={columns}
+          label={`${METRIC[metric].label} by ${grain}`}
+          unit={METRIC[metric].unit}
+          first={columns[0]?.label}
+          last={columns[columns.length - 1]?.label}
+          names={columns.length > 45 ? monthsUnder(columns) : undefined}
+          markKey="Same day a week before"
+          partialKey="Still filling"
+          gapKey="Not counted"
+        />
       )}
       {!nothing && stacks.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Colours">
