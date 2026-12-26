@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhonePart } from "@/components/ui/phone-part";
 import { CalendarCheckIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -28,6 +29,7 @@ const PAGE = 10;
 const reportsText = (n: number) => `${formatInt(n)} report${n === 1 ? "" : "s"}`;
 
 export function InterviewsSincePause({
+  foldOnPhone = false,
   data,
   posts,
   className,
@@ -36,6 +38,8 @@ export function InterviewsSincePause({
   /** Every consulate State's tables list, slug to name: a consulate with no page here isn't named. */
   posts: readonly { slug: string; name: string }[];
   className?: string;
+  /** On a phone the part is shut under its title until asked for. */
+  foldOnPhone?: boolean;
 }) {
   const names = new Map(posts.map((p) => [p.slug, p.name]));
   const listed = (data?.posts ?? []).filter((p) => names.has(p.post));
@@ -58,7 +62,7 @@ export function InterviewsSincePause({
     };
   });
   const top = Math.max(SCALE_FLOOR, ...listed.map((p) => p.count));
-  return (
+  const plate = (
     <FigurePlate
       title="Interviews people report since the pause"
       subject={`Since ${longDate(data.since)}`}
@@ -77,6 +81,13 @@ export function InterviewsSincePause({
         <ListPages listId="since-pause-rows" total={rows.length} perPage={PAGE} phonePerPage={PAGE} paramKey="since-pause" noun="consulates" />
       ) : null}
     </FigurePlate>
+  );
+  if (!foldOnPhone) return plate;
+  return (
+    <PhonePart title="Interviews people report since the pause" line={`${listed.length} ${listed.length === 1 ? "consulate has" : "consulates have"} people reporting interviews.`} className="max-sm:mt-3">
+      {/* The closed title names the part, so the chart's own title band is for a screen reader. */}
+      <div className="max-sm:[&>figure]:mt-4 max-sm:[&>figure>div:first-of-type]:sr-only">{plate}</div>
+    </PhonePart>
   );
 }
 
