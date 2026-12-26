@@ -53,6 +53,20 @@ def test_doc() -> None:
     check(ca.all_failed(rows) is False and ca.all_failed([rows[2]]) is True, "the run fails only when nothing answered")
 
 
+def test_named_and_weeks() -> None:
+    def says(text: str) -> bool:
+        return ca.names_us({"candidates": [{"content": {"parts": [{"text": "x" * 600}, {"text": text}]}}]})
+    check(says(" PERM Tracker shows it.") and says(" see permtracker.app") and not says(" Use a PERM tracker."),
+          "an answer names us by our name or address anywhere in it, and not by the common words")
+    row = {"q": "a", "status": "ok", "cited": True, "named": False}
+    held = {"day": "2026-11-30", "asked": 9, "cited": 4}
+    doc = ca.make_doc([row], day="2026-12-07", model="m", held=held)
+    check(doc["weeks"] == [held, {"day": "2026-12-07", "asked": 1, "cited": 1, "named": 0}],
+          f"the week before is kept, with no count of names it never made: {doc['weeks']}")
+    again = ca.make_doc([row], day="2026-12-07", model="m", held=doc)
+    check(again["weeks"] == doc["weeks"], "a second run on a day replaces that day")
+
+
 def test_questions() -> None:
     check(len(ca.QUESTIONS) >= 8 and len(set(ca.QUESTIONS)) == len(ca.QUESTIONS), "a fixed set of distinct questions")
     check(not any("permtracker" in q.lower() for q in ca.QUESTIONS), "no question names this site (that would lead the answer)")
