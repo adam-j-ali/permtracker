@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import { formatInt } from "@/lib/format";
+import { formatCompact, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -9,6 +9,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * Columns for a short series (weeks, days, readings), drawn in HTML so every
  * label stays at its CSS size on a phone, with a hover and tap readout from
  * `ChartTips` and the same numbers in a table for screen readers.
+ *
+ * THE SCALE is read off the left: zero at the bottom and at most four gridlines above it at round steps, so an
+ * amount reads without a tap.
  *
  * A COLUMN IS A SOFT FILL WITH AN INK CAP. The soft chart colours sit near
  * 1.2:1 against the tint, under WCAG 1.4.11's 3:1 for a mark a reader needs;
@@ -62,6 +65,13 @@ export interface Column {
   top?: string;
   /** A value to set the column against, drawn as a short ink line across it: the same days a year earlier. */
   mark?: number;
+}
+
+/** Gridline values above zero: at most four, at round steps, whole ones for counts. The last is the chart's top. */
+export function scaleTicks(max: number, whole: boolean): number[] {
+  const tenth = 10 ** Math.floor(Math.log10(max / 4));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * tenth).find((s) => Math.ceil(max / s) <= 4 && (!whole || Number.isInteger(s))) ?? Math.max(1, 10 * tenth);
+  return Array.from({ length: Math.ceil(max / step - 1e-9) }, (_, i) => Math.round((i + 1) * step * 1000) / 1000);
 }
 
 /** The most columns whose `top` labels have room to stand side by side: past it they print over each other. */
@@ -183,6 +193,12 @@ export function ColumnChart({
   if (columns.length === 0) return null;
   const values = columns.filter((c) => !c.gap).map((c) => c.value);
   const max = Math.max(1, scaleMax ?? 0, ...values, ...columns.map((c) => c.mark ?? 0));
+  const ticks = scaleTicks(max, [...values, max].every(Number.isInteger));
+  const top = ticks.at(-1)!;
+  // A long count is shortened on the axis alone ("150K"); the readout and the table say it whole.
+  const onAxis = (v: number) => (format === formatInt && v >= 10_000 ? formatCompact(v) : format(v));
+  const gutter = `${Math.max(...[0, ...ticks].map((v) => onAxis(v).length)) + 0.5}ch`;
+  const pastAxis = { marginLeft: `calc(${gutter} + 0.5rem)` };
   const marked = columns.some((c) => c.mark !== undefined);
   // The named parts of the stacked columns, in order, each a column of the table.
   const partNames = columns.find((c) => c.parts?.every((p) => p.label))?.parts?.map((p) => p.label!) ?? [];
@@ -192,7 +208,7 @@ export function ColumnChart({
       <span
         aria-hidden="true"
         className="bar-line"
-        style={{ bottom: `calc(${pct((c.mark / max) * 100)} - 1px)` }}
+        style={{ bottom: `calc(${pct((c.mark / top) * 100)} - 1px)` }}
       />
     );
   // One label alone (the tallest column's) has the room however many columns there are.
@@ -211,10 +227,22 @@ export function ColumnChart({
   const topRoom = lastTop || !hiddenTop ? "pt-7" : step?.room;
   return (
     <div className={cn(fitTops && "@container", grow && "flex flex-1 flex-col", className)}>
-      {showMax ? <p className="text-sm tabular-nums text-muted-foreground">{format(max)}</p> : null}{" "}
+      {showMax ? <p className="mb-2 text-sm tabular-nums text-muted-foreground" style={pastAxis}>{`Tallest: ${format(max)}`}</p> : null}{" "}
       <ChartTips label={label} className={cn(grow && "flex flex-1 flex-col")}>
+        <div className={cn("mt-2 flex gap-2", height, grow && "flex-1", labelled && topRoom)}>
+          <div aria-hidden="true" className="relative shrink-0 text-sm tabular-nums text-muted-foreground" style={{ width: gutter }}>
+            {[0, ...ticks].map((v) => (
+              <span key={v} className="absolute right-0 translate-y-1/2 whitespace-nowrap leading-none" style={{ bottom: pct((v / top) * 100) }}>
+                {`${onAxis(v)} `}
+              </span>
+            ))}
+          </div>{" "}
+          <div className="relative flex min-w-0 flex-1 flex-col">
+            {ticks.map((v) => (
+              <span key={v} aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-border/35" style={{ bottom: pct((v / top) * 100) }} />
+            ))}{" "}
         <div
-          className={cn("mt-1 flex items-end gap-[3px] border-b-2 border-input", height, grow && "flex-1", labelled && topRoom)}
+          className="relative flex min-h-0 flex-1 items-end gap-[3px] border-b-2 border-input"
           onClick={onPick ? (e) => {
             const at = [...e.currentTarget.children].findIndex((el) => el.contains(e.target as Node));
             if (at >= 0) onPick(columns[at]!.key);
@@ -236,7 +264,7 @@ export function ColumnChart({
                 </div>
               );
             }
-            const h = c.value > 0 ? Math.max(2, (c.value / max) * 100) : 0;
+            const h = c.value > 0 ? Math.max(2, (c.value / top) * 100) : 0;
             if (c.parts?.length) {
               // A stacked column's label sits at the top of its whole slot, in
               // the padding above the tallest bar, so it can't run into a
@@ -311,9 +339,11 @@ export function ColumnChart({
             );
           })}
         </div>
+          </div>
+        </div>
       </ChartTips>{" "}
       {nameEach ? (
-        <div aria-hidden="true" className="mt-2 flex gap-[3px] text-center text-sm font-semibold tabular-nums">
+        <div aria-hidden="true" className="mt-2 flex gap-[3px] text-center text-sm font-semibold tabular-nums" style={pastAxis}>
           {columns.map((c) => (
             <Fragment key={c.key}>
               {" "}
@@ -322,7 +352,7 @@ export function ColumnChart({
           ))}
         </div>
       ) : names?.length ? (
-        <div aria-hidden="true" className="relative mt-2 h-5 text-sm tabular-nums text-muted-foreground">
+        <div aria-hidden="true" className="relative mt-2 h-5 text-sm tabular-nums text-muted-foreground" style={pastAxis}>
           {names.map((n) => {
             const edge = edgeOf(n.at, columns.length);
             return (
@@ -339,7 +369,7 @@ export function ColumnChart({
           })}
         </div>
       ) : (
-        <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
+        <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground" style={pastAxis}>
           <span>{first}</span>{" "}
           <span>{last}</span>
         </div>

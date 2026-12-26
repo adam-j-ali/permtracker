@@ -215,7 +215,7 @@ describe("PayByYear", () => {
     const { container } = render(<PayByYear years={[year("2024", 18_275, 100_000), year("2026", 20_000, 125_000)]} />);
     expect(container.querySelector("[data-answer]")?.textContent).toBe("The middle wage was $125,000 in FY2026, against $100,000 in FY2024.");
     const columns = [...container.querySelectorAll<HTMLElement>("[data-tip]")];
-    expect(columns.map((c) => c.style.height)).toEqual(["80%", "100%"]);
+    expect(columns.map((c) => c.style.height)).toEqual(["66.67%", "83.33%"]);
     expect(columns.map((c) => c.className.includes("bg-primary"))).toEqual([false, true]);
   });
 

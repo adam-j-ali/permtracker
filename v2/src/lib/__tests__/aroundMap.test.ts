@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aroundRows, aroundView, numberAt, packAround } from "@/lib/aroundMap";
+import { aroundRows, aroundView, numberAt, packAround, drawsMap } from "@/lib/aroundMap";
 
 const OWN = "LIN3500000500";
 const row = (n: number, form: string | null, grp: string) => ({ receipt: `LIN3500000${n}`, form, grp, status: `${grp} words` });
@@ -32,5 +32,18 @@ describe("the numbers around a receipt", () => {
     expect(numberAt(OWN, -10)).toBe("LIN3500000490");
     const { lower, higher } = aroundRows(50);
     expect([lower, higher]).toEqual([[[-50, -26], [-25, -1]], [[1, 25], [26, 50]]]);
+  });
+});
+
+describe("when the drawing is worth drawing", () => {
+  const pack = (n: number) => ({ groups: ["approved"], forms: [""], statuses: [""], from: "", to: "", cells: Array.from({ length: n }, (_, i): [number, number, number, number, number] => [i + 1, 0, 0, 0, -1]) });
+
+  it("says it in words at 49 of the 500 numbers, and draws them at 50", () => {
+    expect(drawsMap(pack(49))).toBe(false);
+    expect(drawsMap(pack(50))).toBe(true);
+  });
+
+  it("counts only the 250 on each side", () => {
+    expect(drawsMap({ ...pack(49), cells: [...pack(49).cells, [251, 0, 0, 0, -1]] })).toBe(false);
   });
 });

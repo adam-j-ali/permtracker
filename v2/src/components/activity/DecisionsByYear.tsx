@@ -62,7 +62,7 @@ export function DecisionsByYear({ months, from, through, className }: { months: 
         tone="green"
         showMax={false}
         partialKey="So far"
-        names={axisNames(names.length, [last, 0, Math.floor(last / 2), Math.floor(last / 4), Math.floor((last * 3) / 4)].map((i) => names[i]!))}
+        names={axisNames(names.length, [last, 0, Math.floor(last / 2), Math.floor(last / 4)].map((i) => names[i]!))}
         columns={shown}
         onPick={year ? undefined : setPicked}
       />{" "}

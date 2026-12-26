@@ -47,7 +47,7 @@ describe("the column chart's value labels", () => {
     const { container: shared } = render(
       <ColumnChart columns={one} label="B" first="Mar" last="Mar" unit="LCAs" showMax={false} scaleMax={200} />,
     );
-    expect((own.querySelector('[data-tip="Mar"]') as HTMLElement).style.height).toBe("100%");
+    expect((own.querySelector('[data-tip="Mar"]') as HTMLElement).style.height).toBe("83.33%");
     expect((shared.querySelector('[data-tip="Mar"]') as HTMLElement).style.height).toBe("25%");
   });
 });
