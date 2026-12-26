@@ -18,6 +18,7 @@ import {
   HardDrivesIcon,
   HardDriveIcon,
   IdentificationCardIcon,
+  StampIcon,
   KeyboardIcon,
   MagnifyingGlassIcon,
   PaperPlaneTiltIcon,
@@ -33,6 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { SITES } from "../../../../../extension/src/extract";
 import { USCIS_READING_ENABLED, USCIS_BACKGROUND_READING } from "../../../../../extension/src/uscis/flags";
 import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
+import { VISA_READING_PRIVACY_LINE } from "../../../../../extension/src/visa/policy";
 import {
   TYPED_RECEIPT_PRIVACY_LINE,
   TYPED_RECEIPT_PRIVACY_LINE_OFF,
@@ -124,6 +126,7 @@ const SENT_ICONS: Record<string, typeof ShieldCheckIcon> = {
   "On our side": HardDrivesIcon,
   "A typed receipt": KeyboardIcon,
   "Your USCIS account": IdentificationCardIcon,
+  "Your visa status": StampIcon,
   Tracking: EyeSlashIcon,
 };
 
@@ -156,6 +159,8 @@ const SENT: Array<[string, string]> = [
   USCIS_READING_ENABLED
     ? ["Your USCIS account", USCIS_READING_PRIVACY_LINE]
     : ["Your USCIS account", "Never opened or read. USCIS's account terms don't allow outside tools there."],
+  // Said before the reading is switched on (extension/src/visa/flags.ts): the switch waits for this line.
+  ["Your visa status", VISA_READING_PRIVACY_LINE],
   ["Tracking", "None. There are no analytics, no ads and no third parties."],
 ];
 

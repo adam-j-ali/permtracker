@@ -63,6 +63,27 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("If you share an asylum timeline: the days your I-589 was filed", "An asylum timeline is never listed, even without your name"),
   },
   {
+    name: "FILING_DAY_OUTSIDE_OPEN (the I-140's last day, or its filing, in /mine)",
+    // A Convex setting (convex/lib/savedFactUses.ts filingDayOutside), so the text stays whatever it says.
+    on: true,
+    heading: "Telegram Messages",
+    says: passage("For a certified PERM, /mine also shows the last day to file the I-140", "was filed and on what day"),
+  },
+  {
+    name: "NVC_DAY_NOTICE_OPEN (the State Department's posted day reaching a case's own, and the count in the Monday summary)",
+    // A Convex setting (convex/lib/nvcDayNotice.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="how-we-use-your-information"',
+    says: passage("If your case is waiting on the National Visa Center, we compare the day", "how many of them are waiting on the National Visa Center", 700),
+  },
+  {
+    name: "VISA_STATUS_OPEN (a case's visa status from the State Department's page)",
+    // A Convex setting (convex/lib/visaLooks.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: passage("a case's visa status from the State Department's status page", "We delete it when you remove it, or delete the case or your account", 1000),
+  },
+  {
     name: "ASK_DAYS_KEPT (the days the app was used and the rating box's showings, kept in the browser)",
     on: ASK_DAYS_KEPT,
     heading: "Local Storage",

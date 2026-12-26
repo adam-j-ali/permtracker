@@ -25,6 +25,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
 import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
+import { VISA_READING_PRIVACY_LINE } from "../../../../../extension/src/visa/policy";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
@@ -79,7 +80,7 @@ export default function PrivacyPage() {
         <PagePicture name="safe" />{" "}
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 25, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 26, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -399,7 +400,7 @@ export default function PrivacyPage() {
                     "answer, USCIS’s decision, whether you took up the status at a consulate or by a change of status" +
                     " and the day your visa was stamped, the first and last day of the period on your approval " +
                     "notice, and the day an extension was filed. We use them only to show your case’s steps, to " +
-                    "estimate when USCIS decides, to remind you when an extension is due, and to email you when USCIS" +
+                    "estimate when USCIS decides, to remind you when an extension or an answer is due, and to email you when USCIS" +
                     " moves your receipt. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
                     "We never ask for your A-number"}
                 </KeepWhole>
@@ -494,6 +495,17 @@ export default function PrivacyPage() {
                 We never look it up anywhere
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"If you add it, a case’s visa status from the State Department’s status page: the status, whether " +
+                    "it’s an immigrant or a K visa or another kind, the days that page says the case was created and last " +
+                    "updated, the day you looked, whether you picked it or our Chrome extension read it, and each change. " +
+                    "We use it to show it on your case, to tell you when what you save has changed, and to remind you " +
+                    "once a week to look again while it can still change, for up to six months after your last look, " +
+                    "which you can turn off in Settings. It stays out of the assistant, a case you share and our public " +
+                    "figures. We delete it when you remove it, or delete the case or your account"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 Notes, and any documents you upload to a case. An uploaded file is
                 deleted when you delete it, its case or your account
               </li>{" "}
@@ -512,6 +524,37 @@ export default function PrivacyPage() {
                 your account. Its documents and recruitment log are deleted when you delete the case or replace it, so a restored case comes back without them. It also comes back without the employer&apos;s FEIN, which the copy never holds
               </li>{" "}
               <li>RFI/RFE information and response dates</li>{" "}
+              <li>
+                <KeepWhole>
+                  {"On a case of your own about TPS, DACA, citizenship, an O-1, an I-751 or a K-1, or a Form I-730 for " +
+                    "your spouse or child, if you enter them: the day USCIS asked for more evidence, the day your answer " +
+                    "is due, the day you sent it, and any title or notes kept with the request. We use them only to show " +
+                    "them in your account, to keep an estimate of the wait right where we give one, and to remind you " +
+                    "when your answer is due, by email and on any channel you turned on. We send those reminders only to " +
+                    "you, never to someone else you’ve added to your reminders, and never to a calendar you connect. " +
+                    "They’re never in a firm’s client page or the assistant. They count in the public figures only as " +
+                    "\"Your Cases in the Public Figures\" describes"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you enter them: a notice that USCIS means to deny a filing or take back an approval, with the day " +
+                    "it came, the day your answer is due, the day you sent it, and any title or notes kept with it; and " +
+                    "the day USCIS revoked a petition’s approval, denied a work permit, a travel document or an H-2 " +
+                    "petition, or the day the Department of Labor’s appeals board (BALCA) decided. We use them to show " +
+                    "them in your account, to work out where the case stands and the last day to appeal or ask USCIS to " +
+                    "look again, to keep an estimate of the wait right where we give one, and to remind you when an " +
+                    "answer to a notice is due, by email and on any channel you turned on. On an employer’s or a family " +
+                    "petition, they go where a request for evidence on that case goes: a notice’s reminder also to " +
+                    "someone you’ve added to your reminders and to a calendar you connect, the notices and days to the " +
+                    "assistant when you ask it about the case, and it can save one for you when you ask, and to a client " +
+                    "you share the case with. On a case of your own about asylum, TPS, DACA, citizenship, an O-1, OPT, an " +
+                    "I-751, an H-4 or a K-1, they’re for you alone: never someone else you’ve added, a calendar you " +
+                    "connect, a firm’s client page or the assistant. They’re never in our public figures, except that a " +
+                    "notice on an employer’s or a family petition counts the case apart in the totals that show how " +
+                    "accurate our estimates are, as a request for evidence does."}
+                </KeepWhole>
+              </li>{" "}
               <li>
                 <KeepWhole>
                   {"When the app shows you an estimate for a step of your own case, we keep that estimate (the step," +
@@ -843,6 +886,13 @@ export default function PrivacyPage() {
                 a PERM filing that looks like the one it led to, we email you
                 once to say so (“A PERM that may be yours”). It’s matched from
                 DOL’s published records, and its link stops that one alert
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you follow an H-2B or CW-1 wage request or an H-2A job order, we also look in DOL’s published " +
+                    "records for the application that may follow it, and tell you once for each one we find, by the way " +
+                    "you chose to follow it. We keep the case numbers we’ve told you about, so you aren’t told twice"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 If you follow policy changes, we keep your email address and the kinds of change you picked, and email
@@ -1368,7 +1418,10 @@ export default function PrivacyPage() {
                 <li>
                   <KeepWhole>{USCIS_READING_PRIVACY_LINE}</KeepWhole>
                 </li>
-              ) : null}
+              ) : null}{" "}
+              <li>
+                <KeepWhole>{VISA_READING_PRIVACY_LINE}</KeepWhole>
+              </li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
               What the extension sends, and what it keeps in your browser, is on{" "}
@@ -1390,6 +1443,20 @@ export default function PrivacyPage() {
               <li>
                 Send the deadline reminders, case alerts and other email and
                 browser notifications you ask for
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If your case is waiting on the National Visa Center, we compare the day it received your case, or " +
+                    "the day you submitted your DS-260, with the dates the State Department posts each week, and tell you " +
+                    "once, in the app and by email, when it reaches that day. You can turn the email off in Settings. It " +
+                    "goes to you alone, never to anyone else your case’s reminders are copied to"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you manage cases, your weekly summary also says how many of them are waiting on the National Visa " +
+                    "Center"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 Send account holders occasional product updates, which you can
@@ -1551,7 +1618,8 @@ export default function PrivacyPage() {
                 status, dates, and notes)
               </li>{" "}
               <li>
-                System-generated context (the date and time, and the page you’re on)
+                System-generated context (the date and time, whether you’re waiting on a case or managing cases, and the
+                page you’re on).
               </li>{" "}
               <li>Conversation history for context continuity</li>
             </ul>{" "}
@@ -2061,7 +2129,8 @@ export default function PrivacyPage() {
               the subscription, or when deliveries to it keep failing. A case
               notification also stops when DOL decides the case, except a wage
               request&apos;s, which keeps looking for the PERM case that may follow
-              it until the wage determination expires. A receipt
+              it until the wage determination expires. <KeepWhole>{"An H-2B or CW-1 wage request’s keeps looking for the application that may follow it for up to a year, and a job order’s for 90 days."}</KeepWhole>{" "}
+              A receipt
               notification stops a year after USCIS decides the case with
               nothing new. A stopped
               subscription is kept in our records, marked stopped and never used
@@ -2082,7 +2151,8 @@ export default function PrivacyPage() {
               is used only to limit how many links one address can make, and that record is deleted within a day. Send
               /stop in the chat to stop every alert there, or /stop and a number to stop just that one. Alerts also stop if you block the bot or if messages to the
               chat keep failing. A case&apos;s alerts stop when DOL decides the case, except a wage request&apos;s, which
-              keeps looking for the PERM case that may follow it until the wage determination expires. A
+              keeps looking for the PERM case that may follow it until the wage determination expires. <KeepWhole>{"An H-2B or CW-1 wage request’s keeps looking for the application that may follow it for up to a year, and a job order’s for 90 days."}</KeepWhole>{" "}
+              A
               receipt&apos;s alerts stop a year after USCIS&apos;s final decision. A stopped alert is kept in our
               records, marked stopped and never used again,
               and deleted 90 days after it stopped. A 1 to 5 rating you tap under a decision in Telegram is kept with
@@ -2091,7 +2161,8 @@ export default function PrivacyPage() {
               keep which account the chat belongs to and when you linked it. The code is kept only as a keyed hash,
               works once and stops working after 15 minutes. In a linked chat, /mine shows your account&apos;s green
               card roads, the step each is on, and the case and receipt numbers and visa bulletin line on them, with the
-              priority date you&apos;re waiting on. It also
+              priority date you&apos;re waiting on. <KeepWhole>{"For a certified PERM, /mine also shows the last day to file the I-140, as DOL printed it or counted from the day the PERM was certified, or that the I-140 was filed and on what day."}</KeepWhole>{" "}
+              It also
               shows your <KeepWhole>H-1B</KeepWhole>&apos;s numbers and the alerts we email you, but never your email address. /mine follow
               follows those numbers and lines in the chat. Send /unlink or /stop in the chat, choose Disconnect in
               Settings, or delete your account, and the link is deleted. Telegram
@@ -2756,7 +2827,7 @@ export default function PrivacyPage() {
             </p>{" "}
             <h3 id="uscis-receipt-alerts" className="font-heading text-lg font-bold mt-6 mb-3">Receipt alerts</h3>{" "}
             <p className="text-soft leading-relaxed">
-              You can ask us to email you when USCIS changes the status of a receipt. Apart from the one reminder to confirm, nothing else is sent until you
+              You can ask us to email you when USCIS changes the status of a receipt, or puts a newer date on the same status. Apart from the one reminder to confirm, nothing else is sent until you
               confirm from the email we send you, and you can stop at any time. If you&apos;re signed in with a
               confirmed address and choose &quot;Email me changes&quot; on a receipt saved on your case, that alert
               starts at once, with the same link to stop it in every email. The same is true of receipt numbers you
@@ -2768,9 +2839,9 @@ export default function PrivacyPage() {
               for a browser notification and how it stops.
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
-              <li>What we keep: your email address, the receipt numbers you ask us to watch, and a DOL case number if you add one. For each receipt we keep USCIS&apos;s newest status, when we last checked it, and the status we last emailed you about. We also keep when you signed up and when you confirmed, which is when you agreed to this policy.</li>{" "}
+              <li>What we keep: your email address, the receipt numbers you ask us to watch, and a DOL case number if you add one. For each receipt we keep USCIS&apos;s newest status, when we last checked it, and the status we last emailed you about. We also keep the newest date USCIS prints under that status, and the last one we emailed you about. We also keep when you signed up and when you confirmed, which is when you agreed to this policy.</li>{" "}
               <li>While you watch a receipt, we also keep each status USCIS has shown for it and the day we first saw each one, so your emails can show how long each step took. They&apos;re deleted with the receipt when the last person watching it stops.</li>{" "}
-              <li>Why: only to email you when a status changes and to show you what we hold on your email preferences page. When the receipt is saved on one of your cases, the change also shows in your account&apos;s notifications.</li>{" "}
+              <li>Why: only to email you when a status or its date changes and to show you what we hold on your email preferences page. When the receipt is saved on one of your cases, the change also shows in your account&apos;s notifications.</li>{" "}
               <li>How often: we check each watched receipt with USCIS every hour, and again after USCIS&apos;s overnight updates. Only the receipt number goes to USCIS, never your email address. Each email says when we checked.</li>{" "}
               <li>How to stop: every email has a one-click link that stops the alerts, and your email preferences page turns off any one receipt. Stopping deletes the receipts you were watching, and deleting your account does the same for its email address. A watch also ends, and is deleted, a year after a final decision with nothing new.</li>{" "}
               <li>A sign-up nobody confirms is deleted after 30 days.</li>{" "}
