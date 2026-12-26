@@ -37,7 +37,7 @@ export function AsylumOffices({ quarter, granted, refused, completed }: { quarte
       </p>{" "}
       <h3 className="mt-6 font-heading text-lg font-bold">The asylum offices</h3>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-        The figures above are all offices together. Where an office sits in another city, that city is in brackets.
+        The figures above are all offices together, and each office&apos;s own, up to the end of 2024, are further down. Where an office sits in another city, that city is in brackets.
       </p>{" "}
       <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-base sm:grid-cols-2 lg:grid-cols-3">
         {ASYLUM_OFFICES.map((o) => (

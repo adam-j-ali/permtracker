@@ -15,7 +15,7 @@ export const PAGE_CARD_ALT = {
   "perm-cities": "PERM jobs by city. Every worksite city with 20 or more PERM decisions since FY2016, with approval rates, wages and sponsors, from DOL's files.",
   "perm-industries": "PERM by industry. Every industry by the employer's NAICS code, with approval rates, wages, sponsors and jobs, from DOL's files.",
   "perm-countries": "PERM by country of citizenship. Each country's PERM decisions by year from FY2008, with sponsors, jobs and education, from DOL's old-form files.",
-  "badges": "PERM queue badges. Three embeddable SVG badges, regenerated daily from DOL's own figures: the queue month, the decision days and the wage-request month.",
+  "badges": "PERM queue badges. Three SVG badges to put on your site, from DOL's own figures: the queue month, the decision days and the wage-request month.",
   "open-data": "Open data. The visa bulletin archive and DOL's processing-times readings as CSV and JSON files, free for non-commercial reuse with credit.",
   developers: "Immigration data API: federal PERM, prevailing wage, H-1B, USCIS and visa bulletin records as JSON.",
   "developers-mcp": "Immigration MCP server: PERM, H-1B, USCIS and visa bulletin records as tools for Claude, Cursor and other assistants.",
