@@ -62,6 +62,21 @@ describe("PwdDateEstimate", () => {
     render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-07-20" } });
     expect(screen.getByText("Any day now")).toBeTruthy();
+    // DOL has reached the day, so nothing counts down to a date.
+    expect(document.body.textContent).not.toMatch(/to go/);
+  });
+
+  it("says a day DOL has finished is finished, with no date and no countdown", () => {
+    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" filedByDay={[["2026-07-20", 826], ["2026-07-27", 700]]} />);
+    const box = screen.getByLabelText("The day the wage request was filed");
+    fireEvent.change(box, { target: { value: "2026-07-20" } });
+    expect(screen.getByText("That day's requests are all decided")).toBeTruthy();
+    expect(screen.getByText("DOL finished all 826 requests filed that day.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/to go|Any day now/);
+    // 336 of this day's are still in process.
+    fireEvent.change(box, { target: { value: "2026-07-27" } });
+    expect(screen.getByText("Any day now")).toBeTruthy();
+    expect(screen.getByText("364 of the 700 requests filed that day are decided.")).toBeTruthy();
   });
 
   it("says how many of that day's requests are decided", () => {

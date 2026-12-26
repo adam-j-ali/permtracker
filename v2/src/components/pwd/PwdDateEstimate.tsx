@@ -57,6 +57,8 @@ export function PwdDateEstimate({
   const sameDay = ok ? filedByDay.find(([d]) => d === filed)?.[1] ?? null : null;
   const waitingThatDay = ok ? data.queue.byDay.find(([d]) => d === filed)?.[1] ?? 0 : 0;
   const decidedThatDay = sameDay !== null ? Math.max(0, sameDay - waitingThatDay) : null;
+  // None of that day's requests is still in process, so there's nothing left to estimate.
+  const finished = Boolean(reached && sameDay && waitingThatDay === 0);
 
   return (
     <div ref={root} className="scroll-mt-24">
@@ -72,30 +74,37 @@ export function PwdDateEstimate({
         ) : dated ? (
           <>
             <p className="font-heading text-3xl font-bold leading-tight">
-              {reached ? "Any day now" : `Around ${weekdayName(dated.date)}, ${longDate(dated.date)}`}
+              {finished ? "That day's requests are all decided" : reached ? "Any day now" : `Around ${weekdayName(dated.date)}, ${longDate(dated.date)}`}
             </p>{" "}
             <p className="mt-2 text-base text-soft">
-              {reached
-                ? `DOL is already deciding requests filed that day. One still waiting may have an RFI or another review.`
-                : `Most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. ${formatInt(dated.requestsAhead)} requests filed before it are still waiting, and DOL finishes about ${formatInt(Math.round(dated.pace))} a working day.`}
+              {finished
+                ? "Yours should be too. Find it above by the employer's name, or ask whoever filed it for the determination."
+                : reached
+                  ? "DOL is already deciding requests filed that day. One still waiting may have an RFI or another review."
+                  : `Most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. ${formatInt(dated.requestsAhead)} requests filed before it are still waiting, and DOL finishes about ${formatInt(Math.round(dated.pace))} a working day.`}
             </p>{" "}
             {sameDay !== null && sameDay > 0 && decidedThatDay !== null ? (
               <p className="mt-2 text-base">
-                {formatInt(decidedThatDay)} of the {formatInt(sameDay)} requests filed that day are decided.
+                {finished
+                  ? `DOL finished all ${formatInt(sameDay)} requests filed that day.`
+                  : `${formatInt(decidedThatDay)} of the ${formatInt(sameDay)} requests filed that day are decided.`}
               </p>
             ) : null}{" "}
-            <DateRuler
-              className="mt-5"
-              from={filed}
-              to={dated.date}
-              fromLabel="Filed"
-              toLabel="Estimate"
-              today={today}
-              leftWord="to go"
-              emptyHint="Pick the day it was filed"
-              // The ruler ends at the estimate, so only the earliest date sits on it; the latest is in the sentence above.
-              marks={reached ? [] : [{ at: dated.earliest, label: "Earliest" }]}
-            />
+            {/* Counting down to a date makes sense only while DOL hasn't reached the day. */}
+            {reached ? null : (
+              <DateRuler
+                className="mt-5"
+                from={filed}
+                to={dated.date}
+                fromLabel="Filed"
+                toLabel="Estimate"
+                today={today}
+                leftWord="to go"
+                emptyHint="Pick the day it was filed"
+                // The ruler ends at the estimate, so only the earliest date sits on it; the latest is in the sentence above.
+                marks={[{ at: dated.earliest, label: "Earliest" }]}
+              />
+            )}
           </>
         ) : (
           <DateRuler from={null} to={null} fromLabel="Filed" toLabel="Estimate" emptyHint="Pick the day it was filed" />
