@@ -170,6 +170,17 @@ describe("toBoardRow", () => {
       // Off its office's list, the board gives the start's month alone.
       expect(new Set(JSON.stringify({ ...toBoardRow(both), updatedMonth: null }).match(/20\d\d-\d\d/g)).size).toBe(1);
     }
+    // Dates in an odd order (a step before the I-485, a PERM after it) add no second month either.
+    for (const odd of [rec({ ...r, biometricsOn: "2026-01-02" }), rec({ ...r, permFiledOn: "2026-05-15" })]) {
+      const joined = JSON.stringify([{ ...toBoardRow(odd, true), updatedMonth: null }, { ...toOfficeRow(odd), updatedMonth: null }]);
+      expect([...new Set(joined.match(/20\d\d-\d\d/g))]).toEqual(["2026-01"]);
+    }
+    // With no I-485 date the office's row gives months, so neither row counts a day.
+    const none = rec({ biometricsOn: "2026-03-01", eadOn: "2026-04-30", greenCardOn: "2026-08-01" });
+    for (const row of [toBoardRow(none, true), toOfficeRow(none)]) {
+      expect(row.stops.every((s) => s.day === null && ("fromStart" in s ? s.fromStart === null : true))).toBe(true);
+      expect(row.stops.filter((s) => s.month !== null).map((s) => s.month)).toEqual(["2026-03", "2026-04", "2026-08"]);
+    }
     // A step with no day count keeps its month, the one thing the list can say about it.
     const undated = toOfficeRow(rec({ greenCardOn: "2026-08-01" }));
     expect(undated.stops.find((s) => s.id === "greenCardOn")).toEqual({ id: "greenCardOn", day: null, month: "2026-08" });

@@ -1694,14 +1694,16 @@ export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = f
     return on && (!a || on < a.on) ? { id, on } : a;
   }, null);
   const start = origin ? { id: "permFiledOn" as const, on: origin } : first;
-  // One month a person, over both lists: a row on its office's list gives the month of the I-485 there (toOfficeRow), so
-  // it gives that one here too. The start's month beside it would narrow the days either date can be (monthAlone).
-  const dated: BoardStartId | null = showOffice && r.i485FiledOn ? "i485FiledOn" : (start?.id ?? null);
+  // A person on their office's list too is read over both rows, so the two together keep the rule (monthAlone). With an
+  // I-485 there, its month is the one month either row gives. Without one that row gives months and no days, so does this.
+  const onBoth = showOffice && Boolean(r.i485FiledOn);
+  const monthsOnly = showOffice && !r.i485FiledOn;
+  const dated: BoardStartId | null = onBoth ? "i485FiledOn" : (start?.id ?? null);
   const stop = (id: DateFieldId | "permCertifiedOn") => {
     const iso = dateOf(id);
-    const fromStart = daysOnward(start?.on, iso);
-    const stands = id === dated && id !== start?.id && iso !== undefined;
-    return { id, day: origin ? fromStart : null, fromStart, month: stands ? iso.slice(0, 7) : monthAlone(iso, fromStart) };
+    const fromStart = monthsOnly ? null : daysOnward(start?.on, iso);
+    const month = onBoth ? (id === dated && id !== start?.id ? (iso?.slice(0, 7) ?? null) : null) : monthAlone(iso, fromStart);
+    return { id, day: origin ? fromStart : null, fromStart, month };
   };
   return {
     filedMonth: origin && dated === "permFiledOn" ? origin.slice(0, 7) : null,
@@ -1783,7 +1785,7 @@ export interface OfficeRow {
   interview: InterviewOutcomeId | null;
   contacts: ContactsSummary | null;
   h4: H4Summary | null;
-  /** Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported or not countable, and only then its month. */
+  /** Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported or not countable. Its month only on a row with no I-485 date. */
   stops: { id: OfficeStopId; day: number | null; month: string | null }[];
   /** An RFE on the I-485, and how it ended; null when none was reported. */
   rfe: { outcome: RfeOutcomeId | null } | null;
@@ -1803,7 +1805,8 @@ export function toOfficeRow(r: TimelineRecord): OfficeRow {
     h4: h4Of(r),
     stops: OFFICE_STOPS.map((id) => {
       const day = daysOnward(origin ?? undefined, r[id]);
-      return { id, day, month: monthAlone(r[id], day) };
+      // Beside the I-485's month a step gives its days or nothing: the full list may count the same step's days.
+      return { id, day, month: origin ? null : monthAlone(r[id], day) };
     }),
     rfe: ((e) => (e ? { outcome: e.outcome ?? null } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
