@@ -223,7 +223,7 @@ export default async function UscisCaseStatusesPage() {
       </section>{" "}
       {i130Road.length > 1 && nextDoc ? (
         <section id="i130-road" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="i130-road-h">
-          <SectionFold headingId="i130-road-h" title={<KeepWhole>{"The I-130's usual road"}</KeepWhole>} line="What came next after the receipt, step by step.">
+          <SectionFold headingId="i130-road-h" title={<KeepWhole>{"The I-130's usual road"}</KeepWhole>} foldOnWide line={nextDoc ? `${i130Road.length} steps after the receipt, from our sample as of ${formatAsOf(nextDoc.as_of)}.` : "What came next after the receipt, step by step."}>
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>
               {`What came next for the I-130s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}. The last step is the consular road: with an I-485 filed beside it, an approved I-130 stays at USCIS instead.`}
@@ -242,7 +242,7 @@ export default async function UscisCaseStatusesPage() {
       {nextDoc
         ? formRoads.map((r) => (
             <section key={r.form} id={r.id} className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby={`${r.id}-h`}>
-              <SectionFold headingId={`${r.id}-h`} title={<KeepWhole>{r.title}</KeepWhole>} line="What came next after the receipt, step by step.">
+              <SectionFold headingId={`${r.id}-h`} title={<KeepWhole>{r.title}</KeepWhole>} foldOnWide line={`${r.steps.length} steps after the receipt, from our sample as of ${formatAsOf(nextDoc.as_of)}.`}>
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
                 <KeepWhole>
                   {`What came next for the ${r.form}s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}.`}
