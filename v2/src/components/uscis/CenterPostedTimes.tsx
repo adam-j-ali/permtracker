@@ -2,11 +2,10 @@ import Link from "next/link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
-import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { PostedAtOffice } from "@/lib/postedOffices";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const SLUG_OF = new Map(FORM_PAGES.map((p) => [p.form, p.slug]));
 
@@ -17,15 +16,8 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
   // One office for every row is said once above the table, not repeated down a column a phone has no room for.
   const byOffice = offices.size > 1;
   return (
-    <section id="scops" className="mt-12 scroll-mt-24" aria-labelledby="scops-h">
-      <PhoneFold
-        anchored
-        title={
-          <h2 id="scops-h" className={SECTION_TITLE}>
-            <KeepWhole>{"Posted times at SCOPS and the service centers"}</KeepWhole>
-          </h2>
-        }
-      >
+    <section id="scops" className="mt-12 scroll-mt-24 max-sm:mt-0" aria-labelledby="scops-h">
+      <SectionFold headingId="scops-h" title={<KeepWhole>{"Posted times at SCOPS and the service centers"}</KeepWhole>} line={`${rows.length} times, as USCIS posted them ${formatAsOf(published)}.`}>
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         {`The time within which USCIS decided 8 cases in 10, as posted ${formatAsOf(published)}. SCOPS is USCIS's Service Center Operations.`}
         {offices.size === 1 ? ` This posting gives every time here under one office: ${[...offices][0]}.` : ""}
@@ -65,7 +57,7 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
           );
         })}
       />
-      </PhoneFold>
+      </SectionFold>
     </section>
   );
 }
