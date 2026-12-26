@@ -25,6 +25,7 @@ import { PickedLineProvider } from "@/components/bulletin/PickedLine";
 import { cellsOf, LINE_COUNTRIES, lineOf, packLine } from "@/lib/bulletinLineHistory";
 import { TwoCountries } from "@/components/bulletin/TwoCountries";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -279,6 +280,9 @@ export default async function VisaBulletinPage() {
     return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held" };
   });
 
+  const eb2 = (country: string) => twoCountries.find((r) => r.category === "EB2" && r.country === country)?.finalAction;
+  const twoCountriesLine = `EB-2 final action in ${monthLabel(last.bulletinMonth)}: India ${eb2("india")}, all other countries ${eb2("worldwide")}.`;
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24">
       <JsonLdScript schema={faqSchema} />
@@ -412,26 +416,22 @@ export default async function VisaBulletinPage() {
       <UscisChartNote charts={uscisCharts} className="mt-6" />
       <ConsularPauseNote className="mt-6" />{" "}
 
-      <PhoneFold
-        anchored
-        className="mt-12"
-        title={
-          <h2 id="two-countries" className={`scroll-mt-24 ${SECTION_TITLE}`}>
-            Two countries of birth, side by side
-          </h2>
-        }
+      <SectionFold
+        headingId="two-countries"
+        foldOnWide
+        headingClass="scroll-mt-24"
+        title="Two countries of birth, side by side"
+        line={twoCountriesLine}
       >
         <TwoCountries month={monthLabel(last.bulletinMonth)} rows={twoCountries} />
-      </PhoneFold>{" "}
+      </SectionFold>{" "}
 
-      <PhoneFold
-        anchored
-        className="mt-12"
-        title={
-          <h2 className={SECTION_TITLE}>
-            What earlier {monthName(targetMonth)} bulletins did, by category
-          </h2>
-        }
+      <SectionFold
+        headingId="earlier-bulletins"
+        foldOnWide
+        headingClass="scroll-mt-24"
+        title={`What earlier ${monthName(targetMonth)} bulletins did, by category`}
+        line={`${Math.max(...sections.flatMap((x) => x.rows.map((r) => r.moves.length)))} ${monthName(targetMonth)} bulletins, by category and country.`}
       >
       <MoreText gist={"One row per country: the newest cutoff, what this month did in past years, and the line ahead of it."} className="mt-3">
         <p className="max-w-3xl text-base leading-relaxed text-soft">
@@ -449,7 +449,7 @@ export default async function VisaBulletinPage() {
         newest={monthLabel(last.bulletinMonth)}
         showAhead
       />
-      </PhoneFold>{" "}
+      </SectionFold>{" "}
 
       <MoreText gist={"Bulletins are the State Department's. The line ahead is USCIS's monthly inventory."} className="mt-6">
         <p className="text-sm text-muted-foreground">
@@ -469,14 +469,12 @@ export default async function VisaBulletinPage() {
         </div>
       ) : null}
 
-      <PhoneFold
-        anchored
-        className="mt-12"
-        title={
-          <h2 id="bulletin-release" className={`scroll-mt-24 ${SECTION_TITLE}`}>
-            When it comes out
-          </h2>
-        }
+      <SectionFold
+        headingId="bulletin-release"
+        foldOnWide
+        headingClass="scroll-mt-24"
+        title="When it comes out"
+        line={release?.halfBy ? `Half of past bulletins were out by the ${ordinal(release.halfBy)} of the month before.` : `Expect ${monthLabel(next)} in ${dueIn}.`}
       >
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
         Expect {monthLabel(next)} in {monthName(targetMonth === 1 ? 12 : targetMonth - 1)}.
@@ -503,7 +501,7 @@ export default async function VisaBulletinPage() {
         </Link>
         .
       </p>
-      </PhoneFold>
+      </SectionFold>
 
       {/* The year's limits are reference, read once a year: they wait behind one line, the words still in the page. */}
       {spill ? (
@@ -582,7 +580,7 @@ export default async function VisaBulletinPage() {
       <div className="mt-8">
         <ShareButtons title={`${monthLabel(last.bulletinMonth)} visa bulletin`} url="/visa-bulletin" />
       </div>{" "}
-      <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} />{" "}
+      <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} foldOnPhone foldOnWide />{" "}
       <GuidesFor page="/visa-bulletin" skip={["how-the-visa-bulletin-works", "when-does-the-visa-bulletin-come-out"]} />{" "}
       <DataProvenance
         datasets={["visa-bulletin", "i485-inventory"]}
