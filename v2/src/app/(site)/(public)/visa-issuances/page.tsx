@@ -48,6 +48,8 @@ import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PhonePart } from "@/components/ui/phone-part";
 
 export const revalidate = 86400;
 
@@ -197,6 +199,7 @@ export default async function VisaIssuancesPage() {
           granted inside the United States, and those aren&apos;t counted here.
         </p>
       </header>
+      <StageClosingBox stage="consular" source="visa-issuances" className="mt-6 max-w-5xl" />{" "}
 
       <FigurePlate
         title="Employment visas issued abroad, month by month"
@@ -369,36 +372,40 @@ export default async function VisaIssuancesPage() {
         </section>
       ) : null}
 
-      <section className="mt-12" aria-labelledby="iv-all">
-        <h2 id="iv-all" className={SECTION_TITLE}>
-          Every category
-        </h2>{" "}
-        <SearchParamsBoundary>
-          <IssuedByCategory
-            months={summary.months}
-            counts={counts}
-            employment={EMPLOYMENT_CATEGORIES}
-          />
-        </SearchParamsBoundary>
-        <FinePrint summary="How State's symbols map to these categories" className="mt-3">
-          <p>
-            Each row of State&apos;s tables carries a visa symbol. The categories follow State&apos;s own legend,{" "}
-            <a
-              href="https://travel.state.gov/content/dam/visas/Statistics/Immigrant-Statistics/MonthlyIVIssuances/Immigrant%20Visa%20Symbols_2024.pdf"
-              className="link"
-              rel="noopener"
-            >
-              Immigrant Visa Symbols
-            </a>
-            <KeepWhole>
-              {": E1 is EB-1, E2 EB-2, E3 EB-3 skilled workers and professionals, EW EB-3 other workers, C5, T5, " +
-                "R5, I5 and the regional-center symbols added in 2022 EB-5, and so on. State's earlier tables " +
-                "print each symbol with its sub-class (E21, E22) and its later ones as one group (E2); the " +
-                "categories add both the same way."}
-            </KeepWhole>
-          </p>
-        </FinePrint>
-      </section>
+      <PhonePart title="Every category" line="Employment, family and every other category, for the months you pick." className="mt-10 sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+        <section className="mt-12" aria-labelledby="iv-all">
+          <h2 id="iv-all" className={SECTION_TITLE}>
+            Every category
+          </h2>{" "}
+          <SearchParamsBoundary>
+            <IssuedByCategory
+              months={summary.months}
+              counts={counts}
+              employment={EMPLOYMENT_CATEGORIES}
+            />
+          </SearchParamsBoundary>
+          <FinePrint summary="How State's symbols map to these categories" className="mt-3">
+            <p>
+              Each row of State&apos;s tables carries a visa symbol. The categories follow State&apos;s own legend,{" "}
+              <a
+                href="https://travel.state.gov/content/dam/visas/Statistics/Immigrant-Statistics/MonthlyIVIssuances/Immigrant%20Visa%20Symbols_2024.pdf"
+                className="link"
+                rel="noopener"
+              >
+                Immigrant Visa Symbols
+              </a>
+              <KeepWhole>
+                {": E1 is EB-1, E2 EB-2, E3 EB-3 skilled workers and professionals, EW EB-3 other workers, C5, T5, " +
+                  "R5, I5 and the regional-center symbols added in 2022 EB-5, and so on. State's earlier tables " +
+                  "print each symbol with its sub-class (E21, E22) and its later ones as one group (E2); the " +
+                  "categories add both the same way."}
+              </KeepWhole>
+            </p>
+          </FinePrint>
+        </section>
+        </div>
+      </PhonePart>
 
       <section className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <div >
@@ -442,7 +449,7 @@ export default async function VisaIssuancesPage() {
           { href: "/i140-awaiting-visa", label: "Approved I-140s awaiting a visa", note: "the employment queue USCIS counts" },
         ]}
       />
-      <StepBothSources here="/visa-issuances" groups={["consular"]} />{" "}
+      <StepBothSources here="/visa-issuances" groups={["consular"]} foldOnPhone />{" "}
       <GuideNext slug="immigrant-visa-interview-pause">{"The pause on immigrant visa interviews"}</GuideNext>{" "}
       <DataProvenance datasets={["visa-issuances"]} />
     </div>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { PhonePart } from "@/components/ui/phone-part";
 import { UscisFigureChart, type UscisFigureChartProps } from "@/components/uscis/UscisFigureChart";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -16,6 +17,7 @@ export function UscisFigurePart({
   chart,
   tablePages,
   source,
+  foldOnPhone,
   children,
 }: {
   id: string;
@@ -28,11 +30,13 @@ export function UscisFigurePart({
   /** Pages the chart's table on a phone. */
   tablePages?: UscisFigureChartProps["tablePages"];
   source: { label: string; href: string; quarterEnd: string };
+  /** On a phone the part waits behind its title, with the answer as the line under it. */
+  foldOnPhone?: boolean;
   /** Anything more to say under the chart. */
   children?: ReactNode;
 }) {
   if (chart.points.length === 0) return null;
-  return (
+  const part = (
     <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className={SECTION_TITLE}>
         {keepWhole(title)}
@@ -52,5 +56,12 @@ export function UscisFigurePart({
         </a>
       </p>
     </section>
+  );
+  if (!foldOnPhone) return part;
+  return (
+    <PhonePart title={title} line={answer} className="mt-10 sm:mt-0">
+      {/* The closed title and its line stay when open, so the section's own are for a screen reader and a computer. */}
+      <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only max-sm:[&>section>h2+p]:hidden">{part}</div>
+    </PhonePart>
   );
 }

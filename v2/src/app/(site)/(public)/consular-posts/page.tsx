@@ -41,6 +41,7 @@ import { SplitBar } from "@/components/data/FigureVisual";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { ListPages } from "@/components/ui/list-pages";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
@@ -184,14 +185,15 @@ export default async function ConsularPostsPage() {
 
       {/* One's own consulate first: the picker, the pause, then every consulate's newest month. */}
       <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
+      <StageClosingBox stage="consular" source="consular-posts" className="mt-6 max-w-5xl" />{" "}
       <SearchParamsBoundary>
         <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
       </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
       {newestIssued.length ? (
-        <PhonePart shutOn="wide" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas, ${formatInt(newestIssued.reduce((n, r) => n + r.employment, 0))} of them employment-based.`}>
-          {/* The closed title names the part on a computer, so the table's own heading is for a phone. */}
-          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-10 sm:mt-4 sm:[&>h2]:sr-only sm:[&>h2+p]:hidden" />
+        <PhonePart shutOn="both" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas, ${formatInt(newestIssued.reduce((n, r) => n + r.employment, 0))} of them employment-based.`}>
+          {/* The closed title names the part, so the table's own heading is for a screen reader. */}
+          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-4 [&>h2]:sr-only [&>h2+p]:hidden" />
         </PhonePart>
       ) : null}{" "}
       <p className="mt-10 max-w-3xl text-base leading-relaxed text-muted-foreground">
