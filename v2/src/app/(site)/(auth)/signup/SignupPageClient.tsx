@@ -435,7 +435,7 @@ export function SignupPageClient() {
           {sentCode.refused ? (
             <RefusedCode address={verificationEmail} onChangeAddress={changeAddress} />
           ) : (
-            <p className="text-base leading-relaxed text-muted-foreground">
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
               We&apos;ve sent a 12-character verification code to{" "}
               <span className="font-semibold text-foreground">{verificationEmail}</span>
             </p>
@@ -462,6 +462,8 @@ export function SignupPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
+                autoFocus
+                aria-describedby={sentCode.refused ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
                 className="mono text-lg text-center"

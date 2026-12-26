@@ -105,7 +105,10 @@ describe("asking for a reset code", () => {
     window.history.replaceState({ __NA: true }, "", "/reset-password");
     signIn.mockResolvedValueOnce({ signingIn: false });
     await requestCode();
-    await screen.findByLabelText(/Reset Code/i);
+    const code = await screen.findByLabelText(/Reset Code/i);
+    expect(document.activeElement).toBe(code);
+    // Read out with the box, since the cursor goes past the sentence above it.
+    expect(code).toHaveAccessibleDescription(expect.stringContaining("person@example.com"));
     window.history.back();
     fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: "someone.else@example.com" } });
     window.history.forward();
@@ -119,6 +122,7 @@ describe("back from the email with a code", () => {
   it("keeps every character of a code pasted with a space before it", () => {
     render(<ResetPasswordPageClient />);
     fireEvent.click(screen.getByRole("button", { name: "Enter it" }));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Email/));
     expect((screen.getByLabelText(/Reset Code/i) as HTMLInputElement).maxLength).toBeGreaterThan(" ABCD EFGH 2345 ".length);
   });
 
