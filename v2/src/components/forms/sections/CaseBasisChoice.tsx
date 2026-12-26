@@ -4,8 +4,8 @@
  * The case form's first choice: is the green card employment-based (PERM and the I-140) or family-based (a
  * relative's I-130)? Chosen once, when the case is made, so a saved case shows its basis without a control.
  *
- * Each choice is drawn as its own road, in the stage colours the rest of the app uses, so the choice shows what it
- * means. The words come from convex/lib/perm/greenCard.ts.
+ * Each choice is drawn as its own road, with its picture, so the choice shows what it means; the picked one is lime,
+ * as every picked option is. The words come from convex/lib/perm/greenCard.ts.
  */
 
 import * as React from "react";
@@ -126,7 +126,6 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
       </legend>{" "}
       <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
         {(["employment", "family"] as const).map((b) => {
-          const visual = STAGE_VISUALS[BASIS_STAGE[b]];
           const titleId = `${headingId}-${b}-title`;
           const stepsId = `${headingId}-${b}-steps`;
           const on = chosen === b;
@@ -135,10 +134,9 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
               key={b}
               className={cn(
                 "flex cursor-pointer flex-col border-2 bg-card transition-colors focus-within:ring-2 focus-within:ring-ring",
-                on ? visual.border : "border-border hover:bg-accent",
+                on ? "border-primary" : "border-border hover:bg-accent",
               )}
             >
-              <span aria-hidden="true" className={cn("block h-1.5", visual.fill)} />
               <span className="flex items-start gap-3 p-3">
                 <input
                   type="radio"
@@ -174,7 +172,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
       </div>{" "}
       {others.length > 0 ? (
         <details open={others.includes(chosen) || undefined} className="group border-2 border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 font-semibold [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 font-semibold [&::-webkit-details-marker]:hidden">
             <CaretDownIcon className="size-4 fold-caret" weight="bold" aria-hidden="true" />{" "}
             {keepWhole("Another kind: asylum, naturalization, a work permit and more")}
           </summary>
@@ -183,7 +181,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
               const titleId = `${headingId}-${b}-title`;
               const noteId = `${headingId}-${b}-note`;
               return (
-                <label key={b} className={cn("flex min-h-11 cursor-pointer items-start gap-3 border-2 p-2 focus-within:ring-2 focus-within:ring-ring", chosen === b ? "border-foreground bg-tint" : "border-transparent hover:bg-accent")}>
+                <label key={b} className={cn("flex min-h-11 cursor-pointer items-start gap-3 border-2 p-2 focus-within:ring-2 focus-within:ring-ring", chosen === b ? "border-primary bg-tint" : "border-transparent hover:bg-accent")}>
                   <input type="radio" name="caseBasis" value={b} checked={chosen === b} onChange={() => onPick(b)} aria-labelledby={titleId} aria-describedby={noteId} className="mt-1 size-5 shrink-0 accent-[var(--primary)]" />
                   <span className="min-w-0">
                     <span id={titleId} className="block font-semibold">
