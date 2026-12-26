@@ -15,6 +15,7 @@ import { PUBLIC_FIGURES_VERSION } from "./policyConsent";
 import { casePriorityDate } from "./perm/calculators/priorityDate";
 import { caseBasisOf, chargeabilityOf, i140CategoryFor, isEbCategory, needsLaborCertification, type CaseBasis } from "./perm/greenCard";
 import { namedRfeForm, requestNoticeOf } from "./perm/rfeForms";
+import { savedFactUseFor, type SavedFactAccount } from "./savedFactUses";
 
 /** On once the Privacy Policy names these facts on the live site. */
 export function factsOpen(): boolean {
@@ -49,6 +50,24 @@ export function countsFacts(h: Holder): boolean {
 /** Whether the one question may still be put: never after a no, whichever wording it was given to. */
 export function asksFacts(h: Holder): boolean {
   return factsOpen() && h.profile?.countCaseDates !== false && !agreedToFacts(h);
+}
+
+/**
+ * The days a PERM's audit was answered and a reconsideration or an appeal was asked for and answered. A later line of the
+ * policy than the rest: an account from before it is asked by itself, inside the case (savedFactUses.ts `permReviews`), and
+ * they count only after its yes.
+ */
+export const PERM_REVIEW_FIELDS = ["eta9089AuditResponseDate", "eta9089ReconsiderationDate", "eta9089ReconsiderationDeniedDate", "eta9089BalcaRequestDate"] as const;
+
+/**
+ * The day an appeal was answered, held back by itself: another line of the policy ("Case Data") says the day the appeals
+ * board decided is never in the public figures. On only once that line names this exception (policy-covers-switches.test.ts).
+ */
+export const BALCA_ANSWER_COUNTED = false as boolean;
+
+/** Whether this account's audit, reconsideration and appeal days count: its cases do, and it agreed to these by name. */
+export function countsPermReviews(h: Holder & { user: SavedFactAccount | null | undefined }): boolean {
+  return countsFacts(h) && savedFactUseFor(h.user, "permReviews");
 }
 
 const PERM = ["pwdFilingDate", "pwdDeterminationDate", "eta9089FilingDate", "eta9089AuditDate", "eta9089CertificationDate", "eta9089DenialDate"] as const;
@@ -137,13 +156,17 @@ function notItsOwn(c: Saved): ReadonlySet<string> {
 
 /**
  * One saved case as the merge takes it: its kind and the counted facts it holds, or null when it holds none. A derivative
- * case's petition is the main applicant's, so its priority date, read from there, is left to the main case.
+ * case's petition is the main applicant's, so its priority date, read from there, is left to the main case. `permReviews`:
+ * the account agreed to the audit, reconsideration and appeal days too (`countsPermReviews`).
  */
-export function countedFacts(c: Saved): Record<string, unknown> | null {
+export function countedFacts(c: Saved, permReviews = false, balcaAnswer: boolean = BALCA_ANSWER_COUNTED): Record<string, unknown> | null {
   const basis = caseBasisOf(c as Parameters<typeof caseBasisOf>[0]);
   const out: Record<string, unknown> = {};
   const left = basis === "employment" ? notItsOwn(c) : NONE;
-  for (const f of COUNTED_FIELDS[basis]) {
+  // Only where the case's own PERM counts, and never on a derivative's: that PERM is the main applicant's.
+  const reviewed = basis === "employment" && permReviews && !c.derivative && !left.has("eta9089FilingDate");
+  const reviews = reviewed ? [...PERM_REVIEW_FIELDS, ...(balcaAnswer ? ["eta9089BalcaDecisionDate"] : [])] : [];
+  for (const f of [...COUNTED_FIELDS[basis], ...reviews]) {
     if (!left.has(f) && c[f] !== undefined && c[f] !== null && c[f] !== "") out[f] = c[f];
   }
   const road = basis === "employment" || basis === "family";

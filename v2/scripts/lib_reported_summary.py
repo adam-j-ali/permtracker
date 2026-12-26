@@ -154,6 +154,11 @@ SAVED_STEPS = (
     _s("wage-director", "Center Director review of a prevailing wage, asked to answered", "wage_director_asked",
        "wage_director_answered", "side"),
     _s("wage-balca", "BALCA review of a prevailing wage, asked to answered", "wage_balca_asked", "wage_balca_answered", "side"),
+    _s("perm-audit-answer", "PERM audit letter to its answer", "perm_audit", "perm_audit_answered", "side"),
+    _s("perm-audit-decision", "PERM audit answered to DOL's decision", "perm_audit_answered", "perm_audit_decided", "side"),
+    _s("perm-reconsideration", "Reconsideration of a PERM denial, asked to answered", "perm_reconsideration_asked",
+       "perm_reconsideration_answered", "side"),
+    _s("perm-appeal", "BALCA appeal of a PERM denial, asked to answered", "perm_appeal_asked", "perm_appeal_answered", "side"),
 )
 SIDE_STEPS = (
     _s("rfe-answer", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side"),

@@ -75,6 +75,10 @@ DATE_FIELDS = (
     # An asylee's relative petition, and the three reviews of a prevailing wage, each asked for and answered.
     "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered", "wage_director_asked",
     "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
+    # A PERM's audit answered and DOL's first decision after it, then a reconsideration and an appeal of a denial, each
+    # asked for and answered: from saved cases whose account agreed to these by name.
+    "perm_audit_answered", "perm_audit_decided", "perm_reconsideration_asked", "perm_reconsideration_answered",
+    "perm_appeal_asked", "perm_appeal_answered",
     # A work permit that rests on a pending asylum case, TPS or parole (its first card or a renewal in `<kind>_round`).
     *STATUS_DATES,
 )
@@ -87,7 +91,9 @@ PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "op
                "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
                "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
                "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered",
-               "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered", *STATUS_DATES)
+               "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
+               "perm_audit_answered", "perm_audit_decided", "perm_reconsideration_asked", "perm_reconsideration_answered",
+               "perm_appeal_asked", "perm_appeal_answered", *STATUS_DATES)
 I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")

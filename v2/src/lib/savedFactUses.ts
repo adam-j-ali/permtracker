@@ -105,4 +105,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "Once DOL acts on this wage request or job order, we'd look in its published records for the application that may follow it. It comes in your notifications.",
     setting: "News of the application that may follow a wage request or job order",
   },
+  permReviews: {
+    question: "Count your audit and appeal days in the public wait times?",
+    how: "We'd add the day an audit was answered, and the days a reconsideration or an appeal was asked for and answered, to figures over at least five cases. Never a name, employer or case number.",
+    setting: "Audit, reconsideration and appeal days in the public wait times",
+  },
 };

@@ -5,7 +5,7 @@ import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
 import { OFFICE_OUTCOMES, type OfficeOutcome } from "./lib/caseOutcomes";
-import { countedFacts, countsFacts, earlierDatesCount, factsOpen } from "./lib/countedFacts";
+import { countedFacts, countsFacts, countsPermReviews, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 
 /**
@@ -109,9 +109,10 @@ export const exportForMerge = internalQuery({
         .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
         .take(CASES_CAP - out.length);
       if (facts) {
+        const reviews = countsPermReviews({ user, profile: p });
         for (const c of cases) {
           // The sample isn't anyone's case, and a duplicate would count one case twice.
-          const counted = c.isSample || c.duplicateOf !== undefined ? null : countedFacts(c);
+          const counted = c.isSample || c.duplicateOf !== undefined ? null : countedFacts(c, reviews);
           if (!counted) continue;
           const row = { id: c._id, updatedAt: c.updatedAt, facts: counted };
           // One case kept by two accounts, a firm's and its client's, counts once: the copy holding more of it.
