@@ -1,5 +1,6 @@
 /**
- * The check both code-sending providers run before they send
+ * The check on every emailed code, before the code is written (countedFirst)
+ * or, for a send that didn't come that way, before it leaves
  * (convex/ResendOTP.ts, convex/ResendPasswordReset.ts). It charges
  * convex/authMail.ts and throws when either limit refuses.
  *
@@ -10,6 +11,7 @@
  */
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
+import { isEmailBlocked } from "./emailBlocklist";
 
 /** Caught by isRateLimitError on every auth form ("too many"). */
 export const AUTH_MAIL_REFUSED =
@@ -30,6 +32,8 @@ export type ChargeCtx = {
     ref: typeof internal.authMail.charge,
     args: { email: string },
   ) => Promise<"ok" | "address" | "site">;
+  /** The address whose send countedFirst has counted. An object, so a copy of the ctx made on the way sees it too. */
+  counted?: { address?: string };
 };
 
 /**
@@ -53,7 +57,29 @@ export async function recordAuthSend(ctx: unknown, sent: unknown): Promise<void>
   }
 }
 
+/**
+ * The library writes a new code over the last one and only then emails it, so a send refused past the limit had already
+ * voided the code in the person's mailbox. With this ctx the count comes before that write: a refusal changes nothing.
+ */
+export function countedFirst<Ctx extends { runMutation: unknown }>(ctx: Ctx): Ctx {
+  const run = ctx.runMutation as (ref: unknown, args: unknown) => Promise<unknown>;
+  const counted: { address?: string } = {};
+  return {
+    ...ctx,
+    counted,
+    runMutation: async (ref: unknown, args: unknown) => {
+      const store = (args as { args?: { type?: unknown; email?: unknown } } | undefined)?.args;
+      if (store?.type === "createVerificationCode" && typeof store.email === "string" && !isEmailBlocked(store.email)) {
+        await chargeAuthMail(ctx as ChargeCtx, store.email);
+        counted.address = store.email;
+      }
+      return run(ref, args);
+    },
+  };
+}
+
 export async function chargeAuthMail(ctx: ChargeCtx | undefined, email: string): Promise<void> {
+  if (ctx?.counted?.address === email) return;
   if (typeof ctx?.runMutation !== "function") {
     throw new ConvexError(AUTH_MAIL_NOT_SENT);
   }

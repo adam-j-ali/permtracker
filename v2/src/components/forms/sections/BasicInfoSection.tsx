@@ -202,7 +202,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
   const statusColor = statusOption ? statusOption.color : 'var(--stage-closed)';
 
   return (
-    <FormSection title="Basic information">
+    <FormSection title="Basic information" picture="folder">
       <div className="space-y-4">
         {/* ========== PRIMARY FIELDS ========== */}
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">

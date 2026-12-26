@@ -42,6 +42,10 @@ export interface WaitBar {
   /** Whose wait: printed on the row. Left out where the card around the bar already says it. */
   label?: string;
   days: number;
+  /** What's printed for the days when they aren't a finished wait: "299 days so far". */
+  figure?: string;
+  /** A line under the bar: the dates it ran. */
+  note?: string;
   tone?: WaitTone;
   /** Measures something else than the rows above it: set off by a gap. */
   apart?: boolean;
@@ -55,7 +59,7 @@ export function WaitBars({ rows, label, max, className }: { rows: readonly WaitB
   if (top <= 0) return null;
   return (
     <ChartTips label={label} className={className}>
-      <ul className="grid grid-cols-1 gap-2">
+      <ul className={cn("grid grid-cols-1", rows.some((r) => r.note) ? "gap-4" : "gap-2")}>
         {rows.map((r) => (
           <Fragment key={r.key}>
             {" "}
@@ -63,10 +67,11 @@ export function WaitBars({ rows, label, max, className }: { rows: readonly WaitB
               {r.label ? (
                 <span className="flex items-baseline justify-between gap-x-3 text-sm leading-snug">
                   <span className="min-w-0">{keepWhole(r.label)}</span>{" "}
-                  <span className="shrink-0 font-bold tabular-nums">{formatDays(r.days)}</span>
+                  <span className="shrink-0 font-bold tabular-nums">{r.figure ?? formatDays(r.days)}</span>
                 </span>
               ) : null}{" "}
-              <WaitTrack days={r.days} top={top} tone={r.tone} tip={r.tip ?? `${r.label ?? label}\nHalf done within ${formatDays(r.days)}`} />
+              <WaitTrack days={r.days} top={top} tone={r.tone} tip={r.tip ?? `${r.label ?? label}\nHalf done within ${formatDays(r.days)}`} />{" "}
+              {r.note ? <span className="mt-0.5 block text-sm text-muted-foreground">{r.note}</span> : null}
             </li>
           </Fragment>
         ))}

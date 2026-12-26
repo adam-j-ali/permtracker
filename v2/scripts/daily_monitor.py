@@ -1613,6 +1613,10 @@ def posthog_allowance_line(used: int, now: dt.datetime, last_day: int | None = N
     return line, warn
 
 
+# A script's page views, left out of the counts (the admin's Analytics tab reads the same rule).
+SCRIPTED_VIEW = json.loads((HERE / "data" / "scripted_visits.json").read_text())["sql"]
+
+
 def traffic_unusual(views: float, prior: list[float], usual: str) -> tuple[str | None, bool]:
     """A line when yesterday's pageviews were far from the usual, and whether it warns.
 
@@ -1687,6 +1691,7 @@ def traffic_section() -> dict:
          "SELECT toDate(toTimeZone(timestamp, 'America/New_York')) AS d, person_id, count() AS seen, "
          "sum(coalesce(toInt(properties.sampled_one_in), 1)) AS v, "
          "countIf(properties.$device_type = 'Mobile') AS m FROM events WHERE event = '$pageview' "
+         f"AND NOT {SCRIPTED_VIEW} "
          "AND timestamp > now() - INTERVAL 36 DAY GROUP BY d, person_id) GROUP BY d ORDER BY d")
     d = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
                   {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},

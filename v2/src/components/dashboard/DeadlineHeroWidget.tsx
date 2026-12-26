@@ -17,11 +17,9 @@ import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
-import { usePrintSheet } from "@/components/ui/print-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readerToday } from "@/lib/readerToday";
 import AddCaseButton from "./AddCaseButton";
-import { DeadlinesPrintSheet } from "./DeadlinesPrintSheet";
+import { PrintWeek } from "./PrintWeek";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -167,22 +165,7 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
   );
 }
 
-/** What's late and what's due within seven days, on paper; nothing to press when there's neither. */
-function PrintWeek({ items }: { items: readonly DeadlineItem[] }): ReactNode {
-  const printer = usePrintSheet(() => <DeadlinesPrintSheet items={items} printedOn={formatDeadlineDate(readerToday())} />);
-  if (items.length === 0) return null;
-  return (
-    <>
-      <button type="button" onClick={printer.print} className="link inline-flex min-h-11 items-center text-sm">
-        Print this week
-      </button>
-      {printer.sheet}
-    </>
-  );
-}
-
-/** `hideWhenEmpty`: the waiting side's dashboard shows the list only when the person's road has a deadline. */
-export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean } = {}): ReactNode {
+export default function DeadlineHeroWidget(): ReactNode {
   const { isSigningOut } = useAuthContext();
   const data = useQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
   // The dashboard reads the summary with these arguments too, so this shares
@@ -192,7 +175,6 @@ export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhen
   if (data === undefined) return <DeadlineHeroLoadingSkeleton />;
 
   const total = data.overdue.length + data.thisWeek.length + data.thisMonth.length + data.later.length;
-  if (hideWhenEmpty && total === 0) return null;
   const openCases = openCaseCount(summary);
   const noCases = total === 0 && openCases === 0;
 

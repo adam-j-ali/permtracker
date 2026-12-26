@@ -4,7 +4,7 @@
  * page and the notice (convex/lib/nvcDayNotice.ts) all read this.
  *
  * TWO STEPS, NEVER BOTH. The DS-260's day once it's in, until NVC says the case is documentarily complete; before that,
- * the day NVC received the petition, until its welcome letter or a case number says the case is made.
+ * the day USCIS sent the petition to NVC, until a day, a letter or a number says the case is made.
  */
 import { NO_GREEN_CARD_BASES, greenCardPathOf, type GreenCardFields } from "@convex/lib/perm/greenCard";
 import { daysBetween } from "@convex/lib/time";
@@ -18,7 +18,7 @@ export type NvcOwnStep = "cases" | "documents";
 export interface NvcWait {
   key: NvcOwnStep;
   step: NvcStep;
-  /** The case's own day: when NVC received it, or when the DS-260 went in. */
+  /** The case's own day: when USCIS sent it to NVC, or when the DS-260 went in. */
   sent: string;
 }
 
@@ -31,7 +31,7 @@ const PAST_NVC = [
   "visaRefusalDate", "visaIssuedDate", "usEntryDate", "cardProducedDate", "cardReceivedDate",
 ] as const;
 /** Any of these says NVC has made the case, so its creation is past. */
-const CASE_MADE = ["nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate"] as const;
+const CASE_MADE = ["nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate"] as const;
 /** Roads that never reach NVC for an immigrant visa: a date left on one from before says nothing. */
 const NOT_THIS_ROAD: ReadonlySet<unknown> = new Set([...NO_GREEN_CARD_BASES, "asylum"]);
 
@@ -54,7 +54,7 @@ export function nvcWaitOf(caseData: object, today: string): NvcWait | null {
   const c = caseData as Record<string, unknown>;
   if (!finishesAbroad(c) || PAST_NVC.some((f) => c[f])) return null;
   const key: NvcOwnStep | null = c.ds260SubmittedDate ? "documents" : CASE_MADE.some((f) => c[f]) ? null : "cases";
-  const sent = key === "documents" ? c.ds260SubmittedDate : key === "cases" ? c.nvcReceivedDate : null;
+  const sent = key === "documents" ? c.ds260SubmittedDate : key === "cases" ? c.nvcSentDate : null;
   if (!key || typeof sent !== "string" || !sent || sent > today) return null;
   return { key, step: NVC_STEPS.find((s) => s.key === key)!, sent };
 }

@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
+
 import { ChartTips } from "@/components/data/ChartTips";
 import { cn } from "@/lib/utils";
-import { likelyLabel, waitedWords, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
+import { likelyLabel, waitedWords, windowDays, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { daysBetween } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
 
@@ -20,6 +22,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   // With no likeliest day the shaded span is named itself. Moving a label left by its own share of the bar's width
   // that it stands at keeps it inside the card wherever the span is.
   const mid = (pic.from + pic.to) / 2;
+  const [from, to] = windowDays(w);
   // The bar's ends, each only when the line above hasn't just printed that day.
   const said = pic.likely !== null ? [w.likely] : [w.from, w.to];
   const started = w.started && w.started === pic.first;
@@ -55,7 +58,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
           ) : null}
           <span className="absolute -inset-y-2 w-1 -translate-x-1/2 bg-primary ring-2 ring-card" style={{ left: `${pic.today}%` }} />
         </div>
-        <div className="relative mt-1 h-6 text-sm text-muted-foreground">
+        <div className="relative mt-1 min-h-6 text-sm text-muted-foreground">
           {pic.likely !== null ? (
             <span
               className={cn("absolute top-0 whitespace-nowrap font-mono text-foreground", anchor(pic.likely))}
@@ -64,8 +67,12 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
               {likelyLabel(w.likely!, today)}
             </span>
           ) : (
-            <span className="absolute top-0 whitespace-nowrap font-mono text-foreground" style={{ left: `${mid}%`, transform: `translateX(-${mid}%)` }}>
-              {w.to < today ? "Was likely" : "Likely"} {day(w.from)} to {day(w.to)}
+            // Two days with two years are the longest label: on a phone's card it wraps under the bar's start instead.
+            <span
+              className="block font-mono text-foreground @[21rem]:absolute @[21rem]:left-(--mid) @[21rem]:top-0 @[21rem]:-translate-x-(--mid) @[21rem]:whitespace-nowrap"
+              style={{ "--mid": `${mid}%` } as CSSProperties}
+            >
+              {w.to < today ? "Was likely" : "Likely"} {from} to {to}
             </span>
           )}
         </div>

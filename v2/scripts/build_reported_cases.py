@@ -135,19 +135,28 @@ def _et_day(ms) -> str | None:
     return et_date(int(ms)) if ms else None
 
 
-def _rfes_by_form(row: dict) -> dict[str, dict]:
+def _rfes_by_form(row: dict, noid: bool = False) -> dict[str, dict]:
     """A timeline's RFEs (its first, then `moreRfes`), one per form: the later one on a form, which the form's decision
-    follows. Each as {"issuedOn", "respondedOn"}."""
-    first = {"form": row.get("rfeForm"), "issuedOn": row.get("rfeIssuedOn"), "respondedOn": row.get("rfeRespondedOn")}
+    follows. Each as {"issuedOn", "respondedOn"}. A notice of intent to deny is never among them: `noid` asks for those
+    instead, each with its "outcome" too."""
+    first = {"notice": row.get("rfeNotice"), "outcome": row.get("rfeOutcome"),
+             "form": row.get("rfeForm"), "issuedOn": row.get("rfeIssuedOn"), "respondedOn": row.get("rfeRespondedOn")}
     out: dict[str, dict] = {}
     for e in [first, *(row.get("moreRfes") or [])]:
         form = e.get("form")
-        if form not in ("i140", "i485"):
+        if form not in ("i140", "i485") or (e.get("notice") == "noid") != noid:
             continue
         held = out.get(form)
         if held is None or (e.get("issuedOn") or "") >= (held.get("issuedOn") or ""):
             out[form] = e
     return out
+
+
+def _noid_end(notice: dict | None, approved: str | None, denied: str | None) -> str | None:
+    """How a notice of intent to deny ended: what its author said, else the form's own decision; None without a notice."""
+    if notice is None:
+        return None
+    return notice["outcome"] if notice.get("outcome") in ("approved", "denied") else "denied" if denied else "approved" if approved else "pending"
 
 
 # A shared timeline's papers beside its case (convex/lib/communityTimeline.ts PAPER_KINDS), as the merge names their
@@ -202,6 +211,7 @@ def timeline_record(row: dict) -> dict:
     i140_denied, i485_denied = row.get("i140DeniedOn"), row.get("i485DeniedOn")
     rfe = _rfes_by_form(row)
     i140_rfe, i485_rfe = rfe.get("i140", {}), rfe.get("i485", {})
+    noid = _rfes_by_form(row, noid=True)
     return {
         "source": "timeline", "key": str(row["id"]), "checked": True, "shows": bool(row.get("public")),
         "as_of": _et_day(row.get("updatedAt")),
@@ -222,7 +232,9 @@ def timeline_record(row: dict) -> dict:
         "i140_decision": "approved" if row.get("i140ApprovedOn") else "denied" if i140_denied else None,
         "i140_premium_on": row.get("premiumOn") if premium == "after filing" else None,
         "i140_rfe_issued": i140_rfe.get("issuedOn"),
-        "i140_rfe": "rfe" if "i140" in rfe else None,
+        "i140_rfe": "noid" if "i140" in noid else "rfe" if "i140" in rfe else None,
+        "i140_noid_end": _noid_end(noid.get("i140"), row.get("i140ApprovedOn"), row.get("i140DeniedOn")),
+        "i485_noid_end": _noid_end(noid.get("i485"), row.get("greenCardOn"), row.get("i485DeniedOn")),
         "i140_rfe_answered": i140_rfe.get("respondedOn"),
         "i485_rfe_issued": i485_rfe.get("issuedOn"),
         "i485_rfe_answered": i485_rfe.get("respondedOn"),
@@ -234,6 +246,8 @@ def timeline_record(row: dict) -> dict:
         "biometrics": None if consular else row.get("biometricsOn"),
         "ead": row.get("eadOn"), "ap": row.get("apOn"), "transfer": row.get("officeMovedOn"),
         "interview": None if consular else row.get("interviewOn"),
+        # The day the author was told of the interview, at an office or a consulate: for the notice figures alone.
+        "interview_told": row.get("interviewScheduledOn"),
         "i485_decided": None if consular else approved or i485_denied,
         "i485_decision": None if consular else "approved" if approved else "denied" if i485_denied else None,
         "card": row.get("cardArrivedOn"),
@@ -379,6 +393,22 @@ def _road_facts(f: dict) -> dict:
 WAGE_REVIEWS = (("redetermination", "Redetermination"), ("director", "Director"), ("balca", "Balca"))
 
 
+def _perm_reviews(f: dict) -> dict:
+    """The days a PERM's audit was answered, and a reconsideration or an appeal was asked for and answered, for an account
+    that agreed to them by name (Convex's countsPermReviews; else they never come). DOL's decision after an audit is its
+    first: a denial, even where a certification followed on review. A reconsideration is answered by the notice keeping the
+    denial, or by the certification that came with no appeal asked for."""
+    certified, denied = f.get("eta9089CertificationDate"), f.get("eta9089DenialDate")
+    audited, asked, kept = f.get("eta9089AuditResponseDate"), f.get("eta9089ReconsiderationDate"), f.get("eta9089ReconsiderationDeniedDate")
+    appealed = f.get("eta9089BalcaRequestDate")
+    return {
+        "perm_audit_answered": audited, "perm_audit_decided": (denied or certified) if audited else None,
+        "perm_reconsideration_asked": asked,
+        "perm_reconsideration_answered": kept or (certified if asked and not appealed else None),
+        "perm_appeal_asked": appealed, "perm_appeal_answered": f.get("eta9089BalcaDecisionDate"),
+    }
+
+
 def _employment_facts(f: dict) -> dict:
     certified, denied = f.get("eta9089CertificationDate"), f.get("eta9089DenialDate")
     approved, refused = f.get("i140ApprovalDate"), f.get("i140DenialDate")
@@ -393,7 +423,7 @@ def _employment_facts(f: dict) -> dict:
         "h1b_decided": h1b_ok or h1b_no, "h1b_decision": "approved" if h1b_ok else "denied" if h1b_no else None,
         "h1b_premium": "yes" if f.get("h1bFilingDate") and f.get("premiumStartDate") else None,
         "h1b_rfe_issued": h1b_rfe.get("issued"), "h1b_rfe_answered": h1b_rfe.get("answered"),
-        "perm_filed": f.get("eta9089FilingDate"), "perm_audit": f.get("eta9089AuditDate"),
+        "perm_filed": f.get("eta9089FilingDate"), "perm_audit": f.get("eta9089AuditDate"), **_perm_reviews(f),
         "perm_rfi": rfi.get("issued"), "perm_rfi_answered": rfi.get("answered"),
         "perm_decided": certified or denied, "perm_decision": "approved" if certified else "denied" if denied else None,
         "i140_receipt": f.get("i140FilingDate"), "i140_decided": approved or refused,

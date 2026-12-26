@@ -168,7 +168,7 @@ export function EadExtensionCalculator() {
             to={null}
             fromLabel="The card expires"
             toLabel="Still valid with the receipt through"
-            emptyHint="Enter the date on the card to see the answer"
+            emptyHint="Enter the card's date"
           />
         )}
       </div>

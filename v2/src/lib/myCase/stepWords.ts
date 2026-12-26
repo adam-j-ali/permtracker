@@ -77,7 +77,7 @@ function consular(c: Facts, today: string, day: (iso: string) => string): StepWo
   if (c.nvcReceivedDate || c.nvcCaseNumber || c.nvcWelcomeLetterDate || c.nvcFeesPaidDate) {
     return say(`Next at the National Visa Center: ${c.nvcFeesPaidDate ? "" : "the fees, "}the DS-260 and the documents.`);
   }
-  return say("The approved petition goes to the National Visa Center. Its receipt day dates the next step.");
+  return say(c.nvcSentDate ? "The National Visa Center has the petition. Its welcome letter comes once it makes the case." : "The approved petition goes to the National Visa Center. The day USCIS sends it dates the next step.");
 }
 
 function k1Interview(c: Facts, today: string, day: (iso: string) => string): StepWords {
@@ -166,10 +166,14 @@ export function stepAsk(c: Facts): string | null {
     if (!c.ebCategory && c.i140Category === "EB-3") return "Add which EB-3 it is (professional, skilled or other worker) to see USCIS's posted time.";
     if (c.ebCategory === "EB-5" && !c.i140ReceiptNumber) return "Add the petition's receipt number to see USCIS's posted time: the I-526 and the I-526E each have their own.";
   }
+  // Filed, as its receipt number says, but not the day: every window counts from it.
+  for (const f of ["i140", "i130", "i485"] as const) {
+    if (step === f && c[`${f}ReceiptNumber`] && !c[`${f}FilingDate`]) return `Add the day your ${f.replace("i", "I-")} was filed to see when it's likely decided.`;
+  }
   if (step === "pwd" && !c.pwdFilingDate && !c.pwdCaseNumber) return "Once the employer's wage request is with DOL, add its case number to see when DOL should decide it.";
   if (step === "asylum" && !c.i589FilingDate) return "Add the day your I-589 was filed to see when you can ask for a work permit.";
   if (step === "i485" && !c.greenCardPath && !c.i485FilingDate && !c.i485ReceiptNumber) return "Say where you'll finish, with an I-485 in the US or a visa at a consulate, to see what's next.";
-  if (step === "i130" && (c.i130FilingDate || c.i130ReceiptNumber)) return null;
+  if (step === "i130" && c.i130FilingDate) return null;
   const form = FIRST_FORM[step];
   return form ? `Once the ${form} is filed, add its receipt number and we'll email you when USCIS moves it.` : null;
 }

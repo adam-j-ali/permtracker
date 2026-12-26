@@ -14,7 +14,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
@@ -29,6 +29,7 @@ import { ASK_DAYS_KEPT } from "@/lib/reviews/whenToAsk";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { RETENTION_DAYS } from "@convex/retention";
+import { BALCA_ANSWER_COUNTED } from "@convex/lib/countedFacts";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
@@ -96,6 +97,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("If your case is waiting on the National Visa Center, we compare the day", "how many of them are waiting on the National Visa Center", 700),
   },
   {
+    name: "PERM_REVIEW_FIGURES_OPEN (a PERM's audit answer, reconsideration and appeal days, in the public figures)",
+    // A Convex setting (convex/lib/countedFacts.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="counted-cases"',
+    says: phrase(
+      "For a PERM case, the day an audit was answered, and the days a reconsideration or an appeal to the Board of Alien Labor Certification Appeals was asked for and answered. " +
+        "For an account made before this line was added, they count only if you say yes when we ask.",
+    ),
+  },
+  {
     name: "VISA_STATUS_OPEN (a case's visa status from the State Department's page)",
     // A Convex setting (convex/lib/visaLooks.ts), so the text stays whatever it says.
     on: true,
@@ -119,6 +130,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: LATER_DECISIONS_OPEN,
     heading: "Case Data",
     says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures", 2000),
+  },
+  {
+    // The paragraph above keeps the day the board decided out of the public figures, but for this.
+    name: "BALCA_ANSWER_COUNTED (the day an appeal of a PERM denial was answered, in the public figures)",
+    on: BALCA_ANSWER_COUNTED,
+    heading: "Case Data",
+    says: passage("the day the Department of Labor's appeals board (BALCA) decided", "the day the appeals board decided counts as", 1700),
   },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",
@@ -469,7 +487,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "NVC_TIMELINE_OPEN (the National Visa Center's steps on a shared timeline)",
     on: NVC_TIMELINE_OPEN,
     heading: "Timelines You Share",
-    says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+    says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+  },
+  {
+    name: "NVC_ROW_OPEN (the National Visa Center's steps on a listed timeline's row)",
+    on: NVC_ROW_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "We use them for the consular figures on the site. If you chose to show your timeline in the public lists, its row " +
+        "shows these days too, as days from filing, never the dates, and never with your name or a case number.",
+    ),
   },
   {
     name: "CASE_LIST_CONTEXT_OPEN (the assistant told of the Cases page's search words, filters and ticked cases)",
@@ -506,7 +533,10 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "RFE_DAYS_OPEN (the days of a request for evidence, on a listed timeline's row)",
     on: RFE_DAYS_OPEN,
     heading: "Timelines You Share",
-    says: passage("each request for evidence USCIS sent you", "its row shows the days too, as days from filing, never the dates", 500),
+    says: phrase(
+      "If you add them, each request for evidence USCIS sent you: the form it was on, what it asked for, the days it came and you answered, and how it ended. " +
+        "They count in the figures. If you chose to show your timeline in the public lists, its row shows the days too, as days from filing, never the dates.",
+    ),
   },
   {
     name: "DENIED_DATES_OPEN (the day USCIS denied an I-140 or I-485, on a shared timeline)",
@@ -519,6 +549,25 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: I130_INTERVIEW_OPEN,
     heading: "Timelines You Share",
     says: passage("the day of an interview on your I-130", "its row shows it too, as days from filing, never the date", 400),
+  },
+  {
+    name: "NOID_OPEN (whether a notice on a shared timeline was a request for evidence or one of intent to deny)",
+    on: NOID_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "Whether a notice from USCIS was a request for evidence or a notice of intent to deny, if you say so. We count the two " +
+        "apart, and if you chose to show your timeline in the public lists, its row says which it was.",
+    ),
+  },
+  {
+    name: "INTERVIEW_SCHEDULED_OPEN (the day someone was told their interview was scheduled, on a shared timeline)",
+    on: INTERVIEW_SCHEDULED_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "The day USCIS or the consulate told you your interview was scheduled, if you give it. We use it for a figure of how " +
+        "much notice people get. If you chose to show your timeline in the public lists, its row shows it too, as days from " +
+        "filing, never the date.",
+    ),
   },
   {
     name: "CONSULATE_STEPS_OPEN (a 221(g), its reason, the documents sent, the passport back and the entry, on a shared timeline)",

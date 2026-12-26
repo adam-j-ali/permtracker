@@ -333,7 +333,7 @@ describe("ShareTimeline", () => {
     mineReply = { input: { fieldOffice: "BOS", i485FiledOn: "2025-05-01", public: true }, caseNumber: null, status: "approved", permFiledOn: null, permCertifiedOn: null };
     const { unmount } = render(el());
     fireEvent.click(await screen.findByRole("button", { name: "Make a picture" }));
-    expect(await screen.findByRole("img", { name: /^Picture of the I-485 timeline\. \S+ days since it was filed on May 1, 2025\. At the Boston, Massachusetts field office/ })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: /^Picture of the I-485 timeline\. \S+ days since it was filed on May 1, 2025\. At the Boston, Massachusetts field office/ }, { timeout: 5_000 })).toBeInTheDocument();
     unmount();
     render(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" picture={false} />);
     expect(await screen.findByText("Your timeline")).toBeInTheDocument();

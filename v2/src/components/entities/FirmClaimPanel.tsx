@@ -114,7 +114,7 @@ function ClaimForm({ slug }: { slug: string }) {
     [hint ? id(`${n}-hint`) : null, errors[n as keyof FieldErrors] ? id(`${n}-err`) : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Claim this firm's page" className="mt-4 grid grid-cols-1 gap-5 [&>*]:min-w-0 sm:grid-cols-2">
+    <form method="post" onSubmit={onSubmit} noValidate aria-label="Claim this firm's page" className="mt-4 grid grid-cols-1 gap-5 [&>*]:min-w-0 sm:grid-cols-2">
       <div>
         <label htmlFor={id("email")} className={LABEL}>
           Your work email{" "}
@@ -240,7 +240,7 @@ function EditLinkForm({ slug }: { slug: string }) {
     );
   }
   return (
-    <form onSubmit={onSubmit} aria-label="Get a link to edit this firm's profile" className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+    <form method="post" onSubmit={onSubmit} aria-label="Get a link to edit this firm's profile" className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
       <div className="min-w-0 flex-1">
         <label htmlFor={emailId} className={LABEL}>
           The address you claimed with

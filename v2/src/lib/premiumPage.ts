@@ -55,7 +55,7 @@ export const PREMIUM_PAGE_FAQS: readonly { q: string; a: string }[] = [
   },
   {
     q: "Does the address I mail it to change how long it takes?",
-    a: "No. A lockbox like Elgin or Phoenix only opens the package, takes the fee and issues the receipt number. A USCIS service center then decides the case. What matters is the right address for where the job is, because the count starts the day the package gets there.",
+    a: "No. A lockbox like Elgin or Phoenix only opens the package, takes the fee and issues the receipt number. It then sends the package to the USCIS service center that decides the case, so nothing is mailed twice. What matters is the right address for where the job is, because the count starts the day the package gets there.",
   },
   {
     q: "Does premium processing make an approval more likely?",

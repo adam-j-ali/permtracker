@@ -64,12 +64,16 @@ const SHARE_KEY = /((?:\/|%2F)share(?:\/|%2F)recruitment(?:\/|%2F))[A-Za-z0-9_-]
  */
 const CLIENT_LINK_KEY = /pcl_[A-Za-z0-9]{40}/g;
 
+/** A one-time code in the button of its email (convex/lib/codeLink.ts). The page takes it out of the address first thing
+ * (src/lib/auth/emailedCode.ts), so this is for a browser where that didn't run. */
+const EMAILED_CODE = /((?:#|%23)(?:code|reset-code|email-code)(?:=|%3D))[A-Za-z0-9]{6,}/gi;
+
 /**
- * A string with every share link's key and every client invitation's key replaced by "redacted", the path before it
- * kept. PostHog's scrub below and the one for error reports (redactNumbers) both use it.
+ * A string with every share link's key, client invitation's key and emailed code replaced by "redacted", the path before
+ * it kept. PostHog's scrub below and the one for error reports (redactNumbers) both use it.
  */
 export function redactShareKey(s: string): string {
-  return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted");
+  return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted").replace(EMAILED_CODE, "$1redacted");
 }
 
 /**
@@ -78,6 +82,11 @@ export function redactShareKey(s: string): string {
  */
 export function carriesClientLinkKey(address: string): boolean {
   return /pcl_[A-Za-z0-9]{40}/.test(address);
+}
+
+/** Whether a page address still carries an emailed one-time code: PostHog never starts there, for the same reason. */
+export function carriesEmailedCode(address: string): boolean {
+  return address.search(EMAILED_CODE) !== -1;
 }
 
 /** A string with every identifier replaced. */
@@ -130,15 +139,16 @@ const ADDRESS_FIELDS = [
 /**
  * Parameters whose whole value is private whatever its shape: a looked-up case (`case`),
  * a USCIS receipt (`receipt`), a number carried to the person's road (`road`, src/lib/carriedCase.ts) and the
- * sealed review-link token (`t`, which opens to the reader's address on our server). The name must start at a `?`
+ * sealed review-link token (`t`, which opens to the reader's address on our server), and any password box or the code
+ * Settings asks for. A plain `code` stays: it's a page's own word (a USCIS account code). The name must start at a `?`
  * or `&`, so `showcase=` and `format=` are left alone; inside an encoded return address (sign-in's `next`) the
  * same names start at `%3F` or `%26`, and the value ends at the next `%26`.
  */
-const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
+const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
 
 /** The same parameters inside a sentence, where the value also ends at a space or a quote, and at the start of a query
  * reported on its own, without its question mark. */
-const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
+const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
 
 /**
  * A string with every share key, private parameter, and case or receipt number replaced, for an error report: a

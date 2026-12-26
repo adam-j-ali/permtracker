@@ -32,7 +32,7 @@ export function Sources({ growth, google }: { growth: Growth; google: readonly G
     <Part
       id="sources-h"
       title="Where visitors come from"
-      note={comparable ? "Page views in the last 30 whole days." : "Page views in the last 30 whole days. There isn't a full 30 days before them to compare with yet."}
+      note={`Page views in the last 30 whole days, without the ones a script makes (Chrome on Linux, coming from no link).${comparable ? "" : " There isn't a full 30 days before them to compare with yet."}`}
     >
       {readDays(current) === 0 ? (
         <p className="text-base text-muted-foreground">Waiting for the first page view counts.</p>

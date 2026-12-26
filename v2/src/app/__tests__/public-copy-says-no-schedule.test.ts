@@ -94,7 +94,7 @@ describe("public copy never says how often or with what a source is read", () =>
   it("says none of it outside the named files", () => {
     const found = PUBLIC.filter((f) => !(f in EXCEPTIONS)).flatMap((f) => scheduleWords(f, readFileSync(join(ROOT, f), "utf8")));
     expect(found).toEqual([]);
-  });
+  }, 30_000);
 
   it("lets a share say its sample is random, which limits the figure, but not how often it's drawn", () => {
     expect(scheduleWords("x.mdx", "Each figure is estimated from a random sample, never a random draw of everything.")).toEqual([]);

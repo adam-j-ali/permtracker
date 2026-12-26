@@ -3107,6 +3107,8 @@ export const importedCase = v.object({
       // The two cards' ends (added after export v5)
       "eadExpirationDate",
       "apExpirationDate",
+      // The day USCIS sent the petition to the National Visa Center (added after export v5)
+      "nvcSentDate",
       // Their own biometrics days and the days they came (added after export v5)
       "eadBiometricsDate",
       "eadReceivedDate",

@@ -27,6 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 // Viewport configuration for proper mobile scaling
 import { SITE_URL } from "@/lib/constants/site";
 import { Preloader, PRELOADER_BOOT, PRELOADER_CSS } from "@/components/home/Preloader";
+import { EMAILED_CODE_BOOT } from "@/lib/auth/emailedCode";
 import { PRIVACY_MASK_BOOT } from "@/lib/privacyMask";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
@@ -171,6 +172,8 @@ export default async function RootLayout({
     // (authenticated), where it lives.
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
         <head>
+          {/* A code from the button in its email leaves the address before anything reads it (src/lib/auth/emailedCode.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: EMAILED_CODE_BOOT }} />
           {/*
             The home curtain (back, round 3, Oct 15 2026: the owner asked for
             the old design's loading screen). Its CSS and boot script go FIRST

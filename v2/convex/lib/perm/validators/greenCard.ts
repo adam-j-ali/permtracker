@@ -27,6 +27,7 @@ export interface GreenCardValidationInput {
   ap_approval_date?: string | null;
   ap_received_date?: string | null;
   ap_expiration_date?: string | null;
+  nvc_sent_date?: string | null;
   nvc_received_date?: string | null;
   nvc_welcome_letter_date?: string | null;
   nvc_fees_paid_date?: string | null;
@@ -294,11 +295,13 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // NVC makes a case once USCIS approves the petition and sends it on. A person can hold two petitions (an I-140 and
   // an I-130) and the NVC case can ride on either, so only a date before every approval on the case is refused.
   const approvals = [day(input.i140_approval_date), day(input.i130_approval_date)].filter((d): d is string => d !== null).sort();
+  notBefore('V-GC-32', 'nvc_sent_date', input.nvc_sent_date, approvals[0] || null, 'USCIS cannot send the case to NVC before it approved the petition');
   notBefore('V-GC-32', 'nvc_received_date', input.nvc_received_date, approvals[0] || null, 'NVC cannot make the case before USCIS approved the petition');
   // The whole chain, not only each step's neighbour: with a step left blank, a later date still can't come before an
   // earlier one (Dec 13 2026: a DS-260 dated before NVC made the case saved while the fees date was blank). Only a date
   // no rule above already flagged.
   const consular: readonly (readonly [keyof GreenCardValidationInput, string])[] = [
+    ['nvc_sent_date', 'USCIS sent the case to NVC'],
     ['nvc_received_date', 'NVC made the case'],
     ['nvc_welcome_letter_date', 'the NVC welcome letter'],
     ['nvc_fees_paid_date', 'the NVC fees were paid'],

@@ -85,7 +85,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(h.next.map((s) => [s.label, s.window])).toEqual([
       ["Visa availability", "December 2028"],
       ["I-485 or consulate", "June to November 2029"],
-      ["The card", "June to November 2029"],
+      ["Green card", "June to November 2029"],
     ]);
     expect(h.next[0]!.note).toBe("The cutoff's measured pace");
     expect(h.next[1]!.note).toBe("USCIS's employment-based medians, the last four quarters");
@@ -105,7 +105,32 @@ describe("a window for the step the person is at and every step ahead", () => {
     const noCategory = home({ cases: [{ ...I140_CASE, ebCategory: undefined }], plan: PLAN });
     expect(noCategory.nowLine).toBeNull();
     expect(noCategory.next.every((s) => s.window === null)).toBe(true);
-    expect(noCategory.next[0]!.note).toBe("Add your preference category to the case to date this step.");
+    expect(noCategory.next[0]).toMatchObject({ asks: "ebCategory", note: "Add your preference category to the case to date this step." });
+    expect(noCountry.next[0]).toMatchObject({ asks: "countryOfBirth", usual: null });
+  });
+
+  it("gives a step it can't date its usual time, whose and as of when, and a dated one only its window", () => {
+    const filed: HomeCaseInput = { _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-06-01" };
+    const usual = (extra: Partial<HomeCaseInput>, over: Partial<HomeInput> = {}) => home({ cases: [{ ...filed, ...extra }], plan: PLAN, ...over }).next.map((s) => s.usual ?? null);
+    const [petition, line, green] = usual({});
+    // No category yet: both kinds a PERM can end in, and the bulletin's line has no usual time.
+    expect(petition).toMatchObject({ figure: expect.stringMatching(/^within [\d.]+ to [\d.]+ months$/), source: expect.stringMatching(/^For 8 in 10 EB-2 and EB-3 I-140s \(USCIS's posted time, \w+ \d+, 20\d\d\)$/) });
+    expect(line).toBeNull();
+    expect(green).toMatchObject({ source: "USCIS's employment-based medians, the last four quarters" });
+    // A Schedule A nurse needs no PERM, so that petition's long wait never stretches this road's range.
+    const nurse = getI140ProcessingTime("EB-3")!.subtypes.find((k) => k.code === "NUR")!.months80;
+    expect(petition!.figure).not.toContain(` ${nurse} `);
+    const eb2 = getI140ProcessingTime("EB-2")!.subtypes[0]!.months80;
+    expect(usual({ ebCategory: "EB-2" }, { plan: null })[0]).toMatchObject({ figure: `within ${eb2} months`, source: expect.stringMatching(/^For 8 in 10 EB-2 I-140s/) });
+    // Nothing read, nothing said; a step with a window says that and no more.
+    expect(usual({}, { plan: null })[2]).toBeNull();
+    expect(home({ plan: PLAN }).next.every((s) => s.window && !s.usual)).toBe(true);
+  });
+
+  it("asks for the day the first form was filed only once the road has reached that form", () => {
+    const ask = (c: Partial<HomeCaseInput>) => home({ cases: [{ _id: "p", caseBasis: "employment", ebCategory: "EB-2", ...c } as HomeCaseInput], plan: PLAN }).places?.find((p) => p.key === "line")?.asks;
+    expect(ask({ caseStatus: "pwd", pwdFilingDate: "2026-06-01" })).toBe("later");
+    expect(ask({ caseStatus: "eta9089", pwdDeterminationDate: "2026-06-01", caseNumber: "G-100-26015-000000" })).toBe("filed");
   });
 
   it("says a step running past its usual end is taking longer than most, and dates the steps after it from today", () => {
@@ -118,7 +143,7 @@ describe("a window for the step the person is at and every step ahead", () => {
   });
 
   it("says the card follows the decision it comes after", () => {
-    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "The card", note: "When the I-485 is approved; the card follows by mail" });
+    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "Green card", note: "When the I-485 is approved; the card follows by mail" });
   });
 
   it("says so when the figures couldn't be read", () => {
@@ -162,7 +187,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
     expect(h.nowLine).toBe("By USCIS's posted time (as of Nov 20, 2026), a decision is likely any day now, and by Apr 1, 2027.");
     // Started on Dec 1, read on Dec 9: said by its end, never as a window still ahead.
-    expect(h.next[0]).toMatchObject({ label: "The card", window: "by April 2027" });
+    expect(h.next[0]).toMatchObject({ label: "Green card", window: "by April 2027" });
   });
 
   it("dates a consular case's interview from its consulate's scheduling", () => {
@@ -383,6 +408,19 @@ describe("each number against the usual for its form and step", () => {
     expect(h.numbers.find((n) => n.kind === "receipt")!.compare).toBe(
       "191 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
     );
+  });
+
+  it("says an I-485 is past its usual time wherever the home's answer says it's taking longer than most", () => {
+    const reports = { n: 1309, median: 60, p25: 40, p75: 90, p90: 400, windowDays: 365 } as unknown as NonNullable<StepFiguresPayload["steps"]["i485"]>["community"];
+    const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
+    const h = home({
+      cases: [pending],
+      receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", "i485ReceiptNumber")],
+      stepFigures: { ...STEP_FIGURES, steps: { ...STEP_FIGURES.steps, i485: { ...STEP_FIGURES.steps.i485!, community: reports } } },
+    });
+    const row = h.numbers.find((n) => n.kind === "receipt")!;
+    expect(row.compare).toMatch(/^191 days in, past the 40 to 90 days it usually takes, from 1,309 people's reported cases/);
+    expect(row.brief).toEqual({ words: "191 days in, past the usual time", past: true });
   });
 
   it("puts an I-140's days beside USCIS's posted time for its kind", () => {

@@ -9,7 +9,7 @@ import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_CO
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import { AFTER_CARD_TIMELINES_OPEN } from "./lib/afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NOID_OPEN, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -3375,14 +3375,14 @@ function timelinePapers(raw: unknown): NonNullable<TimelineWire["papers"]> | nul
 }
 
 /** The RFEs after the first, narrowed to short strings; the mutation checks their meaning. */
-function timelineMoreRfes(raw: unknown): Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null>[] | null {
+function timelineMoreRfes(raw: unknown): (Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null> & { notice?: string | null })[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_MORE_RFES + 1) return null;
-  const out: Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null>[] = [];
+  const out: (Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null> & { notice?: string | null })[] = [];
   for (const e of raw) {
     if (typeof e !== "object" || e === null) return null;
     const r = e as Record<string, unknown>;
-    const row = {} as Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null>;
-    for (const k of ["form", "reason", "issuedOn", "respondedOn", "outcome"] as const) {
+    const row = {} as Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null> & { notice?: string | null };
+    for (const k of ["form", "reason", "issuedOn", "respondedOn", "outcome", ...(NOID_OPEN ? (["notice"] as const) : [])] as const) {
       const x = r[k];
       if (x === undefined || x === null || x === "") row[k] = null;
       else if (typeof x === "string" && x.length <= 24) row[k] = x;
@@ -3417,7 +3417,7 @@ http.route({
     // validates meaning. A field not in the list is dropped: the National Visa
     // Center's steps are, until their switch is on.
     const input: Record<string, string | boolean | null> = {};
-    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN), INTERVIEW_COVERED_OPEN)) {
+    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN, INTERVIEW_SCHEDULED_OPEN), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN)) {
       const x = b[k];
       if (x === undefined || x === null || x === "") continue;
       if (typeof x !== "string" || x.length > 24) return json({ ok: false, message: "Malformed request." }, 400);
@@ -3461,6 +3461,7 @@ http.route({
       ipHash,
       input: { ...input, ...(accountEvents ? { accountEvents } : {}), ...(contacts ? { contacts } : {}), ...(moreRfes ? { moreRfes } : {}), ...(papers ? { papers } : {}) } as TimelineWire,
       ...(typeof tick === "number" ? { readerConsentAt: tick } : {}),
+      ...(b.nvcOnRow === true ? { nvcOnRow: true } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
   }),

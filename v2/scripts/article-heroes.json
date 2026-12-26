@@ -2199,5 +2199,10 @@
     "drawing": "rings",
     "credit": "Drawing: PERM Tracker",
     "alt": "Two wedding rings on a cushion"
+  },
+  "changelog/your-journey-on-one-page": {
+    "drawing": "podium",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A winners' podium with first place in green"
   }
 }

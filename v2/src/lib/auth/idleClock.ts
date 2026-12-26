@@ -5,11 +5,14 @@
  * Kept in this browser's storage; where storage is refused it lives in this tab alone.
  */
 
+import { KEEP_SIGNED_IN_OPEN, someoneKept } from "@/lib/auth/keepSignedIn";
 import { IDLE_SIGN_OUT_MINUTES, IDLE_WARNING_LEAD_MINUTES } from "@/lib/auth/session";
 import { browserStore, type KeyValueStore } from "@/lib/caseWatchMemory";
 import { MS_PER_MINUTE } from "@/lib/time";
 
 export const IDLE_CLOCK_KEY = "perm-tracker-last-activity";
+/** The session the clock last ran for. */
+const SESSION_KEY = "perm-tracker-last-activity-session";
 /** Signed out after this long without activity (src/lib/auth/session.ts says why). */
 export const IDLE_LIMIT_MS = IDLE_SIGN_OUT_MINUTES * MS_PER_MINUTE;
 /** The warning shows for this long before it. */
@@ -29,7 +32,7 @@ function lastActive(store: KeyValueStore | null): number {
   return inThisTab;
 }
 
-/** Starts the clock again: a page of the app opened, "Stay signed in", or a sign-in. */
+/** Starts the clock again: "Stay signed in", or a page that opened in time (openIdleClock). */
 export function startIdleClock(now: number, store: KeyValueStore | null = browserStore()): void {
   inThisTab = now;
   try {
@@ -44,6 +47,34 @@ export function idleTimeLeft(now: number, store: KeyValueStore | null = browserS
   const last = lastActive(store);
   return last === 0 || last > now ? IDLE_LIMIT_MS : last + IDLE_LIMIT_MS - now;
 }
+
+/**
+ * Whether this session's time ran out before a page opened on it, so closing the tab doesn't outlast the 30 minutes. In
+ * force (`inForce`) once "Keep me signed in" is offered. A session this browser's clock never ran for has just signed
+ * in, whatever the clock says.
+ */
+function sessionIsUp(session: string | null, now: number, inForce: boolean = KEEP_SIGNED_IN_OPEN, store: KeyValueStore | null = browserStore()): boolean {
+  try {
+    return inForce && session !== null && store?.getItem(SESSION_KEY) === session && idleTimeLeft(now, store) <= 0;
+  } catch {
+    return false;
+  }
+}
+
+/** A page of the app opened, or a sign-in finished: the clock starts again, unless the session's time was up first. */
+export function openIdleClock(session: string | null, now: number, inForce: boolean = KEEP_SIGNED_IN_OPEN, store: KeyValueStore | null = browserStore()): void {
+  if (sessionIsUp(session, now, inForce, store)) return;
+  try {
+    if (session) store?.setItem(SESSION_KEY, session);
+  } catch {
+    // Storage refused: this tab's own time.
+  }
+  startIdleClock(now, store);
+}
+
+/** Whether the last session here has run out of time, for the public pages: they hold no session, and show nothing of it. */
+export const timeIsUp = (now: number, inForce: boolean = KEEP_SIGNED_IN_OPEN, store: KeyValueStore | null = browserStore()): boolean =>
+  inForce && idleTimeLeft(now, store) <= 0 && !someoneKept(store);
 
 /**
  * Someone did something. It counts for every tab, but never once the time is up: whoever comes to a computer left

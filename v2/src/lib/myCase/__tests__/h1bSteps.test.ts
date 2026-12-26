@@ -29,6 +29,12 @@ describe("the person's H-1B, step by step", () => {
     // An approval that came after it stands.
     expect(states({ ...denied, h1bApprovalDate: "2026-12-01" })).toEqual(["done", "done", "now"]);
   });
+  it("is past the LCA once a petition is in, unless DOL's status for the number says it isn't", () => {
+    expect(states({ h1bReceiptNumber: "IOE00000000xx" })).toEqual(["done", "now", "ahead"]);
+    expect(h1bSteps({ h1bFilingDate: "2026-03-01" }, "2026-12-10")[0]!.note).toBe("Before the petition");
+    expect(states({ h1bFilingDate: "2026-03-01", lcaCaseNumber: "I-200-26001-520130", liveStatus: "IN PROCESS" })).toEqual(["now", "now", "ahead"]);
+    expect(states({ lcaCaseNumber: "I-200-26001-520130", h1bStartDate: "2027-10-01" })).toEqual(["now", "ahead", "ahead"]);
+  });
   it("starts at the LCA with nothing saved", () => {
     expect(states({})).toEqual(["now", "ahead", "ahead"]);
   });

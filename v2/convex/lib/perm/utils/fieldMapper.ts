@@ -315,6 +315,7 @@ export function mapToValidatorFormat(
     ap_approval_date: fields.apApprovalDate || null,
     ap_received_date: fields.apReceivedDate || null,
     ap_expiration_date: fields.apExpirationDate || null,
+    nvc_sent_date: fields.nvcSentDate || null,
     nvc_received_date: fields.nvcReceivedDate || null,
     nvc_welcome_letter_date: fields.nvcWelcomeLetterDate || null,
     nvc_fees_paid_date: fields.nvcFeesPaidDate || null,

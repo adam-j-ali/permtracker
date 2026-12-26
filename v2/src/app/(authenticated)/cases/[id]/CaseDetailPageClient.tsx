@@ -518,6 +518,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   };
 
   const isClosed = caseData.caseStatus === "closed";
+  // What the calendar switch does next, in the menu's words.
+  const calendarWords = checkingCalendar ? "Checking your calendar" : !isGoogleConnected ? "Connect Google Calendar" : caseData.calendarSyncEnabled ? "Stop syncing to Google Calendar" : "Sync to Google Calendar";
   // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
   const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
@@ -565,59 +567,64 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleToggleFavorite}
-              disabled={isTogglingFavorite}
-              aria-label="Bookmark"
-              aria-pressed={caseData.isFavorite}
-              title={caseData.isFavorite ? "Bookmarked" : "Bookmark"}
-            >
-              <BookmarkSimpleIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleToggleCalendarSync}
-              disabled={isTogglingCalendarSync || checkingCalendar}
-              title={
-                checkingCalendar
-                  ? "Checking your Google Calendar connection"
-                  : caseData.calendarSyncEnabled && isGoogleConnected
-                  ? "Synced to Google Calendar"
-                  : caseData.calendarSyncEnabled
-                    ? "Calendar not connected: open settings to connect it"
-                    : "Not synced to Google Calendar"
-              }
-              aria-label={
-                checkingCalendar
-                  ? "Checking your Google Calendar connection"
-                  : caseData.calendarSyncEnabled && !isGoogleConnected
-                  ? "Calendar not connected: open settings"
-                  : caseData.calendarSyncEnabled
-                    ? "Stop syncing to Google Calendar"
-                    : "Sync to Google Calendar"
-              }
-              aria-pressed={caseData.calendarSyncEnabled && isGoogleConnected}
-            >
-              {checkingCalendar ? (
-                <CalendarBlankIcon className="size-5 text-muted-foreground" />
-              ) : caseData.calendarSyncEnabled && isGoogleConnected ? (
-                <CalendarCheckIcon className="size-5 text-primary-text" />
-              ) : caseData.calendarSyncEnabled ? (
-                <CalendarSlashIcon className="size-5 text-data-warn-ink" />
-              ) : (
-                <CalendarBlankIcon className="size-5 text-muted-foreground" />
-              )}
-            </Button>
-            {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
-            <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
-              <ChartBarHorizontalIcon aria-hidden="true" />
-              {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
-            </Button>
+            {/* On a person's own case these three are named in the menu, so the page's own question keeps the one lime button. */}
+            {mine ? null : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleToggleFavorite}
+                  disabled={isTogglingFavorite}
+                  aria-label="Bookmark"
+                  aria-pressed={caseData.isFavorite}
+                  title={caseData.isFavorite ? "Bookmarked" : "Bookmark"}
+                >
+                  <BookmarkSimpleIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleToggleCalendarSync}
+                  disabled={isTogglingCalendarSync || checkingCalendar}
+                  title={
+                    checkingCalendar
+                      ? "Checking your Google Calendar connection"
+                      : caseData.calendarSyncEnabled && isGoogleConnected
+                      ? "Synced to Google Calendar"
+                      : caseData.calendarSyncEnabled
+                        ? "Calendar not connected: open settings to connect it"
+                        : "Not synced to Google Calendar"
+                  }
+                  aria-label={
+                    checkingCalendar
+                      ? "Checking your Google Calendar connection"
+                      : caseData.calendarSyncEnabled && !isGoogleConnected
+                      ? "Calendar not connected: open settings"
+                      : caseData.calendarSyncEnabled
+                        ? "Stop syncing to Google Calendar"
+                        : "Sync to Google Calendar"
+                  }
+                  aria-pressed={caseData.calendarSyncEnabled && isGoogleConnected}
+                >
+                  {checkingCalendar ? (
+                    <CalendarBlankIcon className="size-5 text-muted-foreground" />
+                  ) : caseData.calendarSyncEnabled && isGoogleConnected ? (
+                    <CalendarCheckIcon className="size-5 text-primary-text" />
+                  ) : caseData.calendarSyncEnabled ? (
+                    <CalendarSlashIcon className="size-5 text-data-warn-ink" />
+                  ) : (
+                    <CalendarBlankIcon className="size-5 text-muted-foreground" />
+                  )}
+                </Button>
+                {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
+                <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
+                  <ChartBarHorizontalIcon aria-hidden="true" />
+                  {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                </Button>
+              </>
+            )}
             {mine ? (
-              <Button className="max-sm:order-first sm:ml-1" onClick={editOwn}>
+              <Button variant="outline" className="max-sm:order-first sm:ml-1" onClick={editOwn}>
                 <PencilSimpleIcon aria-hidden="true" />
                 Edit case
               </Button>
@@ -633,7 +640,24 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                   <DotsThreeVerticalIcon className="size-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 border-2 shadow-hard-sm p-1 border-border" onCloseAutoFocus={(e) => e.preventDefault()}>
+              <DropdownMenuContent align="end" collisionPadding={16} className="w-56 border-2 shadow-hard-sm p-1 border-border" onCloseAutoFocus={(e) => e.preventDefault()}>
+                {mine ? (
+                  <>
+                    <DropdownMenuItem onSelect={() => (isGoogleConnected ? void handleToggleCalendarSync() : pushWithProgress(router, "/settings?tab=calendar-sync"))} disabled={isTogglingCalendarSync || checkingCalendar}>
+                      {caseData.calendarSyncEnabled && isGoogleConnected ? <CalendarCheckIcon className="size-4" /> : <CalendarBlankIcon className="size-4" />}
+                      {calendarWords}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void handleToggleTimeline()}>
+                      <ChartBarHorizontalIcon className="size-4" />
+                      {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void handleToggleFavorite()} disabled={isTogglingFavorite}>
+                      <BookmarkSimpleIcon className="size-4" weight={caseData.isFavorite ? "fill" : "regular"} />
+                      {caseData.isFavorite ? "Remove bookmark" : "Bookmark"}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                ) : null}
                 {PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? null : (
                   <DropdownMenuItem onSelect={printer.print}>
                     <PrinterIcon className="size-4" />
@@ -703,7 +727,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />
             </>
           )}
-          {caseData.liveStatus ? <LiveStatusChip status={caseData.liveStatus} /> : null}
+          {/* While DOL has a person's own case, its status and the day it was read lead the card just under this. */}
+          {caseData.liveStatus && !(mine && road === "perm" && atDol) ? <LiveStatusChip status={caseData.liveStatus} /> : null}
           {isProfessionalOccupation ? (
             // A fact about the job, not where the case is now: an outline, never the lime the stage beside it wears.
             <Badge variant="outline" className="font-normal" title="Professional occupation: the extra recruitment steps apply">
@@ -750,8 +775,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             </div>
           ) : mine ? (
             <div className="space-y-10">
-              {/* While DOL still has the case, when it likely decides comes straight after the one question, before the
-                  facts about the person; once DOL is done, its record sits under the road. */}
+              {/* While DOL still has the case, when it likely decides comes first; once DOL is done, its record sits under
+                  the road. */}
               <MyCaseDetails
                 caseId={caseId}
                 caseData={caseData as unknown as Record<string, unknown>}

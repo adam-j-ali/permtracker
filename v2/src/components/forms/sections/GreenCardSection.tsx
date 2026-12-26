@@ -339,7 +339,8 @@ export function GreenCardSection(props: GreenCardSectionProps) {
                 placeholder="e.g., MBA2026123456"
               />
             </FormField>
-            {dateField("nvcReceivedDate", "When NVC received the approved petition and made the case (optional)")}
+            {dateField("nvcSentDate", "The day on USCIS's status page, \"Case Was Sent to the Department of State\" (optional)")}
+            {dateField("nvcReceivedDate", "The day NVC made the case (optional)")}
             {dateField("nvcWelcomeLetterDate", "The date on NVC's welcome letter, with the case number (optional)")}
             {dateField("nvcFeesPaidDate", "When the last of NVC's fees was paid (optional)")}
             {dateField("ds260SubmittedDate", "When the immigrant visa application went in")}

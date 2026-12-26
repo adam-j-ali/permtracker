@@ -78,6 +78,7 @@ export function getPostBySlug(type: ContentType, slug: string): Post | null {
     title: (data.title as string) ?? "Untitled",
     description: (data.description as string) ?? "",
     date: (data.date as string) ?? easternDay(),
+    time: typeof data.time === "string" ? data.time : undefined,
     updated: data.updated as string | undefined,
     author: (data.author as string) ?? CONTENT_TYPE_CONFIG[type].byline,
     image: data.image as string | undefined,

@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CharLimit } from "@/components/ui/char-limit";
 import { useQueryParam } from "@/components/ui/pagination";
 import { analytics } from "@/lib/analytics";
+import { timeIsUp } from "@/lib/auth/idleClock";
 import { SUPPORT_EMAIL_ADDRESS } from "@/lib/constants/externalLinks";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { formText } from "@/lib/forms/formText";
@@ -188,6 +189,8 @@ export function ReviewForm() {
         .catch((e: unknown) => failed("link", String(e)));
       return;
     }
+    // Left signed in past its time: the next person here isn't shown whose account it was.
+    if (timeIsUp(Date.now())) return;
     fetch("/api/review-prefill", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(fill)

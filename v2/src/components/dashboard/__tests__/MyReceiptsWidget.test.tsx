@@ -160,7 +160,7 @@ describe("MyReceiptsWidget", () => {
     const withReached = { ...FIGURES, figures: { ...FIGURES.figures, IOE0000000001: { ...FIGURES.figures.IOE0000000001, reached } } };
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(withReached), { status: 200 }));
     render(<MyReceiptsWidget />);
-    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "USCIS has decided at least half the I-485s filed through March 2026 (52%)")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "USCIS has decided at least half the I-485s filed through March 2026 (52%).")).toBeInTheDocument();
   });
 
   it("says premium cases are in the month's share for a form that sells premium, so a regular case isn't read as behind", async () => {
@@ -175,6 +175,6 @@ describe("MyReceiptsWidget", () => {
     const withReached = { ...FIGURES, figures: { ...FIGURES.figures, IOE0000000001: { ...FIGURES.figures.IOE0000000001, form: "I-140", reached } } };
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(withReached), { status: 200 }));
     render(<MyReceiptsWidget />);
-    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "USCIS has decided at least half the I-140s filed through August 2026 (50%, premium cases included)")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "USCIS has decided at least half the I-140s filed through August 2026 (50%, premium cases included).")).toBeInTheDocument();
   });
 });

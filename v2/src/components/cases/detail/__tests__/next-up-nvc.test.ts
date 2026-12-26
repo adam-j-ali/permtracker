@@ -14,9 +14,9 @@ const next = (extra: object) => {
 
 describe("the next step at the National Visa Center", () => {
   it("waits for the case number until NVC reaches the day it received the case, then asks for the DS-260", () => {
-    expect(next({ nvcReceivedDate: "2026-12-18" })).toMatchObject({ action: "Wait for the NVC case number", description: expect.stringContaining("about December 25, 2026") });
-    expect(next({ nvcReceivedDate: "2026-12-14" })!.action).toBe("Submit DS-260");
-    expect(next({ nvcReceivedDate: "2026-12-18", nvcCaseNumber: "ABC2026000001" })!.action).toBe("Submit DS-260");
+    expect(next({ nvcSentDate: "2026-12-18" })).toMatchObject({ action: "Wait for the NVC case number", description: expect.stringContaining("about December 25, 2026") });
+    expect(next({ nvcSentDate: "2026-12-14" })!.action).toBe("Submit DS-260");
+    expect(next({ nvcSentDate: "2026-12-18", nvcCaseNumber: "ABC2026000001" })!.action).toBe("Submit DS-260");
   });
 
   it("dates the documents' review, and leaves the interview's step alone", () => {

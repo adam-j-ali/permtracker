@@ -70,14 +70,11 @@ export default function N400EarlyFilingPage() {
             {"USCIS takes the application 90 days before your five years as a permanent resident are complete, or " +
               "three if you're married to a U.S. citizen."}
           </KeepWhole>
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Enter the date on your green card.
-        </p>{" "}
-        <N400EditionNote className="mt-3 max-w-2xl" />
+        </p>
       </header>
       <section data-embed="n400-early-filing" className="mt-10">
         <N400EarlyFilingCalculator />
+        <N400EditionNote className="mt-6 max-w-2xl" />
       </section>
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>

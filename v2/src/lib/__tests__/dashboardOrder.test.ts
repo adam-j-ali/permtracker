@@ -14,6 +14,9 @@ describe("dashboardOrder", () => {
     // The home lists the person's numbers and alerts itself.
     expect(order).not.toContain("receipts");
     expect(order).not.toContain("watches");
+    // Its own dates are in the home (YourDates), and our question to the person comes after everything of theirs.
+    expect(order).not.toContain("deadlines");
+    expect(order.at(-1)).toBe("countAsk");
   });
 
   it("opens the managing side on the deadlines, with the stage counts above the long receipt and follow lists", () => {
@@ -33,7 +36,7 @@ describe("dashboardOrder", () => {
     // The waiting side has no Getting started list: its home starts with adding a case number.
     expect(waiting).not.toContain("onboarding");
     expect([...waiting].filter((p) => p !== "home").sort()).toEqual(
-      [...managing].filter((p) => !["summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
+      [...managing].filter((p) => !["deadlines", "summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
     );
     expect(new Set(waiting).size).toBe(waiting.length);
   });

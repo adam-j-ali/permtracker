@@ -2036,10 +2036,13 @@ export default defineSchema({
     nvcFeesPaidOn: v.optional(v.string()),
     ds260SubmittedOn: v.optional(v.string()),
     nvcDocumentarilyCompleteOn: v.optional(v.string()),
+    /** The author's last save was told these steps join its listed row, as days (lib NVC_ROW_OPEN). Absent on one saved before: its row leaves them out. */
+    nvcOnRow: v.optional(v.boolean()),
     /** Days with a rule of their own: in the figures, and as days on a listed row (lib FIGURE_DATES). Every save refuses each while its switch is off. */
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),
     i130InterviewOn: v.optional(v.string()),
+    interviewScheduledOn: v.optional(v.string()),
     consularAdminProcessingOn: v.optional(v.string()),
     consularDocumentsSentOn: v.optional(v.string()),
     passportReturnedOn: v.optional(v.string()),
@@ -2061,6 +2064,8 @@ export default defineSchema({
      * save (EVENT_FORMS, ACCOUNT_CODES or a typed code matching TYPED_CODE), so they're stored as plain strings.
      */
     accountEvents: v.optional(v.array(v.object({ on: v.string(), form: v.optional(v.string()), code: v.optional(v.string()) }))),
+    /** Which it was, a request for evidence or a notice of intent to deny (lib RFE_NOTICES). Every save refuses it while NOID_OPEN is off. */
+    rfeNotice: v.optional(v.union(v.literal("rfe"), v.literal("noid"))),
     rfeForm: v.optional(v.union(v.literal("i140"), v.literal("i485"))),
     rfeReason: v.optional(
       v.union(
@@ -2082,7 +2087,7 @@ export default defineSchema({
     /** RFEs after the first (lib MAX_MORE_RFES), each checked against the lib's lists on save. */
     moreRfes: v.optional(
       v.array(
-        v.object({ form: v.string(), reason: v.optional(v.string()), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()), outcome: v.optional(v.string()) }),
+        v.object({ notice: v.optional(v.string()), form: v.string(), reason: v.optional(v.string()), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()), outcome: v.optional(v.string()) }),
       ),
     ),
     /**

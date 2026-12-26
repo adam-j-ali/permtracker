@@ -23,6 +23,7 @@ import {
 import { SiteImage } from "@/components/ui/site-image";
 import { CopyButton } from "@/components/badges/BadgeCatalogue";
 import { AgencyMark } from "@/components/about/AgencyMark";
+import { FactRows } from "@/components/data/FactRows";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { PRESS_EMAIL } from "@/lib/constants/about";
 import { SITE_URL } from "@/lib/constants/site";
@@ -270,21 +271,26 @@ export default async function PressPage() {
         <h2 id="press-sample" className="font-heading text-2xl font-bold sm:text-3xl">
           The USCIS receipt sample, for a story
         </h2>{" "}
-        <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          USCIS publishes how many cases it decides, not how far it has got through the cases filed in a given month.
-          It comes from a large sample of USCIS receipts.
-          {sample && sample.cases > 0 ? (
-            <>
-              {" "}
-              The sample holds <b className="font-semibold">{formatInt(sample.cases)}</b> cases as of {longDate(sample.as_of)}.
-            </>
-          ) : null}
-        </p>{" "}
-        <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.
-          The shares cover online filings, not paper ones. Call it PERM Tracker&apos;s sample and give the margin and the
-          date with each share.
-        </p>{" "}
+        <FactRows
+          className="mt-4 max-w-3xl"
+          rows={[
+            { label: "What it adds", body: "USCIS publishes how many cases it decides. The sample shows how far it has got through the cases filed in a given month." },
+            ...(sample && sample.cases > 0
+              ? [
+                  {
+                    label: "Size",
+                    body: (
+                      <>
+                        <b className="font-semibold">{formatInt(sample.cases)}</b> cases as of {longDate(sample.as_of)}. The shares cover online filings, not paper ones.
+                      </>
+                    ),
+                  },
+                ]
+              : [{ label: "Covers", body: "The shares cover online filings, not paper ones." }]),
+            { label: "Margin", body: "Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one." },
+            { label: "How to cite it", body: "Call it PERM Tracker's sample, and give the margin and the date with each share." },
+          ]}
+        />{" "}
         <p className="mt-3 text-base">
           <Link href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
             How the sample works

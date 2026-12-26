@@ -69,7 +69,7 @@ export async function FilingsSection() {
 
   if (!doc) {
     return (
-      <section id="filings" aria-labelledby="filings-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+      <section id="filings" aria-labelledby="filings-h" className="part-plain mt-8 scroll-mt-24">
         <h2 id="filings-h" className={BAND_TITLE}>Cases filed each day</h2>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The daily counts haven&apos;t been written yet.
@@ -102,7 +102,7 @@ export async function FilingsSection() {
   ];
 
   return (
-    <section id="filings" aria-labelledby="filings-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+    <section id="filings" aria-labelledby="filings-h" className="part-plain mt-8 scroll-mt-24">
       <JsonLdScript schema={schema} />
       <header className="max-w-3xl">
         <h2 id="filings-h" className={BAND_TITLE}>Cases filed each day</h2>{" "}

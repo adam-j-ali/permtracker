@@ -7,9 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { ASYLUM_COUNTED_FIELDS, COUNTED_FIELDS, NEVER_COUNTED, countedFacts } from "../lib/countedFacts";
+import { ASYLUM_COUNTED_FIELDS, BALCA_ANSWER_COUNTED, COUNTED_FIELDS, NEVER_COUNTED, PERM_REVIEW_FIELDS, countedFacts } from "../lib/countedFacts";
 import { casesTable } from "../lib/casesTable";
-import { ASYLUM_FEE_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
+import { ASYLUM_FEE_VERSION, PERM_REVIEWS_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 const SECRET = "test-watched-secret-0123456789";
@@ -259,5 +259,74 @@ describe("the one question", () => {
     expect(await w.as("me").query(api.users.countCasesAsk, {})).toBe(true);
     await w.as("me").mutation(api.users.setCountCaseDates, { on: true, version: PUBLIC_FIGURES_VERSION });
     expect((await w.read()).cases).toHaveLength(1);
+  });
+});
+
+describe("a PERM's audit answer, reconsideration and appeal", () => {
+  const REVIEWS = { eta9089AuditResponseDate: "2025-03-01", eta9089ReconsiderationDate: "2025-07-10", eta9089ReconsiderationDeniedDate: "2025-10-01", eta9089BalcaRequestDate: "2025-10-20" };
+  const DECIDED = { eta9089BalcaDecisionDate: "2026-06-01" };
+  const PERM = { eta9089FilingDate: "2024-06-01", eta9089AuditDate: "2025-02-01", eta9089DenialDate: "2025-06-20" };
+  const CASE = { ...PERM, ...REVIEWS, ...DECIDED };
+  const sent = (rows: { facts?: Record<string, unknown> }[]) => rows.map((r) => Object.keys(REVIEWS).filter((f) => r.facts?.[f] !== undefined).length);
+  const world2 = (accounts: Record<string, Account>, open = "on") => (vi.stubEnv("PERM_REVIEW_FIGURES_OPEN", open), world(accounts));
+
+  it("are the case's own, sent only for an account that agreed, and never without its labor certification", () => {
+    for (const f of [...PERM_REVIEW_FIELDS, "eta9089BalcaDecisionDate"]) {
+      expect(TABLE, f).toContain(f);
+      expect(COUNTED, f).not.toContain(f);
+    }
+    expect(countedFacts(CASE)).toEqual({ basis: "employment", ...PERM, priorityDate: "2024-06-01" });
+    expect(countedFacts(CASE, true)).toMatchObject({ ...PERM, ...REVIEWS });
+    for (const not of [{ ebCategory: "EB-2-NIW" }, { caseBasis: "family" }, { derivative: true }]) expect(sent([{ facts: countedFacts({ ...CASE, ...not }, true) ?? {} }]), JSON.stringify(not)).toEqual([0]);
+  });
+
+  it("count the day the appeals board decided with the rest of them, and never alone", () => {
+    expect(BALCA_ANSWER_COUNTED).toBe(true);
+    expect(countedFacts(CASE, true)).toMatchObject(DECIDED);
+    expect(countedFacts(CASE)).not.toHaveProperty("eta9089BalcaDecisionDate");
+    expect(countedFacts(CASE, true, false)).not.toHaveProperty("eta9089BalcaDecisionDate");
+  });
+
+  it("count from the start for an account made after the line, and after a yes for one from before", async () => {
+    const w = await world2({ after: { signup: PERM_REVIEWS_VERSION, cases: [CASE] }, before: { ...NEW, cases: [{ ...CASE, ebCategory: "EB-2" }] } });
+    const mine = async (who: string) => (await w.as(who).query(api.savedFactUses.mine, {})).filter((m) => m.use === "permReviews");
+    expect(sent((await w.read()).cases)).toEqual([4, 0]);
+    expect(await mine("after")).toEqual([{ use: "permReviews", on: true, ask: false }]);
+    expect(await mine("before")).toEqual([{ use: "permReviews", on: false, ask: true }]);
+    await w.as("before").mutation(api.savedFactUses.answer, { use: "permReviews", yes: true });
+    expect(sent((await w.read()).cases)).toEqual([4, 4]);
+    // A no afterwards takes them out again, and the rest of the case goes on counting.
+    await w.as("before").mutation(api.savedFactUses.answer, { use: "permReviews", yes: false });
+    const { cases } = await w.read();
+    expect(sent(cases)).toEqual([4, 0]);
+    expect(cases[1]!.facts).toMatchObject(PERM);
+  });
+
+  it("a no is kept and never asked over, whatever else the account agrees to later", async () => {
+    const w = await world2({ older: { signup: ASYLUM_FEE_VERSION, cases: [CASE] } });
+    const mine = async () => (await w.as("older").query(api.savedFactUses.mine, {})).filter((m) => m.use === "permReviews");
+    // Not asked before the account says its cases count at all, and that yes isn't a yes to these.
+    expect(await mine()).toEqual([]);
+    await w.as("older").mutation(api.users.answerCountCasesAsk, { yes: true, version: PUBLIC_FIGURES_VERSION });
+    expect(sent((await w.read()).cases)).toEqual([0]);
+    expect(await mine()).toEqual([{ use: "permReviews", on: false, ask: true }]);
+    await w.as("older").mutation(api.savedFactUses.answer, { use: "permReviews", yes: false });
+    await w.as("older").mutation(api.users.setCountCaseDates, { on: false });
+    await w.as("older").mutation(api.users.setCountCaseDates, { on: true, version: PERM_REVIEWS_VERSION });
+    expect(await mine()).toEqual([{ use: "permReviews", on: false, ask: false }]);
+    expect(sent((await w.read()).cases)).toEqual([0]);
+  });
+
+  it("never count for an account whose cases don't, or with the switch off, or by the older rule", async () => {
+    const off = await world2({ off: { signup: PERM_REVIEWS_VERSION, profile: { countCaseDates: false }, cases: [CASE] } });
+    expect((await off.read()).cases).toEqual([]);
+    expect((await off.as("off").query(api.savedFactUses.mine, {})).map((m) => m.use)).not.toContain("permReviews");
+    const closed = await world2({ after: { signup: PERM_REVIEWS_VERSION, cases: [CASE] } }, "");
+    expect(sent((await closed.read()).cases)).toEqual([0]);
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const older = await world2({ older: { profile: { savedFactUses: undefined }, cases: [CASE] } });
+    const { cases } = await older.read();
+    expect(cases).toHaveLength(1);
+    expect(JSON.stringify(cases)).not.toMatch(/2025-03-01|2025-07-10|2025-10-01|2025-10-20|2026-06-01/);
   });
 });

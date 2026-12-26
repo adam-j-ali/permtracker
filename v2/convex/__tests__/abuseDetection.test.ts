@@ -54,78 +54,18 @@ async function seedIpStrike(t: ReturnType<typeof createTestContext>) {
   });
 }
 
-describe("checkEmailSuspension — neutral response shape", () => {
-  it("returns { suspended: false, reason: null } for an unknown email", async () => {
+describe("the question a page from an earlier release still asks before it sends a password", () => {
+  it("answers the same for a locked account, an open one and no account", async () => {
     const t = createTestContext();
-    const r = await t.query(api.abuseDetection.checkEmailSuspension, {
-      email: "nobody@example.com",
-    });
-    expect(r).toEqual({ suspended: false, reason: null });
-  });
-
-  it("returns { suspended: false, reason: null } for empty email", async () => {
-    const t = createTestContext();
-    const r = await t.query(api.abuseDetection.checkEmailSuspension, {
-      email: "   ",
-    });
-    expect(r).toEqual({ suspended: false, reason: null });
-  });
-
-  it("returns { suspended: false, reason: null } for a known but not-suspended user", async () => {
-    const t = createTestContext();
+    const locked = await seedUserWithProfile(t, "locked@example.com");
     await seedUserWithProfile(t, "active@example.com");
-    const r = await t.query(api.abuseDetection.checkEmailSuspension, {
-      email: "active@example.com",
-    });
-    expect(r).toEqual({ suspended: false, reason: null });
-  });
-
-  it("returns suspended:true with a fixed reason — never the admin's own words or the lock's days", async () => {
-    const t = createTestContext();
-    const userId = await seedUserWithProfile(t, "locked@example.com");
-    const internalReason = "spam from two addresses";
     await t.run(async (ctx) => {
-      const profile = await ctx.db
-        .query("userProfiles")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId))
-        .unique();
-      await ctx.db.patch(profile!._id, {
-        suspendedAt: Date.now(),
-        suspendedReason: internalReason,
-        suspendedUntil: Date.now() + 60_000,
-      });
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", locked)).unique();
+      await ctx.db.patch(profile!._id, { suspendedAt: Date.now(), suspendedReason: "spam from two addresses" });
     });
-
-    const r = await t.query(api.abuseDetection.checkEmailSuspension, {
-      email: "locked@example.com",
-    });
-    expect(r.suspended).toBe(true);
-    expect(r.reason).toBe("admin");
-    expect(r.reason).not.toBe(internalReason);
-    // Timestamps must not leak in the unauthenticated shape.
-    expect(r).not.toHaveProperty("suspendedUntil");
-    expect(r).not.toHaveProperty("at");
-  });
-
-  it("lifts by itself: a suspension past its `until` reads as not-suspended", async () => {
-    const t = createTestContext();
-    const userId = await seedUserWithProfile(t, "expired@example.com");
-    await t.run(async (ctx) => {
-      const profile = await ctx.db
-        .query("userProfiles")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId))
-        .unique();
-      await ctx.db.patch(profile!._id, {
-        suspendedAt: Date.now() - 100_000,
-        suspendedReason: "spam",
-        suspendedUntil: Date.now() - 1, // already lapsed
-      });
-    });
-
-    const r = await t.query(api.abuseDetection.checkEmailSuspension, {
-      email: "expired@example.com",
-    });
-    expect(r).toEqual({ suspended: false, reason: null });
+    for (const email of ["locked@example.com", "active@example.com", "nobody@example.com"]) {
+      expect(await t.query(api.abuseDetection.checkEmailSuspension, { email })).toEqual({ suspended: false, reason: null });
+    }
   });
 });
 
@@ -152,7 +92,6 @@ describe("recordAuthFailure: the warning to the admin", () => {
     expect(await refuse(t)).toEqual({ warned: true });
     expect(await warnings(t)).toHaveLength(1);
     expect(await profileOf(t, userId)).toEqual(before);
-    expect(await t.query(api.abuseDetection.checkEmailSuspension, { email: PERSON })).toEqual({ suspended: false, reason: null });
     await finishScheduledFunctions(t);
   });
 

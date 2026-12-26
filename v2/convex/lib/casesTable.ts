@@ -357,6 +357,8 @@ export const casesTable = defineTable({
   // Consular processing, in State's order: the National Visa Center's case, welcome letter and fees, the DS-260,
   // documentarily complete (DQ), the interview letter and the interview, any 221(g) administrative processing after it
   // (convex/lib/perm/greenCard.ts). The person types each one.
+  /** USCIS sent the approved petition to NVC: the day NVC's weekly "creating cases received on" is set against. */
+  nvcSentDate: v.optional(v.string()),
   nvcReceivedDate: v.optional(v.string()),
   nvcWelcomeLetterDate: v.optional(v.string()),
   nvcFeesPaidDate: v.optional(v.string()),

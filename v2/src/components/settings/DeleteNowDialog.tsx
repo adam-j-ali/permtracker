@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useAction } from "convex/react";
+import { useState, type FormEvent } from "react";
+import { useAction, useQuery_experimental as useQueryState } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useLeave } from "@/hooks/useLeave";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { DeletedWithAccount } from "./DeletedWithAccount";
+import { GoogleAgain } from "./GoogleAgain";
+import { FormField } from "@/components/forms/FormField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -36,21 +39,37 @@ export default function DeleteNowDialog({
   const [confirmation, setConfirmation] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [password, setPassword] = useState("");
+  const [problem, setProblem] = useState<{ why: "password" | "signin"; message: string } | null>(null);
 
   const immediateDelete = useAction(api.users.immediateAccountDeletion);
   const leave = useLeave();
-  const { beginSignOut, cancelSignOut } = useAuthContext();
+  const { beginSignOut, cancelSignOut, isSigningOut } = useAuthContext();
+  // Who's there, asked again (convex/deleteNow.ts). A server from before the question deletes without it.
+  const check = useAction(api.deleteNow.check);
+  const asks = useQueryState({ query: api.deleteNow.asks, args: open && !isSigningOut ? {} : "skip" });
+  const me = asks.status === "success" ? asks.data : null;
+  const hasPassword = me?.hasPassword === true;
 
-  const isConfirmed = confirmation === DELETE_CONFIRMATION_TEXT && acknowledged;
+  const isConfirmed =
+    confirmation === DELETE_CONFIRMATION_TEXT && acknowledged && asks.status !== "pending" && (!hasPassword || password !== "");
 
-  const handleConfirm = async () => {
-    if (!isConfirmed) return;
+  const handleConfirm = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!isConfirmed || isDeleting) return;
 
     setIsDeleting(true);
+    setProblem(null);
+    const proof = hasPassword ? { password } : {};
     try {
+      const refused = asks.status === "success" ? await check(proof) : null;
+      if (refused) {
+        setProblem(refused);
+        return;
+      }
       // The page's reads stop first, so none of them fails on an account that's gone.
       beginSignOut("deleted");
-      await immediateDelete({});
+      await immediateDelete(proof);
       await leave("deleted");
     } catch (error) {
       cancelSignOut();
@@ -67,9 +86,16 @@ export default function DeleteNowDialog({
     if (!nextOpen) {
       setConfirmation("");
       setAcknowledged(false);
+      setPassword("");
+      setProblem(null);
     }
   };
 
+  const cancel = (
+    <Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={isDeleting}>
+      Cancel
+    </Button>
+  );
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
@@ -96,65 +122,79 @@ export default function DeleteNowDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {/* Checkbox acknowledgment */}
-          <label className="flex items-start gap-3 cursor-pointer select-none">
-            <Checkbox
-              checked={acknowledged}
-              onCheckedChange={(checked) => setAcknowledged(checked === true)}
-              aria-label="I understand this is immediate and irreversible"
-              className="mt-0.5"
-            />
-            <span className="text-sm text-muted-foreground leading-tight">
-              I understand this is immediate and irreversible
-            </span>
-          </label>
+        <form method="post" onSubmit={handleConfirm}>
+          <div className="space-y-4 py-4">
+            {/* Checkbox acknowledgment */}
+            <label className="-mt-3 mb-1 flex items-start gap-3 cursor-pointer select-none py-3">
+              <Checkbox
+                checked={acknowledged}
+                onCheckedChange={(checked) => setAcknowledged(checked === true)}
+                aria-label="I understand this is immediate and irreversible"
+                className="mt-0.5"
+              />
+              <span className="text-sm text-muted-foreground leading-tight">
+                I understand this is immediate and irreversible
+              </span>
+            </label>
 
-          {/* Text confirmation */}
-          <div>
-            <p className="text-sm font-medium mb-2">
-              Type{" "}
-              <span className="font-mono px-1.5 py-0.5 bg-tint border-2 border-border">
-                {DELETE_CONFIRMATION_TEXT}
-              </span>{" "}
-              to confirm:
-            </p>
-            <Input
-              type="text"
-              value={confirmation}
-              onChange={(e) => setConfirmation(e.target.value)}
-              placeholder={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
-              aria-label={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
-              className={
-                confirmation === DELETE_CONFIRMATION_TEXT
-                  ? "border-destructive focus:ring-destructive"
-                  : ""
-              }
-              autoComplete="off"
-              data-testid="delete-now-confirmation-input"
-            />
+            {/* Text confirmation */}
+            <div>
+              <p className="text-sm font-medium mb-2">
+                Type{" "}
+                <span className="font-mono px-1.5 py-0.5 bg-tint border-2 border-border">
+                  {DELETE_CONFIRMATION_TEXT}
+                </span>{" "}
+                to confirm:
+              </p>
+              <Input
+                type="text"
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+                placeholder={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
+                aria-label={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
+                className={
+                  confirmation === DELETE_CONFIRMATION_TEXT
+                    ? "border-destructive focus:ring-destructive"
+                    : ""
+                }
+                autoComplete="off"
+                data-testid="delete-now-confirmation-input"
+              />
+            </div>
+
+            {hasPassword && (
+              <FormField label="Your password" name="deleteNowPassword" required error={problem?.why === "password" ? problem.message : undefined}>
+                <PasswordInput
+                  id="deleteNowPassword"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+              </FormField>
+            )}
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => handleOpenChange(false)}
-            disabled={isDeleting}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleConfirm}
-            disabled={!isConfirmed || isDeleting}
-            loading={isDeleting}
-            loadingText="Deleting..."
-          >
-            <Zap className="w-4 h-4 mr-2" />
-            Delete now
-          </Button>
-        </DialogFooter>
+          {problem?.why === "signin" ? (
+            <GoogleAgain message={problem.message} email={me?.email} back="/settings?tab=support">
+              {cancel}
+            </GoogleAgain>
+          ) : (
+            <DialogFooter>
+              {cancel}
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={!isConfirmed || isDeleting}
+                loading={isDeleting}
+                loadingText="Deleting..."
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                Delete now
+              </Button>
+            </DialogFooter>
+          )}
+        </form>
       </DialogContent>
     </Dialog>
   );

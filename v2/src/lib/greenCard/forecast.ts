@@ -1,4 +1,3 @@
-import { stationName } from "@/lib/greenCard/stationName";
 import { IMMEDIATE_RELATIVE_LINE } from "@/lib/greenCard/bulletinWhen";
 import { immediateRelative, roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
@@ -47,7 +46,7 @@ import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 import type { HomeCaseInput } from "./build";
-import { compareLine, monthsInDays, monthWindow, windowFromToday, type HomeNextStep, type HomePlace, type UsualTime } from "./home";
+import { compareBrief, compareLine, daysInMonths, monthsInDays, monthWindow, windowFromToday, type HomeFact, type HomeNextStep, type HomeNumber, type HomePlace, type UsualTime } from "./home";
 import type { StepWindow } from "./window";
 
 /**
@@ -240,6 +239,7 @@ function runPlan(
 interface Dated {
   window: DayRange | null;
   note: string | null;
+  asks?: HomeFact;
 }
 
 /** What the card's window is: the decision it follows. */
@@ -269,8 +269,8 @@ function planDated(id: CaseRoadStepId, run: PlanRun, main: HomeCaseInput, dol: C
   const at = idx(end);
   const hasCategory = !!(fieldsOf(main).ebCategory || fieldsOf(main).i140Category);
   const needsCategory = (at >= idx("i140Approved") && !known.i140Approved && !premium) || (at >= idx("i485Filed") && !known.i485Filed);
-  if (category === null && needsCategory) return { window: null, note: hasCategory ? OTHER_CATEGORY : NO_CATEGORY };
-  if (country === null && at >= idx("i485Filed") && !known.i485Filed) return { window: null, note: NO_COUNTRY };
+  if (category === null && needsCategory) return hasCategory ? { window: null, note: OTHER_CATEGORY } : { window: null, note: NO_CATEGORY, asks: "ebCategory" };
+  if (country === null && at >= idx("i485Filed") && !known.i485Filed) return { window: null, note: NO_COUNTRY, asks: "countryOfBirth" };
   // The case page's estimate couldn't date the PERM: nothing after it is dated either.
   if (dol.step === "perm" && dol.perm.estimate?.kind !== "date" && !known.permCertified && at >= idx("permCertified")) {
     return { window: null, note: PERM_UNDATED };
@@ -444,12 +444,13 @@ export function homeForecast(input: ForecastInput): Forecast {
     .map((s, i): HomeNextStep => {
       if (s.id === "card" && pendingI485 && nowId === "i485") {
         // A window already behind the reader is said once, by the step they're at, and never as a step still to come.
-        if (pendingI485.to < today) return { label: stationName(s), window: null };
-        return { label: stationName(s), window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
+        if (pendingI485.to < today) return { label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input) };
+        return { label: s.name, window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
       const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
-      return { label: stationName(s), window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
+      const window = asWindow(d, today);
+      return { label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
   return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), datesClash: run.kind === "none" ? (run.clash ?? null) : null };
@@ -538,14 +539,19 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
         ? `Your priority date is the day your ${first} is filed. Once that date is on your case, this shows whether your date is current.`
         : "Add your green card category to the case, and this shows whether your date is current.",
     ];
+    // A form the road hasn't reached has no day to add yet.
+    const reached = input.road.some((s) => (s.id === "i130" || s.id === "perm" || s.id === "i140") && s.state !== "ahead");
+    place.asks = !first ? "ebCategory" : reached || input.road.length === 0 ? "filed" : "later";
     return place;
   }
   if (!chargeable(f)) {
     place.lines = ["Add your country of birth to the case, and this shows whether your date is current."];
+    place.asks = "countryOfBirth";
     return place;
   }
   if (!bl) {
     place.lines = [`Add your ${family ? "family" : "preference"} category to the case, and this shows whether your date is current.`];
+    place.asks = family ? "familyCategory" : "ebCategory";
     return place;
   }
   place.title = `Visa availability, ${lineName(bl.category, bl.country)}`;
@@ -731,6 +737,44 @@ function dolUsual(step: "perm" | "pwd", plan: HomePlanFigures | null | undefined
   return { kind: "range", low: span.low, high: span.high, of: `that 8 in 10 of the ${what} on ${dayWords(asOf)} had waited` };
 }
 
+/**
+ * How long a step still ahead usually takes, for one no date can be given for yet: DOL's newest decisions, USCIS's
+ * posted time for the case's own kind (both the green card's kinds a PERM can end in while it has none), and the days
+ * people reported their card took in the mail. Nothing for a step nothing dated is known about.
+ */
+function stepUsual(id: CaseRoadStepId, f: CaseFields, { plan, stepFigures, main }: Pick<ForecastInput, "plan" | "stepFigures" | "main">): HomeNextStep["usual"] {
+  if (id === "pwd" || id === "perm") {
+    const u = dolUsual(id, plan);
+    const asOf = plan?.asOf[id];
+    if (u?.kind !== "range" || !asOf) return null;
+    return { figure: `${formatInt(Math.round(u.low))} to ${formatInt(Math.round(u.high))} days`, source: `For 8 in 10 of the ${id === "perm" ? "PERM cases DOL decided" : "wage requests DOL determined"} on ${dayWords(asOf)}` };
+  }
+  if (id === "i140" && caseRoadOf(f) === "perm" && !isFamilyBased(f)) {
+    if (i140PremiumCounts(f)) return null;
+    const known = (f.ebCategory && I140_KIND[f.ebCategory]) || (f.i140Category && LEGACY_I140_KIND[f.i140Category]) || null;
+    const categories = known ? [known.category] : (["EB-2", "EB-3"] as const);
+    // The kinds a PERM can end in: a Schedule A nurse's petition needs none, and its long wait isn't this road's.
+    const kinds = categories.flatMap((c) => getI140ProcessingTime(c)?.subtypes ?? []).filter((k) => k.code !== "NUR" && (!known?.code || k.code === known.code));
+    if (kinds.length === 0) return null;
+    const months = kinds.map((k) => k.months80);
+    return { figure: `within ${monthsText(Math.min(...months), Math.max(...months))}`, source: `For 8 in 10 ${categories.join(" and ")} I-140s (USCIS's posted time, ${dayWords(PROCESSING_TIMES_AS_OF)})` };
+  }
+  if (id === "i485") {
+    const o = stepFigures ? officialTimeFor("i485", stepFigures, main as EstimateCaseDates) : null;
+    if (o) return { figure: `within ${monthsText(o.min, o.max)}`, source: `For 8 in 10 ${postedGroup("i485", main as EstimateCaseDates)} (USCIS's posted time, ${dayWords(o.postedOn)})` };
+    const span = isFamilyBased(f) ? null : plan?.figures.spans.i485;
+    if (!span) return null;
+    const [low, high] = [daysInMonths(span.low), daysInMonths(span.high)];
+    return { figure: monthsText(low, high), source: "USCIS's employment-based medians, the last four quarters" };
+  }
+  if (id === "card" && greenCardPathOf(f) !== "consular") {
+    const mail = stepFigures?.cardMail;
+    if (!mail || mail.median === null) return null;
+    return { figure: `about ${mail.median} days after the approval`, source: `The middle of ${formatInt(mail.n)} cases people reported in ${windowText(mail.windowDays)}` };
+  }
+  return null;
+}
+
 /** A number's own days: from its filing to its decision, or to today while it waits. */
 function ownDays(filed: [string, string] | null, decided: string | null, today: string): { days: [number, number]; decided: boolean } | null {
   if (!filed) return null;
@@ -741,6 +785,13 @@ function ownDays(filed: [string, string] | null, decided: string | null, today: 
   return { days, decided: decided !== null };
 }
 
+/** A number's days against the usual, in its sentence and at a glance. */
+type Compared = Pick<HomeNumber, "compare" | "brief">;
+const compared = (own: { days: [number, number]; decided: boolean }, usual: UsualTime): Compared => ({
+  compare: compareLine(own, usual),
+  brief: compareBrief(own, usual),
+});
+
 export interface CompareContext {
   plan?: HomePlanFigures | null;
   stepFigures: StepFiguresPayload | null;
@@ -748,7 +799,7 @@ export interface CompareContext {
 }
 
 /** A DOL case number's line: a PERM or a wage request, from its case's dates (DOL's record of the number, then the number's own day, otherwise). */
-export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): string | null {
+export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): Compared | null {
   const usual = dolUsual(step, ctx.plan);
   if (!usual) return null;
   const filed = dolFiledDays(c as DolWaitCase)[step];
@@ -756,7 +807,7 @@ export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: Compare
   // DOL's final word with no decision day on the case: its days can't be counted.
   if (step === "perm" && !decided && c.liveStatus && /certified|denied|withdrawn/i.test(c.liveStatus)) return null;
   const own = ownDays(filed ? [filed, filed] : null, decided, ctx.today);
-  return own ? compareLine(own, usual) : null;
+  return own ? compared(own, usual) : null;
 }
 
 /**
@@ -768,7 +819,7 @@ export function receiptCompare(
   received: { from: string; to: string } | null,
   decidedNow: boolean,
   ctx: CompareContext,
-): string | null {
+): Compared | null {
   const c = r.caseCase ?? null;
   const dates = r.field ? RECEIPT_DATES[r.field] : undefined;
   const filedOnCase = c && dates ? firstDate(c, dates.filed) : null;
@@ -788,7 +839,19 @@ export function receiptCompare(
             : null;
   if (!usual) return null;
   const own = ownDays(filed, decidedOnCase, ctx.today);
-  return own ? compareLine(own, usual) : null;
+  if (!own) return null;
+  return compared(own, (r.form === "I-485" && c && filedOnCase && i485WindowUsual(c, filedOnCase, ctx)) || usual);
+}
+
+/**
+ * A pending I-485's usual, from the window the home and its case page date it by: "Taking longer than most" at the top
+ * and "within the usual time" on its own row were two readings of one case (USCIS's posted time beside people's reports).
+ */
+function i485WindowUsual(c: HomeCaseInput, filed: string, { stepFigures, today }: CompareContext): UsualTime | null {
+  const w = stepFigures ? bestWindow("i485", stepFigures, c as EstimateCaseDates, today) : null;
+  // A window on the posted time is the posted sentence itself, which says it in months, as USCIS does.
+  if (!w || w.postedOn || w.from.length < 10 || w.to.length < 10) return null;
+  return { kind: "range", low: daysBetween(filed, w.from), high: daysBetween(filed, w.to), of: `it usually takes, from ${w.note}` };
 }
 
 /** The travel document: USCIS's quarterly medians over the last four quarters (the planner's own span), dated by quarter. */

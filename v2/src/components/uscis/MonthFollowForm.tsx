@@ -112,7 +112,7 @@ export function MonthFollowForm({
   }
 
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
       <p className="max-w-2xl text-base leading-relaxed">
         {keepWhole(
           words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${choices.length > 1 ? "your form" : `your ${picked.form}`} online. We'll email you once, when our sample shows USCIS has reached that month: at least half its cases decided.`,

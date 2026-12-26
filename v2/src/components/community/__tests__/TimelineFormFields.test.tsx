@@ -143,14 +143,14 @@ describe("the details and what you did", () => {
 describe("more than one RFE", () => {
   it("offers another RFE once the first has its form, and keeps it in the list", () => {
     render(<Form />);
-    expect(screen.queryByRole("button", { name: "Add another RFE" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add another RFE or notice" })).toBeNull();
     fireEvent.change(screen.getByLabelText("On which form"), { target: { value: "i140" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add another RFE" }));
-    const second = screen.getByRole("group", { name: "Another RFE 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Add another RFE or notice" }));
+    const second = screen.getByRole("group", { name: "Another RFE or notice 1" });
     fireEvent.change(within(second).getByLabelText("On which form"), { target: { value: "i485" } });
     fireEvent.change(within(second).getByLabelText("RFE dated"), { target: { value: "2026-10-26" } });
     expect(last.moreRfes).toEqual([{ form: "i485", reason: null, issuedOn: "2026-10-26", respondedOn: null, outcome: null }]);
-    fireEvent.click(within(second).getByRole("button", { name: "Remove another RFE 1" }));
+    fireEvent.click(within(second).getByRole("button", { name: "Remove another RFE or notice 1" }));
     expect(last.moreRfes).toBeNull();
   });
 });

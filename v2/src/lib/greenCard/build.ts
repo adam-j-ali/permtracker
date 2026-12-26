@@ -1,5 +1,4 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
-import { stationName } from "@/lib/greenCard/stationName";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
 import { asylumNextStep, caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
@@ -25,6 +24,8 @@ import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
 import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
+import { receiptPageHref } from "@/lib/cases/publicLinks";
+import { caseNumberAlert, type CaseMail } from "./caseMail";
 import { caseCompare, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import type { FinalActionReading } from "./pictures";
@@ -76,7 +77,7 @@ export interface HomeInput {
    * The account's DOL case follows (emailPrefs.mine) and whether its case updates are emailed (the profile's email and
    * status-update switches): what a case number's "You get an email" line reads. Left out, the case's watch alone says.
    */
-  caseMail?: { follows: HomeFollowState["caseAlerts"]; statusEmails?: boolean };
+  caseMail?: CaseMail;
   /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the windows and each number's usual. */
   stepFigures?: StepFiguresPayload | null;
   /** This week's employer-wide moves from the daily sweep (src/lib/employerStages.ts employerMoves). */
@@ -172,17 +173,6 @@ const TINT_OF_DOL: [RegExp, string][] = [
   [/withdrawn/i, "withdrawn"],
 ];
 
-/**
- * Whether a DOL number on a case emails its changes: its own follow (on once confirmed, pending before), else the case's
- * watch when the account emails case updates. A number whose follow was turned off said "You get an email" (Dec 20 2026).
- */
-function caseNumberAlert(c: HomeCaseInput, number: string, mail: HomeInput["caseMail"]): HomeNumber["alert"] {
-  const key = number.trim().toUpperCase();
-  const follow = mail?.follows.find((a) => a.active && a.caseNumber.trim().toUpperCase() === key);
-  if (follow) return follow.confirmed ? "on" : "pending";
-  return c.watchEnabled !== false && mail?.statusEmails !== false ? "on" : "off";
-}
-
 function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["caseMail"]): HomeNumber[] {
   const out: HomeNumber[] = [];
   const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
@@ -191,10 +181,10 @@ function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["ca
   const onWage = holdsWageRequest(c);
   const wage = c.pwdCaseNumber || (onWage ? c.caseNumber : null);
   if (wage) {
-    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, status: onWage ? (c.liveStatus ?? null) : null, grp: onWage ? grp : null, since: onWage ? since : null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, status: onWage ? (c.liveStatus ?? null) : null, grp: onWage ? grp : null, since: onWage ? since : null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "pwd", ctx) });
   }
   if (c.caseNumber && !onWage) {
-    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "perm", ctx) });
+    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "perm", ctx) });
   }
   return out;
 }
@@ -232,10 +222,11 @@ function receiptNumber(
     block: f?.block ? { id: f.block.block, form: f.block.form, mix: f.block.mix } : null,
     road,
     alert: state === "on" ? "on" : state === "pending" ? "pending" : "off",
-    href: "/uscis-case-status",
-    compare: timed
+    href: receiptPageHref(r.receipt) ?? "/uscis-case-status",
+    caseId: r.caseId ?? null,
+    ...(timed
       ? receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: holder }, f?.coverage?.received ?? null, decided, ctx)
-      : null,
+      : null),
   };
 }
 
@@ -485,24 +476,28 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       : null;
   // A road stopped by a denial goes no further until the denial is undone: no step after it is next, dated or not.
   const stopped = road.some((s) => s.state === "stopped");
-  const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: stationName(s), window: null }));
+  const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
   // An undecided asylum claim's own next step comes before the I-485, which can't be filed until it's granted.
   const asylumNext = main ? asylumNextStep(main.c, input.today) : null;
   const ahead = [...(asylumNext ? [{ label: asylumNext, window: null }] : []), ...(forecast?.next ?? labelsOnly)].slice(0, 3);
+  // Each number says which case it's on when the account holds more than one; a receipt only followed says nothing.
+  const numbers = sample
+    ? []
+    : [
+        ...own.flatMap((c) => caseNumbers(c, ctx, input.caseMail).map((n) => withWhose(n, nameOf(c)))),
+        ...receipts.map((r) => {
+          const holder = holderOf(r.caseId);
+          return withWhose(receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, holder), nameOf(holder));
+        }),
+      ];
+  // A saved case's own DOL emails are alerts too, though no follow was started for them. Said only once the account's
+  // email settings are read.
+  const watched = numbers.filter((n) => input.caseMail && n.kind === "case" && n.alert === "on" && !input.alerts.some((a) => a.label.endsWith(` ${n.number}`)));
   return {
     firstName: input.firstName ?? null,
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
-    // Each number says which case it's on when the account holds more than one; a receipt only followed says nothing.
-    numbers: sample
-      ? []
-      : [
-          ...own.flatMap((c) => caseNumbers(c, ctx, input.caseMail).map((n) => withWhose(n, nameOf(c)))),
-          ...receipts.map((r) => {
-            const holder = holderOf(r.caseId);
-            return withWhose(receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, holder), nameOf(holder));
-          }),
-        ],
+    numbers,
     peers:
       peersFrom(speaking, input.figures, sample ? null : main, input.corpus ?? null) ??
       (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
@@ -511,7 +506,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     next: stopped ? [] : ahead,
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], nowStep?.id === "visa" || nowStep?.id === "i485", forecast?.datesClash ?? null) : null,
-    alerts: [...input.alerts],
+    alerts: [...watched.map((n) => alertOf(dolCaseLabel(n.number), true)), ...input.alerts],
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
     nowWindow: forecast?.nowWindow ? { ...forecast.nowWindow, today: input.today } : null,
@@ -539,20 +534,24 @@ export interface HomeFollowState {
   policyAlerts?: readonly { what: string; confirmed: boolean; active: boolean }[];
 }
 
+/** An alert by email, changed in Settings. */
+const alertOf = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href: "/settings?tab=notifications" });
+
+/** A DOL number named by its kind ("PERM case G-…"): I-200 numbers are the H-1B's own LCAs, the other I-prefixes stay "LCA". */
+function dolCaseLabel(caseNumber: string): string {
+  const noun = /^I-200-/.test(caseNumber) ? "H-1B LCA" : programNoun(programOf(caseNumber));
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${caseNumber}`;
+}
+
 /**
  * Everything the account follows, named by what it follows, in the road's order. The follows record email only, so
  * that's the one channel each says; a follow waiting on its confirming click says no channel yet.
  */
 export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeAlert[] {
   if (!state) return [];
-  const href = "/settings?tab=notifications";
-  const one = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href });
+  const one = alertOf;
   return [
-    ...state.caseAlerts.filter((a) => a.active).map((a) => {
-      // DOL's I-200 numbers are the H-1B's own LCAs; the other I-prefixes (H-1B1, E-3) stay "LCA".
-      const noun = /^I-200-/.test(a.caseNumber) ? "H-1B LCA" : programNoun(programOf(a.caseNumber));
-      return one(`${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${a.caseNumber}`, a.confirmed);
-    }),
+    ...state.caseAlerts.filter((a) => a.active).map((a) => one(dolCaseLabel(a.caseNumber), a.confirmed)),
     ...state.uscisAlerts.filter((a) => a.active).map((a) => one(`Receipt ${a.receipt}`, a.confirmed)),
     ...state.queueAlerts
       .filter((a) => a.active)

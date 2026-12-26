@@ -14,7 +14,9 @@ import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { passwordProvider } from "../auth";
-import { CODES_ASKED_OFTEN } from "../lib/authMailGate";
+import { BUDGETS } from "../lib/alertBudgets";
+import { AUTH_MAIL_REFUSED, CODES_ASKED_OFTEN } from "../lib/authMailGate";
+import { CODE_PASSWORD_WRONG } from "../lib/codeLink";
 import { subscriptionRows } from "../lib/mailKinds";
 import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
 import { hashPass, issuePass, newPass, PASS_REFUSED } from "../lib/turnstilePass";
@@ -416,6 +418,22 @@ describe("what a stranger learns about an address", () => {
   });
 });
 
+describe("a code opened from its email, where nobody can tell who asked for it", () => {
+  it("proves the address only with the sign-up's own password, and a wrong one leaves the code unused", async () => {
+    const t = createTestContext();
+    await signUp(t, "owner@example.com", PW);
+    const code = mail.codes[mail.codes.length - 1]!;
+    const open = (password: string, email = "owner@example.com") => flow(t, { flow: "email-verification", email, code, password });
+    for (const refused of [open(PW2), open(""), open(PW, "nobody@example.com")]) {
+      await expect(refused).rejects.toThrow(CODE_PASSWORD_WRONG);
+    }
+    const proved = () => t.run(async (ctx) => (await ctx.db.query("authAccounts").collect()).map((a) => a.emailVerified ?? null));
+    expect(await proved()).toEqual([null]);
+    expect(await open(PW)).toMatchObject({ userId: expect.anything() });
+    expect(await proved()).toEqual(["owner@example.com"]);
+  });
+});
+
 describe("a code the address refused", () => {
   const WEBHOOK_SECRET = Buffer.from("refused-code-test-secret-0123").toString("base64");
   const KEY = "ab".repeat(32);
@@ -678,6 +696,32 @@ describe("a code used again, late, or by another browser", () => {
     await expect(finishReset(t, "newest@example.com", PW2, firstReset)).rejects.toThrow();
     await expect(signIn(t, "newest@example.com", PW2)).rejects.toThrow();
     expect((await finishReset(t, "newest@example.com", PW2))?.userId).toBe(owner);
+  });
+
+  it("a sixth code in an hour is refused, and the fifth still opens the account", async () => {
+    const t = createTestContext();
+    mail.to.length = 0;
+    await signUp(t, "pat@example.com", PW);
+    for (let i = 0; i < 4; i += 1) await signIn(t, "pat@example.com", PW);
+    const fifth = lastCode();
+    await expect(signIn(t, "pat@example.com", PW)).rejects.toThrow(AUTH_MAIL_REFUSED);
+    // One count for each email that left.
+    expect(mail.to).toHaveLength(5);
+    const counted = await t.run((ctx) => ctx.db.query("rateLimits").collect());
+    expect(counted.filter((r) => r.key === `${BUDGETS.authMail.key}:all`)).toHaveLength(5);
+    expect(await verify(t, "pat@example.com", fifth)).toMatchObject({ userId: expect.any(String), sessionId: expect.any(String) });
+  });
+
+  it("a reset past the hour's codes leaves the last reset code working", async () => {
+    const t = createTestContext();
+    await signUp(t, "pat@example.com", PW);
+    await verify(t, "pat@example.com");
+    mail.to.length = 0;
+    for (let i = 0; i < 4; i += 1) await askReset(t, "pat@example.com");
+    const last = lastCode();
+    await askReset(t, "pat@example.com");
+    expect(mail.to).toHaveLength(4);
+    expect(await finishReset(t, "pat@example.com", "another-long-pass-2", last)).toMatchObject({ sessionId: expect.any(String) });
   });
 
   it("a code sent to one address opens no other account, at sign-up or at a reset", async () => {
