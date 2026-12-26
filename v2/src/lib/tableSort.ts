@@ -20,8 +20,9 @@ export interface SortColumn<T> {
   /** A column of figures: its heading stands at the right, over them. */
   numeric?: boolean;
   /** Not a column on a phone: the table prints the figure under the row's name there, with a PhoneSortBox. */
-  /** "narrow": folded only below 360px, where the other figures still can't stand beside it. */
-  fold?: boolean | "narrow";
+  /** "narrow": folded only below 360px, where the other figures still can't stand beside it.
+   *  "tablet": folded below 1280px, for a table too wide for a tablet or a small laptop's content column. */
+  fold?: boolean | "narrow" | "tablet";
 }
 
 export interface SortState {

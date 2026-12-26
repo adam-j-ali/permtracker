@@ -56,9 +56,9 @@ export function ChangeTable({
 }) {
   return (
     <>
-    {sortable ? <SortableSortBox columns={showDay ? CHANGE_COLUMNS_WITH_DAY : CHANGE_COLUMNS} sort={sort} onSort={onSort} className="mt-4" /> : null}{" "}
+    {sortable ? <SortableSortBox columns={showDay ? CHANGE_COLUMNS_WITH_DAY : CHANGE_COLUMNS} sort={sort} onSort={onSort} className="mt-4 sm:flex xl:hidden" /> : null}{" "}
     <ScrollBox cue label={caption} className="mt-4">
-      <table className="w-full border-collapse sm:min-w-[1040px] text-left text-base">
+      <table className="w-full border-collapse xl:min-w-[1040px] text-left text-base">
         <caption className="sr-only">{caption}</caption>
         <SortableHeader
           columns={showDay ? CHANGE_COLUMNS_WITH_DAY : CHANGE_COLUMNS}
@@ -83,7 +83,7 @@ export function ChangeTable({
                   React warns it breaks hydration, which
                   no-whitespace-in-table-rows.test.ts pins. */}
               {showDay ? (
-                <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">
+                <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-xl:hidden">
                   {c.observedOn}{" "}
                 </td>
               ) : null}
@@ -98,7 +98,7 @@ export function ChangeTable({
                 </PendingLink>{" "}
                 <FoldedFigures
                   wrap
-                  className="whitespace-normal font-sans"
+                  className="whitespace-normal font-sans sm:flex xl:hidden"
                   items={[
                     { key: "seen", label: "Seen", value: showDay ? c.observedOn : null },
                     { key: "program", label: "Program", value: PROGRAM_LABEL[c.program] },
@@ -112,10 +112,10 @@ export function ChangeTable({
               <td className="whitespace-nowrap px-3 py-3">
                 <CaseStatusChip status={c.toStatus} />{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft max-sm:hidden">
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft max-xl:hidden">
                 {PROGRAM_LABEL[c.program]}{" "}
               </td>
-              <td className="px-3 py-3 font-bold max-sm:hidden">
+              <td className="px-3 py-3 font-bold max-xl:hidden">
                 {c.employerName && c.employerSlug ? (
                   <IntentLink href={entityHref("employer", c.employerSlug)} className="link -my-3 inline-flex min-h-11 items-center">
                     {c.employerName}
@@ -128,11 +128,11 @@ export function ChangeTable({
                   )
                 )}{" "}
               </td>
-              <td className="px-3 py-3 text-soft max-sm:hidden">{c.jobTitle ?? ""}{" "}</td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">
+              <td className="px-3 py-3 text-soft max-xl:hidden">{c.jobTitle ?? ""}{" "}</td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-xl:hidden">
                 {c.filingDate ?? ""}{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground max-sm:hidden">
+              <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground max-xl:hidden">
                 {c.fromStatus}{" "}
               </td>
             </tr>

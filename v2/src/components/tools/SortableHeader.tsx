@@ -80,7 +80,7 @@ export function SortableHeader<T>({
               <th
                 scope="col"
                 aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
-                className={"p-0 text-sm font-bold " + (c.fold === "narrow" ? "max-[359px]:hidden " : c.fold ? "max-sm:hidden " : "") + (c.numeric ? "align-bottom" : "whitespace-nowrap")}
+                className={"p-0 text-sm font-bold " + (c.fold === "narrow" ? "max-[359px]:hidden " : c.fold === "tablet" ? "max-xl:hidden " : c.fold ? "max-sm:hidden " : "") + (c.numeric ? "align-bottom" : "whitespace-nowrap")}
               >
                 <button
                   type="button"
