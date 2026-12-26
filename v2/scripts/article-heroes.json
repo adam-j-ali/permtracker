@@ -2179,5 +2179,10 @@
     "drawing": "employer",
     "credit": "Drawing: PERM Tracker",
     "alt": "Two office buildings under a magnifying glass"
+  },
+  "changelog/what-comes-after-your-uscis-status": {
+    "drawing": "after",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Steps climbing to a green card"
   }
 }

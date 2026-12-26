@@ -265,7 +265,7 @@ export function EmptyState() {
         No notifications
       </p>{" "}
       <p className="text-sm text-muted-foreground mt-1">
-        You&apos;re all caught up
+        Deadline reminders and case updates appear here.
       </p>
     </div>
   );

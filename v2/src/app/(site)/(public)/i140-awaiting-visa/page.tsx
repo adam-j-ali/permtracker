@@ -239,11 +239,12 @@ export default async function I140AwaitingVisaPage() {
 
           {awaiting.previous ? (
             <PhonePart
+              shutOn="both"
               title="What moved since the last count"
               line={totalMove ? `The whole count went from ${n(totalMove.from)} to ${n(totalMove.to)}.` : "Which categories and countries rose or fell."}
-              className="mt-10 sm:mt-0"
+              className="mt-10"
             >
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>figure>div:first-of-type]:sr-only">
+              <div className="[&>section]:mt-4 [&>section>figure>div:first-of-type]:sr-only">
               <section id="movement" className="mt-12 scroll-mt-24">
                 <FigurePlate
                   title="What moved since the last count"
@@ -284,8 +285,8 @@ export default async function I140AwaitingVisaPage() {
           <section id="every-cell" className="mt-12 scroll-mt-24">
             <h2 className={SECTION_TITLE}>The whole table</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              USCIS&apos;s nine columns and six rows, as printed. The TOTAL row is USCIS&apos;s,
-              and this site refuses the file if the countries don&apos;t sum to it.
+              Every category by country of birth, as USCIS printed it. The bottom row and the last
+              column are its own totals.
             </p>{" "}
             <ScrollBox cue label="Approved petitions awaiting a visa, by country" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
               <table className="pin-first min-w-[880px] w-full text-sm">
@@ -324,8 +325,8 @@ export default async function I140AwaitingVisaPage() {
       )}
 
       {classCountry && indiaYears.length > 0 ? (
-        <PhonePart row title="I-140 petitions by the year filed" line={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}.`} className="sm:mt-0">
-          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>figure>div:first-of-type]:sr-only">
+        <PhonePart row shutOn="both" title="I-140 petitions by the year filed" line={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}.`}>
+          <div className="[&>section]:mt-4 [&>section>figure>div:first-of-type]:sr-only">
           <section id="by-year" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="I-140 petitions by the year filed"
@@ -476,7 +477,7 @@ export default async function I140AwaitingVisaPage() {
         </ul>
       </section>
 
-      <StepBothSources here="/i140-awaiting-visa" groups={["i140"]} foldOnPhone />{" "}
+      <StepBothSources here="/i140-awaiting-visa" groups={["i140"]} foldOnPhone foldOnWide />{" "}
       <PageBasics title="More questions"
         page="i140-awaiting-visa"
         figures={{

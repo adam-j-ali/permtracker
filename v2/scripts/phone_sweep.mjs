@@ -86,7 +86,7 @@ const ENGINE = { webkit, firefox }[process.env.PT_BROWSER] ?? null;
 const HOST = new URL(base).host;
 const hostsIn = (text) => (text.match(/https?:\/\/[^\s'"]+/g) ?? []).filter((u) => URL.canParse(u)).map((u) => new URL(u).host);
 const notOurs = (text) =>
-  (text.includes("due to access control checks") && text.includes(HOST)) || hostsIn(text).includes("challenges.cloudflare.com");
+  (text.includes("due to access control checks") && text.includes(HOST)) || hostsIn(text).some((host) => host === "challenges.cloudflare.com");
 
 function measure() {
   const doc = document.documentElement;

@@ -194,8 +194,8 @@ export default async function PermByStatePage() {
 
           {stateProfiles.length > 0 ? (
             <>
-              <PhonePart title="What each state files" line="Each state’s filings by occupation, shaded by volume." className="mt-10 sm:mt-0">
-                <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <PhonePart shutOn="both" title="What each state files" line={mostConcentrated?.topOccupations[0] ? `One occupation makes up ${mostConcentrated.topOccupationShare}% of the filings in ${stateName(mostConcentrated.state)}.` : "Each state’s filings by occupation, shaded by volume."} className="mt-10">
+                <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <section className="mt-12">
                   <h2 className={SECTION_TITLE}>
                     What each state files
@@ -221,8 +221,8 @@ export default async function PermByStatePage() {
                 </div>
               </PhonePart>
 
-              <PhonePart row title="Every state’s biggest occupation and biggest employer" line="The two side by side, for every state." className="sm:mt-0">
-                <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <PhonePart row shutOn="both" title="Every state’s biggest occupation and biggest employer" line={`The two side by side, for ${stateProfiles.length} states and territories.`}>
+                <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <section className="mt-12">
                   <h2 className={SECTION_TITLE}>
                     Every state&apos;s biggest occupation and biggest employer

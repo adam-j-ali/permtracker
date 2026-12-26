@@ -76,7 +76,9 @@ describe("DeadlineHeroWidget", () => {
     it("asks an account with no cases to add one", () => {
       answer(summaryWith(0));
       renderWithProviders(<DeadlineHeroWidget />);
-      expect(screen.getByText(/^Add a case and its deadlines appear here/)).toBeInTheDocument();
+      expect(screen.getByText("Your first case fills this board")).toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: "Add a case" })).toHaveLength(1);
+      expect(screen.getByRole("heading", { name: "Deadlines" }).textContent).toBe("Deadlines");
     });
 
     it("tells an account with open cases that nothing is due, not to add one", () => {

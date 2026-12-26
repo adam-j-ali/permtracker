@@ -32,7 +32,9 @@ for (const box of document.querySelectorAll(".chart-tips")) {
     tip.style.left = left - o.left + "px"; tip.style.top = r.top - tip.offsetHeight - 10 - o.top + "px";
   };
   if (kind === "silent") continue;
-  bars.addEventListener("pointerdown", (e) => show(e.target, kind === "other" ? "Day 9\n0 decided" : undefined));
+  const read = (e) => e.target !== bars && show(e.target, kind === "other" ? "Day 9\n0 decided" : undefined);
+  bars.addEventListener("pointerdown", read);
+  bars.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") read(e); });
   if (kind === "lift") bars.addEventListener("pointerup", () => show(bars.children[0], "Day 1\n40 decided, again"));
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") { tip?.remove(); tip = null; } });
 }

@@ -41,7 +41,7 @@
       "nginx": "perm-entities/[a-z]+",
       "prefixes": ["/api/perm-entities/"],
       "challenge": true,
-      "hiddenIn": { "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/i485-by-field-office": "The page's case box (StageClosingBox) sits outside the framed table, so the frame hides it and nothing there asks." }
+      "hiddenIn": { "embed/consular-posts": "The page's closing box (StageClosingBox) sits above the framed list of consulates, so the frame hides its search box and nothing there asks.", "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/i485-by-field-office": "The page's case box (StageClosingBox) sits outside the framed table, so the frame hides it and nothing there asks.", "embed/nvc-times": "The page's closing box (StageClosingBox) sits above the framed times, so the frame hides its search box and nothing there asks." }
     },
     {
       "nginx": "perm-wages",
@@ -142,7 +142,7 @@
       "nginx": "search",
       "paths": ["/api/search"],
       "challenge": true,
-      "hiddenIn": { "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/i485-by-field-office": "The page's case box (StageClosingBox) sits outside the framed table, so the frame hides it and nothing there asks.", "embed/reported-timelines": "The page only builds links to the search page (src/lib/stepPlaces.ts); nothing in it asks this route." }
+      "hiddenIn": { "embed/consular-posts": "The page's closing box (StageClosingBox) sits above the framed list of consulates, so the frame hides its search box and nothing there asks.", "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/i485-by-field-office": "The page's case box (StageClosingBox) sits outside the framed table, so the frame hides it and nothing there asks.", "embed/nvc-times": "The page's closing box (StageClosingBox) sits above the framed times, so the frame hides its search box and nothing there asks.", "embed/reported-timelines": "The page only builds links to the search page (src/lib/stepPlaces.ts); nothing in it asks this route." }
     },
     { "nginx": "uscis-posted-history", "paths": ["/api/uscis-posted-history"], "challenge": true }
   ]

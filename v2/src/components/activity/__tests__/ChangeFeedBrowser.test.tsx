@@ -496,10 +496,10 @@ describe("the kinds of change, as chips", () => {
   it("shows the six busiest until asked, then every kind", () => {
     loaded({ transitions: MANY });
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day({ transitions: MANY })} windows={WINDOWS} />);
-    expect(screen.getAllByRole("button", { pressed: false }).filter((b) => /FROM \d/.test(b.textContent ?? ""))).toHaveLength(6);
-    expect(screen.queryByText("TO 8")).toBeNull();
+    expect(screen.getAllByRole("button", { pressed: false }).filter((b) => /From \d/.test(b.textContent ?? ""))).toHaveLength(6);
+    expect(screen.queryByText("To 8")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /show all 9 kinds of change/i }));
-    expect(screen.getByText("TO 8")).toBeInTheDocument();
+    expect(screen.getByText("To 8")).toBeInTheDocument();
   });
 
   it("offers no toggle when every kind already fits", () => {

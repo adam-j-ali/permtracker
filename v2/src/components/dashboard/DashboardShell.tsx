@@ -12,9 +12,12 @@ import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 export function DashboardHeading({
   firstName,
   isNewAccount = false,
+  addCase = true,
 }: {
   firstName: string | null | undefined;
   isNewAccount?: boolean;
+  /** False with no case yet: the deadlines panel under it holds the one button. */
+  addCase?: boolean;
 }) {
   const greeting = isNewAccount ? "Welcome" : "Welcome back";
   return (
@@ -32,9 +35,11 @@ export function DashboardHeading({
           </h1>
         )}
       </div>
-      <div className="shrink-0">
-        <AddCaseButton />
-      </div>
+      {addCase ? (
+        <div className="shrink-0">
+          <AddCaseButton />
+        </div>
+      ) : null}
     </div>
   );
 }

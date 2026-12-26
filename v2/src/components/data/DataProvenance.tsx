@@ -121,7 +121,8 @@ export async function DataProvenance({
                 {/* A source the line above leaves out carries its stamp here, so the morning's check still reads it. */}
                 <p {...(named.includes(r) ? {} : stamped(r))}>
                   <span className="font-bold text-soft">{keepWhole(label(r.dataset))}:</span> <SourceName source={r.source} />
-                  {r.asOf || isNewsFeed(r.dataset) ? <>,{when(r, "data through")}</> : null}, {r.cadence.toLowerCase()}
+                  {r.asOf || isNewsFeed(r.dataset) ? <>,{when(r, "data through")}</> : null}
+                  {r.cadence ? <>, {r.cadence.toLowerCase()}</> : null}
                 </p>
               </Fragment>
             ))}{" "}
@@ -227,8 +228,8 @@ function StaleLine({ r }: { r: DatasetFreshness }) {
         <b className="font-bold text-data-warn-ink">
           {keepWhole(label(r.dataset))}: not refreshed{agePhrase(r)}.
         </b>{" "}
-        It should update {r.cadence.toLowerCase()}, so the figures below are the last ones that arrived and may be
-        out of date. Source: <SourceName source={r.source} />
+        {r.cadence ? <>It should update {r.cadence.toLowerCase()}, so the</> : "The"} figures below are the last ones that
+        arrived and may be out of date. Source: <SourceName source={r.source} />
         {r.asOf ? <>, data through {fmt(r.asOf)}</> : null}.
       </span>
     </p>
