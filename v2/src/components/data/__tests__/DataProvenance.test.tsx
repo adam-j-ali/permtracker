@@ -124,6 +124,12 @@ describe("DataProvenance", () => {
     expect(screen.getByText(/data through Aug 20, 2026/)).toBeInTheDocument();
   });
 
+  it("leaves out how often a source updates when nothing says", async () => {
+    await renderProvenance({ "perm-month-stats": row({ cadence: "", stale: true, ageDays: 41 }) });
+    expect(document.body.textContent).not.toMatch(/2026, *(What|$)|update ,/);
+    expect(document.body.textContent).toContain("The figures below are the last ones that arrived");
+  });
+
   it("never invents a stale state when the age is unknown", async () => {
     await renderProvenance({
       "perm-month-stats": row({ ageDays: null, maxAgeDays: null, stale: false }),

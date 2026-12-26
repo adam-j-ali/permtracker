@@ -94,6 +94,7 @@ export function ChartTips({
   );
   const [shown, setShown] = useState<Shown | null>(null);
   const activeRef = useRef<Element | null>(null);
+  const pinnedRef = useRef<Shown["pinned"]>(null);
   const activeMark = useCallback(() => activeRef.current, []);
   const chartBox = useCallback(() => ref.current, []);
   const router = useRouter();
@@ -114,6 +115,7 @@ export function ChartTips({
   const hide = useCallback(() => {
     activeRef.current?.removeAttribute("data-tip-active");
     activeRef.current = null;
+    pinnedRef.current = null;
     setShown(null);
   }, []);
 
@@ -125,6 +127,7 @@ export function ChartTips({
       el.setAttribute("data-tip-active", "");
       activeRef.current = el;
     }
+    pinnedRef.current = pinned;
     const lines = (el.getAttribute("data-tip") ?? "").split("\n");
     setShown({ lines, href: el.getAttribute("data-href"), name: el.getAttribute("data-open") || lines[0]!, pinned });
   }, []);
@@ -188,7 +191,8 @@ export function ChartTips({
         else if (activeRef.current) hide();
       }}
       onPointerLeave={(e) => {
-        if (e.pointerType === "mouse") hide();
+        // With a mouse resting on the chart, a tap makes the browser say the mouse left: the tap's own pop-up stays.
+        if (e.pointerType === "mouse" && pinnedRef.current === null) hide();
       }}
       onPointerDown={(e) => {
         if (e.pointerType !== "mouse") finger.down(e);
