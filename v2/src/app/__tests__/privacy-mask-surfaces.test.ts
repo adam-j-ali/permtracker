@@ -14,6 +14,7 @@ const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const SURFACES: Record<string, string> = {
   // The case list
   "components/admin/SupportInboxView.tsx": "senders' names, addresses, subjects and words on the admin mail screen",
+  "components/admin/SupportReplyBox.tsx": "the address a reply goes to, the name it greets and its words",
   "components/cases/CaseCard.tsx": "a case's employer, and its person when there's no job title",
   "components/cases/CaseCardParts.tsx": "a case's notes",
   "components/cases/CaseListRow.tsx": "a case's name in the list view",

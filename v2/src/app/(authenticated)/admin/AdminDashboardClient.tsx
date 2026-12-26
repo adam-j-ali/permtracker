@@ -14,6 +14,7 @@ import { useListSize } from "@/components/ui/pagination";
 import { ActivityPanel, DigestPanel, SubscriptionsPanel } from "@/components/admin/SignalsPanel";
 import { BudgetPools, DeliveryPanel } from "@/components/admin/DeliveryPanel";
 import { AdminTabs, ScrollToSection } from "@/components/admin/AdminTabs";
+import { UnsavedEdits } from "@/components/cases/detail/UnsavedEdits";
 import { FoldCaret } from "@/components/data/Fold";
 import { ScorecardPanel } from "@/components/admin/ScorecardPanel";
 import { FigureScoresPanel } from "@/components/admin/FigureScoresPanel";
@@ -228,136 +229,138 @@ export default function AdminDashboardClient({
         ) : null}
       </div>
 
-      <AdminTabs
-        tabs={[
-          {
-            id: "analytics",
-            label: "Analytics",
-            aliases: ["overview"],
-            content: (
-              <AnalyticsTab
-                skip={skip}
-                google={google}
-                googleSearch={googleSearch}
-                totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }}
-                account={data}
-                uses={
-                  <>
-                    <QuizResultsPanel data={quizResults} />
-                    <ChatToolsPanel data={chatTools} />
-                  </>
-                }
-                latest={signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
-              />
-            ),
-          },
-          {
-            id: "users",
-            label: "Users",
-            badge: String(data.totalCount),
-            content: (
-              <div
-                className={refreshing ? "opacity-60 transition-opacity" : "transition-opacity"}
-                aria-busy={refreshing}
-              >
-                <UsersTable
-                  users={data.users}
-                  totalCount={data.totalCount}
-                  totalPages={data.totalPages}
-                  page={data.page}
-                  onPageChange={handlePageChange}
-                  perPage={usersPer.size}
-                  perOptions={usersPer.options}
-                  onPerPage={(n) => {
-                    usersPer.setSize(n);
-                    setPage(0);
-                  }}
-                  sortField={sortField}
-                  sortOrder={sortOrder}
-                  onSortChange={handleSortChange}
-                  search={search}
-                  onSearchChange={handleSearchChange}
+      <UnsavedEdits>
+        <AdminTabs
+          tabs={[
+            {
+              id: "analytics",
+              label: "Analytics",
+              aliases: ["overview"],
+              content: (
+                <AnalyticsTab
+                  skip={skip}
+                  google={google}
+                  googleSearch={googleSearch}
+                  totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }}
+                  account={data}
+                  uses={
+                    <>
+                      <QuizResultsPanel data={quizResults} />
+                      <ChatToolsPanel data={chatTools} />
+                    </>
+                  }
+                  latest={signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
                 />
-              </div>
-            ),
-          },
-          {
-            id: "review",
-            label: "To review",
-            aliases: ["firm-claims", "reviews", "timelines"],
-            badge: waitingTotal > 0 ? `${waitingTotal} waiting` : null,
-            content: (
-              <div className="space-y-12">
-                <ScrollToSection ready={Boolean(firmClaims && reviews && timelines && alertRatings && consularReports)} />
-                {reviewSections.map((section) => (
-                  <div key={section.id} id={section.id} data-admin-section className="scroll-mt-24">
-                    {section.content}
-                  </div>
-                ))}
-              </div>
-            ),
-          },
-          {
-            id: "alerts",
-            label: "Alerts and email",
-            aliases: ["digest"],
-            badge:
-              inboxFilter && inboxFilter.held.length > 0
-                ? `${inboxFilter.held.length} held`
-                : delivery && delivery.outbox.queued > 0
-                  ? `${delivery.outbox.queued} to send`
-                  : null,
-            content: (
-              <div className="space-y-8">
-                <ScrollToSection ready={Boolean(signals && delivery)} />
-                <SupportInboxPanel />
-                {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
-                {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
-                <TelegramPanel data={telegram} />
-                <details className="group/fold">
-                  <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
-                    Daily email budgets <FoldCaret />
-                  </summary>
-                  <div className="mt-3">
-                    {delivery ? <BudgetPools pools={delivery.pools} queue={delivery.confirmationQueue} day={delivery.emailDay} /> : <Skeleton className="h-64" />}
-                  </div>
-                </details>
-                <details id="digest" data-admin-section className="group/fold scroll-mt-24" open={digestAsked || undefined}>
-                  <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
-                    Weekly digest <FoldCaret />
-                  </summary>
-                  <div className="mt-3">{signals ? <DigestPanel signals={signals} /> : <Skeleton className="h-48" />}</div>
-                </details>
-              </div>
-            ),
-          },
-          {
-            id: "scorecard",
-            label: "Scorecard",
-            content: (
-              <div className="space-y-10">
-                <FigureScoresPanel />{" "}
-                <ScorecardPanel />
-              </div>
-            ),
-          },
-          {
-            id: "developers",
-            label: "Developers",
-            content: <DevelopersPanel />,
-          },
-          {
-            id: "monitor",
-            label: "Monitor",
-            content: (
-              <div className="space-y-10">
-                <MonitorPanel />{" "}
-                <AlertRoutesPanel />
-              </div>
-            ),
-          },
-        ]}
-      />
+              ),
+            },
+            {
+              id: "users",
+              label: "Users",
+              badge: String(data.totalCount),
+              content: (
+                <div
+                  className={refreshing ? "opacity-60 transition-opacity" : "transition-opacity"}
+                  aria-busy={refreshing}
+                >
+                  <UsersTable
+                    users={data.users}
+                    totalCount={data.totalCount}
+                    totalPages={data.totalPages}
+                    page={data.page}
+                    onPageChange={handlePageChange}
+                    perPage={usersPer.size}
+                    perOptions={usersPer.options}
+                    onPerPage={(n) => {
+                      usersPer.setSize(n);
+                      setPage(0);
+                    }}
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSortChange={handleSortChange}
+                    search={search}
+                    onSearchChange={handleSearchChange}
+                  />
+                </div>
+              ),
+            },
+            {
+              id: "review",
+              label: "To review",
+              aliases: ["firm-claims", "reviews", "timelines"],
+              badge: waitingTotal > 0 ? `${waitingTotal} waiting` : null,
+              content: (
+                <div className="space-y-12">
+                  <ScrollToSection ready={Boolean(firmClaims && reviews && timelines && alertRatings && consularReports)} />
+                  {reviewSections.map((section) => (
+                    <div key={section.id} id={section.id} data-admin-section className="scroll-mt-24">
+                      {section.content}
+                    </div>
+                  ))}
+                </div>
+              ),
+            },
+            {
+              id: "alerts",
+              label: "Alerts and email",
+              aliases: ["digest"],
+              badge:
+                inboxFilter && inboxFilter.held.length > 0
+                  ? `${inboxFilter.held.length} held`
+                  : delivery && delivery.outbox.queued > 0
+                    ? `${delivery.outbox.queued} to send`
+                    : null,
+              content: (
+                <div className="space-y-8">
+                  <ScrollToSection ready={Boolean(signals && delivery)} />
+                  <SupportInboxPanel />
+                  {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
+                  {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
+                  <TelegramPanel data={telegram} />
+                  <details className="group/fold">
+                    <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
+                      Daily email budgets <FoldCaret />
+                    </summary>
+                    <div className="mt-3">
+                      {delivery ? <BudgetPools pools={delivery.pools} queue={delivery.confirmationQueue} day={delivery.emailDay} /> : <Skeleton className="h-64" />}
+                    </div>
+                  </details>
+                  <details id="digest" data-admin-section className="group/fold scroll-mt-24" open={digestAsked || undefined}>
+                    <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
+                      Weekly digest <FoldCaret />
+                    </summary>
+                    <div className="mt-3">{signals ? <DigestPanel signals={signals} /> : <Skeleton className="h-48" />}</div>
+                  </details>
+                </div>
+              ),
+            },
+            {
+              id: "scorecard",
+              label: "Scorecard",
+              content: (
+                <div className="space-y-10">
+                  <FigureScoresPanel />{" "}
+                  <ScorecardPanel />
+                </div>
+              ),
+            },
+            {
+              id: "developers",
+              label: "Developers",
+              content: <DevelopersPanel />,
+            },
+            {
+              id: "monitor",
+              label: "Monitor",
+              content: (
+                <div className="space-y-10">
+                  <MonitorPanel />{" "}
+                  <AlertRoutesPanel />
+                </div>
+              ),
+            },
+          ]}
+        />
+      </UnsavedEdits>
     </div>
   );
 }
