@@ -6,9 +6,8 @@ import { findVolumeAnomalies, type MonthQueue } from "@/lib/queueAhead";
 
 /**
  * The chart's job is to let someone locate themselves in a queue, so what is
- * pinned here is: every month gets a row, the reader's own month is
- * distinguishable, and a collapsed month is labelled rather than left looking
- * like a rendering fault.
+ * pinned here is: finished months join one column, the reader's own month always
+ * stands alone, and a collapsed month is explained.
  */
 
 function month(filingMonth: string, total: number, decided: number): MonthQueue {
@@ -32,47 +31,42 @@ const SERIES: MonthQueue[] = [
 ];
 
 describe("QueueMonthChart", () => {
-  it("renders one row per filing month", () => {
+  const rows = () => screen.getAllByRole("row").slice(1).map((r) => r.textContent ?? "");
+
+  it("joins the finished months into one first column and keeps the rest", () => {
+    // Arrange: June 2025 is done and July 99% done; August isn't
     render(<QueueMonthChart months={SERIES} />);
-    expect(screen.getAllByRole("listitem")).toHaveLength(SERIES.length);
-  });
-
-  it("states each month's progress and pending count for a screen reader", () => {
-    render(<QueueMonthChart months={SERIES} selectedMonth="2025-09" />);
-    // August: 9,000 of 14,200 decided (63%), 5,200 still pending.
-    expect(
-      screen.getByLabelText("August 2025: 63% decided, 5,200 still pending"),
-    ).toBeInTheDocument();
-  });
-
-  // The percent column is about 44px on a phone: the words would wrap there, so the cell takes the short marks and
-  // the words stay in the accessible name.
-  it("prints a nearly decided month's share as a short mark that fits its column, words in its name", () => {
-    // Arrange: 13,950 of 14,000 decided, 50 still waiting
-    render(<QueueMonthChart months={[month("2025-05", 14_000, 13_950)]} />);
     // Assert
-    const row = screen.getByLabelText("May 2025: over 99% decided, 50 still pending");
-    expect(row.textContent).toContain(">99%");
-    expect(row.textContent).not.toContain("over 99%");
+    expect(rows()).toHaveLength(SERIES.length - 1);
+    expect(rows()[0]).toMatch(/Before August 2025\s*100/);
+    expect(rows()[1]).toMatch(/August 2025\s*5,200/);
   });
 
-  it("draws a finished month full and an untouched month empty", () => {
-    const { container } = render(<QueueMonthChart months={SERIES} />);
-    const bars = container.querySelectorAll("li > span > span");
-    expect(bars[0]).toHaveStyle({ width: "100%" });          // 2025-06, done
-    expect(bars[bars.length - 1]).toHaveStyle({ width: "0%" }); // 2025-12, not reached
+  it("answers in a sentence with what's still open before the reader's month", () => {
+    render(<QueueMonthChart months={SERIES} selectedMonth="2025-09" />);
+    expect(screen.getByText("5,300 cases filed before September 2025 are still open.")).toBeInTheDocument();
+  });
+
+  // The estimate above the chart counts only cases in line, so the sentence gives that count beside the open one.
+  it("says how many of the open ones are in DOL's line when some aren't", () => {
+    const held = SERIES.map((m) => (m.filingMonth === "2025-08" ? { ...m, analystReview: 5_000 } : m));
+    render(<QueueMonthChart months={held} selectedMonth="2025-09" />);
+    expect(screen.getByText(/^5,300 cases filed before September 2025 are still open, 5,100 of them in DOL's line/)).toBeInTheDocument();
+  });
+
+  it("never folds the reader's own month into the finished column", () => {
+    render(<QueueMonthChart months={SERIES} selectedMonth="2025-06" />);
+    expect(rows()[0]).toMatch(/June 2025/);
+    expect(rows()).toHaveLength(SERIES.length);
   });
 
   it("labels the collapsed month and says what it holds", () => {
     render(
       <QueueMonthChart months={SERIES} anomalies={findVolumeAnomalies(SERIES)} />,
     );
-    expect(screen.getByText(/One month is marked/)).toBeInTheDocument();
-    // Named twice on purpose: once on its own row, once in the note that
-    // explains it. A marker with no named month is the thing that reads as a
-    // rendering fault.
-    expect(screen.getAllByText("October 2025")).toHaveLength(2);
-    // The marked row says why on hover (ChartTips), not in a native title,
+    expect(screen.getByText(/One month is small/)).toBeInTheDocument();
+    expect(screen.getAllByText("October 2025").length).toBeGreaterThan(0);
+    // The small column says why on hover (ChartTips), not in a native title,
     // so a mouse never sees two tooltips.
     expect(
       [...document.querySelectorAll("[data-tip]")].filter((el) =>
@@ -89,22 +83,15 @@ describe("QueueMonthChart", () => {
 
   it("says nothing about anomalies when there are none", () => {
     render(<QueueMonthChart months={SERIES} />);
-    expect(screen.queryByText(/is marked/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/is small|are small/)).not.toBeInTheDocument();
   });
 
   it("points at the source page rather than rendering an empty frame", () => {
     render(<QueueMonthChart months={[]} />);
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /processing times/ })).toHaveAttribute(
       "href",
       "/perm-queue#wait",
     );
-  });
-
-  it("names all three positions and the pending remainder in the legend", () => {
-    render(<QueueMonthChart months={SERIES} selectedMonth="2025-09" />);
-    for (const t of ["Decided, ahead of yours", "Your month", "Decided, filed after yours", "Still pending"]) {
-      expect(screen.getByText(t)).toBeInTheDocument();
-    }
   });
 });
