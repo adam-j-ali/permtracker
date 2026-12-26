@@ -392,6 +392,20 @@ html:has(.chapter-ground) {
 .fold-live[open] > summary * {
   color: inherit;
 }
+/* Over the "On this page" bar it reaches as far as that bar's ground, or the bar's chips show on both sides of it: the
+   bar's own margins, then what it measured. Paint, so nothing scrolls to it. A fold inside a bordered card keeps to its
+   card. */
+html:has(.chapter-ground) .fold-live[open]:not(.border-2 *) > summary {
+  --reach: 1rem;
+  box-shadow:
+    calc(-1 * (var(--reach) + var(--bleed-l, 0px))) 0 0 var(--foreground),
+    calc(var(--reach) + var(--bleed-r, 0px)) 0 0 var(--foreground);
+}
+@media (min-width: 640px) {
+  html:has(.chapter-ground) .fold-live[open]:not(.border-2 *) > summary {
+    --reach: 1.5rem;
+  }
+}
 /* An ink band inside a title keeps its own light text: the inherited colour is the page's ink in the dark theme. */
 .fold-live[open] > summary .dark {
   color: var(--foreground);
@@ -2145,7 +2159,8 @@ html.privacy-mask [data-private] ::placeholder {
   /* The columns a phone prints under a row's name (FoldedFigures), and the table of every DOL update: one short class a
      row, so /perm-queue stays under the size guard (Dec 22 2026). */
   .folded { @apply mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden; }
-  .folded a { @apply inline-block py-[13px]; }
+  /* A finger's height reached past the words, so a linked figure keeps its line. */
+  .folded a { @apply relative after:absolute after:inset-x-0 after:-inset-y-3; }
   .dol-rows > tr { @apply border-b border-border/60; }
   .dol-rows > tr > * { @apply py-2.5 pr-3 align-top; }
   .dol-rows > tr > th { @apply text-base font-bold max-sm:w-full sm:whitespace-nowrap; }

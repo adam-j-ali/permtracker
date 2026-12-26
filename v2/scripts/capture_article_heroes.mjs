@@ -38,7 +38,12 @@ const spec = process.env.CAPTURE_SPEC
     };
 const PHONE = Boolean(process.env.PHONE);
 const figures = JSON.parse(fs.readFileSync("scripts/article-figures.json", "utf8"));
-const jobs = Object.entries(PHONE ? figures : spec)
+// The older pictures (scripts/shoot.mjs takes the wide ones) name their phone copy the same way, under "phone".
+const shots = ["article-shots", "section-shots"]
+  .flatMap((f) => JSON.parse(fs.readFileSync(`scripts/${f}.json`, "utf8")))
+  .filter((s) => s.phone)
+  .map((s) => [`shots/${s.name}`, { capture: { url: s.url.replace("https://permtracker.app", "") }, phone: s.phone }]);
+const jobs = (PHONE ? [...Object.entries(figures), ...shots] : Object.entries(spec))
   .filter(([slug, s]) => s.capture && (only.length === 0 || only.includes(slug)))
   .filter(([, s]) => !PHONE || (s.phone !== false && !s.capture.url.startsWith("http")))
   .map(([slug, s]) => [slug, PHONE ? { ...s, capture: { ...s.capture, width: 390, height: 844, maxHeight: 700, ...s.phone } } : s]);
@@ -218,6 +223,12 @@ try {
         }, clip);
         // A section that mounts its contents when scrolled into view needs a moment.
         await page.waitForTimeout(settle ?? 800);
+        // A phone's open part keeps its title bar at the top of the screen: in a cut picture that bar would cover a line.
+        if (PHONE) {
+          await page.evaluate(() => {
+            for (const e of document.querySelectorAll("main summary")) e.style.setProperty("position", "static", "important");
+          });
+        }
         const pad = PHONE ? 8 : 16;
         await page.screenshot({
           path: `${out}/${slug}.png`,

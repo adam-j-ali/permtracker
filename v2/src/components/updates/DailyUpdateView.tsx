@@ -31,7 +31,7 @@ import { splitShareLine } from "@/lib/shareWords";
 import { daytimeChecksRunning, nextCheckAfter } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
-import { BAND_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -202,12 +202,12 @@ export function DailyUpdateView({
   return (
     <Wrap
       {...(section
-        ? { id: "today", "aria-labelledby": "today-h", className: "mt-16 scroll-mt-24 border-t-2 border-border pt-10" }
+        ? { id: "today", "aria-labelledby": "today-h", className: "mt-6 scroll-mt-24 sm:mt-8" }
         : { className: "mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16" })}
     >
       {section ? (
         <header>
-          <h2 id="today-h" className={BAND_TITLE}>
+          <h2 id="today-h" className={SECTION_TITLE}>
             Today&apos;s decisions
           </h2>{" "}
           <p className="mt-2 text-base text-soft">

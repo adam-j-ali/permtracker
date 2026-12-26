@@ -967,6 +967,29 @@ def month_post_line(newest_month: str | None, slugs: set[str]) -> str | None:
             f"python3 scripts/new_uscis_month_post.py --month {newest_month}, then write what stands out")
 
 
+QUARTER_FILE = re.compile(r"quarterly_all_forms_fy(20\d\d)_q([1-4])")
+
+
+def guide_quarters() -> dict[str, tuple[int, int]]:
+    """Each guide that links USCIS's all-forms quarterly file, with the newest quarter it links."""
+    found = {}
+    for p in sorted((HERE.parent / "content" / "guides").glob("*.mdx")):
+        quarters = [(int(y), int(q)) for y, q in QUARTER_FILE.findall(p.read_text())]
+        if quarters:
+            found[p.stem] = max(quarters)
+    return found
+
+
+def older_quarter_line(newest: tuple[int, int] | None, guides: dict[str, tuple[int, int]]) -> str | None:
+    """Guides still quoting an older quarter than the newest one loaded: a guide is kept current, where a blog post
+    keeps its own day. (Three stayed on April to June after July to September was on every form's page.)"""
+    behind = [g for g, quarter in guides.items() if newest and quarter < newest]
+    if not behind:
+        return None
+    return (f"USCIS's quarterly file for FY{newest[0]} Q{newest[1]} is loaded and {len(behind)} "
+            f"guide{'s' if len(behind) != 1 else ''} still quote{'' if len(behind) != 1 else 's'} an older one: " + ", ".join(behind))
+
+
 def tps_record_numbers() -> set[str]:
     """Every Federal Register document the TPS record was read from (convex/lib/tpsDesignations.ts), by its number."""
     text = (HERE.parent / "convex" / "lib" / "tpsDesignations.ts").read_text()
@@ -1229,6 +1252,15 @@ def data_section(now_ms: int) -> dict:
             status = "warn"
     except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
         lines.append(f"USCIS's newest monthly report couldn't be read ({type(e).__name__})")
+    # A new quarterly file moves every guide that quotes the one before it.
+    try:
+        q = one("SELECT fy, quarter FROM uscis_form_quarters ORDER BY fy DESC, quarter DESC LIMIT 1")
+        line = older_quarter_line((int(q[0]), int(q[1])) if q else None, guide_quarters())
+        if line:
+            lines.append(line)
+            status = "warn"
+    except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
+        lines.append(f"USCIS's newest quarterly file couldn't be read ({type(e).__name__})")
     # A TPS country's end or extension is entered the day its notice prints (Sudan's sat in the feed for five days).
     try:
         printed = query_rows(db, "SELECT publication_date, document_number, title FROM policy_notices "

@@ -102,7 +102,7 @@ export function ChangeTable({
                   items={[
                     { key: "seen", label: "Seen", value: showDay ? c.observedOn : null },
                     { key: "program", label: "Program", value: PROGRAM_LABEL[c.program] },
-                    { key: "employer", label: "Employer", value: c.employerName ? (c.employerSlug ? <IntentLink href={entityHref("employer", c.employerSlug)} className="link inline-flex min-h-11 items-center">{c.employerName}</IntentLink> : c.employerName) : "Not named in the live record yet" },
+                    { key: "employer", label: "Employer", value: c.employerName ? (c.employerSlug ? <IntentLink href={entityHref("employer", c.employerSlug)} className="link">{c.employerName}</IntentLink> : c.employerName) : "Not named in the live record yet" },
                     { key: "title", label: "Job title", value: c.jobTitle },
                     { key: "filed", label: "Filed", value: c.filingDate },
                     { key: "from", label: "Changed from", value: c.fromStatus },

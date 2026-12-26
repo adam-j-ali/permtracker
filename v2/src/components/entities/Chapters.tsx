@@ -34,14 +34,16 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
   const listRef = useRef<HTMLOListElement>(null);
   const navRef = useRef<HTMLElement>(null);
 
-  // The bar's rules run edge to edge (owner, Oct 15 2026: they stopped short of
-  // the rail on the left and the window on the right). The page's own column
-  // is narrower than that, so the bar measures how far it has to reach: on a
-  // data page to the rail's edge, elsewhere and on a phone to the screen's.
-  // Before this runs the rules span the column, as they always did.
+  // The bar's rules run edge to edge: to the rail on the left and the window on
+  // the right. The page's own column is narrower than that, so the bar measures
+  // how far it has to reach: on a data page to the rail's edge, elsewhere and on
+  // a phone to the screen's. Kept on the page's root, because an open part's
+  // title, pinned over the bar, reaches as far (globals.css, .fold-live). Before
+  // this runs the rules span the column.
   useEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
+    const root = document.documentElement;
     const column = nav.closest<HTMLElement>("[data-shell-column]");
     const wide = window.matchMedia("(min-width: 64rem)");
     const measure = () => {
@@ -51,15 +53,19 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
         const gap = parseFloat(getComputedStyle(column.parentElement).columnGap) || 0;
         edge = column.getBoundingClientRect().left - gap;
       }
-      nav.style.setProperty("--bleed-l", `${Math.max(0, box.left - edge)}px`);
-      nav.style.setProperty("--bleed-r", `${Math.max(0, document.documentElement.clientWidth - box.right)}px`);
+      root.style.setProperty("--bleed-l", `${Math.max(0, box.left - edge)}px`);
+      root.style.setProperty("--bleed-r", `${Math.max(0, root.clientWidth - box.right)}px`);
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(document.documentElement);
+    ro.observe(root);
     ro.observe(nav);
     if (column) ro.observe(column);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--bleed-l");
+      root.style.removeProperty("--bleed-r");
+    };
   }, []);
 
   // The part on screen is the last one, in page order, whose top has passed a line a third of the way down the
