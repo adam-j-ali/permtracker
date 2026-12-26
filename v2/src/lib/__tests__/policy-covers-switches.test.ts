@@ -29,6 +29,7 @@ import { ASK_DAYS_KEPT } from "@/lib/reviews/whenToAsk";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { RETENTION_DAYS } from "@convex/retention";
+import { BALCA_ANSWER_COUNTED } from "@convex/lib/countedFacts";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
@@ -96,6 +97,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("If your case is waiting on the National Visa Center, we compare the day", "how many of them are waiting on the National Visa Center", 700),
   },
   {
+    name: "PERM_REVIEW_FIGURES_OPEN (a PERM's audit answer, reconsideration and appeal days, in the public figures)",
+    // A Convex setting (convex/lib/countedFacts.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="counted-cases"',
+    says: phrase(
+      "For a PERM case, the day an audit was answered, and the days a reconsideration or an appeal to the Board of Alien Labor Certification Appeals was asked for and answered. " +
+        "For an account made before this line was added, they count only if you say yes when we ask.",
+    ),
+  },
+  {
     name: "VISA_STATUS_OPEN (a case's visa status from the State Department's page)",
     // A Convex setting (convex/lib/visaLooks.ts), so the text stays whatever it says.
     on: true,
@@ -119,6 +130,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: LATER_DECISIONS_OPEN,
     heading: "Case Data",
     says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures", 2000),
+  },
+  {
+    // Off: the paragraph above says the day the board decided is never in the public figures. On only once it points to
+    // where those days count.
+    name: "BALCA_ANSWER_COUNTED (the day an appeal of a PERM denial was answered, in the public figures)",
+    on: BALCA_ANSWER_COUNTED,
+    heading: "Case Data",
+    says: passage("the day the Department of Labor's appeals board (BALCA) decided", "Your Cases in the Public Figures", 1100),
   },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",

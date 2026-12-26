@@ -85,6 +85,12 @@ export const INTERVIEWS_AGAIN_VERSION = "2026-12-31";
  */
 export const NVC_SEASONAL_VERSION = "2027-01-01";
 
+/**
+ * The version whose "Your Cases in the Public Figures" first names the days of a PERM's audit answer, reconsideration and
+ * appeal (lib/countedFacts.ts PERM_REVIEW_FIELDS).
+ */
+export const PERM_REVIEWS_VERSION = "2027-01-02";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
@@ -105,6 +111,7 @@ const TEXTS = [
   ["TRAVEL_BAN_TEXT_LIVE", TRAVEL_BAN_VERSION],
   ["INTERVIEWS_AGAIN_TEXT_LIVE", INTERVIEWS_AGAIN_VERSION],
   ["NVC_SEASONAL_TEXT_LIVE", NVC_SEASONAL_VERSION],
+  ["PERM_REVIEWS_TEXT_LIVE", PERM_REVIEWS_VERSION],
 ] as const;
 
 export function signupPolicyVersion(): string {

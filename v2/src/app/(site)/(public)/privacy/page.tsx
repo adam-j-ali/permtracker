@@ -647,6 +647,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a PERM case, the day an audit was answered, and the days a reconsideration or an appeal to the " +
+                    "Board of Alien Labor Certification Appeals was asked for and answered. For an account made before " +
+                    "this line was added, they count only if you say yes when we ask."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"What never counts: a name, an employer, a law firm, a job, a case number, receipt number or " +
                     "A-number, why a visa was refused, what an immigration judge decided, a note, a document or " +
                     "anything else about your account"}

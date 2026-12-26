@@ -379,6 +379,22 @@ def _road_facts(f: dict) -> dict:
 WAGE_REVIEWS = (("redetermination", "Redetermination"), ("director", "Director"), ("balca", "Balca"))
 
 
+def _perm_reviews(f: dict) -> dict:
+    """The days a PERM's audit was answered, and a reconsideration or an appeal was asked for and answered, for an account
+    that agreed to them by name (Convex's countsPermReviews; else they never come). DOL's decision after an audit is its
+    first: a denial, even where a certification followed on review. A reconsideration is answered by the notice keeping the
+    denial, or by the certification that came with no appeal asked for."""
+    certified, denied = f.get("eta9089CertificationDate"), f.get("eta9089DenialDate")
+    audited, asked, kept = f.get("eta9089AuditResponseDate"), f.get("eta9089ReconsiderationDate"), f.get("eta9089ReconsiderationDeniedDate")
+    appealed = f.get("eta9089BalcaRequestDate")
+    return {
+        "perm_audit_answered": audited, "perm_audit_decided": (denied or certified) if audited else None,
+        "perm_reconsideration_asked": asked,
+        "perm_reconsideration_answered": kept or (certified if asked and not appealed else None),
+        "perm_appeal_asked": appealed, "perm_appeal_answered": f.get("eta9089BalcaDecisionDate"),
+    }
+
+
 def _employment_facts(f: dict) -> dict:
     certified, denied = f.get("eta9089CertificationDate"), f.get("eta9089DenialDate")
     approved, refused = f.get("i140ApprovalDate"), f.get("i140DenialDate")
@@ -393,7 +409,7 @@ def _employment_facts(f: dict) -> dict:
         "h1b_decided": h1b_ok or h1b_no, "h1b_decision": "approved" if h1b_ok else "denied" if h1b_no else None,
         "h1b_premium": "yes" if f.get("h1bFilingDate") and f.get("premiumStartDate") else None,
         "h1b_rfe_issued": h1b_rfe.get("issued"), "h1b_rfe_answered": h1b_rfe.get("answered"),
-        "perm_filed": f.get("eta9089FilingDate"), "perm_audit": f.get("eta9089AuditDate"),
+        "perm_filed": f.get("eta9089FilingDate"), "perm_audit": f.get("eta9089AuditDate"), **_perm_reviews(f),
         "perm_rfi": rfi.get("issued"), "perm_rfi_answered": rfi.get("answered"),
         "perm_decided": certified or denied, "perm_decision": "approved" if certified else "denied" if denied else None,
         "i140_receipt": f.get("i140FilingDate"), "i140_decided": approved or refused,
