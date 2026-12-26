@@ -41,6 +41,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib_address_names import printed_employer  # noqa: E402
 from lib_db import (  # noqa: E402
     ET, Database, et_date, et_today, last_complete_sweep, query_rows, read_doc, record_run, record_sweep,
     run_groups, run_independently, run_stmts, stamp_freshness, stmt, write_doc,
@@ -532,7 +533,12 @@ def lookup(nums: list[str]) -> list[dict]:
     body, _, code = r.stdout.rpartition("\n")
     if code.strip() != "200":
         raise RuntimeError(f"HTTP {code.strip()}")
-    return json.loads(body).get("value", [])
+    answers = json.loads(body).get("value", [])
+    # Every program's live answers come through here: an address where the employer's name goes names nobody.
+    for a in answers:
+        if a.get("employerName"):
+            a["employerName"] = printed_employer(a["employerName"])
+    return answers
 
 
 written = {"u": 0, "e": 0}
@@ -2667,7 +2673,7 @@ def main() -> int:
                 moved += 1
                 moved_cases.append(cn)
                 is_final = 1 if new_status.upper() in FINAL_STATUSES else 0
-                updates.append([new_status, is_final, v.get("employerName") or old[1],
+                updates.append([new_status, is_final, v.get("employerName") or printed_employer(old[1]),
                                 v.get("jobTitle") or old[2], SOURCE, stamp, cn, old[0]])
                 # A reconciliation is not a transition: correcting stale rows
                 # against DOL must not write events stamped today, or the alert

@@ -32,6 +32,7 @@
 
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { slugify } from "@/lib/entitySlug";
+import { printedEmployer } from "@convex/lib/addressNames";
 import { shownName } from "@/lib/privacy/withheld";
 import { FINAL_STATUSES } from "@convex/lib/dolFinal";
 import { permFilingDay } from "@convex/lib/filingDay";
@@ -125,6 +126,7 @@ export async function askDol(caseNumber: string, f: typeof fetch = fetch): Promi
       (v) => v.caseNumber?.toUpperCase() === caseNumber.toUpperCase(),
     );
     if (!hit?.caseStatus) return { kind: "none" };
+    const employerName = printedEmployer(hit.employerName);
     return {
       kind: "found",
       rec: {
@@ -132,8 +134,8 @@ export async function askDol(caseNumber: string, f: typeof fetch = fetch): Promi
         caseStatus: hit.caseStatus,
         // A withheld name stays withheld for every page and answer that reads
         // DOL live (src/lib/privacy/withheld.ts).
-        employerName: shownName(hit.employerName, caseNumber),
-        withheld: shownName(hit.employerName, caseNumber) !== (hit.employerName ?? null),
+        employerName: shownName(employerName, caseNumber),
+        withheld: shownName(employerName, caseNumber) !== employerName,
         jobTitle: hit.jobTitle ?? null,
         submittedDate: hit.submittedDate ?? null,
         visaType: hit.visaType ?? null,

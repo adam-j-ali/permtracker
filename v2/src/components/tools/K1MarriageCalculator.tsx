@@ -44,6 +44,7 @@ export default function K1MarriageCalculator() {
         toLabel="Marry by"
         today={today}
         leftWord="left to marry"
+        inclusive
         emptyHint="Enter the day of entry"
       />{" "}
       <div aria-live="polite">

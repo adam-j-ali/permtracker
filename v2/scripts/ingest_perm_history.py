@@ -96,6 +96,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_perm_disclosure as ipd  # noqa: E402
 from build_entity_detail import FACET_ROWS, city_key, city_labels, industry_label  # noqa: E402
 from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
+from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
 from lib_db import (  # noqa: E402
     SLUG_WINDOWS, Database, add_missing_columns, canon, canon_hash, case_update, counted_slices, dicts_of, next_month,
@@ -472,7 +473,7 @@ def parse_workbook(path: str, seen: set[str]) -> dict:
             continue
         seen.add(case_no)
         kept += 1
-        employer = clean(rec.get("employer"), 80)
+        employer = clean(printed_employer(rec.get("employer")), 80)
         key = entity_key(employer) if employer else ""
         slot = {"certified": 0, "denied": 1, "withdrawn": 2}[outcome]
         counts[(key, fy)][slot] += 1
@@ -490,7 +491,7 @@ def parse_workbook(path: str, seen: set[str]) -> dict:
             days = d if 0 <= d <= ipd.MAX_PLAUSIBLE_DAYS else None
         raw_state = (rec.get("state") or "").strip().upper()
         state = raw_state if raw_state in ipd.US_STATES else ipd.STATE_NAMES.get(raw_state, "")
-        attorney = clean(rec.get("attorney"), 80)
+        attorney = clean(printed_firm(rec.get("attorney")), 80)
         if attorney.lower() in ("n/a", "na", "none"):
             attorney = ""
         pw_wage = ipd.annual_wage(rec.get("pw_wage") or "", rec.get("pw_unit") or "")

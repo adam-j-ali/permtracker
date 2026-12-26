@@ -273,7 +273,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     ? held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch, caseId: r.caseId, field: r.field }))
     : followed.map((f) => ({ receipt: f.receipt, form: figures?.figures[f.receipt]?.form ?? "USCIS", watch: f.watch }));
   const home = buildGreenCardHome({
-    cases: main ? [visa ? withVisaCurrent(main, visa, today) : main] : [],
+    cases: main ? [withVisaCurrent(main, visa, today)] : [],
     allCases: road.kind === "case" ? road.every : [],
     receipts,
     figures: figures?.figures ?? {},

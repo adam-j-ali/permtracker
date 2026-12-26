@@ -96,7 +96,8 @@ export async function getOtherEmployerSlugWindow(
   const found = await eitherIndex(
     (table) =>
       rows<{ slug: string; last_changed: string | null }>(
-        `SELECT slug, last_changed FROM ${table} WHERE rank > ? AND rank <= ? ORDER BY rank`,
+        // The name is read for the reader's own rules (convex/lib/withheldNames.ts), which leave a row out by it.
+        `SELECT slug, name, last_changed FROM ${table} WHERE rank > ? AND rank <= ? ORDER BY rank`,
         [lo, lo + size],
         // A withheld employer is no sitemap entry, under either slug.
         { withheld: "drop" },

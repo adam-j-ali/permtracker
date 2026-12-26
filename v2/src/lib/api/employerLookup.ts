@@ -126,7 +126,7 @@ async function exactPermSlug(name: string): Promise<string | null> {
   const keys = [...new Set([entityKey(name), programKey(name)].filter((k) => k.length >= 2))];
   if (keys.length === 0) return null;
   const r = await one<{ slug: string }>(
-    `SELECT slug FROM perm_entities WHERE kind = 'employer' AND merge_key IN (${keys.map(() => "?").join(", ")}) ORDER BY rank LIMIT 1`,
+    `SELECT slug, name FROM perm_entities WHERE kind = 'employer' AND merge_key IN (${keys.map(() => "?").join(", ")}) ORDER BY rank LIMIT 1`,
     keys,
   );
   return r ? String(r.slug) : null;

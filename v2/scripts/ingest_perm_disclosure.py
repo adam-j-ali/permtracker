@@ -306,6 +306,7 @@ def no(raw: str | None) -> bool:
 # mirroring it and one fixture file asserting both.
 from entity_identity import entity_key, identity_aliases  # noqa: E402
 
+from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_load_guard import Fingerprint  # noqa: E402
 from lib_gov_data import (  # noqa: E402
     SPREADSHEET_NS, column_index, fetch, log, read_shared_strings,
@@ -871,7 +872,8 @@ def parse_file(
                     if soc and state:
                         cells["occupationState"][(f"{soc}|{state}", fy)].append(wage)
 
-            attorney = " ".join((rec.get("attorney") or "").split())[:80]
+            # An email address in a name's field names nobody (lib_address_names.py).
+            attorney = (printed_firm(" ".join((rec.get("attorney") or "").split())) or "")[:80]
             if outcome and attorney and attorney.lower() not in ("n/a", "na", "none"):
                 at = acc["byAttorney"][attorney.upper()]
                 at[outcome] += 1
@@ -884,7 +886,7 @@ def parse_file(
                     ast = (rec.get("attorney_state") or "").strip().upper()
                     at["state"] = ast if ast in US_STATES else STATE_NAMES.get(ast, "")
 
-            employer = " ".join((rec.get("employer") or "").split())[:80]
+            employer = (printed_employer(" ".join((rec.get("employer") or "").split())) or "")[:80]
             if outcome and employer:
                 em = acc["byEmployer"][employer.upper()]
                 em[outcome] += 1

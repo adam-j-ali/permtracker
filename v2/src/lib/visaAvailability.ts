@@ -16,6 +16,7 @@ import { filingVerdict } from "@/lib/placeInLine";
 import type { UscisChart } from "@/lib/uscisCharts";
 import type { FinalActionReading } from "@/lib/greenCard/pictures";
 import { longDate, monthYear } from "@convex/lib/months";
+import { hasBulletinPlace } from "@convex/lib/road/visaFinalAction";
 
 /** One line read from /api/bulletin-line: every month it holds, and the chart USCIS names for I-485s in each month. */
 export interface LineReading {
@@ -159,14 +160,15 @@ export function i485FilingSentence({
 }
 
 /**
- * The case with its reading on it, or the case as it was when there's nothing to say: `visaCurrent` for the road,
- * `visaFinalAction` (the date against the cutoff) for the home's place-in-line bar, and `i485OpensOn` (the day an
- * I-485 can go in, by the chart USCIS named) for what to do now.
+ * The case with its reading on it: `visaCurrent` for the road, `visaFinalAction` (the date against the cutoff) for the
+ * home's place-in-line bar, and `i485OpensOn` (the day an I-485 can go in, by the chart USCIS named) for what to do now.
+ * A case the bulletin has a cutoff for and that couldn't be read carries `visaUnread`; one with no line or no priority
+ * date is left as it was.
  */
 export function withVisaCurrent<T extends object>(c: T, reading: LineReading | null, today: string): T {
   const f = finalActionOf(c, reading);
   const line = bulletinLineOf(c as CaseFields);
-  if (f === null || !line || !reading?.line) return c;
+  if (f === null || !line || !reading?.line) return hasBulletinPlace(c) ? { ...c, visaUnread: true } : c;
   const opens = i485OpensOn({ bulletins: bulletinsOf(reading.line), charts: chartsOf(reading), category: line.category, country: line.country, priorityDate: f.priorityDate, today });
   return { ...c, visaCurrent: f.isCurrent, visaFinalAction: f, i485OpensOn: opens };
 }

@@ -62,7 +62,7 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     const entered = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
     state.cases = [{ _id: "k1", ownRoad: true, caseBasis: "k1", k1FilingDate: "2026-01-05", k1ApprovalDate: "2026-08-01", k1EntryDate: entered }];
     const { unmount } = render(<WaitingHome />);
-    expect(screen.getByText(/^Marry by .+ days left, counting today\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Marry by .+: \d+ days left\.$/)).toBeInTheDocument();
     unmount();
     // An H-1B's, a season's and a second green card road's lanes say it too, and the H-1B's card doesn't repeat it.
     const year = new Date().getUTCFullYear() + 2;

@@ -555,3 +555,48 @@ describe("the work per cell", () => {
     expect(fresh.get("employer_name|Ordinary Employer Inc")).toEqual([{ employer_name: "Ordinary Employer Inc" }]);
   });
 });
+
+describe("an email address is never printed for a name", () => {
+  // With names withheld and with none: the rule doesn't wait for a list.
+  for (const [who, masker] of [["a list", m], ["no list", makeMasker([])]] as const) {
+    const ask = (sql: string, args: unknown[], rows: object[], opts?: { drop?: boolean }) => {
+      const p = masker.prepare(sql, args);
+      return masker.maskIndexed(rows, p.ctx, opts);
+    };
+    const ADDRESS = "pat@example.com";
+
+    it(`leaves a page, a facet line and a group out (${who})`, () => {
+      const pages = ask("SELECT slug, name FROM perm_entities WHERE kind = ? AND rank > ?", ["employer", 0], [
+        { slug: "widgets", name: "Example Widgets Inc" },
+        { slug: "pat-example-com", name: ADDRESS },
+        { slug: "cafe", name: "Cafe @ The Example" },
+      ]);
+      expect(pages.rows).toEqual([{ slug: "widgets", name: "Example Widgets Inc" }, { slug: "cafe", name: "Cafe @ The Example" }]);
+      expect(pages.kept).toEqual([0, 2]);
+      const facets = ask("SELECT facet, key, label, n FROM perm_entity_facets WHERE kind = ? AND slug = ?", ["employer", "widgets"], [
+        { facet: "attorney", key: "pat-example-com", label: ADDRESS, n: 2 },
+        { facet: "city", key: "boston", label: "Boston", n: 2 },
+      ]);
+      expect(facets.rows).toHaveLength(1);
+      expect(ask("SELECT employer_name, COUNT(*) AS n FROM perm_cases GROUP BY employer_name", [], [{ employer_name: ADDRESS, n: 1 }]).rows).toEqual([]);
+    });
+
+    it(`keeps a case, with nobody named and no link (${who})`, () => {
+      const one = { case_number: "G-100-25001-000500", employer_name: ADDRESS, employer_slug: "pat-example-com", attorney_name: "Pier Example PC, jo@example.net", attorney_slug: "pier-example-pc-jo-example-net", status: "certified" };
+      expect(ask("SELECT * FROM perm_cases WHERE employer_slug = ?", ["x"], [one], { drop: true }).rows).toEqual([
+        { ...one, employer_name: null, employer_slug: null, attorney_name: "Pier Example PC", attorney_slug: null },
+      ]);
+      // A case asked for by its number is found, whatever columns came back.
+      expect(ask("SELECT employer_name, status FROM perm_case_status WHERE case_number = ?", ["G-100-25001-000500"], [{ employer_name: ADDRESS, status: "x" }]).rows)
+        .toEqual([{ employer_name: null, status: "x" }]);
+    });
+
+    it(`takes the line out of a stored summary, and leaves every other text (${who})`, () => {
+      const json = JSON.stringify({ firms: [{ slug: "a", name: ADDRESS }, { slug: "b", name: "Harbor Example LLP" }], cases: [{ caseNumber: "G-1", employerName: ADDRESS }] });
+      const [doc] = ask("SELECT json FROM perm_docs WHERE key = ?", ["x"], [{ json }]).rows as { json: string }[];
+      expect(JSON.parse(doc!.json)).toEqual({ firms: [{ slug: "b", name: "Harbor Example LLP" }], cases: [{ caseNumber: "G-1", employerName: null }] });
+      const job = { case_number: "H-300-25001-000001", employer_name: "Example Farm", apply_email: "jobs@example.com", duties: "Write to jobs@example.com" };
+      expect(ask("SELECT * FROM seasonal_postings WHERE case_number = ?", ["H-300-25001-000001"], [job]).rows).toEqual([job]);
+    });
+  }
+});

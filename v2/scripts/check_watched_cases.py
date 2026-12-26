@@ -57,6 +57,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib_address_names import printed_employer  # noqa: E402
 from lib_flag_serials import PERM_OFFICE_PREFIXES  # noqa: E402
 from lib_db import Database, query_rows, read_doc, record_run, run_groups, run_stmts, stmt, write_doc  # noqa: E402
 from lib_live_copy import live_copy_sql  # noqa: E402
@@ -126,7 +127,7 @@ def plan_changes(program: str, stored: dict[str, list], answers: list[dict], sta
         stmts.append({
             "sql": f"UPDATE {table} SET current_status=?, is_final=?, employer_name=?, job_title=?, "
                    f"source=?, fetched_at=?{extra} WHERE case_number=? AND current_status=?",
-            "args": [new, fin, v.get("employerName") or old[1], v.get("jobTitle") or old[2],
+            "args": [new, fin, v.get("employerName") or printed_employer(old[1]), v.get("jobTitle") or old[2],
                      perm.SOURCE, stamp, *extra_args, cn, old[0]],
             "case": cn,
         })

@@ -322,10 +322,10 @@ function SharedCase({ shared }: { shared: Shared }) {
               target="_blank"
               rel="noopener"
               title={`${dolNumber}: check DOL's live status`}
-              className="link max-w-[220px] truncate border-2 border-border px-3 py-1 font-mono text-sm hover:bg-primary"
+              className="link group/number inline-flex min-h-11 max-w-[220px] items-center"
               data-private
             >
-              {dolNumber}
+              <span className="block truncate border-2 border-border px-3 py-1 font-mono text-sm group-hover/number:bg-primary">{dolNumber}</span>
             </a>
           ) : null}{" "}
           <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} />{" "}

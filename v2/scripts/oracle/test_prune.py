@@ -30,6 +30,9 @@ loader.exec_module(prune)
 # Every file this test writes is "after the deploy": the real margin counts
 # pages written within two minutes of server.js as the build's own.
 prune.MARGIN_S = -10
+# No test reads or writes the server's own list.
+_ledger_dir = tempfile.TemporaryDirectory()
+prune.LEDGER = os.path.join(_ledger_dir.name, "pages.json")
 
 failures: list[str] = []
 
@@ -179,11 +182,12 @@ with tempfile.TemporaryDirectory() as tmp:
     health = pathlib.Path(tmp) / "prune.json"
     health.write_text('{"at": 1, "kept": "the last full run"}')
     walked: list[str] = []
-    real_groups = prune.groups
-    saved = (prune.APP, prune.HEALTH, prune.groups, sys.argv)
+    real_scan = prune.scan
+    real_groups = lambda rel: real_scan(rel)[0]  # noqa: E731
+    saved = (prune.APP, prune.HEALTH, prune.scan, sys.argv)
     try:
         prune.APP, prune.HEALTH = str(app), str(health)
-        prune.groups = lambda rel: (walked.append(pathlib.Path(rel).name), real_groups(rel))[1]
+        prune.scan = lambda rel, kept=None: (walked.append(pathlib.Path(rel).name), real_scan(rel, kept))[1]
         sys.argv = ["permtracker-prune", "--standby-only"]
         rc = prune.main()
         left = {rel: len(list(real_groups(str(app / "releases" / rel)))) for rel in ("live", "live.w2", "idle", "idle.w2", "older")}
@@ -203,7 +207,7 @@ with tempfile.TemporaryDirectory() as tmp:
         prune.DRY_RUN = saved_dry
         check("PROBE: an ordinary run does walk the live folders", "live" in walked and "live.w2" in walked, str(walked))
     finally:
-        prune.APP, prune.HEALTH, prune.groups, sys.argv = saved
+        prune.APP, prune.HEALTH, prune.scan, sys.argv = saved
 
 # A full run stands aside for a release, goes in batches, and starts over when the live slot changes (Dec 24 2026).
 class _Clock:
@@ -342,20 +346,89 @@ check("the cap's floor sits above the alarm's clear line by the growth between t
 # a folder's budget is half the slot's: two live folders must fit 60 GB.
 check("the cap stops waiting for a release before the disk reaches the alarm's line", prune.HOLD_FLOOR / prune.GB > _low)
 check("and stops resting by the alarm's line", prune.REST_FLOOR / prune.GB >= _low)
-# What Next holds is measured whole every few hours; between, the last leftover is added to this run's count.
+# The kept list (Dec 26 2026): a run reads only what it hasn't seen, and never removes a page on an old list's word.
 with tempfile.TemporaryDirectory() as tmp:
-    (pathlib.Path(tmp) / ".next" / "server").mkdir(parents=True)
-    (pathlib.Path(tmp) / ".next" / "server" / "x").write_bytes(b"0" * 1000)
-    _last = {"serverGB": 6.5, "gb": 4.0, "measuredAt": 1_000}
-    _free, prune.disk_free = prune.disk_free, lambda: 1000 * G
-    check("a fresh measure is reused with this run's count", prune.server_size(tmp, 3 * G, _last, 1_000 + 1800) == (5.5, 1_000))
-    check("an old one is taken again", prune.server_size(tmp, 3 * G, _last, 1_000 + prune.MEASURE_EVERY_S) == (0.0, 1_000 + prune.MEASURE_EVERY_S))
-    check("and a release never measured is measured", prune.server_size(tmp, 0, None, 50.0) == (0.0, 50))
-    prune.disk_free = lambda: prune.REST_FLOOR - 1
-    check("a disk running low is measured whole every time", prune.server_size(tmp, 3 * G, _last, 1_000 + 1800) == (0.0, 2_800))
-    prune.disk_free = _free
-    _uncounted = int(_re.search(r"^UNCOUNTED_GB = (\d+)$", (HERE / "bin" / "permtracker-alarm").read_text(), _re.M).group(1))
-    check("the caches can't grow past the alarm's uncounted line between two measures", 7 * prune.MEASURE_EVERY_S / 3600 < _uncounted)
+    app = pathlib.Path(tmp) / "app"
+    rel = app / "releases" / "a"
+    (rel / ".next" / "server" / "chunks").mkdir(parents=True)
+    (rel / "server.js").write_text("")
+    (rel / ".next/server/chunks/1.js").write_bytes(b"x" * 500)
+    cache = rel / ".next/server/route-cache/APP_PAGE/h/$"
+    T0 = _time.time() - 1000
+
+    def used_at(name: str, t: float) -> None:
+        for ext in (".html", ".meta"):
+            _os.utime(str(cache / name) + ext, (t, t))
+    for i in range(5):
+        page(cache / f"p{i}")
+        used_at(f"p{i}", T0 + i * 10)
+    (app / "slots").mkdir()
+    (app / "slots" / "blue").symlink_to(rel)
+    (app / "active").write_text("blue")
+    names = ("APP", "HEALTH", "LEDGER", "BUDGET", "FREE_FLOOR", "disk_free", "size_of", "last_used", "releasing")
+    saved_all, saved_argv = {n: getattr(prune, n) for n in names}, sys.argv
+    seen: list[str] = []
+    looked: list[str] = []
+    try:
+        sys.argv = ["permtracker-prune"]
+        prune.APP, prune.HEALTH, prune.LEDGER = str(app), str(pathlib.Path(tmp) / "prune.json"), str(pathlib.Path(tmp) / "pages.json")
+        prune.FREE_FLOOR, prune.disk_free, prune.releasing = 0, lambda: 1000 * prune.GB, lambda: False
+        prune.size_of = lambda p: (seen.append(p), saved_all["size_of"](p))[1]
+        prune.last_used = lambda stem, st: (looked.append(pathlib.Path(stem).name), saved_all["last_used"](stem, st))[1]
+
+        def go(live: int) -> dict:
+            seen.clear()
+            looked.clear()
+            prune.BUDGET = {"live": live, "standby": 0, "old": 0}
+            assert prune.main() == 0
+            return _json.loads(pathlib.Path(prune.HEALTH).read_text())["releases"][0]
+
+        def left() -> list[str]:
+            return sorted(p.stem for p in cache.glob("*.meta"))
+        saved_gb, prune.GB = prune.GB, 1000                       # the report in thousands of bytes, so it can be read
+        go(10**9)
+        check("the first run reads every file", len(seen) >= 5 * 4 + 1 and sorted(looked) == [f"p{i}" for i in range(5)], str(len(seen)))
+        r = go(10**9)
+        check("the next reads none of them again", seen == [] and looked == [], f"{seen[:3]} {looked}")
+        check("and still reports every page and everything Next holds", (r["pages"], r["gb"], r["serverGB"]) == (5, 20.0, 20.5), str(r))
+        page(cache / "p5")
+        used_at("p5", T0 + 50)
+        r = go(10**9)
+        check("a page written since is the only one read", looked == ["p5"] and r["pages"] == 6, f"{looked} {r}")
+        # p0 was the oldest on the list, and has been served since.
+        used_at("p0", T0 + 500)
+        r = go(12_000)
+        check("a page served since the list was made is kept, and the next oldest go", left() == ["p0", "p4", "p5"], str(left()))
+        check("the report counts what's left", (r["pages"], r["removed"], r["gb"]) == (3, 3, 12.0), str(r))
+        # A removed page that's rendered again is new, never remembered as old.
+        page(cache / "p1")
+        used_at("p1", T0 + 900)
+        go(8_000)
+        check("a removed page rendered again is read as new", left() == ["p0", "p1"], str(left()))
+        # Next writing where the cap doesn't look shows in what it holds, by the next run.
+        (rel / ".next/server/new-cache").mkdir()
+        (rel / ".next/server/new-cache/x.html").write_bytes(b"x" * 7000)
+        r = go(10**9)
+        check("files in a folder the cap doesn't know show as uncounted at once", (r["gb"], r["serverGB"]) == (8.0, 15.5), str(r))
+        check("PROBE: with the list lost, everything is read again", (_os.remove(prune.LEDGER), go(10**9), len(looked))[2] == 2)
+        pathlib.Path(prune.LEDGER).write_text('{"a": 1}')
+        go(10**9)
+        check("and with a broken one", len(looked) == 2, str(looked))
+        for age, want in ((prune.LEDGER_FULL_S - 60, 0), (prune.LEDGER_FULL_S + 60, 2)):
+            doc = _json.loads(pathlib.Path(prune.LEDGER).read_text())
+            doc["a"]["full"] = _time.time() - age
+            pathlib.Path(prune.LEDGER).write_text(_json.dumps(doc))
+            go(10**9)
+            check(f"a list {age // 60} minutes old is {'read again in full' if want else 'trusted'}", len(looked) == want, str(looked))
+        _os.utime(rel / "server.js")
+        _os.chmod(rel / "server.js", 0o600)                       # unpacked again: its change time moves
+        go(10**9)
+        check("a release unpacked again under the same name starts a new list", len(looked) == 2, str(looked))
+    finally:
+        prune.GB, sys.argv = saved_gb, saved_argv
+        for n, v in saved_all.items():
+            setattr(prune, n, v)
+check("the list is read whole often enough that a day never rests on one", prune.LEDGER_FULL_S <= 12 * 3600)
 # A page whose own address ends in ".segments" is counted like any other; a page's segments are never counted twice.
 with tempfile.TemporaryDirectory() as tmp:
     _rel = pathlib.Path(tmp)

@@ -156,7 +156,12 @@ export function DateRuler({
       ) : null}
       {left !== null ? (
         <p className="mt-4 border-t-2 border-border pt-3 text-base">
-          {left >= 0 ? (
+          {left === 0 ? (
+            <>
+              <span className="font-heading text-3xl font-bold">Today</span>{" "}
+              is the day.
+            </>
+          ) : left > 0 ? (
             <>
               <span className="font-heading text-3xl font-bold tabular-nums">{formatInt(left)}</span>{" "}
               {left === 1 ? "day" : "days"} {leftWord}, of {inAll} in all.
