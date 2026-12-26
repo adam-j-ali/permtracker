@@ -16,6 +16,8 @@ export interface MapState {
   href?: string;
   linkText?: string;
   extra?: string;
+  /** Why no figure is shown for this state, in a sentence: it draws hatched and says this instead. */
+  withheld?: string;
 }
 
 /** One span of years the map can show, with its own total for the shares. */

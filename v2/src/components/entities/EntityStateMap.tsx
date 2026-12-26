@@ -15,7 +15,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 /**
  * Where one employer's, law firm's or job's filings are, state by state: the picture at the top of its "Where"
  * part. Census shapes (the by-state map's geometry), each state shaded in four steps of the information blue by its
- * count, a state with none plain paper (a known zero, never the hatch that means "not known").
+ * count, a state with none plain paper (a known zero). A state whose figure is withheld is hatched, with its own line
+ * in the key, and says why.
  *
  * Hovering or focusing a state reads it out under the map; a tap, a click or Enter keeps it there (an ink outline),
  * and a kept state's line leads on, to its filings in the case search or wherever the page sends it. The states too
@@ -81,7 +82,8 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
   const order = era.states;
   const byState = new Map(order.map((s) => [s.state, s]));
   const breaks = measure?.breaks ?? stepBreaks(order[0]?.n ?? 1);
-  const fillOf = (s: MapState) => blueFill(stepOf(s.n, breaks));
+  const fillOf = (s: MapState) => (s.withheld ? `url(#${hintId.replace(/:/g, "")}-none)` : blueFill(stepOf(s.n, breaks)));
+  const anyWithheld = order.some((s) => s.withheld);
   const share = (n: number) => formatShareOf(n, Math.max(era.total, 1));
   const tabStop = [cursor, pinned].find((s) => s && byState.has(s)) ?? order[0]?.state ?? null;
   const shown = byState.get(previewed ?? pinned ?? "") ?? null;
@@ -93,7 +95,9 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
   const territories = order.filter((s) => !SHAPES.has(s.state)).map((s) => stateName(s.state));
 
   const describe = (s: MapState) =>
-    measure
+    s.withheld
+      ? `${stateName(s.state)}: ${s.withheld}`
+      : measure
       ? `${stateName(s.state)}: ${measure.say(s)}`
       : [
       `${stateName(s.state)}: ${formatInt(s.n)} ${noun}, ${share(s.n)} of ${formatInt(era.total)} ${era.label}.`,
@@ -201,6 +205,12 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
         aria-describedby={hintId}
         className="block h-auto w-full"
       >
+        {anyWithheld ? (
+          <pattern id={`${hintId.replace(/:/g, "")}-none`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="var(--card)" />
+            <rect width="3" height="8" fill="var(--muted-foreground)" />
+          </pattern>
+        ) : null}
         {US_STATES.map((shape) => {
           const s = byState.get(shape.abbr);
           if (!s) {
@@ -258,7 +268,11 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
                     pinned === s.state || previewed === s.state ? "border-foreground" : "border-input hover:border-foreground",
                   )}
                 >
-                  <span aria-hidden="true" className="size-3.5 shrink-0 border border-input" style={{ background: fillOf(s) }} />{" "}
+                  <span
+                    aria-hidden="true"
+                    className={cn("size-3.5 shrink-0 border border-input", s.withheld ? "bg-hatch text-muted-foreground" : "")}
+                    style={s.withheld ? undefined : { background: fillOf(s) }}
+                  />{" "}
                   <span>{s.state}</span>{" "}
                   <span className="font-mono tabular-nums text-muted-foreground">{measure ? measure.short(s) : formatInt(s.n)}</span>
                 </button>
@@ -280,6 +294,11 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
         <li className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-3.5 w-6 border border-border bg-card" /> None
         </li>{" "}
+        {anyWithheld ? (
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-3.5 w-6 border border-input bg-hatch text-muted-foreground" /> No figure shown
+          </li>
+        ) : null}{" "}
         {office ? (
           <li className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-3.5 w-6 border-2 border-dashed border-foreground" />{" "}
@@ -295,7 +314,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           <>
             <p className="font-heading text-lg font-bold">{stateName(shown.state)}</p>{" "}
             <p className="mt-1 text-base">
-              <KeepWhole>{measure ? measure.say(shown) : `${formatInt(shown.n)} ${noun}, ${share(shown.n)} of ${formatInt(era.total)} ${era.label}`}</KeepWhole>
+              <KeepWhole>{shown.withheld ? shown.withheld : measure ? measure.say(shown) : `${formatInt(shown.n)} ${noun}, ${share(shown.n)} of ${formatInt(era.total)} ${era.label}`}</KeepWhole>
             </p>{" "}
             {shown.certified + shown.denied > 0 ? (
               <p className="text-sm text-muted-foreground">

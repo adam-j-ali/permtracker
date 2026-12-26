@@ -418,8 +418,8 @@ export function WageLevelsTool({
         </div>
       ) : null}
 
-      {/* Every state, shaded: the job's wage beyond the one area asked about. */}
-      {result.kind === "levels" ? <WageStateMap key={result.soc} soc={result.soc} startLevel={estimated ?? undefined} /> : null}{" "}
+      {/* Every state, shaded: drawn from the occupation alone, before any area is picked. */}
+      {SOC_CODE_RE.test(soc.trim()) ? <WageStateMap key={soc.trim()} soc={soc.trim()} startLevel={estimated ?? undefined} /> : null}{" "}
 
       {/* The state's every area comes after the looked-up area's own figures, its ladder and its years. */}
       {result.kind === "levels" && state ? (
