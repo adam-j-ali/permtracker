@@ -16,7 +16,8 @@ import { stateName } from "@/lib/usStateNames";
  * One job's wage at a level, state by state: each state shaded by its middle wage area, with the lowest and highest
  * area said beside it. From the same stored tables as the areas list below; the areas themselves are there, state by
  * state, once a state is picked above. The table under the map says the same figures in short pages. An area where
- * DOL prints "High Wage" instead of a figure is counted beside its state and left out of the middle.
+ * DOL prints "High Wage" instead of a figure is counted beside its state and left out of the middle; where those
+ * areas outnumber the ones with a figure, the state shows no figure and is never the highest or lowest.
  */
 
 const LEVELS = ["I", "II", "III", "IV"] as const;
@@ -32,6 +33,11 @@ export function quarterBreaks(values: readonly number[]): [number, number, numbe
   const at = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
   return [at(0.25), at(0.5), at(0.75)];
 }
+
+/** Areas without a figure outnumber those with one: a middle of the few would not speak for the state. */
+export const isWithheld = (s: Pick<StateLevels, "areas" | "highWage">) => (s.highWage ?? 0) > s.areas;
+
+const noFigure = (s: StateLevels) => `No figure for ${s.highWage} of ${s.areas + s.highWage} areas: DOL prints "High Wage" there.`;
 
 export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLevel?: (typeof LEVELS)[number] }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -56,38 +62,44 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
   }, [soc, ask]);
 
   const i = Math.max(0, LEVELS.indexOf(level as (typeof LEVELS)[number]));
-  const rows = load.kind === "ready" ? load.states.filter((s) => s.middle[i] != null) : [];
+  const rows = load.kind === "ready" ? load.states.filter((s) => s.middle[i] != null && !isWithheld(s)) : [];
+  const withheld = load.kind === "ready" ? load.states.filter(isWithheld) : [];
   const year = load.kind === "ready" ? `July ${load.wageYear} to June ${load.wageYear + 1}` : "";
   const states: MapState[] = rows
     .map((s) => ({ state: s.state, n: s.middle[i]!, certified: 0, denied: 0 }))
     .sort((a, b) => b.n - a.n);
   const byState = new Map(rows.map((s) => [s.state, s]));
+  const hatched: MapState[] = withheld.map((s) => ({ state: s.state, n: 0, certified: 0, denied: 0, withheld: noFigure(s) }));
+  const drawn = [...states, ...hatched];
   const say = (m: MapState) => {
     const s = byState.get(m.state)!;
     const spread = s.areas > 1 && s.low[i] !== s.high[i] ? `, from ${usd(s.low[i]!)} to ${usd(s.high[i]!)} across its ${s.areas} areas` : "";
     const high = s.highWage ? ` DOL prints only "High Wage" for ${s.highWage} more area${s.highWage === 1 ? "" : "s"} there, left out of this figure.` : "";
     return `Level ${level} is ${usd(m.n)} a year in the middle area${spread}.${high}`;
   };
-  // A state whose every area DOL marks "High Wage" has no figure to shade, and the map's "None" would hide that.
-  const highOnly = load.kind === "ready" ? load.states.filter((s) => s.middle[i] == null && s.highWage > 0).map((s) => stateName(s.state)) : [];
   const breaks = quarterBreaks(states.map((s) => s.n));
   const top = states[0];
   const bottom = states[states.length - 1];
-  const measure: MapMeasure | undefined =
-    top && bottom
-      ? {
-          breaks,
-          legend: [
-            { step: 0, text: `Under ${short(breaks[0])}` },
-            { step: 1, text: `${short(breaks[0])} to ${short(breaks[1])}` },
-            { step: 2, text: `${short(breaks[1])} to ${short(breaks[2])}` },
-            { step: 3, text: `${short(breaks[2])} and up` },
-          ],
-          say,
-          headline: `Level ${level} is highest in ${stateName(top.state)} at ${usd(top.n)} and lowest in ${stateName(bottom.state)} at ${usd(bottom.n)}, a year in each state's middle area.${rows.some((r) => r.highWage) ? ' Areas DOL marks "High Wage" aren\'t in these figures.' : ""}`,
-          short: (m) => short(m.n),
-        }
-      : undefined;
+  const left = load.kind === "ready" && load.states.some((r) => r.highWage) ? ' Areas DOL marks "High Wage" aren\'t in these figures.' : "";
+  const measure: MapMeasure | undefined = drawn.length
+    ? {
+        breaks,
+        legend: states.length
+          ? [
+              { step: 0, text: `Under ${short(breaks[0])}` },
+              { step: 1, text: `${short(breaks[0])} to ${short(breaks[1])}` },
+              { step: 2, text: `${short(breaks[1])} to ${short(breaks[2])}` },
+              { step: 3, text: `${short(breaks[2])} and up` },
+            ]
+          : [],
+        say,
+        headline:
+          top && bottom
+            ? `Level ${level} is highest in ${stateName(top.state)} at ${usd(top.n)} and lowest in ${stateName(bottom.state)} at ${usd(bottom.n)}, a year in each state's middle area.${left}`
+            : `No state has a figure to show at level ${level}: DOL prints "High Wage" for most areas of each.`,
+        short: (m) => (m.withheld ? "No figure" : short(m.n)),
+      }
+    : undefined;
 
   return (
     <section aria-labelledby="wage-map-title" className="mt-10">
@@ -115,20 +127,17 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
             value={level}
             onChange={setLevel}
           />{" "}
-          {highOnly.length > 0 ? (
-            <p className="mt-3 text-base">{`DOL prints "High Wage" and no figure for every area of ${highOnly.join(", ")} at this level.`}</p>
-          ) : null}{" "}
           {measure ? (
             <EntityStateMap
               className="mt-4"
-              eras={[{ id: "wage", label: "", choice: "", total: states.length, states }]}
+              eras={[{ id: "wage", label: "", choice: "", total: drawn.length, states: drawn }]}
               label={`Level ${level} yearly wage by state, ${year}`}
               measure={measure}
             />
-          ) : highOnly.length === 0 ? (
+          ) : (
             <p className="mt-3 text-base">DOL publishes no wage for this job at that level.</p>
-          ) : null}{" "}
-          {states.length > 0 ? <StateTable key={level} level={level} states={states.map((m) => byState.get(m.state)!)} index={i} /> : null}
+          )}{" "}
+          {drawn.length > 0 ? <StateTable key={level} level={level} states={[...states.map((m) => byState.get(m.state)!), ...withheld]} index={i} /> : null}
         </>
       )}
     </section>
@@ -153,7 +162,15 @@ function StateTable({ level, states, index }: { level: string; states: StateLeve
           </tr>
         </thead>
         <tbody>
-          {pg.shown.map((s) => (
+          {pg.shown.map((s) =>
+            isWithheld(s) ? (
+              <tr key={s.state} className="border-b border-border/60 align-top">
+                <td colSpan={4} className="py-2">
+                  {stateName(s.state)}{" "}
+                  <span className="block text-sm text-muted-foreground">{noFigure(s)}</span>
+                </td>
+              </tr>
+            ) : (
             <tr key={s.state} className="border-b border-border/60 align-top">
               <td className="py-2 pr-3">
                 {stateName(s.state)}{" "}
@@ -164,7 +181,8 @@ function StateTable({ level, states, index }: { level: string; states: StateLeve
               <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">{say(s.low)} </td>
               <td className="py-2 text-right tabular-nums max-sm:hidden">{say(s.high)} </td>
             </tr>
-          ))}
+            ),
+          )}
         </tbody>
       </table>{" "}
       <Pagination
