@@ -214,10 +214,14 @@ const RESPONSIVE_STYLES = [
    * so the release below is what handles it: the month wraps at full size
    * rather than shrinking the whole card. Only genuinely tiny screens get the
    * padding and type step-down.
+   *
+   * The container and the card carry their class on a table and their padding
+   * on its one cell, so the rule names the cell: on the table it added to the
+   * cell's padding instead of replacing it.
    */
   "@media only screen and (max-width: 350px) {",
-  "  .em-container { padding: 12px !important; }",
-  "  .em-content { padding: 20px !important; }",
+  "  .em-container > tbody > tr > td { padding: 12px !important; }",
+  "  .em-content > tbody > tr > td { padding: 20px !important; }",
   "  .qa-stamp { padding: 16px 14px !important; }",
   "  .qa-stamp-value { font-size: 26px !important; line-height: 30px !important; }",
   "  .cs-block-live, .cs-block-closed, .cs-block-wait, .cs-block-bad, .cs-block-withdrawn { padding: 14px 16px !important; }",
@@ -231,8 +235,8 @@ const RESPONSIVE_STYLES = [
    */
   "@media only screen and (max-width: 600px) {",
   // Opt-in (`dense`), after the 350px block so it wins on the tiniest screens too.
-  "  .em-dense-container { padding: 8px 6px !important; }",
-  "  .em-dense-content { padding: 20px 16px !important; }",
+  "  .em-dense-container > tbody > tr > td { padding: 8px 6px !important; }",
+  "  .em-dense-content > tbody > tr > td { padding: 20px 16px !important; }",
   "  .qa-stamp-value { white-space: normal !important; }",
   // Same pin, same release, same reason. The status block is pinned so a
   // sibling spacer cannot size it to its longest word; below 600px the widest

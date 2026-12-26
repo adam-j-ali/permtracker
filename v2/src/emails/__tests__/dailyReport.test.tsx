@@ -60,7 +60,7 @@ describe("the daily report on a phone", () => {
     // Assert
     expect(html).toMatch(/class="[^"]*em-dense-content/);
     expect(html).toMatch(
-      /@media only screen and \(max-width: 600px\)[\s\S]*?\.em-dense-content \{ padding:/,
+      /@media only screen and \(max-width: 600px\)[\s\S]*?\.em-dense-content > tbody > tr > td \{ padding:/,
     );
   });
 });
