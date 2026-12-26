@@ -63,6 +63,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/tools/asylum-clock": "asylum clock ead work permit employment authorization c8 (c)(8) i-765 i-589 150 days 180 days asylum seeker when can i work",
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
   "/uscis-filing-fees": "uscis fee schedule g-1055 g1055 filing fee cost how much form i-485 i-130 i-140 i-765 i-131 i-90 i-751 n-400 i-539 i-129 paper online",
+  "/tools/which-uscis-form": "which form which uscis form do i need file form finder selector green card work permit travel document citizenship asylum tps daca appeal i-140 i-485 i-130 i-765 i-131 n-400",
   "/premium-processing": "premium processing i-907 i907 pp fee cost how much 15 business days 30 45 refund expedite faster forms h-1b o-1 opt",
   "/eb-1-green-card": "eb-1 eb1 eb-1a eb1a eb-1b eb1b eb-1c eb1c extraordinary ability outstanding professor researcher multinational manager executive processing time priority workers i-140 tracker",
   "/h-4-visa": "h-4 h4 h-4 ead h4 ead h-4 visa h4 work permit spouse dependent c26 (c)(26) i-539 i-765 processing time extension renewal status tracker",
