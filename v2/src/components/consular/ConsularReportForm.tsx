@@ -117,6 +117,7 @@ export function ConsularReportForm({
   petitionOpen = false,
   immigrant = true,
   className,
+  startOpen = false,
 }: {
   post: string;
   name: string;
@@ -130,6 +131,8 @@ export function ConsularReportForm({
   /** Off at a consulate that issues no immigrant visas: the kinds it never handles aren't offered. */
   immigrant?: boolean;
   className?: string;
+  /** Open from the start: where there's nothing to read, the form is the part's use. */
+  startOpen?: boolean;
 }) {
   const uid = useId();
   const valid = POST_SLUG.test(post);
@@ -138,7 +141,7 @@ export function ConsularReportForm({
   const [nvc, setNvcParts] = useState({ m: "", y: "" });
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   // Cloudflare's check starts with the first touch of the form.
   const [armed, setArmed] = useState(false);
   const personCheck = useRef<FormCheckHandle>(null);
