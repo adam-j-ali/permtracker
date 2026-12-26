@@ -48,7 +48,7 @@ async function leaving(how: { password?: boolean }) {
 describe("deleting an account now", () => {
   it("takes the account's password, and a wrong or missing one changes nothing", async () => {
     const { t, as, userId, there } = await leaving({ password: true });
-    expect(await as.query(api.deleteNow.asks, {})).toEqual({ hasPassword: true });
+    expect(await as.query(api.deleteNow.asks, {})).toEqual({ email: "pat@example.com", hasPassword: true });
     expect(await as.action(api.deleteNow.check, { password: "not it" })).toEqual({ why: "password", message: "That isn't your password." });
     await expect(as.action(api.users.immediateAccountDeletion, { password: "not it" })).rejects.toThrow("That isn't your password.");
     // A page open since before the password was asked for has no box for it.
@@ -64,7 +64,7 @@ describe("deleting an account now", () => {
 
   it("takes a sign-in from the last 10 minutes where there's no password", async () => {
     const late = await leaving({});
-    expect(await late.as.query(api.deleteNow.asks, {})).toEqual({ hasPassword: false });
+    expect(await late.as.query(api.deleteNow.asks, {})).toEqual({ email: "pat@example.com", hasPassword: false });
     vi.advanceTimersByTime(11 * MINUTE);
     expect(await late.as.action(api.deleteNow.check, {})).toMatchObject({ why: "signin" });
     await expect(late.as.action(api.users.immediateAccountDeletion, {})).rejects.toThrow(/Sign in with Google again/);
@@ -83,7 +83,7 @@ describe("deleting an account now", () => {
       for (const row of await ctx.db.query("authAccounts").collect()) await ctx.db.patch(row._id, { emailVerified: undefined });
     });
     vi.advanceTimersByTime(11 * MINUTE);
-    expect(await as.query(api.deleteNow.asks, {})).toEqual({ hasPassword: false });
+    expect(await as.query(api.deleteNow.asks, {})).toEqual({ email: "pat@example.com", hasPassword: false });
     expect(await as.action(api.deleteNow.check, { password: PASSWORD })).toMatchObject({ why: "signin" });
   });
 

@@ -53,7 +53,11 @@ describe("EmailField", () => {
     expect(screen.queryByLabelText(/Your password/)).toBeNull();
     await user.type(screen.getByLabelText(/New email/), "new@example.com");
     await user.click(screen.getByRole("button", { name: "Send me a code" }));
-    await user.click(await screen.findByRole("button", { name: "Sign in with Google again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sign in with Google again first, so we know it's you. This account is old@example.com. Another Google account opens a different one.",
+    );
+    expect(screen.getByText("old@example.com", { selector: "[role=alert] *" })).toHaveAttribute("data-private");
+    await user.click(screen.getByRole("button", { name: "Sign in with Google again" }));
     expect(signIn).toHaveBeenCalledWith("google", { redirectTo: "/settings" });
   });
 

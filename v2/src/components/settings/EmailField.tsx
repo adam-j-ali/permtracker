@@ -52,7 +52,7 @@ function Email({ email, googlePhoto }: EmailFieldProps) {
       {mine?.oldGoogle && <OldGoogle hasPassword={mine.hasPassword} />}{" "}
       {mine?.open &&
         (changing ? (
-          <ChangeEmail hasPassword={mine.hasPassword} onDone={() => setChanging(false)} />
+          <ChangeEmail email={email} hasPassword={mine.hasPassword} onDone={() => setChanging(false)} />
         ) : (
           <Button type="button" variant="outline" onClick={() => setChanging(true)}>
             Change email
@@ -97,7 +97,7 @@ function OldGoogle({ hasPassword }: { hasPassword: boolean }) {
 }
 
 /** Two steps: the new address with proof of who's asking, then the code sent to it. */
-function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: () => void }) {
+function ChangeEmail({ email, hasPassword, onDone }: { email: string; hasPassword: boolean; onDone: () => void }) {
   const ask = useAction(api.emailMove.request);
   const confirm = useMutation(api.emailMove.confirm);
   const [to, setTo] = useState("");
@@ -193,7 +193,7 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
         </FormField>
       )}{" "}
       {problem?.on === "signin" ? (
-        <GoogleAgain message={problem.message} back="/settings">
+        <GoogleAgain message={problem.message} email={email} back="/settings">
           {cancel}
         </GoogleAgain>
       ) : (

@@ -14,13 +14,13 @@ async function signedIn(ctx: QueryCtx) {
   return userId ? await ctx.db.get(userId) : null;
 }
 
-/** Whether the dialog shows a password box. */
+/** Whether the dialog shows a password box, and the address it names beside "Sign in with Google again". */
 export const asks = query({
   args: {},
-  returns: v.union(v.null(), v.object({ hasPassword: v.boolean() })),
+  returns: v.union(v.null(), v.object({ email: v.string(), hasPassword: v.boolean() })),
   handler: async (ctx) => {
     const user = await signedIn(ctx);
-    return user && { hasPassword: await hasPassword(ctx, user._id) };
+    return user && { email: user.email ?? "", hasPassword: await hasPassword(ctx, user._id) };
   },
 });
 
