@@ -223,6 +223,7 @@ describe("queue email templates", () => {
           frontierMonth: "March 2031",
           filingMonth: "January 2030",
           asOf: "February 2, 2032",
+          monthsPast: 14,
           unsubscribeUrl: UNSUB_URL,
         }),
       );

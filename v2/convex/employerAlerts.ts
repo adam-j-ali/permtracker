@@ -1322,7 +1322,7 @@ export const sweep = internalAction({
             "",
             ...(mix
               ? [
-                  `Its ${mix.pending.toLocaleString("en-US")} pending cases today: ${mix.held.toLocaleString("en-US")} on hold, ${mix.appeal.toLocaleString("en-US")} under appeal, ${mix.queue.toLocaleString("en-US")} waiting for an analyst.`,
+                  `Its ${mix.pending.toLocaleString("en-US")} pending cases today: ${mix.held.toLocaleString("en-US")} on hold, ${(mix.review - mix.held).toLocaleString("en-US")} at RFI or other review, ${mix.appeal.toLocaleString("en-US")} under appeal, ${mix.queue.toLocaleString("en-US")} waiting for an analyst.`,
                   "",
                 ]
               : []),
@@ -1331,6 +1331,7 @@ export const sweep = internalAction({
             `Every figure for ${kind === "court" ? "the " : ""}${sub.employerName}: ${url}`,
             "",
             `Stop ${stopWords("and")} alerts: ${unsubUrl}`,
+            `All your email settings: ${prefsUrl}`,
             "",
             "PERM Tracker",
             TEXT_LEGAL_LINE,

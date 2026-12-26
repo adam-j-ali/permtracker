@@ -586,11 +586,16 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
     const parts = mine.map((f) => ({ target: targetOf(f), changes: f.changes, stop: oneClickUnsubscribeUrl(stopToken, "posted", f.id) }));
     const news = postedNews(parts, await prefsLink(email, secret, `posted:${mine[0]!.id}`), TEXT_LEGAL_LINE);
     const first = parts[0]!;
+    const html = await renderOrTextOnly(ctx, "postedAlerts.sendOwed.render", async () => {
+      const { FollowNews } = await import("../src/emails/FollowNews");
+      return FollowNews(news.mail);
+    });
     const result = await deliverAlert(ctx, {
       email,
       kind: "posted",
       ref,
       subject: news.subject,
+      html,
       text: news.text,
       listUnsubscribe: first.stop,
       summary: {

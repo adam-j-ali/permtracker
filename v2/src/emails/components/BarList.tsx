@@ -14,8 +14,8 @@ export interface BarRow {
   fill: string;
 }
 
-/** The status colours a bar can take, the same as the strips' (`STATUS_BLOCK`), with waiting in its lighter yellow. */
-export const BAR_FILL = { good: "#2ECC40", bad: "#E05A44", hold: "#E8A33D", waiting: "#F6C65B", withdrawn: "#C3AEEB" } as const;
+/** The status colours a bar can take, the same as the strips' (`STATUS_BLOCK`), with waiting in its lighter yellow, and blue for a plain count. */
+export const BAR_FILL = { good: "#2ECC40", bad: "#E05A44", hold: "#E8A33D", waiting: "#F6C65B", withdrawn: "#C3AEEB", count: "#2563EB" } as const;
 
 export function BarList({ title, rows }: { title?: string; rows: readonly BarRow[] }) {
   return (

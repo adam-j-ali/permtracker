@@ -12,9 +12,8 @@
  * decided right now", which is the exact false hope this product exists not to
  * create. `monthsPast` selects the sentence.
  *
- * The reader's own filing month gets a block of its own ONLY when it differs
- * from the frontier. When the two are equal, a second block repeating the same
- * month is one more thing to relate for no information.
+ * The two months are drawn side by side ONLY when they differ. When DOL has
+ * landed on the reader's own month, the headline already says it.
  *
  * Pace is a measurement and stays one. "The queue moved three months over the
  * last six" is arithmetic on two figures DOL published. Anything that turns
@@ -27,13 +26,11 @@
  * @module
  */
 
-import { Link, Section, Text } from "react-email";
-import { EmailButton, EmailLayout, EmailLinkList, QueueStamp } from "./components";
-import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, EmailLinkList, MainButton, Para, Small, StepStrip } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
-import { TermNotes } from "./components/TermNotes";
+import { termNotes } from "../lib/emailTerms";
 
-/** DOL's own processing-times page. The figure in the stamp comes from here. */
+/** DOL's own processing-times page. The month comes from here. */
 export const DOL_PROCESSING_TIMES_URL = "https://flag.dol.gov/processingtimes";
 
 export interface QueueReachedProps {
@@ -91,6 +88,7 @@ export function QueueReached({
   const hasMovedPast = monthsPast > 0;
   const isPwd = queueName.toLowerCase().includes("prevailing");
   const fromCheck = source === "check";
+  const read = fromCheck ? `by our check of DOL’s case status, ${asOf}` : `as of ${asOf}`;
 
   return (
     <EmailLayout
@@ -99,204 +97,76 @@ export function QueueReached({
           ? `By our check of the Department of Labor’s case status, ${asOf}.`
           : `The Department of Labor’s published figure, as of ${asOf}.`
       }
+      hero={{
+        title: hasMovedPast ? `DOL is past ${filingMonth}` : `DOL has reached ${filingMonth}`,
+        line: `${isPwd ? `${queueName.charAt(0).toUpperCase()}${queueName.slice(1)}` : "Analyst review"}, ${read}.`,
+        tint: "blue",
+      }}
+      stopLink={{ href: unsubscribeUrl, label: "Remove this address" }}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
       footerText={`You asked to be told when the Department of Labor’s ${queueName} reached ${filingMonth}. This alert doesn’t repeat.`}
-      footerExtra={
-        <Text className="em-text-secondary" style={styles.footerExtra}>
-          <Link
-            href={unsubscribeUrl}
-            className="em-link"
-            style={styles.footerLink}
-          >
-            Remove this address
-          </Link>
-        </Text>
-      }
     >
-      {/*
-        The eyebrow is the predicate, not a third attribution. "Department of
-        Labor" here said who published the figure for the third time in one
-        email, while the stamp itself said nothing about what the month means.
-        "DOL has reached" plus the month is a sentence; the agency is still
-        named by the source link directly beneath it.
-      */}
-      <QueueStamp eyebrow="DOL has reached" month={frontierMonth}>
-        <Text className="em-text-secondary" style={styles.provenance}>
-          {fromCheck
-            ? `Analyst review, by our check of DOL’s case status, ${asOf}`
-            : isPwd
-              ? `${queueName}, as of ${asOf}`
-              : `Analyst review, as of ${asOf}`}
-        </Text>
-        <Text style={styles.sourceLine}>
-          <Link
-            href={fromCheck ? PERM_QUEUE_URL : DOL_PROCESSING_TIMES_URL}
-            className="em-text-secondary"
-            style={styles.sourceLink}
-          >
-            {fromCheck ? "permtracker.app/perm-queue" : "flag.dol.gov/processingtimes"}
-          </Link>
-        </Text>
-      </QueueStamp>
-
-      <TermNotes texts={[queueName]} />
-
       {hasMovedPast ? (
-        <Section className="em-card" style={styles.yours}>
-          <Text className="qa-yours-label" style={styles.yoursLabel}>
-            {`Your ${monthNoun}`}
-          </Text>
-          <Text className="em-text" style={styles.yoursValue}>
-            {filingMonth}
-          </Text>
-        </Section>
+        <StepStrip
+          steps={[
+            { name: filingMonth, state: "done", note: `Your ${monthNoun}` },
+            { name: frontierMonth, state: "now", note: "DOL is here" },
+          ]}
+        />
       ) : null}
 
-      <Text className="em-text-body" style={styles.body}>
-        {hasMovedPast
-          ? `DOL has worked past ${filingMonth} and is now on ${frontierMonth}.`
-          : isPwd
-            ? `DOL is now working prevailing-wage requests submitted in ${filingMonth}.`
-            : `DOL is now adjudicating cases filed in ${filingMonth}.`}{" "}
-        It isn&rsquo;t a decision on your case and it isn&rsquo;t a prediction of
-        one.
-      </Text>
+      <Para>
+        {`${
+          hasMovedPast
+            ? `DOL has worked past ${filingMonth} and is now on ${frontierMonth}.`
+            : isPwd
+              ? `DOL is now working prevailing-wage requests submitted in ${filingMonth}.`
+              : `DOL is now adjudicating cases filed in ${filingMonth}.`
+        } It isn’t a decision on your case and it isn’t a prediction of one.`}
+      </Para>
+      {paceLine ? <Small>{paceLine}</Small> : null}
 
-      {paceLine ? (
-        <Text className="em-text-secondary" style={styles.pace}>
-          {paceLine}
-        </Text>
-      ) : null}
-
-      {/*
-        The reader's own case comes next: DOL reaching the month is when they most want it watched, and this is
-        the only email a queue alert sends. The lookup shows DOL's status and offers the case alert.
-      */}
-      <Text className="em-text-body" style={styles.body}>
+      {/* The reader's own case comes next: DOL reaching the month is when they most want it watched, and this is the
+          only email a queue alert sends. The lookup shows DOL's status and offers the case alert. */}
+      <Para>
         {isPwd
-          ? "Look up your wage request\u2019s number for DOL\u2019s status today, and get an email when it changes."
-          : "Look up your case number for DOL\u2019s status today, and get an email when it changes."}
-      </Text>
-
-      <Section style={styles.cta}>
-        <EmailButton href={CASE_LOOKUP_URL} variant="primary">
-          Check my case
-        </EmailButton>
-      </Section>
+          ? "Look up your wage request’s number for DOL’s status today, and get an email when it changes."
+          : "Look up your case number for DOL’s status today, and get an email when it changes."}
+      </Para>
+      <MainButton href={CASE_LOOKUP_URL}>Check my case</MainButton>
+      {termNotes([queueName]).map((note) => (
+        <Small key={note}>{note}</Small>
+      ))}
 
       <EmailLinkList
         items={[
-          {
-            href: `${SITE_URL}/case-search`,
-            text: "No case number? Find your case by employer",
-          },
-          {
-            href: `${SITE_URL}/perm-queue#wait`,
-            text: "PERM processing times: today's figures from DOL",
-          },
+          { href: `${SITE_URL}/case-search`, text: "No case number? Find your case by employer" },
+          fromCheck
+            ? { href: PERM_QUEUE_URL, text: "DOL’s PERM queue, month by month" }
+            : { href: DOL_PROCESSING_TIMES_URL, text: "DOL’s own processing times page" },
+          { href: `${SITE_URL}/perm-queue#wait`, text: "PERM processing times: today's figures from DOL" },
           // The step after each queue: a wage request's is recruitment and the PERM filing, so its deadlines; a
           // PERM's is the decision, so the likely day. Each link's words name the tool it opens.
           isPwd
-            ? {
-                href: `${SITE_URL}/tools/perm-deadline-calculator`,
-                text: "PERM deadlines: recruitment and the filing window, from your wage",
-              }
-            : {
-                href: `${SITE_URL}/tools/perm-timeline-calculator`,
-                text: "Timeline calculator: the likely decision day and its range",
-              },
-          {
-            href: `${SITE_URL}/perm-cases`,
-            text: "Every PERM decision DOL has published",
-          },
+            ? { href: `${SITE_URL}/tools/perm-deadline-calculator`, text: "PERM deadlines: recruitment and the filing window, from your wage" }
+            : { href: `${SITE_URL}/tools/perm-timeline-calculator`, text: "Timeline calculator: the likely decision day and its range" },
+          { href: `${SITE_URL}/perm-cases`, text: "Every PERM decision DOL has published" },
         ]}
       />
     </EmailLayout>
   );
 }
 
-const styles = {
-  provenance: {
-    fontFamily: MONO_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "14px 0 0 0",
-  },
-  sourceLine: {
-    margin: "2px 0 0 0",
-  },
-  sourceLink: {
-    fontFamily: MONO_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    textDecoration: "underline",
-  },
-  yours: {
-    backgroundColor: "#F5F5F5",
-    border: "2px solid #000001",
-    padding: "14px 16px",
-    marginBottom: "28px",
-  },
-  yoursLabel: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    lineHeight: "16px",
-    margin: "0 0 6px 0",
-  },
-  yoursValue: {
-    fontFamily: MONO_STACK,
-    color: "#000001",
-    fontSize: "17px",
-    fontWeight: 700 as const,
-    lineHeight: "22px",
-    margin: "0",
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 20px 0",
-  },
-  pace: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 24px 0",
-  },
-  cta: {
-    marginBottom: "4px",
-  },
-  footerExtra: {
-    color: "#5F5F67",
-    fontSize: "14px",
-    lineHeight: "18px",
-    margin: "0 0 12px 0",
-  },
-  footerLink: {
-    // The same grey as the sibling footer links. Two near-identical greys in
-    // one footer is how a palette starts reading as arbitrary.
-    color: "#5F5F67",
-    textDecoration: "underline",
-    /*
-     * Measured at 18px tall as plain inline text, under the 44px floor. This
-     * is a standalone control on its own line, so the floor binds.
-     *
-     * `inline-block` plus padding is what makes the padding part of the hit
-     * box. A taller `line-height` would not: the hit area of an inline
-     * non-replaced element follows its font-size-derived content box, so the
-     * link would still be 18px to a thumb while looking bigger.
-     */
-    display: "inline-block",
-    padding: "13px 4px",
-  },
-} as const;
+QueueReached.PreviewProps = {
+  frontierMonth: "October 2025",
+  filingMonth: "August 2025",
+  asOf: "December 20, 2026",
+  monthsPast: 2,
+  unsubscribeUrl: "https://permtracker.app/queue-alert/unsubscribe?token=preview",
+  prefsUrl: "https://permtracker.app/prefs?token=preview",
+  source: "check",
+} satisfies QueueReachedProps;
 
 export default QueueReached;

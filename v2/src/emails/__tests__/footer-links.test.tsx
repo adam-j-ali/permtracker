@@ -101,6 +101,8 @@ const subscriberMail: Array<[string, (over?: { prefsUrl?: string }) => React.Rea
         bulletinMonth: "2026-09",
         fromCutoff: "January 1, 2013",
         toCutoff: "February 1, 2013",
+        way: "forward",
+        lineUrl: "https://permtracker.app/visa-bulletin/categories/eb-2-india",
         unsubscribeUrl: UNSUB,
         prefsUrl: PREFS,
         ...over,

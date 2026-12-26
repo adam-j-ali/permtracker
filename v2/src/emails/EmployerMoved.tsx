@@ -1,13 +1,10 @@
 /**
  * The follow alert: something happened to an employer's PERM cases, as a group or case by case.
  *
- * What moved comes first, one row per move, each sentence naming who acted
- * (DOL holds, releases, certifies and denies; the employer withdraws). An
- * "every case" follow's row lists the cases under it, each a link to its own
- * page, with the job title and filing month DOL holds so the reader can tell
- * whose case it is. Then
- * a bar for each group: where the employer's pending cases sit today, each
- * bar named with its count.
+ * What moved comes first, each sentence naming who acted (DOL holds, releases, certifies and denies; the employer
+ * withdraws). An "every case" follow lists the cases under each move, each a link to its own page, with the job title
+ * and filing month DOL holds so the reader can tell whose case it is. Then where the employer's pending cases sit
+ * today, each group's bar named with its count.
  *
  * No reason for any move appears here, and none may: DOL publishes none, and
  * an explanation from another employer's story printed beside this one's
@@ -15,10 +12,8 @@
  *
  * @module
  */
-import { Link, Section, Text } from "react-email";
 import * as React from "react";
-import { EmailLayout } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { BAR_FILL, BarList, EmailLayout, ItemList, MainButton, Small, STATUS_BLOCK } from "./components";
 import { formatInt } from "../../convex/lib/format";
 import { COUNT_CLOSING, footerOf, stopWords, type FollowKind } from "../../convex/lib/followKinds";
 import { closingLine } from "../lib/employerCaseMoves";
@@ -54,8 +49,8 @@ export interface EmployerMovedProps {
   prefsUrl?: string;
 }
 
-/** The bars' fills: the site's review amber and appeal red, and waiting yellow for the queue. */
-const FILL = { review: "#B45309", appeal: "#B3271A", queue: "#E8A33D" } as const;
+/** The bars' fills, the site's status colours: orange where DOL has stopped to ask or hold, red under appeal, yellow waiting. */
+const FILL = { review: BAR_FILL.hold, appeal: BAR_FILL.bad, queue: BAR_FILL.waiting } as const;
 
 /**
  * One row for each group with a case in it, each its own bar against all the pending cases, so a group is named on its
@@ -79,6 +74,17 @@ export function mixRows(mix: { pending: number; queue: number; review: number; a
 /** What the date beside each line is. */
 const LEAD: Record<FollowKind, string> = { employer: "Recorded", firm: "DOL's file", h1b: "Filed", court: "EOIR's file dated" };
 
+/** What each kind of follow is called, and its button. */
+const KINDS: Record<FollowKind, { what: string; button: string }> = {
+  employer: { what: "an employer", button: "See this employer" },
+  firm: { what: "a law firm", button: "See this law firm" },
+  h1b: { what: "an employer", button: "See this employer" },
+  court: { what: "a court", button: "See this court" },
+};
+
+const TINT = { good: "good", bad: "bad", neutral: "blue" } as const;
+const EDGE = { good: STATUS_BLOCK.good.fill, bad: STATUS_BLOCK.bad.fill, neutral: STATUS_BLOCK.wait.fill } as const;
+
 export function EmployerMoved({
   employerName,
   employerUrl,
@@ -91,177 +97,59 @@ export function EmployerMoved({
   prefsUrl,
 }: EmployerMovedProps) {
   const rows = mix ? mixRows(mix) : [];
+  const only = moves.length === 1 ? moves[0]! : null;
+  const when = (m: { dateLabel: string }) => `${LEAD[kind]} ${m.dateLabel}`;
   return (
     <EmailLayout
       previewText={`${employerName}: ${moves[0]?.sentence ?? "its PERM cases moved"}.`}
+      hero={{
+        title: only ? only.sentence : `${moves.length} updates from ${KINDS[kind].what} you follow`,
+        line: only ? (
+          <>
+            <strong>{employerName}</strong>
+            <br />
+            {when(only)}
+          </>
+        ) : (
+          <strong>{employerName}</strong>
+        ),
+        tint: only ? TINT[only.tone] : "blue",
+      }}
+      stopLink={{ href: unsubscribeUrl, label: `Stop ${stopWords("and")} alerts` }}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
       footerText={footerOf(kind, employerName, scope)}
-      footerExtra={
-        <Text className="em-text-secondary" style={styles.footerExtra}>
-          <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            {`Stop ${stopWords("and")} alerts`}
-          </Link>
-        </Text>
-      }
     >
-      <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.eyebrow}>{kind === "firm" ? "Law firm you follow" : kind === "court" ? "Court you follow" : "Employer you follow"}</Text>
-        <Text className="em-text" style={styles.name}>{employerName}</Text>
-      </Section>
-
       {moves.map((m, i) => (
-        <Section key={`${m.dateLabel}-${i}`} style={styles.item}>
-          <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0}>
-            <tbody>
-              <tr>
-                <td style={m.tone === "good" ? styles.markGood : m.tone === "bad" ? styles.markBad : styles.markNeutral}>
-                  &nbsp;
-                </td>
-                <td style={styles.body}>
-                  <Text className="em-text-secondary" style={styles.date}>
-                    {`${LEAD[kind]} ${m.dateLabel} `}
-                  </Text>
-                  <Text className="em-text" style={styles.sentence}>{`${m.sentence}.`}</Text>
-                  {(m.cases ?? []).map((c) => (
-                    <Text key={c.number} className="em-text-body" style={styles.caseRow}>
-                      <Link href={c.url} className="em-link" style={styles.caseLink}>
-                        {c.number}
-                      </Link>
-                      {c.note ? ` ${c.note}` : ""}
-                    </Text>
-                  ))}
-                  {m.more && m.more > 0 ? (
-                    <Text className="em-text-secondary" style={styles.caseMore}>
-                      {`and ${formatInt(m.more)} more, listed on its page`}
-                    </Text>
-                  ) : null}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </Section>
+        <React.Fragment key={`${m.sentence}-${i}`}>
+          {only ? null : <ItemList items={[{ mark: EDGE[m.tone], over: when(m), title: m.sentence }]} />}
+          {m.cases?.length ? <ItemList items={m.cases.map((c) => ({ title: c.number, href: c.url, body: c.note || undefined }))} /> : null}
+          {m.more && m.more > 0 ? <Small>{`and ${formatInt(m.more)} more, listed on its page`}</Small> : null}
+        </React.Fragment>
       ))}
 
       {mix && rows.length > 0 ? (
-        <Section style={styles.mixWrap}>
-          <Text className="em-text-secondary" style={styles.eyebrow}>
-            {`Its ${formatInt(mix.pending)} pending cases today`}
-          </Text>
-          {rows.map((r) => (
-            <React.Fragment key={r.name}>
-              <Text className="em-text-body" style={styles.legend}>{`${formatInt(r.n)} ${r.name}`}</Text>
-              <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={styles.bar}>
-                <tbody>
-                  <tr>
-                    <td width={`${r.w}%`} style={{ ...styles.segment, backgroundColor: r.fill }}>
-                      &nbsp;
-                    </td>
-                    {r.w < 100 ? (
-                      <td width={`${100 - r.w}%`} style={styles.segment}>
-                        &nbsp;
-                      </td>
-                    ) : null}
-                  </tr>
-                </tbody>
-              </table>
-            </React.Fragment>
-          ))}
-        </Section>
+        <BarList
+          title={`Its ${formatInt(mix.pending)} pending cases today`}
+          rows={rows.map((r) => ({ label: `${formatInt(r.n)} ${r.name}`, share: r.w, fill: r.fill }))}
+        />
       ) : null}
 
-      <Text className="em-text-body" style={styles.bodyText}>
-        {COUNT_CLOSING[kind] ?? closingLine(scope, asOf, mix !== null)}
-      </Text>
-      <Link href={employerUrl} className="em-link" style={styles.open}>
-        {`See every figure for ${kind === "court" ? "the " : ""}${employerName}`}
-      </Link>
+      <MainButton href={employerUrl}>{KINDS[kind].button}</MainButton>
+      <Small>{COUNT_CLOSING[kind] ?? closingLine(scope, asOf, mix !== null)}</Small>
     </EmailLayout>
   );
 }
 
-const MARK = { width: "8px", padding: 0 } as const;
+EmployerMoved.PreviewProps = {
+  employerName: "Example Systems, Inc.",
+  employerUrl: "https://permtracker.app/perm-employers/example-systems-inc",
+  moves: [{ dateLabel: "December 23", sentence: "DOL certified 42 of its cases", tone: "good" }],
+  mix: { pending: 250, queue: 30, review: 216, appeal: 4, held: 0 },
+  asOf: "December 24, 2026",
+  unsubscribeUrl: "https://permtracker.app/employer-alert/unsubscribe?token=preview",
+  prefsUrl: "https://permtracker.app/prefs?token=preview",
+} satisfies EmployerMovedProps;
 
-const styles = {
-  stamp: { marginBottom: "20px" },
-  eyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    margin: "0 0 6px 0",
-  },
-  name: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "26px",
-    fontWeight: 700 as const,
-    lineHeight: "32px",
-    margin: 0,
-  },
-  item: { marginBottom: "12px" },
-  markGood: { ...MARK, backgroundColor: "#2ECC40", border: "2px solid #000001" },
-  markBad: { ...MARK, backgroundColor: "#FFFFFE", border: "2px solid #000001" },
-  markNeutral: { ...MARK, backgroundColor: "#D4D4D8", border: "2px solid #D4D4D8" },
-  body: { paddingLeft: "14px", verticalAlign: "top" as const },
-  date: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    margin: "0 0 2px 0",
-  },
-  sentence: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "17px",
-    fontWeight: 700 as const,
-    lineHeight: "24px",
-    margin: 0,
-  },
-  caseRow: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "15px",
-    lineHeight: "22px",
-    margin: "6px 0 0 0",
-  },
-  caseLink: {
-    color: "#1A1A1A",
-    fontWeight: 600 as const,
-    textDecorationLine: "underline" as const,
-  },
-  caseMore: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "6px 0 0 0",
-  },
-  mixWrap: { margin: "22px 0 18px 0" },
-  bar: { border: "2px solid #000001", borderCollapse: "collapse" as const },
-  segment: { height: "18px", padding: 0, fontSize: "1px", lineHeight: "1px" },
-  legend: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "14px",
-    lineHeight: "21px",
-    margin: "10px 0 4px 0",
-  },
-  bodyText: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 12px 0",
-  },
-  open: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "15px",
-    fontWeight: 600 as const,
-    textDecorationLine: "underline" as const,
-  },
-  footerExtra: { fontSize: "14px", margin: "8px 0 0 0" },
-  footerLink: { color: "#5A5A5A", textDecorationLine: "underline" as const },
-} as const;
+export default EmployerMoved;

@@ -38,11 +38,18 @@ import { AccountDeletionConfirm } from "../AccountDeletionConfirm";
 import { AdminEmail } from "../AdminEmail";
 import { AutoClosure } from "../AutoClosure";
 import { BulletinAlertConfirm } from "../BulletinAlertConfirm";
+import { blockMail, blockNews, dayMovesMail } from "@convex/blockAlerts";
+import { pauseMail } from "@convex/webhookDelivery";
+import { monthMail, monthTarget } from "@convex/lib/monthAlerts";
+import { policyNews } from "@convex/lib/policyAlerts";
+import { tpsFollow } from "@convex/lib/policyGroups";
+import { TPS_COUNTRY_CHOICES } from "@convex/lib/tps";
 import { BulletinMoved } from "../BulletinMoved";
 import { BulletinWeekly } from "../BulletinWeekly";
 import { CaseAlertConfirm } from "../CaseAlertConfirm";
 import { ConfirmReminder } from "../ConfirmReminder";
 import { FollowConfirm } from "../FollowConfirm";
+import { FollowNews } from "../FollowNews";
 import { CaseStatusChanged, type CaseStatusChangedProps } from "../CaseStatusChanged";
 import { ClientCaseInvite } from "../ClientCaseInvite";
 import { DailyReport } from "../DailyReport";
@@ -200,6 +207,8 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
         bulletinMonth: "December 2026",
         fromCutoff: "January 1, 2013",
         toCutoff: "February 1, 2013",
+        way: "forward",
+        lineUrl: "https://permtracker.app/visa-bulletin/categories/eb-2-india",
         unsubscribeUrl: actionUrl("/bulletin-alert/unsubscribe", TOKEN),
         prefsUrl: PREFS,
       }),
@@ -241,6 +250,38 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ],
   ["ConfirmReminder.tsx", "preview", () => preview(ConfirmReminder)],
   ["FollowConfirm.tsx", "preview", () => preview(FollowConfirm)],
+  ["FollowNews.tsx", "preview", () => preview(FollowNews)],
+  ["FollowNews.tsx", "a filing month reached", () => FollowNews(monthMail(monthTarget("I-765")!, "2026-10", "2026-10", "2026-12-21", PREFS))],
+  [
+    "FollowNews.tsx",
+    "policy changes, a TPS country among them",
+    () =>
+      FollowNews(
+        policyNews(
+          [{ documentNumber: "x", type: "Notice", title: "A notice", url: "https://www.federalregister.gov/d/x", day: "2026-12-18" }],
+          ["rules", tpsFollow(TPS_COUNTRY_CHOICES[0]!.value)],
+          { stop: actionUrl("/prefs/unsubscribe", TOKEN), prefs: PREFS },
+          "",
+        ).mail,
+      ),
+  ],
+  [
+    "FollowNews.tsx",
+    "a receipt block's news",
+    () => {
+      const byForm = { "I-485": { total: 640, approved: 336, denied: 12, rfe: 41, waiting: 251 } };
+      return FollowNews(blockMail("IOE00000", "I-485", blockNews("IOE00000", "I-485", ["m50:I-485"], { byForm }), byForm, actionUrl("/prefs/unsubscribe", TOKEN), PREFS));
+    },
+  ],
+  [
+    "FollowNews.tsx",
+    "the day's receipt blocks",
+    () =>
+      FollowNews(
+        dayMovesMail("Wednesday, December 23", { total: 40, blocks: 2, top: [{ block: "IOE00000", moves: 30, approved: 20, denied: 1 }] }, actionUrl("/prefs/unsubscribe", TOKEN), PREFS),
+      ),
+  ],
+  ["FollowNews.tsx", "a paused webhook", () => FollowNews(pauseMail("https://hooks.example.com/x", "It answered with an error.", "https://permtracker.app/settings?tab=api-keys"))],
   ["DaySevenCheckIn.tsx", "preview", () => preview(DaySevenCheckIn)],
   ["InquiryReminder.tsx", "preview", () => preview(InquiryReminder)],
   ["PremiumReminder.tsx", "preview", () => preview(PremiumReminder)],
@@ -456,7 +497,9 @@ function brokenBecause(href: string): string | null {
   if (sitePageFor(url.pathname) === null) return "no page serves this path";
   const id = url.hash.slice(1);
   // A client invitation's key rides after the `#` so no server sees it (convex/lib/clientCaseLinks.ts): not an anchor.
-  if (id && !isClientLinkKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
+  // A receipt block's page reads its form from the hash ("#form=I-485"): a filter, not an anchor.
+  const isBlockForm = url.pathname.startsWith("/uscis-receipt-blocks/") && /^form=[A-Z]+-\d+[A-Z]*$/.test(id);
+  if (id && !isBlockForm && !isClientLinkKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
   return null;
 }
 

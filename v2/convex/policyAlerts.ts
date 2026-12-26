@@ -392,11 +392,16 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
     const secret = unsubscribeSecret();
     const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(email, secret, "prefs"), "policy", id);
     const news = policyNews(items, groups, { stop, prefs: await prefsLink(email, secret, ref) }, TEXT_LEGAL_LINE);
+    const html = await renderOrTextOnly(ctx, "policyAlerts.sendOwed.render", async () => {
+      const { FollowNews } = await import("../src/emails/FollowNews");
+      return FollowNews(news.mail);
+    });
     const result = await deliverAlert(ctx, {
       email,
       kind: "policy",
       ref,
       subject: news.subject,
+      html,
       text: news.text,
       listUnsubscribe: stop,
       summary: { title: "Policy changes you follow", line: news.subject, url: PAGE, tone: "neutral" },

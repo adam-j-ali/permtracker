@@ -45,7 +45,9 @@ import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { decryptToken } from "./lib/crypto";
 import { recordError } from "./lib/errorRecording";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { SITE_URL } from "./lib/links";
+import type { FollowNewsProps } from "../src/emails/FollowNews";
 import { createLogger } from "./lib/logging";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
@@ -381,6 +383,22 @@ export const claimPauseNotice = internalMutation({
   },
 });
 
+const PAUSE_WAITS = `Events from the last ${KEEP_DAYS} days wait for it; older ones are dropped.`;
+const PAUSE_FIX = "Fix the endpoint, then resume it in Settings, under API keys, and we'll send what's waiting";
+
+/** The pause email's HTML part, from the same words as its text. */
+export function pauseMail(url: string, reason: string, settings: string): FollowNewsProps {
+  return {
+    preview: reason,
+    title: "Your webhook is paused",
+    line: url,
+    tint: "aside",
+    lines: [reason, PAUSE_WAITS, `${PAUSE_FIX}.`],
+    button: { href: settings, label: "Open your API keys" },
+    why: "You're receiving this because this webhook is on your PERM Tracker account.",
+  };
+}
+
 /** The pause email's words. */
 export function pauseEmailText(url: string, reason: string, settings: string): string {
   return [
@@ -389,7 +407,7 @@ export function pauseEmailText(url: string, reason: string, settings: string): s
     "",
     reason,
     "",
-    `Events from the last ${KEEP_DAYS} days wait for it; older ones are dropped. Fix the endpoint, then resume it in Settings, under API keys, and we'll send what's waiting:`,
+    `${PAUSE_WAITS} ${PAUSE_FIX}:`,
     settings,
     "",
     "PERM Tracker",
@@ -406,11 +424,17 @@ export const notifyPaused = internalAction({
       args,
     );
     if (!notice) return null;
+    const settings = `${SITE_URL}/settings?tab=api-keys`;
+    const html = await renderOrTextOnly(ctx, "webhookDelivery.notifyPaused.render", async () => {
+      const { FollowNews } = await import("../src/emails/FollowNews");
+      return FollowNews(pauseMail(notice.url, notice.reason, settings));
+    });
     const result = await sendOrQueue(ctx, "webhook-paused", getResend(), {
       from: FROM_EMAIL,
       to: notice.email,
       subject: "Your PERM Tracker webhook is paused",
-      text: pauseEmailText(notice.url, notice.reason, `${SITE_URL}/settings?tab=api-keys`),
+      html,
+      text: pauseEmailText(notice.url, notice.reason, settings),
     });
     if (result.error) log.error("webhook pause email failed", { error: result.error.message });
     return null;

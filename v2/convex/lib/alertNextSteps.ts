@@ -746,8 +746,16 @@ export function receiptNextSteps(moves: readonly ReceiptMove[]): NextSteps | nul
   return steps.length > 0 ? { steps, links: [] } : null;
 }
 
-/** After a bulletin moved: read your own date against it, then what follows once it's reached. */
-export function bulletinNextSteps(category?: string): NextSteps {
+/**
+ * After a bulletin moved: read your own date against it, then what follows once it's reached. A reader whose date the
+ * email already called current (`isCurrent`) gets only what follows.
+ */
+export function bulletinNextSteps(category?: string, isCurrent = false): NextSteps {
+  const { steps, links } = allBulletinSteps(category);
+  return { steps: isCurrent ? steps.slice(1) : steps, links };
+}
+
+function allBulletinSteps(category?: string): NextSteps {
   if (category && isFamilyLine(category)) {
     return {
       steps: [

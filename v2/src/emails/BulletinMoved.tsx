@@ -1,22 +1,18 @@
 /**
  * The alert itself: a series' cutoff moved, on the chart it follows, in a new bulletin.
  *
- * Before/now, from the State Department's own table, and nothing else. "C"
- * and "U" are expanded because they are opposites that read alike, and a
- * subscriber getting "C -> U" deserves to be told the category shut, in
- * words, not initials.
+ * It opens on which way the line went, or on the reader's own date the month it turns current. Then before and now,
+ * from the State Department's own table. "C" and "U" are expanded because they are opposites that read alike, and a
+ * subscriber getting "C -> U" deserves to be told the category shut, in words, not initials.
  *
- * Then what comes next (`bulletinNextSteps` in convex/lib/alertNextSteps.ts):
- * the reader's own date against the new cutoff, and the step that follows
- * once the bulletin reaches it. The plain-text part reads the same steps.
+ * Then what comes next (`bulletinNextSteps` in convex/lib/alertNextSteps.ts): the reader's own date against the new
+ * cutoff, and the step that follows once the bulletin reaches it. The plain-text part reads the same steps.
  */
-import { Link, Section, Text } from "react-email";
-import { EmailLayout, NextStepsBlock } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, MainButton, NextStepsBlock, Para, Small, StatusRail } from "./components";
 import { bulletinNextSteps } from "../../convex/lib/alertNextSteps";
-import { chartName, cutoffName, type AlertChart } from "../../convex/lib/bulletinChartWords";
-import { TermNotes } from "./components/TermNotes";
-import { stepTexts } from "../lib/emailTerms";
+import type { CutoffWay } from "../../convex/lib/alertChangeWords";
+import { chartName, cutoffName, FILING_CHART, type AlertChart } from "../../convex/lib/bulletinChartWords";
+import type { CaseStatusTint } from "../lib/statusTone";
 
 export interface BulletinMovedProps {
   /** "EB2 India". */
@@ -31,6 +27,12 @@ export interface BulletinMovedProps {
   fromCutoff: string;
   /** New cutoff, already expanded to words where C/U. */
   toCutoff: string;
+  /** Which way the cutoff went (`cutoffWay`). */
+  way: CutoffWay;
+  /** The line's own page. */
+  lineUrl: string;
+  /** The reader's own date is current (or open for filing) at this bulletin's cutoff. */
+  ownCurrent?: boolean;
   /** One sentence on the reader's own priority date, when they gave one (convex/lib/bulletinDate.ts). */
   ownDate?: string;
   /** Which chart USCIS accepts for an I-485, when its notice was read (`uscisChartSentence`). */
@@ -41,6 +43,17 @@ export interface BulletinMovedProps {
   prefsUrl?: string;
 }
 
+/** What each way is called after the line's name, and its colour: a move forward is good news, a move back isn't. */
+const WAYS: Record<CutoffWay, { words: string; tint: CaseStatusTint }> = {
+  forward: { words: "moved forward", tint: "good" },
+  back: { words: "moved back", tint: "aside" },
+  current: { words: "is current", tint: "good" },
+  limited: { words: "has a cutoff date now", tint: "aside" },
+  closed: { words: "is unavailable", tint: "bad" },
+  open: { words: "has a cutoff date again", tint: "good" },
+  moved: { words: "moved", tint: "flat" },
+};
+
 export function BulletinMoved({
   seriesLabel,
   category,
@@ -48,129 +61,50 @@ export function BulletinMoved({
   bulletinMonth,
   fromCutoff,
   toCutoff,
+  way,
+  lineUrl,
+  ownCurrent = false,
   ownDate,
   acceptedChart,
   unsubscribeUrl,
   prefsUrl,
 }: BulletinMovedProps) {
+  const { words, tint } = WAYS[way];
+  const title = ownCurrent ? `Your date is ${chart === FILING_CHART ? "open for filing" : "current"}` : `${seriesLabel} ${words}`;
   return (
     <EmailLayout
       previewText={`${seriesLabel}: ${fromCutoff} to ${toCutoff}.`}
+      hero={{
+        title,
+        line: `${ownCurrent ? `${seriesLabel}, ` : ""}${bulletinMonth} visa bulletin, ${chartName(chart)}`,
+        tint: ownCurrent ? "good" : tint,
+      }}
+      stopLink={{ href: unsubscribeUrl, label: "Stop these alerts" }}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
       footerText={`You asked to be told when the ${cutoffName(chart)} for ${seriesLabel} moves. These alerts repeat whenever it does.`}
-      footerExtra={
-        <Text className="em-text-secondary" style={styles.footerExtra}>
-          <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            Stop these alerts
-          </Link>
-        </Text>
-      }
     >
-      <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>{seriesLabel} moved</Text>
-        <Text className="em-text" style={styles.stampValue}>{toCutoff}</Text>
-        <Text className="em-text-secondary" style={styles.provenance}>
-          {bulletinMonth} visa bulletin, {chartName(chart)}
-        </Text>
-      </Section>
-
-      <Section className="em-card" style={styles.changeCard}>
-        <Text className="em-text-body" style={styles.changeRow}>
-          <span className="em-text-secondary" style={styles.changeLabel}>Before&nbsp;&nbsp;</span>
-          {fromCutoff}
-        </Text>
-        <Text className="em-text-body" style={styles.changeRowLast}>
-          <span className="em-text-secondary" style={styles.changeLabel}>Now&nbsp;&nbsp;</span>
-          {toCutoff}
-        </Text>
-      </Section>
-
-      {ownDate ? (
-        <Text className="em-text" style={{ ...styles.body, fontWeight: 600 }}>
-          {ownDate}
-        </Text>
-      ) : null}
-
-      {acceptedChart ? (
-        <Text className="em-text-body" style={styles.body}>
-          {acceptedChart}
-        </Text>
-      ) : null}
-
-      <Text className="em-text-body" style={styles.body}>
-        This is the State Department&rsquo;s own published figure. It
-        isn&rsquo;t advice and it isn&rsquo;t a prediction of your case.
-      </Text>
-
-      <TermNotes texts={[ownDate, acceptedChart, ...stepTexts(bulletinNextSteps(category))]} />
-      <NextStepsBlock next={bulletinNextSteps(category)} />
+      <StatusRail fromStatus={fromCutoff} toStatus={toCutoff} tint={tint} wasLabel="Before" />
+      {ownDate ? <Para>{ownDate}</Para> : null}
+      {acceptedChart ? <Para>{acceptedChart}</Para> : null}
+      <Small>This is the State Department’s own published figure. It isn’t advice and it isn’t a prediction of your case.</Small>
+      <MainButton href={lineUrl}>{`See ${seriesLabel} month by month`}</MainButton>
+      <NextStepsBlock next={bulletinNextSteps(category, ownCurrent)} />
     </EmailLayout>
   );
 }
 
-const styles = {
-  stamp: {
-    marginBottom: "20px",
-  },
-  stampEyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    margin: "0 0 4px 0",
-  },
-  stampValue: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "28px",
-    fontWeight: 700,
-    lineHeight: "34px",
-    margin: 0,
-  },
-  provenance: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "6px 0 0 0",
-  },
-  changeCard: {
-    padding: "14px 18px",
-    marginBottom: "20px",
-  },
-  changeRow: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 4px 0",
-  },
-  changeRowLast: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "15px",
-    fontWeight: 600,
-    lineHeight: "24px",
-    margin: 0,
-  },
-  changeLabel: {
-    color: "#5A5A5A",
-    fontSize: "14px",
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 16px 0",
-  },
-  footerExtra: {
-    fontSize: "14px",
-    margin: "8px 0 0 0",
-  },
-  footerLink: {
-    color: "#5A5A5A",
-    textDecorationLine: "underline" as const,
-  },
-} as const;
+BulletinMoved.PreviewProps = {
+  seriesLabel: "EB-2 India",
+  category: "EB2",
+  bulletinMonth: "January 2027",
+  fromCutoff: "January 1, 2013",
+  toCutoff: "February 1, 2013",
+  way: "forward",
+  lineUrl: "https://permtracker.app/visa-bulletin/eb-2-india",
+  unsubscribeUrl: "https://permtracker.app/bulletin-alert/unsubscribe?token=preview",
+  prefsUrl: "https://permtracker.app/prefs?token=preview",
+} satisfies BulletinMovedProps;
+
+export default BulletinMoved;

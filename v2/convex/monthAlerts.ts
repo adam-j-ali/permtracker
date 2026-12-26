@@ -53,7 +53,7 @@ import {
   isMonthForm,
   isReached,
   monthFollowRefusal,
-  monthTarget,
+  MONTH_ENDS, monthMail, monthTarget,
   telegramMonthOpen,
 } from "./lib/monthAlerts";
 
@@ -521,17 +521,22 @@ export const sendForForm = internalAction({
         const subject = target.subject(f.month);
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "month", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `month:${f.id}`);
+        const html = await renderOrTextOnly(ctx, "monthAlerts.sendForForm.render", async () => {
+          const { FollowNews } = await import("../src/emails/FollowNews");
+          return FollowNews(monthMail(target, f.month, reached, asOf, prefsUrl));
+        });
         const result = await deliverAlert(ctx, {
           email: f.email,
           kind: "month",
           ref: sendRef(f.id),
           subject,
+          html,
           text: [
             ...target.news(f.month, reached, asOf),
             "",
             ...target.links(f.month).map(([label, path]) => `${label}: ${SITE_URL}${path}`),
             "",
-            "This was the one email for this follow, so it ends here.",
+            MONTH_ENDS,
             `All your email settings: ${prefsUrl}`,
             TEXT_LEGAL_LINE,
           ].join("\n"),

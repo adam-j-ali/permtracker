@@ -59,6 +59,7 @@ import { blockHasTelegram } from "./lib/telegramStore";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { blockNewsKinds, hookAccountsByEmail } from "./lib/alertWebhooks";
+import type { FollowNewsProps } from "../src/emails/FollowNews";
 import { allLinks, receiptNextSteps } from "./lib/alertNextSteps";
 import { enqueueEvent } from "./lib/webhookQueue";
 
@@ -224,6 +225,55 @@ export function nextSteps(form: string | undefined): { label: string; href: stri
   const own = { label: "Watch your own receipt number", href: `${SITE_URL}/uscis-case-status` };
   const waiting = allLinks(receiptNextSteps([{ form: form ?? null, tone: "neutral", isFinal: false }]));
   return [own, ...waiting.map((l) => ({ label: l.text, href: l.href }))];
+}
+
+/** A block's news as its email's HTML part: the lines of the text, with where the block stands drawn beside them. */
+export function blockMail(block: string, form: string | undefined, news: { subject: string; lines: string[] }, byForm: Record<string, BlockCounts>, stop: string, prefsUrl: string): FollowNewsProps {
+  const now = countsFor(byForm, form);
+  const bar = (n: number, words: string, fill: "good" | "bad" | "hold" | "waiting") => ({ label: `${formatInt(n)} ${words}`, share: (100 * n) / now!.total, fill });
+  return {
+    preview: news.lines[0] ?? news.subject,
+    title: news.subject,
+    line: `A USCIS receipt block you follow${form ? `, its ${form} cases` : ""}`,
+    lines: news.lines,
+    ...(now && now.total > 0
+      ? {
+          bars: {
+            title: `Its ${formatInt(now.total)} ${form ? `${form} cases` : "cases"} checked`,
+            rows: [bar(now.approved, "approved", "good"), bar(now.denied, "denied", "bad"), bar(now.rfe, "with an evidence request open", "hold"), bar(now.waiting, "still waiting", "waiting")].filter((r) => r.share > 0),
+          },
+        }
+      : {}),
+    button: { href: blockUrl(block, form), label: "See every case in the block" },
+    next: nextSteps(form),
+    why: `You follow ${block} on PERM Tracker.`,
+    stops: [{ href: stop, label: `Stop following ${block}` }],
+    prefsUrl,
+  };
+}
+
+/** The daily email's sentences, one for the text part and the HTML part. */
+const dayMovesLines = (on: string, moves: { total: number; blocks: number }) => [
+  `The USCIS receipt blocks where PERM Tracker's sample found the most new statuses on ${on}. USCIS may have made each change a few days before.`,
+  `That day it found a new status on ${formatInt(moves.total)} cases, in ${formatInt(moves.blocks)} blocks.`,
+];
+
+/** The daily email's HTML part. */
+export function dayMovesMail(on: string, moves: { total: number; blocks: number; top: { block: string; moves: number; approved: number; denied: number }[] }, stop: string, prefsUrl: string): FollowNewsProps {
+  const lines = dayMovesLines(on, moves);
+  const most = Math.max(1, ...moves.top.map((t) => t.moves));
+  return {
+    preview: lines[1]!,
+    title: `${formatInt(moves.total)} USCIS cases got a new status`,
+    line: `Found on ${on}`,
+    lines,
+    bars: { title: "The blocks with the most", rows: moves.top.map((t) => ({ label: dayMovesLine(t), share: (100 * t.moves) / most, fill: "count" as const })) },
+    button: { href: blockUrl(DAILY_MOVES), label: "See every block" },
+    next: nextSteps(undefined),
+    why: "You asked for a daily email of the USCIS receipt blocks that moved.",
+    stops: [{ href: stop, label: "Stop this daily email" }],
+    prefsUrl,
+  };
 }
 
 // ============================================================================
@@ -809,12 +859,17 @@ export const sendForBlock = internalAction({
         // This one follow's stop, as the line says (the block stop link turns off every block of the address).
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "block", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
+        const html = await renderOrTextOnly(ctx, "blockAlerts.sendForBlock.render", async () => {
+          const { FollowNews } = await import("../src/emails/FollowNews");
+          return FollowNews(blockMail(args.block, f.form, news, snap.byForm, stop, prefsUrl));
+        });
         return {
           title: news.subject,
           line: news.lines[0],
           item: {
             email: f.email,
             subject: news.subject,
+            html,
             text: [
               `${args.block}, a USCIS receipt block you follow on PERM Tracker:`,
               "",
@@ -927,14 +982,20 @@ export const sendDayMoves = internalAction({
         // This daily follow's own stop: the address's block follows keep their emails.
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "block", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
+        const [first, second] = dayMovesLines(on, moves);
+        const html = await renderOrTextOnly(ctx, "blockAlerts.sendDayMoves.render", async () => {
+          const { FollowNews } = await import("../src/emails/FollowNews");
+          return FollowNews(dayMovesMail(on, moves, stop, prefsUrl));
+        });
         return {
           item: {
             email: f.email,
             subject,
+            html,
             text: [
-              `The USCIS receipt blocks where PERM Tracker's sample found the most new statuses on ${on}. USCIS may have made each change a few days before.`,
+              first,
               "",
-              `That day it found a new status on ${formatInt(moves.total)} cases, in ${formatInt(moves.blocks)} blocks. The blocks with the most:`,
+              `${second} The blocks with the most:`,
               ...moves.top.map(dayMovesLine),
               "",
               `Every block, with what its cases changed to: ${blockUrl(DAILY_MOVES)}`,
