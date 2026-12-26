@@ -23,7 +23,7 @@ import { courtCsv, courtNameLabel, courtValueLabel, NAME_DIMS, type CourtName } 
 import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
-import { HIDDEN, readRecords, recordsMissing } from "@/lib/db/records";
+import { HIDDEN, listsHolding, readRecords, recordsMissing } from "@/lib/db/records";
 import { letterIndexBuilt, withheldForBuiltIndexes } from "@/lib/search/withheldReady";
 import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
 import { SITE_URL } from "@/lib/constants/site";
@@ -50,6 +50,7 @@ import { SITE_URL } from "@/lib/constants/site";
  * (`programs=perm-employers`, one list at a time, src/lib/search/recordSets.ts): `view=records` answers one page of the
  * list's rows, or its counts grouped as the address asks, with the count, the totals and each row's page;
  * `format=csv` the same view as a file of at most CSV_ROW_CAP rows. A list picked alone asks no DOL view.
+ * `view=record-lists` names the lists holding one employer's or law firm's page (`family`, `slug`), with each count.
  *
  * GUARDED LIKE EVERY DATA ROUTE: a page at a time (at most 100 rows), each counted against the reader's address with
  * the case search's allowance (src/lib/net/deepPaging.ts), so the two searches share one budget. It answers 404 until
@@ -107,6 +108,8 @@ const receiptsBeingAdded = () =>
   );
 
 
+/** An employer's or a law firm's page, as its address writes it. */
+const PAGE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,158}$/;
 const OCCUPATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 
 /**
@@ -199,6 +202,18 @@ async function recordsView(request: Request, p: URLSearchParams, query: SearchQu
   );
 }
 
+/** The lists of records holding one employer's or law firm's page, with how many rows each: what a name opens. */
+async function recordListsView(request: Request, p: URLSearchParams): Promise<NextResponse> {
+  const family = p.get("family");
+  const slug = p.get("slug") ?? "";
+  if ((family !== "employer" && family !== "firm") || !PAGE_SLUG_RE.test(slug)) return bad("Name a page to find its records (family=employer or firm, slug=its page)");
+  const taken = takeListPage("caseSearch", request, 0, 1);
+  if (!taken.ok) return listPagingRefusal(taken.retryAfter);
+  const lists = await listsHolding(family, slug);
+  // An answer missing a count is asked again, never kept.
+  return NextResponse.json({ lists }, { headers: lists.some((l) => l.n === null) ? { "Cache-Control": "no-store" } : CACHE });
+}
+
 /** Which days each program's record covers, kept an hour: a record's start moves only when an older file is loaded. */
 const COVERS_MS = 3_600_000;
 let covers: { at: number; rows: Cover[] } | null = null;
@@ -224,6 +239,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const view = p.get("view") ?? "list";
   try {
     if (view === "covers") return await coversView();
+    if (view === "record-lists") return await recordListsView(request, p);
     const occupationRefused = await readOccupation(p);
     const parsed = parseSearch(p);
     // A name withheld at its owner's request is masked by the read; a view with words or a first letter, and a list

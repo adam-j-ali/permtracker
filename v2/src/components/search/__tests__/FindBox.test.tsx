@@ -15,6 +15,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 import { FindBox, FIND_LABEL } from "../FindBox";
 import { RECENT_SEARCHES_KEY, readRecentSearches } from "@/lib/search/recentSearches";
 import { likeMatches } from "@/lib/db/like";
+import { resetCourtPageList } from "@/lib/search/courtPageList";
 
 /**
  * The homepage's one box (U1, Dec 2026): a plain GET form to /find that takes a case
@@ -46,6 +47,9 @@ function names(): ReturnType<typeof vi.fn> {
         suggestions: q === "microsfot" ? [{ kind: "employer", name: "MICROSOFT CORPORATION", slug: "microsoft-corporation", href: "/perm-employers/microsoft-corporation", cases: 52_000, score: 0.8, published: true }] : [],
       });
     }
+    if (url.pathname === "/court-names.json") {
+      return json([["c", "annandale-virginia-ann", "Annandale, Virginia", 11_652], ["j", "mic-ronson", "Mic Ronson", 1]]);
+    }
     return json([]);
   });
 }
@@ -59,6 +63,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", names());
 });
 afterEach(() => {
+  resetCourtPageList();
   vi.unstubAllGlobals();
   window.localStorage.clear();
 });
@@ -215,5 +220,24 @@ describe("the one box's examples", () => {
   it("names no whole case number or receipt in any example", async () => {
     const { FIND_EXAMPLES } = await import("@/lib/search/findExamples");
     for (const e of FIND_EXAMPLES) expect(e).not.toMatch(/[A-Z]-\d{3}-\d{5}-\d{6}|[A-Z]{3}\d{10}/);
+  });
+
+  it("finds an immigration court by its city, and puts it first when the line says court", async () => {
+    const user = userEvent.setup();
+    render(<FindBox />);
+    await user.type(box(), "annandale");
+    const court = await screen.findByRole("option", { name: /Annandale, Virginia.*11,652 cases waiting/ });
+    await user.click(court);
+    expect(push).toHaveBeenCalledWith("/immigration-courts/annandale-virginia-ann");
+  });
+
+  it("lists the employers before a judge whose name also fits", async () => {
+    const user = userEvent.setup();
+    render(<FindBox />);
+    await user.type(box(), "mic");
+    await screen.findByRole("option", { name: /Mic Ronson/ });
+    await screen.findByRole("option", { name: /MICROSOFT/ });
+    const names = screen.getAllByRole("option").map((o) => o.textContent ?? "");
+    expect(names.findIndex((n) => n.includes("MICROSOFT"))).toBeLessThan(names.findIndex((n) => n.includes("Mic Ronson")));
   });
 });

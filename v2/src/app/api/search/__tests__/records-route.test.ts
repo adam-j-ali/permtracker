@@ -2,6 +2,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeRecords } from "@/lib/search/__tests__/recordsFixture";
+import { EMPTY_QUERY, searchToParams } from "@/lib/search/query";
+import { pageRecords } from "@/lib/search/records";
 
 /**
  * /api/search with a list of records picked (Dec 14 2026): read through the site's own client (mocked here to SQLite,
@@ -328,5 +330,32 @@ describe("GET /api/search, a list of records", () => {
     const fault = await GET(get("view=records&programs=cap-exempt"));
     expect(fault.status).toBe(503);
     expect(((await fault.json()) as { error: string }).error).toMatch(/^Employers likely exempt from the H-1B cap couldn't be read just now/);
+  });
+
+  it("names only the lists holding a page, each with its count, and none for a withheld name", async () => {
+    const lists = async (qs: string) => {
+      const res = await GET(get(`view=record-lists&${qs}`));
+      return { status: res.status, lists: ((await res.json()) as { lists?: { key: string; n: number | null }[] }).lists };
+    };
+    const held = (await lists("family=employer&slug=acme-corp")).lists!;
+    expect(held.length).toBeGreaterThan(0);
+    for (const l of held) {
+      expect(l.n, l.key).toBeGreaterThan(0);
+      const { searchParams } = new URL(`https://x.test/?${searchToParams({ ...EMPTY_QUERY, records: pageRecords(l.key, "acme-corp") })}`);
+      const rows = (await (await GET(get(`view=records&${searchParams}`))).json()) as { total: { n: number } };
+      expect(rows.total.n, l.key).toBe(l.n);
+    }
+    expect((await lists("family=employer&slug=nobody-here")).lists).toEqual([]);
+    expect((await lists("family=employer&slug=jane-q-example")).lists).toEqual([]);
+    for (const wrong of ["family=court&slug=acme-corp", "family=employer", "family=employer&slug=a%27%20OR%201"]) expect((await lists(wrong)).status, wrong).toBe(400);
+  });
+
+  it("offers a list it couldn't read without a count, never as empty", async () => {
+    missing.column = "zip";
+    const res = await GET(get("view=record-lists&family=employer&slug=acme-corp"));
+    const { lists } = (await res.json()) as { lists: { key: string; n: number | null }[] };
+    missing.column = null;
+    expect(lists.some((l) => l.key === "cap-exempt" && l.n === null)).toBe(true);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 });

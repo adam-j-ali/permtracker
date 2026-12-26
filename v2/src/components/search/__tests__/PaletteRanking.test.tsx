@@ -50,6 +50,7 @@ function answering({ entitiesFail = false } = {}) {
     if (url === "/consulates.json") return json(CONSULATES);
     if (url === "/soc-titles.json") return json(TITLES);
     if (url === "/cities.json") return json(CITIES);
+    if (url === "/court-names.json") return json([]);
     if (url.startsWith("/api/perm-entities/")) {
       if (entitiesFail) return json({ error: "down" }, 503);
       const tampa = url.startsWith("/api/perm-entities/employer") && /q=tampa(&|$)/i.test(url);

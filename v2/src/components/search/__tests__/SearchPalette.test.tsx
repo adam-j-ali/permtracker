@@ -97,7 +97,7 @@ describe("SearchPalette feedback", () => {
     expect(
       screen.getByText(/a USCIS receipt goes straight to its record, and a month or a day to the cases filed then/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Employers, law firms, jobs, cities, consulates, pages and articles/i)).toBeInTheDocument();
+    expect(screen.getByText(/Employers, law firms, jobs, cities, consulates, immigration courts and judges, pages and articles/i)).toBeInTheDocument();
   });
 
   it("is a dialog, so assistive tech knows the page behind it is not the subject", () => {

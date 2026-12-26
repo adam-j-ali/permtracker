@@ -7,6 +7,8 @@ import { titleKey } from "@/lib/socTitleKey";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { isWithheldQuery, neutralPageEntry } from "@/lib/privacy/withheld";
 import type { FindName, FindReads } from "@/lib/search/find";
+import { unpackCourtPages } from "@/lib/search/courtPages";
+import { getCourtPages } from "./courtPages";
 
 /**
  * The names the homepage's one box asks about (GET /find, src/lib/search/find.ts): the published employers and law
@@ -48,4 +50,4 @@ export async function findJobFilings(text: string): Promise<number> {
   return answer?.total ?? 0;
 }
 
-export const FIND_READS: FindReads = { names: findNames, jobFilings: findJobFilings };
+export const FIND_READS: FindReads = { names: findNames, jobFilings: findJobFilings, courtPages: async () => unpackCourtPages(await getCourtPages()) };

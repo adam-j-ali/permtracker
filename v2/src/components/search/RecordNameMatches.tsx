@@ -1,35 +1,32 @@
 "use client";
 
-import { Fragment } from "react";
+import { useId, useState } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { useNameSuggestions } from "./DidYouMean";
+import type { RecordListsWire } from "./searchParts";
 import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
-import { RECORD_SET_KEYS, recordSet, type RecordSet } from "@/lib/search/records";
+import { recordSet } from "@/lib/search/records";
 import type { NameSuggestion } from "@/lib/search/suggestTypes";
-
-/** The lists of records a page opens in, one button each, from its name under the box. */
-const SETS_OF: Record<"employer" | "firm", RecordSet[]> = {
-  employer: [],
-  firm: [],
-};
-for (const k of RECORD_SET_KEYS) {
-  const s = recordSet(k)!;
-  // A list read by a page only through a full walk of its table isn't offered from a name (records.ts `lookup`).
-  if (s.family && s.fields.some((f) => f.kind === "page") && s.lookup !== false) SETS_OF[s.family].push(s);
-}
+import { cn } from "@/lib/utils";
 
 /** How many names of each kind the box shows. */
 const SHOWN = 3;
 
 const BUTTON =
-  "inline-flex min-h-11 items-center text-left text-sm font-semibold underline underline-offset-4 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold underline underline-offset-4 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+type Kind = "employer" | "attorney";
+type OnRows = (setKey: string, slug: string, name: string) => void;
 
 /**
  * The employers and law firms whose names hold a search's words (Dec 14 2026), under the box: each opens its own page,
- * its DOL cases in this search (an employer's email alert then follows them), or its rows in each list of records. The
- * names come from the site's name suggestions, which leave out any withheld at its owner's request.
+ * its DOL cases in this search (an employer's email alert then follows them), or, behind one button, the lists of
+ * records that hold it, each with its count: a list with nothing of it is never offered. The names come from the
+ * site's name suggestions, which leave out any withheld at its owner's request.
  */
 export function RecordNameMatches({
   words,
@@ -40,56 +37,98 @@ export function RecordNameMatches({
   words: string;
   /** DOL's cases are listed: each name offers its own. */
   casesOn: boolean;
-  onCases: (kind: "employer" | "attorney", slug: string) => void;
-  onRows: (setKey: string, slug: string, name: string) => void;
+  onCases: (kind: Kind, slug: string) => void;
+  onRows: OnRows;
 }) {
   const asked = words.trim();
   const on = asked.length >= 2;
   const employers = useNameSuggestions("employer", asked, on);
   const firms = useNameSuggestions("attorney", asked, on);
-  const groups: { title: string; kind: "employer" | "attorney"; sets: RecordSet[]; names: NameSuggestion[] }[] = [
-    { title: `Employers named "${asked}"`, kind: "employer", sets: SETS_OF.employer, names: employers.suggestions.slice(0, SHOWN) },
-    { title: `Law firms named "${asked}"`, kind: "attorney", sets: SETS_OF.firm, names: firms.suggestions.slice(0, SHOWN) },
+  const groups: { title: string; kind: Kind; names: NameSuggestion[] }[] = [
+    { title: `Employers named "${asked}"`, kind: "employer", names: employers.suggestions.slice(0, SHOWN) },
+    { title: `Law firms named "${asked}"`, kind: "attorney", names: firms.suggestions.slice(0, SHOWN) },
   ];
   const shown = groups.filter((g) => g.names.length);
   if (!shown.length) return null;
   return (
-    <div className="mt-4 space-y-4">
+    <div className="@container mt-4 space-y-4">
       {shown.map((g) => (
         <div key={g.kind}>
           <p className="text-sm font-semibold">{`${g.title}: their pages, cases and records`}</p>{" "}
           <ul className="mt-2 space-y-2">
             {g.names.map((n) => (
-              <li key={n.slug} className="border-2 border-border bg-card px-3 py-1">
-                <p className="flex flex-wrap items-baseline gap-x-3 text-base">
-                  <IntentLink href={n.href} className="link inline-flex min-h-11 items-center">
-                    {keepWhole(n.name)}
-                  </IntentLink>{" "}
-                  <span className="font-mono text-sm tabular-nums text-soft">{`${formatInt(n.cases)} ${n.cases === 1 ? "filing" : "filings"}`}</span>
-                </p>{" "}
-                <div className="flex flex-wrap gap-x-4">
-                  {casesOn ? (
-                    <button type="button" onClick={() => onCases(g.kind, n.slug)} className={BUTTON}>
-                      <span>{g.kind === "employer" ? "Its cases, with email alerts" : "Its cases"}</span>{" "}
-                      <span className="sr-only">{`for ${n.name}`}</span>
-                    </button>
-                  ) : null}{" "}
-                  {g.sets
-                    .filter((s) => (!s.publishedOnly || n.published) && (!s.unpublishedOnly || !n.published))
-                    .map((s) => (
-                      <Fragment key={s.key}>
-                        <button type="button" onClick={() => onRows(s.key, n.slug, n.name)} className={BUTTON}>
-                          <span>{keepWhole(s.label)}</span>{" "}
-                          <span className="sr-only">{`for ${n.name}`}</span>
-                        </button>{" "}
-                      </Fragment>
-                    ))}
-                </div>{" "}
-              </li>
+              <NameRow key={n.slug} kind={g.kind} name={n} casesOn={casesOn} onCases={onCases} onRows={onRows} />
             ))}
           </ul>
         </div>
       ))}
+    </div>
+  );
+}
+
+function NameRow({ kind, name: n, casesOn, onCases, onRows }: { kind: Kind; name: NameSuggestion; casesOn: boolean; onCases: (kind: Kind, slug: string) => void; onRows: OnRows }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  return (
+    <li className="border-2 border-border bg-card px-3 py-1">
+      <p className="flex flex-wrap items-baseline gap-x-3 text-base">
+        <IntentLink href={n.href} className="link inline-flex min-h-11 items-center">
+          {keepWhole(n.name)}
+        </IntentLink>{" "}
+        <span className="font-mono text-sm tabular-nums text-soft">{`${formatInt(n.cases)} ${n.cases === 1 ? "filing" : "filings"}`}</span>
+      </p>{" "}
+      <div className="flex flex-wrap gap-x-4">
+        {casesOn ? (
+          <button type="button" onClick={() => onCases(kind, n.slug)} className={BUTTON}>
+            <span>{kind === "employer" ? "Its cases, with email alerts" : "Its cases"}</span>{" "}
+            <span className="sr-only">{`for ${n.name}`}</span>
+          </button>
+        ) : null}{" "}
+        <button type="button" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen((o) => !o)} className={BUTTON}>
+          <span>Other records of it</span>{" "}
+          <span className="sr-only">{`for ${n.name}`}</span>
+          <CaretDownIcon aria-hidden="true" weight="bold" className={cn("size-4 shrink-0", open && "rotate-180")} />
+        </button>
+      </div>{" "}
+      {open ? <NameRecords id={listId} kind={kind} name={n} onRows={onRows} /> : null}
+    </li>
+  );
+}
+
+/** The lists holding one name, read when its button is pressed. */
+function NameRecords({ id, kind, name, onRows }: { id: string; kind: Kind; name: NameSuggestion; onRows: OnRows }) {
+  const family = kind === "employer" ? "employer" : "firm";
+  const { data, failed, retry } = usePublicQuery<RecordListsWire>(`/api/search?${new URLSearchParams({ view: "record-lists", family, slug: name.slug })}`);
+  const lists = (data?.lists ?? []).flatMap((l) => {
+    const set = recordSet(l.key);
+    return set ? [{ ...l, set }] : [];
+  });
+  return (
+    <div id={id} aria-live="polite" className="border-t-2 border-border py-1">
+      {failed ? (
+        <p className="text-sm">
+          Its records couldn&apos;t be read.{" "}
+          <button type="button" onClick={retry} className={BUTTON}>
+            Try again
+          </button>
+        </p>
+      ) : !data ? (
+        <p className="py-3 text-sm text-soft">Looking through the lists</p>
+      ) : !lists.length ? (
+        <p className="py-3 text-sm">None of our other lists hold this name.</p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-x-6 @2xl:grid-cols-2 [&>*]:min-w-0">
+          {lists.map((l) => (
+            <li key={l.key}>
+              <button type="button" onClick={() => onRows(l.key, name.slug, name.name)} className={BUTTON}>
+                <span>{keepWhole(l.set.label)}</span>{" "}
+                {l.n !== null ? <span className="font-mono font-normal tabular-nums text-soft">{formatInt(l.n)}</span> : null}{" "}
+                <span className="sr-only">{`for ${name.name}`}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

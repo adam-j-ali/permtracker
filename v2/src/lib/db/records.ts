@@ -5,9 +5,12 @@ import { entityHref } from "@/lib/entityPayload";
 import { isWithheldQuery, nocase, parseWithheldEnv } from "@/lib/privacy/withheld";
 import {
   fieldOf,
+  pageRecords,
+  planRecords,
   readRecordPage,
   recordSet,
   RECORD_SET_KEYS,
+  setsForPage,
   sortOf,
   sourceOf,
   type Hidden,
@@ -17,6 +20,7 @@ import {
   type RecordSet,
   type RowPage,
 } from "@/lib/search/records";
+import { softFail } from "@/lib/softRead";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
 
@@ -164,6 +168,37 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
     if (m && set.pending?.includes(m[1]!.split(".").pop()!)) throw new NotBuiltYet(set);
     throw e;
   }
+}
+
+/** Lists asked at once for one page: each is a short read by its index, and a page's reader shares the read slots. */
+const LISTS_AT_ONCE = 4;
+
+/**
+ * The lists holding an employer's or a law firm's page, each with how many of its rows (Dec 26 2026): what the search
+ * offers under a name, so it never opens an empty list. One that couldn't be read says so with no count (`n` null),
+ * never that it holds nothing.
+ */
+export async function listsHolding(family: "employer" | "firm", slug: string): Promise<{ key: string; n: number | null }[]> {
+  const sets = setsForPage(family);
+  const out: { key: string; n: number | null }[] = [];
+  for (let i = 0; i < sets.length; i += LISTS_AT_ONCE) {
+    const some = sets.slice(i, i + LISTS_AT_ONCE);
+    const counts = await Promise.all(some.map((set) => rowsHeld(set, slug).catch(softFail(`records.${set.key}`, null))));
+    some.forEach((set, j) => {
+      if (counts[j] !== 0) out.push({ key: set.key, n: counts[j]! });
+    });
+  }
+  return out;
+}
+
+/** A page's rows in one list, as its button opens it; 0 for a withheld name and for a list still being added. */
+async function rowsHeld(set: RecordSet, slug: string): Promise<number> {
+  const ask = pageRecords(set.key, slug);
+  if (withheldAsked(set, ask, null)) return 0;
+  if (set.index && !(await indexExists(set.index))) return 0;
+  const plan = planRecords(ask, null, 1, 1, await newestOf(set), HIDDEN);
+  if (plan.empty) return 0;
+  return Number((await readerOf(set)(plan.countSql, plan.countArgs))[0]?.n ?? 0);
 }
 
 /** Whether an index exists: one read of the schema, held like any answer. */

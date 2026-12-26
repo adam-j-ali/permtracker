@@ -48,6 +48,7 @@ function answerFor(url: string) {
     return { values: [], refused: [] };
   }
   if (view === "series") return { points: [], refused: [] };
+  if (view === "record-lists") return { lists: [{ key: "h1b-approvals", n: 3 }, { key: "warn-notices", n: null }] };
   if (view === "records") {
     const set = u.searchParams.get("programs");
     return { set, group: ["fy"], sort: { key: "fy", dir: "desc" }, rows: [], groups: 0, total: { n: 0, sums: {} }, page: 1, per: 25, refused: [], query: "" };
@@ -186,7 +187,12 @@ describe("MasterSearch", () => {
     }));
     setAddress("?q=gamma");
     render(<MasterSearch />);
-    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner for Gamma Inc/ }));
+    // Nothing about its records is asked or listed until its button is pressed; then only the lists holding it.
+    expect(asked("record-lists")).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /Other records of it for Gamma Inc/ }));
+    expect(asked("record-lists")[0]).toContain("family=employer&slug=gamma-inc");
+    expect(screen.getAllByRole("button", { name: /for Gamma Inc$/ })).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner 3 for Gamma Inc/ }));
     expect(window.location.search).toBe("?programs=h1b-approvals&h1b-approvals.page=gamma-inc&h1b-approvals.by=fy&h1b-approvals.sort=fy-desc");
     expect(screen.getAllByText("Employer page: Gamma Inc").length).toBeGreaterThan(0);
     useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));

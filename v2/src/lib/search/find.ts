@@ -8,7 +8,8 @@
  * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
  * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
  * full search, with the words that name a state, a time, a program or an outcome read as those filters; the search
- * lists the names close to its words, a typo's "did you mean" among them. A question ("how long does the I-485 take?")
+ * lists the names close to its words, a typo's "did you mean" among them. An immigration court or judge named as one
+ * ("annandale immigration court", "judge diao") opens its page, and so does a judge's whole name. A question ("how long does the I-485 take?")
  * opens the page that answers it (questions.ts). A name typed with filters ("Texas
  * Instruments 2025") is the search narrowed to that name.
  *
@@ -26,6 +27,7 @@ import { batchParam, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 import { MATCH, matchScore } from "./paletteRank";
 import { LEFT_SHOWN, searchToParams, type SearchQuery } from "./query";
 import { questionFor, readsAsQuestion } from "./questions";
+import { readCourtLine, theCourtPage, type CourtPage } from "./courtPages";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
 import { readQuery } from "@/lib/universalQuery";
@@ -50,9 +52,11 @@ export interface FindReads {
   names(text: string): Promise<FindName[]>;
   /** Filings under the words as a job title; 0 when they're none. */
   jobFilings(text: string): Promise<number>;
+  /** The immigration courts and judges with a page. */
+  courtPages(): Promise<CourtPage[]>;
 }
 
-export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "name-search" | "search" | "day";
+export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "court" | "name-search" | "search" | "day";
 
 export interface FindAnswer {
   href: string;
@@ -211,6 +215,12 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
     const asked = questionFor(line);
     if (asked) return { href: asked.page, reason: "question" };
   }
+  // "Annandale immigration court", "judge Diao": the line says which kind it means, so no employer is meant.
+  const courtPage = async () => theCourtPage(line, await reads.courtPages().catch(softFail("find.courtPages", [] as CourtPage[])));
+  if (readCourtLine(line).kind) {
+    const court = await courtPage();
+    if (court) return { href: court.href, reason: "court" };
+  }
   const plain = understand(line, { states: false });
   // Never a record here: targetFor reads numbers and receipts by the same rule.
   if (plain.kind !== "search") return { href: CASE_SEARCH_PATH, reason: "search" };
@@ -237,6 +247,12 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
       };
       return { href: master ? searchHref(narrowed) : caseSearchHref({ q: line }), reason: "name-search" };
     }
+  }
+
+  // A judge's whole name, once no employer or law firm took it.
+  if (words && words.includes(" ") && plain.taken.length === 0) {
+    const judge = await courtPage();
+    if (judge) return { href: judge.href, reason: "court" };
   }
 
   // The same question in a few words ("premium refund"), once no name took it.

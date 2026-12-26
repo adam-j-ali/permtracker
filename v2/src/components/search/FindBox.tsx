@@ -39,6 +39,8 @@ import { trackLookup, trackQuestionOpened, trackSearchResultClicked } from "@/li
 import { formatInt } from "@/lib/format";
 import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
 import { FIND_PATH, targetFor } from "@/lib/search/address";
+import { useCourtPages } from "@/lib/search/courtPageList";
+import { courtPageNote, courtPagesFor, readCourtLine } from "@/lib/search/courtPages";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { lookupNames, type KindMatches } from "@/lib/search/nameLookup";
 import { namesIn, onPasteLines } from "@/lib/search/nameList";
@@ -77,8 +79,8 @@ const EMPTY_PRESS = "Type a case number, a receipt or a name first.";
 const PER_KIND = 4;
 /** Rows of each kind the list shows; fewer on a phone, so the list stays above the keyboard's fold. */
 const SHOWN = {
-  wide: { recent: 3, employer: 4, attorney: 2, occupation: 2, guess: 3 },
-  phone: { recent: 2, employer: 3, attorney: 2, occupation: 2, guess: 2 },
+  wide: { recent: 3, employer: 4, attorney: 2, occupation: 2, court: 2, judge: 2, guess: 3 },
+  phone: { recent: 2, employer: 3, attorney: 2, occupation: 2, court: 2, judge: 2, guess: 2 },
 } as const;
 const DEBOUNCE_MS = 200;
 
@@ -94,6 +96,9 @@ interface Option {
   /** The row Enter takes with nothing picked: sending the form. */
   action?: boolean;
 }
+
+/** The headings of the names the lookup finds, as the list writes them. */
+const NAME_GROUPS: ReadonlySet<string> = new Set(["Employers", "Law firms", "Jobs"]);
 
 /** Three letters and a digit: how a USCIS receipt starts (IOE0...), never how a name does. */
 const RECEIPT_START = /^[a-z]{3}[\s-]*\d/i;
@@ -194,6 +199,8 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
     };
   }, [asking, words]);
   const kinds = asking && answer?.for === words ? answer.kinds : null;
+  // The immigration courts and judges, read once someone types a name; a list that can't load leaves the other names.
+  const { list: courtPages } = useCourtPages(asking);
   const found = kinds ? kinds.reduce((n, k) => n + k.rows.length, 0) : 0;
   const allFailed = kinds !== null && kinds.every((k) => k.failed);
   // "Did you mean" only once the lookup has answered with no name at all.
@@ -254,11 +261,23 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
         });
       }
     }
+    // Named with "court" or "judge", they come before the employers; else after every other name.
+    const courts = asking
+      ? courtPagesFor(typed, courtPages, shown).map((p): Option => ({
+          id: `court ${p.href}`,
+          group: p.kind === "court" ? "Immigration courts" : "Immigration judges",
+          label: p.name,
+          note: courtPageNote(p, formatInt),
+          href: p.href,
+        }))
+      : [];
+    const firstName = out.findIndex((o) => NAME_GROUPS.has(o.group));
+    out.splice(readCourtLine(typed).kind && firstName >= 0 ? firstName : out.length, 0, ...courts);
     for (const s of guess.suggestions.slice(0, shown.guess)) {
       out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${filings(s.cases)}`, href: s.href });
     }
     return out;
-  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, guess.suggestions, shown, filedOn, dayHref]);
+  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, courtPages, asking, guess.suggestions, shown, filedOn, dayHref]);
 
   const open = focused && !dismissed && options.length > 0;
   // A new set of rows starts on the first, the row Enter takes anyway.
