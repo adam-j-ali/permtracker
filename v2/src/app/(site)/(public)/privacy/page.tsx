@@ -79,7 +79,7 @@ export default function PrivacyPage() {
         <PagePicture name="safe" />{" "}
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 24, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 25, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -1285,7 +1285,9 @@ export default function PrivacyPage() {
                 How many calls each key made each day and when it was last used,
                 under a random account number that names nobody. We keep these
                 counts for 400 days, to enforce your plan&rsquo;s limits and show
-                your usage in Settings. If you delete your account, the counts
+                your usage in Settings. For receipt lookups we also count how
+                many the account made that day, never which numbers, and keep
+                that count for 90 days. If you delete your account, the counts
                 stay under that random number, which then points to no one
               </li>{" "}
               <li>
@@ -2675,7 +2677,7 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>The receipt number, the form type, the status text, the dated history, and the time of the lookup.</li>{" "}
               <li>The page address you asked for, with the receipt number in it, also sits in our web server&apos;s request log for 14 days (Section 2).</li>{" "}
-              <li>We store it so a later lookup of the same receipt can show what changed, and so we can count lookups by form type and status. Counts are published only in aggregate. A receipt number is published only as{" "}<a href="#uscis-sample" className="link">Our sample of USCIS cases</a>{" "}describes, and it&apos;s never shared.</li>{" "}
+              <li>We store it so a later lookup of the same receipt can show what changed, and so we can count lookups by form type and status. Counts are published only in aggregate. A receipt number is published only as{" "}<a href="#uscis-sample" className="link">Our sample of USCIS cases</a>{" "}describes, and we never sell it or hand out a list of the numbers people look up.</li>{" "}
               <li>A receipt number identifies a case rather than a person, and we treat it as personal data anyway: it&apos;s encrypted at rest with the rest of the database, it&apos;s not sold, and it&apos;s not used for advertising.</li>{" "}
               <li>Stored lookups are deleted twelve months after the last lookup of that receipt, or sooner if you ask at <a href="mailto:support@permtracker.app?subject=USCIS%20lookup%20deletion" className="link">support@permtracker.app</a> with the receipt number.</li>{" "}
               <li>No email or notification is sent from a lookup. Receipt alerts are a separate subscription you opt in to, described next.</li>
@@ -2703,7 +2705,12 @@ export default function PrivacyPage() {
               our sample checks each week, with the numbers around it, and is counted apart from the sample&apos;s
               random draw. Asking us to check a receipt block keeps only the block and when it was asked. Your IP
               address is used only to limit how many blocks one connection can ask for in a day. If you type a receipt number our sample has checked, the lookup shows the last status we
-              saw for it and the day we saw it. To have a receipt number&apos;s record removed from the sample, write to{" "}
+              saw for it and the day we saw it. Someone with a key to our API, or an AI assistant connected with one, can
+              ask the same about one receipt number at a time. The answer gives the form, the last status we saw and its
+              dates, and the month USCIS received the case. It holds no name, and it doesn&apos;t repeat the number. We
+              don&apos;t keep the number asked about, and asking doesn&apos;t add it to our sample. We count only how many
+              lookups each account makes in a day. If you ask through an AI assistant, the company that runs it also
+              receives the number and the answer, under its own privacy policy. To have a receipt number&apos;s record removed from the sample, write to{" "}
               <a href="mailto:support@permtracker.app?subject=USCIS%20sample%20removal" className="link">support@permtracker.app</a>{" "}
               with the number.
             </p>{" "}
