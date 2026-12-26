@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkTimeline } from "./communityTimelineNvc";
-import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, validateTimeline, workDetailsRow, type TimelineInput } from "./communityTimeline";
+import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
 
 const TODAY = "2026-12-24";
 const save = (input: TimelineInput, open = figureDates(true, true)) =>
@@ -10,11 +10,11 @@ const save = (input: TimelineInput, open = figureDates(true, true)) =>
 describe("a denial and an I-130's interview on a shared timeline", () => {
   it("each has its own switch, and is kept nowhere while it's off", () => {
     expect([DENIED_DATES_OPEN, I130_INTERVIEW_OPEN]).toEqual([true, true]);
-    expect(figureDates(true, false).map((f) => f.id)).toEqual(["i140DeniedOn", "i485DeniedOn"]);
-    expect(figureDates(false, true).map((f) => f.id)).toEqual(["i130InterviewOn"]);
+    expect(figureDates(true, false, false).map((f) => f.id)).toEqual(["i140DeniedOn", "i485DeniedOn"]);
+    expect(figureDates(false, true, false).map((f) => f.id)).toEqual(["i130InterviewOn"]);
     for (const f of FIGURE_DATES) {
       expect(timelineTextFields(true, true, true, true, [])).not.toContain(f.id);
-      expect(timelineTextFields().includes(f.id)).toBe(f.kind !== "consulate");
+      expect(timelineTextFields()).toContain(f.id);
       expect(save({ i485FiledOn: "2025-01-02", [f.id]: "2026-01-02" }, [])).toMatchObject({ ok: false, code: "figure-date-held", field: f.id });
       expect(save({ i485FiledOn: "2025-01-02", [f.id]: null }, [])).toMatchObject({ ok: true });
     }
@@ -67,8 +67,9 @@ describe("the consulate's steps after its interview", () => {
   };
 
   it("wait for one switch, the reason with them", () => {
-    expect(CONSULATE_STEPS_OPEN).toBe(false);
-    expect(timelineTextFields()).not.toContain("holdReason");
+    expect(CONSULATE_STEPS_OPEN).toBe(true);
+    expect(timelineTextFields()).toContain("holdReason");
+    expect(timelineTextFields(true, true, true, true, [], true, false)).not.toContain("holdReason");
     expect(timelineTextFields(true, true, true, true, open, true, false).slice(-5)).toEqual([...open.map((f) => f.id), "holdReason"]);
     expect(save({ ...abroad, holdReason: "admin" }, [])).toMatchObject({ code: "hold-reason-held" });
     expect(save({ ...abroad, holdReason: null }, [])).toMatchObject({ ok: true });
@@ -101,6 +102,30 @@ describe("the consulate's steps after its interview", () => {
     expect(check({ ...abroad, holdReason: "admin" })).toMatchObject({ code: "hold-reason-alone" });
     expect(check({ ...abroad, consularDocumentsSentOn: "2026-03-20" })).toMatchObject({ code: "figure-date-alone" });
     expect(check({ ...abroad, usEntryOn: "2026-06-10" })).toMatchObject({ code: "figure-date-alone" });
+  });
+
+  it("are on a listed timeline's row as days from its first step, never a date or the reason", () => {
+    const rec = { ...whole, i140FiledOn: "2025-01-10", public: true, updatedAt: 0 } as unknown as TimelineRecord;
+    const steps = (r: TimelineRecord, today: string, on = true) =>
+      toBoardRow(r, false, false, today, on).stops.flatMap((s) => (open.some((f) => f.id === s.id) ? [[s.id, s.fromStart]] : []));
+    expect(steps(rec, "2026-12-24")).toEqual([
+      ["consularAdminProcessingOn", 416],
+      ["consularDocumentsSentOn", 434],
+      ["passportReturnedOn", 481],
+      ["usEntryOn", 516],
+    ]);
+    const said = JSON.stringify([toBoardRow(rec, true, true, "2026-12-24"), toOfficeRow({ ...rec, fieldOffice: "HAR" } as TimelineRecord, "2026-12-24")]);
+    expect(said).not.toMatch(/20\d\d-\d\d-\d\d|holdReason|documents"/);
+    // The I-140's month is still open when it could hide which day a step fell on: 516 days after January 31, 2025 is July 1.
+    expect(steps(rec, "2026-06-30").slice(-1)[0]).toEqual(["usEntryOn", null]);
+    expect(steps(rec, "2026-07-01").slice(-1)[0]).toEqual(["usEntryOn", 516]);
+    expect(steps(rec, "2026-12-24", false)).toEqual([]);
+    expect(steps({ ...rec, route: "adjustment" }, "2026-12-24")).toEqual([]);
+  });
+
+  it("never start a row or give it its month", () => {
+    const only = { route: "consular", usEntryOn: "2026-06-10", public: true, updatedAt: 0 } as unknown as TimelineRecord;
+    expect(toBoardRow(only, false, false, "2026-12-24")).toMatchObject({ start: null, filedMonth: null });
   });
 
   it("are never on an adjustment", () => {

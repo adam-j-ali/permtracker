@@ -216,6 +216,8 @@ describe("the share form posts the same body however it asks", () => {
     date("Interview", "2025-09-10");
     date("Green card approved, or immigrant visa issued", "2025-09-12");
     next();
+    // The passport and the entry, skipped.
+    next();
     tap("Mexico");
     tap("A spouse or child (a dependent)");
     // Nothing else to add: the extras' screen moves on with none picked.

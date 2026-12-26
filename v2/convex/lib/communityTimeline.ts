@@ -307,9 +307,9 @@ export const INTERVIEW_OUTCOMES = [
 export type InterviewOutcomeId = (typeof INTERVIEW_OUTCOMES)[number]["id"];
 
 /**
- * Days that count only in the figures, never on a list: a denied I-140 or I-485, the interview some relatives get on
- * the I-130, and the consulate's steps after its interview (abroad, the visa is `greenCardOn`). Kept apart from
- * DATE_FIELDS, so no board, office or case count draws one. `filing` is the day each is counted from, and `approval` the
+ * Days with a rule of their own: a denied I-140 or I-485 and the interview some relatives get on the I-130, which count
+ * only in the figures, and the consulate's steps after its interview (abroad, the visa is `greenCardOn`), which a listed
+ * timeline's row shows as days too (`ROW_STEPS`). Kept apart from DATE_FIELDS, so no office or case count draws one. `filing` is the day each is counted from, and `approval` the
  * one a denial can't sit beside and any other can't come after. Each kind is taken only while its own switch is on.
  */
 export const FIGURE_DATES = [
@@ -333,7 +333,7 @@ export type FigureDateId = FigureDate["id"];
  */
 export const DENIED_DATES_OPEN = true as boolean;
 export const I130_INTERVIEW_OPEN = true as boolean;
-export const CONSULATE_STEPS_OPEN = false as boolean;
+export const CONSULATE_STEPS_OPEN = true as boolean;
 
 /** The figure dates a save takes. The caller passes the switches it imported, so a test can turn them. */
 export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN, consulate: boolean = CONSULATE_STEPS_OPEN): readonly FigureDate[] =>
@@ -1707,7 +1707,7 @@ export interface BoardRow {
    * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported,
    * earlier than it, or too new to show (`settled`). `month` only on the I-485, where it stands for the start's.
    */
-  stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; fromStart?: number | null; month: string | null }[];
+  stops: { id: DateFieldId | "permCertifiedOn" | ConsulateStepId; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
   /** The first RFE; `rfes` holds every one. */
@@ -1729,7 +1729,18 @@ const daysOnward = (from: string | undefined, to: string | undefined): number | 
 /** The dates a row draws or counts from, in the road's order. */
 const ROW_DATES = ["permFiledOn", "permCertifiedOn", ...DATE_FIELDS.map((f) => f.id)] as const;
 type RowDate = (typeof ROW_DATES)[number];
-type RowDates = Partial<Record<RowDate, string>>;
+
+/** The consulate's steps after its interview, by the names FIGURE_DATES gives them. */
+type ConsulateStepId = Extract<FigureDate, { kind: "consulate" }>["id"];
+const CONSULATE_STEPS: readonly ConsulateStepId[] = FIGURE_DATES.flatMap((f) => (f.kind === "consulate" ? [f.id] : []));
+/**
+ * Every day a board row draws: the road's, then the consulate's steps of a case finishing abroad, under the same rule as
+ * the rest (`settled`). Those are never a row's start or its month: each follows an interview or a visa on the same
+ * timeline. The 221(g)'s reason is on no row.
+ */
+const ROW_STEPS = [...ROW_DATES, ...CONSULATE_STEPS] as const;
+type RowStep = (typeof ROW_STEPS)[number];
+type RowDates = Partial<Record<RowStep, string>>;
 
 /**
  * The date a row's one month belongs to: the I-485's, else the PERM's, else the earliest given (a tie goes to the
@@ -1761,7 +1772,7 @@ const countable = (monthDate: string, iso: string, today: string): boolean =>
  */
 function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates: RowDates; month: RowDate | null } {
   const given = r as unknown as RowDates;
-  const dates: RowDates = Object.fromEntries(ROW_DATES.flatMap((id) => (given[id] ? [[id, given[id]]] : [])));
+  const dates: RowDates = Object.fromEntries(ROW_STEPS.flatMap((id) => (given[id] ? [[id, given[id]]] : [])));
   let month = monthOf(dates);
   while (month && !countable(dates[month]!, dates[month]!, today)) {
     delete dates[month];
@@ -1769,12 +1780,12 @@ function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates
   }
   const from = month ? dates[month]! : null;
   const shows = (iso: string) => countable(from ?? iso, iso, today);
-  for (const id of ROW_DATES) if (dates[id] && !shows(dates[id]!)) delete dates[id];
+  for (const id of ROW_STEPS) if (dates[id] && !shows(dates[id]!)) delete dates[id];
   const held = (id: RowDate) => given[id] !== undefined && dates[id] === undefined;
   const ended = (form: RfeFormId, outcome: RfeOutcomeId | undefined) => (held(form === "i140" ? "i140ApprovedOn" : "greenCardOn") ? undefined : outcome);
   const row: TimelineRecord = {
     ...r,
-    ...Object.fromEntries(ROW_DATES.map((id) => [id, dates[id]])),
+    ...Object.fromEntries(ROW_STEPS.map((id) => [id, dates[id]])),
     interview: held("interviewOn") ? undefined : r.interview,
     rfeOutcome: r.rfeForm ? ended(r.rfeForm, r.rfeOutcome) : r.rfeOutcome,
     moreRfes: r.moreRfes?.map((e) => ({ ...e, outcome: ended(e.form, e.outcome) })),
@@ -1814,14 +1825,17 @@ export function asListed(r: TimelineRecord, today: string = easternDay()): Timel
 export const TIMELINE_LAG =
   "A timeline whose I-485 or first step is from this month joins the list next month, and a step shows up to a month after its day, so no row gives a date away.";
 
-/** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
-export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay()): BoardRow {
+/**
+ * `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center.
+ * `consulate`: the consulate's steps join the row, while their switch is on.
+ */
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), consulate: boolean = CONSULATE_STEPS_OPEN): BoardRow {
   const { row: r, dates, month } = settled(raw, today);
   const origin = dates.permFiledOn ?? null;
   // Most people here never had a PERM: their days count from the first date they gave.
   const first = origin ? "permFiledOn" : monthOf({ ...dates, i485FiledOn: undefined });
   const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
-  const monthFor = (id: RowDate) => (id === month ? dates[id]!.slice(0, 7) : null);
+  const monthFor = (id: RowStep) => (id === month ? dates[id]!.slice(0, 7) : null);
   const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }));
   return {
     filedMonth: origin ? monthFor("permFiledOn") : null,
@@ -1834,7 +1848,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
     h4: h4Of(r, today),
     premium: r.premium ?? null,
     start: startId ? { id: startId, month: monthFor(startId) } : null,
-    stops: ROW_DATES.filter((id) => id !== "permFiledOn").map((id) => {
+    stops: [...ROW_DATES, ...(consulate && r.route === "consular" ? CONSULATE_STEPS : [])].filter((id) => id !== "permFiledOn").map((id) => {
       const fromStart = daysOnward(startId ? dates[startId] : undefined, dates[id]);
       return { id, day: origin ? fromStart : null, fromStart, month: id === startId ? null : monthFor(id) };
     }),

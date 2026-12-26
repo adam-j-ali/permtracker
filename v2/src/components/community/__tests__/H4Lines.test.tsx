@@ -43,6 +43,18 @@ describe("the H-4 line", () => {
   });
 });
 
+describe("a case finishing abroad, in a board row", () => {
+  it("names the visa and each step after the interview, in days from the first one", () => {
+    const abroad = rec({
+      category: "eb3", route: "consular", i140FiledOn: "2025-01-10", interviewOn: "2026-03-02", consularAdminProcessingOn: "2026-03-02", holdReason: "documents",
+      consularDocumentsSentOn: "2026-03-20", greenCardOn: "2026-05-01", passportReturnedOn: "2026-05-06", usEntryOn: "2026-06-10",
+    });
+    const out = text(renderToStaticMarkup(<BoardTable rows={[toBoardRow(abroad, false, false, "2026-12-24")]} />));
+    expect(out).toContain("Interview day 416, On hold under 221(g) day 416, Documents sent day 434, Visa issued day 476, Passport back day 481, Entered the US day 516");
+    expect(out).not.toMatch(/Green card day|\d{4}-\d\d-\d\d/);
+  });
+});
+
 describe("the H-4 line on an office's list", () => {
   it("follows the row's other lines with a space between", () => {
     const records = Array.from({ length: OFFICE_LIST_OPENS_AT }, (_, i) =>

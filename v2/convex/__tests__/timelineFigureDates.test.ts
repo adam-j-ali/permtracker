@@ -49,6 +49,26 @@ afterEach(async () => {
 });
 
 describe("the days that count only in the figures", () => {
+  it("show the consulate's steps on the board as days, only for a timeline its author listed", async () => {
+    flag.open = true;
+    const t = createTestContext();
+    for (let n = 1; n < 13; n++) {
+      const filed = `2025-01-${n + 9}`;
+      const input = { category: "eb3", route: "consular", i140FiledOn: filed, interviewOn: "2026-03-02", consularAdminProcessingOn: "2026-03-02", holdReason: "public-charge", greenCardOn: "2026-05-01", usEntryOn: "2026-06-10", public: n > 1 };
+      expect(await t.mutation(internal.communityTimelines.save, args(n, input))).toMatchObject({ ok: true });
+    }
+    await approveAll(t);
+    const page = await t.query(api.communityTimelines.board, {});
+    const entries = page.rows.map((r) => r.stops.find((s) => s.id === "usEntryOn")?.fromStart);
+    expect(entries).toHaveLength(11);
+    // January 10 is the private one's: 516 days before June 10, 2026.
+    expect(entries).not.toContain(516);
+    expect(entries).toContain(515);
+    expect(JSON.stringify(page)).not.toMatch(/public-charge|2026-0[356]-\d\d/);
+    flag.open = false;
+    expect(JSON.stringify((await t.query(api.communityTimelines.board, {})).rows)).not.toContain("usEntryOn");
+  });
+
   it("are refused while their switches are off, and nothing is written", async () => {
     const t = createTestContext();
     expect((await t.mutation(internal.communityTimelines.save, args(1, DENIED))).ok).toBe(false);
@@ -75,7 +95,7 @@ describe("the days that count only in the figures", () => {
     expect(JSON.stringify(page)).not.toContain("2025-09-01");
   });
 
-  it("send the consulate's steps to the figures, never to the board, and clear them on an edit", async () => {
+  it("send the consulate's steps to the figures and never a date of them to the board, and clear them on an edit", async () => {
     const steps = { consularAdminProcessingOn: "2026-03-03", holdReason: "documents", consularDocumentsSentOn: "2026-03-20", passportReturnedOn: "2026-05-06", usEntryOn: "2026-06-10" };
     const abroad = { category: "eb3", route: "consular", interviewOn: "2026-03-02", greenCardOn: "2026-05-01", nvcWelcomeLetterOn: "2025-08-02", nvcFeesPaidOn: "2025-08-09" };
     const t = createTestContext();

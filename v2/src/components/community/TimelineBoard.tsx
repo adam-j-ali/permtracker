@@ -54,6 +54,11 @@ const STOPS = [
   { id: "permFiledOn", short: "PERM filed" },
   { id: "permCertifiedOn", short: "PERM certified" },
   ...DATE_FIELDS.map((f) => ({ id: f.id as string, short: f.short as string })),
+  // A case finishing abroad: what comes after its interview (the visa's own mark is the green card's).
+  { id: "consularAdminProcessingOn", short: "On hold under 221(g)" },
+  { id: "consularDocumentsSentOn", short: "Documents sent" },
+  { id: "passportReturnedOn", short: "Passport back" },
+  { id: "usEntryOn", short: "Entered the US" },
 ] as const;
 
 /**
@@ -78,6 +83,10 @@ const DOT: Record<string, string> = {
   i485jApprovedOn: "bg-chart-blue",
   interviewOn: "bg-card",
   greenCardOn: "bg-primary",
+  consularAdminProcessingOn: "bg-chart-yellow",
+  consularDocumentsSentOn: "bg-chart-blue",
+  passportReturnedOn: "bg-chart-blue",
+  usEntryOn: "bg-data-good-ink",
 };
 
 /** A mark's outline: the green card a diamond, biometrics a square, every other step a circle. */
@@ -246,7 +255,8 @@ export function ThirtyDayLine({ month, links, className }: { month: ThirtyDays; 
   );
 }
 
-const stopName = (id: string): string => STOPS.find((s) => s.id === id)?.short ?? id;
+const stopName = (id: string, route: string | null = null): string =>
+  id === "greenCardOn" && route === "consular" ? "Visa issued" : (STOPS.find((s) => s.id === id)?.short ?? id);
 
 /** The first step a row's days count from. A backend older than Dec 26 2026 names only the PERM filing. */
 const rowStart = (r: BoardRow) => r.start ?? (r.filedMonth ? { id: "permFiledOn" as const, month: r.filedMonth } : null);
@@ -355,7 +365,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                     {shown.map((s) => (
                       <span
                         key={s.id}
-                        data-tip={`${stopName(s.id)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`}
+                        data-tip={`${stopName(s.id, r.route)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`}
                         className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", DOT[s.id], shape(s.id))}
                         style={{ left: at(s.day) }}
                       />
@@ -364,7 +374,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                 ) : null}{" "}
                 <span className="block text-sm">
                   {later.length
-                    ? keepWhole(later.map((s) => `${stopName(s.id)} ${s.day === 0 ? "the same day" : `day ${s.day.toLocaleString("en-US")}`}`).join(", "))
+                    ? keepWhole(later.map((s) => `${stopName(s.id, r.route)} ${s.day === 0 ? "the same day" : `day ${s.day.toLocaleString("en-US")}`}`).join(", "))
                     : "No later step yet"}{" "}
                 </span>{" "}
                 {/* Optional: a backend older than Nov 18 2026 sends only the first RFE. */}

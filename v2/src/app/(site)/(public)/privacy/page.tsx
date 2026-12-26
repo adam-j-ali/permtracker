@@ -1106,6 +1106,17 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a case finishing abroad, if you add them: the day a consulate put your visa on hold under 221(g) " +
+                    "and why, picked from a short list, the day you sent the documents it asked for, the day your passport " +
+                    "came back with the visa and the day you entered the US. If you share from a saved case, we fill in the " +
+                    "days it already holds for you to check first. We use them for the consular figures on the site, each " +
+                    "over at least five cases, and to tell when two reports are the same case. If you chose to show your " +
+                    "timeline in the public lists, its row shows these days too, as days from filing, never the dates, and " +
+                    "never with the reason, your name or a case number"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you give it, the day USCIS denied your I-140 or I-485. We use it only in figures, such as how " +
                     "long a denial takes and how many petitions were denied, and a timeline with a denial is on no public " +
                     "list"}
