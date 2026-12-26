@@ -2139,6 +2139,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Alarm_clock_on_a_chair_(Unsplash).jpg",
     "alt": "A black alarm clock standing on a wooden table outdoors"
   },
+  "guides/employer-bought-or-merged-green-card": {
+    "photo": {
+      "file": "fountain-pen-on-a-notebook-burden-cc0.jpg",
+      "focus": [
+        0.6,
+        0.6
+      ]
+    },
+    "credit": "Photo: Aaron Burden / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aaron_Burden_2016-08-13_(Unsplash_xG8IQMqMITM).jpg",
+    "alt": "A fountain pen resting on an open spiral notebook on a wooden table"
+  },
   "guides/change-your-address-with-uscis": {
     "photo": {
       "file": "black-mailbox-on-a-fence-cc0.jpg",
