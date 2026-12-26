@@ -9,7 +9,7 @@ export function OfferLine({ offer }: { offer: AlertUseOffer | null }) {
   return (
     <Text className="em-text" style={{ fontFamily: SANS_STACK, color: "#000001", fontSize: "16px", lineHeight: "24px", margin: "24px 0 0 0" }}>
       {`${offer.text} `}
-      <Link href={offer.href} className="em-link-strong" style={{ color: "#000001", fontWeight: 700, textDecoration: "underline" }}>
+      <Link href={offer.href} className="em-link-strong" style={{ color: "#000001", fontWeight: 700, textDecoration: "underline", whiteSpace: "nowrap" }}>
         {offer.link}
       </Link>
     </Text>
