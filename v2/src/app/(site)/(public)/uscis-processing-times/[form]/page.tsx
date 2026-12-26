@@ -10,7 +10,7 @@
  * `src/lib/uscisForms.ts`.
  */
 
-import { measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { hasStepTimes, measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { PhonePart } from "@/components/ui/phone-part";
 import { searchOn } from "@/lib/search/switch";
@@ -38,6 +38,7 @@ import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
 import { getAsylumFigures, getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FAMILY_FORMS, FORM_SIDE, FORM_STEPS, placeStepsOf } from "@/lib/formSteps";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
@@ -194,7 +195,6 @@ import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
 import { GuidesFor } from "@/components/content/GuidesFor";
-import { BAND_TITLE } from "@/lib/pageTitle";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -1648,7 +1648,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}
-          {sampleSteps ? (
+          {hasStepTimes(sampleSteps, [page.form]) ? (
             <PhonePart row title="How long each step takes" line={stepLine}>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />
@@ -1694,7 +1694,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PhonePart row title="Pick a quarter" line={newest?.completed != null ? `${formatInt(newest.completed)} decided in ${quarterLabel(newest.slot.fy, newest.slot.quarter)}.` : undefined}>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12" aria-labelledby="pick-title">
-              <h2 id="pick-title" className={BAND_TITLE}>
+              <h2 id="pick-title" className={SECTION_TITLE}>
                 Pick a quarter
               </h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">

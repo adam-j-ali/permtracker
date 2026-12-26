@@ -137,7 +137,9 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
   const from = formatAsOf(doc.window_from) ?? doc.window_from;
   const dhs = DHS_PREMIUM_REFUNDS.forms[form];
   const dhsShare = formatShareOf(dhs.refunds, dhs.requests);
-  const rows = PREMIUM_FORMS.map((f) => premiumFigures(doc, f)).filter((f): f is PremiumFormFigures => f !== null);
+  // A form with no clock watched is no row; where that's the page's own form, the table isn't drawn at all.
+  const rows = PREMIUM_FORMS.map((f) => premiumFigures(doc, f)).filter((f): f is PremiumFormFigures => f !== null && f.watched > 0);
+  const tabled = own !== null && own.watched > 0;
   const ordered = [...rows.filter((r) => r.form === form), ...rows.filter((r) => r.form !== form)];
   const refunds = own?.refunds_now;
   // The column shows once the night's figures carry it; a doc from before shows the table as it was.
@@ -155,7 +157,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
             ? `USCIS met the ${lead.period}-business-day clock in ${lead.met.share}.`
             : `DHS counts ${dhsShare} of premium ${form} fees refunded for a missed clock.`
       }
-      lede={`Premium clocks our sample watched begin from ${from} to ${asOf}.`}
+      lede={tabled ? `Premium clocks our sample watched begin from ${from} to ${asOf}.` : undefined}
       className={className}
     >
       <LeadFigures lead={lead} form={form} />{" "}
@@ -177,85 +179,87 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
           </p>
         ) : null}
       </div>{" "}
-      <ScrollBox cue label="Premium clocks in our sample, by form" className="mt-6 border-t-2 border-[var(--object-border)]">
-        <table className={`w-full ${decidedColumn ? "sm:min-w-[860px]" : "sm:min-w-[720px]"} border-collapse text-left text-base`}>
-          <caption className="sr-only">{`Premium clocks our sample watched begin from ${from} to ${asOf}, by form: ${decidedColumn ? "how long a premium case usually takes to be decided, " : ""}how many USCIS acted on within 5 and 10 business days and by the period's last day, how many of those it approved and asked for evidence on, and the refunds standing now`}</caption>
-          <thead className="dark border-b border-black bg-[#141414] text-foreground">
-            <tr>
-              <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">Form and its clock{" "}</th>
-              {decidedColumn ? <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">Usually decided in{" "}</th> : null}
-              <th scope="col" className="px-3 py-3 text-right text-sm font-bold max-sm:hidden">Clocks watched{" "}</th>
-              <th scope="col" className="px-3 py-3 text-sm font-bold max-sm:hidden">Acted on within 5 business days{" "}</th>
-              <th scope="col" className="px-3 py-3 text-sm font-bold max-sm:hidden">Within 10{" "}</th>
-              <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">By the last day{" "}</th>
-              <th scope="col" className="px-3 py-3 text-right text-sm font-bold max-sm:hidden">Refunds standing now{" "}</th>
-            </tr>
-          </thead>
-          <tbody className="bg-card">
-            {ordered.map((f) => {
-              const five = f.checks.find((c) => c.days === 5);
-              const ten = f.checks.find((c) => c.days === 10);
-              const period = f.periods[0];
-              const row = premiumLead(f, doc.floor);
-              const d = f.decided_in;
-              return (
-                <tr key={f.form} className={`border-t-2 border-border/30 max-sm:[&>td]:align-top ${f.form === form ? "bg-tint" : ""}`}>
-                  <th scope="row" className="px-3 py-3 max-sm:px-2 font-semibold max-sm:align-top">
-                    <KeepWhole>{f.form}</KeepWhole>{" "}
-                    <span className="block text-sm font-normal text-muted-foreground">{keepWhole(PERIOD_WORDS[f.form])}</span>{" "}
-                    {WHO_CAN_BUY[f.form] ? (
-                      <span className="block text-sm font-normal text-muted-foreground">{keepWhole(WHO_CAN_BUY[f.form]!)}</span>
-                    ) : null}{" "}
-                    <FoldedFigures
-                      wrap
-                      items={[
-                        { key: "watched", label: "Clocks watched", value: formatInt(f.watched) },
-                        { key: "five", label: "Within 5 business days", value: <ShareCell acted={five?.acted ?? 0} watched={five?.watched ?? 0} floor={doc.floor} /> },
-                        { key: "ten", label: "Within 10", value: <ShareCell acted={ten?.acted ?? 0} watched={ten?.watched ?? 0} floor={doc.floor} /> },
-                        { key: "refunds", label: "Refunds standing now", value: formatInt(f.refunds_now.n) },
-                      ]}
-                    />
-                  </th>
-                  {decidedColumn ? (
-                    <td className="px-3 py-3 max-sm:px-2 tabular-nums">
-                      {row?.decidedIn ? (
-                        <b>{`${formatInt(row.decidedIn.days)} business ${row.decidedIn.days === 1 ? "day" : "days"}`}</b>
-                      ) : (
-                        <span className="text-muted-foreground">
-                          {/* Too few watched to show a day, fewer than half decided so far, or too few watched that long. */}
-                          {!d || d.cases === 0
-                            ? "None yet"
-                            : d.cases < doc.floor
-                              ? `Too few (${formatInt(d.cases)})`
-                              : d.decided * 2 < d.cases
-                                ? `Under half decided (of ${formatInt(d.cases)})`
-                                : `Too few watched that long (${formatInt(d.cases)})`}
-                        </span>
-                      )}{" "}
-                    </td>
-                  ) : null}
-                  <td className="px-3 py-3 text-right tabular-nums max-sm:hidden">{formatInt(f.watched)}{" "}</td>
-                  <td className="px-3 py-3 tabular-nums max-sm:hidden">
-                    <ShareCell acted={five?.acted ?? 0} watched={five?.watched ?? 0} floor={doc.floor} />{" "}
-                  </td>
-                  <td className="px-3 py-3 tabular-nums max-sm:hidden">
-                    <ShareCell acted={ten?.acted ?? 0} watched={ten?.watched ?? 0} floor={doc.floor} />{" "}
-                  </td>
-                  <td className="px-3 py-3 max-sm:px-2 tabular-nums">
-                    <ShareCell acted={period?.acted ?? 0} watched={period?.watched ?? 0} floor={doc.floor} />{" "}
-                    {row?.met?.split ? (
-                      <span className="block text-sm text-muted-foreground">
-                        {`approved ${row.met.split.approvedShare}, evidence asked ${row.met.split.evidenceShare}`}
-                      </span>
+      {tabled ? (
+        <ScrollBox cue label="Premium clocks in our sample, by form" className="mt-6 border-t-2 border-[var(--object-border)]">
+          <table className={`w-full ${decidedColumn ? "sm:min-w-[860px]" : "sm:min-w-[720px]"} border-collapse text-left text-base`}>
+            <caption className="sr-only">{`Premium clocks our sample watched begin from ${from} to ${asOf}, by form: ${decidedColumn ? "how long a premium case usually takes to be decided, " : ""}how many USCIS acted on within 5 and 10 business days and by the period's last day, how many of those it approved and asked for evidence on, and the refunds standing now`}</caption>
+            <thead className="dark border-b border-black bg-[#141414] text-foreground">
+              <tr>
+                <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">Form and its clock{" "}</th>
+                {decidedColumn ? <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">Usually decided in{" "}</th> : null}
+                <th scope="col" className="px-3 py-3 text-right text-sm font-bold max-sm:hidden">Clocks watched{" "}</th>
+                <th scope="col" className="px-3 py-3 text-sm font-bold max-sm:hidden">Acted on within 5 business days{" "}</th>
+                <th scope="col" className="px-3 py-3 text-sm font-bold max-sm:hidden">Within 10{" "}</th>
+                <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">By the last day{" "}</th>
+                <th scope="col" className="px-3 py-3 text-right text-sm font-bold max-sm:hidden">Refunds standing now{" "}</th>
+              </tr>
+            </thead>
+            <tbody className="bg-card">
+              {ordered.map((f) => {
+                const five = f.checks.find((c) => c.days === 5);
+                const ten = f.checks.find((c) => c.days === 10);
+                const period = f.periods[0];
+                const row = premiumLead(f, doc.floor);
+                const d = f.decided_in;
+                return (
+                  <tr key={f.form} className={`border-t-2 border-border/30 max-sm:[&>td]:align-top ${f.form === form ? "bg-tint" : ""}`}>
+                    <th scope="row" className="px-3 py-3 max-sm:px-2 font-semibold max-sm:align-top">
+                      <KeepWhole>{f.form}</KeepWhole>{" "}
+                      <span className="block text-sm font-normal text-muted-foreground">{keepWhole(PERIOD_WORDS[f.form])}</span>{" "}
+                      {WHO_CAN_BUY[f.form] ? (
+                        <span className="block text-sm font-normal text-muted-foreground">{keepWhole(WHO_CAN_BUY[f.form]!)}</span>
+                      ) : null}{" "}
+                      <FoldedFigures
+                        wrap
+                        items={[
+                          { key: "watched", label: "Clocks watched", value: formatInt(f.watched) },
+                          { key: "five", label: "Within 5 business days", value: <ShareCell acted={five?.acted ?? 0} watched={five?.watched ?? 0} floor={doc.floor} /> },
+                          { key: "ten", label: "Within 10", value: <ShareCell acted={ten?.acted ?? 0} watched={ten?.watched ?? 0} floor={doc.floor} /> },
+                          { key: "refunds", label: "Refunds standing now", value: formatInt(f.refunds_now.n) },
+                        ]}
+                      />
+                    </th>
+                    {decidedColumn ? (
+                      <td className="px-3 py-3 max-sm:px-2 tabular-nums">
+                        {row?.decidedIn ? (
+                          <b>{`${formatInt(row.decidedIn.days)} business ${row.decidedIn.days === 1 ? "day" : "days"}`}</b>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {/* Too few watched to show a day, fewer than half decided so far, or too few watched that long. */}
+                            {!d || d.cases === 0
+                              ? "None yet"
+                              : d.cases < doc.floor
+                                ? `Too few (${formatInt(d.cases)})`
+                                : d.decided * 2 < d.cases
+                                  ? `Under half decided (of ${formatInt(d.cases)})`
+                                  : `Too few watched that long (${formatInt(d.cases)})`}
+                          </span>
+                        )}{" "}
+                      </td>
                     ) : null}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums max-sm:hidden">{formatInt(f.refunds_now.n)}{" "}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </ScrollBox>{" "}
+                    <td className="px-3 py-3 text-right tabular-nums max-sm:hidden">{formatInt(f.watched)}{" "}</td>
+                    <td className="px-3 py-3 tabular-nums max-sm:hidden">
+                      <ShareCell acted={five?.acted ?? 0} watched={five?.watched ?? 0} floor={doc.floor} />{" "}
+                    </td>
+                    <td className="px-3 py-3 tabular-nums max-sm:hidden">
+                      <ShareCell acted={ten?.acted ?? 0} watched={ten?.watched ?? 0} floor={doc.floor} />{" "}
+                    </td>
+                    <td className="px-3 py-3 max-sm:px-2 tabular-nums">
+                      <ShareCell acted={period?.acted ?? 0} watched={period?.watched ?? 0} floor={doc.floor} />{" "}
+                      {row?.met?.split ? (
+                        <span className="block text-sm text-muted-foreground">
+                          {`approved ${row.met.split.approvedShare}, evidence asked ${row.met.split.evidenceShare}`}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums max-sm:hidden">{formatInt(f.refunds_now.n)}{" "}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ScrollBox>
+      ) : null}{" "}
       <p className="mt-4 max-w-3xl text-base leading-relaxed">
         <KeepWhole>
           {`DHS proposed on ${formatAsOf(DHS_PREMIUM_REFUNDS.asOf)} to give USCIS 30 business days on EB-1A and EB-1B I-140s, to stop the clock for a biometrics or interview notice too, and to keep the fee in more cases, investigations among them. It's a proposal: every clock on this site follows today's rule.`}

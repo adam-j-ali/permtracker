@@ -14,8 +14,8 @@ import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 /**
  * The I-140s people reported themselves, beside USCIS's own figures on the I-140 page: each step's days (the shared
- * step cards), then the median days to a decision as bars grouped by premium processing, then every row with its
- * counts. Every figure is the hourly build's (scripts/lib_reported_summary.py), over the decisions of the last 6
+ * step cards), then the median days to a decision as bars grouped by premium processing, then each kind that has a median with its
+ * counts, and the rest folded by name. Every figure is the hourly build's (scripts/lib_reported_summary.py), over the decisions of the last 6
  * months, or 12 when 6 hold too few, from every source. Unchecked and self-selected, so the section says so first.
  */
 
@@ -27,6 +27,16 @@ const GROUPS = ["with filing", "after filing", "none"] as const;
 const categoryWords = (category: string) => (category === "EB-3 EW" ? "EB-3 other workers" : category);
 const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${categoryWords(category)}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
 const pct = (v: number | null) => (v === null ? "Too few" : formatShare(v));
+
+/** A kind with no median, in its fold: how many were reported, and any share it does have. */
+const thinWords = (f: I140Summary) =>
+  [
+    `${formatInt(f.reported)} reported`,
+    f.approvedShare === null ? null : `${formatShare(f.approvedShare)} approved`,
+    f.rfeShare === null ? null : `${formatShare(f.rfeShare)} got an RFE or a NOID`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 export function ReportedI140({
   figures,
@@ -60,6 +70,7 @@ export function ReportedI140({
   const decided = figures.reduce((n, f) => n + f.decided, 0);
   const wide = figures.some((f) => f.decided > 0 && f.windowDays > 200);
   const timed = figures.filter((f) => f.medianDays !== null);
+  const untimed = figures.filter((f) => f.medianDays === null);
   const longest = Math.max(1, ...GROUPS.flatMap((g) => timed.filter((f) => f.premium === g).map((f) => f.medianDays!)));
   // The three kinds a reader can act on, each with its categories; the two where premium wasn't fully said stay in the table.
   const groups = GROUPS.flatMap((premium) => {
@@ -130,56 +141,70 @@ export function ReportedI140({
           ))}
         </div>
       ) : null}{" "}
-      <ScrollBox cue label="Every category and kind of premium processing people reported" className="mt-6">
-        <table className="w-full sm:min-w-[820px] border-collapse text-left text-base">
-          <caption className="sr-only">
-            <KeepWhole>
-              {"I-140s people reported, by category and premium processing: how many, how many decided, the share " +
-                "approved, the median and average days to a decision, the days 9 in 10 were decided within, and the share that got an RFE or a notice of intent to " +
-                "deny"}
-            </KeepWhole>
-          </caption>
-          <thead>
-            <tr className="border-b-2 border-border text-sm text-muted-foreground">
-              <th scope="col" className={TH}>Category and premium{" "}</th>
-              <th scope="col" className={TH}>Reported{" "}</th>
-              <th scope="col" className={`${TH} max-sm:hidden`}>Decided lately{" "}</th>
-              <th scope="col" className={`${TH} max-sm:hidden`}>Approved{" "}</th>
-              <th scope="col" className={TH}>Median days{" "}</th>
-              <th scope="col" className={`${TH} max-sm:hidden`}>Average days{" "}</th>
-              <th scope="col" className={`${TH} max-sm:hidden`}>9 in 10 within{" "}</th>
-              <th scope="col" className={`${TH} max-sm:hidden`}>Got an RFE or a NOID{" "}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {figures.map((f) => (
-              <tr key={`${f.category}-${f.premium}`} className="border-b border-border max-sm:[&>td]:align-top">
-                <th scope="row" className="py-1.5 pr-3 text-left font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
-                  {rowLabel(f.category, f.premium)}{" "}
-                  <FoldedFigures
-                    wrap
-                    className="font-normal"
-                    items={[
-                      { key: "decided", label: "Decided lately", value: formatInt(f.decided) },
-                      { key: "approved", label: "Approved", value: pct(f.approvedShare) },
-                      { key: "mean", label: "Average days", value: typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few" },
-                      { key: "p90", label: "9 in 10 within", value: typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few" },
-                      { key: "rfe", label: "Got an RFE or a NOID", value: pct(f.rfeShare) },
-                    ]}
-                  />
-                </th>
-                <td className={TD}>{formatInt(f.reported)}{" "}</td>
-                <td className={`${TD} max-sm:hidden`}>{formatInt(f.decided)}{" "}</td>
-                <td className={`${TD} max-sm:hidden`}>{pct(f.approvedShare)}{" "}</td>
-                <td className={TD}>{f.medianDays === null ? "Too few" : formatInt(f.medianDays)}{" "}</td>
-                <td className={`${TD} max-sm:hidden`}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
-                <td className={`${TD} max-sm:hidden`}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
-                <td className={`${TD} max-sm:hidden`}>{pct(f.rfeShare)}{" "}</td>
+      {timed.length > 0 ? (
+        <ScrollBox cue label="Each category and kind of premium processing with a median" className="mt-6">
+          <table className="w-full sm:min-w-[820px] border-collapse text-left text-base">
+            <caption className="sr-only">
+              <KeepWhole>
+                {"I-140s people reported, by category and premium processing: how many, how many decided, the share " +
+                  "approved, the median and average days to a decision, the days 9 in 10 were decided within, and the share that got an RFE or a notice of intent to " +
+                  "deny"}
+              </KeepWhole>
+            </caption>
+            <thead>
+              <tr className="border-b-2 border-border text-sm text-muted-foreground">
+                <th scope="col" className={TH}>Category and premium{" "}</th>
+                <th scope="col" className={TH}>Reported{" "}</th>
+                <th scope="col" className={`${TH} max-sm:hidden`}>Decided lately{" "}</th>
+                <th scope="col" className={`${TH} max-sm:hidden`}>Approved{" "}</th>
+                <th scope="col" className={TH}>Median days{" "}</th>
+                <th scope="col" className={`${TH} max-sm:hidden`}>Average days{" "}</th>
+                <th scope="col" className={`${TH} max-sm:hidden`}>9 in 10 within{" "}</th>
+                <th scope="col" className={`${TH} max-sm:hidden`}>Got an RFE or a NOID{" "}</th>
               </tr>
+            </thead>
+            <tbody>
+              {timed.map((f) => (
+                <tr key={`${f.category}-${f.premium}`} className="border-b border-border max-sm:[&>td]:align-top">
+                  <th scope="row" className="py-1.5 pr-3 text-left font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
+                    {rowLabel(f.category, f.premium)}{" "}
+                    <FoldedFigures
+                      wrap
+                      className="font-normal"
+                      items={[
+                        { key: "decided", label: "Decided lately", value: formatInt(f.decided) },
+                        { key: "approved", label: "Approved", value: pct(f.approvedShare) },
+                        { key: "mean", label: "Average days", value: typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few" },
+                        { key: "p90", label: "9 in 10 within", value: typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few" },
+                        { key: "rfe", label: "Got an RFE or a NOID", value: pct(f.rfeShare) },
+                      ]}
+                    />
+                  </th>
+                  <td className={TD}>{formatInt(f.reported)}{" "}</td>
+                  <td className={`${TD} max-sm:hidden`}>{formatInt(f.decided)}{" "}</td>
+                  <td className={`${TD} max-sm:hidden`}>{pct(f.approvedShare)}{" "}</td>
+                  <td className={TD}>{formatInt(f.medianDays!)}{" "}</td>
+                  <td className={`${TD} max-sm:hidden`}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
+                  <td className={`${TD} max-sm:hidden`}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
+                  <td className={`${TD} max-sm:hidden`}>{pct(f.rfeShare)}{" "}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollBox>
+      ) : null}{" "}
+      {untimed.length > 0 ? (
+        <FinePrint
+          summary={`${formatInt(untimed.length)} ${timed.length > 0 ? "more " : ""}${untimed.length === 1 ? "kind" : "kinds"} with too few reports for a figure`}
+          className="mt-4"
+        >
+          <ul className="space-y-1">
+            {untimed.map((f) => (
+              <li key={`${f.category}-${f.premium}`}>{`${rowLabel(f.category, f.premium)}: ${thinWords(f)}`}</li>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>{" "}
+          </ul>
+        </FinePrint>
+      ) : null}{" "}
       <FinePrint summary="Where these come from, and how they're counted" className="mt-4">
         <p>
           A figure needs 5 cases behind it. They come from{" "}

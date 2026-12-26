@@ -64,7 +64,6 @@ export const STEP_SECTIONS = [
   { id: "pick", label: "Pick a period" },
 ] as const;
 
-const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
 
 export function StepPage({ title, picture, lead, more, answer, notice, head, nowChapters = [], chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
   const middle = (
@@ -124,7 +123,7 @@ export function StepPage({ title, picture, lead, more, answer, notice, head, now
       )}{" "}
 
       <section aria-label="Explanations" className="mt-16 border-t-2 border-border pt-8" data-step-part="explanations">
-        <h2 className={h2}>More about these figures</h2>{" "}
+        <h2 className={SECTION_TITLE}>More about these figures</h2>{" "}
         <div id="how" className="scroll-mt-24">
           <ChapterFold summary="How this works">{how}</ChapterFold>
         </div>{" "}

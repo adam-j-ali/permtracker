@@ -11,11 +11,21 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 /** "Received to biometrics", "Biometrics to a decision". */
 export const measureName = (f: Pick<StepTime, "from" | "to">): string => `${STEP_LABEL[f.from]} to ${stepTarget(f.to)}`;
 
+/** Each form's measures that have a figure. */
+function measured(doc: StepTimesDoc | null, forms: readonly string[]) {
+  return forms
+    .map((form) => ({ form, figs: doc?.figures.filter((f) => f.form === form && f.office === null && f.median !== null) ?? [] }))
+    .filter((g) => g.figs.length > 0);
+}
+
+/** Whether there's a step time to show for these forms: the section, and anything that folds it, is drawn only then. */
+export const hasStepTimes = (doc: StepTimesDoc | null, forms: readonly string[] = STEP_FORMS): boolean => measured(doc, forms).length > 0;
+
 /**
  * How long each step takes, from the receipts our sample watched move (plan N27 E), beside the timelines people report:
  * each form's measures, each with its median, its likely range and the cases behind it, and the reported median for
- * the same step when there is one. Every office together; a step still young says how long it's been watched. Shows
- * nothing before the first night's figures.
+ * the same step when there is one. Every office together; a young sample says how long it's been watched. Shows
+ * nothing until a measure has a figure.
  */
 export function SampleStepTimes({
   doc,
@@ -29,11 +39,9 @@ export function SampleStepTimes({
   forms?: readonly string[];
   headingId?: string;
 }) {
-  if (!doc) return null;
+  const shown = measured(doc, forms);
+  if (!doc || shown.length === 0) return null;
   const byId = new Map(reported.map((s) => [s.id, s]));
-  const shown = forms
-    .map((form) => ({ form, figs: doc.figures.filter((f) => f.form === form && f.office === null && f.median !== null) }))
-    .filter((g) => g.figs.length > 0);
   return (
     <section className="mt-12" aria-labelledby={headingId}>
       <h2 id={headingId} className={SECTION_TITLE}>
@@ -45,45 +53,39 @@ export function SampleStepTimes({
           {`We began on ${formatAsOf(doc.since)}, so this is measured over ${formatDays(doc.days)} so far: a long step shows once enough weeks pass.`}
         </p>
       ) : null}{" "}
-      {shown.length === 0 ? (
-        <p className="mt-4 max-w-2xl text-base leading-relaxed">
-          Too few of the cases we watch have finished a step for a figure yet.
-        </p>
-      ) : (
-        <div className="mt-5 grid grid-cols-1 gap-6">
-          {shown.map(({ form, figs }) => (
-            <section key={form} aria-label={`${form} step times`}>
-              <h3 className="font-heading text-xl font-bold">
-                <KeepWhole>{form}</KeepWhole>
-              </h3>{" "}
-              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-                {figs.map((f) => {
-                  const people = f.reported ? byId.get(f.reported) : undefined;
-                  return (
-                    <li key={f.id} className="border-2 border-border bg-tint p-4">
-                      <p className="text-sm font-semibold text-muted-foreground">{measureName(f)}</p>{" "}
-                      <p className="mt-1 font-heading text-2xl font-bold">{formatDays(f.median ?? 0)}</p>{" "}
-                      <p className="mt-1 text-sm leading-relaxed">
-                        {"Half within this, "}
-                        {f.medianLow !== null && f.medianHigh !== null && f.medianLow !== f.medianHigh
-                          ? `likely ${formatInt(f.medianLow)} to ${formatInt(f.medianHigh)} days, `
-                          : ""}
-                        {`from ${formatInt(f.entered)} cases we watched`}
-                        {f.skipped > 0 ? ` (${formatInt(f.skipped)} more were decided without this step)` : ""}.
-                      </p>{" "}
-                      {people && people.median !== null ? (
-                        <p className="mt-2 border-t-2 border-border pt-2 text-sm leading-relaxed">
-                          {`People report ${formatDays(people.median)}, the median of ${formatInt(people.n)} in ${windowText(people.windowDays)}.`}
-                        </p>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}{" "}
+      <div className="mt-5 grid grid-cols-1 gap-6">
+        {shown.map(({ form, figs }) => (
+          <section key={form} aria-label={`${form} step times`}>
+            <h3 className="font-heading text-xl font-bold">
+              <KeepWhole>{form}</KeepWhole>
+            </h3>{" "}
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+              {figs.map((f) => {
+                const people = f.reported ? byId.get(f.reported) : undefined;
+                return (
+                  <li key={f.id} className="border-2 border-border bg-tint p-4">
+                    <p className="text-sm font-semibold text-muted-foreground">{measureName(f)}</p>{" "}
+                    <p className="mt-1 font-heading text-2xl font-bold">{formatDays(f.median ?? 0)}</p>{" "}
+                    <p className="mt-1 text-sm leading-relaxed">
+                      {"Half within this, "}
+                      {f.medianLow !== null && f.medianHigh !== null && f.medianLow !== f.medianHigh
+                        ? `likely ${formatInt(f.medianLow)} to ${formatInt(f.medianHigh)} days, `
+                        : ""}
+                      {`from ${formatInt(f.entered)} cases we watched`}
+                      {f.skipped > 0 ? ` (${formatInt(f.skipped)} more were decided without this step)` : ""}.
+                    </p>{" "}
+                    {people && people.median !== null ? (
+                      <p className="mt-2 border-t-2 border-border pt-2 text-sm leading-relaxed">
+                        {`People report ${formatDays(people.median)}, the median of ${formatInt(people.n)} in ${windowText(people.windowDays)}.`}
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>{" "}
       <FinePrint summary="How these are counted" className="mt-4">
         <p>
           A change can take a week to show. A case

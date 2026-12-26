@@ -213,9 +213,12 @@ export function closingBoxFor(pathname: string): ClosingBox {
 
 /**
  * The step a guide or blog post is about, from its address and topic: the box at its top and the next step at its
- * end follow it, so an article on the I-485 never ends asking for a PERM case number.
+ * end follow it, so an article on the I-485 never ends asking for a PERM case number. An update post names the page
+ * it announces (`href`), so it takes that page's step when the page has one.
  */
-export function articleStage(slug: string, category: string | undefined): Stage {
+export function articleStage(slug: string, category: string | undefined, href?: string): Stage {
+  const announced = href ? stageForPath(href) : null;
+  if (announced) return announced;
   // Whole words of the address only: "read-the-denial-rates" holds "ead" and isn't about a work permit.
   const padded = `-${slug.toLowerCase()}-`;
   const has = (...words: string[]) => words.some((w) => padded.includes(`-${w}-`));
@@ -230,6 +233,9 @@ export function articleStage(slug: string, category: string | undefined): Stage 
   if (category === "seasonal") return "dol";
   if (category === "green-card") return "uscis";
   if (category === "wages") return "pwd";
+  // Last, so an article already matched above keeps its step; an address naming PERM stays on PERM.
+  if (has("immigration-court", "court-case", "judge", "asylum", "tps", "daca")) return "protected";
+  if (has("h1b", "h-1b", "h4", "l1", "o1", "tn") && !has("perm")) return "dol";
   return "perm";
 }
 

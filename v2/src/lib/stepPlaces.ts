@@ -134,7 +134,8 @@ export function placeName(kind: PlaceRow["kind"], code: string): PlaceName {
 
 /**
  * The steps to offer and their rows, packed. `ids` keeps a form's page to its own steps (in that order); `basis` to one
- * of the two, which are never set against each other. Null when none of them has a place.
+ * of the two, which are never set against each other. A step where no place has a middle wait isn't offered. Null when
+ * no step is left.
  */
 export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?: "employment" | "family"): PackedStepPlaces | null {
   const places: PlaceName[] = [];
@@ -143,7 +144,8 @@ export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?
   const thin: PackedStepPlaces["thin"] = [];
   const named = (b: string, label: string) => (b === "family" && !basis ? `${label} (family-based)` : label);
   for (const b of basis ? [basis] : (["employment", "family"] as const)) {
-    const found = ids ? ids.flatMap((id) => data[b].find((s) => s.id === id) ?? []) : data[b];
+    const listed = ids ? ids.flatMap((id) => data[b].find((s) => s.id === id) ?? []) : data[b];
+    const found = listed.filter((s) => s.places.some((p) => p.median !== null));
     for (const s of found) {
       const rows: PickedStep["rows"] = s.places.map((p) => {
         const key = `${p.kind}:${p.code}`;

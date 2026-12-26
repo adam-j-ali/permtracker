@@ -14,7 +14,7 @@ function spanLine(data: PackedStepPlaces, start?: string): string | undefined {
   return low === high ? `${step.label}: a median of ${formatDays(low)}.` : `${step.label}: medians from ${formatInt(low)} to ${formatDays(high)}, by place.`;
 }
 
-/** "Pick a step, see every place": drawn only where one of the page's steps has a place. */
+/** "Pick a step, see every place": drawn only where one of the page's steps has a place with a figure. */
 export function StepPlacesSection({ data, start, foldOnPhone = false }: { data: PackedStepPlaces | null; start?: string; foldOnPhone?: boolean }) {
   if (!data) return null;
   return (

@@ -59,7 +59,7 @@ import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { hasStepTimes, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -439,7 +439,7 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
-          {stepTimes ? (
+          {hasStepTimes(stepTimes) ? (
             <PhonePart title="Step times from the receipts we watch" row>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
