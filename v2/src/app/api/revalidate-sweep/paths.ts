@@ -33,6 +33,8 @@ export const SWEEP_PAGES = [
   // Where every step stands: the day's decisions, each status's moves, the census.
   "/today",
   "/tools/green-card-timeline",
+  // PERM in pictures: each step's length now, from the planner's own figures.
+  "/how-perm-works",
   // Opens with today's holds, from the same document as the page above.
   "/press",
   "/tools/perm-timeline-calculator",

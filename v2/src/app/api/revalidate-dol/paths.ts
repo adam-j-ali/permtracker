@@ -56,6 +56,7 @@ export const DOL_PAGES = [
   // Prints the month DOL is issuing wage determinations on, and flags it on its chart.
   "/pwd-cases",
   "/tools/green-card-timeline",
+  "/how-perm-works",
   "/tools/perm-timeline-calculator",
   // The catalogue page reads the snapshot ITSELF: it prints federal figures
   // inline from one read, so it is on this list.

@@ -37,6 +37,7 @@ export const CONSULAR_PAGES = [
   "/embed/reported-timelines",
   // The planner's consulate route names the reader's post and its scheduling month.
   "/tools/green-card-timeline",
+  "/how-perm-works",
   // The sitemap child that lists the consulate pages.
   "/sitemaps/pages.xml",
   // State's refusals by ground, every year.

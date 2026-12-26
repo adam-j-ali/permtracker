@@ -54,6 +54,7 @@ export const USCIS_QUARTERLY_PAGES = [
   "/tools/eb2-vs-eb3",
   "/tools/i485-queue-position",
   "/tools/green-card-timeline",
+  "/how-perm-works",
   "/tools/uscis-case-inquiry",
   // The badge catalogue and every badge's canonical address: one read draws them all (lib/badgeData).
   "/badges",
