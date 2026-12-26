@@ -50,10 +50,10 @@ export interface HomeNumber {
   whose?: CaseName | null;
 }
 
-/** A step ahead, with the window it should come in, when one can be given. */
 /** A fact about the person that dates the steps ahead, asked for right where it's missed (NextSteps). */
 export type HomeFact = "ebCategory" | "familyCategory" | "countryOfBirth";
 
+/** A step ahead, with the window it should come in, when one can be given. */
 export interface HomeNextStep {
   label: string;
   window: string | null;
