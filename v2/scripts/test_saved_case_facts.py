@@ -123,6 +123,26 @@ def places() -> None:
     check("office:SFV" not in built(mine(4))[1], "from four it has none")
 
 
+def slices() -> None:
+    """Every month, window and step beside a place or a priority date takes saved cases in fives of its own."""
+    # Seven saved cases at an office, five decided in one month and two in another: the two never show.
+    near = [saved(i, "employment", category="EB-2", country="IN", i485FieldOffice="SFV", i485FilingDate=ago(300 + i), i485ApprovalDate=f"2026-10-{i + 1:02d}") for i in range(5)]
+    far = [saved(9 + i, "employment", category="EB-2", country="IN", i485FieldOffice="SFV", i485FilingDate=ago(700 + i), i485ApprovalDate=f"2026-07-{i + 1:02d}") for i in range(2)]
+    fig = step(built(near + far)[1]["office:SFV"], "i485-gc")
+    months = {m["month"]: m["n"] for m in fig["months"] if m["n"]}
+    check(fig["n"] == 5 and months == {"2026-10": 5}, f"at an office: {fig['n']}, {months}")
+    listed = [{"source": "sheet-a", "row_no": i, "valid_as_of": ago(1), "office": "SFV", "category": "EB-2", "country": "India",
+               "receipt_date": ago(400 + i), "approval_date": f"2026-07-{i + 10:02d}"} for i in range(5)]
+    fig = step(built(near + far, listed)[1]["office:SFV"], "i485-gc")
+    check({m["month"]: m["n"] for m in fig["months"] if m["n"]} == {"2026-10": 5, "2026-07": 5}, "nor beside five listed ones in their month")
+    # Six people on a priority date's line, one of them approved: the line says five filed and no approval.
+    line = [saved(i, "employment", category="EB-2", country="IN", priorityDate=f"2014-03-{i + 1:02d}", i485FilingDate=ago(300 + i),
+                  **({"i485ApprovalDate": ago(30)} if i == 0 else {})) for i in range(6)]
+    cohort = built(line)[1]["priority-dates"]["cohorts"][0]
+    counts = {s["id"]: s["n"] for s in cohort["steps"] if s["n"]}
+    check(cohort["people"] == 5 and counts == {"filed": 5} and all(x["count"] >= 5 for x in cohort["newest"]), f"on a priority date's line: {counts}, {cohort['newest']}")
+
+
 def small_counts() -> None:
     """A count under five is the public posts' own."""
     public = [sheet_485(i, 100) for i in range(1, 4)]
@@ -143,7 +163,7 @@ def lines() -> None:
 
 
 def main() -> int:
-    for part in (kinds, apart, places, small_counts, lines):
+    for part in (kinds, apart, places, slices, small_counts, lines):
         print(part.__doc__.strip().splitlines()[0])
         part()
     print(f"{failures} failed")

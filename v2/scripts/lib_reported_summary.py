@@ -452,21 +452,26 @@ def months_back(today: dt.date, n: int = MONTHS) -> list[str]:
     return out[::-1]
 
 
-def by_fives(quiet: list[dict], step: dict, today: dt.date) -> list[tuple[dt.date, int]]:
-    """What the cases nobody listed add to a figure beside a place: their waits, the first finished first, only in whole
-    groups of FLOOR. So the figure less the listed cases, or less itself the day before, is never one person's wait."""
-    done = sorted((e, d) for e, d in spans(quiet, step) if 0 <= (today - e).days < WIDE_DAYS)
-    return done[:len(done) // FLOOR * FLOOR]
+def fives(more: list) -> list:
+    """What cases nobody listed add to one published count: whole groups of FLOOR, the first ones first, or nothing. Asked
+    for each count on its own (a window, a month, a step), so no count shown, and no difference between two of them, is
+    ever fewer than FLOOR of these people."""
+    return more[:len(more) // FLOOR * FLOOR]
 
 
 def step_figure(cases: list[dict], step: dict, today: dt.date, listed: list[dict] | None = None,
                 quiet: list[dict] | None = None) -> dict:
     """One step's figure: its window, count, quartiles, the 6 months before for a direction, and the line by month.
-    `quiet` are cases nobody listed, joined by fives. With `listed` (the publicly listed cases of the same kind), a count
-    under FLOOR is theirs alone: no count that small ever holds a private or a saved case."""
-    done = [(e, d) for e, d in spans(cases, step) if e <= today] + (by_fives(quiet, step, today) if quiet else [])
-    recent = [d for e, d in done if (today - e).days < RECENT_DAYS]
-    wide = [d for e, d in done if (today - e).days < WIDE_DAYS]
+    `quiet` are cases nobody listed, joined by fives in each window and each month. With `listed` (the publicly listed
+    cases of the same kind), a count under FLOOR is theirs alone: no count that small ever holds a private or a saved case."""
+    shown = [(e, d) for e, d in spans(cases, step) if e <= today]
+    more = sorted((e, d) for e, d in spans(quiet or [], step) if e <= today)
+
+    def held(keep) -> list[int]:
+        return [d for e, d in shown if keep(e)] + [d for _, d in fives([x for x in more if keep(x[0])])]
+
+    recent = held(lambda e: (today - e).days < RECENT_DAYS)
+    wide = held(lambda e: (today - e).days < WIDE_DAYS)
     if len(recent) >= PREFER:
         window, vals = RECENT_DAYS, recent
     elif len(wide) >= FLOOR:
@@ -476,23 +481,20 @@ def step_figure(cases: list[dict], step: dict, today: dt.date, listed: list[dict
     fig = {"id": step["id"], "label": step["label"], "group": step["group"], "verified": step["verified"],
            "note": step.get("note"),
            "n": len(vals) if window else len(wide),
-           "windowDays": window, "median": None, "p25": None, "p75": None, "before": None, "allTime": len(done)}
+           "windowDays": window, "median": None, "p25": None, "p75": None, "before": None, "allTime": len(held(lambda e: True))}
     fig["bins"] = histogram(vals) if window else None
     fig["within"] = within(vals) if window else None
     if window:
         fig["p25"], fig["median"], fig["p75"] = _quartiles(vals)
         fig.update(_average(vals))
     # The direction: the last 6 months against the 6 before, each with PREFER cases.
-    before = [d for e, d in done if RECENT_DAYS <= (today - e).days < 2 * RECENT_DAYS]
+    before = held(lambda e: RECENT_DAYS <= (today - e).days < 2 * RECENT_DAYS)
     if len(recent) >= PREFER and len(before) >= PREFER:
         fig["before"] = {"median": round(statistics.median(before)), "n": len(before)}
-    by_month: dict[str, list[int]] = {}
-    for e, d in done:
-        by_month.setdefault(_month_key(e), []).append(d)
+    by_month = {k: held(lambda e: _month_key(e) == k) for k in months_back(today)}  # noqa: B023
     fig["months"] = [
-        {"month": k, "n": len(by_month.get(k, [])),
-         "median": round(statistics.median(by_month[k])) if len(by_month.get(k, [])) >= FLOOR else None}
-        for k in months_back(today)
+        {"month": k, "n": len(days), "median": round(statistics.median(days)) if len(days) >= FLOOR else None}
+        for k, days in by_month.items()
     ]
     if listed is not None and (fig["allTime"] < FLOOR or fig["n"] < FLOOR or any(0 < m["n"] < FLOOR for m in fig["months"])):
         seen = step_figure(listed, step, today)
@@ -1418,46 +1420,65 @@ def _pd_lines(cases: list[dict], today: dt.date) -> dict[tuple[str, str, str], l
     return lines
 
 
+def _pd_done(group: list[dict], field: str, today: dt.date) -> list[tuple[dict, dt.date]]:
+    """The cases of a line that took a step, with the day."""
+    out = []
+    for c in group:
+        end, _rough = _when(c.get(field))
+        if not end or end > today or not _approved(c, field):
+            continue
+        if field == "i485_decided" and c.get("i485_decision") != "approved":
+            continue
+        out.append((c, end))
+    return out
+
+
+def _pd_spans(done: list[tuple[dict, dt.date]]) -> list[int]:
+    """The days from each I-485's filing to its step."""
+    out = []
+    for c, end in done:
+        start, rough = _when(c.get("i485_receipt"))
+        if start and 0 <= (end - start).days <= MAX_DAYS and not (rough and (end - start).days < MONTH_SPAN_MIN):
+            out.append((end - start).days)
+    return out
+
+
 def priority_date_view(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
     """The people who share a category, a country and a priority date's month. `cases` are the publicly listed ones; the
-    ones nobody listed (`quiet`) join a line only in whole groups of FLOOR, since a line this narrow could be one person."""
+    ones nobody listed (`quiet`) join a line, each of its steps and each step's month only in whole groups of FLOOR, since a
+    line this narrow could be one person."""
     lines = _pd_lines(cases, today)
-    for key, more in _pd_lines(list(quiet), today).items():
-        more = sorted(more, key=lambda c: str(c.get("priority_date")))
-        if len(more) >= FLOOR:
-            lines.setdefault(key, []).extend(more[:len(more) // FLOOR * FLOOR])
+    hidden = _pd_lines(list(quiet), today)
     cohorts = []
-    for (cat, ctry, month), group in sorted(lines.items()):
+    for key in sorted(set(lines) | set(hidden)):
+        cat, ctry, month = key
+        group, more = lines.get(key, []), hidden.get(key, [])
+        people = len(group) + len(fives(more))
+        if not people:
+            continue
         steps = []
         seen: dict[tuple[str, str], int] = {}
         for sid, _label, field in PD_STEPS:
-            done = []
-            for c in group:
-                end, _rough = _when(c.get(field))
-                if not end or end > today or not _approved(c, field):
-                    continue
-                if field == "i485_decided" and c.get("i485_decision") != "approved":
-                    continue
-                done.append((c, end))
-                key = (_month_key(end), sid)
-                seen[key] = seen.get(key, 0) + 1
+            shown, unlisted = _pd_done(group, field, today), sorted(_pd_done(more, field, today), key=lambda x: x[1])
+            done = shown + fives(unlisted)
+            for m in {_month_key(end) for _, end in shown + unlisted}:
+                at = lambda x: _month_key(x[1]) == m  # noqa: E731,B023
+                n = len(list(filter(at, shown))) + len(fives(list(filter(at, unlisted))))
+                if n:
+                    seen[(m, sid)] = n
             fig: dict = {"id": sid, "n": len(done), "median": None, "p25": None, "p75": None, "medianMonth": None}
             if sid == "filed":
                 if len(done) >= FLOOR:
                     days = sorted(e for _, e in done)
                     fig["medianMonth"] = _month_key(days[(len(days) - 1) // 2])
             else:
-                spans_ = []
-                for c, end in done:
-                    start, rough = _when(c.get("i485_receipt"))
-                    if start and 0 <= (end - start).days <= MAX_DAYS and not (rough and (end - start).days < MONTH_SPAN_MIN):
-                        spans_.append((end - start).days)
+                spans_ = _pd_spans(shown) + fives(_pd_spans(unlisted))
                 if len(spans_) >= FLOOR:
                     fig["p25"], fig["median"], fig["p75"] = _quartiles(spans_)
             steps.append(fig)
         newest = sorted(({"month": m, "step": s, "count": n} for (m, s), n in seen.items()),
                         key=lambda x: (x["month"], [p[0] for p in PD_STEPS].index(x["step"])), reverse=True)
-        cohorts.append({"category": cat, "country": ctry, "month": month, "people": len(group), "steps": steps,
+        cohorts.append({"category": cat, "country": ctry, "month": month, "people": people, "steps": steps,
                         "newest": newest[:PD_NEWEST]})
     return {"today": today.isoformat(), "floor": FLOOR,
             "steps": [{"id": sid, "label": label} for sid, label, _ in PD_STEPS], "cohorts": cohorts}
