@@ -386,7 +386,7 @@ export function RulePipeline({
             />
           ))}
         </ol>{" "}
-        <ListPages listId="pipeline-list" total={ordered.length} perPage={6} phonePerPage={6} paramKey="rules" noun="rules" />
+        <ListPages listId="pipeline-list" total={ordered.length} perPage={6} phonePerPage={3} paramKey="rules" noun="rules" />
         </>
       )}{" "}
       {quiet.length > 0 ? (

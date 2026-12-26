@@ -15,6 +15,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { ListPages } from "@/components/ui/list-pages";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { APP_TRACKERS, APPS_NAME, APPS_PATH, appCards, appRows, appsFaq, monthlyPlans, PICKS } from "@/lib/compare/categories";
 import { APP_PICKS } from "@/lib/compare/finder";
@@ -89,7 +90,9 @@ export default function UscisAppsPage() {
           What the cheapest monthly plan costs
         </h2>{" "}
         <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] [&>*]:min-w-0">
+          <div>
           <BarRows
+            id="monthly-plans"
             label="The cheapest monthly plan of each app that posts one"
             rows={monthlyPlans(rows).map((p) => ({
               key: p.slug,
@@ -101,6 +104,8 @@ export default function UscisAppsPage() {
               href: p.slug === own ? OWN_HREF : `/compare/${p.slug}`,
             }))}
           />{" "}
+          <ListPages listId="monthly-plans" total={monthlyPlans(rows).length} perPage={monthlyPlans(rows).length} phonePerPage={6} paramKey="plans" noun="apps" />
+          </div>{" "}
           <div className="space-y-5 text-base leading-relaxed">
             <div className="border-l-4 border-chart-blue pl-4">
               <h3 className="font-heading text-lg font-bold">Paid once instead</h3>{" "}

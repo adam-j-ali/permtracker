@@ -30,6 +30,7 @@ import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
@@ -159,6 +160,7 @@ export default async function ImmigrationJudgesPage() {
           </p>
         ) : null}{" "}
         <BarRows
+          id="busiest-judges"
           className="mt-5"
           inline
           label={`The judges with the most decisions in FY${fy}`}
@@ -174,7 +176,8 @@ export default async function ImmigrationJudgesPage() {
             text: formatInt(j.decisions),
             href: judgeHref(j),
           }))}
-        />
+        />{" "}
+        <ListPages listId="busiest-judges" total={busiest.length} perPage={busiest.length} phonePerPage={5} paramKey="busiest" noun="judges" />
       </section>{" "}
       <section aria-labelledby="judges-title" className="mt-12">
         <h2 id="judges-title" className={SECTION_TITLE}>

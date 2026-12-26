@@ -39,6 +39,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
@@ -418,7 +419,16 @@ export default async function ImmigrationAppealsPage() {
         </ScrollBox>{" "}
         {bond ? (
           <div id="bond" className="mt-10 max-w-3xl scroll-mt-24">
-            <h3 className="font-heading text-xl font-bold">Bond</h3>{" "}
+            <PhoneFold
+              anchored
+              row
+              title={
+                <hgroup className="min-w-0 flex-1">
+                  <h3 className="font-heading text-xl font-bold">Bond</h3>{" "}
+                  <p className="text-base leading-snug text-soft sm:hidden">{`${formatInt(bond.waiting)} waiting`}</p>
+                </hgroup>
+              }
+            >
             <p className="mt-2 text-base leading-relaxed">
               {`A bond appeal asks the Board to change a judge's decision on releasing someone from detention. ${formatInt(bond.waiting)} are waiting${bond.within["180"] !== null ? `, and ${formatShare(bond.within["180"])} are decided within 180 days` : ""}.`}
             </p>{" "}
@@ -434,11 +444,21 @@ export default async function ImmigrationAppealsPage() {
                 <Outcomes group={doc.bond_by.government} label="How the government's bond appeals ended" of={{ kind: "bond", filed_by: "government" }} fy={doc.fy} />
               </>
             ) : null}
+            </PhoneFold>
           </div>
         ) : null}{" "}
         {judgeMotion && boardMotion ? (
           <div id="motions" className="mt-10 max-w-3xl scroll-mt-24">
-            <h3 className="font-heading text-xl font-bold">Motions to reopen</h3>{" "}
+            <PhoneFold
+              anchored
+              row
+              title={
+                <hgroup className="min-w-0 flex-1">
+                  <h3 className="font-heading text-xl font-bold">Motions to reopen</h3>{" "}
+                  <p className="text-base leading-snug text-soft sm:hidden">{"Asking for a finished case to be looked at again"}</p>
+                </hgroup>
+              }
+            >
             <p className="mt-2 text-base leading-relaxed">
               A motion to reopen or reconsider asks for a finished case to be looked at again. One can go to the Board
               itself, and a judge&apos;s answer to one can be appealed.
@@ -447,11 +467,21 @@ export default async function ImmigrationAppealsPage() {
             <Outcomes group={boardMotion} label="How motions to the Board ended" of={{ kind: "board_motion" }} fy={doc.fy} />{" "}
             <h4 className="mt-5 text-base font-bold">{`Appeals of a judge's answer decided in ${fy}`}</h4>{" "}
             <Outcomes group={judgeMotion} label="How appeals of a judge's answer to a motion ended" of={{ kind: "judge_motion" }} fy={doc.fy} />
+            </PhoneFold>
           </div>
         ) : null}{" "}
         {petitions ? (
           <div id="visa-petitions" className="mt-10 max-w-3xl scroll-mt-24">
-            <h3 className="font-heading text-xl font-bold">Denied family visa petitions</h3>{" "}
+            <PhoneFold
+              anchored
+              row
+              title={
+                <hgroup className="min-w-0 flex-1">
+                  <h3 className="font-heading text-xl font-bold">Denied family visa petitions</h3>{" "}
+                  <p className="text-base leading-snug text-soft sm:hidden">{`${formatInt(petitions.waiting)} waiting`}</p>
+                </hgroup>
+              }
+            >
             <p className="mt-2 text-base leading-relaxed">
               <KeepWhole>{`When USCIS denies a family petition such as the I-130, the person who filed it can appeal to the Board. ${formatInt(petitions.waiting)} are waiting. The Board decided ${formatInt(petitions.decided_fy)} in ${fy}, when ${formatInt(petitions.filed_fy)} new ones were filed.`}</KeepWhole>
             </p>{" "}
@@ -461,6 +491,7 @@ export default async function ImmigrationAppealsPage() {
                 <KeepWhole>How long USCIS takes with an I-130</KeepWhole>
               </Link>
             </p>
+            </PhoneFold>
           </div>
         ) : null}
       </section>{" "}

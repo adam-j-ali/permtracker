@@ -52,6 +52,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -280,7 +281,8 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
         />
       </FigureRow>{" "}
       <Split program={program} totals={totals} fy={fy} place={place} />{" "}
-      <BarRows label={`The busiest law firms by ${p.noun}, FY${fy}, ${place}`} rows={bars(program, list)} className="mt-8" />{" "}
+      <BarRows id={`busiest-firms-${program}`} label={`The busiest law firms by ${p.noun}, FY${fy}, ${place}`} rows={bars(program, list)} className="mt-8" />{" "}
+      <ListPages listId={`busiest-firms-${program}`} total={Math.min(BARS_SHOWN, list.length)} perPage={BARS_SHOWN} phonePerPage={8} paramKey={`firms-${program}`} noun="firms" />{" "}
       {program === "perm" ? <WaitSpread list={list.slice(0, BARS_SHOWN)} /> : null}{" "}
       {rest.length > 0 ? (
         <FinePrint summary={`Ranks ${BARS_SHOWN + 1} to ${list.length}`} className="mt-6">

@@ -1,5 +1,4 @@
 import type { FigureSpec } from "@/lib/shareSpecs";
-import { ListPages } from "@/components/ui/list-pages";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -51,6 +50,7 @@ import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 
 /**
  * Employers by their PERM cases outside DOL's normal queue.

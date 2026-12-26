@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { RequestFailed } from "@/components/tools/RequestFailed";
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
+import { Pagination, usePagedRows, LIST_SIZE_OPTIONS } from "@/components/ui/pagination";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -296,8 +296,8 @@ export function H1bEmployerRanks({
   const uscisYear = hasBasis(year, "uscis", state);
   const firstLca = firstLcaYear(summary);
   // A PAGE AT A TIME. The list was its first 25 and a fold holding the other 75, which opened to twenty phone
-  // screens. It is one list now: 25 on a wide screen, 10 on a phone, every row still in the page.
-  const paged = usePagedRows(rows, { wide: LIST_SHOWN });
+  // screens. It is one list now: 25 on a wide screen, 5 on a phone, every row still in the page.
+  const paged = usePagedRows(rows, { wide: LIST_SHOWN, narrow: 5, options: [5, ...LIST_SIZE_OPTIONS] });
   const listTop = useRef<HTMLElement>(null);
 
   return (

@@ -1,6 +1,5 @@
 "use client";
 
-import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 
 import { BarRows } from "@/components/data/BarRows";
@@ -11,6 +10,7 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
 import { ChoiceBox } from "@/components/ui/time-frame";
+import { ListPages } from "@/components/ui/list-pages";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { KIND_WORDS, busiestQuarter, monthShares, type CapExemptDoc, type CapExemptRow } from "@/lib/capExempt";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";

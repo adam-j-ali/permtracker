@@ -3,6 +3,7 @@ import { countryBar } from "@/components/data/countryBar";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { searchOn } from "@/lib/search/switch";
 import { searchRows } from "@/lib/search/rowsHref";
 import type { FamilyAwaitingVisa } from "@/lib/db/uscisQuarterly";
@@ -61,7 +62,19 @@ export function FamilyAwaiting({ data, names }: { data: FamilyAwaitingVisa; name
           />{" "}
         </div>
       ) : null}
-      <h3 className="mt-8 text-lg font-bold">By category and country of birth, {month(data.asOf)}</h3>{" "}
+      <PhoneFold
+        anchored
+        row
+        className="mt-8"
+        title={
+          <hgroup className="min-w-0 flex-1">
+            <h3 className="text-lg font-bold">By category and country of birth, {month(data.asOf)}</h3>{" "}
+            <p className="text-base leading-snug text-soft sm:hidden">
+              {categories.map((c) => `${names[c]!.label} ${formatInt(at("TOTAL", c))}`).join(", ")}
+            </p>
+          </hgroup>
+        }
+      >
       <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((c) => (
           <div key={c}>
@@ -76,6 +89,7 @@ export function FamilyAwaiting({ data, names }: { data: FamilyAwaitingVisa; name
           </div>
         ))}
       </div>{" "}
+      </PhoneFold>{" "}
       <FinePrint summary="What this count leaves out, and its source" className="mt-5">
         <p>
           <KeepWhole>

@@ -88,6 +88,7 @@ import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar 
 import { MonthToday } from "@/components/queue/MonthToday";
 import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * One filing month, split across the queues DOL actually runs.
@@ -864,7 +865,17 @@ function MonthActivity({
           </Fragment>
         ))}
       </ul>{" "}
-      <h3 className="mt-8 font-heading text-lg font-bold">By the employer&apos;s first letter</h3>{" "}
+      <PhoneFold
+        anchored
+        row
+        className="mt-8"
+        title={
+          <hgroup className="min-w-0 flex-1">
+            <h3 className="font-heading text-lg font-bold">By the employer&apos;s first letter</h3>{" "}
+            <p className="text-base leading-snug text-soft sm:hidden">The share decided for each letter, A to Z</p>
+          </hgroup>
+        }
+      >
       <p className="mt-1 max-w-2xl text-base text-soft">
         {`The share of ${label}'s cases decided, by the first letter of the employer's name. DOL keeps no steady A-to-Z order: which letters go first changes from week to week.`}
       </p>{" "}
@@ -899,7 +910,8 @@ function MonthActivity({
             </Fragment>
           );
         })}
-      </ol>{" "}
+      </ol>
+      </PhoneFold>{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         <Link href={`/perm-cases?filed=${month}#live`} className="link inline-flex min-h-11 items-center">
           {`Every ${label} case, pending and decided`}

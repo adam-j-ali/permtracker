@@ -21,7 +21,7 @@ describe("H1bTransferChecklist", () => {
     render(<H1bTransferChecklist />);
     const box = screen.getByRole("checkbox", { name: /Check the day your stay ends/ });
     expect(box).toBeChecked();
-    expect(screen.getByRole("status")).toHaveTextContent(`1 of ${H1B_TRANSFER_STEPS.length} done`);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", `1 of ${H1B_TRANSFER_STEPS.length} done`);
     fireEvent.click(box);
     expect(box).not.toBeChecked();
   });

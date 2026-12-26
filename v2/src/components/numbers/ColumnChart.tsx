@@ -74,6 +74,11 @@ export function scaleTicks(max: number, whole: boolean): number[] {
   return Array.from({ length: Math.ceil(max / step - 1e-9) }, (_, i) => Math.round((i + 1) * step * 1000) / 1000);
 }
 
+/** More columns than this crowd a phone: they stand a pixel apart, and their marks wait for a wider screen. */
+const CROWDED = 45;
+/** More than this and the columns touch, so a year of days still fits a phone's width. */
+const PACKED = 100;
+
 /** The most columns whose `top` labels have room to stand side by side: past it they print over each other. */
 const TOPS_MAX = 16;
 
@@ -202,12 +207,13 @@ export function ColumnChart({
   const marked = columns.some((c) => c.mark !== undefined);
   // The named parts of the stacked columns, in order, each a column of the table.
   const partNames = columns.find((c) => c.parts?.every((p) => p.label))?.parts?.map((p) => p.label!) ?? [];
+  const crowded = columns.length > CROWDED;
   // A ring in the card's colour keeps the line readable where it crosses a dark column.
   const markOf = (c: Column) =>
     c.mark === undefined ? null : (
       <span
         aria-hidden="true"
-        className="bar-line"
+        className={cn("bar-line", crowded && "max-sm:hidden")}
         style={{ bottom: `calc(${pct((c.mark / top) * 100)} - 1px)` }}
       />
     );
@@ -242,7 +248,7 @@ export function ColumnChart({
               <span key={v} aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-border/35" style={{ bottom: pct((v / top) * 100) }} />
             ))}{" "}
         <div
-          className="relative flex min-h-0 flex-1 items-end gap-[3px] border-b-2 border-input"
+          className={cn("relative flex min-h-0 flex-1 items-end border-b-2 border-input", columns.length > PACKED ? "gap-0" : crowded ? "gap-px" : "gap-[3px]")}
           onClick={onPick ? (e) => {
             const at = [...e.currentTarget.children].findIndex((el) => el.contains(e.target as Node));
             if (at >= 0) onPick(columns[at]!.key);
@@ -258,7 +264,7 @@ export function ColumnChart({
                   data-tip={c.tip}
                   data-href={c.href}
                   data-open={c.href ? c.label : undefined}
-                  className="relative h-full flex-1 border-2 border-dashed border-input"
+                  className={cn("relative h-full flex-1", crowded ? "bg-muted" : "border-2 border-dashed border-input")}
                 >
                   {markOf(c)}
                 </div>
@@ -378,7 +384,7 @@ export function ColumnChart({
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Key">
           {columns.some((c) => c.gap) ? (
             <li className="flex items-start gap-2">
-              <span aria-hidden="true" className="mt-1 inline-block size-3.5 shrink-0 border-2 border-dashed border-input" />
+              <span aria-hidden="true" className={cn("mt-1 inline-block size-3.5 shrink-0", crowded ? "bg-muted" : "border-2 border-dashed border-input")} />
               {gapKey}{" "}
             </li>
           ) : null}{" "}
@@ -389,7 +395,7 @@ export function ColumnChart({
             </li>
           ) : null}{" "}
           {marked ? (
-            <li className="flex items-start gap-2">
+            <li className={cn("flex items-start gap-2", crowded && "max-sm:hidden")}>
               <span aria-hidden="true" className="mt-2 inline-block h-[3px] w-4 shrink-0 bg-foreground ring-1 ring-card" />
               {markKey}{" "}
             </li>

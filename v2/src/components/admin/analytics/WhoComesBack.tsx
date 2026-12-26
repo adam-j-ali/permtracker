@@ -1,9 +1,9 @@
 import type { Growth, JoinWeek } from "@convex/lib/growthShape";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { daysEnding, peopleChange, sumOf } from "@/lib/admin/growth";
 import { formatMonthDay } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { Change } from "./Change";
+import { GroupedTable } from "./GroupedTable";
 import { Part } from "./Part";
 import { changeWords } from "./words";
 
@@ -29,15 +29,17 @@ function Tile({ label, value, note, change, upIsBad }: { label: string; value: n
   );
 }
 
-const back = (n: number | null, joined: number) => (n === null ? "Too early" : joined > 0 ? `${formatInt(n)} (${formatShareOf(n, joined)})` : "0");
+const back = (n: number | null, joined: number) => (n === null ? "Too soon" : joined > 0 ? `${formatInt(n)} (${formatShareOf(n, joined)})` : "0");
 
-const COLUMNS: ReadonlyArray<{ label: string; of: (w: JoinWeek) => string }> = [
-  { label: "Joined", of: (w) => formatInt(w.joined) },
-  { label: "Attorney side", of: (w) => formatInt(w.practice) },
-  { label: "Back after a day", of: (w) => back(w.back1, w.joined) },
-  { label: "Back after a week", of: (w) => back(w.back7, w.joined) },
-  { label: "Back after a month", of: (w) => back(w.back30, w.joined) },
-  { label: "Saved a case", of: (w) => back(w.withCase, w.joined) },
+const column = (label: string, of: (w: JoinWeek) => string) => ({ label, of: (w: JoinWeek) => <span className="min-[360px]:whitespace-nowrap">{of(w)}</span> });
+
+const GROUPS = [
+  { label: "Joined", columns: [column("Joined", (w) => formatInt(w.joined)), column("Attorney side", (w) => formatInt(w.practice))] },
+  {
+    label: "Came back",
+    columns: [column("After a day", (w) => back(w.back1, w.joined)), column("After a week", (w) => back(w.back7, w.joined)), column("After a month", (w) => back(w.back30, w.joined))],
+  },
+  { label: "Saved a case", columns: [column("Saved a case", (w) => back(w.withCase, w.joined))] },
 ];
 
 export function WhoComesBack({ growth, account }: { growth: Growth | undefined; account: AccountStanding }) {
@@ -56,7 +58,7 @@ export function WhoComesBack({ growth, account }: { growth: Growth | undefined; 
         <Tile
           label="Alerts stopped in 7 days"
           value={stopped}
-          note="Receipt alerts aren't in this: stopping one erases it."
+          note="Not counting receipt alerts."
           change={stopped === null || stoppedBefore === null ? undefined : changeWords({ now: stopped, before: stoppedBefore }, "the 7 days before", "")}
           upIsBad
         />
@@ -73,36 +75,15 @@ export function WhoComesBack({ growth, account }: { growth: Growth | undefined; 
       {weeks.length === 0 ? (
         <p className="mt-2 text-base text-muted-foreground">Waiting for the first week of sign-ups.</p>
       ) : (
-        <ScrollBox label="Who came back, by the week they joined" className="mt-2">
-          <table className="pin-first w-full min-w-[44rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b-2 border-border">
-                <th scope="col" className="py-2 pr-3 font-bold">
-                  {"Week of "}
-                </th>
-                {COLUMNS.map((c) => (
-                  <th key={c.label} scope="col" className="py-2 pr-3 text-right font-bold">
-                    {`${c.label} `}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {weeks.map((w) => (
-                <tr key={w.week} className="border-b border-border/40">
-                  <th scope="row" className="py-2 pr-3 font-normal whitespace-nowrap">
-                    {`${formatMonthDay(w.week)} `}
-                  </th>
-                  {COLUMNS.map((c) => (
-                    <td key={c.label} className="py-2 pr-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      {`${c.of(w)} `}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+        <div className="mt-2">
+          <GroupedTable
+            label="Who came back, by the week they joined"
+            first="Week of"
+            groups={GROUPS}
+            rows={weeks.map((w) => ({ ...w, key: w.week }))}
+            nameOf={(w) => <span className="whitespace-nowrap">{formatMonthDay(w.week)}</span>}
+          />
+        </div>
       )}
     </Part>
   );

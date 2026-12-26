@@ -22,16 +22,18 @@ import { FoldClose } from "./fold-close";
 /** Where a group starts shut: below the width (a phone), from it up (a computer), or at every width. */
 export type ShutOn = "phone" | "wide" | "both";
 
-/** The width that parts a phone from a computer (Tailwind's `sm`, or `md` for a wide table), with the classes for a group that stands open above it. */
+/** The width that parts a phone from a computer (Tailwind's `sm`, `md` for a wide table, or `lg` for a list that turns into columns), with the classes for a group that stands open above it. */
 const WIDE = {
   sm: { query: "(min-width: 640px)", summary: "sm:pointer-events-none sm:min-h-0 sm:cursor-default", hide: "sm:hidden" },
   md: { query: "(min-width: 768px)", summary: "md:pointer-events-none md:min-h-0 md:cursor-default", hide: "md:hidden" },
+  lg: { query: "(min-width: 1024px)", summary: "lg:pointer-events-none lg:min-h-0 lg:cursor-default", hide: "lg:hidden" },
 } as const;
 
 /** The same classes for a group that stands open below the width. */
 const NARROW = {
   sm: { summary: "max-sm:pointer-events-none max-sm:min-h-0 max-sm:cursor-default", hide: "max-sm:hidden" },
   md: { summary: "max-md:pointer-events-none max-md:min-h-0 max-md:cursor-default", hide: "max-md:hidden" },
+  lg: { summary: "max-lg:pointer-events-none max-lg:min-h-0 max-lg:cursor-default", hide: "max-lg:hidden" },
 } as const;
 
 export function PhoneFold({

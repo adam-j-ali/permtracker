@@ -38,7 +38,7 @@ describe("ChartHit", () => {
     const { container } = chart();
     const column = container.querySelectorAll('rect[fill="transparent"]')[1]!;
     fireEvent.pointerMove(column, { pointerType: "mouse" });
-    expect(container.querySelector(".chart-tip")?.textContent).toBe("Week 220 decided");
+    expect(document.querySelector(".chart-tip")?.textContent).toBe("Week 220 decided");
   });
 
   it("spans halfway to each neighbour and stops at the plot's edges", () => {

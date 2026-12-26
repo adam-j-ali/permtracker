@@ -159,7 +159,6 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
           <ChartHoverLayer
             points={packRows(hover)}
             plot={{ x: PAD_L, y: PAD_T, width: plotW, height: plotH }}
-            viewBox={{ width: W, height: H }}
             label={`Decisions per ${unit}. Use the arrow keys to step through the ${unit}s.`}
           />
         </svg>

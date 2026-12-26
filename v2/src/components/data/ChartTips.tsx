@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
+import { nearestMark } from "./chartTouch";
+import { TipBox } from "./TipBox";
+import { useFinger } from "./useFinger";
+
 /**
  * Exact figures on hover, tap or arrow key, for any chart on the site.
  *
@@ -20,26 +24,28 @@ import { pushWithProgress } from "@/lib/navigationProgress";
  * chart needs. The marks stay server markup, so the chart is complete without
  * JavaScript, and every chart's tooltip looks and behaves the same:
  *   - a mouse shows the mark under the pointer;
- *   - a tap shows it and keeps it until the next tap;
+ *   - a finger shows its mark as it lands, the next ones as it slides along, and the last stays until the next tap
+ *     (useFinger). A tap just over a short column still means that column (chartTouch.ts);
  *   - the chart is one tab stop, and the arrow keys step through the marks
  *     (Home and End jump, Escape closes), with the figure read out politely.
  *
+ * The pop-up itself is drawn on the page, outside the chart (TipBox).
+ *
  * A mark that has a page behind it carries it as `data-href`, and opens it the
  * way people already try to: a click, a second tap on the mark a tap is
- * showing, or Enter. A mark picked by a tap or the keyboard also shows a link
- * under the chart named for it ("Open March 2025", from its `data-open`, else
- * the tip's heading): on phones the homepage's
- * month chart drew 151 of 204 rapid repeat taps in a week (Dec 2026, PostHog),
- * people tapping to compare months with nothing saying how to open one.
+ * showing, or Enter. A mark picked by a tap also has the link in its pop-up,
+ * named for it ("Open March 2025", from its `data-open`, else the tip's
+ * heading): on phones the homepage's month chart drew 151 of 204 rapid repeat
+ * taps in a week (Dec 2026, PostHog), people tapping to compare months with
+ * nothing saying how to open one. In the pop-up it moves nothing on the page.
  *
  * A chart still owns its accessible summary (an `aria-label` or a screen-reader
- * table); the tooltip adds detail, it isn't the only route to the numbers.
+ * table); the pop-up adds detail, it isn't the only route to the numbers.
  *
- * A chart wider than a phone scrolls sideways: pass the scroll box's classes
- * as `scroll` instead of wrapping the chart in an `overflow-x-auto` div. The
- * tab stop then sits on the box that scrolls, so a keyboard reaches it and the
- * arrow keys bring each mark into view (WCAG 2.1.1), while the tooltip stays
- * outside the box, which would clip it.
+ * A chart should fit a phone. One that can't scrolls sideways: pass the scroll
+ * box's classes as `scroll` instead of wrapping the chart in an
+ * `overflow-x-auto` div, so the tab stop sits on the box that scrolls, a
+ * keyboard reaches it and the arrow keys bring each mark into view (WCAG 2.1.1).
  */
 
 interface Shown {
@@ -48,15 +54,9 @@ interface Shown {
   href: string | null;
   /** What the link to it calls it: the mark's `data-open`, else the tip's heading. */
   name: string;
-  /** Picked by a tap or the keyboard, so it stays until the next pick: shows the link to the mark's page. */
-  pinned: boolean;
-  x: number;
-  y: number;
-  align: "start" | "center" | "end";
+  /** Picked by a tap or the keyboard, so it stays until the next pick: a tap's shows the link to the mark's page. */
+  pinned: "touch" | "keys" | null;
 }
-
-/** How close to an edge, as a share of the chart's width, a tooltip anchors to that side instead. */
-const EDGE_SHARE = 0.18;
 
 /** The marks a reader can reach: a chart drawn twice (a phone's and a wider one) has one drawing out of the page. */
 function marks(root: HTMLElement): Element[] {
@@ -88,6 +88,8 @@ export function ChartTips({
   );
   const [shown, setShown] = useState<Shown | null>(null);
   const activeRef = useRef<Element | null>(null);
+  const activeMark = useCallback(() => activeRef.current, []);
+  const chartBox = useCallback(() => ref.current, []);
   const router = useRouter();
   const open = (el: Element | null, target?: EventTarget | null): boolean => {
     // A real link or button inside the mark does its own job.
@@ -106,33 +108,40 @@ export function ChartTips({
     setShown(null);
   }, []);
 
-  const show = useCallback((el: Element, pinned = false) => {
-    const root = ref.current;
-    if (!root) return;
+  const show = useCallback((el: Element, pinned: Shown["pinned"] = null) => {
+    // A mouse crossing one mark asks many times.
+    if (activeRef.current === el && pinned === null) return;
     if (activeRef.current !== el) {
       activeRef.current?.removeAttribute("data-tip-active");
       el.setAttribute("data-tip-active", "");
       activeRef.current = el;
     }
-    const box = root.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2 - box.left;
-    const share = box.width > 0 ? x / box.width : 0.5;
-    setShown({
-      lines: (el.getAttribute("data-tip") ?? "").split("\n"),
-      href: el.getAttribute("data-href"),
-      name: el.getAttribute("data-open") || (el.getAttribute("data-tip") ?? "").split("\n")[0]!,
-      pinned,
-      x,
-      y: r.top - box.top,
-      align: share < EDGE_SHARE ? "start" : share > 1 - EDGE_SHARE ? "end" : "center",
-    });
+    const lines = (el.getAttribute("data-tip") ?? "").split("\n");
+    setShown({ lines, href: el.getAttribute("data-href"), name: el.getAttribute("data-open") || lines[0]!, pinned });
   }, []);
 
   const markAt = (target: EventTarget | null): Element | null => {
     const el = target instanceof Element ? target.closest("[data-tip]") : null;
     return el && ref.current?.contains(el) ? el : null;
   };
+
+  /** The mark a finger at (x, y) means: the one it's on, else the nearest one of the drawing it's on. */
+  const markNear = (target: Element | null, x: number, y: number): Element | null => {
+    const on = markAt(target);
+    if (on || !target || !ref.current?.contains(target)) return on;
+    const all = marks(target as HTMLElement);
+    return all[nearestMark(all.map((el) => el.getBoundingClientRect()), x, y)] ?? null;
+  };
+
+  const finger = useFinger<Element>({
+    at: markNear,
+    current: () => activeRef.current,
+    show: (el) => show(el, "touch"),
+    hide,
+    again: (target) => {
+      if (!open(markAt(target), target)) hide();
+    },
+  });
 
   const step = (by: number | "first" | "last") => {
     const root = ref.current;
@@ -146,7 +155,7 @@ export function ChartTips({
     // A wide chart scrolls inside its own box on a phone; keep the mark the
     // keyboard just reached in view.
     el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    show(el, true);
+    show(el, "keys");
   };
 
   // One tab stop for the whole chart, on the scroll box when there is one;
@@ -163,27 +172,24 @@ export function ChartTips({
       {...(scroll === undefined ? stop : {})}
       className={cn("chart-tips relative", className)}
       onPointerMove={(e) => {
-        if (e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse") return finger.move(e);
         const el = markAt(e.target);
         if (el) show(el);
-        else hide();
+        else if (activeRef.current) hide();
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") hide();
       }}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "mouse") finger.down(e);
+      }}
+      onPointerCancel={finger.cancel}
       onPointerUp={(e) => {
-        // The link under the chart opens on its own.
-        if (e.target instanceof Element && e.target.closest("[data-chart-open]")) return;
         // A mouse already shows marks on hover, so its click opens the mark's
         // page when it has one. A tap shows a mark and keeps it until the next
         // tap; a second tap on the same mark opens its page.
-        const el = markAt(e.target);
-        if (e.pointerType === "mouse") {
-          if (e.button === 0) open(el, e.target);
-          return;
-        }
-        if (el && el !== activeRef.current) show(el, true);
-        else if (!open(el, e.target)) hide();
+        if (e.pointerType !== "mouse") finger.up(e);
+        else if (e.button === 0) open(markAt(e.target), e.target);
       }}
       onKeyDown={(e) => {
         // A box or a picker inside the chart (a table's rows-per-page) keeps its own arrow keys.
@@ -221,34 +227,22 @@ export function ChartTips({
         </div>
       )}
       <div role="status" aria-live="polite" className="sr-only">
-        {shown ? shown.lines.join(", ") : ""}
+        {shown ? `${shown.lines.join(", ")}${shown.pinned === "keys" && shown.href ? `. Press Enter to open ${shown.name}` : ""}` : ""}
       </div>
-      {shown?.pinned && shown.href ? (
-        <p data-chart-open className="mt-2 text-sm">
-          {shown.href.startsWith("#") ? (
-            <a href={shown.href} className="link inline-flex min-h-11 items-center font-semibold">
-              Open {shown.name}
-            </a>
-          ) : (
-            <Link href={shown.href} className="link inline-flex min-h-11 items-center font-semibold">
-              Open {shown.name}
-            </Link>
-          )}
-        </p>
-      ) : null}
       {shown ? (
-        <div
-          aria-hidden="true"
-          className="chart-tip"
-          data-align={shown.align}
-          style={{ left: shown.x, top: shown.y }}
-        >
-          {shown.lines.map((line, i) => (
-            <span key={i} className="block">
-              {line}
-            </span>
-          ))}
-        </div>
+        <TipBox lines={shown.lines} mark={activeMark} chart={chartBox} onOutside={hide}>
+          {shown.pinned === "touch" && shown.href ? (
+            shown.href.startsWith("#") ? (
+              <a href={shown.href} tabIndex={-1} className="chart-tip-open">
+                Open {shown.name}
+              </a>
+            ) : (
+              <Link href={shown.href} tabIndex={-1} className="chart-tip-open">
+                Open {shown.name}
+              </Link>
+            )
+          ) : null}
+        </TipBox>
       ) : null}
     </div>
   );

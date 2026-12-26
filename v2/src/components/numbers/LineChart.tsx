@@ -105,6 +105,8 @@ export function LineChart({
   const onAxis = axisFormat ?? format;
   const mid = (lo + hi) / 2;
   const yTicks = lo === hi ? [lo] : onAxis(mid) === onAxis(lo) || onAxis(mid) === onAxis(hi) ? [lo, hi] : [lo, mid, hi];
+  // The value labels' column is as wide as the longest of them, so the line has the rest.
+  const labels = `calc(${Math.max(...yTicks.map((v) => onAxis(v).length))}ch + 1rem)`;
   const last = points.length - 1;
   const dayName = (p: LinePoint, i: number) =>
     i === last && nowLabel
@@ -135,9 +137,10 @@ export function LineChart({
             <div
               aria-hidden="true"
               className={cn(
-                "relative sticky -left-1 z-10 -ml-1 w-21 shrink-0 pl-1",
+                "relative sticky -left-1 z-10 -ml-1 shrink-0 pl-1 font-mono text-sm",
                 surface === "card" ? "bg-card" : "bg-background",
               )}
+              style={{ width: labels }}
             >
               {yTicks.map((v) => (
                 <span
@@ -202,7 +205,6 @@ export function LineChart({
               <ChartHoverLayer
                 points={packRows(hover)}
                 plot={{ x: PAD_L, y: PAD_T, width: plotW, height: plotH }}
-                viewBox={{ width: W, height: H }}
                 label={`${label}. Use the arrow keys to step through the days.`}
               />
             </svg>
@@ -212,9 +214,10 @@ export function LineChart({
             {/* The same pinned column under the plot, so no date shows below a part of the line the labels cover. */}
             <div
               className={cn(
-                "sticky -left-1 z-10 -ml-1 w-21 shrink-0",
+                "sticky -left-1 z-10 -ml-1 shrink-0 font-mono text-sm",
                 surface === "card" ? "bg-card" : "bg-background",
               )}
+              style={{ width: labels }}
             />
             <div className={cn("relative min-w-0 flex-1", ticks.some((i) => axisDateLabel?.(points[i]!.date).includes("\n")) ? "h-12" : "h-7")}>
               {ticks.map((i, n) => (
