@@ -706,6 +706,15 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const inError = new Set(Object.keys(mergedErrors).map((f) => getFieldSection(f)));
   const shownState = (name: SectionName) =>
     inError.has(name) ? { ...sectionStates[name], isComplete: false, summary: undefined, statusInfo: "Something here needs fixing", needsFixing: true } : sectionStates[name];
+  // A section opens when an error first lands in it. One that folds itself once it's filled in (the wage's two dates,
+  // the wrong way round) hid the fields the list of errors names.
+  const errorSections = [...inError].filter((x): x is SectionName => x !== null).sort().join(",");
+  const openedFor = useRef("");
+  useEffect(() => {
+    const before = openedFor.current.split(",");
+    for (const x of errorSections.split(",")) if (x && !before.includes(x)) openSection(x as SectionName);
+    openedFor.current = errorSections;
+  }, [errorSections, openSection]);
   const focusNext = useFocusNext();
 
   const scrollToField = useCallback(
@@ -948,9 +957,9 @@ function ErrorSummary({ errors, errorCount, rfeEntries, onDismiss, onFieldClick 
               // An RFE's date names its form, the I-140's or the I-485's (rfeForms.ts)
               const label = getFieldLabel(field, { rfeEntries });
               return (
-                <li key={field} className="flex items-start gap-2">
-                  <span className="text-destructive font-bold shrink-0">-</span>
-                  <button type="button" onClick={() => onFieldClick(field)} className="text-sm text-left hover:underline hover:text-destructive-text transition-colors cursor-pointer flex-1">
+                <li key={field} className="flex items-center gap-2">
+                  <span aria-hidden="true" className="text-destructive font-bold shrink-0">-</span>
+                  <button type="button" onClick={() => onFieldClick(field)} className="min-h-11 py-1 text-left text-sm underline underline-offset-2 hover:text-destructive-text md:pointer-fine:min-h-0 flex-1">
                     <span className="font-semibold">{keepWhole(label)}:</span> {keepWhole(message)}
                   </button>
                 </li>

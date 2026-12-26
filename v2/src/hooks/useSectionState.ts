@@ -531,7 +531,15 @@ export function useSectionState(values: Partial<CaseFormData>, saved?: { caseNum
   return {
     sectionStates,
     toggleSection: toggleExpanded,
-    openSection: useCallback((s: SectionName) => setExpanded(s, true), [setExpanded]),
+    openSection: useCallback(
+      (s: SectionName) => {
+        // A fold already on its way would shut the section again right after it was opened.
+        clearTimeout(collapseTimers.current[s]);
+        delete collapseTimers.current[s];
+        setExpanded(s, true);
+      },
+      [setExpanded],
+    ),
     closeSection: useCallback((s: SectionName) => setExpanded(s, false), [setExpanded]),
     eta9089WindowStatus,
     isRecruitmentComplete: isBasicRecruitmentComplete(values),
