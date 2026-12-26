@@ -157,9 +157,9 @@ export default function JobChangeCheckPage() {
       </CaveatFold>{" "}
 
       <section className="mt-12 max-sm:mt-3" aria-labelledby="sources">
-        <PhoneFold row title={<h2 id="sources" className={SECTION_TITLE}>
+        <PhoneFold row shutOn="both" title={<span className="min-w-0 flex-1 py-2"><h2 id="sources" className={SECTION_TITLE}>
           The rules, and when we read them
-        </h2>}>
+        </h2>{" "}<span className="block text-base leading-snug text-soft">{`${RULES.length} rules, each with its source and the day it was read.`}</span></span>}>
         <ul id="rules" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
           {RULES.map((r) => (
             <li key={r.cite} className="bg-tint p-4 text-base leading-relaxed">
