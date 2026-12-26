@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { EntityStateMap, type MapMeasure } from "@/components/entities/EntityStateMap";
 import { buttonVariants } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { LIST_SIZE_OPTIONS, Pagination, usePagedRows } from "@/components/ui/pagination";
 import { formatDollars } from "@/lib/format";
 import { dataFetch } from "@/lib/net/dataFetch";
 import type { StateLevels } from "@/lib/db/reference";
@@ -14,7 +15,8 @@ import { stateName } from "@/lib/usStateNames";
 /**
  * One job's wage at a level, state by state: each state shaded by its middle wage area, with the lowest and highest
  * area said beside it. From the same stored tables as the areas list below; the areas themselves are there, state by
- * state, once a state is picked above.
+ * state, once a state is picked above. The table under the map says the same figures in short pages. An area where
+ * DOL prints "High Wage" instead of a figure is counted beside its state and left out of the middle.
  */
 
 const LEVELS = ["I", "II", "III", "IV"] as const;
@@ -63,8 +65,11 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
   const say = (m: MapState) => {
     const s = byState.get(m.state)!;
     const spread = s.areas > 1 && s.low[i] !== s.high[i] ? `, from ${usd(s.low[i]!)} to ${usd(s.high[i]!)} across its ${s.areas} areas` : "";
-    return `Level ${level} is ${usd(m.n)} a year in the middle area${spread}.`;
+    const high = s.highWage ? ` DOL prints only "High Wage" for ${s.highWage} more area${s.highWage === 1 ? "" : "s"} there, left out of this figure.` : "";
+    return `Level ${level} is ${usd(m.n)} a year in the middle area${spread}.${high}`;
   };
+  // A state whose every area DOL marks "High Wage" has no figure to shade, and the map's "None" would hide that.
+  const highOnly = load.kind === "ready" ? load.states.filter((s) => s.middle[i] == null && s.highWage > 0).map((s) => stateName(s.state)) : [];
   const breaks = quarterBreaks(states.map((s) => s.n));
   const top = states[0];
   const bottom = states[states.length - 1];
@@ -79,7 +84,7 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
             { step: 3, text: `${short(breaks[2])} and up` },
           ],
           say,
-          headline: `Level ${level} is highest in ${stateName(top.state)} at ${usd(top.n)} and lowest in ${stateName(bottom.state)} at ${usd(bottom.n)}, a year in each state's middle area.`,
+          headline: `Level ${level} is highest in ${stateName(top.state)} at ${usd(top.n)} and lowest in ${stateName(bottom.state)} at ${usd(bottom.n)}, a year in each state's middle area.${rows.some((r) => r.highWage) ? ' Areas DOL marks "High Wage" aren\'t in these figures.' : ""}`,
           short: (m) => short(m.n),
         }
       : undefined;
@@ -102,7 +107,7 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
         </p>
       ) : (
         <>
-          <p className="mt-1 text-sm text-muted-foreground">{`DOL's published wage table for ${year}, all industries, a year at 2,080 hours.`}</p>{" "}
+          <p className="mt-1 text-sm text-muted-foreground">{`SOC ${soc}, DOL's wage table for ${year}, all industries. DOL sets a wage for each area inside a state, so each state shows its middle area. Hourly figures are shown as a year at 2,080 hours.`}</p>{" "}
           <ChoiceRow
             className="mt-3"
             label="Level"
@@ -110,6 +115,9 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
             value={level}
             onChange={setLevel}
           />{" "}
+          {highOnly.length > 0 ? (
+            <p className="mt-3 text-base">{`DOL prints "High Wage" and no figure for every area of ${highOnly.join(", ")} at this level.`}</p>
+          ) : null}{" "}
           {measure ? (
             <EntityStateMap
               className="mt-4"
@@ -117,11 +125,60 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
               label={`Level ${level} yearly wage by state, ${year}`}
               measure={measure}
             />
-          ) : (
+          ) : highOnly.length === 0 ? (
             <p className="mt-3 text-base">DOL publishes no wage for this job at that level.</p>
-          )}
+          ) : null}{" "}
+          {states.length > 0 ? <StateTable key={level} level={level} states={states.map((m) => byState.get(m.state)!)} index={i} /> : null}
         </>
       )}
     </section>
+  );
+}
+
+/** The map's figures as a table, highest first, in the pager's short pages. A phone folds the range under the state. */
+function StateTable({ level, states, index }: { level: string; states: StateLevels[]; index: number }) {
+  const top = useRef<HTMLDivElement>(null);
+  const pg = usePagedRows(states, { narrow: 10, options: LIST_SIZE_OPTIONS });
+  const say = (v: (number | null)[]) => (v[index] == null ? "—" : usd(v[index]!));
+  return (
+    <div ref={top} className="mt-4 scroll-mt-24">
+      <table className="w-full text-left text-base">
+        <caption className="sr-only">{`Level ${level} yearly wage by state, highest first`} </caption>
+        <thead>
+          <tr className="border-b-2 border-border text-sm text-muted-foreground">
+            <th className="py-2 pr-3 font-bold">State </th>
+            <th className="py-2 text-right font-bold sm:pr-3">{`Level ${level}, a year`} </th>
+            <th className="py-2 pr-3 text-right font-bold max-sm:hidden">Lowest area </th>
+            <th className="py-2 text-right font-bold max-sm:hidden">Highest area </th>
+          </tr>
+        </thead>
+        <tbody>
+          {pg.shown.map((s) => (
+            <tr key={s.state} className="border-b border-border/60 align-top">
+              <td className="py-2 pr-3">
+                {stateName(s.state)}{" "}
+                {s.highWage ? <span className="block text-sm text-muted-foreground">{`${s.highWage} more area${s.highWage === 1 ? "" : "s"} marked "High Wage"`}</span> : null}{" "}
+                <span className="block text-sm text-muted-foreground sm:hidden">{`${say(s.low)} to ${say(s.high)} across ${s.areas} area${s.areas === 1 ? "" : "s"}`}</span>
+              </td>
+              <td className="py-2 text-right font-heading font-bold tabular-nums sm:pr-3">{say(s.middle)} </td>
+              <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">{say(s.low)} </td>
+              <td className="py-2 text-right tabular-nums max-sm:hidden">{say(s.high)} </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>{" "}
+      <Pagination
+        page={pg.page}
+        pageCount={pg.pageCount}
+        onPage={pg.setPage}
+        total={states.length}
+        perPage={pg.perPage}
+        noun="states"
+        label="Pages of the state table"
+        scrollTo={top}
+        per={pg.per}
+        className="mt-4"
+      />
+    </div>
   );
 }

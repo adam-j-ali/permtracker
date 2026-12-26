@@ -562,6 +562,8 @@ export interface StateLevels {
   state: string;
   /** How many of DOL's wage areas in the state have a figure. */
   areas: number;
+  /** Areas where DOL prints "High Wage" and no level figure: counted and said, never averaged in. */
+  highWage: number;
   /** Each level, Level I first: the middle area's yearly wage, and the lowest and highest. */
   middle: (number | null)[];
   low: (number | null)[];
@@ -592,18 +594,22 @@ export async function wageLevelsByState(code: string): Promise<{ wageYear: numbe
     rows<{ state_ab: unknown; area: unknown }>("SELECT DISTINCT state_ab, area FROM oflc_wage_geography WHERE wage_year = ?", [wageYear]),
   ]);
   const byArea = new Map(levels.map((r) => [String(r.area), levelYear({ ...r, wage_year: wageYear }).yearly]));
+  const high = new Set(levels.filter((r) => r.label === "High Wage").map((r) => String(r.area)));
   const byState = new Map<string, (number | null)[][]>();
+  const highIn = new Map<string, number>();
   for (const p of places) {
     const yearly = byArea.get(String(p.area));
     if (!yearly) continue;
     const state = String(p.state_ab);
+    if (high.has(String(p.area))) highIn.set(state, (highIn.get(state) ?? 0) + 1);
     byState.set(state, [...(byState.get(state) ?? []), yearly]);
   }
   const states = [...byState].map(([state, list]) => {
     const columns = [0, 1, 2, 3].map((i) => list.map((y) => y[i]).filter((v): v is number => v != null).sort((a, b) => a - b));
     return {
       state,
-      areas: list.length,
+      areas: list.filter((y) => y.some((v) => v != null)).length,
+      highWage: highIn.get(state) ?? 0,
       middle: columns.map((c) => (c.length ? middleOf(c) : null)),
       low: columns.map((c) => (c.length ? Math.round(c[0]!) : null)),
       high: columns.map((c) => (c.length ? Math.round(c[c.length - 1]!) : null)),

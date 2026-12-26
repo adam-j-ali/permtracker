@@ -15,6 +15,21 @@ describe("reference reads", () => {
     one.mockResolvedValue(null);
   });
 
+  it("makes a state's middle from yearly amounts only: hourly x 2,080, a yearly row as printed, High Wage counted and left out", async () => {
+    rows
+      .mockResolvedValueOnce([{ y: 2026 }])
+      .mockResolvedValueOnce([
+        { area: "1", l1: 50, l2: 60, l3: 70, l4: 80, label: null },
+        { area: "2", l1: 90000, l2: 100000, l3: 110000, l4: 120000, label: "Annual Wage" },
+        { area: "3", l1: null, l2: null, l3: null, l4: null, label: "High Wage" },
+      ])
+      .mockResolvedValueOnce([{ state_ab: "TX", area: "1" }, { state_ab: "TX", area: "2" }, { state_ab: "TX", area: "3" }]);
+    const got = await ref.wageLevelsByState("29-1221");
+    expect(got?.states[0]).toMatchObject({ state: "TX", areas: 2, highWage: 1 });
+    expect(got?.states[0]!.middle[0]).toBe((50 * 2080 + 90000) / 2);
+    expect([got?.states[0]!.low[0], got?.states[0]!.high[0]]).toEqual([90000, 50 * 2080]);
+  });
+
   it("names a wage year by the July that opened it", () => {
     expect(ref.wageYearLabel(2026)).toBe("2026-27");
     expect(ref.wageYearLabel(2099)).toBe("2099-00");
