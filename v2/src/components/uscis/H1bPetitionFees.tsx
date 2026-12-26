@@ -108,9 +108,9 @@ export function H1bPetitionFees() {
             {`Amounts from USCIS's fee schedule (Form G-1055), edition ${S.edition}, and which are due from its page on H and L filing fees and the I-129's instructions, read ${formatAsOf(S.h1bReadIso)}. Employees are counted as full-time equivalents in the US, affiliates and subsidiaries included. Attorney fees aren't in it. USCIS can change a fee, so check its page before you file.`}
           </KeepWhole>
         </p>{" "}
-        <p className="mt-2">
-          <NewTabLink href={H1B_FEE_ENTRY}><KeepWhole>H-1B fees in USCIS&apos;s schedule</KeepWhole></NewTabLink>{" "}
-          <NewTabLink href={H1B_FEE_RULES}><KeepWhole>{"USCIS's page on H and L filing fees"}</KeepWhole></NewTabLink>
+        <p className="mt-2 flex flex-wrap gap-x-4">
+          <NewTabLink href={H1B_FEE_ENTRY} className="link inline-flex min-h-11 items-center"><KeepWhole>H-1B fees in USCIS&apos;s schedule</KeepWhole></NewTabLink>{" "}
+          <NewTabLink href={H1B_FEE_RULES} className="link inline-flex min-h-11 items-center"><KeepWhole>{"USCIS's page on H and L filing fees"}</KeepWhole></NewTabLink>
         </p>
       </FinePrint>
     </section>

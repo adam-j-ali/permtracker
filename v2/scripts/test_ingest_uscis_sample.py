@@ -1272,13 +1272,13 @@ def test_a_decision_takes_the_day_uscis_dates_it():
         check(done, "every move the file can date was dated")
         got = {r: db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = ?", [r]) for r, *_ in ev}
         check(got["IOE0000000001"] == "2026-12-03", f"a notice's own date is its day: {got} {note}")
-        check(got["IOE0000000002"] == "2026-12-05", "a move with no dated notice keeps the day it was seen")
-        check(got["IOE0000000003"] == "2026-12-05", "a date after the sighting isn't taken")
-        check(got["IOE0000000004"] == "2026-12-05", "a date months before the sighting isn't taken")
+        check(got["IOE0000000002"] == "2026-12-04", "a notice with no date counts on the last day USCIS was open: Friday, not Saturday")
+        check(got["IOE0000000003"] == "2026-12-04", "a date after the sighting isn't taken")
+        check(got["IOE0000000004"] == "2026-12-04", "a date months before the sighting isn't taken")
         check(got["IOE0000000005"] == "2026-12-05", "a notice dated the day it was seen stays there")
         check(got["IOE0000000006"] is None, "a move before the first day asked is left alone")
         undated = m.undated_moves(db, "2026-12-01")
-        check("IOE0000000001" not in undated and "IOE0000000002" in undated and "IOE0000000006" not in undated,
+        check("IOE0000000001" not in undated and "IOE0000000005" in undated and "IOE0000000006" not in undated,
               f"a dated move is never read again, nor one before the first day: {sorted(undated)}")
         check(not list(m.redate_statements(m.rows_of_receipts(path, undated), undated)), "a second run writes nothing")
         db.execute("UPDATE uscis_sample_events SET decided_on = on_day WHERE receipt = 'IOE0000000001'")
@@ -1322,8 +1322,8 @@ def test_a_load_dates_its_own_moves():
                 for r, usc in zip(ids[:4], ("2026-12-21", "2026-12-22", "", "2026-12-24")):
                     f.write(f"{r},I-765,Case Was Approved,approved,{usc},2026-12-24,2026-12-24,\n")
             check(m.date_new_moves(db, folder) == 1, "a move the file doesn't hold fails the run past the floor")
-            check([day(r) for r in ids] == ["2026-12-21", "2026-12-22", "2026-12-24", "2026-12-24", None],
-                  f"each takes USCIS's day, or the day it was seen when the notice gives none: {[day(r) for r in ids]}")
+            check([day(r) for r in ids] == ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", None],
+                  f"each takes USCIS's day, or the last day it was open when the notice gives none (Dec 24 was a day off): {[day(r) for r in ids]}")
             m.UNDATED_FLOOR = 1
             check(m.date_new_moves(db, folder) == 0, "a handful the file lacks doesn't")
             db.execute("UPDATE uscis_sample_events SET decided_on = '2026-12-23' WHERE decided_on IS NULL")

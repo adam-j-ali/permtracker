@@ -67,7 +67,8 @@ DDL = [
 # the change came between those two looks. Added to the live table by add_missing_columns before the first write.
 EVENT_COLUMNS = {"from_first": "TEXT", "from_last": "TEXT", "decided_on": "TEXT"}
 # A decision's day is the one USCIS's own notice gives ("On December 4, 2026, we approved ..."), which the history keeps
-# as usc_on; a move whose notice gives no date keeps the day the sample saw it (Dec 7 2026: /uscis-decisions counted 5,284
+# as usc_on; a move whose notice gives no date (an oath ceremony's, above all) takes the last day USCIS was open up to
+# the sighting (office_day; Dec 7 2026: /uscis-decisions counted 5,284
 # approvals on Saturday Dec 5, the day the sample saw them, of which USCIS dated 270 that day and 4,064 on Dec 3 and 4).
 # Until its notice has been read (date_new_moves, right after each load) a move has no day and no daily count takes it:
 # written with the day it was seen, a night whose dating step didn't run showed 10,027 approvals on Dec 24 2026, a day
@@ -493,6 +494,17 @@ def decided_day(first_seen: str, usc_on: str | None) -> str | None:
     return usc_on if usc_on >= floor else None
 
 
+def office_day(first_seen: str) -> str:
+    """The day a change whose notice gives no date is counted on: the last day USCIS's offices were open, the day the
+    sample saw it or before, so a weekend or a day off never collects what the days before it did."""
+    from lib_holidays import is_dol_workday
+
+    day = dt.date.fromisoformat(first_seen)
+    while not is_dol_workday(day):
+        day -= dt.timedelta(days=1)
+    return day.isoformat()
+
+
 def undated_moves(db, since: str, unread_only: bool = False) -> dict[str, dict[tuple[str, str], bool]]:
     """The moves first seen since `since` that a notice can still date, as {receipt: {(sighting day, status): whether
     its notice was never read}}: those with no day yet, and (unless `unread_only`) those still on their sighting day,
@@ -544,7 +556,7 @@ def rows_of_receipts(path: str, wanted):
 
 def redate_statements(rows, undated: dict[str, dict[tuple[str, str], bool]]):
     """One small write per undated move whose notice dates it, or whose notice, read for the first time, gives no date
-    (the day the sample saw it): a primary-key update, never a scan, so no write holds
+    (office_day): a primary-key update, never a scan, so no write holds
     the database's lock for long (Dec 7 2026: a day-wide UPDATE with lookups ran on in the database for 20 minutes after
     its client was stopped, and no write could commit). `rows` are history rows, in HISTORY_FIELDS' order."""
     from lib_db import stmt
@@ -553,7 +565,7 @@ def redate_statements(rows, undated: dict[str, dict[tuple[str, str], bool]]):
         never_read = undated.get(receipt, {}).get((first, status))
         if never_read is None:
             continue
-        day = decided_day(first, usc_on) or first
+        day = decided_day(first, usc_on) or office_day(first)
         if day == first and not never_read:
             continue
         yield stmt("UPDATE uscis_sample_events SET decided_on = ? WHERE receipt = ? AND on_day = ? AND to_status = ?",
