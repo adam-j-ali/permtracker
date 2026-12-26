@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Growth, GrowthDay } from "@convex/lib/growthShape";
-import { headline } from "../growth";
+import { buckets, headline, spanChange } from "../growth";
 
 /** A day with `n` sign-ups in each of the hours given. */
 function day(date: string, hours: Record<number, number> = {}): GrowthDay {
@@ -62,5 +62,42 @@ describe("the week and the month so far", () => {
     march.now = Date.parse("2027-03-31T14:30:00Z");
     // 30 whole days and one morning against all 28 of February.
     expect(headline(march, "accounts").month).toEqual({ now: 61, before: 56 });
+  });
+});
+
+describe("the chart's marks", () => {
+  const g = growth(rows("2026-12-01", "2026-12-23", { "2026-12-16": { 9: 5 } }));
+
+  it("marks a day with the same weekday a week before", () => {
+    expect(buckets(g, "accounts", "day", 7).map((b) => b.before)).toEqual([2, 2, 2, 2, 2, 2, 5]);
+  });
+
+  it("marks no week or month, whose neighbour is already the one before", () => {
+    for (const grain of ["week", "month"] as const) expect(buckets(g, "accounts", grain, 30).every((b) => b.before === null)).toBe(true);
+  });
+});
+
+describe("what's drawn against the same length of time before", () => {
+  it("counts the running day and its counterpart up to the same hour", () => {
+    const span = spanChange(growth(rows("2026-12-01", "2026-12-23")), "accounts", "day", 7);
+    expect(span.total).toBe(14);
+    expect(span.compared).toEqual({ now: 13, before: 13 });
+  });
+
+  it("says only the total when the rows don't reach the span before", () => {
+    const span = spanChange(growth(rows("2026-12-10", "2026-12-23")), "accounts", "day", 30);
+    expect(span.total).toBe(28);
+    expect(span.compared).toBeNull();
+  });
+
+  it("compares nothing when a day of either span wasn't read", () => {
+    const days = rows("2026-12-01", "2026-12-23").map((d) => ({ ...d, visits: { views: 10, lookups: 4, receiptLookups: 1, from: {} } }));
+    const read = spanChange(growth(days), "views", "day", 7);
+    expect(read).toMatchObject({ total: 60, toYesterday: true, compared: { now: 60, before: 60 } });
+
+    for (const unread of ["2026-12-20", "2026-12-12"]) {
+      const holed = days.map((d) => (d.day === unread ? { ...d, visits: null } : d));
+      expect(spanChange(growth(holed), "views", "day", 7).compared, unread).toBeNull();
+    }
   });
 });

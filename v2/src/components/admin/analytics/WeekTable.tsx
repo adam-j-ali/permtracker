@@ -9,6 +9,7 @@ import { Part } from "./Part";
 const COLUMNS: ReadonlyArray<{ label: string; of: (row: GrowthDay) => number | null }> = [
   { label: "Accounts", of: (r) => r.accounts.all },
   { label: "Attorney side", of: (r) => r.accounts.practice },
+  { label: "Waiting", of: (r) => r.accounts.waiting },
   { label: "Cases", of: (r) => r.cases.all },
   { label: "Alerts confirmed", of: (r) => r.alerts.all },
   { label: "Case lookups", of: (r) => r.visits?.lookups ?? null },
@@ -24,7 +25,7 @@ export function WeekTable({ growth }: { growth: Growth }) {
   return (
     <Part id="week-h" title="This week, day by day" note="Each figure has last week's under it, for the same weekday. Today is still filling, and last week's beside it is that whole day.">
       <ScrollBox label="This week beside last week">
-        <table className="pin-first w-full min-w-[52rem] border-collapse text-left text-sm">
+        <table className="pin-first w-full min-w-[58rem] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b-2 border-border">
               <th scope="col" className="py-2 pr-3 font-bold">
