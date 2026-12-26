@@ -92,8 +92,8 @@ export default async function PermEmployersPage() {
   // The month DOL's newest disclosure file runs through, for the sentence a reader can quote with its date.
   const throughMonth = formatMonth(freshness["perm-cases"]?.asOf?.slice(0, 7));
 
-  const topTen = employers.slice(0, 10);
-  const maxTotal = Math.max(1, ...topTen.map((e) => e.total));
+  const topSponsors = employers.slice(0, 20);
+  const maxTotal = Math.max(1, ...topSponsors.map((e) => e.total));
 
   const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
     name: "PERM labor certification filings by employer",
@@ -101,7 +101,7 @@ export default async function PermEmployersPage() {
     url: `${SITE_URL}/perm-employers`,
   });
 
-  const busiest = topTen[0];
+  const busiest = topSponsors[0];
   const mostWaiting = leaders[0];
   const figures: IndexFigure[] = [
     { kind: "measured" as const, label: "Sponsors in DOL's published files", value: formatInt(employerCount), note: "Each with its own page" },
@@ -119,7 +119,7 @@ export default async function PermEmployersPage() {
     { id: "a-z", label: "A to Z" },
   ];
 
-  const topRow = (e: (typeof topTen)[number]) => (
+  const topRow = (e: (typeof topSponsors)[number]) => (
     <div
       key={e.name}
       data-href={entityHref("employer", e.slug)}
@@ -212,18 +212,18 @@ export default async function PermEmployersPage() {
             dek="By everything filed in the published window, and by what's sitting in DOL's queue today. Two different lists, on purpose."
           >
           <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-2">
-          {/* The drawing first: the top ten as a volume ladder. */}
+          {/* The drawing first: the busiest as a volume ladder. */}
           <section className="h-full">
             <div className="flex h-full flex-col border-2 p-6 sm:p-8 bg-card border-border">
-              <h3 className="font-heading text-xl font-bold">The top ten, by filings</h3>
-              <ChartTips label="The top ten sponsors, by filings" className="mt-6">
+              <h3 className="font-heading text-xl font-bold">The top 20, by filings</h3>
+              <ChartTips label="The top 20 sponsors, by filings" className="mt-6">
               {/* Each name opens its employer page: visitors clicked the plain
                   names over and over expecting it (PostHog, Oct 2026). */}
               <div className="space-y-1">
-                {topTen.slice(0, 5).map(topRow)}
-                {/* A phone shows five and keeps the other five under one handle. */}
-                <PhoneFold phoneOnly plain title={<span className="font-bold">Show all {topTen.length}</span>}>
-                  <div className="space-y-1">{topTen.slice(5).map(topRow)}</div>
+                {topSponsors.slice(0, 10).map(topRow)}
+                {/* A phone shows ten and keeps the other ten under one handle. */}
+                <PhoneFold phoneOnly plain title={<span className="font-bold">Show all {topSponsors.length}</span>}>
+                  <div className="space-y-1">{topSponsors.slice(10).map(topRow)}</div>
                 </PhoneFold>
               </div>
               </ChartTips>
