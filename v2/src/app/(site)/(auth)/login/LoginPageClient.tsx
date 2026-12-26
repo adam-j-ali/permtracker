@@ -148,9 +148,7 @@ export function LoginPageClient() {
     const startedAt = Date.now();
 
     try {
-      // Suspension gate — if this account was auto-suspended by abuse
-      // detection, block login with a friendly locked message instead of
-      // letting Convex Auth return a generic credential error.
+      // An account the admin locked is told so here, before its password is sent.
       try {
         const suspension = await convex.query(
           api.abuseDetection.checkEmailSuspension,
@@ -160,11 +158,7 @@ export function LoginPageClient() {
           trackAbuseEvent("suspended_login_blocked", {
             reason: suspension.reason ?? "unknown",
           });
-          toast.error(
-            suspension.reason === "admin"
-              ? ACCOUNT_LOCKED_TEXT
-              : "This account is temporarily locked because of unusual activity. Contact support@permtracker.app to appeal.",
-          );
+          toast.error(ACCOUNT_LOCKED_TEXT);
           setIsLoading(false);
           return;
         }

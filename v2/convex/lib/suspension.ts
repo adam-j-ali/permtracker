@@ -16,7 +16,7 @@ import type { Doc } from "../_generated/dataModel";
 export interface Suspension {
   /** When the suspension was applied (epoch ms). */
   at: number;
-  /** Free-text reason — admin-supplied or auto-generated. */
+  /** The admin's own words. */
   reason: string | null;
   /** When the suspension auto-lifts (epoch ms). null = manual unsuspend required. */
   until: number | null;
@@ -38,19 +38,10 @@ export function getUserSuspension(
   };
 }
 
-/** How the lock after wrong passwords names itself (convex/abuseDetection.ts); the admin's reason never starts with it. */
-export const AUTO_REASON = "auto: ";
-
 /** What someone whose account the admin locked is told, wherever they try to sign in. */
 export const ACCOUNT_LOCKED_TEXT = "This account is locked. Write to support@permtracker.app and we'll look into it.";
 
-/** Whether the admin locked the account by hand, and still has it locked. */
-export function isLockedByAdmin(profile: Doc<"userProfiles"> | null | undefined): boolean {
-  const lock = getUserSuspension(profile);
-  return lock !== null && !lock.reason?.startsWith(AUTO_REASON);
-}
-
-/** Convenience: returns true iff the user is currently suspended. */
+/** Whether the admin has the account locked now. Only the admin locks one. */
 export function isUserSuspended(profile: Doc<"userProfiles"> | null | undefined): boolean {
   return getUserSuspension(profile) !== null;
 }

@@ -1,6 +1,6 @@
 /**
- * An account the admin locked by hand: its API keys, webhooks and calendar addresses stop answering while it's locked and
- * work again once it's lifted, with nothing deleted or changed. The hour's lock after wrong passwords touches none of them.
+ * An account the admin locked: its API keys, webhooks and calendar addresses stop answering while it's locked and
+ * work again once it's lifted, with nothing deleted or changed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,6 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
 import { enqueueEvent } from "../lib/webhookQueue";
-import { setSuspension } from "../lib/suspension";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 const ADMIN = "admin@lock-test.com";
@@ -62,10 +61,6 @@ async function seed() {
     t, ...p,
     lock: (days?: number) => asAdmin.mutation(api.adminSecurity.adminSuspendByEmail, { email: PERSON, reason: "spam", ...(days ? { days } : {}) }),
     lift: () => asAdmin.mutation(api.adminSecurity.adminUnsuspendUser, { userId: p.userId }),
-    autoLock: () => t.run(async (ctx) => {
-      const row = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", p.userId)).unique();
-      await ctx.db.patch(row!._id, setSuspension({ reason: "auto: 12 auth failures in 30min", untilMs: Date.now() + 3_600_000 }));
-    }),
   };
 }
 
@@ -88,13 +83,11 @@ describe("an API key", () => {
     expect(await t.query(api.apiKeys.verify, { keyHash })).toEqual(before);
   });
 
-  it("works again when the lock's days are over, and through the hour's lock", async () => {
-    const { t, keyHash, lock, autoLock } = await seed();
+  it("works again when the lock's days are over", async () => {
+    const { t, keyHash, lock } = await seed();
     await lock(1);
     expect(await t.query(api.apiKeys.verify, { keyHash })).toBeNull();
     later(86_410_000);
-    expect(await t.query(api.apiKeys.verify, { keyHash })).toMatchObject({ revoked: false });
-    await autoLock();
     expect(await t.query(api.apiKeys.verify, { keyHash })).toMatchObject({ revoked: false });
   });
 
@@ -140,18 +133,11 @@ describe("webhooks", () => {
     await lift();
     expect(await claim(t)).toEqual([]);
   });
-
-  it("go on through the hour's lock", async () => {
-    const { t, account, autoLock } = await seed();
-    await autoLock();
-    expect((await tell(t, account, "a")).deliveries).toBe(1);
-    expect((await claim(t)).length).toBe(1);
-  });
 });
 
 describe("a calendar address", () => {
   it("is off while the account is locked, and the same address works once it's lifted", async () => {
-    const { t, userId, lock, lift, autoLock } = await seed();
+    const { t, userId, lock, lift } = await seed();
     const tokenHash = "c".repeat(64);
     await t.run(async (ctx) => {
       const caseId = await ctx.db.insert("cases", {
@@ -162,8 +148,6 @@ describe("a calendar address", () => {
       await ctx.db.insert("calendarFeeds", { userId, caseId, tokenHash, createdAt: 1 } as never);
     });
     const feed = () => t.query(internal.calendarFeeds.feedEvents, { tokenHash });
-    expect(await feed()).not.toBeNull();
-    await autoLock();
     expect(await feed()).not.toBeNull();
     await lock();
     expect(await feed()).toBeNull();

@@ -137,7 +137,7 @@ describe("checkAuthRateLimit — per-email", () => {
     expect(r.allowed).toBe(true);
   });
 
-  it("does NOT auto-suspend on signup rejections (signup carve-out)", async () => {
+  it("counts no failure on signup rejections (signup carve-out)", async () => {
     const t = createTestContext();
     // Push the per-email rate to its ceiling for action=signup
     // (uses OTP_VERIFY config = 5/15min in current settings).
@@ -160,7 +160,7 @@ describe("checkAuthRateLimit — per-email", () => {
     expect(failRows).toHaveLength(0);
   });
 
-  it("DOES record auth failures for login (auto-suspend feeder)", async () => {
+  it("DOES record auth failures for login (what the admin's warning counts)", async () => {
     const t = createTestContext();
     const email = "login-test@example.com";
     // Push past the LOGIN limit to force a rejection.

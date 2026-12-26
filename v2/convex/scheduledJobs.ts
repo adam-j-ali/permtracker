@@ -90,7 +90,7 @@ import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
 import { givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
-import { isLockedByAdmin } from "./lib/suspension";
+import { isUserSuspended } from "./lib/suspension";
 import { nvcNewlyReached } from "../src/lib/nvcOwnDay";
 import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator, nvcReadingsOf, nvcWeekLine } from "./lib/nvcDayNotice";
 import { caseNoticesDue, interviewsAgainValidator, noticeUsesFor, type NoticeUses } from "./lib/caseNotices";
@@ -397,7 +397,7 @@ export const getCasesNeedingReminders = internalQuery({
 
       // A visa status that can still change, every week since the person last looked (lib/visaLooks.ts).
       {
-        const look = isLockedByAdmin(profile) ? undefined : visaLooks.get(caseDoc._id);
+        const look = isUserSuspended(profile) ? undefined : visaLooks.get(caseDoc._id);
         const today = getTodayInTimezone(userTz);
         if (look && lookAgainDue(look, today) && !existingKeys.has(`${caseDoc._id}:${VISA_LOOK_REMINDER_TYPE}:${today}:0`)) {
           reminders.push({
@@ -416,7 +416,7 @@ export const getCasesNeedingReminders = internalQuery({
       }
 
       // The National Visa Center has reached the case's own day (lib/nvcDayNotice.ts): once a step, for good.
-      if (nvcDay && nvc && !isLockedByAdmin(profile)) {
+      if (nvcDay && nvc && !isUserSuspended(profile)) {
         const today = getTodayInTimezone(userTz);
         const reached = nvcNewlyReached(caseDoc, nvc, today);
         if (reached && !caseDoc.nvcDaysTold?.includes(reached.key)) {
@@ -436,7 +436,7 @@ export const getCasesNeedingReminders = internalQuery({
       }
 
       // The notices about the person's own case (lib/caseNotices.ts), each told once.
-      if (!isLockedByAdmin(profile)) {
+      if (!isUserSuspended(profile)) {
         const today = getTodayInTimezone(userTz);
         for (const { type, key } of caseNoticesDue(caseDoc, notices, sideOf(profile) === "waiting", today, again)) {
           reminders.push({
