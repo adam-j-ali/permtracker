@@ -60,7 +60,7 @@ export function DataShell({ children, sources }: { children: React.ReactNode; so
         {/* The pages inset their own content from `sm` up, so the ending takes the same inset and lines up under it. */}
         {stage ? (
           <div className="sm:px-6">
-            {closesWithShellBox(pathname) ? <StageClosingBox stage={stage} source="data-page-end" className="mt-16 max-w-5xl" /> : null}{" "}
+            {closesWithShellBox(pathname) ? <StageClosingBox stage={stage} pathname={pathname} source="data-page-end" className="mt-16 max-w-5xl" /> : null}{" "}
             <StageRoad stage={stage} pathname={pathname} className="mt-12 max-w-5xl" />
           </div>
         ) : null}

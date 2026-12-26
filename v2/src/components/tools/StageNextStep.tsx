@@ -4,7 +4,7 @@ import { ArrowDownIcon, ArrowRightIcon, BellSimpleIcon, CalculatorIcon, UserPlus
 import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CALCULATOR_PAGES, type SitePage } from "@/lib/siteMap";
-import { STAGE_LINKS, linksFor, type Stage, type StageLinks } from "@/lib/stageLinks";
+import { STAGE_LINKS, linksFor, linksToItsOwnPage, type Stage, type StageLinks } from "@/lib/stageLinks";
 import { cn } from "@/lib/utils";
 import { CaseNextStep } from "./CaseNextStep";
 import { ReceiptNextStep } from "./ReceiptNextStep";
@@ -15,8 +15,15 @@ import { CARD_TITLE } from "@/lib/pageTitle";
  * The end of a page, for the step it's about (src/lib/stageLinks.ts): the box that asks for what the reader holds at
  * that step, then the road around it. The data pages (DataShell) and every guide and post (ContentCTA) end with these.
  */
-export function StageClosingBox({ stage, source, className }: { stage: Stage; source: string; className?: string }) {
+export function StageClosingBox({ stage, source, className, pathname }: {
+  stage: Stage;
+  source: string;
+  className?: string;
+  /** The page the box stands on, from the frame that draws it on any page, so it never links back to itself. */
+  pathname?: string;
+}) {
   const { box } = STAGE_LINKS[stage];
+  const month = box === "perm" ? "/perm-queue#month-alert" : box === "wage" ? "/pwd-cases#month-alert" : null;
   return (
     <div className={className}>
       {box === "receipt" ? (
@@ -28,7 +35,7 @@ export function StageClosingBox({ stage, source, className }: { stage: Stage; so
       ) : (
         <CaseNextStep question="Waiting on a case?" source={source} />
       )}{" "}
-      <OtherWaysIn month={box === "perm" ? "/perm-queue#month-alert" : box === "wage" ? "/pwd-cases#month-alert" : null} />
+      <OtherWaysIn month={month && pathname && linksToItsOwnPage(month, pathname) ? null : month} />
     </div>
   );
 }
