@@ -1,0 +1,211 @@
+/**
+ * Every fact on a saved case that changes a wait, counted in the public figures (lib/countedFacts.ts, through GET
+ * /reported-export): only for an account that agreed to the policy naming them, only the named fields, and never one the
+ * policy says never counts.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createTestContext } from "../../test-utils/convex";
+import { api } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import { ASYLUM_COUNTED_FIELDS, COUNTED_FIELDS, NEVER_COUNTED, countedFacts } from "../lib/countedFacts";
+import { casesTable } from "../lib/casesTable";
+import { ASYLUM_FEE_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
+import { buildDefaultProfile } from "../lib/userDefaults";
+
+const SECRET = "test-watched-secret-0123456789";
+afterEach(() => vi.unstubAllEnvs());
+
+const TABLE = new Set(Object.keys((casesTable as unknown as { validator: { fields: object } }).validator.fields));
+const COUNTED = new Set<string>([...Object.values(COUNTED_FIELDS).flat(), ...ASYLUM_COUNTED_FIELDS]);
+
+const caseRow = (userId: Id<"users">, over: Record<string, unknown> = {}) => ({
+  userId,
+  employerName: "ACME Robotics",
+  positionTitle: "Engineer",
+  caseStatus: "i140" as const,
+  progressStatus: "working" as const,
+  rfiEntries: [],
+  rfeEntries: [],
+  notes: [],
+  isProfessionalOccupation: false,
+  isFavorite: false,
+  priorityLevel: "normal" as const,
+  tags: [],
+  calendarSyncEnabled: true,
+  documents: [],
+  recruitmentApplicantsCount: 0,
+  additionalRecruitmentMethods: [],
+  createdAt: 1,
+  updatedAt: 1795118400000,
+  ...over,
+});
+
+type Account = { signup?: string; profile?: Record<string, unknown>; cases?: Record<string, unknown>[] };
+
+async function world(accounts: Record<string, Account>, open = "on") {
+  vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
+  vi.stubEnv("PUBLIC_FIGURES_OPEN", open);
+  const t = createTestContext();
+  const ids = await t.run(async (ctx) => {
+    const out: Record<string, Id<"users">> = {};
+    for (const [name, a] of Object.entries(accounts)) {
+      const id = await ctx.db.insert("users", { email: `${name}@example.com`, ...(a.signup ? { signupPolicyVersion: a.signup } : {}) });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(id), countCaseDates: true, countCaseDatesAt: 1, ...a.profile });
+      for (const c of a.cases ?? [{ pwdFilingDate: "2025-01-10" }]) await ctx.db.insert("cases", caseRow(id, c) as never);
+      out[name] = id;
+    }
+    return out;
+  });
+  const read = async () =>
+    (await (await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } })).json()) as {
+      cases: { facts?: Record<string, unknown> }[];
+      asylum: Record<string, unknown>[];
+    };
+  const as = (name: string) => t.withIdentity({ subject: ids[name]!, email: `${name}@example.com` });
+  return { t, ids, read, as };
+}
+const NEW = { signup: PUBLIC_FIGURES_VERSION };
+
+describe("which fields count", () => {
+  it("are the cases table's own, and none the policy says never counts", () => {
+    for (const f of COUNTED) expect(TABLE, f).toContain(f);
+    for (const f of NEVER_COUNTED) {
+      expect(TABLE, f).toContain(f);
+      expect(COUNTED, f).not.toContain(f);
+    }
+    expect([...COUNTED].filter((f) => /ReceiptNumber|CaseNumber|name|title|wage|note/i.test(f))).toEqual([]);
+  });
+
+  it("leave everything else of a case behind, whatever the kind", () => {
+    const secrets = Object.fromEntries([...TABLE].filter((f) => !COUNTED.has(f)).map((f) => [f, `secret-${f}`]));
+    for (const caseBasis of Object.keys(COUNTED_FIELDS)) {
+      const sent = JSON.stringify(countedFacts({ ...secrets, caseBasis, rfiEntries: [], rfeEntries: [], countryOfBirth: undefined, chargeabilityCountry: undefined, ebCategory: undefined, i140Category: undefined }));
+      expect(sent, caseBasis).not.toContain("secret-");
+    }
+  });
+
+  it("take a request for evidence as its form and two days, never its words, and no notice of intent to deny", () => {
+    const rfeEntries = [
+      { id: "1", form: "I-140", title: "Ability to pay", description: "words", receivedDate: "2026-01-05", responseDueDate: "2026-03-05", responseSubmittedDate: "2026-02-01", createdAt: 1 },
+      { id: "2", form: "I-140", notice: "deny", receivedDate: "2026-04-05", responseDueDate: "2026-05-05", createdAt: 1 },
+      { id: "3", receivedDate: "2026-06-05", responseDueDate: "2026-07-05", createdAt: 1 },
+    ];
+    expect(countedFacts({ rfeEntries })).toEqual({ basis: "employment", requests: [{ form: "I-140", issued: "2026-01-05", answered: "2026-02-01" }] });
+  });
+
+  it("drop the dates kept from before a category changed, and leave a derivative's priority date to the main case", () => {
+    expect(countedFacts({ ebCategory: "EB-2-NIW", eta9089FilingDate: "2025-01-01", i140FilingDate: "2025-02-01" })).toEqual({
+      basis: "employment", category: "EB-2-NIW", i140FilingDate: "2025-02-01", priorityDate: "2025-02-01",
+    });
+    expect(countedFacts({ ebCategory: "EB-5", i140FilingDate: "2025-02-01", i485FilingDate: "2026-02-01" })).not.toHaveProperty("i140FilingDate");
+    expect(countedFacts({ derivative: true, mainPriorityDate: "2020-01-01", i485FilingDate: "2026-02-01" })).not.toHaveProperty("priorityDate");
+  });
+});
+
+describe("whose cases count", () => {
+  it("only while the switch is on and the account agreed, at sign-up or since; an older one waits for its answer", async () => {
+    const w = await world({
+      fresh: NEW,
+      said: { signup: ASYLUM_FEE_VERSION, profile: { countCaseFactsVersion: PUBLIC_FIGURES_VERSION } },
+      older: { signup: ASYLUM_FEE_VERSION },
+      off: { ...NEW, profile: { countCaseDates: false } },
+    });
+    expect((await w.read()).cases.map((c) => c.facts)).toEqual([
+      { basis: "employment", pwdFilingDate: "2025-01-10" },
+      { basis: "employment", pwdFilingDate: "2025-01-10" },
+    ]);
+    vi.stubEnv("PUBLIC_FIGURES_OPEN", "");
+    const before = (await w.read()).cases;
+    expect(before).toHaveLength(3);
+    expect(before.some((c) => c.facts)).toBe(false);
+  });
+
+  it("every kind of case, a date the person's USCIS account gave included, and never a sample or a duplicate", async () => {
+    const w = await world({
+      me: {
+        ...NEW,
+        cases: [
+          { caseBasis: "family", familyCategory: "F2A", i130FilingDate: "2025-01-01", countryOfBirth: "MX" },
+          { caseBasis: "tps", tpsCountry: "VE", i821FilingDate: "2025-02-01" },
+          { caseBasis: "daca", i821dFilingDate: "2025-03-01", dacaRequestType: "renewal" },
+          { caseBasis: "k1", k1FilingDate: "2025-04-01" },
+          { pwdFilingDate: "2025-05-01", isSample: true },
+        ],
+      },
+    });
+    expect((await w.read()).cases.map((c) => c.facts)).toEqual([
+      { basis: "family", familyCategory: "F2A", i130FilingDate: "2025-01-01", priorityDate: "2025-01-01", country: "MX" },
+      { basis: "tps", i821FilingDate: "2025-02-01" },
+      { basis: "daca", dacaRequestType: "renewal", i821dFilingDate: "2025-03-01" },
+      { basis: "k1", k1FilingDate: "2025-04-01" },
+    ]);
+  });
+
+  it("an asylum case only in the asylum totals, as day counts, and never what a judge decided", async () => {
+    const asylum = {
+      caseBasis: "asylum", i589FilingDate: "2025-01-01", asylumInterviewDate: "2025-01-31", asylumDecisionDate: "2025-02-10", asylumOffice: "newark",
+      asylumOfficeOutcome: "referred", asylumJudgeDecisionDate: "2026-06-06", judgeOutcome: "granted", eadApprovalDate: "2025-08-01",
+    };
+    const w = await world({ me: { ...NEW, cases: [asylum] }, older: { cases: [asylum] } });
+    const got = await w.read();
+    expect(got.cases.map((c) => c.facts)).toEqual([{ basis: "asylum", eadApprovalDate: "2025-08-01" }]);
+    expect(got.asylum).toEqual([{ person: 1, office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
+    expect(JSON.stringify(got)).not.toContain("2026-06-06");
+  });
+
+  it("a case a firm and its client both keep counts once, from the copy holding more of it", async () => {
+    const number = "G-100-26100-111111";
+    const w = await world({
+      firm: { ...NEW, cases: [{ eta9089CaseNumber: number, eta9089FilingDate: "2026-04-10" }] },
+      client: { ...NEW, cases: [{ eta9089CaseNumber: number, eta9089FilingDate: "2026-04-10", countryOfBirth: "IN" }] },
+    });
+    const { cases } = await w.read();
+    expect(cases).toHaveLength(1);
+    expect(cases[0]!.facts).toMatchObject({ country: "IN" });
+    expect(JSON.stringify(cases)).not.toContain(number);
+  });
+
+  it("a spouse's own case counts beside the main applicant's, whatever petition number it carries", async () => {
+    const i140ReceiptNumber = "LIN3512345678";
+    const w = await world({
+      home: { ...NEW, cases: [
+        { i140ReceiptNumber, i485FilingDate: "2026-04-10", i485ReceiptNumber: "IOE0000000011" },
+        { i140ReceiptNumber, derivative: true, i485FilingDate: "2026-04-11", i485ReceiptNumber: "IOE0000000012" },
+      ] },
+    });
+    expect((await w.read()).cases.map((c) => c.facts!.i485FilingDate)).toEqual(["2026-04-10", "2026-04-11"]);
+  });
+});
+
+describe("the one question", () => {
+  it("goes to every account from before with a case, counting already or not, a firm's included, and never to one that said no", async () => {
+    const many = Array.from({ length: 6 }, () => ({ pwdFilingDate: "2025-01-10" }));
+    const w = await world({
+      older: {}, unset: { profile: { countCaseDates: undefined } }, firm: { cases: many }, fresh: NEW,
+      no: { profile: { countCaseDates: false, countCaseDatesAskedAt: 1 } }, off: { profile: { countCaseDates: false } }, empty: { cases: [] },
+    });
+    const asked = async () => Object.fromEntries(await Promise.all(Object.keys(w.ids).map(async (n) => [n, await w.as(n).query(api.users.countCasesAsk, {})])));
+    expect(await asked()).toEqual({ older: true, unset: true, firm: true, fresh: false, no: false, off: false, empty: false });
+  });
+
+  it("a yes counts them, a no switches it all off, and neither is asked over", async () => {
+    const w = await world({ yes: {}, no: {} });
+    expect(await w.as("yes").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true });
+    await w.as("yes").mutation(api.users.answerCountCasesAsk, { yes: true, version: PUBLIC_FIGURES_VERSION });
+    await w.as("no").mutation(api.users.answerCountCasesAsk, { yes: false, version: PUBLIC_FIGURES_VERSION });
+    expect((await w.read()).cases).toHaveLength(1);
+    expect(await w.as("yes").query(api.users.caseCounting, {})).toEqual({ on: true, facts: true });
+    expect(await w.as("no").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true });
+    for (const who of ["yes", "no"]) expect(await w.as(who).query(api.users.countCasesAsk, {})).toBe(false);
+  });
+
+  it("a yes given on a page still showing the older words doesn't count as a yes to these", async () => {
+    const w = await world({ me: {} });
+    await w.as("me").mutation(api.users.answerCountCasesAsk, { yes: true });
+    await w.as("me").mutation(api.users.setCountCaseDates, { on: true });
+    expect((await w.read()).cases).toEqual([]);
+    expect(await w.as("me").query(api.users.countCasesAsk, {})).toBe(true);
+    await w.as("me").mutation(api.users.setCountCaseDates, { on: true, version: PUBLIC_FIGURES_VERSION });
+    expect((await w.read()).cases).toHaveLength(1);
+  });
+});

@@ -129,6 +129,24 @@ STATUS_STEPS = tuple(
         _s(f"ead-{k}-card", f"{name}, approved to the card in hand", f"ead_{k}_approved", f"ead_{k}_card", "side"),
     )
 )
+# Steps only saved cases that count give (convex/lib/countedFacts.ts): a figure over everyone, under the floor unnamed, in no
+# row or step of the search.
+SAVED_STEPS = (
+    _s("i751-interview", "I-751, filed to the interview", "i751_filed", "i751_interview", "side"),
+    _s("n400-interview", "N-400, filed to the interview", "n400_filed", "n400_interview", "side"),
+    _s("i821", "TPS on Form I-821, filed to approved", "i821_filed", "i821_approved", "side"),
+    _s("i821-bio", "TPS on Form I-821, filed to biometrics", "i821_filed", "i821_biometrics", "side"),
+    _s("i821d-first", "DACA on Form I-821D, a first request, filed to approved", "i821d_filed", "i821d_approved", "side",
+       round=("i821d_round", "first")),
+    _s("i821d-renewal", "DACA on Form I-821D, a renewal, filed to approved", "i821d_filed", "i821d_approved", "side",
+       round=("i821d_round", "renewal")),
+    _s("i730", "I-730 for an asylee's spouse or child, filed to approved", "i730_filed", "i730_approved", "side"),
+    _s("wage-redetermination", "Prevailing wage redetermination, asked to answered", "wage_redetermination_asked",
+       "wage_redetermination_answered", "side"),
+    _s("wage-director", "Center Director review of a prevailing wage, asked to answered", "wage_director_asked",
+       "wage_director_answered", "side"),
+    _s("wage-balca", "BALCA review of a prevailing wage, asked to answered", "wage_balca_asked", "wage_balca_answered", "side"),
+)
 SIDE_STEPS = (
     _s("rfe-answer", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side"),
     # The decision after an RFE is its own form's approval: a denial after the answer never counts.
@@ -166,7 +184,8 @@ SIDE_STEPS = (
     _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
     # From timelines shared here (MORE_PAPERS_OPEN in convex/lib/communityTimeline.ts).
     _s("i130-rfe-answer", "I-130 RFE issued to answered", "i130_rfe_issued", "i130_rfe_answered", "side"),
-    _s("i129f", "I-129F for a fiancé(e), filed to approved", "i129f_filed", "i129f_approved", "side"),
+    # A K-1 is neither an employment case nor a family one, so its petition counts from whichever case holds it.
+    _s("i129f", "I-129F for a fiancé(e), filed to approved", "i129f_filed", "i129f_approved", "side", every=True),
     _s("o1-premium", "O-1 petition, filed to approved, premium", "o1_filed", "o1_approved", "side", "premium",
        premium_field="o1_premium", premium_since=None),
     _s("o1-regular", "O-1 petition, filed to approved, regular", "o1_filed", "o1_approved", "side", "regular",
@@ -174,6 +193,7 @@ SIDE_STEPS = (
     _s("i751", "I-751, filed to approved", "i751_filed", "i751_approved", "side"),
     _s("n400", "N-400, filed to the oath", "n400_filed", "n400_oath", "side"),
     *STATUS_STEPS,
+    *SAVED_STEPS,
     # The filing window by category, for the reports that name one (the step itself counts every report).
     _s("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "perm_decided", "i140_receipt", "side", categories=("EB-2",)),
     _s("cert-to-i140-eb3", "PERM certified to I-140 filed, EB-3", "perm_decided", "i140_receipt", "side", categories=("EB-3", "EB-3 EW")),
@@ -193,7 +213,7 @@ CONSULATE_STEPS = (
 )
 SIDE_STEPS = (*SIDE_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
 # Figures named only once they have enough cases: never as "too few", and in no search row or reader's own time frame.
-QUIET_SIDE = (*STATUS_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
+QUIET_SIDE = (*STATUS_STEPS, *SAVED_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
 PLACED_SIDE = tuple(s for s in SIDE_STEPS if s not in QUIET_SIDE)
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
@@ -432,9 +452,19 @@ def months_back(today: dt.date, n: int = MONTHS) -> list[str]:
     return out[::-1]
 
 
-def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
-    """One step's figure: its window, count, quartiles, the 6 months before for a direction, and the line by month."""
-    done = [(e, d) for e, d in spans(cases, step) if e <= today]
+def by_fives(quiet: list[dict], step: dict, today: dt.date) -> list[tuple[dt.date, int]]:
+    """What the cases nobody listed add to a figure beside a place: their waits, the first finished first, only in whole
+    groups of FLOOR. So the figure less the listed cases, or less itself the day before, is never one person's wait."""
+    done = sorted((e, d) for e, d in spans(quiet, step) if 0 <= (today - e).days < WIDE_DAYS)
+    return done[:len(done) // FLOOR * FLOOR]
+
+
+def step_figure(cases: list[dict], step: dict, today: dt.date, listed: list[dict] | None = None,
+                quiet: list[dict] | None = None) -> dict:
+    """One step's figure: its window, count, quartiles, the 6 months before for a direction, and the line by month.
+    `quiet` are cases nobody listed, joined by fives. With `listed` (the publicly listed cases of the same kind), a count
+    under FLOOR is theirs alone: no count that small ever holds a private or a saved case."""
+    done = [(e, d) for e, d in spans(cases, step) if e <= today] + (by_fives(quiet, step, today) if quiet else [])
     recent = [d for e, d in done if (today - e).days < RECENT_DAYS]
     wide = [d for e, d in done if (today - e).days < WIDE_DAYS]
     if len(recent) >= PREFER:
@@ -464,6 +494,10 @@ def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
          "median": round(statistics.median(by_month[k])) if len(by_month.get(k, [])) >= FLOOR else None}
         for k in months_back(today)
     ]
+    if listed is not None and (fig["allTime"] < FLOOR or fig["n"] < FLOOR or any(0 < m["n"] < FLOOR for m in fig["months"])):
+        seen = step_figure(listed, step, today)
+        fig.update({k: seen[k] for k in ("n", "allTime") if fig[k] < FLOOR})
+        fig["months"] = [mine if mine["n"] == 0 or mine["n"] >= FLOOR else theirs for mine, theirs in zip(fig["months"], seen["months"])]
     return fig
 
 
@@ -576,9 +610,15 @@ def waiting(cases: list[dict], today: dt.date) -> dict:
     return _waiting_view(_waiting_cells(cases, today))
 
 
-def i140_figures(cases: list[dict], today: dt.date) -> list[dict]:
+def i140_figures(cases: list[dict], today: dt.date, listed: list[dict] | None = None) -> list[dict]:
     """The I-140s by category and kind of premium: decided in the window, the share approved, the median days and the
-    share with an RFE. The window is the steps' rule, by the day of the decision."""
+    share with an RFE. The window is the steps' rule, by the day of the decision. With `listed`, a row whose counts would
+    be under FLOOR is the publicly listed cases' alone, as step_figure's are."""
+    if listed is not None:
+        public = {(r["category"], r["premium"]): r for r in i140_figures(listed, today)}
+        rows = [(r, public.get((r["category"], r["premium"]))) for r in i140_figures(cases, today)]
+        return [r if min(r["reported"], r["decidedAllTime"] or FLOOR, r["decided"] or FLOOR) >= FLOOR else p for r, p in rows
+                if p or min(r["reported"], r["decidedAllTime"] or FLOOR, r["decided"] or FLOOR) >= FLOOR]
     out = []
     groups: dict[tuple[str, str], list[dict]] = {}
     for c in cases:
@@ -709,24 +749,26 @@ def i130_months(cases: list[dict], today: dt.date) -> list[dict]:
     return out
 
 
-def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> dict:
+def summarize(cases: list[dict], today: dt.date, basis: str = "employment", listed: list[dict] | None = None) -> dict:
     """The figures over people's timelines. Employment-based figures never count a family-based case, nor family ones an
     employment case (the owner's rule, Nov 26 2026), except the consulate's steps in the employment summary: they cover
     every visa category, as the consulate pages do (their employment-only step is "nvc-interview-eb")."""
     family = basis == "family"
     own = [c for c in cases if case_basis(c) == basis]
-    pick = lambda s: cases if s["group"] == "consular" and not family else own  # noqa: E731
+    shown = None if listed is None else [c for c in listed if case_basis(c) == basis]
+    every = lambda s: (s["group"] == "consular" and not family) or s.get("every")  # noqa: E731
+    pick = lambda s: cases if every(s) else own  # noqa: E731
 
     def figure(s: dict) -> dict:
-        fig = step_figure(pick(s), s, today)
+        fig = step_figure(pick(s), s, today, listed if every(s) else shown)
         if s["group"] == "consular":  # every consulate together: name the one that holds most of the cases
             fig["mostAt"] = most_at(pick(s), s, today, fig["windowDays"])
         return fig
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
             # Under the floor, a work permit from asylum, TPS or parole, an I-130's interview or a consulate's step after its own, isn't named at all, not even as "too few".
-            "side": [f for s in SIDE_STEPS if (f := step_figure(own, s, today))["median"] is not None or s not in QUIET_SIDE],
-            "waiting": waiting(own, today), "i140": i140_figures(own, today),
+            "side": [f for s in SIDE_STEPS if (f := figure(s))["median"] is not None or s not in QUIET_SIDE],
+            "waiting": waiting(own, today), "i140": i140_figures(own, today, shown),
             **({"i130Months": i130_months(own, today)} if family else {})}
 
 
@@ -784,38 +826,47 @@ def by_place(cases: list[dict], field: str) -> dict[str, list[dict]]:
     return out
 
 
-# Every summary below about one place is made from the publicly listed cases alone (all_summaries passes only those). A
-# private timeline counts in the figures over everyone, never beside a place, where a total, an average or a chart's bar
-# less the listed cases would give its dates away.
+# Every summary below about one place is made from the publicly listed cases. A private timeline or a saved case counts in
+# the figures over everyone; beside a place, where a total, an average or a chart's bar less the listed cases would give
+# its dates away, they join only five at a time (`by_fives`).
 
 
-def office_summaries(cases: list[dict], today: dt.date, family: bool = False) -> dict[str, dict]:
+def joined(listed: dict[str, list[dict]], quiet: dict[str, list[dict]]) -> dict[str, tuple[list[dict], list[dict], int]]:
+    """Each place with OFFICE_FLOOR cases or more: its listed cases, the ones nobody listed, and how many it counts (the
+    second kind by fives, as step_figure joins them)."""
+    out = {}
+    for code in sorted(set(listed) | set(quiet)):
+        here, more = listed.get(code, []), quiet.get(code, [])
+        n = len(here) + len(more) // FLOOR * FLOOR
+        if n >= OFFICE_FLOOR:
+            out[code] = (here, more, n)
+    return out
+
+
+def office_summaries(cases: list[dict], today: dt.date, family: bool = False, quiet: list[dict] = ()) -> dict[str, dict]:
     """Each office with OFFICE_FLOOR cases or more: its I-485 steps and who's waiting there. Employment-based cases by
     default; `family` gives the family-based cases their own ("office-family:<code>", Nov 26 2026), never mixed in."""
     # An office's employment-based figures never count a family case, nor its family figures an employment one
     # (the office list leaves family cases out the same way, src/lib/db/communityReports.ts).
     basis = "family" if family else "employment"
-    by_office = by_place([c for c in cases if case_basis(c) == basis], "office")
+    own = lambda rows: by_place([c for c in rows if case_basis(c) == basis], "office")  # noqa: E731
     steps = [s for s in STEPS if s["id"] in OFFICE_STEPS]
     out = {}
-    for code, group in sorted(by_office.items()):
-        if len(group) < OFFICE_FLOOR:
-            continue
-        out[code] = {"today": today.isoformat(), "cases": len(group),
-                     "steps": [step_figure(group, s, today) for s in steps], "waiting": waiting(group, today)}
+    for code, (group, more, n) in joined(own(cases), own(quiet)).items():
+        figure = lambda s: step_figure(group, s, today, group, more)  # noqa: E731,B023
+        out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today)}
         if not family:
-            out[code]["i140Steps"] = [step_figure(group, s, today) for s in CENTER_STEPS]
+            out[code]["i140Steps"] = [figure(s) for s in CENTER_STEPS]
     return out
 
 
-def center_summaries(cases: list[dict], today: dt.date) -> dict:
+def center_summaries(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
     """Each service center's I-140 figures over employment-based cases that name it, one row a kind of premium."""
-    own = by_place([c for c in cases if case_basis(c) == "employment"], "center")
+    own = lambda rows: by_place([c for c in rows if case_basis(c) == "employment"], "center")  # noqa: E731
     out = {}
-    for code in CENTERS:
-        group = own.get(code, [])
-        if len(group) >= OFFICE_FLOOR:
-            out[code] = {"cases": len(group), "steps": [step_figure(group, s, today) for s in CENTER_STEPS]}
+    for code, (group, more, n) in joined(own(cases), own(quiet)).items():
+        if code in CENTERS:
+            out[code] = {"cases": n, "steps": [step_figure(group, s, today, group, more) for s in CENTER_STEPS]}
     return {"today": today.isoformat(), "centers": out}
 
 
@@ -853,7 +904,7 @@ PLACE_KINDS = (
 )
 
 
-def step_places(cases: list[dict], today: dt.date) -> dict:
+def step_places(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
     """For every step, every place with OFFICE_FLOOR cases or more: how many took that step, the middle wait and the days nine in ten took or
     less (null under the floor), and the window used. A figure is step_figure over the same cases as that place's own
     page: employment-based and family-based apart, and a consulate's over every category, as its page does.
@@ -861,12 +912,13 @@ def step_places(cases: list[dict], today: dt.date) -> dict:
     out: dict = {"today": today.isoformat(), "thin": {}}
     for basis in ("employment", "family"):
         own = [c for c in cases if case_basis(c) == basis]
+        hidden = [c for c in quiet if case_basis(c) == basis]
         groups = {}
         for kind, _ in PLACE_KINDS:
             # post_summaries reads every case at a consulate, so the employment rows do too.
             every = kind == "post" and basis == "employment"
-            groups[kind] = {code: g for code, g in by_place(cases if every else own, kind).items()
-                            if len(g) >= OFFICE_FLOOR and (kind != "center" or code in CENTERS)}
+            groups[kind] = {code: g for code, g in joined(by_place(cases if every else own, kind), by_place(quiet if every else hidden, kind)).items()
+                            if kind != "center" or code in CENTERS}
         steps, thin = [], []
         for s in STEPS + (CENTER_STEPS + PLACED_SIDE if basis == "employment" else ()):
             if basis == "employment" and s.get("family_only"):
@@ -877,8 +929,8 @@ def step_places(cases: list[dict], today: dt.date) -> dict:
             for kind, takes in PLACE_KINDS:
                 if not takes(s):
                     continue
-                for code, group in sorted(groups[kind].items()):
-                    fig = step_figure(group, s, today)
+                for code, (group, more, _n) in groups[kind].items():
+                    fig = step_figure(group, s, today, group, more)
                     if fig["n"]:
                         places.append({"kind": kind, "code": code, "n": fig["n"], "median": fig["median"],
                                        "p90": fig.get("p90"), "windowDays": fig["windowDays"]})
@@ -894,12 +946,12 @@ def step_places(cases: list[dict], today: dt.date) -> dict:
     return out
 
 
-def post_summaries(cases: list[dict], today: dt.date) -> dict[str, dict]:
+def post_summaries(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict[str, dict]:
     """Each consulate with OFFICE_FLOOR cases or more: its two steps."""
     steps = [s for s in STEPS if s["id"] in POST_STEPS]
-    return {post: {"today": today.isoformat(), "cases": len(group),
-                   "steps": [step_figure(group, s, today) for s in steps]}
-            for post, group in sorted(by_place(cases, "post").items()) if len(group) >= OFFICE_FLOOR}
+    return {post: {"today": today.isoformat(), "cases": n,
+                   "steps": [step_figure(group, s, today, group, more) for s in steps]}
+            for post, (group, more, n) in joined(by_place(cases, "post"), by_place(quiet, "post")).items()}
 
 
 def prepared(cases: list[dict]) -> list[dict]:
@@ -1355,7 +1407,7 @@ def line_label(c: dict) -> str | None:
     return CATEGORY_LABELS.get(c.get("category") or "")
 
 
-def priority_date_view(cases: list[dict], today: dt.date) -> dict:
+def _pd_lines(cases: list[dict], today: dt.date) -> dict[tuple[str, str, str], list[dict]]:
     lines: dict[tuple[str, str, str], list[dict]] = {}
     for c in cases:
         cat = line_label(c)
@@ -1363,6 +1415,17 @@ def priority_date_view(cases: list[dict], today: dt.date) -> dict:
         month = _pd_month(c.get("priority_date"), today)
         if cat and ctry and month:
             lines.setdefault((cat, ctry, month), []).append(c)
+    return lines
+
+
+def priority_date_view(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
+    """The people who share a category, a country and a priority date's month. `cases` are the publicly listed ones; the
+    ones nobody listed (`quiet`) join a line only in whole groups of FLOOR, since a line this narrow could be one person."""
+    lines = _pd_lines(cases, today)
+    for key, more in _pd_lines(list(quiet), today).items():
+        more = sorted(more, key=lambda c: str(c.get("priority_date")))
+        if len(more) >= FLOOR:
+            lines.setdefault(key, []).extend(more[:len(more) // FLOOR * FLOOR])
     cohorts = []
     for (cat, ctry, month), group in sorted(lines.items()):
         steps = []
@@ -1550,7 +1613,7 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
                   events: list[dict] | None = None, silent: list[dict] | None = None,
                   listed: list[dict] | None = None,
-                  details: list[dict] | None = None) -> dict[str, dict]:
+                  details: list[dict] | None = None, quiet: list[dict] | None = None) -> dict[str, dict]:
     """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
     they were read ("reports:..." and "since-pause"; None when the export didn't send them), the account updates'
     ("account-codes", when the export sent the timelines' updates), and the NIW and EB-1 details' (DETAILS_KEY, when
@@ -1558,13 +1621,15 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     cases = prepared(green_card_cases(cases))
     # The publicly listed cases, the only ones a place's figures count; without them no place has any.
     listed = prepared(green_card_cases(listed or []))
-    out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
-           "priority-dates": priority_date_view(cases, today)}
-    out.update({f"office:{k}": v for k, v in office_summaries(listed, today).items()})
-    out["centers"] = center_summaries(listed, today)
-    out[STEP_PLACES_KEY] = step_places(listed, today)
-    out.update({f"office-family:{k}": v for k, v in office_summaries(listed, today, family=True).items()})
-    out.update({f"post:{k}": v for k, v in post_summaries(listed, today).items()})
+    # And the ones nobody listed: private timelines and saved cases that count (build_reported_cases.py quiet_cases).
+    quiet = prepared(green_card_cases(quiet or []))
+    out = {"all": summarize(cases, today, listed=listed), "family": summarize(cases, today, basis="family", listed=listed),
+           "priority-dates": priority_date_view(listed, today, quiet)}
+    out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
+    out["centers"] = center_summaries(listed, today, quiet)
+    out[STEP_PLACES_KEY] = step_places(listed, today, quiet)
+    out.update({f"office-family:{k}": v for k, v in office_summaries(listed, today, family=True, quiet=quiet).items()})
+    out.update({f"post:{k}": v for k, v in post_summaries(listed, today, quiet).items()})
     if reports is not None:
         out.update(report_summaries(reports, today))
         # It reads the reports too, so it's made with them, and kept as it was when they weren't sent.

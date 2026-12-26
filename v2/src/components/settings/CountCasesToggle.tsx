@@ -1,18 +1,17 @@
 "use client";
 
 /**
- * CountCasesToggle
- *
- * Settings switch: count this account's cases in the public figures. Off unless the person switches it on. When on,
- * the hourly merge of reported cases (convex/caseFigures.ts, scripts/build_reported_cases.py) counts each saved case's
- * dates toward the waits the public pages show, and lists none of them. Switched off, they leave the figures at the
- * next hourly build. The Privacy Policy says the same, under "Cases you choose to count in the public figures".
+ * Settings' switch: count this account's cases in the public figures. On, each saved case's counted facts
+ * (convex/lib/countedFacts.ts) go toward the waits the public pages show, and no case is ever listed. Off, they leave at
+ * the next build, within the hour. An account from before the policy named those facts reads off until it says yes. The
+ * Privacy Policy says the same, under "Your Cases in the Public Figures".
  */
 
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { PUBLIC_FIGURES_VERSION } from "@convex/lib/policyConsent";
 import { Switch } from "@/components/ui/switch";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
@@ -24,13 +23,13 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 export default function CountCasesToggle() {
   const { isSigningOut } = useAuthContext();
   const [isUpdating, setIsUpdating] = useState(false);
-  const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : undefined);
+  const counting = useQuery(api.users.caseCounting, isSigningOut ? "skip" : undefined);
   const setCountCaseDates = useMutation(api.users.setCountCaseDates);
 
   const handleToggle = async (checked: boolean) => {
     setIsUpdating(true);
     try {
-      await setCountCaseDates({ on: checked });
+      await setCountCaseDates({ on: checked, version: PUBLIC_FIGURES_VERSION });
     } catch (error) {
       handleOperationError(error, { userMessage: "Couldn’t save the setting. Try again." });
     } finally {
@@ -38,7 +37,7 @@ export default function CountCasesToggle() {
     }
   };
 
-  if (profile === undefined) {
+  if (counting === undefined) {
     return (
       <SettingsCardSkeleton>
         <Skeleton variant="line" className="h-6 w-1/3" />
@@ -56,10 +55,9 @@ export default function CountCasesToggle() {
           </Label>
           <p id="count-cases-description" className="mt-1 text-sm text-muted-foreground">
             <KeepWhole>
-              {"The dates on your cases (when each step was filed and decided), the I-140's category and premium " +
-                "processing count toward the waits on the site's public pages. No name, employer, job, case number " +
-                "or note is shared, and no case is ever listed or shown on its own. A case you keep for a client " +
-                "or a relative counts only with their agreement. Switch it off and they leave the figures within the hour."}
+              {"The steps, dates, country and office on your cases count toward the wait times on our public pages. No name, " +
+                "employer, job or case number is shared, and no case is ever shown on its own. Switch it off and they leave " +
+                "the figures within the hour."}
             </KeepWhole>{" "}
             <Link href="/privacy#counted-cases" className="link">
               How it&apos;s handled
@@ -68,9 +66,9 @@ export default function CountCasesToggle() {
         </div>
         <Switch
           id="count-cases-toggle"
-          checked={profile?.countCaseDates === true}
+          checked={counting?.on === true}
           onCheckedChange={handleToggle}
-          disabled={isUpdating || !profile}
+          disabled={isUpdating || !counting}
           aria-describedby="count-cases-description"
         />
       </div>

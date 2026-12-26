@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { PUBLIC_FIGURES_VERSION } from "@convex/lib/policyConsent";
 import { CountCasesAsk } from "../CountCasesAsk";
 
 const useQuery = vi.fn();
@@ -12,7 +13,7 @@ vi.mock("convex/react", () => ({
   useMutation: () => answer,
 }));
 vi.mock("@convex/_generated/api", () => ({
-  api: { users: { countCasesAsk: "users:countCasesAsk", answerCountCasesAsk: "users:answerCountCasesAsk" } },
+  api: { users: { caseCounting: "users:caseCounting", countCasesAsk: "users:countCasesAsk", answerCountCasesAsk: "users:answerCountCasesAsk" } },
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() } }));
@@ -22,32 +23,41 @@ afterEach(() => {
   answer.mockClear();
 });
 
+/** The server's two answers: whether every fact counts yet, and whether to ask. */
+const server = (ask: boolean | undefined, facts = true) =>
+  useQuery.mockImplementation((q: string) => (q === "users:caseCounting" ? { on: false, facts } : ask));
+
 describe("CountCasesAsk", () => {
   it("shows nothing until the server says to ask", () => {
-    useQuery.mockReturnValue(undefined);
+    server(undefined);
     const { container } = render(<CountCasesAsk />);
     expect(container).toBeEmptyDOMElement();
-    useQuery.mockReturnValue(false);
+    server(false);
     const again = render(<CountCasesAsk />);
     expect(again.container).toBeEmptyDOMElement();
   });
 
-  it("asks once, saying what's shared, what isn't, and the effect on a relative", () => {
-    useQuery.mockReturnValue(true);
-    render(<CountCasesAsk />);
-    expect(screen.getByRole("heading", { name: /count your cases in the public wait times/i })).toBeInTheDocument();
-    // One line: counts only, never the case on its own, and a relative's or client's case only with their okay.
-    expect(screen.getByText(/never yours on its own/i)).toBeInTheDocument();
-    expect(screen.getByText(/a relative.s or a client.s case only with their okay/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^how$/i })).toHaveAttribute("href", "/privacy#counted-cases");
+  it("shows nothing while the policy naming the facts isn't live", () => {
+    server(true, false);
+    expect(render(<CountCasesAsk />).container).toBeEmptyDOMElement();
   });
 
-  it("Yes and Not now each send the person's answer", async () => {
-    useQuery.mockReturnValue(true);
+  it("asks once, in the words the policy was approved with", () => {
+    server(true);
+    render(<CountCasesAsk />);
+    expect(screen.getByRole("heading", { name: "Count your cases in the wait times?" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your steps, dates, country and office make our wait times more accurate for people like you\. Never a name, employer or case number\. You can switch it off in Settings\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "What counts" })).toHaveAttribute("href", "/privacy#counted-cases");
+  });
+
+  it("Yes and No thanks each send the person's answer", async () => {
+    server(true);
     render(<CountCasesAsk />);
     fireEvent.click(screen.getByRole("button", { name: /count them/i }));
-    await waitFor(() => expect(answer).toHaveBeenCalledWith({ yes: true }));
-    fireEvent.click(screen.getByRole("button", { name: /not now/i }));
-    await waitFor(() => expect(answer).toHaveBeenCalledWith({ yes: false }));
+    await waitFor(() => expect(answer).toHaveBeenCalledWith({ yes: true, version: PUBLIC_FIGURES_VERSION }));
+    fireEvent.click(screen.getByRole("button", { name: /no thanks/i }));
+    await waitFor(() => expect(answer).toHaveBeenCalledWith({ yes: false, version: PUBLIC_FIGURES_VERSION }));
   });
 });

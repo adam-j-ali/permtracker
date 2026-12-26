@@ -68,7 +68,12 @@ DATE_FIELDS = (
     # A relative's petition's own evidence request, a fiancé(e)'s I-129F and an O-1 petition.
     "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
     # After the green card: the conditions removed, and citizenship to the oath.
-    "i751_filed", "i751_approved", "n400_filed", "n400_oath",
+    "i751_filed", "i751_interview", "i751_approved", "n400_filed", "n400_interview", "n400_oath",
+    # TPS (the I-821) and DACA (the I-821D), from saved cases that count.
+    "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
+    # An asylee's relative petition, and the three reviews of a prevailing wage, each asked for and answered.
+    "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered", "wage_director_asked",
+    "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
     # A work permit that rests on a pending asylum case, TPS or parole (its first card or a renewal in `<kind>_round`).
     *STATUS_DATES,
 )
@@ -77,7 +82,10 @@ DATE_FIELDS = (
 # case to list or count (`on_the_road`).
 PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
                "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
-               "i751_filed", "i751_approved", "n400_filed", "n400_oath", *STATUS_DATES)
+               "i751_filed", "i751_interview", "i751_approved", "n400_filed", "n400_interview", "n400_oath",
+               "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
+               "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered",
+               "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered", *STATUS_DATES)
 I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
@@ -101,6 +109,8 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 "biometrics_how", "interview_how",
                 # Why the consulate held the visa under 221(g) (HOLD_REASONS), beside the day it did.
                 "hold_reason",
+                # Whether a DACA request was the first one or a renewal.
+                "i821d_round",
                 *STATUS_ROUNDS)
 # USCIS reused earlier biometrics or took none, and an interview it waived.
 STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("waived",)}
@@ -209,7 +219,7 @@ def check_record(r: dict) -> None:
         raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
     if r.get("i539_kind") is not None and r["i539_kind"] not in I539_KINDS:
         raise ValueError(f"i539_kind must be one of {I539_KINDS}, got {r['i539_kind']!r}")
-    for f in STATUS_ROUNDS:
+    for f in (*STATUS_ROUNDS, "i821d_round"):
         if r.get(f) is not None and r[f] not in EAD_ROUNDS:
             raise ValueError(f"{f} must be one of {EAD_ROUNDS}, got {r[f]!r}")
     for f, allowed in STEP_NOTES.items():
@@ -516,7 +526,8 @@ def merge(records: list[dict]) -> list[dict]:
             if c["_sources"] & o["_sources"]:
                 if agreeing_dates(c["_evidence"], o["_evidence"]) >= MATCH_DATES:
                     c["possible_dupes"].append(o["id"])
-                    if all(c.get(f) == o.get(f) for f in FIELDS) and c["id"] > o["id"]:
+                    # By everything each holds: two private cases both show nothing, so their shown values always match.
+                    if all(c.get(f) == o.get(f) and c["figures"].get(f) == o["figures"].get(f) for f in FIELDS) and c["id"] > o["id"]:
                         c["adds_nothing"] = True
                 continue
             if agreeing_dates(c["_evidence"], o["_evidence"]) >= LIKELY_DATES:

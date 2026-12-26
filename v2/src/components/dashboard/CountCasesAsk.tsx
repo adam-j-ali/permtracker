@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { UsersThreeIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
+import { PUBLIC_FIGURES_VERSION } from "@convex/lib/policyConsent";
 import { Button } from "@/components/ui/button";
 import { useAskTurn } from "@/hooks/useAskTurn";
 import { analytics } from "@/lib/analytics";
@@ -13,24 +14,25 @@ import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 
 /**
- * The dashboard asks an account with a saved case, once, whether its cases may count in the public wait times
- * (convex/users.ts, countCasesAsk). The switch stays off until the person says yes, as the Privacy Policy promises and
- * USCIS's attestation requires (active consent for any disclosure, de-identified data included); the card says what's
- * shared, what isn't, and what it means for a relative. Not now is never asked again; Settings keeps the switch.
+ * The dashboard asks an account from before the Privacy Policy named every counted fact, once, whether its cases may count
+ * in the public wait times (convex/users.ts, countCasesAsk; convex/lib/countedFacts.ts). Nothing of its cases counts until
+ * it says yes, as the policy promises. The words are the ones the policy was approved with. No thanks is never asked
+ * over; Settings keeps the switch.
  */
 export function CountCasesAsk() {
-  const ask = useQuery(api.users.countCasesAsk);
+  const facts = useQuery(api.users.caseCounting)?.facts === true;
+  const ask = useQuery(api.users.countCasesAsk) === true && facts;
   const answerAsk = useMutation(api.users.answerCountCasesAsk);
   const [busy, setBusy] = useState<"yes" | "no" | null>(null);
 
-  const { marker, mine } = useAskTurn(ask === true);
+  const { marker, mine } = useAskTurn(ask);
 
-  if (ask !== true) return null;
+  if (!ask) return null;
 
   const answer = async (yes: boolean) => {
     setBusy(yes ? "yes" : "no");
     try {
-      await answerAsk({ yes });
+      await answerAsk({ yes, version: PUBLIC_FIGURES_VERSION });
       analytics.capture("count_cases_ask", { action: yes ? "yes" : "not_now" });
       if (yes) toast.success("Your cases now count in the public wait times. Thank you.");
     } catch (error) {
@@ -51,12 +53,13 @@ export function CountCasesAsk() {
         >
           <UsersThreeIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" weight="bold" />{" "}
           <h2 id="count-cases-ask-heading" className="font-semibold">
-            Count your cases in the public wait times?
+            Count your cases in the wait times?
           </h2>{" "}
           <span className="text-muted-foreground">
-            Counts across many cases only, never yours on its own; a relative&apos;s or a client&apos;s case only with their okay.{" "}
+            Your steps, dates, country and office make our wait times more accurate for people like you. Never a name, employer
+            or case number. You can switch it off in Settings.{" "}
             <Link href="/privacy#counted-cases" className="link">
-              How
+              What counts
             </Link>
           </span>{" "}
           <span className="flex items-center gap-2">
@@ -64,7 +67,7 @@ export function CountCasesAsk() {
               Count them
             </Button>{" "}
             <Button type="button" size="sm" variant="ghost" onClick={() => answer(false)} disabled={busy !== null} aria-busy={busy === "no"}>
-              Not now
+              No thanks
             </Button>
           </span>
         </section>

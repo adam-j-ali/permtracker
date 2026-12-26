@@ -12,6 +12,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
+import { countedAsylumCases } from "./caseFigures";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
   BOARD_OPENS_AT,
@@ -1016,7 +1017,8 @@ export const exportAsylum = internalQuery({
   handler: async (ctx) => {
     if (!ASYLUM_TIMELINES_OPEN) return [];
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    return asylumTotalsRows(rows.filter((r) => shows(r) && !isGreenCardTimeline(r)));
+    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors.
+    return asylumTotalsRows([...rows.filter((r) => shows(r) && !isGreenCardTimeline(r)), ...(await countedAsylumCases(ctx))]);
   },
 });
 

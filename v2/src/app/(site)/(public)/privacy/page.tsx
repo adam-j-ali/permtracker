@@ -169,8 +169,8 @@ export default function PrivacyPage() {
                     "supervised recruitment, the days DOL asked for the draft ad and the recruitment report, the " +
                     "days they’re due and the days they were sent. We use them to show them on your case, and to " +
                     "put the last day for each next step in your deadlines, your calendars if you connect them, and " +
-                    "the reminder emails you and anyone you chose for that case already get. They’re never in our " +
-                    "public figures, a firm’s client page or the assistant"}
+                    "the reminder emails you and anyone you chose for that case already get. They’re never in " +
+                    "a firm’s client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -204,7 +204,7 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"For a family-based case, if you enter them: the family category (an immediate relative of a " +
                     "US citizen, or F1, F2A, F2B, F3 or F4) and the dates of the I-130. We use the category only " +
-                    "to name the family visa bulletin line your case is in"}
+                    "to name the family visa bulletin line your case is in. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -248,7 +248,8 @@ export default function PrivacyPage() {
                 through a consulate, to show a caution when a presidential proclamation restricts visas for people
                 from that country, to show how many visas the State Department issued for that country in its newest
                 month, and, on a case you share, to say whether a visa number is available (see below), and
-                nowhere else. They&apos;re deleted with the case or your account
+                nowhere else but the public figures. They count in the public figures only as &quot;Your Cases in the
+                Public Figures&quot; describes. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
                 If you enter it, your country of citizenship, stored as a two-letter country code. We use it only to
@@ -260,7 +261,8 @@ export default function PrivacyPage() {
                 The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
                 US, if you enter them. We use the consulate only to estimate when your interview should be scheduled,
                 from the State Department&apos;s public scheduling figures for that consulate, and to show you how long
-                people there reported each step took
+                people there reported each step took. These facts count in the public figures only as &quot;Your Cases in the
+                Public Figures&quot; describes
               </li>{" "}
               <li>
                 The day your immigrant visa was issued and the day you entered the United States. We use them to
@@ -293,8 +295,8 @@ export default function PrivacyPage() {
                     "your case's steps, to work out your work permit clock and the day your annual asylum fee is due, " +
                     "to remind you before your interview, and, if you turn it on for that case, to check its status with USCIS " +
                     "every hour and email you when it changes, to show the last day to file a Form I-730 after a grant, and, " +
-                    "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. We never ask " +
-                    "for your A-number, and none of this shows on any public page"}
+                    "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. We " +
+                    "never ask for your A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -303,7 +305,7 @@ export default function PrivacyPage() {
                     "receipt number of your Form I-730 and the days it was filed, approved or denied. We use them " +
                     "to show them on your case and to check the receipt with USCIS the way we check your other " +
                     "receipts, and we use the day asylum was granted to show the last day to file one. They’re " +
-                    "never in our public figures, a firm’s client page or the assistant"}
+                    "never in a firm’s client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -312,9 +314,9 @@ export default function PrivacyPage() {
                     "I-130 interview on a family case, and the receipt number of a Form I-907 (premium processing). " +
                     "We use them only to show them on your case. If you connect a calendar and turn on Biometrics " +
                     "appointments or Interviews in Settings, the fingerprint appointment, your asylum interview and " +
-                    "your I-130 interview go on that calendar too, until the case is decided. They’re never in our " +
-                    "public figures, a firm’s client page or the assistant, and we don’t check the I-907’s number " +
-                    "with USCIS"}
+                    "your I-130 interview go on that calendar too, until the case is decided. They’re never in " +
+                    "a firm’s client page or the assistant, and we don’t check the I-907’s number " +
+                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -329,7 +331,9 @@ export default function PrivacyPage() {
                     "the date on the Notice to Appear, the day the judge decided it and what the judge decided. We " +
                     "use them only to show the case’s steps, to count how long it has been open and the days toward " +
                     "your work permit, and to show the last day to ask the judge to reopen a case decided at a " +
-                    "missed hearing. They’re never in our public figures, a firm’s client page or the assistant"}
+                    "missed hearing. They’re never in a firm’s client page or the assistant. The asylum office’s decision counts in " +
+                    "the public figures only as \"Your Cases in the Public Figures\" describes, and the Notice to Appear " +
+                    "and what a judge decided are never in them"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -339,8 +343,8 @@ export default function PrivacyPage() {
                     "you re-registered, with your work permit’s receipt and dates as on any case. We use them only to" +
                     " show your case’s steps, to show the re-registration window the Federal Register sets for your " +
                     "country, to remind you of it, and in your Monday email; an I-821 receipt you add is checked on USCIS’s Case Status " +
-                    "page for its alert, like any receipt you add. We never ask for your A-number, and none of this " +
-                    "shows on any public page"}
+                    "page for its alert, like any receipt you add. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
+                    "We never ask for your A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -349,8 +353,8 @@ export default function PrivacyPage() {
                     "whether it’s a first request or a renewal, the dates of your biometrics appointment and the " +
                     "decision, the day your DACA ends, and the day you filed to renew it. We use them only to show " +
                     "your case’s steps, to show when USCIS recommends filing your renewal, to remind you of them, " +
-                    "and to email you when USCIS moves your I-821D. We never ask for your A-number, and none of this shows on any public " +
-                    "page"}
+                    "and to email you when USCIS moves your I-821D. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
+                    "We never ask for your A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -369,7 +373,8 @@ export default function PrivacyPage() {
                     "Resident since date on your green card, which rule you’re filing under, and, on the three-year " +
                     "rule, the day you married and the day your spouse became a citizen. We use them only to show " +
                     "your case’s steps, to work out the first day you can file and remind you of it, and to email you when USCIS moves " +
-                    "your N-400. We never ask for your A-number, and none of this shows on any public page"}
+                    "your N-400. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
+                    "We never ask for your A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -386,7 +391,8 @@ export default function PrivacyPage() {
                     " and the day your visa was stamped, the first and last day of the period on your approval " +
                     "notice, and the day an extension was filed. We use them only to show your case’s steps, to " +
                     "estimate when USCIS decides, to remind you when an extension is due, and to email you when USCIS" +
-                    " moves your receipt. We never ask for your A-number, and none of this shows on any public page"}
+                    " moves your receipt. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
+                    "We never ask for your A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -396,8 +402,8 @@ export default function PrivacyPage() {
                     "of your OPT job and the last day of a job that ended, and the days without a job you counted " +
                     "before. We use them only to show your case’s steps, to estimate when USCIS decides, to count " +
                     "your days without a job against the limit, to tell you the day your OPT ends, and to email you " +
-                    "when USCIS moves your receipt. We never ask for your SEVIS ID or A-number, and none of this " +
-                    "shows on any public page"}
+                    "when USCIS moves your receipt. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
+                    "We never ask for your SEVIS ID or A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -418,8 +424,8 @@ export default function PrivacyPage() {
                   {"For an H-4 work permit case: the I-765 receipt number, the days it was filed, decided and its card " +
                     "came and ends, the day a renewal was filed, and what it rests on (your spouse’s approved I-140 or " +
                     "their H-1B past six years), if you enter them. We use them only to show your case’s steps, to " +
-                    "check its status with USCIS and to remind you of the renewal. They’re never in our public figures, " +
-                    "a firm’s client page or the assistant"}
+                    "check its status with USCIS and to remind you of the renewal. They’re never in " +
+                    "a firm’s client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -428,8 +434,8 @@ export default function PrivacyPage() {
                     "their Form I-539, and the days it was filed, its biometrics, any request for evidence and the " +
                     "answer, and its decision, if you enter them. We use them only to show the case’s steps, to " +
                     "estimate its wait from the day it was filed and the times USCIS posts, to check its status " +
-                    "with USCIS and to remind you when an answer is due. They’re never in our public figures, a " +
-                    "firm’s client page or the assistant"}
+                    "with USCIS and to remind you when an answer is due. They’re never in a " +
+                    "firm’s client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -438,7 +444,7 @@ export default function PrivacyPage() {
                     "National Visa Center, the visa interview, the visa, the entry to the United States and the " +
                     "wedding, if you enter them. We use them only to show your case’s steps, to check its status with " +
                     "USCIS and to tell you the day to marry by. You can add a child who comes on a K-2 visa to the " +
-                    "same case. None of it is in our public figures, a firm’s client page or the assistant"}
+                    "same case. None of it is in a firm’s client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -447,7 +453,8 @@ export default function PrivacyPage() {
                     "number and the day it was filed, the dates of your biometrics, interview and decision, and the " +
                     "day your conditional green card ends. We use them only to show your case’s steps, to remind you " +
                     "when the 90 days before that day open for filing, and to email you when USCIS moves your " +
-                    "receipt. We never ask for your A-number, and none of this shows on any public page"}
+                    "receipt. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. " +
+                    "We never ask for your A-number"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -462,7 +469,8 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"The USCIS field office handling your I-485, if you choose it or our Chrome extension reads it from your own " +
                     "USCIS account. We use it only to show you the times USCIS posts for that office and the times people " +
-                    "report there, to estimate your I-485's dates, and to link that office's page on our site"}
+                    "report there, to estimate your I-485's dates, and to link that office's page on our site. " +
+                    "It counts in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -533,8 +541,8 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"If you manage cases for others, you can also keep a client’s asylum, TPS, DACA, naturalization, " +
                     "O-1, OPT, I-751, H-4 work permit or K-1 case: the receipt numbers and dates you enter, to show the " +
-                    "case’s steps and when each step may be decided, and remind you of its dates. They’re never in our " +
-                    "public figures or the assistant, and the case can’t be shared through a client link"}
+                    "case’s steps and when each step may be decided, and remind you of its dates. They’re never in " +
+                    "the assistant, and the case can’t be shared through a client link. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -553,41 +561,51 @@ export default function PrivacyPage() {
               </li>
             </ul>{" "}
             <h3 id="counted-cases" className="font-heading text-lg font-bold mt-6 mb-3">
-              Cases You Choose to Count in the Public Figures
+              Your Cases in the Public Figures
             </h3>{" "}
+            <p className="text-soft mb-3">
+              <KeepWhole>
+                {"Unless you switch off \"Count my cases in the public figures\" in Settings, the facts on your saved " +
+                  "cases that change how long a case waits are counted in the figures our public pages show. This covers " +
+                  "every kind of case you can save: employment, family, asylum, TPS, DACA and the others."}
+              </KeepWhole>
+            </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>
                 <KeepWhole>
-                  {"Unless you switch off \"Count my cases in the public figures\" in Settings, the dates on the cases " +
-                    "saved in your account are included, each hour, in the figures our public pages show for how " +
-                    "long each step takes: the day a prevailing wage request was filed and issued, the day a PERM " +
-                    "application was filed and decided, and the day an I-140 was filed and decided, with the " +
-                    "I-140's category and whether premium processing was used. After the I-140, the day an I-485 " +
-                    "was filed, its biometrics appointment, its interview and the day it was decided, the day a work " +
-                    "permit and a travel document were approved, the day of a consulate's interview and the day the " +
-                    "green card arrived count too, once you've accepted this version of the policy"}
+                  {"What counts: the day of each step, such as filed, biometrics, interview and decided, and whether it " +
+                    "was approved or denied; the form and category; premium processing; a request for evidence and the " +
+                    "day it was answered; the country of birth; the priority date; and the USCIS office, service " +
+                    "center, asylum office or consulate. Dates we filled in from your own USCIS account count too"}
                 </KeepWhole>
               </li>{" "}
               <li>
-                For an account made from December 10, 2026, the switch starts on, and you can turn it off at any time in Settings
-                or on your green card page. Counting your cases makes
-                the figures better for everyone waiting on the same step. The risk is small,
-                since only counts and times across many cases are published, never
-                your case. A family-based timeline can hold a relative&apos;s
-                dates, so count it only if they&apos;re comfortable with that.
+                <KeepWhole>
+                  {"What never counts: a name, an employer, a law firm, a job, a case number, receipt number or " +
+                    "A-number, why a visa was refused, what an immigration judge decided, a note, a document or " +
+                    "anything else about your account"}
+                </KeepWhole>
               </li>{" "}
               <li>
-                Nothing else is included: no name, employer, position, case
-                number, beneficiary identifier, note, document or account detail.
-                A case counted this way is never listed, shown on its own or named
-                as a source on any page. Your cases are counted together with
-                every other reported case, and no wait time is shown from fewer
-                than five cases
+                Only counts and times across many cases are published, never one case. Nothing is shown from fewer than
+                five cases, and how asylum cases ended is shown only as totals
               </li>{" "}
               <li>
-                When you switch it off,
-                or delete a case or your account, that case&apos;s dates leave the
-                figures at the next hourly update
+                If you manage cases for others, the same facts count from your clients&apos; cases. Switch it off if a
+                client hasn&apos;t agreed
+              </li>{" "}
+              <li>
+                For an account made from December 26, 2026, the switch starts on. If your account is older, we ask you
+                once, and these facts count only if you say yes
+              </li>{" "}
+              <li>
+                Counting your cases makes the figures better for everyone waiting on the same step. The risk is small,
+                since only counts and times across many cases are published, never your case. A family-based timeline
+                can hold a relative&apos;s dates, so count it only if they&apos;re comfortable with that
+              </li>{" "}
+              <li>
+                When you switch it off, or delete a case or your account, that case leaves the figures at the next
+                update, within the hour
               </li>
             </ul>{" "}
 
