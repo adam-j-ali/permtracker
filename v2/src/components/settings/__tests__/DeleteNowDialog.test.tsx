@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { getFunctionName } from "convex/server";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import DeleteNowDialog from "../DeleteNowDialog";
 
@@ -21,13 +22,18 @@ const mockSignOut = vi.fn();
 vi.mock("@convex-dev/auth/react", () => ({
   useAuthActions: () => ({
     signOut: mockSignOut,
+    signIn: mockSignIn,
   }),
   useAuthToken: () => null,
 }));
 
 const mockImmediateDelete = vi.fn();
+const mockCheck = vi.fn();
+const mockSignIn = vi.fn();
+let asks: { status: string; data?: { hasPassword: boolean } } = { status: "success", data: { hasPassword: false } };
 vi.mock("convex/react", () => ({
-  useAction: () => mockImmediateDelete,
+  useAction: (ref: Parameters<typeof getFunctionName>[0]) => (getFunctionName(ref) === "deleteNow:check" ? mockCheck : mockImmediateDelete),
+  useQuery_experimental: () => asks,
 }));
 
 const mockToastSuccess = vi.fn();
@@ -51,6 +57,9 @@ describe("DeleteNowDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockImmediateDelete.mockResolvedValue({ success: true });
+    mockCheck.mockResolvedValue(null);
+    mockSignOut.mockResolvedValue(undefined);
+    asks = { status: "success", data: { hasPassword: false } };
   });
 
   describe("Rendering", () => {
@@ -236,6 +245,60 @@ describe("DeleteNowDialog", () => {
       await waitFor(() => {
         expect(mockToastError).toHaveBeenCalledWith("Your account couldn't be deleted just now. Nothing changed. Try again in a minute.");
       });
+    });
+  });
+
+  describe("Who's there, asked again", () => {
+    const deleteButton = () => screen.getByRole("button", { name: "Delete now" });
+    const agree = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole("checkbox"));
+      await user.type(screen.getByPlaceholderText(/Type DELETE to confirm/i), "DELETE");
+    };
+
+    it("wants the account's password, and says a wrong one at its box with nothing else touched", async () => {
+      asks = { status: "success", data: { hasPassword: true } };
+      mockCheck.mockResolvedValue({ why: "password", message: "That isn't your password." });
+      const user = userEvent.setup();
+      renderWithProviders(<DeleteNowDialog {...defaultProps} />);
+      await agree(user);
+      expect(deleteButton()).toBeDisabled();
+      await user.type(screen.getByLabelText(/Your password/), "not it");
+      await user.click(deleteButton());
+      expect(await screen.findByText("That isn't your password.")).toBeInTheDocument();
+      expect(mockCheck).toHaveBeenCalledWith({ password: "not it" });
+      expect(mockImmediateDelete).not.toHaveBeenCalled();
+      expect(mockSignOut).not.toHaveBeenCalled();
+
+      mockCheck.mockResolvedValue(null);
+      await user.clear(screen.getByLabelText(/Your password/));
+      await user.type(screen.getByLabelText(/Your password/), "the right one{Enter}");
+      await waitFor(() => expect(mockImmediateDelete).toHaveBeenCalledWith({ password: "the right one" }));
+      expect(screen.queryByText("That isn't your password.")).not.toBeInTheDocument();
+    });
+
+    it("sends an account with no password through Google again, and back to these settings", async () => {
+      mockCheck.mockResolvedValue({ why: "signin", message: "Sign in with Google again first, so we know it's you." });
+      const user = userEvent.setup();
+      renderWithProviders(<DeleteNowDialog {...defaultProps} />);
+      expect(screen.queryByLabelText(/Your password/)).not.toBeInTheDocument();
+      await agree(user);
+      await user.click(deleteButton());
+      await user.click(await screen.findByRole("button", { name: "Sign in with Google again" }));
+      expect(mockSignIn).toHaveBeenCalledWith("google", { redirectTo: "/settings?tab=support" });
+      expect(mockImmediateDelete).not.toHaveBeenCalled();
+    });
+
+    it("waits for the server's answer, and still deletes on one that doesn't ask yet", async () => {
+      asks = { status: "pending" };
+      const user = userEvent.setup();
+      const { rerender } = renderWithProviders(<DeleteNowDialog {...defaultProps} />);
+      await agree(user);
+      expect(deleteButton()).toBeDisabled();
+      asks = { status: "error" };
+      rerender(<DeleteNowDialog {...defaultProps} />);
+      await user.click(deleteButton());
+      await waitFor(() => expect(mockImmediateDelete).toHaveBeenCalledWith({}));
+      expect(mockCheck).not.toHaveBeenCalled();
     });
   });
 });

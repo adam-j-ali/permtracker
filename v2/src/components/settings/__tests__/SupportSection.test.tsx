@@ -35,6 +35,7 @@ vi.mock("convex/react", () => ({
   useAction: () => mockImmediateDelete,
   // The usage-analytics switch (AnalyticsToggle) reads the profile.
   useQuery: () => ({ analyticsOff: false }),
+  useQuery_experimental: () => ({ status: "success", data: { hasPassword: false } }),
   useConvex: () => ({ query: vi.fn().mockResolvedValue({}) }),
 }));
 

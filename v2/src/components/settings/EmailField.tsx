@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -10,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { markGoogleStarted } from "@/lib/auth/googleAttempt";
 import { CODE_BOX_LENGTH } from "@/lib/auth/signup-validation";
 import { plainError } from "@/lib/caseWriteErrors";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
@@ -18,6 +16,7 @@ import { handleOperationError } from "@/lib/errors";
 import { captureError } from "@/lib/sentry";
 import { toast } from "@/lib/toast";
 import { api } from "@convex/_generated/api";
+import { GoogleAgain } from "./GoogleAgain";
 
 interface EmailFieldProps {
   email: string;
@@ -101,7 +100,6 @@ function OldGoogle({ hasPassword }: { hasPassword: boolean }) {
 function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: () => void }) {
   const ask = useAction(api.emailMove.request);
   const confirm = useMutation(api.emailMove.confirm);
-  const { signIn } = useAuthActions();
   const [to, setTo] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -146,11 +144,6 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
       }
     });
   };
-  const google = () =>
-    void run(async () => {
-      markGoogleStarted();
-      await signIn("google", { redirectTo: "/settings" });
-    });
 
   const cancel = (
     <Button type="button" variant="outline" onClick={onDone} disabled={busy}>
@@ -200,17 +193,9 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
         </FormField>
       )}{" "}
       {problem?.on === "signin" ? (
-        <div className="space-y-3">
-          <p className="text-sm" role="alert">
-            {problem.message}
-          </p>{" "}
-          <div className="flex flex-wrap gap-3">
-            <Button type="button" onClick={google} loading={busy} loadingText="Opening Google...">
-              Sign in with Google again
-            </Button>{" "}
-            {cancel}
-          </div>
-        </div>
+        <GoogleAgain message={problem.message} back="/settings">
+          {cancel}
+        </GoogleAgain>
       ) : (
         <div className="flex flex-wrap gap-3">
           <Button type="submit" loading={busy} loadingText="Sending...">
