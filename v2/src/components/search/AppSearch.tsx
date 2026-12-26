@@ -39,6 +39,7 @@ export function AppSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, [openPalette]);
 
+  // The box waits for xl: beside the menu's links at 1024 it pushed the account's name off the screen.
   return (
     <>
       <button
@@ -46,7 +47,7 @@ export function AppSearch() {
         onClick={openPalette}
         aria-label={loadingPalette ? "Opening search" : "Search your cases"}
         aria-busy={loadingPalette}
-        className="flex size-11 items-center justify-center text-soft hover:bg-accent hover:text-foreground lg:hidden"
+        className="flex size-11 items-center justify-center text-soft hover:bg-accent hover:text-foreground xl:hidden"
       >
         <Icon className={cn("size-5", spin)} aria-hidden="true" />
       </button>
@@ -54,7 +55,7 @@ export function AppSearch() {
         type="button"
         onClick={openPalette}
         aria-busy={loadingPalette}
-        className="hidden h-10 w-56 items-center gap-2 border border-input bg-card px-3 text-left text-base text-muted-foreground hover:border-foreground lg:flex"
+        className="hidden h-10 w-56 items-center gap-2 border border-input bg-card px-3 text-left text-base text-muted-foreground hover:border-foreground xl:flex"
       >
         <Icon className={cn("size-4 shrink-0", spin)} aria-hidden="true" />
         <span className="flex-1">Search cases</span>{" "}

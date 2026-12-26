@@ -98,12 +98,13 @@ export function CasePagination({
   return (
     <div
       data-testid="case-pagination"
-      className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between md:gap-4"
+      className="flex flex-col gap-3 py-4 md:flex-row md:flex-wrap md:items-center md:gap-x-6"
     >
-      {/* The count and the page number: one line on a phone, the row's ends on md+ */}
-      <div className="flex min-w-0 items-center justify-between gap-3 md:contents">
+      {/* The count and the page number: one line, never broken. Where the buttons don't fit beside it they go
+          under it: squeezed, the count ran down the page a letter at a time. */}
+      <div className="flex items-center justify-between gap-3 whitespace-nowrap max-[359px]:flex-wrap md:flex-auto">
         {/* Left: Case Count Range */}
-        <div className="min-w-0 md:flex-1">
+        <div>
           <p className="text-sm font-mono text-muted-foreground">
             {totalCount === 0
               ? "Showing 0 of 0 cases"
@@ -120,7 +121,7 @@ export function CasePagination({
       </div>
 
       {/* Right: Navigation Controls */}
-      <div className="grid grid-cols-2 gap-2 md:flex md:flex-1 md:items-center md:justify-end">
+      <div className="grid grid-cols-2 gap-2 md:flex md:items-center">
         {/* Previous Button */}
         <Button
           variant="outline"

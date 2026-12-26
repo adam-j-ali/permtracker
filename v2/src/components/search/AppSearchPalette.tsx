@@ -94,7 +94,7 @@ export function AppSearchPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="top-[12vh] translate-y-0 gap-0 p-0 sm:max-w-xl">
+      <DialogContent showCloseButton={false} className="top-[12vh] max-h-[86dvh] translate-y-0 gap-0 p-0 sm:max-w-xl">
         <DialogTitle className="sr-only">Search your cases</DialogTitle>
         <Command shouldFilter={false} label="Search your cases" className="text-foreground">
           <div className="flex items-center gap-2 border-b border-border px-4">

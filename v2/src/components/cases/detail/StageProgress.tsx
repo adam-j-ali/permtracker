@@ -10,7 +10,8 @@ import { getStageIndex } from "./next-up-section.utils";
  * Where the case is on its way to the green card, as six steps: the four PERM stages, the I-485 or the consulate
  * (whichever path the case is on), and the card. A family-based case has three: the relative's I-130, the path, the
  * card; so does a case whose category needs no labor certification, from its I-140. The done ones ticked, the current
- * one filled in its own colour, the rest still grey. Three to a row on a phone, so each name fits.
+ * one filled in its own colour, the rest still grey. Three to a row on a phone, so each name fits;
+ * on the narrowest, each column takes its own name's width.
  */
 export function StageProgress({ caseStatus, path, road = "perm", petitionForm }: { caseStatus: CaseStatus; path?: GreenCardPath; road?: CaseRoad; petitionForm?: string }) {
   const pathStage = path === "consular" ? "consular" : "i485";
@@ -22,7 +23,7 @@ export function StageProgress({ caseStatus, path, road = "perm", petitionForm }:
   const index = first ? getStageIndex(caseStatus) - getStageIndex(first) : getStageIndex(caseStatus);
   const at = Math.min(Math.max(index, 0), stages.length - 1);
   return (
-    <ol aria-label="Case progress" className={cn("grid grid-cols-3 border-2 border-[var(--object-border)]", !first && "sm:grid-cols-6")}>
+    <ol aria-label="Case progress" className={cn("grid grid-cols-3 border-2 border-[var(--object-border)] max-[359px]:grid-cols-[repeat(3,auto)]", !first && "sm:grid-cols-6")}>
       {stages.map((st, i) => (
         <li
           key={st}

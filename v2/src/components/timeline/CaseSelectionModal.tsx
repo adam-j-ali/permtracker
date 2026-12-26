@@ -212,7 +212,7 @@ export function CaseSelectionModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleCancel()}>
       <DialogContent
-        className="sm:max-w-xl max-h-[85vh] flex flex-col overflow-hidden"
+        className="flex flex-col sm:max-w-xl [&>*]:shrink-0"
         showCloseButton={true}
         data-testid="case-selection-modal"
       >
@@ -235,7 +235,7 @@ export function CaseSelectionModal({
             placeholder="Search cases..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1"
+            className="sm:flex-1"
             aria-label="Search cases"
             data-testid="case-search-input"
             data-private
@@ -297,7 +297,7 @@ export function CaseSelectionModal({
         {/* Case List - with CSS animations for performance */}
         <div
           className={cn(
-            "flex-1 min-h-[200px] max-h-[320px] overflow-y-auto",
+            "min-h-[120px] max-h-[min(320px,40dvh)] overflow-y-auto",
             "border-border border"
           )}
           data-testid="case-list-container"
@@ -330,8 +330,8 @@ export function CaseSelectionModal({
           )}
         </div>
 
-        {/* Footer */}
-        <DialogFooter className="pt-2">
+        {/* Always on the screen: on a short one the dialog scrolls under it. */}
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row border-t-2 border-border bg-background px-6 py-3 max-sm:[&>*]:flex-1">
           <Button variant="outline" onClick={handleCancel} disabled={saving}>
             Cancel
           </Button>
