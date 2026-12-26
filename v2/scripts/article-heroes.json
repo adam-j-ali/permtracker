@@ -2090,5 +2090,17 @@
     "drawing": "interview",
     "credit": "Drawing: PERM Tracker",
     "alt": "Two people talking across a desk"
+  },
+  "blog/uscis-palantir-marriage-cases": {
+    "photo": {
+      "file": "wedding-bands-in-hands-unsplash-cc0.jpg",
+      "focus": [
+        0.52,
+        0.5
+      ]
+    },
+    "credit": "Photo: Petr Ovralov / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bride_holds_wedding_bands_(Unsplash).jpg",
+    "alt": "Two gold wedding bands held in the open hands of someone in a white lace dress"
   }
 }
