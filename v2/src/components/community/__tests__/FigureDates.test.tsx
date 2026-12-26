@@ -94,6 +94,7 @@ describe("the days that count only in the figures, on the share form", () => {
     off.unmount();
     flag.open = true;
     const { container } = render(<Form start={abroad} guided />);
+    expect(container.textContent).toContain("its row shows them too, as days from filing: never the dates or the reason.");
     expect(container.textContent).toContain("Your 221(g) at the consulate");
     expect(container.textContent).toContain("When did your passport come back, and when did you enter the US?");
     expect(container.textContent).toContain("Entered the US");

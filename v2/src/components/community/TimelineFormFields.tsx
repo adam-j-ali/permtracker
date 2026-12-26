@@ -555,7 +555,7 @@ export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DE
   );
 }
 
-/** The days that count only in the figures (FIGURE_DATES) this road asks for; nothing while their switches are off. */
+/** The days with a rule of their own (FIGURE_DATES) this road asks for; nothing while their switches are off. */
 export const figureDatesOn = (route: string, basis: Basis) => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN));
 
 /** Their boxes, with what happens to them said under the first. */
@@ -600,7 +600,7 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
   );
 }
 
-export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, and never the reason.";
+export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates or the reason.";
 
 /** Why the consulate held the visa, asked beside the day of its 221(g). */
 export function HoldReasonPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
