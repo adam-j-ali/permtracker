@@ -153,13 +153,15 @@ function ProgramSection({
           anchored
           row
           shutOn="both"
-          className="sm:[&>summary]:py-2"
+          className="[&>summary>.phonefold-caret]:hidden sm:[&>summary]:py-2"
           title={
             <hgroup className="min-w-0 flex-1">
               <h2 id={`${id}-title`} className={SECTION_TITLE}>
                 <span className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
                   <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
-                  <span>{keepWhole(title)}</span>
+                  <span>{keepWhole(title)}</span>{" "}
+                  {/* The caret sits in the banner, on the title's line, in the banner's own colour. */}
+                  <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-5 shrink-0 group-open/phonefold:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
                 </span>
               </h2>{" "}
               <p className="mt-2 text-base leading-snug">{foldLine}</p>
