@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // The one box reads the router to go to its answer; a server render has none, as the live site renders it first.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined, prefetch: () => undefined }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => undefined, prefetch: () => undefined }) }));
 
 import ArticleLayout from "../ArticleLayout";
 import type { ContentType, PostMeta } from "@/lib/content/types";
