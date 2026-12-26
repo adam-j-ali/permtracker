@@ -1449,7 +1449,8 @@ export interface RfeSummary {
 const wholeFives = (n: number): number => n - (n % METRIC_MIN_N);
 /**
  * The middle of the days the list's own rows hold, from METRIC_MIN_N of them. The other timelines join the counts and
- * no median: a private one shared or edited would move it that day, and by how much would say what its days were.
+ * no median: a private one shared or edited would move it that day, and by how much would say what its days were. Never
+ * of days that run to today: today less the figure is somebody's exact day.
  */
 const listedMedian = (days: readonly number[]): number | null => (days.length >= METRIC_MIN_N ? nearestRank([...days].sort((a, b) => a - b), 0.5) : null);
 
@@ -1529,9 +1530,8 @@ export interface ThirdFta0 {
   /** Of those, with a green card dated on or after it, and the median days from the third FTA0 to the card. */
   withCard: number;
   medianToCard: number | null;
-  /** Of those, with no green card and updated within STILL_WAITING_DAYS, and the median days waited since. */
+  /** Of those, with no green card and updated within STILL_WAITING_DAYS. */
   waiting: number;
-  medianWaiting: number | null;
 }
 
 /**
@@ -1542,8 +1542,8 @@ export interface ThirdFta0 {
 export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ThirdFta0 {
   const read = (rows: readonly TimelineRecord[]) => {
     const toCard: number[] = [];
-    const waited: number[] = [];
     let reported = 0;
+    let waiting = 0;
     for (const r of rows) {
       if (r.hiddenAt !== undefined) continue;
       const third = (r.accountEvents ?? []).filter((e) => e.form === "i485" && e.code === "FTA0").map((e) => e.on).sort()[2];
@@ -1555,10 +1555,9 @@ export function thirdFta0(records: readonly TimelineRecord[], today: string = is
         continue;
       }
       const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
-      const since = daysBetweenOrNull(third, today);
-      if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS && since !== null && since >= 0) waited.push(since);
+      if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS && third <= today) waiting += 1;
     }
-    return { reported, toCard, waited };
+    return { reported, toCard, waiting };
   };
   const a = read(records);
   const b = read(rest);
@@ -1567,8 +1566,7 @@ export function thirdFta0(records: readonly TimelineRecord[], today: string = is
     withCard: a.toCard.length + wholeFives(b.toCard.length),
     medianToCard: listedMedian(a.toCard),
     // Who still waits goes by the day a timeline was last edited, which no row says: by fives, the listed ones too.
-    waiting: wholeFives(a.waited.length) + wholeFives(b.waited.length),
-    medianWaiting: listedMedian(a.waited),
+    waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
   };
 }
 
@@ -1786,18 +1784,18 @@ function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates
 }
 
 /**
- * Whether a timeline stays off the lists for now: the month its row would give (the I-485's, else the start's) is the
- * month it was shared in, and still running. Listed at once it would read "no month yet" and then the month, which says
- * the date came on or before the day the row was first seen, or give the start's month and then the I-485's. Every such
- * row joins together when the month ends. One a list could already show (`listedAt`) never waits: its row would vanish
- * the day a date from this month was added. `createdAt`: the timeline's `_creationTime`.
+ * Whether a timeline stays off the lists for now: the month its row would give (the I-485's, else the start's) is still
+ * running. Listed at once it would read "no month yet" and then the month, which says the date came on or before the
+ * day the row was first seen, or give the start's month and then the I-485's. Every such row joins together when the
+ * month ends, whenever it was shared, made public or approved. One a list was already showing (`listedAt`) never waits:
+ * its row would vanish the day a date from this month was added.
  */
-export function waitsForMonth(r: TimelineRecord, createdAt: number, today: string = easternDay()): boolean {
+export function waitsForMonth(r: TimelineRecord, today: string = easternDay()): boolean {
   if (r.listedAt !== undefined) return false;
   const given = r as unknown as RowDates;
   const id = monthOf(given);
   const on = id ? given[id]! : null;
-  return on !== null && on.slice(0, 7) === easternDay(createdAt).slice(0, 7) && !countable(on, on, today);
+  return on !== null && !countable(on, on, today);
 }
 
 /** A listed timeline as its row says it, for the counts that read it one by one: nothing held back, nor a day no row draws. */

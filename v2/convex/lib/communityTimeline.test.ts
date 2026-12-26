@@ -595,7 +595,7 @@ describe("after a third FTA0", () => {
   const fta = (...days: string[]) => days.map((on) => ({ on, form: "i485" as const, code: "FTA0" }));
   const rec = (over: Partial<TimelineRecord>): TimelineRecord => ({ public: true, updatedAt: at("2026-11-10"), ...over });
 
-  it("counts both halves: a card after it, and still waiting, with medians from five", () => {
+  it("counts both halves: a card after it, and still waiting, with a median from five", () => {
     const cards = Array.from({ length: 5 }, (_, i) =>
       rec({ accountEvents: fta("2026-01-01", "2026-02-01", "2026-03-01"), greenCardOn: `2026-03-${String(11 + i * 2).padStart(2, "0")}` }),
     );
@@ -607,11 +607,11 @@ describe("after a third FTA0", () => {
       rec({ accountEvents: [...fta("2026-05-01", "2026-06-01"), { on: "2026-07-01", form: "i765", code: "FTA0" }] }),
     ];
     const r = thirdFta0([...cards, ...waiting], TODAY_ISO);
-    expect(r).toEqual({ reported: 12, withCard: 5, medianToCard: 14, waiting: 5, medianWaiting: 139 });
+    expect(r).toEqual({ reported: 12, withCard: 5, medianToCard: 14, waiting: 5 });
   });
 
   it("is all zeros with nothing reported", () => {
-    expect(thirdFta0([], TODAY_ISO)).toEqual({ reported: 0, withCard: 0, medianToCard: null, waiting: 0, medianWaiting: null });
+    expect(thirdFta0([], TODAY_ISO)).toEqual({ reported: 0, withCard: 0, medianToCard: null, waiting: 0 });
   });
 });
 

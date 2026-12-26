@@ -5,8 +5,8 @@ import { api, internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 
 /**
- * What one person's timeline adds to the board, read before and after. A timeline shared in the month its row would
- * give waits off both lists until that month is over; one the list doesn't show moves no count on its own.
+ * What one person's timeline adds to the board, read before and after. A timeline waits off both lists while
+ * the month its row would give is still running; one the list doesn't show moves no count on its own.
  */
 type Row = Partial<Doc<"communityTimelines">>;
 type T = ReturnType<typeof createTestContext>;
@@ -75,10 +75,10 @@ describe("a timeline shared in its own I-485's month", () => {
     at("2026-11-10");
     const t = createTestContext();
     await crowd(t, 25);
-    const id = await add(t, { permFiledOn: "2025-04-15", country: "china" });
+    await save(t, 1, { i140FiledOn: "2025-04-15" });
     const before = await read(t);
     at("2026-12-10");
-    await t.run((ctx) => ctx.db.patch(id, { i485FiledOn: "2026-12-08" }));
+    await save(t, 1, { i140FiledOn: "2025-04-15", i485FiledOn: "2026-12-08" });
     const after = await read(t);
     expect([after.board.rows, after.office.rows]).toEqual([before.board.rows, before.office.rows]);
   });
@@ -170,6 +170,19 @@ describe("a timeline shared in its own I-485's month", () => {
     expect((await t.run((ctx) => ctx.db.get(id)))?.listedAt).toBeUndefined();
   });
 
+  it("waits when a private one from an earlier month goes public with this month's I-485", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    at("2026-11-10");
+    const t = createTestContext();
+    await crowd(t, 25);
+    await save(t, 1, { i140FiledOn: "2025-04-15", public: false });
+    at("2026-12-10");
+    await save(t, 1, { i140FiledOn: "2025-04-15", i485FiledOn: "2026-12-08" });
+    expect(china(await read(t))).toEqual([[], []]);
+    at("2026-12-31");
+    expect(china(await read(t)).map((rows) => rows.length)).toEqual([1, 1]);
+  });
+
   it("doesn't open a list on timelines that wait", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     at("2026-12-10");
@@ -223,14 +236,14 @@ describe("the board's counts", () => {
     const figures = async () => {
       const { board: b } = await read(t);
       const emma = b.contacts.find((x) => x.kind === "emma")!;
-      return { medians: [b.thirdFta0.medianToCard, b.thirdFta0.medianWaiting, emma.medianToCard], counts: [b.thirdFta0.withCard, b.thirdFta0.waiting, emma.withCard, emma.waiting] };
+      return { medians: [b.thirdFta0.medianToCard, emma.medianToCard], counts: [b.thirdFta0.withCard, b.thirdFta0.waiting, emma.withCard, emma.waiting] };
     };
     for (let i = 0; i < 5; i++) {
       await add(t, told(i, "2026-06-10"));
       await add(t, told(i));
     }
     const first = await figures();
-    expect(first).toEqual({ medians: [29, 192, 29], counts: [5, 5, 5, 5] });
+    expect(first).toEqual({ medians: [29, 29], counts: [5, 5, 5, 5] });
     // Days far from the listed ones, so any one of them taken in would move a median.
     const far = await Promise.all(Array.from({ length: 5 }, () => add(t, { ...told(19), public: false })));
     expect(await figures()).toEqual({ medians: first.medians, counts: [5, 10, 5, 10] });

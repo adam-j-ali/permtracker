@@ -602,7 +602,7 @@ const showsGreenCard = (r: Doc<"communityTimelines">) => shows(r) && isGreenCard
 const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r) && isGreenCardTimeline(r);
 
 /** Whether a list may show the timeline today: shown, listed by its author, and not waiting for its first month to end. */
-const listable = (r: Doc<"communityTimelines">) => shows(r) && listed(r) && !waitsForMonth(asRecord(r), r._creationTime);
+const listable = (r: Doc<"communityTimelines">) => shows(r) && listed(r) && !waitsForMonth(asRecord(r));
 
 /**
  * `listedAt` for every write that changes a timeline's dates, from the row as it stood before: one a list was showing
@@ -705,7 +705,6 @@ export const board = query({
       withCard: v.number(),
       medianToCard: v.union(v.number(), v.null()),
       waiting: v.number(),
-      medianWaiting: v.union(v.number(), v.null()),
     }),
     waiting: v.object({
       open: v.boolean(),
