@@ -249,15 +249,15 @@ const stopName = (id: string): string => STOPS.find((s) => s.id === id)?.short ?
 const rowStart = (r: BoardRow) => r.start ?? (r.filedMonth ? { id: "permFiledOn" as const, month: r.filedMonth } : null);
 
 /** A row's dated steps in the order they happened, each with its days from the row's first one. */
-function rowMarks(r: BoardRow): { id: string; day: number; month: string | null }[] {
+function rowMarks(r: BoardRow): { id: string; day: number }[] {
   const start = rowStart(r);
   if (!start) return [];
   const dated = r.stops.flatMap((s) => {
     const day = s.fromStart === undefined ? s.day : s.fromStart;
-    return day !== null && day >= 0 ? [{ id: s.id as string, day, month: s.month }] : [];
+    return day !== null && day >= 0 ? [{ id: s.id as string, day }] : [];
   });
   // The PERM filing is a row's start and never one of its stops.
-  return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0, month: start.month }] : []), ...dated].sort((a, b) => a.day - b.day);
+  return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0 }] : []), ...dated].sort((a, b) => a.day - b.day);
 }
 
 /** "I-485 filed, Jul 2026". */
@@ -341,7 +341,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                     {shown.map((s) => (
                       <span
                         key={s.id}
-                        data-tip={`${stopName(s.id)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}${s.month ? `\n${monthName(s.month)}` : ""}`}
+                        data-tip={`${stopName(s.id)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`}
                         className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", DOT[s.id], shape(s.id))}
                         style={{ left: at(s.day) }}
                       />

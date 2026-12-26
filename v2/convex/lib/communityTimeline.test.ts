@@ -155,6 +155,19 @@ describe("toBoardRow", () => {
     expect(toBoardRow(rec({})).start).toBeNull();
   });
 
+  it("never gives a step's month beside its day count, so a row's days can't be worked back to a date", () => {
+    const r = rec({ i485FiledOn: "2026-01-30", biometricsOn: "2026-03-01", eadOn: "2026-04-30", interviewOn: "2026-07-31", greenCardOn: "2026-08-01" });
+    for (const row of [toBoardRow(r), toOfficeRow(r)]) {
+      expect(row.stops.some((s) => s.day !== null || ("fromStart" in s && s.fromStart !== null))).toBe(true);
+      expect(row.stops.filter((s) => s.month !== null)).toEqual([]);
+      // What a reader has is the start's month and the days since, so every day of that month still fits.
+      expect(JSON.stringify(row).match(/20\d\d-\d\d/g)?.filter((m) => m !== "2026-01" && m !== row.updatedMonth)).toEqual([]);
+    }
+    // A step with no day count keeps its month, the one thing the list can say about it.
+    const undated = toOfficeRow(rec({ greenCardOn: "2026-08-01" }));
+    expect(undated.stops.find((s) => s.id === "greenCardOn")).toEqual({ id: "greenCardOn", day: null, month: "2026-08" });
+  });
+
   it("marks the PERM half unverified when DOL's record was not found", () => {
     expect(toBoardRow(rec({ i140FiledOn: "2026-05-20" })).permVerified).toBe(false);
   });

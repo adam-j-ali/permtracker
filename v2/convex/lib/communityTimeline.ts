@@ -1651,7 +1651,10 @@ export interface BoardRow {
    * Null when they gave no date. Optional: a backend older than Dec 26 2026 sends none, and `day` alone.
    */
   start?: { id: BoardStartId; month: string } | null;
-  /** `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported. */
+  /**
+   * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported or
+   * earlier than it. `month` only for a step with no day count (`monthAlone`).
+   */
   stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
@@ -1666,6 +1669,19 @@ export interface BoardRow {
   updatedMonth: string;
 }
 
+/** Days from one date to a later one; null when either is missing or the second comes first. */
+const daysOnward = (from: string | undefined, to: string | undefined): number | null => {
+  const n = from && to ? daysBetweenOrNull(from, to) : null;
+  return n !== null && n >= 0 ? n : null;
+};
+
+/**
+ * A step's month, only where it has no day count. Several steps' months beside their exact days from one start leave
+ * few days, often one, that the start can be, and a list never shows an exact date (Privacy Policy). So a row gives
+ * the start's month and each step's days, and nothing more.
+ */
+const monthAlone = (iso: string | undefined, day: number | null): string | null => (iso && day === null ? iso.slice(0, 7) : null);
+
 /** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
 export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = false): BoardRow {
   const origin = r.permFiledOn ?? null;
@@ -1678,13 +1694,8 @@ export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = f
   }, null);
   const start = origin ? { id: "permFiledOn" as const, on: origin } : first;
   const stop = (id: DateFieldId | "permCertifiedOn") => {
-    const iso = dateOf(id);
-    return {
-      id,
-      day: origin && iso ? daysBetweenOrNull(origin, iso) : null,
-      fromStart: start && iso ? daysBetweenOrNull(start.on, iso) : null,
-      month: iso ? iso.slice(0, 7) : null,
-    };
+    const fromStart = daysOnward(start?.on, dateOf(id));
+    return { id, day: origin ? fromStart : null, fromStart, month: monthAlone(dateOf(id), fromStart) };
   };
   return {
     filedMonth: origin ? origin.slice(0, 7) : null,
@@ -1766,7 +1777,7 @@ export interface OfficeRow {
   interview: InterviewOutcomeId | null;
   contacts: ContactsSummary | null;
   h4: H4Summary | null;
-  /** Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported or not countable. */
+  /** Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported or not countable, and only then its month. */
   stops: { id: OfficeStopId; day: number | null; month: string | null }[];
   /** An RFE on the I-485, and how it ended; null when none was reported. */
   rfe: { outcome: RfeOutcomeId | null } | null;
@@ -1785,9 +1796,8 @@ export function toOfficeRow(r: TimelineRecord): OfficeRow {
     contacts: contactsOf(r),
     h4: h4Of(r),
     stops: OFFICE_STOPS.map((id) => {
-      const iso = r[id];
-      const day = origin && iso ? daysBetweenOrNull(origin, iso) : null;
-      return { id, day: day !== null && day >= 0 ? day : null, month: iso ? iso.slice(0, 7) : null };
+      const day = daysOnward(origin ?? undefined, r[id]);
+      return { id, day, month: monthAlone(r[id], day) };
     }),
     rfe: ((e) => (e ? { outcome: e.outcome ?? null } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
