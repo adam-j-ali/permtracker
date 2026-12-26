@@ -57,6 +57,7 @@ import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
+import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
 import { askToKeep, dropOldAsk, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -74,10 +75,19 @@ export function LoginPageClient() {
   const [password, setPassword] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
   const sentCode = useRefusedCode(step === "verification");
+  const codeWentTo = useRef("");
+  const backToForm = useCodeStepHistory(
+    step === "verification",
+    () => setStep("login"),
+    () => {
+      setEmail(codeWentTo.current);
+      setStep("verification");
+    },
+  );
   const changeAddress = () => {
     setPassword("");
     sentCode.toEmailBox();
-    setStep("login");
+    backToForm();
   };
   // An autofilled email or password must enable the button: see useFormDomSync.
   const credentialsFormRef = useFormDomSync({ email: setEmail, password: setPassword });
@@ -193,6 +203,7 @@ export function LoginPageClient() {
         pushWithProgress(router, afterSignIn("login"));
       } else {
         // Email not verified — provider re-sent a verification code
+        codeWentTo.current = email;
         setStep("verification");
         trackLoginFailed("unverified_email");
         toast.info("Your email isn’t verified yet. We’ve sent a new verification code.");
@@ -386,7 +397,7 @@ export function LoginPageClient() {
           {!sentCode.refused && (
             <div className="pt-4 text-center border-t-2 border-border">
               <button
-                onClick={() => setStep("login")}
+                onClick={backToForm}
                 className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
               >
                 <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />

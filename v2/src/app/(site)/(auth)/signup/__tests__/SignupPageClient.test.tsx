@@ -274,3 +274,20 @@ describe("a code its address refused", () => {
     expect(screen.getByRole("button", { name: "Back to signup" })).toBeTruthy();
   });
 });
+
+describe("Back from the code step", () => {
+  it("returns to the form as it was filled in, and Forward to the code box", async () => {
+    window.history.replaceState({ __NA: true }, "", "/signup");
+    signIn.mockResolvedValueOnce({ signingIn: false });
+    render(<SignupPageClient />);
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), { target: { value: "a-long-password" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    await screen.findByLabelText(/^Verification code/i);
+    act(() => window.history.back());
+    expect((await screen.findByLabelText<HTMLInputElement>(/^Email/)).value).toBe("person@example.com");
+    act(() => window.history.forward());
+    await screen.findByLabelText(/^Verification code/i);
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+});

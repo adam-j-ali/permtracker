@@ -58,6 +58,7 @@ import {
 } from "@/lib/auth/auth-telemetry";
 import { charLimitMessage } from "@/components/ui/char-limit";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
+import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
@@ -148,11 +149,16 @@ export function SignupPageClient() {
   // Verification step only needs the email
   const [verificationEmail, setVerificationEmail] = useState("");
   const sentCode = useRefusedCode(step === "verification");
+  const backToForm = useCodeStepHistory(
+    step === "verification",
+    () => setStep("credentials"),
+    () => setStep("verification"),
+  );
   const changeAddress = () => {
     setPassword("");
     setPasswordTouched(false);
     sentCode.toEmailBox();
-    setStep("credentials");
+    backToForm();
   };
 
   // Derived validation state
@@ -271,7 +277,6 @@ export function SignupPageClient() {
       if (turnstilePass) formData.set("turnstilePass", turnstilePass);
       formData.set("codeKey", sentCode.newKey());
 
-      setVerificationEmail(email);
       const result = await signIn("password", formData);
       authBreadcrumb("signup_signin_completed");
 
@@ -285,6 +290,7 @@ export function SignupPageClient() {
         // The code is on its way. This step's widget goes with the step, so a token it holds is let go too: coming
         // back asks the check for a fresh one.
         setTurnstileToken(null);
+        setVerificationEmail(email);
         setStep("verification");
         toast.success("Verification code sent to your email");
       }
@@ -476,7 +482,7 @@ export function SignupPageClient() {
           {!sentCode.refused && (
             <div className="pt-4 text-center border-t-2 border-border">
               <button
-                onClick={() => setStep("credentials")}
+                onClick={backToForm}
                 className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
               >
                 <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
