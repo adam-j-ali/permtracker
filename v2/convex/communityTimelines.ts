@@ -26,6 +26,7 @@ import {
   PERM_CASE,
   EVENT_FORMS,
   NVC_DATES,
+  NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   APPLICANTS,
   METRIC_MIN_N,
@@ -61,6 +62,7 @@ import {
   summarizeRfes,
   tallyCodes,
   thirdFta0,
+  tellsNvcRow,
   timelineTextFields,
   WORK_DETAILS_OPEN,
   asListed,
@@ -357,6 +359,8 @@ export const save = internalMutation({
     input: timelineInput,
     /** When the person ticked the account reader's save box, sent only by a save that carries the tick. */
     readerConsentAt: v.optional(v.number()),
+    /** The form that saved says the National Visa Center's steps join a listed row (lib tellsNvcRow). */
+    nvcOnRow: v.optional(v.boolean()),
   },
   returns: saveResult,
   handler: async (ctx, a) => {
@@ -411,6 +415,8 @@ export const save = internalMutation({
     // undefined deletes it, which is exactly what a cleared field means.
     const patch: Record<string, unknown> = { public: fields.public, updatedAt: now };
     for (const k of fieldKeys()) patch[k] = fields[k];
+    // Written by every save, so one from a page opened before the sentence leaves the steps off the row again.
+    patch.nvcOnRow = a.nvcOnRow === true && tellsNvcRow(fields, NVC_ROW_OPEN) ? true : undefined;
     // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
     // A timeline apart from the green card ones holds no account update, so it holds no yes to saving them either.
     if (apart) patch.readerConsent = undefined;
@@ -764,7 +770,7 @@ export const board = query({
     const perCenter = byPlace(ready, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
-    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates())));
+    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), undefined, NVC_ROW_OPEN)));
     // What the counts read (countApart): the rows above one by one, every other timeline by fives.
     const said = onList.map((r) => asListed(asRecord(r)));
     const rest = all.filter((r) => !onList.includes(r)).map(asRecord);

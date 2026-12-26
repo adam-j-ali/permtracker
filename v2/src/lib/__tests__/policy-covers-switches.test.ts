@@ -14,7 +14,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MORE_PAPERS_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
@@ -488,7 +488,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "NVC_TIMELINE_OPEN (the National Visa Center's steps on a shared timeline)",
     on: NVC_TIMELINE_OPEN,
     heading: "Timelines You Share",
-    says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+    says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+  },
+  {
+    name: "NVC_ROW_OPEN (the National Visa Center's steps on a listed timeline's row)",
+    on: NVC_ROW_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "We use them for the consular figures on the site. If you chose to show your timeline in the public lists, its row " +
+        "shows these days too, as days from filing, never the dates, and never with your name or a case number.",
+    ),
   },
   {
     name: "CASE_LIST_CONTEXT_OPEN (the assistant told of the Cases page's search words, filters and ticked cases)",

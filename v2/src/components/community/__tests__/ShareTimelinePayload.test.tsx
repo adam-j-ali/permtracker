@@ -235,6 +235,7 @@ describe("the share form posts the same body however it asks", () => {
         "interviewOn": "2025-09-10",
         "nvcDocumentarilyCompleteOn": "2024-10-05",
         "nvcFeesPaidOn": "2024-10-03",
+        "nvcOnRow": true,
         "nvcReceivedOn": "2024-10-01",
         "nvcWelcomeLetterOn": "2024-10-02",
         "public": false,

@@ -2036,6 +2036,8 @@ export default defineSchema({
     nvcFeesPaidOn: v.optional(v.string()),
     ds260SubmittedOn: v.optional(v.string()),
     nvcDocumentarilyCompleteOn: v.optional(v.string()),
+    /** The author's last save was told these steps join its listed row, as days (lib NVC_ROW_OPEN). Absent on one saved before: its row leaves them out. */
+    nvcOnRow: v.optional(v.boolean()),
     /** Days with a rule of their own: in the figures, and as days on a listed row (lib FIGURE_DATES). Every save refuses each while its switch is off. */
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),

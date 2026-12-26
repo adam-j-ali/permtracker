@@ -49,6 +49,7 @@ import {
   paperKindsFor,
   paperSlot,
   BIOMETRICS_OUTCOMES,
+  NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   RFE_DAYS_OPEN,
   RFE_FORMS,
@@ -166,6 +167,7 @@ function NvcDates({ uid, form, set }: { uid: string; form: TimelineInput; set: S
           </div>
         </Fragment>
       ))}
+      {NVC_ROW_OPEN ? <p className="text-sm text-muted-foreground sm:col-span-2">{NVC_HINT}</p> : null}
     </>
   );
 }
@@ -625,6 +627,7 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
 
 const RFE_HINT = "These count in the figures. If your timeline is in the public lists, its row shows the days too, as days from filing: never the dates.";
 const NOTICE_HINT = "Optional. It counts in how much notice people get. If your timeline is in the public lists, its row shows this day too, as days from filing: never the date.";
+export const NVC_HINT = "The National Visa Center's days count in the consular figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates.";
 const DENIAL_HINT = "A denial counts in the figures. If your timeline is in the public lists, its row shows the denial too, as days from filing: never the date.";
 const I130_INTERVIEW_HINT = "This day counts in the figures. If your timeline is in the public lists, its row shows it too, as days from filing: never the date.";
 export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates or the reason.";

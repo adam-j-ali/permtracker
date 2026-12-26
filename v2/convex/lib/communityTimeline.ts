@@ -282,8 +282,9 @@ export type H4DateId = (typeof H4_DATES)[number]["id"];
  * The National Visa Center's steps on a case finishing abroad, before its interview, in State's order: the case form's
  * own steps (CONSULAR_DATE_FIELDS, `caseField`) under the names the case form gives them. A consular timeline's
  * interview and visa are its `interviewOn` and `greenCardOn`, as they always were. Kept apart from DATE_FIELDS, so no
- * board, office, case or weekly count draws them: they count only in the consular figures the server works out
- * (scripts/lib_reported_summary.py, the documentarily complete day as `nvc_complete`).
+ * office, case or weekly count draws them: they count in the consular figures the server works out
+ * (scripts/lib_reported_summary.py, the documentarily complete day as `nvc_complete`), and a listed row gives them as
+ * days only where its author's save was told so (NVC_ROW_OPEN).
  */
 export const NVC_DATES = [
   { id: "nvcReceivedOn", caseField: "nvcReceivedDate", label: GREEN_CARD_FIELD_LABELS.nvcReceivedDate },
@@ -305,6 +306,19 @@ export type NvcDateId = (typeof NVC_DATES)[number]["id"];
  * refuses them (validateTimeline), and no read hands one back.
  */
 export const NVC_TIMELINE_OPEN = true;
+
+/**
+ * Whether a listed row may give these steps, as days from filing. Opens with the Privacy Policy's sentence that says so
+ * (policy-covers-switches.test.ts). A timeline saved before that sentence was shared for the figures alone, so the
+ * switch isn't enough: the row needs `nvcOnRow` too, which only a save from a form that carries the sentence writes
+ * (`tellsNvcRow`, sent by the browser) and any later save without it takes away. A copy of the page opened before the
+ * release sends none, and no approval or other write sets it.
+ */
+export const NVC_ROW_OPEN = true as boolean;
+
+/** Whether a save from this form was told its National Visa Center steps join the row. `open` is NVC_ROW_OPEN as the caller imported it. */
+export const tellsNvcRow = (form: Pick<TimelineInput, "route" | NvcDateId>, open: boolean = NVC_ROW_OPEN): boolean =>
+  open && form.route === "consular" && NVC_DATES.some((f) => Boolean(form[f.id]));
 
 /** How the H-4 work permit went in: with the I-539 extension, or on its own. Asked beside its dates. */
 export const H4_EAD_ROUTES = [
@@ -1493,6 +1507,8 @@ export interface TimelineRecord extends TimelineFields {
   /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
   status?: TimelineStatus;
   hiddenAt?: number;
+  /** Its author's last save came from a form that says the National Visa Center's steps join the row (NVC_ROW_OPEN). Absent on every timeline saved before. */
+  nvcOnRow?: boolean;
   /** Set while a list has shown it without a break (`waitsForMonth`). Never on a row, an export or a person's own copy. */
   listedAt?: number;
   updatedAt: number;
@@ -1807,7 +1823,7 @@ export interface BoardRow {
    * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported,
    * earlier than it, or too new to show (`settled`). `month` only on the I-485, where it stands for the start's.
    */
-  stops: { id: DateFieldId | "permCertifiedOn" | DetailDateId | FigureDateId; day: number | null; fromStart?: number | null; month: string | null }[];
+  stops: { id: DateFieldId | "permCertifiedOn" | DetailDateId | FigureDateId | NvcDateId; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
   /** The first RFE; `rfes` holds every one, but one whose day is too new to show (`settled`). */
@@ -1832,11 +1848,11 @@ type RowDate = (typeof ROW_DATES)[number];
 
 /**
  * Every day a board row draws: the road's, then the days that refine a step (DETAIL_DATES), a denial, an I-130's
- * interview and the consulate's steps, under the same rule as the rest (`settled`). Those are never a row's start or its
- * month: each follows a filing, an interview or a visa.
+ * interview, the consulate's steps and the National Visa Center's, under the same rule as the rest (`settled`). Those
+ * are never a row's start or its month: each follows a filing, an interview or a visa.
  * The 221(g)'s reason is on no row.
  */
-const ROW_STEPS: readonly (RowDate | DetailDateId | FigureDateId)[] = [...ROW_DATES, ...DETAIL_DATES.map((f) => f.id), ...FIGURE_DATES.map((f) => f.id)];
+const ROW_STEPS: readonly (RowDate | DetailDateId | FigureDateId | NvcDateId)[] = [...ROW_DATES, ...DETAIL_DATES.map((f) => f.id), ...FIGURE_DATES.map((f) => f.id), ...NVC_DATES.map((f) => f.id)];
 type RowStep = (typeof ROW_STEPS)[number];
 type RowDates = Partial<Record<RowStep, string>>;
 
@@ -1935,9 +1951,10 @@ export const TIMELINE_LAG =
 
 /**
  * `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center.
- * `figures`: the days with a rule of their own that join the row, each while its switch is on.
+ * `figures`: the days with a rule of their own that join the row, each while its switch is on. `nvcRowOpen` is
+ * NVC_ROW_OPEN; it opens the National Visa Center's steps only on a timeline whose last save was told (`nvcOnRow`).
  */
-export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): BoardRow {
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN, nvcRowOpen: boolean = NVC_ROW_OPEN): BoardRow {
   const { row: r, dates, month } = settled(raw, today);
   const origin = dates.permFiledOn ?? null;
   // Most people here never had a PERM: their days count from the first date they gave.
@@ -1958,7 +1975,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
     h4: h4Of(r, today),
     premium: r.premium ?? null,
     start: startId ? { id: startId, month: monthFor(startId) } : null,
-    stops: [...ROW_DATES, ...rowExtras(r, dates, figures)].filter((id) => id !== "permFiledOn").map((id) => {
+    stops: [...ROW_DATES, ...rowExtras(r, dates, figures), ...(nvcRowOpen && r.nvcOnRow === true && r.route === "consular" ? NVC_DATES.map((f) => f.id).filter((id) => dates[id] !== undefined) : [])].filter((id) => id !== "permFiledOn").map((id) => {
       const fromStart = daysOnward(from, dates[id]);
       return { id, day: origin ? fromStart : null, fromStart, month: id === startId ? null : monthFor(id) };
     }),

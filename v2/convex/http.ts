@@ -3461,6 +3461,7 @@ http.route({
       ipHash,
       input: { ...input, ...(accountEvents ? { accountEvents } : {}), ...(contacts ? { contacts } : {}), ...(moreRfes ? { moreRfes } : {}), ...(papers ? { papers } : {}) } as TimelineWire,
       ...(typeof tick === "number" ? { readerConsentAt: tick } : {}),
+      ...(b.nvcOnRow === true ? { nvcOnRow: true } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
   }),

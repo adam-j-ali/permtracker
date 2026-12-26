@@ -33,6 +33,7 @@ import {
   PAPERS_OPEN,
   PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
+  NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   PERM_CASE,
   ROUTES,
@@ -75,6 +76,7 @@ import {
   type Set,
   FigureDates,
   CONSULATE_HINT,
+  NVC_HINT,
   HoldReasonPick,
   figureDatesOn,
   InterviewCoveredTick,
@@ -689,7 +691,9 @@ export function TimelineQuestions({
     if ((i.dates ?? []).length === 1) {
       return (
         <>
-          {dayBlock(i, days[0]!, { big: true, first: true })} {item.key === i.key ? note : null}
+          {dayBlock(i, days[0]!, { big: true, first: true })}{" "}
+          {NVC_ROW_OPEN && i.key === NVC_DATES[0].id ? <p className="mt-3 text-sm text-muted-foreground"><KeepWhole>{NVC_HINT}</KeepWhole></p> : null}{" "}
+          {item.key === i.key ? note : null}
         </>
       );
     }

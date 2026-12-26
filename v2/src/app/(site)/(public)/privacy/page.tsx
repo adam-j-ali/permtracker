@@ -16,7 +16,7 @@ import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
 import { LEGAL_DBA, LEGAL_FORM, LEGAL_NAME, POSTAL_ADDRESS, TRADE_NAME } from "@/lib/constants/about";
 // The floors the policy states are the ones the code holds, read from the same constants.
-import { BOARD_OPENS_AT, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, MIN_CASE_REPORTERS, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, MIN_CASE_REPORTERS, NVC_ROW_OPEN, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
 // How long a deleted case can be restored, the same constant the restore and the retention run read.
 import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
 // The invitations an account can send a day, the same constant the invitation's cap reads.
@@ -1128,9 +1128,13 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"For a case finishing abroad: the day the National Visa Center created the case, the welcome " +
-                    "letter, the fees paid, the DS-260 submitted and the day the case was documentarily complete. We " +
-                    "use them only for the consular figures on the site, and they never show with your name or a " +
-                    "case number"}
+                    "letter, the fees paid, the DS-260 submitted and the day the case was documentarily complete. " +
+                    (NVC_ROW_OPEN
+                      ? "We use them for the consular figures on the site. If you chose to show your timeline in the " +
+                        "public lists, its row shows these days too, as days from filing, never the dates, and never " +
+                        "with your name or a case number."
+                      : "We use them only for the consular figures on the site, and they never show with your name or a " +
+                        "case number")}
                 </KeepWhole>
               </li>{" "}
               <li>
