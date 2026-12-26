@@ -521,6 +521,12 @@ function walker(page, cdp) {
           if (!SIGNED_IN) await pickers(cdp, true);
         }
       }
+      // A sign-in that ended mid-walk sends every page to the sign-in page, which is quiet and reads as a clean one.
+      const landed = new URL(page.url()).pathname;
+      if (SIGNED_IN && landed !== path.split(/[?#]/)[0]) {
+        missed.push(path);
+        await report("load", `ended at ${landed}`, "the page");
+      }
     } catch (e) {
       if (!reached) missed.push(path);
       await report("load", `stopped: ${String(e.message).split("\n")[0].slice(0, 220)}`, "the page").catch(() => {});
