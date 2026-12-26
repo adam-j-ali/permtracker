@@ -36,7 +36,7 @@ describe("an account email waiting for a retry", () => {
   });
 
   it("is dropped once its own switch is off, and the others still go", async () => {
-    expect(await sent(ALL, { emailStatusUpdates: false })).toEqual(without("notification:status change"));
+    expect(await sent(ALL, { emailStatusUpdates: false })).toEqual(without("notification:status change", "notification:suggested dates"));
     expect(await sent(ALL, { emailStatusUpdates: true, emailDeadlineReminders: false })).toEqual(
       without("notification:sendDeadlineDigestEmail"),
     );
@@ -49,6 +49,12 @@ describe("an account email waiting for a retry", () => {
     expect(await sent([...ALL, "notification:sendAccountDeletionEmail"], { emailNotificationsEnabled: false })).toEqual([
       "notification:sendAccountDeletionEmail",
     ]);
+  });
+
+  it("has a rule for every saved-case email, so a new one can't go out after its switch is off", () => {
+    const named = [...readFileSync("convex/notificationActions.ts", "utf8").matchAll(/logContext: "([^"]+)"/g)].map((m) => `notification:${m[1]}`);
+    expect(named.length).toBeGreaterThan(2);
+    expect(named.filter((k) => !(k in ACCOUNT_MAIL_RULES))).toEqual([]);
   });
 
   it("names every kind as its send does", () => {

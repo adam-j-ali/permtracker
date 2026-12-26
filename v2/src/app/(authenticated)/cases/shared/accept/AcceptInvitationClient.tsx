@@ -193,7 +193,7 @@ export function AcceptInvitationClient() {
       <ul className="list-disc space-y-2 pl-5 text-base">
         <li>You&apos;ll see its steps, its dates and where it stands. You can&apos;t change anything.</li>{" "}
         <li>You can turn on email alerts for it.</li>{" "}
-        <li className="[overflow-wrap:anywhere]">{whatInviterSees(Who, invitation.mayShowAccount)}</li>{" "}
+        <li className="[overflow-wrap:anywhere]">{whatInviterSees(Who, invitation.mayShowAccount, invitation.maySuggest)}</li>{" "}
         <li className="[overflow-wrap:anywhere]">
           {`You or ${who} can end the link at any time, and ending it removes the case from your account.`}
         </li>

@@ -43,6 +43,7 @@
 
 import { alertUseValidator } from "./lib/alertUses";
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
+import { suggestedDateFieldValidator } from "./lib/suggestedDateFields";
 import { visaKindValidator, visaLookSource, visaLookValidator, visaStatusKeyValidator } from "./lib/visaLooks";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
@@ -628,6 +629,13 @@ export default defineSchema({
      * it shows (convex/lib/accountBesideFirm.ts). Absent: nothing is shown. Only while FIRM_SEES_ACCOUNT_OPEN is on.
      */
     accountReceipts: v.optional(v.array(v.string())),
+    /**
+     * Dates the client suggested for steps the case has none for (convex/suggestedDates.ts), one a step. `refusedAt`:
+     * the firm didn't add it. Deleted when the firm adds it, the client takes it back, or the link ends.
+     */
+    suggestedDates: v.optional(v.array(v.object({ field: suggestedDateFieldValidator, date: v.string(), at: v.number(), refusedAt: v.optional(v.number()) }))),
+    /** The Eastern day the firm was last emailed about them: once a day at most. */
+    suggestionMailOn: v.optional(v.string()),
   })
     .index("by_caseId", ["caseId"])
     .index("by_ownerId", ["ownerId"])

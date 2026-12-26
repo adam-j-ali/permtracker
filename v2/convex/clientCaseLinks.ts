@@ -45,6 +45,7 @@
  * WHAT THE OWNER SEES. `forCase` gives each link's state: the address it typed, when it was sent, and whether and when
  * it was accepted or ended. Never the client's account, name or address. One thing more once the client chooses it, while
  * FIRM_SEES_ACCOUNT_OPEN is on: what their USCIS account shows for this case's own receipts (lib/accountBesideFirm.ts).
+ * And a date the client suggests for a step the case has none for, while CLIENT_SUGGESTS_OPEN is on (suggestedDates.ts).
  *
  * ENDING. The owner's `end` deletes the row. The client's `leave` (or `decline`) erases the address, the key and the
  * client from it, and the row stays ENDED_KEEP_DAYS so the owner's card says it ended. Either way the case leaves the
@@ -121,6 +122,7 @@ import { readWithMainFacts } from "./lib/derivativeRead";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { finalActionCurrent } from "./lib/road/visaFinalAction";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { clientSuggestsOpen } from "./lib/suggestedDates";
 import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
@@ -266,7 +268,7 @@ async function rowByKey(ctx: QueryCtx | MutationCtx, key: string): Promise<Doc<"
 }
 
 /** The accepted link `linkId` names, when the caller is its client and its case is still there. */
-async function myLink(
+export async function myLink(
   ctx: QueryCtx | MutationCtx,
   userId: Id<"users">,
   linkId: string,
@@ -532,7 +534,7 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
       const { render } = await import("react-email");
       const { ClientCaseInvite } = await import("../src/emails/ClientCaseInvite");
       html = await render(
-        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen() }),
+        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen(), maySuggest: !admitted.own && clientSuggestsOpen() }),
       );
     } catch (error) {
       await recordError(ctx, "action", "clientCaseLinks.sendInvitation.render", error);
@@ -641,7 +643,7 @@ const invitationV = v.union(
   /** Another account accepted it. */
   v.object({ state: v.literal("used") }),
   /** Waiting for an answer. Past `expiresAt`, the page says it expired and `accept` refuses it. */
-  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean() }),
+  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean(), maySuggest: v.boolean() }),
 );
 
 /**
@@ -670,6 +672,7 @@ export const invitation = query({
       caseLine: sharedCaseLine(caseDoc, row.ownShare === true),
       expiresAt: row.expiresAt,
       mayShowAccount: row.ownShare !== true && firmSeesAccountOpen(),
+      maySuggest: row.ownShare !== true && clientSuggestsOpen(),
     };
   },
 });

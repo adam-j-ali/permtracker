@@ -29,6 +29,7 @@ import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
+import { DatesYourClientSuggested } from "@/components/cases/shared/SuggestedDates";
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { i140Filed } from "@convex/lib/perm/filed";
@@ -121,6 +122,9 @@ export function OverviewTab({
 
   return (
     <div className="space-y-8">
+      {/* A date the client suggested waits for an answer, so it comes first; nothing is drawn while none does. */}
+      {caseData.isSample === true || isOwnCaseMarked(caseData) ? null : <DatesYourClientSuggested caseId={caseId} />}
+
       {/* Next Up — expandable with quick-edit */}
       {caseData.caseStatus !== "closed" && (() => {
         const nextAction = withNvcDay(calculateNextAction(caseData), nvc.own);

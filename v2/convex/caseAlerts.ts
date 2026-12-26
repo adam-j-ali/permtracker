@@ -131,6 +131,9 @@
  * case's status change goes at once (IMMEDIATE_KINDS), and everything else
  * waits so one person gets at most one bundled alert email a day.
  *
+ * An account's own saved-case mail (convex/notificationActions.ts) has no pool: a status change, an auto-closure, and
+ * a client's suggested dates, which go at most once a day for a shared case.
+ *
  * Browser notifications claim no line above: a push spends no email. A
  * receipt's (convex/uscisPushAlerts.ts), a receipt block's
  * (convex/blockPushAlerts.ts), DOL's queue reaching a month
