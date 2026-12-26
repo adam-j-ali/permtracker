@@ -4,13 +4,14 @@ import { ROW_LINK } from "@/components/entities/caseRows";
 import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
 
-import { SortableHeader } from "@/components/tools/SortableHeader";
+import { SortableHeader, SortableSortBox } from "@/components/tools/SortableHeader";
 import { CaseStatusChip } from "@/components/ui/badge";
 import type { SortState } from "@/lib/tableSort";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import
 // line on its own, so a type import wrapped over several lines reads as a
 // runtime import of a "server-only" module.
 import type { CaseChange } from "@/lib/db/changes";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { PROGRAM_LABEL } from "@/lib/changeProgram";
 import { entityHref } from "@/lib/entityPayload";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -54,8 +55,10 @@ export function ChangeTable({
   showDay?: boolean;
 }) {
   return (
+    <>
+    {sortable ? <SortableSortBox columns={showDay ? CHANGE_COLUMNS_WITH_DAY : CHANGE_COLUMNS} sort={sort} onSort={onSort} className="mt-4" /> : null}{" "}
     <ScrollBox cue label={caption} className="mt-4">
-      <table className="w-full min-w-[1040px] border-collapse text-left text-base">
+      <table className="w-full border-collapse sm:min-w-[1040px] text-left text-base">
         <caption className="sr-only">{caption}</caption>
         <SortableHeader
           columns={showDay ? CHANGE_COLUMNS_WITH_DAY : CHANGE_COLUMNS}
@@ -80,11 +83,11 @@ export function ChangeTable({
                   React warns it breaks hydration, which
                   no-whitespace-in-table-rows.test.ts pins. */}
               {showDay ? (
-                <td className="whitespace-nowrap px-3 py-3 font-mono text-sm">
+                <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">
                   {c.observedOn}{" "}
                 </td>
               ) : null}
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-base">
+              <td className="px-3 py-3 font-mono text-base sm:whitespace-nowrap">
                 {/* PendingLink: the case page asks DOL live for a case it doesn't hold, seconds of a press that
                     looked ignored. The dot holds its place, so the column never widens under the press. */}
                 <PendingLink
@@ -93,14 +96,26 @@ export function ChangeTable({
                 >
                   {c.caseNumber}
                 </PendingLink>{" "}
+                <FoldedFigures
+                  wrap
+                  className="whitespace-normal font-sans"
+                  items={[
+                    { key: "seen", label: "Seen", value: showDay ? c.observedOn : null },
+                    { key: "program", label: "Program", value: PROGRAM_LABEL[c.program] },
+                    { key: "employer", label: "Employer", value: c.employerName ? (c.employerSlug ? <IntentLink href={entityHref("employer", c.employerSlug)} className="link">{c.employerName}</IntentLink> : c.employerName) : "Not named in the live record yet" },
+                    { key: "title", label: "Job title", value: c.jobTitle },
+                    { key: "filed", label: "Filed", value: c.filingDate },
+                    { key: "from", label: "Changed from", value: c.fromStatus },
+                  ]}
+                />
               </td>
               <td className="whitespace-nowrap px-3 py-3">
                 <CaseStatusChip status={c.toStatus} />{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft">
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft max-sm:hidden">
                 {PROGRAM_LABEL[c.program]}{" "}
               </td>
-              <td className="px-3 py-3 font-bold">
+              <td className="px-3 py-3 font-bold max-sm:hidden">
                 {c.employerName && c.employerSlug ? (
                   <IntentLink href={entityHref("employer", c.employerSlug)} className="link -my-3 inline-flex min-h-11 items-center">
                     {c.employerName}
@@ -113,11 +128,11 @@ export function ChangeTable({
                   )
                 )}{" "}
               </td>
-              <td className="px-3 py-3 text-soft">{c.jobTitle ?? ""}{" "}</td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm">
+              <td className="px-3 py-3 text-soft max-sm:hidden">{c.jobTitle ?? ""}{" "}</td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">
                 {c.filingDate ?? ""}{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground">
+              <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground max-sm:hidden">
                 {c.fromStatus}{" "}
               </td>
             </tr>
@@ -125,6 +140,7 @@ export function ChangeTable({
         </tbody>
       </table>
     </ScrollBox>
+    </>
   );
 }
 

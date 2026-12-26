@@ -52,6 +52,8 @@ describe("the share USCIS approved of those it decided", () => {
     expect(screen.getByRole("img", { name: /82% of those decided were approved in FY2024, 27% in FY2026/ })).toBeTruthy();
     expect(container.querySelectorAll(".col-stack")).toHaveLength(2);
     const table = screen.getAllByRole("table").at(-1)!;
+    // What a phone repeats under a row's name is left out: rows are read as their columns.
+    table.querySelectorAll("[data-folded]").forEach((e) => e.remove());
     expect(within(table).getByRole("columnheader", { name: "Approval rate" })).toBeTruthy();
     expect(within(table).getAllByRole("row")[1]!.textContent).toMatch(/FY2026\s*27%\s*1,527\s*4,152/);
     expect(within(table).getAllByRole("row")[2]!.textContent).toMatch(/FY2025\s*Not available\s*Withheld\s*4,177/);

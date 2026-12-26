@@ -39,8 +39,10 @@ describe("the privacy page carries the USCIS attestation's provisions", () => {
   });
 
   it("explains the public-figures switch's benefit and risk, and its effect on a relative", () => {
-    // On by default for accounts made from Dec 10 2026 (approved Dec 9 2026), with the way to turn it off said plainly.
-    expect(collected).toMatch(/the switch starts on, and you can turn it off at any time/);
+    // On by default, with the way to turn it off said plainly.
+    expect(collected).toMatch(/Unless you switch off ..?Count my cases in the public figures..? in Settings/);
+    expect(collected).toMatch(/the switch starts on\. If your account is older, we ask you once/);
+    expect(collected).toMatch(/Counting your cases makes the figures better for everyone waiting on the same step/);
     expect(collected).toMatch(/The risk is small/);
     expect(collected).toMatch(/A family-based timeline can hold a relative&apos;s dates/);
   });

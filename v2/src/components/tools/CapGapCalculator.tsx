@@ -70,7 +70,7 @@ export function CapGapPart() {
 
   return (
     <div className="object p-5 sm:p-8">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
         <div>
           <Label htmlFor={ids.opt}>OPT ends</Label>{" "}
           <DateInput id={ids.opt} value={optEnds} onChange={(e) => setOptEnds(e.target.value)} className="mt-1.5" />{" "}

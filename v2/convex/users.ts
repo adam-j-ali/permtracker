@@ -10,6 +10,8 @@ import { validateInputLengths, INPUT_LIMITS } from "./lib/validation";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
 import { buildDefaultProfile } from "./lib/userDefaults";
+import { asksFacts, countsFacts, EARLIER_DATES_COUNT, factsOpen } from "./lib/countedFacts";
+import { PUBLIC_FIGURES_VERSION } from "./lib/policyConsent";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
 import { isLegacyHash } from "./lib/passwordHash";
@@ -127,20 +129,24 @@ export const setAnalyticsOff = mutation({
   },
 });
 
+/** The version a person says yes to, or nothing: only words that name every counted fact may record a yes to them. */
+const factsYes = (version: string | undefined) => (factsOpen() && version === PUBLIC_FIGURES_VERSION ? { countCaseFactsVersion: version } : {});
+
 /**
- * Count this account's cases in the public figures, or stop: Settings' switch (CountCasesToggle). Off unless switched
- * on; the hourly merge reads it through caseFigures.exportForMerge, so a change reaches the figures within the hour.
+ * Count this account's cases in the public figures, or stop: Settings' switch (CountCasesToggle). The hourly merge reads it
+ * through caseFigures.exportForMerge, so a change reaches the figures within the hour. `version` is the policy version the
+ * switch's own words describe: a page opened before they changed sends none, and its yes is to the older words alone.
  */
 export const setCountCaseDates = mutation({
-  args: { on: v.boolean() },
+  args: { on: v.boolean(), version: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { on }) => {
+  handler: async (ctx, { on, version }) => {
     const userId = await getCurrentUserId(ctx);
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
-    const patch = { countCaseDates: on, countCaseDatesAt: Date.now() };
+    const patch = { countCaseDates: on, countCaseDatesAt: Date.now(), ...(on ? factsYes(version) : {}) };
     if (profile) {
       await ctx.db.patch(profile._id, patch);
       return null;
@@ -151,6 +157,25 @@ export const setCountCaseDates = mutation({
       ...patch,
     });
     return null;
+  },
+});
+
+/** What Settings' switch shows: whether this account's cases count, and whether its words name every counted fact yet. */
+export const caseCounting = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ on: v.boolean(), facts: v.boolean() })),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
+    const [user, profile] = await Promise.all([
+      ctx.db.get(userId),
+      ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique(),
+    ]);
+    if (!profile) return null;
+    const facts = factsOpen();
+    // Until an older account answers, its switch reads off: nothing of its cases counts (lib/countedFacts.ts).
+    const on = facts && !EARLIER_DATES_COUNT ? countsFacts({ user, profile }) : profile.countCaseDates === true;
+    return { on, facts };
   },
 });
 
@@ -165,6 +190,10 @@ const ASK_MAX_CASES = 3;
  * Whether the dashboard asks this account, once, to count its cases in the public figures: signed in, at least one
  * saved case, and no choice yet (not switched either way in Settings, not answered Not now). The switch stays off until
  * the person says yes: the Privacy Policy promises it, and USCIS's attestation wants active consent for any disclosure.
+ *
+ * Once every fact counts (lib/countedFacts.ts), the question is that one, and it goes to every account from before the
+ * policy named them, one already counting its dates and one keeping clients' cases included. A no given to either
+ * question is never asked over.
  */
 export const countCasesAsk = query({
   args: {},
@@ -176,7 +205,16 @@ export const countCasesAsk = query({
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
-    if (!profile || profile.countCaseDates !== undefined || profile.countCaseDatesAskedAt !== undefined) return false;
+    if (!profile || profile.countCaseDatesAskedAt !== undefined) return false;
+    if (factsOpen()) {
+      if (!asksFacts({ user: await ctx.db.get(userId), profile })) return false;
+      const some = await ctx.db
+        .query("cases")
+        .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+        .take(ASK_MAX_CASES + 1);
+      return some.some((c) => !c.isSample);
+    }
+    if (profile.countCaseDates !== undefined) return false;
     // One to three cases: a person's own, or a household's. More is most likely a firm keeping its clients' cases,
     // which aren't the account holder's to count; Settings still has the switch, with the same warning.
     const cases = await ctx.db
@@ -190,13 +228,13 @@ export const countCasesAsk = query({
 
 /** The answer to that one question: Yes switches counting on; Not now leaves it off and is never asked again. */
 export const answerCountCasesAsk = mutation({
-  args: { yes: v.boolean() },
+  args: { yes: v.boolean(), version: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { yes }) => {
+  handler: async (ctx, { yes, version }) => {
     const userId = await getCurrentUserId(ctx);
     const now = Date.now();
     // "Not now" is a no, recorded as one: the switch is off and the ask doesn't come back.
-    const patch = yes ? { countCaseDates: true, countCaseDatesAt: now } : { countCaseDates: false, countCaseDatesAt: now, countCaseDatesAskedAt: now };
+    const patch = yes ? { countCaseDates: true, countCaseDatesAt: now, ...factsYes(version) } : { countCaseDates: false, countCaseDatesAt: now, countCaseDatesAskedAt: now };
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))

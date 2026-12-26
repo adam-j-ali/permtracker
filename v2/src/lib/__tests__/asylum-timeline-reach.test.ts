@@ -17,6 +17,7 @@ const MAY = {
   "convex/lib/asylumTimeline.ts": "names them",
   "convex/lib/communityTimeline.ts": "checks a save",
   "convex/communityTimelines.ts": "saves, hands its author theirs, shows the review card, sends the day counts",
+  "convex/caseFigures.ts": "adds a counted saved case's own day counts to the list the server is sent",
   "convex/http.ts": "the day counts' own list for the server",
   "scripts/build_reported_cases.py": "stores the totals",
   "scripts/lib_reported_summary.py": "works the totals out",

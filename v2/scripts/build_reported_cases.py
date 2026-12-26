@@ -333,11 +333,135 @@ def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
 APP_CATEGORIES = {"EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}
 
 
-def app_record(row: dict) -> dict:
+# A saved case's own category words (convex/lib/perm/greenCard.ts EB_CATEGORIES and the older i140Category), as the merge's.
+FACT_CATEGORIES = {**APP_CATEGORIES, "EB-3-professional": "EB-3", "EB-3-skilled": "EB-3", "EB-3-other": "EB-3 EW", "EB-4": "EB-4", "EB-5": "EB-5"}
+# The countries with their own visa bulletin line, by the code a saved case keeps; every other is the rest of the world.
+OWN_LINE = {"IN", "CN", "MX", "PH"}
+YES_NO_PREMIUM = {"yes": "yes", "no": "none"}
+
+
+def _latest(requests: list[dict], form: str) -> dict:
+    """The newest request for evidence on one form, which the form's decision follows: {"issued", "answered"} or {}."""
+    own = sorted((r for r in requests if r.get("form") == form), key=lambda r: r.get("issued") or "")
+    return own[-1] if own else {}
+
+
+def _status_permit(f: dict, kind: str) -> dict:
+    """The work permit that rests on a pending asylum case or TPS. Whether it's a first card isn't saved, so it isn't said."""
+    return {f"ead_{kind}_filed": f.get("eadFilingDate"), f"ead_{kind}_approved": f.get("eadApprovalDate"),
+            f"ead_{kind}_card": f.get("eadReceivedDate")}
+
+
+def _road_facts(f: dict) -> dict:
+    """An employment or a family case's facts after its petition: the I-485 at an office, or the consulate."""
+    card_ok, card_no = f.get("i485ApprovalDate"), f.get("i485DenialDate")
+    rfe, issued = _latest(f.get("requests") or [], "I-485"), f.get("visaIssuedDate")
+    return {
+        "chargeability": _country(f["country"] if f["country"] in OWN_LINE else "row") if f.get("country") else None,
+        "priority_date": f.get("priorityDate"), "office": f.get("i485FieldOffice"), "post": f.get("consularPost"),
+        "i485_receipt": f.get("i485ReceiptDate") or f.get("i485FilingDate"), "biometrics": f.get("i485BiometricsDate"),
+        "transfer": f.get("i485TransferDate"), "interview": f.get("i485InterviewDate"),
+        "i485_rfe_issued": rfe.get("issued"), "i485_rfe_answered": rfe.get("answered"),
+        "i485_decided": card_ok or card_no, "i485_decision": "approved" if card_ok else "denied" if card_no else None,
+        "ead": f.get("eadApprovalDate"), "ap": f.get("apApprovalDate"), "card": f.get("cardReceivedDate"),
+        "nvc_case": f.get("nvcReceivedDate"), "nvc_welcome": f.get("nvcWelcomeLetterDate"), "nvc_fees_paid": f.get("nvcFeesPaidDate"),
+        "ds260_submitted": f.get("ds260SubmittedDate"), "nvc_complete": f.get("nvcDocumentarilyCompleteDate"),
+        "consular_scheduled": f.get("consularInterviewLetterDate"), "consular_interview": f.get("consularInterviewDate"),
+        "consular_admin_processing": f.get("consularAdminProcessingDate"), "visa_issued": issued, "us_entry": f.get("usEntryDate"),
+        "consular_outcome": "issued" if issued else "221g" if f.get("consularAdminProcessingDate") else None,
+    }
+
+
+#: The three reviews of a prevailing wage, as the merge and the cases table name them.
+WAGE_REVIEWS = (("redetermination", "Redetermination"), ("director", "Director"), ("balca", "Balca"))
+
+
+def _employment_facts(f: dict) -> dict:
+    certified, denied = f.get("eta9089CertificationDate"), f.get("eta9089DenialDate")
+    approved, refused = f.get("i140ApprovalDate"), f.get("i140DenialDate")
+    rfi, rfe, used = f.get("rfi") or {}, _latest(f.get("requests") or [], "I-140"), f.get("i140PremiumProcessing")
+    added = f.get("i140I907ReceivedDate") if used else None
+    h1b_ok, h1b_no, h1b_rfe = f.get("h1bApprovalDate"), f.get("h1bDenialDate"), _latest(f.get("requests") or [], "I-129")
+    return {
+        **_road_facts(f), "category": FACT_CATEGORIES.get(f.get("category") or ""),
+        "pwd_filed": f.get("pwdFilingDate"), "pwd_issued": f.get("pwdDeterminationDate"),
+        **{f"wage_{ours}_{what}": f.get(f"pwd{theirs}{what.title()}Date") for ours, theirs in WAGE_REVIEWS for what in ("asked", "answered")},
+        "lca_certified": f.get("lcaCertificationDate"), "h1b_filed": f.get("h1bFilingDate"),
+        "h1b_decided": h1b_ok or h1b_no, "h1b_decision": "approved" if h1b_ok else "denied" if h1b_no else None,
+        "h1b_premium": "yes" if f.get("h1bFilingDate") and f.get("premiumStartDate") else None,
+        "h1b_rfe_issued": h1b_rfe.get("issued"), "h1b_rfe_answered": h1b_rfe.get("answered"),
+        "perm_filed": f.get("eta9089FilingDate"), "perm_audit": f.get("eta9089AuditDate"),
+        "perm_rfi": rfi.get("issued"), "perm_rfi_answered": rfi.get("answered"),
+        "perm_decided": certified or denied, "perm_decision": "approved" if certified else "denied" if denied else None,
+        "i140_receipt": f.get("i140FilingDate"), "i140_decided": approved or refused,
+        "i140_decision": "approved" if approved else "denied" if refused else None,
+        "i140_premium_on": added, "premium": None if used is None else "none" if not used else "after filing" if added else "yes",
+        "i140_rfe": "rfe" if rfe else None, "i140_rfe_issued": rfe.get("issued"), "i140_rfe_answered": rfe.get("answered"),
+        "center": CENTERS_BY_NAME.get((f.get("i140ServiceCenter") or "").lower()),
+    }
+
+
+def _family_facts(f: dict) -> dict:
+    approved, refused, rfe = f.get("i130ApprovalDate"), f.get("i130DenialDate"), _latest(f.get("requests") or [], "I-130")
+    return {
+        **_road_facts(f), "category": "Family", "family_line": f.get("familyCategory"),
+        "i130_receipt": f.get("i130ReceiptDate") or f.get("i130FilingDate"), "i130_interview": f.get("i130InterviewDate"),
+        "i130_decided": approved or refused, "i130_decision": "approved" if approved else "denied" if refused else None,
+        "i130_rfe_issued": rfe.get("issued"), "i130_rfe_answered": rfe.get("answered"),
+    }
+
+
+def _opt_facts(f: dict) -> dict:
+    kind = "stem" if f.get("optCategory") == "c3c" else "opt"
+    return {f"{kind}_filed": f.get("optFilingDate"), f"{kind}_approved": f.get("optApprovalDate"), f"{kind}_card": f.get("optCardReceivedDate"),
+            f"{kind}_premium": "yes" if f.get("premiumStartDate") else None}
+
+
+#: Each kind of saved case, as the merge names its facts. Everything here but an employment or a family case is papers beside a
+#: green card case (lib_reported_cases.PAPER_DATES), so it counts in its own form's figures and in no green card one.
+FACTS_OF = {
+    "employment": _employment_facts,
+    "family": _family_facts,
+    # The interview and the decision go to the asylum totals alone, in a list of their own.
+    "asylum": lambda f: {**_status_permit(f, "asylum"), "i730_filed": f.get("i730FilingDate"), "i730_approved": f.get("i730ApprovalDate")},
+    "tps": lambda f: {"i821_filed": f.get("i821FilingDate"), "i821_biometrics": f.get("i821BiometricsDate"),
+                      "i821_approved": f.get("i821ApprovalDate"), **_status_permit(f, "tps")},
+    "daca": lambda f: {"i821d_filed": f.get("i821dFilingDate"), "i821d_biometrics": f.get("i821dBiometricsDate"),
+                       "i821d_approved": f.get("i821dApprovalDate"),
+                       "i821d_round": {"initial": "first", "renewal": "renewal"}.get(f.get("dacaRequestType") or "")},
+    "n400": lambda f: {"n400_filed": f.get("n400FilingDate"), "n400_interview": f.get("n400InterviewDate"), "n400_oath": f.get("n400OathDate")},
+    "o1": lambda f: {"o1_filed": f.get("o1FilingDate"), "o1_approved": f.get("o1ApprovalDate"), "o1_premium": YES_NO_PREMIUM.get(f.get("o1Premium") or "")},
+    "opt": _opt_facts,
+    "i751": lambda f: {"i751_filed": f.get("i751FilingDate"), "i751_interview": f.get("i751InterviewDate"), "i751_approved": f.get("i751ApprovalDate")},
+    # The status alone is the I-539; otherwise the work permit, whose way in isn't saved.
+    "h4": lambda f: ({"h4_filed": f.get("i539FilingDate"), "h4_approved": f.get("i539ApprovalDate")} if f.get("h4StatusOnly")
+                     else {"h4_ead_filed": f.get("h4FilingDate"), "h4_ead_approved": f.get("h4ApprovalDate")}),
+    # Neither an employment case nor a family one: "unclear" keeps it out of both, and its consulate days still count there.
+    "k1": lambda f: {"basis": "unclear", "i129f_filed": f.get("k1FilingDate"), "i129f_approved": f.get("k1ApprovalDate"),
+                     "nvc_case": f.get("k1NvcReceivedDate"), "consular_interview": f.get("k1InterviewDate"),
+                     "visa_issued": f.get("k1VisaIssuedDate"), "us_entry": f.get("k1EntryDate"),
+                     "consular_outcome": "issued" if f.get("k1VisaIssuedDate") else None},
+}
+
+
+def fact_record(row: dict) -> dict | None:
+    """A saved case of an account that agreed to the policy naming every counted fact (Convex's lib/countedFacts.ts), as a
+    merge record: counted in the figures, never listed or named as a source. A kind this build doesn't know is left out."""
+    f = row["facts"]
+    facts = FACTS_OF.get(f.get("basis") or "")
+    if facts is None:
+        return None
+    return _no_empty({"source": "app", "key": str(row["id"]), "checked": True, "shows": False,
+                      "as_of": _et_day(row.get("updatedAt")), **facts(f)})
+
+
+def app_record(row: dict) -> dict | None:
     """A case saved in the app by an account that chose to count its cases in the public figures (Settings; Convex's
     caseFigures.exportForMerge): its dates, the I-140's category and premium processing, nothing else. It counts in
     the figures and is never listed or named as a source (`shows` false). Each case is its own person: an attorney's
-    account holds many people's cases."""
+    account holds many people's cases. An account that agreed to every counted fact sends those instead (`facts`)."""
+    if row.get("facts") is not None:
+        return fact_record(row)
     premium = None
     if row.get("i140PremiumProcessing") is not None:
         premium = "yes" if row["i140PremiumProcessing"] else "none"
@@ -608,6 +732,12 @@ def public_cases(cases: list[dict]) -> list[dict]:
             for c in cases if c["shows"] and not c["adds_nothing"]]
 
 
+def quiet_cases(cases: list[dict]) -> list[dict]:
+    """The cases nobody listed: a private timeline or a saved case that counts, with no public report of its own. A figure
+    beside one place, category and country takes them five at a time (lib_reported_summary.by_fives)."""
+    return [c["figures"] for c in cases if not c["shows"] and not c["adds_nothing"]]
+
+
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
                  events: list[dict] | None = None, silent: list[dict] | None = None,
                  details: list[dict] | None = None) -> dict[str, str]:
@@ -621,7 +751,7 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     listed = public_cases(cases)
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
             for k, v in {**rs.all_summaries(once, today, reports=reports, events=events, silent=silent, listed=listed,
-                                           details=details),
+                                           details=details, quiet=quiet_cases(cases)),
                          **rs.step_days(rs.prepared(listed), today),
                          **rs.place_days(rs.prepared(listed), today)}.items()}
 

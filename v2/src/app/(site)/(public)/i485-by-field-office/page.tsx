@@ -14,6 +14,7 @@
  * printed as D) stays withheld, not zero.
  */
 
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PhonePart } from "@/components/ui/phone-part";
 import { longDate } from "@convex/lib/months";
@@ -452,11 +453,11 @@ export default async function I485ByFieldOfficePage() {
                 />{" "}
                 <FinePrint summary={`${familyTop[0]!.office} holds the most, ${fmt(familyTop[0]!.famPending)}: the fifteen busiest offices and their decisions`} className="mt-4">
                   <ScrollBox label="Family-based I-485s at the fifteen offices holding the most">
-                    <table className="w-full min-w-[32rem] border-collapse text-left text-base">
+                    <table className="w-full sm:min-w-[32rem] border-collapse text-left text-base">
                       <thead>
                         <tr className="border-b-2 border-border text-sm">
                           {["Office", "Waiting", "Approved", "Denied", "Years at this pace"].map((h) => (
-                            <th key={h} scope="col" className="py-1.5 pr-3 font-bold">{`${h} `}</th>
+                            <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${h === "Approved" || h === "Denied" ? "max-sm:hidden" : ""}`}>{`${h} `}</th>
                           ))}
                         </tr>
                       </thead>
@@ -465,17 +466,25 @@ export default async function I485ByFieldOfficePage() {
                           const q = quartersOfWork(o, "fam");
                           const href = officeHref(o.code);
                           return (
-                            <tr key={o.code} className="border-b border-border">
-                              <th scope="row" className="py-1.5 pr-3 font-semibold">
+                            <tr key={o.code} className="border-b border-border max-sm:[&>td]:align-top">
+                              <th scope="row" className="py-1.5 pr-3 font-semibold max-sm:align-top">
                                 {href ? (
                                   <Link href={href} className="link inline-flex min-h-11 items-center">{`${o.office}, ${o.state}`}</Link>
                                 ) : (
                                   `${o.office}, ${o.state}`
                                 )}{" "}
+                                <FoldedFigures
+                                  wrap
+                                  className="font-normal"
+                                  items={[
+                                    { key: "approved", label: "Approved", value: fmt(o.famApproved) },
+                                    { key: "denied", label: "Denied", value: fmt(o.famDenied) },
+                                  ]}
+                                />
                               </th>
                               <td className="py-1.5 pr-3 tabular-nums">{fmt(o.famPending)}{" "}</td>
-                              <td className="py-1.5 pr-3 tabular-nums">{fmt(o.famApproved)}{" "}</td>
-                              <td className="py-1.5 pr-3 tabular-nums">{fmt(o.famDenied)}{" "}</td>
+                              <td className="py-1.5 pr-3 tabular-nums max-sm:hidden">{fmt(o.famApproved)}{" "}</td>
+                              <td className="py-1.5 pr-3 tabular-nums max-sm:hidden">{fmt(o.famDenied)}{" "}</td>
                               <td className="py-1.5 pr-3 tabular-nums">{q === null ? "Not given" : years(q)}{" "}</td>
                             </tr>
                           );

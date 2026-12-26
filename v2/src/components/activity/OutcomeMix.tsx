@@ -1,3 +1,4 @@
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -116,7 +117,7 @@ export function OutcomeMix({
           label="Every quarter's figures"
           noun="quarters"
           boxClassName="border-t border-border"
-          tableClassName="w-full min-w-[30rem] text-left text-sm tabular-nums"
+          tableClassName="w-full text-left text-sm sm:min-w-[30rem] tabular-nums"
           caption={<caption className="sr-only">Decided PERM cases by quarter: certified, denied and withdrawn shares</caption>}
           sortParam="quarters"
           headClassName="bg-muted"
@@ -125,17 +126,27 @@ export function OutcomeMix({
             return [
               { key: "quarter", label: "Quarter", className: "px-3 py-2", keys: listed.map((q) => q.quarter), descending: true },
               { key: "certified", label: "Certified", className: "px-3 py-2", keys: listed.map((q) => q.certifiedPct), descending: true },
-              { key: "denied", label: "Denied share", className: "px-3 py-2", keys: listed.map((q) => q.deniedPct), descending: true },
-              { key: "withdrawn", label: "Withdrawn share", className: "px-3 py-2", keys: listed.map((q) => q.withdrawnPct), descending: true },
+              { key: "denied", label: "Denied share", className: "px-3 py-2", keys: listed.map((q) => q.deniedPct), descending: true, fold: true },
+              { key: "withdrawn", label: "Withdrawn share", className: "px-3 py-2", keys: listed.map((q) => q.withdrawnPct), descending: true, fold: true },
               { key: "decided", label: "Decided", className: "px-3 py-2 text-right", keys: listed.map((q) => q.total), descending: true },
             ];
           })()}
           rows={[...quarters].reverse().map((q) => (
             <tr key={q.quarter} className="border-t border-border/40">
-              <th scope="row" className="px-3 py-1.5 whitespace-nowrap font-bold">{when(q.quarter)}{" "}</th>
+              <th scope="row" className="px-3 py-1.5 font-bold max-sm:align-top sm:whitespace-nowrap">
+                {when(q.quarter)}{" "}
+                <FoldedFigures
+                  wrap
+                  className="font-normal"
+                  items={[
+                    { key: "denied", label: "Denied share", value: `${q.deniedPct.toFixed(2)}%` },
+                    { key: "withdrawn", label: "Withdrawn share", value: `${q.withdrawnPct.toFixed(2)}%` },
+                  ]}
+                />
+              </th>
               <td className="px-3 py-1.5">{q.certifiedPct.toFixed(1)}% certified{" "}</td>
-              <td className="px-3 py-1.5">{q.deniedPct.toFixed(2)}%{" "}</td>
-              <td className="px-3 py-1.5">{q.withdrawnPct.toFixed(2)}%{" "}</td>
+              <td className="px-3 py-1.5 max-sm:hidden">{q.deniedPct.toFixed(2)}%{" "}</td>
+              <td className="px-3 py-1.5 max-sm:hidden">{q.withdrawnPct.toFixed(2)}%{" "}</td>
               <td className="px-3 py-1.5 text-right">{q.total.toLocaleString("en-US")} decided{" "}</td>
             </tr>
           ))}

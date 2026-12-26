@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { likeMatches } from "@/lib/db/like";
+import { unpackCourtPages, type PackedCourtPage } from "../courtPages";
 import { FIND_TEXT_MAX, findTarget, type FindName, type FindReads } from "../find";
 
 /**
@@ -23,8 +24,21 @@ function readsOf(names: FindName[], jobs: Record<string, number> = {}): FindRead
       return names.filter((n) => likeMatches(n.name, text));
     },
     jobFilings: async (text) => jobs[text.toLowerCase()] ?? 0,
+    courtPages: async () => unpackCourtPages(COURTS),
   };
 }
+
+/** Two courts of one name (EOIR keeps Annandale under two codes), a court of another, and judges who share a last name. */
+const COURTS: PackedCourtPage[] = [
+  ["c", "miami-florida", "Miami, Florida", 300_000],
+  ["c", "annandale-virginia-ann", "Annandale, Virginia", 11_652],
+  ["c", "annandale-virginia-was", "Annandale, Virginia (court code WAS)", 57],
+  ["c", "houston-texas", "Houston, Texas", 90_000],
+  ["c", "houston-greenspoint-park", "Houston - Greenspoint Park", 60_000],
+  ["j", "anna-diao", "Anna Diao", 4_000],
+  ["j", "john-austin", "John Austin", 900],
+  ["j", "mary-austin", "Mary Austin", 800],
+];
 
 const NAMES = [
   employer("MICROSOFT CORPORATION", "microsoft-corporation", 52_000),
@@ -261,5 +275,21 @@ describe("findTarget", () => {
     await expect(go("Fragomen, Del Rey, Bernsen & Loewy, LLP")).resolves.toMatchObject({ reason: "name" });
     // None of it an employer: read as words.
     await expect(go("nobody here; nor here")).resolves.toMatchObject({ reason: "search" });
+  });
+
+  it("opens an immigration court or judge named as one, and leaves a bare city or a shared name to the search", async () => {
+    const court = (href: string) => ({ href, reason: "court" });
+    await expect(go("annandale immigration court")).resolves.toEqual(court("/immigration-courts/annandale-virginia-ann"));
+    await expect(go("Miami court")).resolves.toEqual(court("/immigration-courts/miami-florida"));
+    await expect(go("immigration judge Diao")).resolves.toEqual(court("/immigration-judges/anna-diao"));
+    await expect(go("anna diao")).resolves.toEqual(court("/immigration-judges/anna-diao"));
+    for (const line of ["annandale", "houston court", "judge austin", "miami florida", "diao"]) {
+      await expect(go(line), line).resolves.not.toMatchObject({ reason: "court" });
+    }
+  });
+
+  it("still answers when the courts can't be read", async () => {
+    const reads = { ...readsOf(NAMES), courtPages: async () => { throw new Error("down"); } };
+    await expect(go("annandale immigration court", reads)).resolves.toMatchObject({ reason: expect.stringMatching(/search|page/) });
   });
 });

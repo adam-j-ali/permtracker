@@ -75,6 +75,11 @@ export function TipBox({
       onPointerDownCapture={() => {
         pressed.current = true;
       }}
+      // The same tap's mousedown would move the focus off the chart to the link, and a chart that loses the focus puts
+      // its pop-up away.
+      onMouseDownCapture={(e) => {
+        if (!pressed.current) e.preventDefault();
+      }}
       onClickCapture={(e) => {
         if (!pressed.current) {
           e.preventDefault();

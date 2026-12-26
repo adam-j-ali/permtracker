@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
@@ -130,7 +131,7 @@ export function ReportedI140({
         </div>
       ) : null}{" "}
       <ScrollBox cue label="Every category and kind of premium processing people reported" className="mt-6">
-        <table className="w-full min-w-[820px] border-collapse text-left text-base">
+        <table className="w-full sm:min-w-[820px] border-collapse text-left text-base">
           <caption className="sr-only">
             <KeepWhole>
               {"I-140s people reported, by category and premium processing: how many, how many decided, the share " +
@@ -142,25 +143,38 @@ export function ReportedI140({
             <tr className="border-b-2 border-border text-sm text-muted-foreground">
               <th scope="col" className={TH}>Category and premium{" "}</th>
               <th scope="col" className={TH}>Reported{" "}</th>
-              <th scope="col" className={TH}>Decided lately{" "}</th>
-              <th scope="col" className={TH}>Approved{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Decided lately{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Approved{" "}</th>
               <th scope="col" className={TH}>Median days{" "}</th>
-              <th scope="col" className={TH}>Average days{" "}</th>
-              <th scope="col" className={TH}>9 in 10 within{" "}</th>
-              <th scope="col" className={TH}>Got an RFE or a NOID{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Average days{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>9 in 10 within{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Got an RFE or a NOID{" "}</th>
             </tr>
           </thead>
           <tbody>
             {figures.map((f) => (
-              <tr key={`${f.category}-${f.premium}`} className="border-b border-border">
-                <th scope="row" className={`${TD} text-left font-semibold`}>{rowLabel(f.category, f.premium)}{" "}</th>
+              <tr key={`${f.category}-${f.premium}`} className="border-b border-border max-sm:[&>td]:align-top">
+                <th scope="row" className="py-1.5 pr-3 text-left font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
+                  {rowLabel(f.category, f.premium)}{" "}
+                  <FoldedFigures
+                    wrap
+                    className="font-normal"
+                    items={[
+                      { key: "decided", label: "Decided lately", value: formatInt(f.decided) },
+                      { key: "approved", label: "Approved", value: pct(f.approvedShare) },
+                      { key: "mean", label: "Average days", value: typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few" },
+                      { key: "p90", label: "9 in 10 within", value: typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few" },
+                      { key: "rfe", label: "Got an RFE or a NOID", value: pct(f.rfeShare) },
+                    ]}
+                  />
+                </th>
                 <td className={TD}>{formatInt(f.reported)}{" "}</td>
-                <td className={TD}>{formatInt(f.decided)}{" "}</td>
-                <td className={TD}>{pct(f.approvedShare)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{formatInt(f.decided)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{pct(f.approvedShare)}{" "}</td>
                 <td className={TD}>{f.medianDays === null ? "Too few" : formatInt(f.medianDays)}{" "}</td>
-                <td className={TD}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
-                <td className={TD}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
-                <td className={TD}>{pct(f.rfeShare)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{pct(f.rfeShare)}{" "}</td>
               </tr>
             ))}
           </tbody>

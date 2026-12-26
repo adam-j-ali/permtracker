@@ -1,18 +1,21 @@
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
+import { OFFICE_OUTCOMES, type OfficeOutcome } from "./lib/caseOutcomes";
+import { countedFacts, countsFacts, EARLIER_DATES_COUNT, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 
 /**
  * The dates on the saved cases of accounts that chose to count them in the public figures (Settings, "Count my cases
- * in the public figures": userProfiles.countCaseDates, off unless switched on), for the hourly merge of reported cases
+ * in the public figures": userProfiles.countCaseDates), for the hourly merge of reported cases
  * (scripts/build_reported_cases.py --from-convex, through GET /reported-export behind the server's secret).
  *
- * Dates, the I-140's category and premium processing only: never a name, an employer, a job, a case number, a note
- * or the account. The merge counts them in the figures and lists none of them, and each case counts once however
- * many people's cases an account holds. Employment-based cases only: these rows feed employment figures, and a
- * family-based case never counts in one.
+ * An account that agreed to the policy naming every counted fact sends those, for every kind of case (`facts`,
+ * lib/countedFacts.ts); the merge keeps a family case out of every employment figure. The rest of this file is the older
+ * rule, for accounts from before that text went live: dates, the I-140's category and premium processing only, and
+ * employment-based cases only. Either way never a name, an employer, a job, a case number, a note or the account. The
+ * merge counts them in the figures and lists none of them, and each case counts once however many an account holds.
  *
  * A case whose category needs no labor certification (lib/perm/greenCard.ts) sends no PERM date, so it never counts in
  * a PERM figure, even with PERM dates kept from before its category changed. Its I-140 counts by its own category,
@@ -37,6 +40,16 @@ async function filledByReading(ctx: QueryCtx, userId: Id<"users">): Promise<Map<
     if (r.caseId && r.filled) out.set(r.caseId, new Set([...(out.get(r.caseId) ?? []), ...r.filled]));
   }
   return out;
+}
+
+/**
+ * The numbers that name one case at DOL or USCIS, read here to count it once and never sent on. A spouse's or child's
+ * case is named by its own I-485 alone: the petition is the main applicant's.
+ */
+function numbersOf(c: Doc<"cases">): string[] {
+  if (c.derivative) return c.i485ReceiptNumber?.trim() ? [c.i485ReceiptNumber.trim().toUpperCase()] : [];
+  return [c.eta9089CaseNumber, c.caseNumber, c.i140ReceiptNumber, c.i130ReceiptNumber, c.i485ReceiptNumber]
+    .flatMap((n) => (n?.trim() ? [n.trim().toUpperCase()] : []));
 }
 
 export const caseFigureRowV = v.object({
@@ -64,6 +77,8 @@ export const caseFigureRowV = v.object({
   apApprovalDate: v.optional(v.string()),
   consularInterviewDate: v.optional(v.string()),
   cardReceivedDate: v.optional(v.string()),
+  // Every counted fact, for an account that agreed to the policy naming them (lib/countedFacts.ts); then nothing above.
+  facts: v.optional(v.record(v.string(), v.any())),
 });
 
 export const exportForMerge = internalQuery({
@@ -75,13 +90,33 @@ export const exportForMerge = internalQuery({
       .withIndex("by_count_case_dates", (q) => q.eq("countCaseDates", true))
       .take(PROFILES_CAP);
     const out: (typeof caseFigureRowV.type)[] = [];
+    const held = new Map<string, number>();
     for (const p of profiles) {
       if (p.deletedAt !== undefined) continue;
-      const later = countsLaterDates((await ctx.db.get(p.userId))?.policyAcceptedVersion);
+      const user = await ctx.db.get(p.userId);
+      const facts = countsFacts({ user, profile: p });
+      if (factsOpen() && !facts && !EARLIER_DATES_COUNT) continue;
+      const later = countsLaterDates(user?.policyAcceptedVersion);
       const cases = await ctx.db
         .query("cases")
         .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
         .take(CASES_CAP - out.length);
+      if (facts) {
+        for (const c of cases) {
+          // The sample isn't anyone's case, and a duplicate would count one case twice.
+          const counted = c.isSample || c.duplicateOf !== undefined ? null : countedFacts(c);
+          if (!counted) continue;
+          const row = { id: c._id, updatedAt: c.updatedAt, facts: counted };
+          // One case kept by two accounts, a firm's and its client's, counts once: the copy holding more of it.
+          const numbers = numbersOf(c);
+          const at = numbers.map((n) => held.get(n)).find((i) => i !== undefined);
+          if (at === undefined) out.push(row);
+          else if (Object.keys(counted).length > Object.keys(out[at]!.facts ?? {}).length) out[at] = row;
+          for (const n of numbers) held.set(n, at ?? out.length - 1);
+        }
+        if (out.length >= CASES_CAP) break;
+        continue;
+      }
       const filled = await filledByReading(ctx, p.userId);
       for (const c of cases) {
         // The onboarding sample isn't anyone's case, and a duplicate would count one case twice. A family case
@@ -123,3 +158,50 @@ export const exportForMerge = internalQuery({
     return out;
   },
 });
+
+/** One counted asylum case's days at the asylum office, in the shape the asylum totals read (lib/asylumTimeline.ts). */
+export interface CountedAsylumCase {
+  i589FiledOn?: string;
+  asylumBiometricsOn?: string;
+  asylumInterviewOn?: string;
+  asylumDecidedOn?: string;
+  asylumOutcome?: OfficeOutcome;
+  asylumOffice?: string;
+  /** Who counts as one person in the totals: the account, never sent on. */
+  ipHash: string;
+}
+
+/**
+ * The saved asylum cases of accounts whose facts count, for the asylum totals alone (communityTimelines.exportAsylum). A
+ * judge's decision is never read: only the asylum office's own days, office and outcome.
+ */
+export async function countedAsylumCases(ctx: QueryCtx): Promise<CountedAsylumCase[]> {
+  if (!factsOpen()) return [];
+  const profiles = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_count_case_dates", (q) => q.eq("countCaseDates", true))
+    .take(PROFILES_CAP);
+  const out: CountedAsylumCase[] = [];
+  for (const p of profiles) {
+    if (p.deletedAt !== undefined || !countsFacts({ user: await ctx.db.get(p.userId), profile: p })) continue;
+    const cases = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
+      .take(CASES_CAP);
+    for (const c of cases) {
+      if (c.isSample || c.duplicateOf !== undefined || caseBasisOf(c) !== "asylum") continue;
+      const outcome = OFFICE_OUTCOMES.find((o) => o.value === c.asylumOfficeOutcome)?.value;
+      const day = (v: string | undefined) => v || undefined;
+      out.push({
+        i589FiledOn: day(c.i589FilingDate),
+        asylumBiometricsOn: day(c.asylumBiometricsDate),
+        asylumInterviewOn: day(c.asylumInterviewDate),
+        asylumDecidedOn: day(c.asylumDecisionDate),
+        asylumOutcome: outcome,
+        asylumOffice: day(c.asylumOffice),
+        ipHash: `account:${p.userId}`,
+      });
+    }
+  }
+  return out;
+}

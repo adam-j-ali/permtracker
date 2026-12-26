@@ -138,7 +138,7 @@ export default async function PermEmployersPage() {
         href={entityHref("employer", e.slug)}
         className="link flex min-h-[44px] min-w-0 items-center text-sm"
       >
-        <span className="truncate">{e.name}</span>
+        <span className="min-w-0 break-words">{e.name}</span>
       </Link>
       <div className="flex min-w-0 items-center gap-2">
         <div

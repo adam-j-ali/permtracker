@@ -195,6 +195,7 @@ export function GreenCardFeesCalculator() {
                 <li key={`${l.form}-${l.label}`} className="flex items-center gap-1.5">
                   <span aria-hidden="true" className={`size-3 border border-input ${FEE_FILLS[i % FEE_FILLS.length]}`} />{" "}
                   <span className="font-mono font-bold">{l.form}</span>{" "}
+                  {l.label.includes("under 14") ? <span className="font-bold">under 14{" "}</span> : null}{" "}
                   <span className="tabular-nums text-soft">{`${usd(l.total)} `}</span>
                 </li>
               ))}

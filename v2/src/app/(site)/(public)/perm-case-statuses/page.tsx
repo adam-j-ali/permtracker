@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -575,13 +576,13 @@ export default async function PermCaseStatusesPage() {
           carries the current counts.
         </p>{" "}
         <ScrollBox cue className="mt-4" label="How old a pending PERM case is at each status, November 1, 2026">
-          <table className="w-full min-w-[520px] border-2 border-border text-left text-base">
+          <table className="w-full sm:min-w-[520px] border-2 border-border text-left text-base">
             <thead className="bg-tint">
               <tr>
                 <th scope="col" className="px-4 py-2">Status{" "}</th>
                 <th scope="col" className="px-4 py-2 text-right">Cases{" "}</th>
                 <th scope="col" className="px-4 py-2 text-right">Median days since filing{" "}</th>
-                <th scope="col" className="px-4 py-2">Middle 80%{" "}</th>
+                <th scope="col" className="px-4 py-2 max-sm:hidden">Middle 80%{" "}</th>
               </tr>
             </thead>
             <tbody>
@@ -591,10 +592,11 @@ export default async function PermCaseStatusesPage() {
                     <a href={`#${statusAnchor(r.status)}`} className="link inline-flex min-h-[44px] items-center">
                       {r.label}
                     </a>
+                    <FoldedFigures wrap className="pb-2 font-normal" items={[{ key: "range", label: "Middle 80%", value: `${formatInt(r.from)} to ${formatInt(r.to)} days` }]} />
                   {" "}</th>
                   <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.cases)}{" "}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.median)}{" "}</td>
-                  <td className="px-4 py-2 tabular-nums text-muted-foreground">
+                  <td className="px-4 py-2 tabular-nums text-muted-foreground max-sm:hidden">
                     {formatInt(r.from)} to {formatInt(r.to)} days
                   {" "}</td>
                 </tr>

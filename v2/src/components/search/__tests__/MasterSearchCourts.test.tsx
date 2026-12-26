@@ -83,14 +83,14 @@ describe("MasterSearch with the immigration courts", () => {
     expect(asked("courts").at(-1)).toBe("/api/search?programs=courts&group_by=judge&view=courts");
     const table = screen.getByRole("table");
     expect(within(table).getByRole("link", { name: "Maria Garcia" })).toHaveAttribute("href", "/immigration-judges/maria-garcia");
-    // 16 decisions, 9 of them in the cases EOIR's outcome table sorts: counted, with no share.
-    expect(within(table).getAllByText("Fewer than 10 decisions, so no share").length).toBeGreaterThan(0);
+    // 16 decisions, 9 of them in the cases EOIR's outcome table sorts: counted, with no share, said once.
+    expect(within(table).getAllByText("Fewer than 10 removal cases, so no shares")).toHaveLength(1);
   });
 
   it("puts each pick in the address: a grouping, an order", () => {
     window.history.replaceState(null, "", "/case-search?programs=courts&group_by=judge");
     render(<MasterSearch />);
-    fireEvent.click(screen.getByRole("button", { name: "Group by Court" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Split each row by" }), { target: { value: "court" } });
     expect(window.location.search).toBe("?programs=courts&group_by=judge%2Ccourt");
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^Ordered removed/ }));
     expect(window.location.search).toBe("?programs=courts&group_by=judge%2Ccourt&court_sort=removed-desc");
@@ -118,11 +118,42 @@ describe("MasterSearch with the immigration courts", () => {
     expect(table.textContent).not.toMatch(/FYundefined|recorded/);
   });
 
+  it("counts by one thing at a press, keeping the split, and by years newest first", () => {
+    window.history.replaceState(null, "", "/case-search?programs=courts&group_by=judge,court");
+    render(<MasterSearch />);
+    fireEvent.click(screen.getByRole("button", { name: "Nationality" }));
+    expect(window.location.search).toBe("?programs=courts&group_by=nationality%2Ccourt");
+    fireEvent.click(screen.getByRole("button", { name: "Year" }));
+    expect(window.location.search).toBe("?programs=courts&group_by=fy%2Ccourt&court_sort=fy-desc");
+    fireEvent.change(screen.getByRole("combobox", { name: "Split each row by" }), { target: { value: "" } });
+    expect(window.location.search).toBe("?programs=courts&group_by=fy&court_sort=fy-desc");
+  });
+
   it("opens a judge a search's words name in the same search, by year", () => {
     window.history.replaceState(null, "", "/case-search?q=garcia");
     render(<MasterSearch />);
     expect(asked("court-names").at(-1)).toBe("/api/search?q=garcia&view=court-names");
     fireEvent.click(screen.getByRole("button", { name: "Decisions, year by year for Maria Garcia" }));
     expect(window.location.search).toBe("?programs=courts&group_by=fy&judge=J1&court_sort=fy-desc");
+  });
+
+  it("lists the names under the box while they're typed, and picking one shows its decisions", async () => {
+    window.history.replaceState(null, "", "/case-search?programs=courts");
+    render(<MasterSearch />);
+    const box = screen.getByRole("combobox", { name: /Search by/ });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "garc" } });
+    const list = await screen.findByRole("group", { name: "Immigration judges" });
+    expect(screen.getByRole("option", { name: "Search for “garc”" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(list).getByRole("option", { name: "Maria Garcia" }));
+    expect(window.location.search).toBe("?programs=courts&group_by=fy&judge=J1&court_sort=fy-desc");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(box).toHaveValue("");
+  });
+
+  it("offers no such list on a search of DOL's cases", () => {
+    window.history.replaceState(null, "", "/case-search");
+    render(<MasterSearch />);
+    expect(screen.queryByRole("combobox", { name: /Search by/ })).toBeNull();
   });
 });

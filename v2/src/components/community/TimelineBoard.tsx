@@ -604,7 +604,7 @@ export function WhoIsWaiting({
       </ChartTips>{" "}
       {waiting.lines.length ? (
         <ScrollBox cue label={`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`} className="border-t-2 border-[var(--object-border)]">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+          <table className="pin-first w-full min-w-[720px] border-collapse text-sm">
             <caption className="sr-only">{`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`}</caption>
             <thead>
               <tr className="border-b-2 border-border bg-sage text-left">

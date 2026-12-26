@@ -33,7 +33,7 @@ describe("whether an account allows a new use of its saved facts", () => {
   it("counts a new account as agreeing only once the text naming the uses is on the site", () => {
     const allowed = () => SAVED_FACT_USES.filter((use) => allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use));
     const first = ["opt", "n400", "inquiry", "firmName", "sharedVisa"];
-    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE", "ASYLUM_FEE_TEXT_LIVE", "FILING_DAY_TEXT_LIVE", "VISA_ISSUED_TEXT_LIVE"];
+    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE", "ASYLUM_FEE_TEXT_LIVE", "PUBLIC_FIGURES_TEXT_LIVE", "FILING_DAY_TEXT_LIVE", "VISA_ISSUED_TEXT_LIVE"];
     for (const text of texts) vi.stubEnv(text, "");
     expect(allowed()).toEqual([]);
     // A later text's flag set before an earlier one names nothing: that page isn't the one on the site.
@@ -48,6 +48,8 @@ describe("whether an account allows a new use of its saved facts", () => {
       [...first, "roadDays"],
       [...first, "roadDays", "consulateTimes", "visaCount", "priorityOutside"].sort((a, b) => SAVED_FACT_USES.indexOf(a as never) - SAVED_FACT_USES.indexOf(b as never)),
       upTo("employerWeek"),
+      upTo("asylumFee"),
+      // The public figures' own text names none of these uses (lib/countedFacts.ts).
       upTo("asylumFee"),
       upTo("filingDayOutside"),
       [...SAVED_FACT_USES],

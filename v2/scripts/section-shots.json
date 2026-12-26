@@ -5,7 +5,12 @@
   "clip": "main section:nth-of-type(1)",
   "wait": "main",
   "width": 1280,
-  "settle": 1800
+  "settle": 1800,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:main section",
+   "maxHeight": 760
+  }
  },
  {
   "name": "case-search-form",
@@ -13,6 +18,11 @@
   "clip": "main section:has(> form)",
   "wait": "main",
   "width": 1280,
-  "settle": 1800
+  "settle": 1800,
+  "phone": {
+   "wait": 3500,
+   "clip": "sel:main form",
+   "maxHeight": 760
+  }
  }
 ]

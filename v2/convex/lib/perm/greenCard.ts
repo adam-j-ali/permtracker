@@ -77,7 +77,7 @@ export function caseBasisOf(c: { caseBasis?: CaseBasis | null }): CaseBasis {
 /**
  * An asylum case (the I-589 at an asylum office): its dates, receipt and office are kept only as the Privacy Policy
  * says (Dec 9 2026): shown on the person's own case, the work permit clock worked out from them, a reminder before the
- * interview. Never in a public figure, never on the calendar, never an A-number.
+ * interview. In the public figures only what lib/countedFacts.ts names; never on the calendar, never an A-number.
  */
 export function isAsylum(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "asylum";
@@ -116,7 +116,7 @@ function paperOnAsylum(c: object, filedField: "eadFilingDate" | "apFilingDate"):
 /**
  * A Temporary Protected Status case (the I-821, its work permit and re-registration): no green card road at all. Its
  * country, receipts and dates are kept only as its Privacy Policy line says, and only while TPS_ROAD is on
- * (convex/lib/tps.ts). Never in a public figure, the client view or the assistant.
+ * (convex/lib/tps.ts). Never in the client view or the assistant.
  */
 export function isTps(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "tps";
@@ -125,7 +125,7 @@ export function isTps(c: { caseBasis?: CaseBasis | null }): boolean {
 /**
  * A DACA case (the I-821D, Deferred Action for Childhood Arrivals, its work permit and its renewal): no green card road
  * at all. Its request, receipts and dates are kept only as its Privacy Policy line says, and only while DACA_ROAD is on
- * (convex/lib/daca.ts). Never in a public figure, the client view or the assistant.
+ * (convex/lib/daca.ts). Never in the client view or the assistant.
  */
 export function isDaca(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "daca";
@@ -134,7 +134,7 @@ export function isDaca(c: { caseBasis?: CaseBasis | null }): boolean {
 /**
  * A naturalization case (the N-400, its biometrics, interview, decision and oath): the road after the green card. Its
  * dates, receipt and the facts its first filing day is counted from are kept only as its Privacy Policy line says, and
- * only while N400_ROAD is on (convex/lib/naturalization.ts). Never in a public figure, the client view or the assistant.
+ * only while N400_ROAD is on (convex/lib/naturalization.ts). Never in the client view or the assistant.
  */
 export function isN400(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "n400";
@@ -143,8 +143,8 @@ export function isN400(c: { caseBasis?: CaseBasis | null }): boolean {
 /**
  * The person's own O-1 (Form I-129, the O classification for extraordinary ability): its petition, decision, visa or
  * change of status, and the period its approval notice gives. Its receipt, dates and choices are kept only as its
- * Privacy Policy line says, and only while O1_ROAD is on (convex/lib/o1Road.ts). Never in a public figure, the client
- * view or the assistant.
+ * Privacy Policy line says, and only while O1_ROAD is on (convex/lib/o1Road.ts). Never in the client view
+ * or the assistant.
  */
 export function isO1(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "o1";
@@ -164,7 +164,7 @@ export function isOpt(c: { caseBasis?: CaseBasis | null }): boolean {
  * An I-751 case (removing the conditions on a two-year green card, the family road's next step after a marriage-based
  * card): its receipt, biometrics, interview and decision, and the day the conditional card ends, which the 90 days to
  * file are counted back from. Kept only as its Privacy Policy line says, and only while I751_ROAD is on
- * (convex/lib/i751Road.ts). Never in a public figure, the client view or the assistant.
+ * (convex/lib/i751Road.ts). Never in the client view or the assistant.
  */
 export function isI751(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "i751";
@@ -173,7 +173,7 @@ export function isI751(c: { caseBasis?: CaseBasis | null }): boolean {
 /**
  * An H-4 spouse's own work permit (Form I-765, category (c)(26)): its application, decision, card and renewal. Its
  * receipt, dates and what it rests on are kept only as its Privacy Policy line says, and only while H4_ROAD is on
- * (convex/lib/h4Road.ts). Never in a public figure, the client view or the assistant.
+ * (convex/lib/h4Road.ts). Never in the client view or the assistant.
  */
 export function isH4(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "h4";
@@ -183,8 +183,8 @@ export function isH4(c: { caseBasis?: CaseBasis | null }): boolean {
  * A K-1 fiancé(e)'s case (Form I-129F): its petition, the visa, the entry, the wedding within 90 days, then the I-485,
  * which it keeps in the I-485's own fields. The visa's and the entry's days are its own fields: the shared ones are an
  * immigrant visa's, and an entry on one ends the reminders a K-1 still needs (its I-94's). Kept only as its Privacy
- * Policy line says, and only while K1_ROAD is on (convex/lib/k1Road.ts). Never in a public figure, the client view or
- * the assistant.
+ * Policy line says, and only while K1_ROAD is on (convex/lib/k1Road.ts). Never in the client view or the
+ * assistant.
  */
 export function isK1(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "k1";
@@ -207,7 +207,7 @@ export function hasNoGreenCard(c: object): boolean {
 /**
  * The kinds of case whose Privacy Policy lines keep their details for the person's own case page and reminders alone:
  * asylum, TPS, DACA, naturalization, the person's own O-1, OPT and H-4 work permit, the I-751, and a K-1. That a case is one of these is itself
- * never in a public figure, the client view or the assistant.
+ * never in the client view or the assistant. What of each counts in the public figures is lib/countedFacts.ts's.
  */
 export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1"]);
 
@@ -431,8 +431,8 @@ export type K1TextField = (typeof K1_TEXT_FIELDS)[number];
 
 /**
  * The USCIS field office handling the I-485 (its code in src/lib/uscisOffices.json), used only to show that office's
- * times and page; and the National Visa Center's case number, shown on the case and never looked up. Neither counts
- * in a public figure.
+ * times and page, and counted in its reported times (lib/countedFacts.ts); and the National Visa Center's case number,
+ * shown on the case and never looked up or counted.
  */
 // The case's own name (roadName) is one of these: it can hold a family member's name, so it stays the person's own.
 export const CASE_DETAIL_TEXT_FIELDS = ["i485FieldOffice", "nvcCaseNumber", "roadName"] as const;
@@ -441,7 +441,7 @@ export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 /**
  * The work permit's (I-765) and the travel document's (I-131) own biometrics appointment, and the day each arrived.
  * Like the days they end, they move no stage and name no path. They're the person's own details of a step: kept out of
- * the assistant, a firm's client view and every public figure (PERSONAL_ONLY_FIELDS).
+ * the assistant and a firm's client view (PERSONAL_ONLY_FIELDS), and counted only as lib/countedFacts.ts says.
  */
 export const PERMIT_DETAIL_DATE_FIELDS = ["eadBiometricsDate", "eadReceivedDate", "apBiometricsDate", "apReceivedDate"] as const;
 export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
@@ -604,8 +604,8 @@ export const GREEN_CARD_STEP_DATE_FIELDS = [...ADJUSTMENT_DATE_FIELDS, ...CONSUL
 
 /**
  * The day the work permit (EAD) card ends and the day the travel document (advance parole) ends, each as printed on
- * it. Neither is a step: they move no stage, name no path and never count in a public figure (countedCaseDates.ts,
- * caseFigures.ts leave them out). They set the days to renew by (deadlines/renewalDeadlines.ts).
+ * it. Neither is a step: they move no stage, name no path and never count in a public figure (lib/countedFacts.ts
+ * leaves them out). They set the days to renew by (deadlines/renewalDeadlines.ts).
  */
 export const PERMIT_EXPIRATION_DATE_FIELDS = ["eadExpirationDate", "apExpirationDate"] as const;
 export type PermitExpirationDateField = (typeof PERMIT_EXPIRATION_DATE_FIELDS)[number];

@@ -11,7 +11,7 @@ const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/case-search" }));
 const useNameSuggestions = vi.fn((..._args: unknown[]) => ({ suggestions: [] as unknown[], loading: false, settled: true }));
-vi.mock("@/components/search/DidYouMean", () => ({ useNameSuggestions, DidYouMean: () => null }));
+vi.mock("@/components/search/DidYouMean", async (original) => ({ ...(await original<typeof import("../DidYouMean")>()), useNameSuggestions }));
 
 const { MasterSearch } = await import("../MasterSearch");
 const { FilterSheet } = await import("../FilterSheet");
@@ -48,6 +48,7 @@ function answerFor(url: string) {
     return { values: [], refused: [] };
   }
   if (view === "series") return { points: [], refused: [] };
+  if (view === "record-lists") return { lists: [{ key: "h1b-approvals", n: 3 }, { key: "warn-notices", n: null }] };
   if (view === "records") {
     const set = u.searchParams.get("programs");
     return { set, group: ["fy"], sort: { key: "fy", dir: "desc" }, rows: [], groups: 0, total: { n: 0, sums: {} }, page: 1, per: 25, refused: [], query: "" };
@@ -186,9 +187,27 @@ describe("MasterSearch", () => {
     }));
     setAddress("?q=gamma");
     render(<MasterSearch />);
-    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner for Gamma Inc/ }));
+    // Nothing about its records is asked or listed until its button is pressed; then only the lists holding it.
+    expect(asked("record-lists")).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /Other records of it for Gamma Inc/ }));
+    expect(asked("record-lists")[0]).toContain("family=employer&slug=gamma-inc");
+    expect(screen.getAllByRole("button", { name: /for Gamma Inc$/ })).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner 3 for Gamma Inc/ }));
     expect(window.location.search).toBe("?programs=h1b-approvals&h1b-approvals.page=gamma-inc&h1b-approvals.by=fy&h1b-approvals.sort=fy-desc");
     expect(screen.getAllByText("Employer page: Gamma Inc").length).toBeGreaterThan(0);
+    useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
+  });
+
+  it("offers the closest names when a list of records holds nothing under the words", () => {
+    useNameSuggestions.mockImplementation((kind: unknown) => ({
+      suggestions: kind === "employer" ? [{ kind: "employer", name: "Gamma Inc", slug: "gamma-inc", href: "/perm-employers/gamma-inc", cases: 42, score: 1, published: true }] : [],
+      loading: false,
+      settled: true,
+    }));
+    setAddress("?programs=h1b-approvals&q=gama");
+    render(<MasterSearch />);
+    expect(screen.getByText(/^No .* matches this view\.$/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Gamma Inc 42 filings/ })).toHaveAttribute("href", "/perm-employers/gamma-inc");
     useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
   });
 

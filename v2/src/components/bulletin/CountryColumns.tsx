@@ -23,6 +23,10 @@ const ONLY: Record<CountryKey, string> = {
   philippines: "max-sm:[&_[data-col]:not([data-col=philippines])]:hidden",
 };
 
+// From a phone up to a wide screen the page's sidebar leaves too little room for six columns at full padding: the
+// cells tighten and the table takes the width there is, so the last country stays in view.
+const FITS = "sm:max-xl:[&_table]:min-w-0 sm:max-xl:[&_th]:px-1.5 sm:max-xl:[&_td]:px-1.5";
+
 let picked: CountryKey | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
@@ -54,7 +58,7 @@ export function CountryColumns({
     () => initial,
   );
   return (
-    <div className={cn(ONLY[country], className)}>
+    <div className={cn(ONLY[country], FITS, className)}>
       <label
         htmlFor={id}
         className="mt-4 flex min-h-[44px] w-full min-w-0 items-center gap-2 border-2 border-input bg-card px-3 shadow-hard-sm focus-within:ring-2 focus-within:ring-primary sm:hidden"

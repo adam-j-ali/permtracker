@@ -30,6 +30,7 @@ import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { BlockFormBars } from "@/components/uscis/BlockFormBars";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
@@ -386,29 +387,40 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <details className="group/fold mt-4">
               <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base gap-1.5">The same figures as a table{" "}<FoldCaret /></summary>{" "}
               <ScrollBox cue className="mt-4" label={`Each form in ${block}`}>
-                <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
+                <table className="w-full border-2 border-border text-left text-base sm:min-w-[560px]">
                   <thead className="bg-tint">
                     <tr>
                       <th scope="col" className="px-4 py-2">Form{" "}</th>
-                      <th scope="col" className="px-4 py-2 text-right">{exact ? "Cases" : "Sampled"}{" "}</th>
+                      <th scope="col" className="px-4 py-2 text-right max-sm:hidden">{exact ? "Cases" : "Sampled"}{" "}</th>
                       <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
-                      {exact ? null : <th scope="col" className="px-4 py-2">Margin{" "}</th>}
-                      <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
+                      {exact ? null : <th scope="col" className="px-4 py-2 max-sm:hidden">Margin{" "}</th>}
+                      <th scope="col" className="px-4 py-2 text-right max-sm:hidden">Evidence request{" "}</th>
                       <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {forms.map((f) => (
-                      <tr key={f.form} className="border-t-2 border-border">
-                        <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
-                        <td className="px-4 py-2 text-right tabular-nums">{formatInt(f.counted)}{" "}</td>
+                      <tr key={f.form} className="border-t-2 border-border max-sm:[&>td]:align-top">
+                        <th scope="row" className="px-4 py-2 font-mono font-bold max-sm:align-top min-[360px]:max-sm:w-3/5">
+                          {keepWhole(f.form)}{" "}
+                          <FoldedFigures
+                            wrap
+                            className="font-sans"
+                            items={[
+                              { key: "counted", label: exact ? "Cases" : "Sampled", value: formatInt(f.counted) },
+                              { key: "margin", label: "Margin", value: exact ? null : `${formatWholeShare(f.approved.low)} to ${formatWholeShare(f.approved.high)}` },
+                              { key: "rfe", label: "Evidence request", value: formatWholeShare(f.figure.groups.rfe.share) },
+                            ]}
+                          />
+                        </th>
+                        <td className="px-4 py-2 text-right tabular-nums max-sm:hidden">{formatInt(f.counted)}{" "}</td>
                         <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.approved.share)}{" "}</td>
                         {exact ? null : (
-                          <td className="px-4 py-2 tabular-nums text-muted-foreground">
+                          <td className="px-4 py-2 tabular-nums text-muted-foreground max-sm:hidden">
                             {formatWholeShare(f.approved.low)} to {formatWholeShare(f.approved.high)}{" "}
                           </td>
                         )}
-                        <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.figure.groups.rfe.share)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums max-sm:hidden">{formatWholeShare(f.figure.groups.rfe.share)}{" "}</td>
                         <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.figure.groups.waiting.share)}{" "}</td>
                       </tr>
                     ))}

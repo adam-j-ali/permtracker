@@ -1180,6 +1180,58 @@ def test_a_count_before_the_night_leaves_the_table_and_saves_the_read():
             lib_db.Database, m.count_history, m.run_guarded = was, count, guarded
 
 
+def test_a_newer_file_after_the_count_leaves_the_counted_one_to_be_written():
+    """The night's load writes the file the evening counted when a newer one came since (Dec 25 and 26 2026: two nights
+    read the newer file instead, ran past the window and wrote no row)."""
+    import lib_db
+    import ingest_uscis_sample as m
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
+    d = "LIN5590000001,I-765,Case Was Approved,approved,,2026-12-24,2026-12-24,"
+    rows = lambda: int(db.scalar("SELECT count(*) FROM uscis_sample_history"))
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        path = os.path.join(folder, "sample-history.csv")
+        spare = os.path.join(folder, m.LOADED, m.COUNTED_HISTORY + ".gz")
+        was, count, guarded = lib_db.Database, m.count_history, m.run_guarded
+        lib_db.Database = lambda: db
+
+        def no_count(*_a, **_k):
+            raise AssertionError("the newer file was read in the night")
+
+        def send(*lines):
+            with open(path + ".new", "w") as f:
+                f.write(HHEAD + "\n".join(lines) + "\n")
+            os.replace(path + ".new", path)
+        try:
+            send(a, c)
+            check(m.load_history(folder, count_only=True) == 0 and os.path.exists(spare), "the count keeps the file it read")
+            send(a, c, d)
+            m.count_history = no_count
+            m.run_guarded = lambda *_a, **_k: "its time budget ran out"
+            check(m.load_history(folder) == 0 and os.path.exists(spare), "a load that runs out of time leaves the counted file for the next")
+            m.run_guarded = guarded
+            check(m.load_history(folder) == 0 and rows() == 2, f"the counted file is written whole: {rows()}")
+            kept = m.kept_copy(folder, "sample-history.csv")
+            check(kept is not None and [k for k, _ in m.iter_history(kept)][-1][0] == "LIN5590000001" and not os.path.exists(spare),
+                  "it becomes the last loaded file, compressed once, and the spare is gone")
+            check(not os.path.exists(os.path.join(folder, m.LOADED, m.HISTORY_FIGURES)), "and its saved figures with it")
+            m.count_history = count
+            check(m.load_history(folder, count_only=True) == 0 and rows() == 2, "that evening the newer file is counted")
+            m.count_history = no_count
+            check(m.load_history(folder) == 0 and rows() == 3 and not os.path.exists(spare), "and its own night writes it, spare gone")
+
+            # Figures and a file that don't belong together are never used.
+            m.count_history = count
+            send(a, c, d, "WAC5590000001,I-130,Case Was Received,waiting,,2026-11-26,2026-12-20,")
+            m.load_history(folder, count_only=True)
+            with open(spare, "ab") as f:
+                f.write(b"x")
+            check(m.counted_earlier(folder) is None, "a copy that changed since isn't taken")
+        finally:
+            lib_db.Database, m.count_history, m.run_guarded = was, count, guarded
+
+
 def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
     """The status changes go first, then the day's moves by block, then the cases whose status didn't change (Dec 7
     2026: the day's moves were counted only once a whole load finished, none had since Dec 1, and the block alerts that

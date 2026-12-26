@@ -302,6 +302,13 @@ export function MasterSearch({
     );
   }
 
+  // One court's, judge's or nationality's decisions, year by year.
+  const decisionsOf = (dim: NameDim, code: string): SearchQuery => ({
+    ...query,
+    text: null,
+    page: 1,
+    court: { ...EMPTY_COURT, on: true, group: ["fy"], sort: { key: "fy", dir: "desc" }, filters: { ...EMPTY_COURT.filters, [dim]: [code] } },
+  });
   const box = (
     <CaseSearchBox
       value={query.text ?? ""}
@@ -316,12 +323,20 @@ export function MasterSearch({
       noteMore={noteMore}
       examples={examples}
       action={path}
+      onCourtName={
+        courts && !dol
+          ? (dim, code) => {
+              show(decisionsOf(dim, code));
+              listTop.current?.scrollIntoView?.({ block: "start" });
+            }
+          : undefined
+      }
     />
   );
   // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with
   // its own figures between, it heads the list instead.
   const sheet = (
-    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className={cn("mt-4", !inColumn && "lg:hidden")} />
+    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick={courts && !dol ? "wide" : true} className={cn("mt-4", !inColumn && "lg:hidden")} />
   );
   const heading = listTitle ? <h2 className={SECTION_TITLE}>{keepWhole(listTitle)}</h2> : null;
 
@@ -430,14 +445,7 @@ export function MasterSearch({
             <CourtNameMatches
               words={words}
               nationalities={courts}
-              onPick={(dim, code) =>
-                show({
-                  ...query,
-                  text: null,
-                  page: 1,
-                  court: { ...EMPTY_COURT, on: true, group: ["fy"], sort: { key: "fy", dir: "desc" }, filters: { ...EMPTY_COURT.filters, [dim]: [code] } },
-                })
-              }
+              onPick={(dim, code) => show(decisionsOf(dim, code))}
             />
           ) : null}{" "}
           {/* Words that name an employer or a law firm: its page, its DOL cases (one press narrows to it, which is what
@@ -620,7 +628,6 @@ export function MasterSearch({
                 onRetry={courtAnswer.retry}
                 onChange={(q) => show(q)}
                 per={per}
-                path={path}
                 heading={dol ? <p className="mt-1 text-base text-soft">Counted from EOIR&apos;s own monthly case file, beside the DOL cases above.</p> : undefined}
                 scrollTo={listScroll}
               />

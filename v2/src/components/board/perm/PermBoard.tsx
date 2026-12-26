@@ -75,7 +75,7 @@ import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
-import { SECTION_TITLE } from "@/lib/pageTitle";
+import { BAND_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
@@ -424,7 +424,8 @@ export async function PermBoard({
             ? fold(
                 `When DOL starts ${formatMonth(nextStart.est.month) ?? nextStart.est.month}`,
                 started ? "Started" : answerLine(nextStart.est),
-                <NextMonthStart est={nextStart.est} current={nextStart.current} started={startedText} />,
+                // The group's own line is just above: a second one here left the group's heading alone between two.
+                <NextMonthStart est={nextStart.est} current={nextStart.current} started={startedText} className="mt-6 border-t-0 pt-0 sm:mt-8 sm:pt-0 [&>span]:hidden" />,
               )
             : null}{" "}
 
@@ -767,11 +768,11 @@ export async function PermBoard({
   );
 }
 
-/** One of the board's four plain-worded groups: a heading over its parts, each folded to a line on a phone. */
+/** One of the board's four plain-worded groups: a heading over its parts and larger than theirs, each part folded to a line on a phone. */
 function BoardPart({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="mt-12 scroll-mt-24 border-t-3 border-border pt-6 sm:mt-20 sm:pt-8">
-      <h2 id={`${id}-h`} className={SECTION_TITLE}>
+      <h2 id={`${id}-h`} className={BAND_TITLE}>
         {title}
       </h2>{" "}
       {children}

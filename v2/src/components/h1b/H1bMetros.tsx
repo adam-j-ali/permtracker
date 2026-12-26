@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
@@ -51,22 +52,31 @@ export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })
         )}
       </p>{" "}
       <ScrollBox label={`Top metro areas by certified LCAs, FY${shown.fy}`} className="mt-4 max-w-3xl">
-        <table className="w-full min-w-[32rem] border-collapse text-left text-base">
+        <table className="w-full border-collapse text-left text-base">
           <thead>
             <tr className="border-b-2 border-border text-sm text-muted-foreground">
               <th scope="col" className="py-2 pr-3 font-semibold">Metro area </th>
               <th scope="col" className="py-2 pr-3 text-right font-semibold">{keepWhole("LCAs ")}</th>
-              <th scope="col" className="py-2 pr-3 text-right font-semibold">Positions </th>
-              <th scope="col" className="py-2 text-right font-semibold">Employers </th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold max-sm:hidden">Positions </th>
+              <th scope="col" className="py-2 text-right font-semibold max-sm:hidden">Employers </th>
             </tr>
           </thead>
           <tbody>
             {shown.metros.map(([title, lcas, positions, employers]) => (
-              <tr key={title} className="border-b border-border">
-                <th scope="row" className="py-2 pr-3 font-semibold">{`${title} `}</th>
+              <tr key={title} className="border-b border-border max-sm:[&>td]:align-top">
+                <th scope="row" className="py-2 pr-3 font-semibold max-sm:align-top">
+                  {`${title} `}
+                  <FoldedFigures
+                    wrap
+                    items={[
+                      { key: "positions", label: "Positions", value: formatInt(positions) },
+                      { key: "employers", label: "Employers", value: formatInt(employers) },
+                    ]}
+                  />
+                </th>
                 <td className="py-2 pr-3 text-right font-mono tabular-nums">{`${formatInt(lcas)} `}</td>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums">{`${formatInt(positions)} `}</td>
-                <td className="py-2 text-right font-mono tabular-nums">{`${formatInt(employers)} `}</td>
+                <td className="py-2 pr-3 text-right font-mono tabular-nums max-sm:hidden">{`${formatInt(positions)} `}</td>
+                <td className="py-2 text-right font-mono tabular-nums max-sm:hidden">{`${formatInt(employers)} `}</td>
               </tr>
             ))}
           </tbody>

@@ -52,6 +52,8 @@ export default function ContentCard({
   const shown = revised ? meta.updated! : meta.date;
   const context = useNavigationContext();
   const isNavigating = context?.activeNavigation === href;
+  // A drawing spans its width, so the phone card's square picture would cut parts of it off: it stays on top there.
+  const sideways = Boolean(meta.image) && !meta.imageCredit?.startsWith("Drawing");
 
   return (
     <article>
@@ -62,7 +64,7 @@ export default function ContentCard({
         <div
           className={
             "lift relative border-2 border-border bg-card shadow-hard-sm" +
-            (meta.image ? " max-sm:grid max-sm:grid-cols-[7rem_minmax(0,1fr)]" : "")
+            (sideways ? " max-sm:grid max-sm:grid-cols-[7rem_minmax(0,1fr)]" : "")
           }
         >
           {/* Loading overlay */}
@@ -81,7 +83,8 @@ export default function ContentCard({
           {meta.image && (
             <div
               className={
-                "relative aspect-[16/9] overflow-hidden border-b-2 border-border max-sm:aspect-auto max-sm:min-h-28 max-sm:border-b-0 max-sm:border-r-2" +
+                "relative aspect-[16/9] overflow-hidden border-b-2 border-border" +
+                (sideways ? " max-sm:aspect-auto max-sm:min-h-28 max-sm:border-b-0 max-sm:border-r-2" : "") +
                 (isWholeHero(meta.image) ? ` ${WHOLE_HERO_GROUND}` : "")
               }
             >
@@ -124,15 +127,17 @@ export default function ContentCard({
                   publish date, said as "Updated" so the two can't be confused. */}
               <span className="flex items-center gap-1">
                 <CalendarIcon className="h-3 w-3" />
-                {revised ? "Updated " : null}
-                <time dateTime={shown}>
-                  {new Date(shown).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })}
-                </time>
+                <span>
+                  {revised ? "Updated " : null}
+                  <time dateTime={shown}>
+                    {new Date(shown).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })}
+                  </time>
+                </span>
               </span>{" "}
               <span className="flex items-center gap-1">
                 <ClockIcon className="h-3 w-3" />

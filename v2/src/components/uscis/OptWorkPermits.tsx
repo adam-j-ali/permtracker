@@ -1,5 +1,6 @@
 "use client";
 
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { useState } from "react";
 
 import { FoldCaret } from "@/components/data/Fold";
@@ -97,12 +98,21 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
               {`FY${last.fy} Q${last.quarter} in numbers `}
               <FoldCaret />
             </summary>{" "}
-          <QuarterTable label={`OPT work permits in FY${last.fy} Q${last.quarter}`} head={[`FY${last.fy} Q${last.quarter}`, "Filed", "Approved", "Denied", "Waiting"]}>
+          <QuarterTable label={`OPT work permits in FY${last.fy} Q${last.quarter}`} phone="two" head={[`FY${last.fy} Q${last.quarter}`, "Filed", "Approved", "Denied", "Waiting"]}>
             {OPT_KINDS.map((k) => {
               const c = last.kinds[k.code];
               return (
                 <tr key={k.code} className="border-t border-border">
-                  <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(k.label)}{" "}</th>
+                  <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">
+                    {keepWhole(k.label)}{" "}
+                    <FoldedFigures
+                      wrap
+                      items={[
+                        { key: "denied", label: "Denied", value: count(c?.denied ?? null) },
+                        { key: "pending", label: "Waiting", value: count(c?.pending ?? null) },
+                      ]}
+                    />
+                  </th>
                   {[c?.received, c?.approved, c?.denied, c?.pending].map((n, i) => (
                     <td key={i} className="px-2 sm:px-3 py-2 text-right tabular-nums">
                       {count(n ?? null)}{" "}

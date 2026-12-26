@@ -1,9 +1,9 @@
 /**
- * Which of a saved case's dates count in the public figures for an account that switched on "Count my cases in the
- * public figures" (Settings; convex/caseFigures.ts hands them to the hourly merge).
+ * Which of a saved case's dates count in the public figures for an account from before every fact did
+ * (lib/countedFacts.ts has the rule that follows this one; convex/caseFigures.ts hands either to the merge).
  *
- * The dates through the I-140 count since Nov 20 2026, as the Privacy Policy's "Cases You Choose to Count in the
- * Public Figures" lists them. The steps after it (the I-485, the work permit, the travel document, the consulate's
+ * The dates through the I-140 count since Nov 20 2026, as the Privacy Policy's "Your Cases in the Public
+ * Figures" lists them. The steps after it (the I-485, the work permit, the travel document, the consulate's
  * interview, the card) are a new use of dates people saved under the old text, so they count only once the policy
  * names them AND only for an account that accepted that version: LATER_DATES_COUNTED goes on in the same commit as the
  * policy's text, POLICY_CONSENT_VERSION moves to LATER_DATES_VERSION with its one-line summary, and

@@ -37,6 +37,8 @@ import { staticIndex } from "@/lib/search/siteIndex";
 import { useArticles } from "@/lib/search/articleList";
 import { useCities } from "@/lib/search/cityList";
 import { useConsulates } from "@/lib/search/consulateList";
+import { useCourtPages } from "@/lib/search/courtPageList";
+import { courtPageNote } from "@/lib/search/courtPages";
 import { shapedPage } from "@/lib/search/shapedPage";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
 import { listedId, questionFor, readsAsQuestion, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
@@ -54,6 +56,7 @@ import { trackPaletteSelected, trackQuestionOpened, trackSearchMiss, trackSearch
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 import { longDate, monthYear } from "@convex/lib/months";
+import { formatInt } from "@/lib/format";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { recordSearch } from "@/lib/search/recentSearches";
@@ -176,6 +179,8 @@ export function SearchPalette({
   // Every job title page (/soc-titles.json) and every city page (/cities.json), the same way.
   const { list: socTitles, failed: titlesFailed, ready: titlesReady } = useSocTitles(open);
   const { list: cities, failed: citiesFailed, ready: citiesReady } = useCities(open);
+  // Every immigration court and judge with a page (/court-names.json), the same way.
+  const { list: courtPages, failed: courtsFailed, ready: courtsReady } = useCourtPages(open);
   const pathname = usePathname();
   const [query, setQuery] = React.useState(initialQuery);
   // Each opening starts from what the box held at that moment.
@@ -422,6 +427,18 @@ export function SearchPalette({
     () => cities.map((c): PaletteRow => ({ kind: "words", id: `city ${c.href}`, href: c.href, label: c.label, name: c.label, keywords: c.keywords })),
     [cities],
   );
+  const courtRows = React.useMemo(() => {
+    const row = (p: (typeof courtPages)[number]): PaletteRow => ({
+      kind: "words",
+      id: `court ${p.href}`,
+      href: p.href,
+      label: p.name,
+      name: p.name,
+      keywords: p.kind === "court" ? "immigration court eoir" : "immigration judge ij",
+      note: courtPageNote(p, formatInt),
+    });
+    return { court: courtPages.filter((p) => p.kind === "court").map(row), judge: courtPages.filter((p) => p.kind === "judge").map(row) };
+  }, [courtPages]);
   const articleRows = React.useMemo(
     () =>
       articles.map((a): PaletteRow => ({ kind: "words", id: `article ${a.href}`, href: a.href, label: a.title, name: a.title, keywords: a.kind, note: a.kind, whole: true })),
@@ -487,6 +504,8 @@ export function SearchPalette({
       { heading: "Questions", rows: QUESTION_ROWS.filter((q) => q.id !== answered?.id), priority: PRIORITY.articles, limit: LIST_ROWS },
       { heading: "Job titles", rows: titleRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
       { heading: "Cities", rows: cityRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
+      { heading: "Immigration courts", rows: courtRows.court, priority: PRIORITY.lists, limit: LIST_ROWS },
+      { heading: "Immigration judges", rows: courtRows.judge, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
       { heading: "Articles", rows: articleRows, priority: PRIORITY.articles },
     ];
     const matched = rankGroups(ranked, groups);
@@ -499,7 +518,7 @@ export function SearchPalette({
     if (!answered) return matched;
     const answer = { heading: "Answered here", rows: [answered] };
     return readsAsQuestion(ranked) ? [answer, ...matched] : [...matched, answer];
-  }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, cityRows]);
+  }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, cityRows, courtRows]);
 
   // The row the keys are on follows the best match: when an answer arriving later (the name lookup, a list) puts a
   // new row first, Enter opens that one, not whatever was first a moment before.
@@ -527,8 +546,8 @@ export function SearchPalette({
   React.useEffect(() => {
     if (!open) missed.current.clear();
   }, [open]);
-  const listsIn = articlesReady && consulatesReady && titlesReady && citiesReady;
-  const listFailed = articlesFailed || consulatesFailed || titlesFailed || citiesFailed;
+  const listsIn = articlesReady && consulatesReady && titlesReady && citiesReady && courtsReady;
+  const listFailed = articlesFailed || consulatesFailed || titlesFailed || citiesFailed || courtsFailed;
   const nothingFound =
     open &&
     typed.length >= 3 &&
@@ -619,7 +638,7 @@ export function SearchPalette({
             whole list of what this box accepts. */}
         <p className="border-b-2 border-border px-4 py-2 text-sm leading-snug text-muted-foreground">
           A DOL case number or a USCIS receipt goes straight to its record, and a month or a day to the cases filed then.
-          Employers, law firms, jobs, cities, consulates, pages and articles show as you type.
+          Employers, law firms, jobs, cities, consulates, immigration courts and judges, pages and articles show as you type.
         </p>
         {navTarget !== null ? (
           <p
@@ -684,14 +703,13 @@ export function SearchPalette({
                 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
                 weight="bold"
               />{" "}
-              <span>Searching employers, firms and occupations…</span>
+              <span>Searching employers, law firms and jobs…</span>
             </p>
           ) : null}
           {entityError ? (
             <p role="status" className="px-3 py-2.5 text-sm text-soft">
-              The corpus lookup didn&apos;t load, so employers, firms and
-              occupations are missing from this list. The pages below still
-              work.
+              The name lookup didn&apos;t load, so employers, law firms and jobs are missing from this list. The pages
+              below still work.
             </p>
           ) : null}
           {/* The rows that act on exactly what was typed come first, whatever else matches: a number typed without
@@ -830,6 +848,11 @@ export function SearchPalette({
           {typed !== "" && citiesFailed && cities.length === 0 ? (
             <p className="px-3 py-2 text-sm text-muted-foreground">
               Cities couldn&apos;t load this time. Close search and open it again to retry.
+            </p>
+          ) : null}
+          {typed !== "" && courtsFailed && courtPages.length === 0 ? (
+            <p className="px-3 py-2 text-sm text-muted-foreground">
+              Immigration courts and judges couldn&apos;t load this time. Close search and open it again to retry.
             </p>
           ) : null}
           {articlesFailed && articles.length === 0 ? (

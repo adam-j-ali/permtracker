@@ -440,7 +440,7 @@ export function CspaCalculator({
                         {w === r.counted ? ". The one that counts." : "."}{" "}
                       </span>{" "}
                       <span className="tabular-nums text-muted-foreground">
-                        {w.underTwentyOne === null ? "" : w.underTwentyOne ? `Under 21 (${w.cspaAge!.years})` : `21 or over (${w.cspaAge!.years})`}
+                        {w.underTwentyOne === null ? "" : w.underTwentyOne ? `Under 21 (CSPA age ${w.cspaAge!.years})` : `21 or over (CSPA age ${w.cspaAge!.years})`}
                       </span>
                     </li>
                   </Fragment>

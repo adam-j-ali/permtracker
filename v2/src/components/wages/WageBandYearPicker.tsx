@@ -1,5 +1,6 @@
 "use client";
 
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { Fragment, useState } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -81,25 +82,34 @@ export function WageBandYearPicker({ years, pooled, pooledName }: { years: reado
       ) : null}{" "}
       <FinePrint summary="The cases and the margin behind each rate" className="mt-3">
         <ScrollBox cue label={`Denied and decided cases by wage band, ${name}`}>
-          <table className="w-full min-w-[440px] text-left text-sm">
+          <table className="w-full sm:min-w-[440px] text-left text-sm">
             <caption className="sr-only">{`Denied and decided cases by wage band, ${name}`}</caption>
             <thead className="border-b-2 border-border">
               <tr>
                 <th scope="col" className="py-2 pr-3 font-bold">Wage offered{" "}</th>
-                <th scope="col" className="py-2 pr-3 text-right font-bold">Denied{" "}</th>
+                <th scope="col" className="py-2 pr-3 text-right font-bold max-sm:hidden">Denied{" "}</th>
                 <th scope="col" className="py-2 pr-3 text-right font-bold">Decided{" "}</th>
                 <th scope="col" className="py-2 pr-3 text-right font-bold">Rate{" "}</th>
-                <th scope="col" className="py-2 text-right font-bold">95% interval{" "}</th>
+                <th scope="col" className="py-2 text-right font-bold max-sm:hidden">95% interval{" "}</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
               {bands.map((b) => (
-                <tr key={b.from} className="border-b border-border/25">
-                  <th scope="row" className="py-1.5 pr-3 font-normal">{b.band}{" "}</th>
-                  <td className="py-1.5 pr-3 text-right">{formatInt(b.denied)}{" "}</td>
+                <tr key={b.from} className="border-b border-border/25 max-sm:[&>td]:align-top">
+                  <th scope="row" className="py-1.5 pr-3 font-normal max-sm:align-top">
+                    {b.band}{" "}
+                    <FoldedFigures
+                      wrap
+                      items={[
+                        { key: "denied", label: "Denied", value: formatInt(b.denied) },
+                        { key: "interval", label: "95% interval", value: b.interval ? `${b.interval.lo.toFixed(2)} to ${b.interval.hi.toFixed(2)}%` : null },
+                      ]}
+                    />
+                  </th>
+                  <td className="py-1.5 pr-3 text-right max-sm:hidden">{formatInt(b.denied)}{" "}</td>
                   <td className="py-1.5 pr-3 text-right">{formatInt(b.decided)}{" "}</td>
                   <td className="py-1.5 pr-3 text-right">{b.deniedPct === null ? "Withheld" : `${b.deniedPct.toFixed(2)}%`}{" "}</td>
-                  <td className="py-1.5 text-right">{b.interval ? `${b.interval.lo.toFixed(2)} to ${b.interval.hi.toFixed(2)}%` : ""}{" "}</td>
+                  <td className="py-1.5 text-right max-sm:hidden">{b.interval ? `${b.interval.lo.toFixed(2)} to ${b.interval.hi.toFixed(2)}%` : ""}{" "}</td>
                 </tr>
               ))}
             </tbody>

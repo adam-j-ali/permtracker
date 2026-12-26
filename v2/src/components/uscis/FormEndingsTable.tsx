@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { SectionFold } from "@/components/ui/section-fold";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -10,6 +11,8 @@ import { formEndings, OTHER_FORMS } from "@/lib/uscis/formEndings";
 import type { SampleMonthsDoc } from "@/lib/uscisSample";
 
 const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Still open", "Cases checked"] as const;
+// A phone keeps approved and still open as columns; the rest print under the form's name.
+const PHONE_FOLDED = new Set<string>(["Denied", "Withdrawn or closed", "Cases checked"]);
 
 /** How the cases our sample holds have ended, form by form, as counts with the day they're from. */
 export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
@@ -29,16 +32,26 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
             <tr className="border-b-2 border-border">
               <th scope="col" className="p-2 font-bold">Form{" "}</th>
               {HEADS.map((h) => (
-                <th key={h} scope="col" className="p-2 text-right font-bold">{h}{" "}</th>
+                <th key={h} scope="col" className={`p-2 text-right font-bold ${PHONE_FOLDED.has(h) ? "max-sm:hidden" : ""}`}>{h}{" "}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.form} className="border-t border-border/40">
-                <th scope="row" className="p-2 font-bold">{r.form === OTHER_FORMS ? r.form : keepWhole(r.form)}{" "}</th>
+              <tr key={r.form} className="border-t border-border/40 max-sm:[&>td]:align-top">
+                <th scope="row" className="p-2 font-bold max-sm:align-top min-[360px]:max-sm:w-3/5">
+                  {r.form === OTHER_FORMS ? r.form : keepWhole(r.form)}{" "}
+                  <FoldedFigures
+                    wrap
+                    items={[
+                      { key: "denied", label: "Denied", value: formatInt(r.denied) },
+                      { key: "other", label: "Withdrawn or closed", value: formatInt(r.other) },
+                      { key: "counted", label: "Cases checked", value: formatInt(r.counted) },
+                    ]}
+                  />
+                </th>
                 {[r.approved, r.denied, r.other, r.open, r.counted].map((n, i) => (
-                  <td key={HEADS[i]} className="p-2 text-right tabular-nums">{formatInt(n)}{" "}</td>
+                  <td key={HEADS[i]} className={`p-2 text-right tabular-nums ${PHONE_FOLDED.has(HEADS[i]!) ? "max-sm:hidden" : ""}`}>{formatInt(n)}{" "}</td>
                 ))}
               </tr>
             ))}

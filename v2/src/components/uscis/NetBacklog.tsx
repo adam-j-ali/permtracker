@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { MonthFrameBoxes } from "@/components/data/MonthFrame";
 import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
@@ -73,10 +74,10 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
               {" "}
               <FoldCaret />
             </summary>{" "}
-            <QuarterTable textColumns={2} label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
+            <QuarterTable phone="total" textColumns={2} label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
               {byForm.map((r) => (
                 <tr key={`${r.form}|${r.title}`} className="border-t border-border">
-                  <th scope="row" className="px-2 sm:px-3 py-2 font-semibold whitespace-nowrap">
+                  <th scope="row" className="px-2 sm:px-3 py-2 font-semibold sm:whitespace-nowrap">
                     {pages[r.form] ? (
                       <Link href={pages[r.form]!} className="link inline-flex min-h-11 items-center">
                         {r.form}
@@ -84,6 +85,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
                     ) : (
                       keepWhole(r.form)
                     )}{" "}
+                    <FoldedFigures wrap className="whitespace-normal font-normal" items={[{ key: "line", label: "Line", value: r.title }]} />
                   </th>
                   <td className="px-2 sm:px-3 py-2">{keepWhole(r.title)}{" "}</td>
                   <td className={CELL}>{shown(r.value)}{" "}</td>

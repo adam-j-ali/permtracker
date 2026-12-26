@@ -7,6 +7,7 @@ import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { LineChart } from "@/components/numbers/LineChart";
 import { QuarterTable } from "@/components/uscis/QuarterLoadParts";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { ListPages } from "@/components/ui/list-pages";
@@ -86,6 +87,17 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   const shown = series.find((s) => s.key === choice) ?? series[0]!;
   const picked = timed && span ? points.filter((p) => p.month! >= span.from && p.month! <= span.to) : points;
   const text = (p: FigurePoint, key: string) => p.cells[key]?.text ?? "Not available";
+  // The count itself opens the rows it was read from, where there's no chart to click.
+  const counted = (p: FigurePoint, key: string) =>
+    kind === "table" && p.cells[key]?.href ? (
+      <Link href={p.cells[key]!.href!} className="link inline-flex min-h-11 items-center">
+        {text(p, key)}
+      </Link>
+    ) : (
+      text(p, key)
+    );
+  // A phone keeps the period and the first two figures as columns; the rest print under the period.
+  const phoneFolded = (p: FigurePoint) => series.slice(share ? 1 : 2).map((s) => ({ key: s.key, label: s.label, value: counted(p, s.key) }));
   const lined = picked.filter((p) => (p.cells[shown.key]?.value ?? null) !== null);
   const dropped = picked.length - lined.length;
 
@@ -157,21 +169,17 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
           {kind === "line" && !onShare && dropped > 0 ? (
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>
           ) : null}{" "}
-          <QuarterTable label={label} head={[periodName, ...(share ? [SHARE.label] : []), ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
+          <QuarterTable phone="two" label={label} head={[periodName, ...(share ? [SHARE.label] : []), ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
-                <th scope="row" className={`px-2 sm:px-3 py-2 font-semibold ${p.label.length > 12 ? "min-w-40" : ""}`}>{keepWhole(p.label)}{" "}</th>
+                <th scope="row" className={`px-2 sm:px-3 py-2 font-semibold ${p.label.length > 12 ? "sm:min-w-40" : ""}`}>
+                  {keepWhole(p.label)}{" "}
+                  <FoldedFigures wrap items={phoneFolded(p)} />
+                </th>
                 {share ? <td className="px-2 sm:px-3 py-2 text-right font-semibold tabular-nums">{shareText(p)}{" "}</td> : null}
                 {series.map((s) => (
                   <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap">
-                    {/* With no chart to click, the count itself opens the rows it was read from. */}
-                    {kind === "table" && p.cells[s.key]?.href ? (
-                      <Link href={p.cells[s.key]!.href!} className="link inline-flex min-h-11 items-center">
-                        {text(p, s.key)}
-                      </Link>
-                    ) : (
-                      text(p, s.key)
-                    )}{" "}
+                    {counted(p, s.key)}{" "}
                   </td>
                 ))}
               </tr>

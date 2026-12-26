@@ -50,6 +50,8 @@ export const USCIS_SAMPLE_PAGES = [
   "/perm-by-the-numbers",
   // The USCIS and visas hub's road shows USCIS's newest day from the sample.
   "/after-perm",
+  // Its newest-days tile prints the newest USCIS day that's whole.
+  "/today",
   // The homepage's USCIS band reads where USCIS is with each form (Dec 2 2026).
   "/",
   "/green-card-timelines",

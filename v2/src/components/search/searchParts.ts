@@ -40,6 +40,11 @@ export interface CourtNamesWire {
   fy?: number | null;
 }
 
+/** The lists of records holding one name (/api/search view=record-lists); `n` is null for one that couldn't be read. */
+export interface RecordListsWire {
+  lists: { key: string; n: number | null }[];
+}
+
 /** One page of a list of records (/api/search view=records): its rows or groups, its count and totals. */
 export type RecordWire = RecordAnswer & { query: string };
 

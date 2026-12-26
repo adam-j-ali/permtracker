@@ -192,10 +192,6 @@ export interface RecordSet {
    * page's slug and each would walk the whole table (the page filter still works, more slowly).
    */
   lookup?: boolean;
-  /** Holds only pages in DOL's published PERM files: a name found elsewhere (the live record alone) has no row here. */
-  publishedOnly?: boolean;
-  /** Holds only pages outside DOL's published PERM files: a published name has no row here. */
-  unpublishedOnly?: boolean;
   /** Where the rows come from and what they count, under the rows. */
   source: string;
 }
@@ -476,6 +472,11 @@ export function pageRecords(setKey: string, slug: string): RecordAsk {
     group: set.pageView?.group ? [...set.pageView.group] : start.group,
     sort: set.pageView?.sort ?? start.sort,
   };
+}
+
+/** The lists an employer's or a law firm's page opens in, in the program list's order: read by an index on the page. */
+export function setsForPage(family: "employer" | "firm"): RecordSet[] {
+  return RECORD_SETS.filter((s) => s.family === family && s.lookup !== false && s.fields.some((f) => f.kind === "page"));
 }
 
 /** The order a view reads in: the asked one when it still fits, else the set's (or the most rows first, grouped). */
@@ -832,6 +833,9 @@ export function planRecords(
 
   // The search box's words: each word is in one of the set's name fields.
   const textFields = set.fields.filter((f) => f.words);
+  // A list with no names to look in says so, never every row as though the words matched them.
+  if (!textFields.length && words(text ?? "").length)
+    refused.push(`${set.label} have no names to search, so the words in the box weren't used: pick a filter instead`);
   for (const word of words(text ?? "")) {
     if (!textFields.length) break;
     const either = textFields.map((f) => containsAll(f.sql, [word], args));

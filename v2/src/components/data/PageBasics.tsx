@@ -514,8 +514,8 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           <KeepWhole>
-            {"In USCIS's quarterly data the median I-140 decided in the third quarter of FY2026 (April to June " +
-              "2026) took 3.9 months. USCIS's processing-times page gives longer figures per subtype, from a few " +
+            {"In USCIS's quarterly data the median I-140 decided in the fourth quarter of FY2026 (July to September " +
+              "2026) took 3.3 months. USCIS's processing-times page gives longer figures per subtype, from a few " +
               "months for an advanced-degree professional to nearly three years for extraordinary ability, because " +
               "it measures the slow tail. The"}
           </KeepWhole>{" "}
@@ -531,8 +531,8 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           <KeepWhole>
-            {"The median employment-based I-485 decided in April to June 2026 took 6 months, against 7 for " +
-              "family-based and 25.6 for asylum-based, in USCIS's own quarterly data. Where a case is decided " +
+            {"The median employment-based I-485 decided in July to September 2026 took 7.2 months, against 8.3 for " +
+              "family-based and 27.8 for asylum-based, in USCIS's own quarterly data. Where a case is decided " +
               "matters too: the"}
           </KeepWhole>{" "}
           <Link href="/i485-by-field-office" className={link}>

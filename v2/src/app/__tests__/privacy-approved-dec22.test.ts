@@ -4,13 +4,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The lines approved on December 22 2026, word for word, each under the heading it belongs to. Their features wait for
+ * The lines approved on December 22 2026, word for word, each under the heading it belongs to (three end as the
+ * December 26 text has them: privacy-public-figures.test.ts). Their features wait for
  * their switches until this text is live, so a line cut or reworded here has to fail before a switch can go on.
  */
 const plain = (s: string) =>
   s
     .replace(/<\/?strong>/g, "")
     .replace(/" \+\s*"/g, "")
+    .replace(/\\"/g, '"')
     .replace(/&apos;|&rsquo;|\u2019/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/\s+/g, " ");
@@ -34,15 +36,15 @@ const APPROVED: readonly (readonly [heading: string, text: string])[] = [
   ["id=\"data-storage-security\"", "We keep the newest 4 nightly copies and the first copy of the newest month, so something you delete leaves our backups within about a month"],
   ["Case Data", "We use the receipt dates on your saved cases to email you once, on the first day USCIS takes a question about a step that's still pending, and we keep a note that you were told. You can turn deadline reminders off in Settings"],
   ["id=\"email-alerts\"", "A link in an email we send to your confirmed address can turn on a visa bulletin alert for that address, with the priority date from your case filled in. The link works once, for 30 days"],
-  ["Case Data", "For an H-4 work permit case: the I-765 receipt number, the days it was filed, decided and its card came and ends, the day a renewal was filed, and what it rests on (your spouse's approved I-140 or their H-1B past six years), if you enter them. We use them only to show your case's steps, to check its status with USCIS and to remind you of the renewal. They're never in our public figures, a firm's client page or the assistant"],
+  ["Case Data", "For an H-4 work permit case: the I-765 receipt number, the days it was filed, decided and its card came and ends, the day a renewal was filed, and what it rests on (your spouse's approved I-140 or their H-1B past six years), if you enter them. We use them only to show your case's steps, to check its status with USCIS and to remind you of the renewal. They're never in a firm's client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"],
   ["id=\"email-alerts\"", "If you follow the month the National Visa Center is scheduling at a consulate, we keep your email address, the consulate, the kind of case and the month your case was complete, to send you one email when State's table reaches that month. You can stop it from any email or your email settings"],
   ["Case Data", "For an H-2A or H-2B case, the day the Department of Labor denied the application or granted part of it, and the day you appealed, if you enter them, to remind you of the last day to appeal"],
   ["id=\"email-alerts\"", "If you follow a law firm, we keep your email address and the firm, to email you when the Labor Department's quarterly file adds cases that firm filed. You can stop it from any email or your email settings"],
   ["Case Data", "For a CW-1 case, the labor certification's case number and dates, the I-129CW petition's receipt number and dates, and the day the job ended, if you enter them, to show the case's steps and remind you of its dates. They're deleted when you delete the case or your account"],
   ["id=\"cases-shared-with-you\"", "The firm sees only that you accepted, unless you choose to show it what your USCIS account says about that case. You see exactly what it would see first: for each receipt you agree to, the status, the day USCIS received it, and each update and its day, new ones included. It never sees any other receipt, notice or case in your account. We keep only your choice, never a copy for the firm, and the firm stops seeing it as soon as you turn it off or the link ends"],
-  ["Case Data", "For a K-1 case: the I-129F receipt number, and the days it was filed, decided and reached the National Visa Center, the visa interview, the visa, the entry to the United States and the wedding, if you enter them. We use them only to show your case's steps, to check its status with USCIS and to tell you the day to marry by. You can add a child who comes on a K-2 visa to the same case. None of it is in our public figures, a firm's client page or the assistant"],
+  ["Case Data", "For a K-1 case: the I-129F receipt number, and the days it was filed, decided and reached the National Visa Center, the visa interview, the visa, the entry to the United States and the wedding, if you enter them. We use them only to show your case's steps, to check its status with USCIS and to tell you the day to marry by. You can add a child who comes on a K-2 visa to the same case. None of it is in a firm's client page or the assistant. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"],
   ["Telegram Messages", "the month DOL's queue reaches, a USCIS form and the month you filed it, or one employer's PERM cases"],
-  ["Case Data", "If you manage cases for others, you can also keep a client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4 work permit or K-1 case: the receipt numbers and dates you enter, to show the case's steps and when each step may be decided, and remind you of its dates. They're never in our public figures or the assistant, and the case can't be shared through a client link"],
+  ["Case Data", "If you manage cases for others, you can also keep a client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4 work permit or K-1 case: the receipt numbers and dates you enter, to show the case's steps and when each step may be decided, and remind you of its dates. They're never in the assistant, and the case can't be shared through a client link. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"],
   ["id=\"community-timelines\"", "For a shared timeline, whether your biometrics appointment was attended, waived, or reused from earlier fingerprints and photo, if you say so. We show it only as a count"],
   ["id=\"product-analytics\"", "We also tell Google Analytics when a visit ends in a new account or an alert, never whose or for which case."],
   ["id=\"posts-we-read\"", "We also read people's posts about a visa held under section 221(g) in a Telegram group about them, for work, student and visitor visas as well as immigrant ones. From those we keep only the kind of visa, the consulate, the dates and the reason, chosen from a fixed list, and we publish only counts of five people or more"],
@@ -74,7 +76,7 @@ describe("the privacy lines approved on December 22 2026", () => {
   });
 
   it("names the shared case's visa answer where it says what the country of birth is used for", () => {
-    expect(under("Case Data")).toContain("on a case you share, to say whether a visa number is available (see below), and nowhere else");
+    expect(under("Case Data")).toContain("on a case you share, to say whether a visa number is available (see below), and nowhere else but the public figures");
   });
 
   it("is dated for them, or later", () => {

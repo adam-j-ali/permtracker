@@ -1,3 +1,4 @@
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -133,22 +134,25 @@ export default async function LcaWageSourcesPage() {
             ) : null}{" "}
             <FinePrint summary="Every source, by fiscal year" className="mt-4">
               <ScrollBox label="Prevailing wage sources by fiscal year">
-                <table className="w-full min-w-[640px] border-collapse text-left text-base">
+                <table className="w-full sm:min-w-[640px] border-collapse text-left text-base">
                   <caption className="sr-only">Prevailing wage sources by fiscal year </caption>
                   <thead>
                     <tr className="border-b-2 border-border text-sm">
                       <th scope="col" className="py-1.5 pr-3 font-bold">Fiscal year </th>
                       {KINDS.map((k) => (
-                        <th key={k} scope="col" className="py-1.5 pr-3 font-bold">{`${KIND_LABEL[k]} `}</th>
+                        <th key={k} scope="col" className={`py-1.5 pr-3 font-bold ${KINDS.indexOf(k) > 1 ? "max-sm:hidden" : ""}`}>{`${KIND_LABEL[k]} `}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {years.map((y) => (
-                      <tr key={y.fy} className="border-b border-border">
-                        <th scope="row" className="py-1.5 pr-3 font-semibold">{`FY${y.fy} `}</th>
+                      <tr key={y.fy} className="border-b border-border max-sm:[&>td]:align-top">
+                        <th scope="row" className="py-1.5 pr-3 font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
+                          {`FY${y.fy} `}
+                          <FoldedFigures wrap className="font-normal" items={KINDS.slice(2).map((k) => ({ key: k, label: KIND_LABEL[k] ?? k, value: formatInt(y[k]) }))} />
+                        </th>
                         {KINDS.map((k) => (
-                          <td key={k} className="py-1.5 pr-3 tabular-nums">{`${formatInt(y[k])} `}</td>
+                          <td key={k} className={`py-1.5 pr-3 tabular-nums ${KINDS.indexOf(k) > 1 ? "max-sm:hidden" : ""}`}>{`${formatInt(y[k])} `}</td>
                         ))}
                       </tr>
                     ))}

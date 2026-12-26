@@ -101,7 +101,6 @@ const PERM_EMPLOYERS: RecordSet = {
   tie: ["slug"],
   sort: { key: "total", dir: "desc" },
   lead: ["total", "certified", "denied"],
-  publishedOnly: true,
   pending: ENTITY_WAIT_COLUMNS,
   source:
     "From DOL's PERM disclosure files: one row for each employer page, counting every spelling DOL printed for it. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows. " +
@@ -290,7 +289,6 @@ const PERM_FIRMS: RecordSet = {
   tie: ["slug"],
   sort: { key: "total", dir: "desc" },
   lead: ["state", "total", "certified"],
-  publishedOnly: true,
   pending: ENTITY_WAIT_COLUMNS,
   source:
     "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows. " +
@@ -391,7 +389,6 @@ const FIRM_PROGRAMS: RecordSet = {
   tie: ["page_slug", "program"],
   sort: { key: "filings", dir: "desc" },
   lead: ["program", "filings", "certified", "last_decided"],
-  publishedOnly: true,
   source:
     "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 disclosure files: one row for each law firm page and program, the filings that name the firm under any of its spellings. Certified is blank for wage requests, whose outcome is a wage.",
 };
@@ -455,7 +452,6 @@ const OTHER_EMPLOYERS: RecordSet = {
   sort: { key: "name", dir: "asc" },
   lead: ["cases", "lca", "pwd"],
   bound: { field: "letter", max: 1, unless: ["page"], open: "a", words: { one: "letter", many: "letters" } },
-  unpublishedOnly: true,
   source:
     "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 files: one row for each employer page with no PERM case in DOL's current files or its case status, counting every spelling DOL printed for it. PERM cases in older files are those in DOL's FY2008 to FY2023 files under a spelling no PERM page answers to.",
 };

@@ -1202,6 +1202,11 @@ def data_section_reads_the_scorecard_alarms() -> None:
     check("November 2026" in (dm.month_post_line("2026-11", held) or ""), "a month of USCIS's report with no write-up is a line")
     check(dm.month_post_line("2026-10", held) is None, "a month already written up says nothing")
     check(dm.month_post_line(None, held) is None, "no month held says nothing")
+    behind = dm.older_quarter_line((2026, 4), {"a-guide": (2026, 3), "b-guide": (2026, 4)}) or ""
+    check("a-guide" in behind and "b-guide" not in behind, "a guide on an older quarter is a line, one on the newest isn't")
+    check(dm.older_quarter_line((2027, 1), {"a-guide": (2026, 4)}) is not None, "a new fiscal year's first quarter is newer than the last one's fourth")
+    check(dm.older_quarter_line((2026, 4), {"b-guide": (2026, 4)}) is None, "guides on the newest quarter say nothing")
+    check(dm.guide_quarters().get("ead-and-advance-parole-timelines", (0, 0))[0] >= 2026, "the guides that link the quarterly file are found")
     printed = [("2026-12-17", "2026-25758", "Termination of the Designation of Sudan for Temporary Protected Status"),
                ("2027-01-05", "2027-00012", "Extension of the Designation of Ukraine for Temporary Protected Status")]
     unread = dm.tps_notice_lines(printed, dm.tps_record_numbers())

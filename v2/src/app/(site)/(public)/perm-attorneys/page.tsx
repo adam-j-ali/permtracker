@@ -155,7 +155,7 @@ export default async function PermAttorneysPage() {
                       .filter(Boolean)
                       .join("\n")}
                     className="grid grid-cols-1 gap-1 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-center sm:gap-3">
-                    <p className="truncate text-sm font-bold">
+                    <p className="min-w-0 break-words text-sm font-bold">
                       {a.name}
                     </p>
                     <div className="flex min-w-0 items-center gap-2">

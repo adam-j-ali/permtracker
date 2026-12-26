@@ -107,12 +107,27 @@ const filings = (n: number) => `${formatInt(n)} ${n === 1 ? "filing" : "filings"
  * A row's filing count, linked to those filings when the page knows where they are: "3,420 filings" on
  * Microsoft's page opens Microsoft's Software Developers filings in the case search. 44px on a phone.
  */
-function Count({ row, href, bare = false }: { row: FacetRow; href?: (row: FacetRow) => string | null; bare?: boolean }) {
+function Count({
+  row,
+  href,
+  bare = false,
+  inLine = false,
+}: {
+  row: FacetRow;
+  href?: (row: FacetRow) => string | null;
+  bare?: boolean;
+  /** Inside a sentence: its tap area reaches past the line, where a 44px box would push the lines apart. */
+  inLine?: boolean;
+}) {
   const text = bare ? formatInt(row.n) : filings(row.n);
   const to = href?.(row);
   if (!to) return <>{text}</>;
   return (
-    <IntentLink href={to} className={ROW_LINK} aria-label={`${filings(row.n)} for ${row.label}, case by case`}>
+    <IntentLink
+      href={to}
+      className={inLine ? "link relative after:absolute after:inset-x-0 after:-inset-y-3" : ROW_LINK}
+      aria-label={`${filings(row.n)} for ${row.label}, case by case`}
+    >
       {text}
     </IntentLink>
   );
@@ -169,7 +184,7 @@ export function OccupationMix({
       </p>{" "}
       <p className="mt-1.5 font-mono text-sm tabular-nums text-muted-foreground">
         {lead.code ? <>SOC {lead.code}, </> : null}
-        <Count row={lead} href={filingsHref} />
+        <Count row={lead} href={filingsHref} inLine />
         {leadShare >= 1
           ? `, ${formatShareOf(lead.n, total)} of ${period ? `their filings ${period}` : "everything they file"}`
           : null}

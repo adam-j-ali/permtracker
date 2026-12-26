@@ -160,22 +160,25 @@ export function YearBars({
       <details className="group/fold mt-3 text-sm">
         <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold gap-1.5">Every year as a table{" "}<FoldCaret /></summary>
         <ScrollBox label="Every year as a table" className="mt-3">
-          <table className="w-full min-w-[360px] border-collapse text-left tabular-nums">
+          <table className="w-full sm:min-w-[360px] border-collapse text-left tabular-nums">
             <thead>
               <tr className="border-b-2 border-border">
                 <th className="py-1.5 pr-4 font-bold">Fiscal year{" "}</th>
                 <th className="py-1.5 pr-4 text-right font-bold">Certified{" "}</th>
                 <th className="py-1.5 pr-4 text-right font-bold">Denied{" "}</th>
-                <th className="py-1.5 text-right font-bold">Withdrawn{" "}</th>
+                <th className="py-1.5 text-right font-bold max-[359px]:hidden">Withdrawn{" "}</th>
               </tr>
             </thead>
             <tbody>
               {series.map((y) => (
                 <tr key={y.fy} className="border-b border-border/30">
-                  <td className="py-1 pr-4">FY{y.fy}{" "}</td>
+                  <td className="py-1 pr-4">
+                    FY{y.fy}{" "}
+                    <span data-folded className="hidden text-sm text-muted-foreground max-[359px]:block">{`Withdrawn ${formatInt(y.withdrawn)}`}</span>{" "}
+                  </td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.certified)}{" "}</td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.denied)}{" "}</td>
-                  <td className="py-1 text-right">{formatInt(y.withdrawn)}{" "}</td>
+                  <td className="py-1 text-right max-[359px]:hidden">{formatInt(y.withdrawn)}{" "}</td>
                 </tr>
               ))}
             </tbody>
