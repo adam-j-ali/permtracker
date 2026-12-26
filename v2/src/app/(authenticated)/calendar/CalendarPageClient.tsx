@@ -223,6 +223,13 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     }),
   );
 
+  // Nothing open: whether there's a closed or completed case to offer, or no case at all. Asked only then.
+  const showingAll = showCompleted && showClosed;
+  const everyCase = useQuery(
+    api.calendar.getCalendarEvents,
+    calendarCases?.length === 0 && !showingAll ? { showCompleted: true, showClosed: true } : "skip",
+  );
+
   // Query user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
   const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
@@ -316,7 +323,6 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
   // What's hidden by the person's own choices, which "Show everything" clears.
   const somethingHidden = preferences.hiddenCases.length > 0 || preferences.hiddenDeadlineTypes.length > 0;
-  const showingAll = showCompleted && showClosed;
 
   return (
     <div
@@ -330,21 +336,22 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
           connect). */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <PageHeading
-          meta={`${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${calendarCases.length} case${calendarCases.length !== 1 ? "s" : ""}`}
+          meta={calendarCases.length === 0 ? undefined : `${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${calendarCases.length} case${calendarCases.length !== 1 ? "s" : ""}`}
           title="Calendar"
         />
-        <div className="flex flex-wrap items-center gap-3">
+        {/* On a phone the button to add a case stays beside the title, as on every other page, and Google's goes under. */}
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-3">
         {userProfile !== undefined && !isGoogleConnected ? (
           <Link
             href="/settings?tab=calendar-sync"
-            className={buttonVariants({ variant: "outline" }) + " min-h-11 shrink-0"}
+            className={buttonVariants({ variant: "outline" }) + " min-h-11 shrink-0 max-sm:order-last"}
           >
             <CalendarPlusIcon className="mr-2 size-4" aria-hidden="true" />
             Sync to Google Calendar
           </Link>
         ) : null}
         {isGoogleConnected ? (
-          <Link href="/settings?tab=calendar-sync" className="link inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold">
+          <Link href="/settings?tab=calendar-sync" className="link inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold max-sm:order-last">
             {syncOn ? (
               <CalendarCheckIcon className="size-5 text-primary-text" aria-hidden="true" />
             ) : (
@@ -374,14 +381,14 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
       {/* Calendar, or what to do when there's nothing on it */}
       {calendarCases.length === 0 ? (
-        showingAll ? (
+        showingAll || everyCase?.length === 0 ? (
           <NothingToShow title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
             <Button onClick={() => pushWithProgress(router, "/cases/new")}>
               <PlusIcon className="mr-2 size-4" aria-hidden="true" />
               Add your first case
             </Button>
           </NothingToShow>
-        ) : (
+        ) : everyCase === undefined ? null : (
           <NothingToShow
             title="No open deadlines"
             line="No open case has a deadline to show. Closed and completed cases are left out until you ask for them."
