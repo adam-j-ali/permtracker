@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useId } from "react";
 
-import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { formMonthPath } from "@/lib/uscisMonthShare";
@@ -43,35 +42,28 @@ export function FiledBars({
       : "";
   const mine = (key: string) => (key === yours ? " (yours)" : "");
   const said = monthYear(month);
-  const rows: BarRow[] = turn.months.map((m) => ({
-    key: m.month,
-    label: (
-      <>
-        {linked.includes(m.month) ? (
-          <Link href={formMonthPath(slug, m.month)} className="link">
-            {`Filed ${monthYear(m.month)}`}
-          </Link>
-        ) : (
-          `Filed ${monthYear(m.month)}`
-        )}
-        {mine(m.month)}
-      </>
-    ),
-    value: m.approved,
-    text: m.share,
-    tone: m.month === yours ? "primary" : "green",
-    tip: `Filed ${monthYear(m.month)}\n${formatInt(m.approved)} approved in ${said}, ${m.share} of them`,
-  }));
+  // Oldest on the left, so the months read as time.
+  const columns: Column[] = [...turn.months]
+    .sort((x, y) => x.month.localeCompare(y.month))
+    .map((m) => ({
+      key: m.month,
+      value: m.approved,
+      label: `Filed ${monthYear(m.month)}${mine(m.month)}`,
+      now: m.month === yours,
+      tip: `Filed ${monthYear(m.month)}${mine(m.month)}\n${formatInt(m.approved)} approved in ${said}, ${m.share} of them`,
+      href: linked.includes(m.month) ? formMonthPath(slug, m.month) : undefined,
+    }));
   if (turn.older) {
-    rows.push({
+    columns.unshift({
       key: OLDER,
-      label: `Filed before ${monthYear(turn.older.before)}${mine(OLDER)}`,
       value: turn.older.approved,
-      text: turn.older.share,
-      tone: yours === OLDER ? "primary" : "blue",
-      tip: `Filed before ${monthYear(turn.older.before)}\n${formatInt(turn.older.approved)} approved in ${said}, ${turn.older.share} of them`,
+      label: `Filed before ${monthYear(turn.older.before)}${mine(OLDER)}`,
+      now: yours === OLDER,
+      tone: "blue",
+      tip: `Filed before ${monthYear(turn.older.before)}${mine(OLDER)}\n${formatInt(turn.older.approved)} approved in ${said}, ${turn.older.share} of them`,
     });
   }
+  const newest = columns.at(-1);
   const picked = turn.months.find((m) => m.month === yours);
   const sentence = picked
     ? `${picked.share} of the approved cases we can date were filed in ${monthYear(picked.month)}, the month you picked.`
@@ -102,7 +94,15 @@ export function FiledBars({
       <p aria-live="polite" className="mt-2 text-base font-semibold">
         {sentence ? sentence.charAt(0).toUpperCase() + sentence.slice(1) : ""}
       </p>{" "}
-      <BarRows inline rows={rows} label={`${form}s approved in ${said}, by the month they were filed`} className="mt-5" />
+      <ColumnChart
+        columns={columns}
+        tone="green"
+        label={`${form}s approved in ${said}, by the month they were filed`}
+        first={columns[0]?.label.replace(" (yours)", "") ?? ""}
+        last={newest?.label.replace(" (yours)", "") ?? ""}
+        unit="approved"
+        className="mt-5"
+      />
     </>
   );
 }
