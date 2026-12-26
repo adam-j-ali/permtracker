@@ -259,7 +259,8 @@ def end_between_lines(im: Image.Image, keep_min: float = 0.5) -> Image.Image:
     if 0 < dark < 80:
         return end_between_lines(im.crop((0, dark, im.width, h)), keep_min)
     # An empty stretch above the first line is a gap between two parts of the page, never part of the picture.
-    first = int(np.argmin(blank))
+    # A plain stretch of ink is a title bar, not a gap.
+    first = int(np.argmin(blank & (inner.mean(axis=1) >= 60)))
     if first > 64:
         return end_between_lines(im.crop((0, first - 32, im.width, h)), keep_min)
     if blank[-12:].all():
