@@ -4,7 +4,7 @@
  */
 import { Section } from "react-email";
 
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 export interface FigureTile {
   value: string;
@@ -22,7 +22,6 @@ export function FigureTiles({ tiles }: { tiles: readonly FigureTile[] }) {
               <td
                 key={t.label}
                 width={`${Math.floor(100 / tiles.length)}%`}
-                className={t.edge ? "ft-cell ft-edged" : "ft-cell"}
                 style={t.edge ? { ...styles.cell, borderTop: `6px solid ${t.edge}` } : styles.cell}
               >
                 <span className="em-text" style={styles.value}>

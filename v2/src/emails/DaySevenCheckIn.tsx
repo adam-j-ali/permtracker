@@ -93,11 +93,11 @@ function opening({ side, body }: DaySevenContent): EmailHeroProps {
     case "cases":
       return body.next
         ? { title: `Next deadline: ${body.next.day}`, line: `${body.next.what}, ${body.next.caseName}`, tint: "wait" }
-        : { title: body.count === 1 ? "Your case is saved" : `Your ${body.count} cases are saved`, tint: "lime", picture: "folder" };
+        : { title: body.count === 1 ? "Your case is saved" : `Your ${body.count} cases are saved`, tint: "blue", picture: "folder" };
     case "none":
       return side === "waiting"
-        ? { title: "Add your case number and your road fills in", tint: "lime", picture: "signpost" }
-        : { title: "Add your first case", tint: "lime", picture: "folder" };
+        ? { title: "Add your case number and your road fills in", tint: "blue", picture: "signpost" }
+        : { title: "Add your first case", tint: "blue", picture: "folder" };
   }
 }
 
@@ -121,8 +121,8 @@ export function DaySevenCheckIn({
           {body.place ? <Para>{body.place}</Para> : null}
         </>
       ) : null}
-      {body.kind === "none" ? null : body.watch.map((w) => <Para key={w}>{w}</Para>)}
       {own ? <LineLink href={`${baseUrl}${own.href}`}>{own.label}</LineLink> : null}
+      {body.kind === "none" ? null : body.watch.map((w) => <Para key={w}>{w}</Para>)}
       <MainButton href={`${baseUrl}${f.ctaPath}`}>{f.cta}</MainButton>
       <NextStep title={noteQuestion(occasion)} body="Reply to this email and tell us. A person reads every reply." />
       <SignOff />

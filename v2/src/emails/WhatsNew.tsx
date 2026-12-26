@@ -23,7 +23,7 @@ export function WhatsNew({ side, name, stopUrl, baseUrl = SITE_URL }: WhatsNewPr
       settingsUrl={stopUrl}
       settingsLabel="Stop product updates"
       footerText="You get this because you have a PERM Tracker account with product updates on. We send it once."
-      hero={{ title: WHATS_NEW_SUBJECT, tint: "lime", picture: "news" }}
+      hero={{ title: WHATS_NEW_SUBJECT, tint: "blue", picture: "news" }}
     >
       <Para>{`Hi ${name},`}</Para>
       <Para>{WHATS_NEW_LEAD}</Para>

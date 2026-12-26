@@ -28,7 +28,7 @@
  */
 
 import { Section, Text } from "react-email";
-import { MONO_STACK, SANS_STACK } from "./QueueStamp";
+import { MONO_STACK, SANS_STACK } from "./fonts";
 
 export interface FigureRow {
   /** The population this counts over. A noun phrase, not a title. */

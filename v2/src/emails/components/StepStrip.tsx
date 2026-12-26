@@ -6,7 +6,7 @@
 import { Section } from "react-email";
 
 import { EmailKeepWhole } from "./EmailKeepWhole";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 export type StepState = "done" | "now" | "next" | "ahead";
 

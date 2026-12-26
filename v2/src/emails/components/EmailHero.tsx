@@ -14,7 +14,7 @@ import type * as React from "react";
 import { SITE_URL } from "../../../convex/lib/links";
 import type { CaseStatusTint } from "../../lib/statusTone";
 import { EmailKeepWhole } from "./EmailKeepWhole";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 export type HeroTint = CaseStatusTint | "lime" | "blue" | "sand" | "plain";
 
@@ -22,14 +22,12 @@ export type HeroTint = CaseStatusTint | "lime" | "blue" | "sand" | "plain";
 export type EmailPicture =
   | "bars"
   | "bell"
-  | "card"
   | "date"
   | "email"
   | "employer"
   | "find"
   | "folder"
   | "gavel"
-  | "map"
   | "month"
   | "news"
   | "practice"
@@ -46,7 +44,10 @@ export interface EmailHeroProps {
   picture?: EmailPicture;
 }
 
-/** Each fill, light enough for ink. A status's is the site's own, but a denial opens soft: its strip carries the red. */
+/**
+ * Each fill, light enough for ink. A status's is the site's own, but a denial opens soft: its strip carries the red.
+ * The lime is always the solid one, never a pale green.
+ */
 export const HERO_FILL: Record<Exclude<HeroTint, "plain">, string> = {
   good: "#2ECC40",
   wait: "#F6C65B",
@@ -54,7 +55,7 @@ export const HERO_FILL: Record<Exclude<HeroTint, "plain">, string> = {
   bad: "#FBE3DE",
   withdrawn: "#C3AEEB",
   flat: "#FAFAFA",
-  lime: "#DDF5E0",
+  lime: "#2ECC40",
   blue: "#DCE8FC",
   sand: "#FBEFD2",
 };

@@ -79,75 +79,22 @@ const DARK_MODE_STYLES = [
   "  .em-text { color: #fafafa !important; }",
   "  .em-text-body { color: #d4d4d8 !important; }",
   "  .em-text-secondary { color: #a1a1aa !important; }",
-  "  .em-text-muted { color: #a1a1aa !important; }",
   // Links
   "  .em-link { color: #d4d4d8 !important; }",
-  "  .em-link-blue { color: #60a5fa !important; }",
   // Dividers
   "  .em-divider { border-color: #52525b !important; }",
   // Cards
-  "  .em-card { background-color: #3f3f46 !important; border-color: #52525b !important; }",
   "  .em-card-bold { background-color: #3f3f46 !important; border-color: #52525b !important; }",
-  // Alert - yellow
-  "  .em-alert-yellow { background-color: #422006 !important; border-color: #b45309 !important; }",
-  "  .em-alert-yellow-text { color: #fbbf24 !important; }",
-  // Alert - red
-  "  .em-alert-red { background-color: #450a0a !important; border-color: #b91c1c !important; }",
-  "  .em-alert-red-text { color: #fca5a5 !important; }",
-  // Alert - green
-  // A good-news block is the solid lime with ink in both themes (ink on lime 9.8:1).
-  "  .em-alert-green { background-color: #2ECC40 !important; border-color: #000001 !important; }",
-  "  .em-alert-green-title { color: #000001 !important; }",
-  "  .em-alert-green-text { color: #000001 !important; }",
-  // Info boxes
-  "  .em-info-box { background-color: #3f3f46 !important; border-color: #52525b !important; }",
-  "  .em-info-text { color: #a1a1aa !important; }",
-  // Support boxes
-  "  .em-support-box { background-color: #422006 !important; border-color: #92400e !important; }",
-  "  .em-support-text { color: #fbbf24 !important; }",
-  "  .em-support-link { color: #fbbf24 !important; }",
-  // Status change
-  // Stats table
-  "  .em-stat-cell { background-color: #27272a !important; border-color: #52525b !important; }",
-  "  .em-stat-number { color: #fafafa !important; }",
-  // Deadline rows
-  "  .em-deadline-row { background-color: #27272a !important; border-color: #52525b !important; }",
-  // Activity rows
-  "  .em-activity-row { border-color: #3f3f46 !important; }",
   // Buttons
   "  .em-button { border-color: #52525b !important; }",
+  // The test email's badge and its black button.
+  "  .em-alert-green { background-color: #2ECC40 !important; border-color: #000001 !important; }",
+  "  .em-alert-green-text { color: #000001 !important; }",
   "  .em-cta-button { background-color: #fafafa !important; color: #18181b !important; border-color: #52525b !important; }",
-  // Closure
-  "  .em-closure-box { background-color: #450a0a !important; border-color: #dc2626 !important; }",
-  "  .em-closure-title { color: #fca5a5 !important; }",
-  "  .em-closure-reason { color: #fecaca !important; }",
-  "  .em-closure-type { color: #fca5a5 !important; }",
-  // Colored banners & urgency sections (keep color bg, fix borders)
+  // The daily report's section bars keep their colour; only the edge changes.
   "  .em-banner { border-color: #52525b !important; }",
-  // White text on colored backgrounds (prevent inversion)
-  "  .em-text-white { color: #fffffe !important; }",
-  // Status change arrow
-  // Days remaining indicators
-  "  .em-days-warning { color: #fb923c !important; }",
-  "  .em-days-overdue { color: #fca5a5 !important; }",
-  // Date callout sections
-  "  .em-date-callout { border-color: #52525b !important; }",
-  // Queue-alert stamp. This one must NOT invert: the block is a solid brand
-  // fill carrying an ink label, measured at 9.82:1. Inverted it becomes white
-  // on lime, which is 2.14:1 and unreadable. The off-pure #000001 is the first
-  // line of defence (clients tend to leave non-pure values alone); these rules
-  // are the second.
-  /*
-   * The hard offset is the brand device, and in dark mode it disappeared:
-   * ink #000001 against the dark card #27272a measures 1.41:1. #78787E is
-   * 3.39:1, clear of the 3:1 non-text floor, and still reads as a cast shadow
-   * rather than a second border. The FILL stays lime with an ink label, which
-   * must not invert (ink on lime 9.82:1, white on lime 2.14:1).
-   */
-  "  .qa-stamp { background-color: #2ECC40 !important; border-color: #000001 !important; box-shadow: 4px 4px 0 #78787E !important; }",
-  "  .qa-stamp-value { color: #000001 !important; }",
   "  .em-link-strong { color: #fafafa !important; }",
-  // Both queue button variants carry an ink label on a light fill, so the
+  // Both button variants carry an ink label on a light fill (ink on the lime is 9.82:1, white on it 2.14:1), so the
   // generic .em-button dark rule above must not repaint them.
   "  .em-button-primary { background-color: #2ECC40 !important; color: #000001 !important; border-color: #000001 !important; }",
   "  .em-button-outline { background-color: #FAFAFA !important; color: #000001 !important; border-color: #000001 !important; }",
@@ -164,15 +111,13 @@ const DARK_MODE_STYLES = [
   "  .ss-now { background-color: #F6C65B !important; color: #000001 !important; }",
   "  .ss-next, .cs-was { background-color: #FAFAFA !important; color: #000001 !important; }",
   "  .ss-ahead { background-color: #3f3f46 !important; color: #D4D4D8 !important; }",
+  // An object's hard offset: ink on the dark card is 1.41:1, this grey 3.39:1.
+  "  .hard-ink { box-shadow: 4px 4px 0 #78787E !important; }",
   "  .ss-cut { border-color: #78787E !important; }",
-  "  .ft-cell { border-color: #52525b; }",
   "  .ns-box { background-color: #3f3f46 !important; border-color: #78787E !important; }",
   "  .bl-track { background-color: #3f3f46 !important; }",
   // Footer copyright, on the body rather than a card. 5.18:1.
   "  .em-footer-muted { color: #8A8A93 !important; }",
-  // The queue emails' filing-month box sits on .em-card (#3f3f46 in dark),
-  // where the generic .em-text-secondary #a1a1aa measures 4.07:1.
-  "  .qa-yours-label { color: #B4B4BC !important; }",
   // The before-and-after strip's new status keeps its fill and its ink: 9.82:1 on the lime, 2.14:1 if it inverted.
   "  .cs-block-live { background-color: #2ECC40 !important; color: #000001 !important; }",
   "  .cs-block-wait { background-color: #F6C65B !important; color: #000001 !important; }",
@@ -206,13 +151,10 @@ const RESPONSIVE_STYLES = [
   "  .em-body-card > tbody > tr > td { padding: 20px !important; }",
   // A thumb's button: the card's whole width.
   "  .em-button { display: block !important; }",
-  "  .qa-stamp-value { white-space: normal !important; }",
   "}",
   "@media only screen and (max-width: 350px) {",
   "  .em-band > tbody > tr > td { padding: 12px 16px !important; }",
   "  .em-body-card > tbody > tr > td, .eh > tbody > tr > td { padding: 16px !important; }",
-  "  .qa-stamp { padding: 16px 14px !important; }",
-  "  .qa-stamp-value { font-size: 26px !important; line-height: 30px !important; }",
   "}",
 ].join("\n");
 

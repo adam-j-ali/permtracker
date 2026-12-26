@@ -7,7 +7,7 @@ import { Hr, Link, Section, Text } from "react-email";
 import * as React from "react";
 
 import { EmailLayout, MainButton, Para } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { SANS_STACK } from "./components/fonts";
 import { SITE_URL } from "../../convex/lib/links";
 
 export interface AdminEmailProps {

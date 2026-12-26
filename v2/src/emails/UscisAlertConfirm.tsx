@@ -5,7 +5,7 @@
 import { Section } from "react-email";
 
 import { ConfirmEmail, Facts, Para } from "./components";
-import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { MONO_STACK, SANS_STACK } from "./components/fonts";
 
 export interface UscisConfirmReceipt {
   receipt: string;

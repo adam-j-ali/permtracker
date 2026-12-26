@@ -4,7 +4,7 @@
  */
 import { Section, Text } from "react-email";
 
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 export interface BarRow {
   /** The words over the bar, its number included: "71 approved". */

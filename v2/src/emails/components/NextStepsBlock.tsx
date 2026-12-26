@@ -11,7 +11,7 @@ import type { NextSteps } from "../../../convex/lib/alertNextSteps";
 import { termNotes, stepTexts } from "../../lib/emailTerms";
 import { EmailKeepWhole } from "./EmailKeepWhole";
 import { LineLink, NextStep, PartTitle, Small } from "./EmailParts";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 import { StepStrip, type StripStep } from "./StepStrip";
 
 export interface NextStepsBlockProps {

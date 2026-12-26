@@ -7,7 +7,7 @@ import { Section, Text } from "react-email";
 
 import type { DigestRoadTrack } from "../../../convex/lib/digestHelpers";
 import { EmailKeepWhole } from "./EmailKeepWhole";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 const FILL = { done: "#2ECC40", now: "#F6C65B", ahead: "#EDEDF0" } as const;
 

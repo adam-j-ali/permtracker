@@ -35,7 +35,7 @@ export function ReengagementNudge({
     <EmailLayout
       previewText={`${yourCases} still tracked. Here’s a quick way back in.`}
       settingsUrl={settingsUrl}
-      hero={{ title: `${yourCases} still being tracked`, tint: "lime", picture: "folder" }}
+      hero={{ title: `${yourCases} still being tracked`, tint: "blue", picture: "folder" }}
       {...(unsubscribeUrl ? { stopLink: { href: unsubscribeUrl, label: "Stop the weekly case summary" } } : {})}
     >
       <Para>{`Hi ${userName},`}</Para>

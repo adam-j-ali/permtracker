@@ -7,7 +7,7 @@
 import { Section } from "react-email";
 
 import type { CaseStatusTint } from "../../lib/statusTone";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 export interface StatusRailProps {
   /** What it was, already display-cased. A new case has none, and the strip starts at "Now". */
@@ -36,7 +36,7 @@ export function StatusRail({ fromStatus, toStatus, tint, wasLabel = "Was", nowLa
   const block = STATUS_BLOCK[tint];
   return (
     <Section style={styles.wrap}>
-      <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} className="ss-frame" style={styles.table}>
+      <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} className="ss-frame hard-ink" style={styles.table}>
         <tbody>
           <tr>
             {fromStatus ? (
@@ -55,8 +55,8 @@ export function StatusRail({ fromStatus, toStatus, tint, wasLabel = "Was", nowLa
 }
 
 const styles = {
-  wrap: { margin: "0 0 20px 0" },
-  table: { border: "2px solid #000001", borderCollapse: "collapse" as const },
+  wrap: { margin: "0 0 24px 0" },
+  table: { border: "2px solid #000001", borderCollapse: "collapse" as const, boxShadow: "4px 4px 0 #000001" },
   was: { backgroundColor: "#fffffe", color: "#3A3A3A", padding: "12px 14px", verticalAlign: "top" as const, fontFamily: SANS_STACK },
   now: { color: "#000001", padding: "12px 14px", verticalAlign: "top" as const, fontFamily: SANS_STACK },
   divided: { borderLeft: "2px solid #000001" },

@@ -4,7 +4,7 @@
  */
 import { Section, Text } from "react-email";
 
-import { MONO_STACK } from "./QueueStamp";
+import { MONO_STACK } from "./fonts";
 
 export function CodeBox({ code }: { code: string }) {
   const groups = code.match(/.{1,4}/g) ?? [code];
@@ -22,7 +22,7 @@ export function CodeBox({ code }: { code: string }) {
 }
 
 const styles = {
-  box: { backgroundColor: "#fffffe", border: "2px solid #000001", padding: "20px 4px", margin: "0 0 16px 0", textAlign: "center" as const },
+  box: { backgroundColor: "#fffffe", border: "2px solid #000001", padding: "20px 4px", margin: "0 0 20px 0", textAlign: "center" as const, boxShadow: "4px 4px 0 #2ECC40" },
   code: { fontFamily: MONO_STACK, color: "#000001", fontSize: "30px", fontWeight: 700 as const, lineHeight: "36px", whiteSpace: "nowrap" as const, margin: 0 },
   group: { marginRight: "8px" },
 } as const;

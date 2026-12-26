@@ -8,7 +8,7 @@ import type * as React from "react";
 
 import { EmailButton } from "./EmailButton";
 import { EmailKeepWhole } from "./EmailKeepWhole";
-import { MONO_STACK, SANS_STACK } from "./QueueStamp";
+import { MONO_STACK, SANS_STACK } from "./fonts";
 
 const kept = (children: React.ReactNode) =>
   typeof children === "string" ? <EmailKeepWhole>{children}</EmailKeepWhole> : children;

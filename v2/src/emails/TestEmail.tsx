@@ -1,28 +1,125 @@
-/** The email behind "Send test email" in Settings: it arrived, so notifications work. */
-import { EmailLayout, MainButton, Para } from "./components";
+/**
+ * TestEmail Template
+ * Sent when a user clicks "Send test email" in notification settings.
+ *
+ * Features:
+ * - Success confirmation with green badge
+ * - Notification settings link
+ * - Uses shared EmailLayout for consistent branding + dark mode
+ */
+
+import { Text, Section, Link } from "react-email";
+import { EmailLayout } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
 
 export interface TestEmailProps {
-  /** The Notifications tab in Settings. */
+  /** URL for notification settings */
   settingsUrl?: string;
 }
 
-export function TestEmail({ settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}` }: TestEmailProps) {
+/**
+ * Email template confirming test email delivery works.
+ * Uses the shared EmailLayout for consistent PERM Tracker branding.
+ */
+export function TestEmail({
+  settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
+}: TestEmailProps) {
   return (
     <EmailLayout
-      previewText="Your email notifications are working."
-      hero={{ title: "Your test email arrived", tint: "lime", picture: "email" }}
+      previewText="PERM Tracker: your test email arrived"
       footerText="This is a test email from PERM Tracker, sent because you asked for one."
       hideSettingsLink
       settingsUrl={settingsUrl}
     >
-      <Para>Your email notifications are working. You&rsquo;ll get deadline reminders, status updates and alerts at this address.</Para>
-      <MainButton href={settingsUrl}>Manage notification settings</MainButton>
+      {/* Header */}
+      <Section style={styles.headerSection}>
+        <Text className="em-text" style={styles.title}>
+          Your test email arrived
+        </Text>
+        <Text className="em-text-body" style={styles.subtitle}>
+          Your email notifications are working. You&apos;ll get deadline
+          reminders, status updates and alerts at this address.
+        </Text>
+      </Section>
+
+      {/* Success Badge */}
+      <Section style={styles.badgeSection}>
+        <Section className="em-alert-green" style={styles.badgeBox}>
+          <Text className="em-alert-green-text" style={styles.badgeText}>
+            Email configuration verified
+          </Text>
+        </Section>
+      </Section>
+
+      {/* CTA Link */}
+      <Section style={styles.ctaSection}>
+        <Link
+          href={settingsUrl}
+          className="em-cta-button"
+          style={styles.ctaButton}
+        >
+          Manage notification settings
+        </Link>
+      </Section>
     </EmailLayout>
   );
 }
 
-TestEmail.PreviewProps = {} satisfies TestEmailProps;
+const styles = {
+  headerSection: {
+    marginBottom: "24px",
+    textAlign: "center" as const,
+  },
+  title: {
+    color: "#18181b",
+    fontSize: "22px",
+    fontWeight: "700" as const,
+    lineHeight: "28px",
+    margin: "0 0 8px 0",
+  },
+  subtitle: {
+    color: "#3f3f46",
+    fontSize: "15px",
+    lineHeight: "24px",
+    margin: "0",
+  },
+  badgeSection: {
+    textAlign: "center" as const,
+    marginBottom: "24px",
+  },
+  badgeBox: {
+    backgroundColor: "#dcfce7",
+    border: "2px solid #2ECC40",
+    padding: "12px 20px",
+    display: "inline-block" as const,
+  },
+  badgeText: {
+    color: "#166534",
+    fontSize: "14px",
+    fontWeight: "600" as const,
+    margin: "0",
+  },
+  ctaSection: {
+    textAlign: "center" as const,
+    marginBottom: "8px",
+  },
+  ctaButton: {
+    display: "inline-block" as const,
+    backgroundColor: "#18181b",
+    color: "#fffffe",
+    padding: "14px 32px",
+    fontSize: "14px",
+    fontWeight: "700" as const,
+    textDecoration: "none",
+    border: "2px solid #000001",
+    boxShadow: "4px 4px 0 #2ECC40",
+  },
+} as const;
+
+/** Preview props for React Email dev server. */
+TestEmail.PreviewProps = {
+  settingsUrl: `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
+} satisfies TestEmailProps;
 
 export default TestEmail;

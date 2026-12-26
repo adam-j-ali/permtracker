@@ -6,9 +6,10 @@
  * review ask is five numbered boxes (RatingRow), each opening the form with its score picked and the source
  * "welcome-email" kept with the review. It's signed by the team, like the articles' bylines.
  */
-import { Link } from "react-email";
+import { Link, Section, Text } from "react-email";
 
-import { EmailLayout, ItemList, LineLink, MainButton, Para, PartTitle, SignOff, type EmailPicture } from "./components";
+import { EmailKeepWhole } from "./components/EmailKeepWhole";
+import { EmailLayout, LineLink, MainButton, Para, PartTitle, SignOff, SANS_STACK, type EmailPicture } from "./components";
 import { RatingRow } from "./components/RatingRow";
 import { SITE_URL } from "../../convex/lib/links";
 import type { Side } from "../../convex/lib/audience";
@@ -79,8 +80,28 @@ export function WelcomeEmail({
       <Para>{w.lead}</Para>
       <MainButton href={`${baseUrl}${w.ctaPath}`}>{w.cta}</MainButton>
 
-      <PartTitle>What you get</PartTitle>
-      <ItemList items={FEATURES[side].map((f) => ({ mark: "#2ECC40", title: f.title, body: f.desc }))} />
+      <Section style={styles.panel}>
+        <Text style={styles.panelTitle}>What you get</Text>
+        <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0}>
+          <tbody>
+            {FEATURES[side].map((f) => (
+              <tr key={f.title}>
+                <td style={styles.markCell}>
+                  <div style={styles.mark}>&nbsp;</div>
+                </td>
+                <td style={styles.feature}>
+                  <Text style={styles.featureTitle}>
+                    <EmailKeepWhole>{f.title}</EmailKeepWhole>
+                  </Text>
+                  <Text style={styles.featureBody}>
+                    <EmailKeepWhole>{f.desc}</EmailKeepWhole>
+                  </Text>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
 
       {side === "waiting" ? (
         <>
@@ -121,6 +142,15 @@ export function WelcomeEmail({
 }
 
 const styles = {
+  // Black in every client: white on it is 21:1, the lime 10.7:1.
+  panel: { backgroundColor: "#000001", border: "2px solid #000001", padding: "20px 18px 6px 18px", margin: "8px 0 24px 0" },
+  panelTitle: { fontFamily: SANS_STACK, color: "#2ECC40", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 12px 0" },
+  markCell: { width: "24px", verticalAlign: "top" as const, paddingTop: "6px" },
+  // A lime square drawn as a box, not a glyph, so no font can swap it.
+  mark: { width: "12px", height: "12px", lineHeight: "12px", fontSize: "1px", backgroundColor: "#2ECC40" },
+  feature: { verticalAlign: "top" as const, paddingBottom: "14px" },
+  featureTitle: { fontFamily: SANS_STACK, color: "#fffffe", fontSize: "16px", fontWeight: 700 as const, lineHeight: "24px", margin: 0 },
+  featureBody: { fontFamily: SANS_STACK, color: "#D4D4D8", fontSize: "16px", lineHeight: "24px", margin: 0 },
   inlineLink: { color: "#000001", fontWeight: 600 as const, textDecorationLine: "underline" as const },
 } as const;
 

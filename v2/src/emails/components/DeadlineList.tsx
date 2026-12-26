@@ -8,7 +8,7 @@ import { Section, Text } from "react-email";
 import { formatDateForDisplay, formatRelativeDays, type DigestDeadline } from "../../../convex/lib/digestHelpers";
 import type { HeroTint } from "./EmailHero";
 import { ItemList, PartTitle } from "./EmailParts";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 import { STATUS_BLOCK } from "./StatusRail";
 
 type Urgency = DigestDeadline["urgency"];
