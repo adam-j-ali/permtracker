@@ -52,7 +52,8 @@ export function MonthlyDecisionBars({
           </span>
         ) : null}
       </div>{" "}
-      <ChartTips label={label} className="mt-4">
+      <p className="mt-3 text-sm tabular-nums text-muted-foreground">{`Tallest month: ${formatInt(max)} decided`}</p>{" "}
+      <ChartTips label={label} className="mt-1">
         <div className="flex h-56 items-end gap-px sm:gap-0.5">
           {months.map(({ month, point }) => {
             const d = decided(point);

@@ -814,6 +814,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             last={waitMonth(filed.waits[filed.waits.length - 1]![0], filed.to)}
             showMax={false}
             fitTops
+            lastTop
             columns={filed.waits.map(([m, n, days]) => ({
               key: m,
               value: days,
@@ -1774,6 +1775,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                             unit="months"
                             showMax={false}
                             fitTops
+                            lastTop
                             className="mt-3"
                           />{" "}
                           {whole.length > 0 ? (
@@ -2117,6 +2119,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     unit="months"
                     showMax={false}
                     fitTops
+                    lastTop
                     className="mt-3"
                   />
                 </li>
