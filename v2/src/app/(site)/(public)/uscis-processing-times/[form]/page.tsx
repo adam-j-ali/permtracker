@@ -77,6 +77,7 @@ import { Eb5Investment } from "@/components/uscis/Eb5Investment";
 import { WaiverFigures } from "@/components/uscis/WaiverFigures";
 import { PetitionsByYear, SijWaits } from "@/components/uscis/HumanitarianFigures";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { CsvLink } from "@/components/ui/csv-link";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
@@ -408,7 +409,7 @@ function readI140Rows(): BarRow[] {
 /** A column's own view: that quarter in "Pick a quarter", or nothing where the picker doesn't hold it. */
 type QuarterHref = (slot: Slot) => string | undefined;
 
-const FIGURE_TH = "px-3 py-3 text-right text-sm font-bold";
+const FIGURE_TH = "px-3 py-3 max-[359px]:px-1.5 text-right text-sm font-bold";
 
 function medianColumns(points: readonly LinePoint[], hrefFor: QuarterHref): Column[] {
   const last = points.length - 1;
@@ -1845,33 +1846,44 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   label={`${page.form}, quarter by quarter`}
                   noun="quarters"
                   caption={<caption className="sr-only">{`${page.form}: received, approved, denied, decided and waiting each quarter, from USCIS's quarterly workbook`}</caption>}
-                  tableClassName="w-full min-w-[640px] border-collapse text-left text-base"
+                  tableClassName="w-full border-collapse text-left text-base sm:min-w-[640px]"
                   headClassName="dark border-b border-black bg-[#141414] text-foreground"
                   bodyClassName="figure-rows bg-card"
                   boxClassName="border-t-2 border-[var(--object-border)]"
                   columns={[
-                    { key: "quarter", label: "Quarter", className: "px-3 py-3 text-sm font-bold", keys: heldQuarters.map((t) => `${t.slot.fy}-${t.slot.quarter}`), descending: true },
-                    { key: "received", label: "Received", className: FIGURE_TH, keys: heldQuarters.map((t) => t.received), descending: true },
+                    { key: "quarter", label: "Quarter", className: "px-3 py-3 max-[359px]:px-1.5 text-sm font-bold", keys: heldQuarters.map((t) => `${t.slot.fy}-${t.slot.quarter}`), descending: true },
+                    { key: "received", label: "Received", className: FIGURE_TH, keys: heldQuarters.map((t) => t.received), descending: true, fold: true },
                     { key: "approved", label: "Approved", className: FIGURE_TH, keys: heldQuarters.map((t) => t.approved), descending: true },
-                    { key: "denied", label: "Denied", className: FIGURE_TH, keys: heldQuarters.map((t) => t.denied), descending: true },
-                    { key: "decided", label: "Decided", className: FIGURE_TH, keys: heldQuarters.map((t) => t.completed), descending: true },
+                    { key: "denied", label: "Denied", className: FIGURE_TH, keys: heldQuarters.map((t) => t.denied), descending: true, fold: true },
+                    { key: "decided", label: "Decided", className: FIGURE_TH, keys: heldQuarters.map((t) => t.completed), descending: true, fold: true },
                     { key: "waiting", label: "Waiting", className: FIGURE_TH, keys: heldQuarters.map((t) => t.pending), descending: true },
                     ...(medians.size > 0
-                      ? [{ key: "median", label: "Median months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null) } satisfies PagedColumn]
+                      ? [{ key: "median", label: "Median months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null), fold: true } satisfies PagedColumn]
                       : []),
                   ]}
                   rows={heldQuarters.map((t) => {
                     const midMonths = medians.get(`${t.slot.fy}-${t.slot.quarter}`);
                     return (
                       <tr key={slotShort(t.slot)}>
-                        <th scope="row" className="whitespace-nowrap">{slotShort(t.slot)}{" "}</th>
-                        <td>{monthCount(t.received)}{" "}</td>
+                        <th scope="row" className="max-sm:align-top sm:whitespace-nowrap">
+                          {slotShort(t.slot)}{" "}
+                          <FoldedFigures
+                            wrap
+                            items={[
+                              { key: "received", label: "Received", value: monthCount(t.received) },
+                              { key: "denied", label: "Denied", value: monthCount(t.denied) },
+                              { key: "decided", label: "Decided", value: monthCount(t.completed) },
+                              { key: "median", label: "Median months", value: medians.size === 0 ? null : midMonths === undefined ? "Not given" : monthsLabel(midMonths) },
+                            ]}
+                          />
+                        </th>
+                        <td className="max-sm:hidden">{monthCount(t.received)}{" "}</td>
                         <td>{monthCount(t.approved)}{" "}</td>
-                        <td>{monthCount(t.denied)}{" "}</td>
-                        <td>{monthCount(t.completed)}{" "}</td>
+                        <td className="max-sm:hidden">{monthCount(t.denied)}{" "}</td>
+                        <td className="max-sm:hidden">{monthCount(t.completed)}{" "}</td>
                         <td className="font-bold">{monthCount(t.pending)}{" "}</td>
                         {medians.size > 0 ? (
-                          <td>{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
+                          <td className="max-sm:hidden">{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
                         ) : null}
                       </tr>
                     );
@@ -1974,41 +1986,53 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             label={`${monthWhat}, month by month`}
             noun="months"
             caption={<caption className="sr-only">{`${monthWhat} received, approved, denied and pending each month, from USCIS's monthly report to Congress`}</caption>}
-            tableClassName="w-full min-w-[720px] border-collapse text-left text-base"
+            tableClassName="w-full border-collapse text-left text-base sm:min-w-[720px]"
             headClassName="dark border-b border-black bg-[#141414] text-foreground"
             bodyClassName="figure-rows bg-card"
             boxClassName="border-t-2 border-[var(--object-border)]"
             columns={[
-              { key: "month", label: "Month", className: "px-3 py-3 text-sm font-bold", keys: monthRows.map((r) => r.month), descending: true, date: true },
-              { key: "received", label: "Received", className: FIGURE_TH, keys: monthHeld.map((p) => p?.received ?? null), descending: true },
+              { key: "month", label: "Month", className: "px-3 py-3 max-[359px]:px-1.5 text-sm font-bold", keys: monthRows.map((r) => r.month), descending: true, date: true },
+              { key: "received", label: "Received", className: FIGURE_TH, keys: monthHeld.map((p) => p?.received ?? null), descending: true, fold: true },
               { key: "approved", label: "Approved", className: FIGURE_TH, keys: monthHeld.map((p) => p?.approved ?? null), descending: true },
-              { key: "denied", label: "Denied", className: FIGURE_TH, keys: monthHeld.map((p) => p?.denied ?? null), descending: true },
-              { key: "share", label: "Denied of decided", className: FIGURE_TH, keys: monthHeld.map((p) => (p ? deniedShare(p) : null)), descending: true },
+              { key: "denied", label: "Denied", className: FIGURE_TH, keys: monthHeld.map((p) => p?.denied ?? null), descending: true, fold: true },
+              { key: "share", label: "Denied of decided", className: FIGURE_TH, keys: monthHeld.map((p) => (p ? deniedShare(p) : null)), descending: true, fold: true },
               { key: "pending", label: "Pending", className: FIGURE_TH, keys: monthHeld.map((p) => p?.pending ?? null), descending: true },
-              { key: "over6", label: "Over six months", className: FIGURE_TH, keys: monthHeld.map((p) => p?.pending_6mo ?? null), descending: true },
-              { key: "avg", label: "Average months", className: FIGURE_TH, keys: monthHeld.map((p) => p?.avg_months ?? null), descending: true },
+              { key: "over6", label: "Over six months", className: FIGURE_TH, keys: monthHeld.map((p) => p?.pending_6mo ?? null), descending: true, fold: true },
+              { key: "avg", label: "Average months", className: FIGURE_TH, keys: monthHeld.map((p) => p?.avg_months ?? null), descending: true, fold: true },
             ]}
             rows={monthRows.map(({ month: m, point: p }) =>
               p ? (
                 <tr key={m}>
-                  <th scope="row">{monthWords(m)}{" "}</th>
-                  <td>{monthCount(p.received)}{" "}</td>
+                  <th scope="row" className="max-sm:align-top">
+                    {monthWords(m)}{" "}
+                    <FoldedFigures
+                      wrap
+                      items={[
+                        { key: "received", label: "Received", value: monthCount(p.received) },
+                        { key: "denied", label: "Denied", value: monthCount(p.denied) },
+                        { key: "share", label: "Denied of decided", value: deniedShare(p) === null || p.denied === null || p.approved === null ? "Not given" : formatShareOf(p.denied, p.approved + p.denied) },
+                        { key: "over6", label: "Over six months", value: monthCount(p.pending_6mo) },
+                        { key: "avg", label: "Average months", value: p.avg_months === null ? "Not given" : p.avg_months.toFixed(1) },
+                      ]}
+                    />
+                  </th>
+                  <td className="max-sm:hidden">{monthCount(p.received)}{" "}</td>
                   <td>{monthCount(p.approved)}{" "}</td>
-                  <td>{monthCount(p.denied)}{" "}</td>
-                  <td>
+                  <td className="max-sm:hidden">{monthCount(p.denied)}{" "}</td>
+                  <td className="max-sm:hidden">
                     {(() => {
                       const sh = deniedShare(p);
                       return sh === null || p.denied === null || p.approved === null ? "Not given" : formatShareOf(p.denied, p.approved + p.denied);
                     })()}{" "}
                   </td>
                   <td className="font-bold">{monthCount(p.pending)}{" "}</td>
-                  <td>{monthCount(p.pending_6mo)}{" "}</td>
-                  <td>{p.avg_months === null ? "Not given" : p.avg_months.toFixed(1)}{" "}</td>
+                  <td className="max-sm:hidden">{monthCount(p.pending_6mo)}{" "}</td>
+                  <td className="max-sm:hidden">{p.avg_months === null ? "Not given" : p.avg_months.toFixed(1)}{" "}</td>
                 </tr>
               ) : (
                 <tr key={m}>
                   <th scope="row">{monthWords(m)}{" "}</th>
-                  <td colSpan={7} className="text-left text-soft">
+                  <td colSpan={7} className="text-left text-soft max-sm:[display:table-cell]">
                     USCIS&apos;s data page doesn&apos;t list this month&apos;s report.{" "}
                   </td>
                 </tr>
@@ -2033,15 +2057,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </div>{" "}
           {page.form === "I-485" && monthly.newest ? (
             <ScrollBox cue label={`Every I-485 basis in ${monthWords(monthly.newest)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
-              <table className="w-full min-w-[560px] border-collapse text-left text-base">
+              <table className="w-full sm:min-w-[560px] border-collapse text-left text-base">
                 <caption className="sr-only"><KeepWhole>{`Every I-485 basis USCIS reports, ${monthWords(monthly.newest)}`}</KeepWhole></caption>
                 <thead className="dark border-b border-black bg-[#141414] text-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-3 text-sm font-bold">{`Basis, ${monthWords(monthly.newest)}`}{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Received{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Approved{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Pending{" "}</th>
+                    <th scope="col" className="px-3 py-3 max-[359px]:px-1.5 text-right text-sm font-bold max-sm:hidden">Received{" "}</th>
+                    <th scope="col" className="px-3 py-3 max-[359px]:px-1.5 text-right text-sm font-bold">Approved{" "}</th>
+                    <th scope="col" className="px-3 py-3 max-[359px]:px-1.5 text-right text-sm font-bold max-sm:hidden">Denied{" "}</th>
+                    <th scope="col" className="px-3 py-3 max-[359px]:px-1.5 text-right text-sm font-bold">Pending{" "}</th>
                   </tr>
                 </thead>
                 <tbody className="bg-card">
@@ -2051,12 +2075,21 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     .filter((x) => x.p !== null)
                     .sort((a, b) => (b.p!.pending ?? 0) - (a.p!.pending ?? 0))
                     .map(({ l, p }) => (
-                      <tr key={l.line} className="border-t-2 border-border/30">
-                        <th scope="row" className="px-3 py-3 font-semibold">{l.basis || l.line}{" "}</th>
-                        <td className="px-3 py-3 text-right tabular-nums">{monthCount(p!.received)}{" "}</td>
-                        <td className="px-3 py-3 text-right tabular-nums">{monthCount(p!.approved)}{" "}</td>
-                        <td className="px-3 py-3 text-right tabular-nums">{monthCount(p!.denied)}{" "}</td>
-                        <td className="px-3 py-3 text-right font-bold tabular-nums">{monthCount(p!.pending)}{" "}</td>
+                      <tr key={l.line} className="border-t-2 border-border/30 max-sm:[&>td]:align-top">
+                        <th scope="row" className="px-3 py-3 max-[359px]:px-1.5 font-semibold max-sm:align-top">
+                          {l.basis || l.line}{" "}
+                          <FoldedFigures
+                            wrap
+                            items={[
+                              { key: "received", label: "Received", value: monthCount(p!.received) },
+                              { key: "denied", label: "Denied", value: monthCount(p!.denied) },
+                            ]}
+                          />
+                        </th>
+                        <td className="px-3 py-3 max-[359px]:px-1.5 text-right tabular-nums max-sm:hidden">{monthCount(p!.received)}{" "}</td>
+                        <td className="px-3 py-3 max-[359px]:px-1.5 text-right tabular-nums">{monthCount(p!.approved)}{" "}</td>
+                        <td className="px-3 py-3 max-[359px]:px-1.5 text-right tabular-nums max-sm:hidden">{monthCount(p!.denied)}{" "}</td>
+                        <td className="px-3 py-3 max-[359px]:px-1.5 text-right font-bold tabular-nums">{monthCount(p!.pending)}{" "}</td>
                       </tr>
                     ))}
                 </tbody>

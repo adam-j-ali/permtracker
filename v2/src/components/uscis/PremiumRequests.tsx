@@ -1,5 +1,6 @@
 "use client";
 
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { MonthFrameBoxes } from "@/components/data/MonthFrame";
 import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
@@ -75,10 +76,23 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
           </ul>{" "}
           <ListPages listId="premium-quarters" total={picked.length} perPage={picked.length} phonePerPage={6} paramKey="quarters" noun="quarters" />{" "}
           <div className="max-sm:hidden">
-          <QuarterTable label="Premium requests by form, each quarter" head={["Quarter", "With petition", "Added later", ...forms, "All"]}>
+          <QuarterTable label="Premium requests by form, each quarter" phone="total" head={["Quarter", "With petition", "Added later", ...forms, "All"]}>
             {[...picked].reverse().map((q) => (
               <tr key={q.month} className="border-t border-border">
-                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold whitespace-nowrap">{`FY${q.fy} Q${q.quarter}`}{" "}</th>
+                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">
+                  {`FY${q.fy} Q${q.quarter}`}{" "}
+                  <FoldedFigures
+                    wrap
+                    items={[
+                      { key: "concurrent", label: "With petition", value: formatInt(q.concurrent) },
+                      { key: "upgrade", label: "Added later", value: formatInt(q.upgrade) },
+                      ...forms.map((f) => {
+                        const hit = q.forms.find(([name]) => name === f);
+                        return { key: f, label: f, value: hit ? formatInt(hit[1]) : "Not listed" };
+                      }),
+                    ]}
+                  />
+                </th>
                 <td className={CELL}>{formatInt(q.concurrent)}{" "}</td>
                 <td className={CELL}>{formatInt(q.upgrade)}{" "}</td>
                 {forms.map((f) => {
