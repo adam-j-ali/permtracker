@@ -27,7 +27,7 @@ export function ComparisonTable({
     }
   }
 
-  const stack = stacksOnPhone(headers.length, rows);
+  const stack = stacksOnPhone(headers.length, rows, headers);
   const role = (name: string) => (stack ? name : undefined);
   return (
     <ScrollBox label={`Table: ${headers.join(", ")}`} className="my-6 overscroll-x-none">
