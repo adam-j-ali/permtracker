@@ -40,6 +40,8 @@ const SENSITIVE_FIELDS = new Set([
   "sessionToken",
   "refreshToken",
   "accessToken",
+  // A browser's push address and its keys: the log would outlive one that was turned off
+  "pushSubscription",
 ]);
 
 /**

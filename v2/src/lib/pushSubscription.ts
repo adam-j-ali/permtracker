@@ -124,6 +124,25 @@ export async function getPushSubscriptionStatus(): Promise<PushSubscriptionStatu
   }
 }
 
+/** A browser that hasn't said by now counts as having none. */
+const ADDRESS_WAIT_MS = 1_500;
+
+/** This browser's own push address, or null when it has none. It never asks for permission or starts anything. */
+export async function pushAddressHere(): Promise<string | null> {
+  if (!isPushSupported()) return null;
+  const look = async () => {
+    try {
+      // Never `ready`, which waits for good in a browser with no service worker.
+      const registration = await navigator.serviceWorker.getRegistration();
+      return (await registration?.pushManager.getSubscription())?.endpoint ?? null;
+    } catch (error) {
+      captureError(error, { operation: "pushAddressHere" });
+      return null;
+    }
+  };
+  return Promise.race([look(), new Promise<null>((done) => setTimeout(() => done(null), ADDRESS_WAIT_MS))]);
+}
+
 /**
  * Subscribe to push notifications.
  * Registers service worker, requests permission, and creates subscription.

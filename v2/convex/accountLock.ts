@@ -8,6 +8,7 @@ import { hashApiKey } from "./lib/apiKeyFormat";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { getAuthSessionId } from "./lib/authUserId";
 import { caseTitle } from "./lib/caseLabel";
+import { stopPush } from "./lib/pushAddress";
 
 export const ended = internalQuery({
   args: { subject: v.string() },
@@ -51,15 +52,19 @@ export const elsewhere = query({
   },
 });
 
-/** Ends them all and keeps the one it was pressed on. */
+/**
+ * Ends them all and keeps the one it was pressed on. The account's notifications stop too, unless they come to this
+ * browser: `here` is its own push address, null when it has none. A page opened before this was asked sends nothing, and
+ * they're left as they are. Answers whether they were stopped.
+ */
 export const signOutElsewhere = mutation({
-  args: {},
-  returns: v.null(),
-  handler: async (ctx) => {
+  args: { here: v.optional(v.union(v.string(), v.null())) },
+  returns: v.boolean(),
+  handler: async (ctx, { here }) => {
     const userId = await signedInNow(ctx);
     if (!userId) throw new ConvexError("Sign in to sign out your other devices.");
     await endSessions(ctx, userId, await getAuthSessionId(ctx));
-    return null;
+    return here !== undefined && (await stopPush(ctx, userId, (address) => address !== here));
   },
 });
 
