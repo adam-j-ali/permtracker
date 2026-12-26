@@ -331,13 +331,14 @@ describe("roadEstimateWindow: the road's estimate as days a timeline can draw", 
         null,
         {},
       ),
-    ).toEqual({ step: "perm", from: "2026-04-01", to: "2026-06-15", source: "estimate", basis: "line" });
+    ).toEqual({ step: "perm", from: "2026-04-01", to: "2026-06-15", source: "estimate", basis: "line", likely: "2026-05-01" });
     expect(roadEstimateWindow({ step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01" } } }, null, {})).toEqual({
       step: "perm",
       from: "2026-05-01",
       to: "2026-05-01",
       source: "estimate",
       basis: "line",
+      likely: "2026-05-01",
     });
   });
 
@@ -348,6 +349,7 @@ describe("roadEstimateWindow: the road's estimate as days a timeline can draw", 
       to: "2026-02-10",
       source: "estimate",
       basis: "line",
+      likely: "2026-02-10",
     });
     expect(roadEstimateWindow({ step: null }, figures, { i485FilingDate: "2026-07-15" })).toEqual({
       step: "i485",

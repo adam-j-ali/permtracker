@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { pictureWords } from "@/lib/pictureFrame";
 
-import { caseCards } from "../caseCards";
+import { cardKeyAt, caseCards } from "../caseCards";
 import { casesWords, layoutCasesPicture, PICTURE_ROWS } from "../casesPicture";
 
 const TODAY = "2026-12-22";
@@ -30,6 +30,24 @@ describe("a person's cases, a line per form", () => {
       ["I-765", "Approved", "good", 103],
       ["PERM", "Certified", "good", 396],
     ]);
+  });
+
+  it("lists the person's own before their family's, and a main form before what's filed beside it", () => {
+    const all = { i485FilingDate: "2026-03-02", eadFilingDate: "2026-03-02", apFilingDate: "2026-04-02" };
+    const cards = caseCards([{ _id: "sp", householdRole: "spouse", ...all }, { _id: "own", ...all, i140FilingDate: "2015-01-05", i140ApprovalDate: "2015-06-01" }], TODAY);
+    expect(cards.map((c) => `${c.whose} ${c.form}`)).toEqual([
+      "own I-485", "own I-131", "own I-765", "spouse I-485", "spouse I-131", "spouse I-765", "own I-140",
+    ]);
+  });
+
+  it("finds the row an estimate is about: the step's own filing, or the decision under a biometrics step", () => {
+    const keys = (c: Record<string, unknown> & { _id: string }) => caseCards([c], TODAY).map((x) => x.key);
+    const perm = { _id: "p", caseBasis: "employment", eta9089FilingDate: "2026-04-14" };
+    expect(keys(perm)).toContain(cardKeyAt(perm, "perm"));
+    const tps = { _id: "t", caseBasis: "tps", i821FilingDate: "2026-04-14", eadFilingDate: "2026-04-14" };
+    expect(cardKeyAt(tps, "tpsBiometrics")).toBe("t-i821FilingDate");
+    expect(cardKeyAt(tps, "tpsWorkPermit")).toBe("t-eadFilingDate");
+    expect(cardKeyAt(perm, "recruitment")).toBeNull();
   });
 
   it("says USCIS's newer status, and never dates a decision by the day a check first saw it", () => {

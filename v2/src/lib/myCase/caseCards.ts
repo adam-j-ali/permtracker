@@ -12,6 +12,8 @@ import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { denialStands } from "@convex/lib/road/caseRoadView";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 
+import { estimateOfStep, type CaseRoadStepId } from "@/lib/caseRoadView";
+
 import { shownStatus, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { daysBetween } from "@/lib/time";
 
@@ -64,6 +66,8 @@ interface FormRow {
   formOf?: (c: Record<string, unknown>) => string;
   /** DOL's number for it is on the case: it's listed without a day, as a receipt is. */
   numbered?: (c: Record<string, unknown>) => boolean;
+  /** Filed beside a main form and decided on its own (the work permit): while both wait it's listed under that form. */
+  beside?: true;
   /** How it ended when no decision day is saved: what a later filing proves, or DOL's live status. */
   endedAs?: (c: Record<string, unknown>) => Exclude<CaseCardTone, "waiting"> | null;
 }
@@ -82,8 +86,8 @@ const FORMS: readonly FormRow[] = [
   { form: "I-130", name: "Family petition", filed: "i130FilingDate", yes: "i130ApprovalDate", no: "i130DenialDate", receipt: "i130ReceiptNumber", step: "i130" },
   { form: "I-140", name: "Immigrant petition", filed: "i140FilingDate", yes: "i140ApprovalDate", no: "i140DenialDate", receipt: "i140ReceiptNumber", step: "i140", formOf: (c) => petitionFormOf(c) },
   { form: "I-485", name: "Green card", filed: "i485FilingDate", yes: "i485ApprovalDate", no: "i485DenialDate", receipt: "i485ReceiptNumber", step: "i485" },
-  { form: "I-765", name: "Work permit", filed: "eadFilingDate", yes: "eadApprovalDate", no: "eadDenialDate", receipt: "eadReceiptNumber" },
-  { form: "I-131", name: "Travel document", filed: "apFilingDate", yes: "apApprovalDate", no: "apDenialDate", receipt: "apReceiptNumber" },
+  { form: "I-765", name: "Work permit", filed: "eadFilingDate", yes: "eadApprovalDate", no: "eadDenialDate", receipt: "eadReceiptNumber", beside: true },
+  { form: "I-131", name: "Travel document", filed: "apFilingDate", yes: "apApprovalDate", no: "apDenialDate", receipt: "apReceiptNumber", beside: true },
   { form: "I-589", name: "Asylum", filed: "i589FilingDate", yes: "asylumDecisionDate", receipt: "i589ReceiptNumber", word: "Decided", eitherWay: true },
   { form: "I-821", name: "TPS", filed: "i821FilingDate", yes: "i821ApprovalDate", no: "i821DenialDate", receipt: "i821ReceiptNumber" },
   { form: "I-821D", name: "DACA", filed: "i821dFilingDate", yes: "i821dApprovalDate", no: "i821dDenialDate", receipt: "i821dReceiptNumber" },
@@ -114,21 +118,37 @@ const END_WORDS = { good: "Approved", bad: "Denied" } as const;
 
 const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
+/** The filing each dated estimate is about (estimateOfStep), so a form's row can say when it's likely decided. */
+const ESTIMATED: Readonly<Partial<Record<ReturnType<typeof estimateOfStep>, string>>> = {
+  pwd: "pwdFilingDate", perm: "eta9089FilingDate", i130: "i130FilingDate", i140: "i140FilingDate", i485: "i485FilingDate",
+  i821: "i821FilingDate", tpsEad: "eadFilingDate", i821d: "i821dFilingDate", dacaEad: "eadFilingDate", n400: "n400FilingDate",
+  o1: "o1FilingDate", opt: "optFilingDate", i751: "i751FilingDate", h4: "h4FilingDate", h4Stay: "i539FilingDate", k1: "k1FilingDate",
+};
+
+/** The key of the card an estimate at `step` belongs to, or null when no form is filed there. */
+export function cardKeyAt(c: Row, step: CaseRoadStepId): string | null {
+  const filed = ESTIMATED[estimateOfStep(c, step)];
+  return filed ? `${c._id}-${filed}` : null;
+}
+
 const WHOSE: Readonly<Record<string, CaseCardWhose>> = { spouse: "spouse", child: "child" };
+
+const WHOSE_ORDER: readonly CaseCardWhose[] = ["own", "spouse", "child"];
 
 /** Words before a card that isn't the person's own: "Spouse's I-765". */
 export const WHOSE_WORDS: Readonly<Record<CaseCardWhose, string>> = { own: "", spouse: "Spouse's ", child: "Child's " };
 
 /**
- * Every form filed on the person's own and their family's cases: what's waiting first, then what's decided, the newest
- * filing first in each. The sample, a duplicate, and a filing dated ahead of today are left out. A form
+ * Every form filed on the person's own and their family's cases: what's waiting first, then what's decided. In each the
+ * person's own come before their family's, a main form before what's filed beside it while both wait, then the newest
+ * filing. The sample, a duplicate, and a filing dated ahead of today are left out. A form
  * with only its receipt number saved is listed without its days.
  */
 export function caseCards(cases: readonly Row[], today: string, watches: ReadonlyMap<string, ReceiptWatchReading> = new Map(), updates: UpdatesByReceipt = new Map()): CaseCard[] {
-  const out: CaseCard[] = [];
+  const out: (CaseCard & { rank: number })[] = [];
   for (const c of cases) {
     if (c.isSample === true || c.duplicateOf) continue;
-    for (const f of FORMS) {
+    for (const [at, f] of FORMS.entries()) {
       const filed = day(c[f.filed]);
       const receipt = f.receipt && typeof c[f.receipt] === "string" ? watchableReceipt(c[f.receipt] as string) : null;
       if (filed ? filed > today : !receipt && !f.numbered?.(c)) continue;
@@ -156,10 +176,22 @@ export function caseCards(cases: readonly Row[], today: string, watches: Readonl
         statusOn: read && !readEnd ? read.sinceDay : null,
         days: filed && (decided || tone === "waiting") ? Math.max(0, daysBetween(filed, decided ?? today)) : null,
         update: tone === "waiting" && receipt ? (updates.get(receipt) ?? null) : null,
+        rank: (tone === "waiting" && f.beside ? FORMS.length : 0) + at,
       });
     }
   }
   const open = (c: CaseCard) => (c.tone === "waiting" ? 0 : 1);
-  return out.sort((a, b) => open(a) - open(b) || (b.filed ?? "").localeCompare(a.filed ?? "") || a.key.localeCompare(b.key));
+  const beside = (c: { rank: number }) => Number(c.rank >= FORMS.length);
+  return out
+    .sort(
+      (a, b) =>
+        open(a) - open(b) ||
+        WHOSE_ORDER.indexOf(a.whose) - WHOSE_ORDER.indexOf(b.whose) ||
+        beside(a) - beside(b) ||
+        (b.filed ?? "").localeCompare(a.filed ?? "") ||
+        a.rank - b.rank ||
+        a.key.localeCompare(b.key),
+    )
+    .map(({ rank: _rank, ...card }) => card);
 }
 
