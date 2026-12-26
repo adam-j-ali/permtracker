@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +33,7 @@ describe("the reply box", () => {
   });
 
   it("keeps the words when a send fails, and through a new message", async () => {
-    convex.send.mockRejectedValue(new Error("This conversation changed. Open it again before you reply."));
+    convex.send.mockRejectedValue(new ConvexError("This conversation changed. Open it again before you reply."));
     const { rerender } = render(<SupportReplyBox threadKey="k" newestIn="m1" />);
     type();
     press(/^Send to/);
