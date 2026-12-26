@@ -2150,5 +2150,17 @@
     "credit": "Photo: Samiknoov / Wikimedia Commons, CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Black_Mailbox.jpg",
     "alt": "A black mailbox with a red flag mounted on a wooden fence"
+  },
+  "guides/h1b-worksite-change-amended-petition": {
+    "photo": {
+      "file": "open-plan-office-seznam-cc0.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: Mojmir Churavy / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Open_Plan_Office_of_Editors_in_Seznam_cz.jpg",
+    "alt": "An open-plan office with desks, monitors and people at work"
   }
 }
