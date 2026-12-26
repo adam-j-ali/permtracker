@@ -22,6 +22,15 @@ export function Para({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Who the mail is from, on the notes that read as a letter. */
+export function SignOff({ children = "The PERM Tracker team" }: { children?: React.ReactNode }) {
+  return (
+    <Text className="em-text" style={styles.signOff}>
+      {children}
+    </Text>
+  );
+}
+
 /** A quieter line: when we read something, what happens if they ignore it. */
 export function Small({ children }: { children: React.ReactNode }) {
   return (
@@ -147,25 +156,28 @@ export function ItemList({ items }: { items: readonly { mark?: string; over?: st
   );
 }
 
-/** The one next step: what it is, why, and one button. An email carries at most one. */
-export function NextStep({ title, body, href, button }: { title: string; body: string; href: string; button: string }) {
+/** The one next step: what it is, why, and one button, or none when the step is to reply. An email carries at most one. */
+export function NextStep({ title, body, ...go }: { title: string; body: string } & ({ href: string; button: string } | { href?: undefined })) {
   return (
     <Section className="ns-box" style={styles.next}>
       <Text className="em-text" style={styles.nextTitle}>
         <EmailKeepWhole>{title}</EmailKeepWhole>
       </Text>
-      <Text className="em-text-body" style={styles.nextBody}>
+      <Text className="em-text-body" style={go.href === undefined ? styles.nextBodyLast : styles.nextBody}>
         <EmailKeepWhole>{body}</EmailKeepWhole>
       </Text>
-      <EmailButton href={href} variant="outline">
-        <EmailKeepWhole>{button}</EmailKeepWhole>
-      </EmailButton>
+      {go.href === undefined ? null : (
+        <EmailButton href={go.href} variant="outline">
+          <EmailKeepWhole>{go.button}</EmailKeepWhole>
+        </EmailButton>
+      )}
     </Section>
   );
 }
 
 const styles = {
   para: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "25px", margin: "0 0 16px 0" },
+  signOff: { fontFamily: SANS_STACK, color: "#000001", fontSize: "16px", fontWeight: 600 as const, lineHeight: "24px", margin: "20px 0 0 0" },
   small: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "21px", margin: "0 0 12px 0" },
   partTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 8px 0" },
   partTitleBig: { fontFamily: SANS_STACK, color: "#000001", fontSize: "22px", fontWeight: 700 as const, lineHeight: "28px", margin: "0 0 4px 0" },
@@ -208,5 +220,6 @@ const styles = {
   itemBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
   next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "16px 0 24px 0" },
   nextTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 4px 0" },
+  nextBodyLast: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: 0 },
   nextBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "0 0 14px 0" },
 } as const;

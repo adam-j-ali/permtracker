@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "react-email";
 
+import { htmlAndText } from "@convex/lib/emailRender";
 import { NOTIFICATION_SETTINGS_PATH } from "@convex/lib/mailKinds";
 import { DAY_SEVEN_QUESTION, type DaySevenContent } from "@convex/lib/daySeven";
 import { DaySevenCheckIn } from "../DaySevenCheckIn";
@@ -38,7 +39,7 @@ const cases: DaySevenContent = {
 const noneWaiting: DaySevenContent = { side: "waiting", name: "Sam", body: { kind: "none" } };
 const noneManaging: DaySevenContent = { side: "managing", name: "Sam", body: { kind: "none" } };
 
-const textOf = async (content: DaySevenContent) => render(DaySevenCheckIn({ content }), { plainText: true });
+const textOf = async (content: DaySevenContent) => (await htmlAndText(DaySevenCheckIn({ content }))).text;
 const htmlOf = async (content: DaySevenContent) => render(DaySevenCheckIn({ content }));
 
 describe("the day-7 email", () => {
@@ -59,9 +60,8 @@ describe("the day-7 email", () => {
   it("gives a case manager the count, the next deadline with its case, and their cases", async () => {
     const text = await textOf(cases);
     expect(text).toContain("you have 3 cases in it.");
-    expect(text).toContain("Next deadline");
-    expect(text).toContain("PWD expiration: Monday, January 4");
-    expect(text).toContain("A. Person at Acme Corp");
+    expect(text).toContain("Next deadline: Monday, January 4");
+    expect(text).toContain("PWD expiration, A. Person at Acme Corp");
     expect(text).toContain("Open your cases");
   });
 

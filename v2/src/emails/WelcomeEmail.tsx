@@ -1,23 +1,15 @@
 /**
- * WelcomeEmail Template
- * Sent after signup (post-verification / OAuth completion), in the words of the side the account picked:
+ * The welcome, sent after signup (post-verification / OAuth completion), in the words of the side the account picked:
  * someone waiting on their own green card, or someone managing cases.
  *
- * Features:
- * - A plain heading (no banner: owner, Oct 15 2026, lime or dark, never the
- *   pale highlighter green)
- * - The four things it does for that side, on one black panel with lime markers
- * - The main action (the green card home, or a first case), then the guide links for that side
- * - The review ask as five numbered boxes (RatingRow), each opening the form with its score picked and the source
- *   "welcome-email" kept with the review
- * - A team sign-off
- * - Dark mode support via CSS classes
+ * It opens on the account being ready, with the one thing to do first, then what that gets them and where to look. The
+ * review ask is five numbered boxes (RatingRow), each opening the form with its score picked and the source
+ * "welcome-email" kept with the review. It's signed by the team, like the articles' bylines.
  */
+import { Link } from "react-email";
 
-import { Text, Section, Link } from "react-email";
-import { EmailLayout } from "./components";
+import { EmailLayout, ItemList, LineLink, MainButton, Para, PartTitle, SignOff, type EmailPicture } from "./components";
 import { RatingRow } from "./components/RatingRow";
-import { ctaSectionStyle } from "./components/emailStyles";
 import { SITE_URL } from "../../convex/lib/links";
 import type { Side } from "../../convex/lib/audience";
 
@@ -50,20 +42,20 @@ const FEATURES: Record<Side, Feature[]> = {
   ],
 };
 
-const WORDS: Record<Side, { preview: string; lead: string; panel: string; cta: string; ctaPath: string }> = {
+const WORDS: Record<Side, { preview: string; lead: string; cta: string; ctaPath: string; picture: EmailPicture }> = {
   waiting: {
     preview: "Add your case number once, and we'll email you the day it changes.",
     lead: "Add your DOL case number or a USCIS receipt number, once. We'll watch it for you, so you can stop checking.",
-    panel: "What you get",
     cta: "Open your journey",
     ctaPath: "/dashboard",
+    picture: "signpost",
   },
   managing: {
     preview: "Enter a case's dates once, and every deadline is worked out for you.",
     lead: "Enter a case's dates once, PERM or family-based, and every deadline is worked out, with a reminder before each one. Its USCIS receipts sit beside it, with an alert one click away.",
-    panel: "What you get",
     cta: "Create your first case",
     ctaPath: "/cases/new",
+    picture: "folder",
   },
 };
 
@@ -82,80 +74,38 @@ export function WelcomeEmail({
       previewText={w.preview}
       footerText="You're receiving this email because a PERM Tracker account was created with this address."
       hideSettingsLink
+      hero={{ title: `Hi ${userName}, your account is ready.`, line: "Welcome to PERM Tracker", tint: "lime", picture: w.picture }}
     >
-      <Text className="em-text-secondary" style={styles.eyebrow}>Welcome to PERM Tracker</Text>
-      <Text className="em-text" style={styles.heading}>{`Hi ${userName}, your account is ready.`}</Text>
-      <Text className="em-text-body" style={styles.bodyText}>
-        {w.lead}
-      </Text>
+      <Para>{w.lead}</Para>
+      <MainButton href={`${baseUrl}${w.ctaPath}`}>{w.cta}</MainButton>
 
-      {/* What it does, on a black panel: dark in every client, white and lime on it. */}
-      <Section style={styles.panel}>
-        <Text style={styles.panelLabel}>{w.panel}</Text>
-        <table width="100%" cellPadding="0" cellSpacing="0" role="presentation">
-          <tbody>
-            {FEATURES[side].map((f) => (
-              <tr key={f.title}>
-                <td style={styles.featureMarkerCell}>
-                  <div style={styles.featureMarker}>&nbsp;</div>
-                </td>
-                <td style={styles.featureContent}>
-                  <Text style={styles.featureTitle}>{f.title}</Text>
-                  <Text style={styles.featureDesc}>{f.desc}</Text>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Section>
+      <PartTitle>What you get</PartTitle>
+      <ItemList items={FEATURES[side].map((f) => ({ mark: "#2ECC40", title: f.title, body: f.desc }))} />
 
-      {/* The main action right after what it does. */}
-      <Section style={ctaSectionStyle}>
-        <Link href={`${baseUrl}${w.ctaPath}`} className="em-button-primary" style={styles.ctaButton}>
-          {w.cta}
-        </Link>
-      </Section>
-
-      {/* Guide links */}
-      <Section style={styles.linksSection}>
-        {side === "waiting" ? (
-          <Text className="em-text-body" style={styles.bodyText}>
-            No case number to hand?{" "}
-            <Link href={`${baseUrl}/guides/find-your-dol-case-number`} className="em-link-blue" style={styles.inlineLink}>
-              Find your DOL case number
+      {side === "waiting" ? (
+        <>
+          <PartTitle>No case number to hand?</PartTitle>
+          <LineLink href={`${baseUrl}/guides/find-your-dol-case-number`}>Find it by your employer’s name</LineLink>
+          <LineLink href={`${baseUrl}/guides/getting-started#your-green-card`}>See what your green card home shows</LineLink>
+        </>
+      ) : (
+        <>
+          <PartTitle>Good places to start</PartTitle>
+          <LineLink href={`${baseUrl}/guides/getting-started`}>Getting started with a first case</LineLink>
+          <LineLink href={`${baseUrl}/guides/ultimate-perm-guide-2026`}>The PERM guide for 2026</LineLink>
+          <Para>
+            Waiting on a case of your own?{" "}
+            <Link href={`${baseUrl}/perm-case-status`} className="em-link-strong" style={styles.inlineLink}>
+              PERM case status
             </Link>{" "}
-            by your employer&apos;s name, and{" "}
-            <Link href={`${baseUrl}/guides/getting-started#your-green-card`} className="em-link-blue" style={styles.inlineLink}>
-              getting started
+            reads your DOL case number, and the{" "}
+            <Link href={`${baseUrl}/uscis-case-status`} className="em-link-strong" style={styles.inlineLink}>
+              USCIS case status page
             </Link>{" "}
-            walks through your green card home.
-          </Text>
-        ) : (
-          <>
-            <Text className="em-text-body" style={styles.bodyText}>
-              <Link href={`${baseUrl}/guides/getting-started`} className="em-link-blue" style={styles.inlineLink}>
-                Getting started with PERM Tracker
-              </Link>{" "}
-              walks through a first case, and{" "}
-              <Link href={`${baseUrl}/guides/ultimate-perm-guide-2026`} className="em-link-blue" style={styles.inlineLink}>
-                the PERM guide for 2026
-              </Link>{" "}
-              covers the whole process.
-            </Text>
-            <Text className="em-text-body" style={styles.bodyText}>
-              Waiting on a case of your own?{" "}
-              <Link href={`${baseUrl}/perm-case-status`} className="em-link-blue" style={styles.inlineLink}>
-                PERM case status
-              </Link>{" "}
-              reads your DOL case number, and the{" "}
-              <Link href={`${baseUrl}/uscis-case-status`} className="em-link-blue" style={styles.inlineLink}>
-                USCIS case status page
-              </Link>{" "}
-              reads its receipt number, with an email when either changes.
-            </Text>
-          </>
-        )}
-      </Section>
+            reads its receipt number, with an email when either changes.
+          </Para>
+        </>
+      )}
 
       {/* The review ask: five boxes, each opening the review form with that score picked. */}
       <RatingRow
@@ -165,114 +115,13 @@ export function WelcomeEmail({
         highLabel="Very good"
         hint="Or reply to this email. We read every message."
       />
-
-      {/* Sign-off: the team, like the articles' bylines (owner's call, Oct 2 2026). */}
-      <Section style={styles.signoff}>
-        <Text className="em-text" style={styles.signoffName}>
-          The PERM Tracker team
-        </Text>
-      </Section>
+      <SignOff />
     </EmailLayout>
   );
 }
 
 const styles = {
-  eyebrow: {
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    lineHeight: "18px",
-    margin: "0 0 6px 0",
-  },
-  heading: {
-    color: "#141414",
-    fontSize: "26px",
-    fontWeight: "700" as const,
-    lineHeight: "32px",
-    letterSpacing: "-0.01em",
-    margin: "0 0 12px 0",
-  },
-  bodyText: {
-    color: "#3f3f46",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 16px 0",
-  },
-  // Black in every client: white on it is 21:1, the lime 10.7:1.
-  panel: {
-    backgroundColor: "#000001",
-    border: "2px solid #000001",
-    padding: "20px 20px 8px 20px",
-    margin: "8px 0 24px 0",
-  },
-  panelLabel: {
-    color: "#2ECC40",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    lineHeight: "18px",
-    margin: "0 0 14px 0",
-  },
-  featureMarkerCell: {
-    width: "26px",
-    verticalAlign: "top" as const,
-    paddingTop: "5px",
-  },
-  // A lime square drawn as a box, not a glyph, so no font can swap it.
-  featureMarker: {
-    width: "12px",
-    height: "12px",
-    lineHeight: "12px",
-    fontSize: "1px",
-    backgroundColor: "#2ECC40",
-  },
-  featureContent: {
-    verticalAlign: "top" as const,
-    paddingBottom: "14px",
-  },
-  featureTitle: {
-    color: "#fffffe",
-    fontSize: "15px",
-    fontWeight: "700" as const,
-    margin: "0 0 2px 0",
-    lineHeight: "22px",
-  },
-  featureDesc: {
-    color: "#D4D4D8",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "0",
-  },
-  linksSection: {
-    marginBottom: "0",
-  },
-  inlineLink: {
-    color: "#2563eb",
-    fontWeight: "600" as const,
-    textDecoration: "underline",
-  },
-  ctaButton: {
-    display: "inline-block" as const,
-    backgroundColor: "#2ECC40",
-    color: "#000001",
-    padding: "14px 32px",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    textDecoration: "none",
-    border: "2px solid #000001",
-  },
-  divider: {
-    borderTop: "2px solid #000001",
-    margin: "24px 0",
-  },
-  signoff: {
-    marginTop: "28px",
-  },
-  signoffName: {
-    color: "#18181b",
-    fontSize: "15px",
-    fontWeight: "700" as const,
-    margin: "0",
-  },
+  inlineLink: { color: "#000001", fontWeight: 600 as const, textDecorationLine: "underline" as const },
 } as const;
 
 /** Preview props for React Email dev server. */

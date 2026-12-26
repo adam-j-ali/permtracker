@@ -30,6 +30,7 @@ import { loggers } from "./lib/logging";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { htmlAndText } from "./lib/emailRender";
+import { roadTrackValidator } from "./lib/roadTrack";
 
 const log = loggers.email;
 import { StatusChange } from "../src/emails/StatusChange";
@@ -415,7 +416,7 @@ const digestStatsValidator = v.object({
 const digestRoadValidator = v.object({
   title: v.string(),
   step: v.union(v.string(), v.null()),
-  track: v.optional(v.object({ states: v.array(v.union(v.literal("done"), v.literal("now"), v.literal("ahead"))), next: v.optional(v.string()) })),
+  track: v.optional(roadTrackValidator),
   moves: v.array(v.string()),
   href: v.string(),
   employer: v.optional(v.array(v.string())),
