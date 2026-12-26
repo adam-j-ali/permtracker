@@ -124,7 +124,7 @@ describe("CaseFilterBar's Sort panel", () => {
     const user = userEvent.setup();
     render(<Bar onPageSizeChange={onPageSizeChange} />);
     // Act
-    await user.click(screen.getByRole("button", { name: "Sort by: Next deadline" }));
+    await user.click(screen.getByRole("button", { name: "Sort: Next deadline" }));
     const panel = within(screen.getByRole("dialog", { name: "Sort" }));
     await user.click(panel.getByRole("radio", { name: "Employer name" }));
     await user.click(panel.getByRole("button", { name: "24 per page" }));
@@ -132,6 +132,6 @@ describe("CaseFilterBar's Sort panel", () => {
     expect(onPageSizeChange).toHaveBeenCalledWith(24);
     expect(panel.getByRole("button", { name: "24 per page" })).toHaveAttribute("aria-pressed", "true");
     expect(panel.getByRole("radio", { name: "Employer name" })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Sort by: Employer name" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sort: Employer name" })).toBeInTheDocument();
   });
 });

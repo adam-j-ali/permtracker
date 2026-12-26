@@ -219,7 +219,6 @@ export function CalendarMobileList({
                     type="button"
                     onClick={() => handleEventTap(event.caseId as string)}
                     className="flex min-h-16 w-full items-center gap-3 py-3 pl-4 pr-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    aria-label={[event.title, sub, formatEventDate(event.start)].filter(Boolean).join(", ")}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold leading-snug">
