@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment } from "react";
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -72,18 +72,16 @@ export function YearBars({
   const totals = series.map((y) => y.certified + y.denied + y.withdrawn);
   const max = Math.max(...totals, 1);
   const total = totals.reduce((a, b) => a + b, 0);
-  // Up to 12 years, every bar carries its year and its total; past that, every other year is named.
+  // Up to 12 years, every bar carries its year and its total; past that, every other year is named, back from the newest.
   const labelled = series.length <= 12;
-  // About 44px a year on a computer, where a long run scrolls from its newest end. A phone fits every year, and past
-  // seven leaves the totals off the bars (the tips and the table have them) and names only the first and last.
+  // Every year fits at every width: a chart that scrolls hides its newest years. A phone, past seven years, leaves the
+  // totals off the bars (the tips and the table have them) and names only the first and last.
   const crowded = series.length > 7;
-  const minWidth = Math.max(240, series.length * 44);
   return (
     <div className="border-2 border-border bg-sage p-5">
-      <ChartTips label={label} scroll="" startAtEnd>
+      <ChartTips label={label}>
         <div
-          className="flex h-44 items-end gap-0.5 border-b-2 border-border sm:min-w-[var(--years)] sm:gap-1.5"
-          style={{ "--years": `${minWidth}px` } as CSSProperties}
+          className="flex h-44 items-end gap-0.5 border-b-2 border-border sm:gap-1.5"
           role="img"
           aria-label={`${noun} by fiscal year, FY${first} to FY${last}, ${formatInt(total)} in all. Every figure is in the table after this chart.`}
         >
@@ -118,20 +116,19 @@ export function YearBars({
             );
           })}
         </div>
-        <div className="mt-2 flex gap-0.5 sm:min-w-[var(--years)] sm:gap-1.5" style={{ "--years": `${minWidth}px` } as CSSProperties} aria-hidden="true">
-          {/* On a phone a crowded year is narrower than its label. The last one spills leftward, so it never widens the
-              scroll area: a wider one opens scrolled to the end and cuts the first year. */}
+        <div className="mt-2 flex gap-0.5 sm:gap-1.5" aria-hidden="true">
+          {/* On a phone a crowded year is narrower than its label, so the last one spills leftward, inside the box. */}
           {series.map((y) => (
             <span
               key={y.fy}
               className={cn(
                 "min-w-0 flex-1 whitespace-nowrap text-center font-mono text-sm tabular-nums text-muted-foreground",
-                crowded && y.fy === last && "flex justify-end sm:block",
+                crowded && y.fy === last && "flex justify-end xl:block",
               )}
             >
               {/* The space sits inside the label, so the axis never reads as one run. */}
-              {labelled || (y.fy - first) % 2 === 0 || y.fy === last ? (
-                <span className={crowded && y.fy !== first && y.fy !== last ? "hidden sm:inline" : undefined}>{`FY${String(y.fy).slice(2)} `}</span>
+              {labelled || (last - y.fy) % 2 === 0 || y.fy === first ? (
+                <span className={cn(crowded && y.fy !== first && y.fy !== last && "hidden sm:inline", !labelled && (last - y.fy) % 2 === 1 && "sm:hidden")}>{`FY${String(y.fy).slice(2)} `}</span>
               ) : (
                 " "
               )}
