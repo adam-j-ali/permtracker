@@ -673,6 +673,7 @@ def main() -> int:
     check_one_source_of_many_is_a_watch()
     check_hand_read_figures()
     check_the_fee_schedule_edition()
+    check_the_watched_alerts()
     check_consular_record()
     check_browser_timer_heartbeats()
     check_main_combines_every_check()
@@ -747,6 +748,33 @@ def check_the_fee_schedule_edition() -> None:
     code, out = said(entry(None))
     check("one whose date couldn't be read fails", code == 1 and "couldn't be read" in out, out)
     check("before the first read it passes", said(None)[0] == 0)
+
+
+def check_the_watched_alerts() -> None:
+    """An alert reworded or taken down is a warning that names the page; the words we read, and a day-old read, say nothing."""
+    import ingest_uscis_news as news
+    ours = news.watched_alerts()[0]
+    today = datetime.date(2099, 1, 10)
+
+    def said(doc) -> str:
+        real = lib_db.read_doc
+        lib_db.read_doc = lambda db, key: doc
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                code = health.check_watched_alerts(None, today)
+        finally:
+            lib_db.read_doc = real
+        check("a watched alert never fails the run", code == 0)
+        return out.getvalue()
+    doc = lambda text, day="2099-01-09": {"read_on": day, "alerts": {ours["key"]: {"text": text, "since": "2099-01-09"}}}  # noqa: E731
+    check("our own words say nothing", said(doc(ours["text"])) == "", said(doc(ours["text"])))
+    out = said(doc(ours["text"].replace("denied", "granted")))
+    check("new words warn, with the page and the file to correct",
+          out.startswith("::warning::USCIS changed") and ours["url"] in out and ours["used_by"][0] in out, out)
+    check("an alert taken down warns", "took down its alert" in said(doc("")))
+    check("a read that stopped warns", "last read 5 days ago" in said(doc(ours["text"], "2099-01-05")))
+    check("four days is still fine", said(doc(ours["text"], "2099-01-06")) == "")
 
 
 def check_consular_record() -> None:

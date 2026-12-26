@@ -1,0 +1,18 @@
+{
+  "_about": "USCIS alerts our copy rests on, in the words a person read. When USCIS changes one, the morning report says so: read the page, correct the copy at each place in `used_by`, then put the new words and day here.",
+  "alerts": [
+    {
+      "key": "h1b-100k-payment",
+      "title": "H-1B Specialty Occupations",
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "holds": "$100,000",
+      "read_on": "2026-12-25",
+      "used_by": [
+        "src/components/uscis/H1bPetitionFees.tsx",
+        "content/blog/rule-changes-since-august-2026.mdx",
+        "content/blog/h1b-offers-after-the-weighted-lottery.mdx"
+      ],
+      "text": "ALERT: On June 8, 2026, the U.S. District Court for the District of Massachusetts issued an order that vacated agency guidance implementing the $100,000 payment requirement for certain H-1B petitions. See State of California v. Mullin, 1:25-cv-13829 (D. Mass.). DHS strongly disagrees with the court’s order and filed a motion to stay pending appeal with the United States Court of Appeals for the First Circuit (First Circuit). The District Court order was administratively stayed while the government pursued its motion to stay pending appeal with the First Circuit. On July 24, 2026, the First Circuit denied the government’s motion. DHS strongly disagrees with the First Circuit’s order denying the stay request but will comply with the court’s order while DHS considers next steps. If this order is later lifted, DHS still plans to collect the payment."
+    }
+  ]
+}

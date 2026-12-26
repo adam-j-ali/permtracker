@@ -397,6 +397,8 @@ def parse_closings(text: str) -> dict:
 FORMS_KEY = "uscis_form_editions"
 FORMS_FIRST_PAGES = 13  # back to January 2025, read Dec 25 2026; our pages' typed editions were read after that
 FORMS_PAGES = 2
+ALERTS_KEY = "uscis_watched_alerts"
+WATCHED_ALERTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "watched_alerts.json")
 # The forms with a page here (FORM_FACTS in src/lib/uscisFormFacts.ts; test_uscis_news.py holds the two together), and
 # the two every filer meets: the attorney's notice of appearance and the fee schedule.
 FEED_FORMS = frozenset("""I-140 I-485 I-765 I-131 I-129 I-539 I-130 I-360 I-526 I-824 I-290B I-751 I-90 I-129F N-400 I-821
@@ -849,6 +851,54 @@ def build_rows(o: Outcome) -> None:
         o.rows = news_rows(o.items) if o.dataset == NEWS_DATASET else pm_rows(o.items)
 
 
+def alert_text(page: str, words: str) -> str:
+    """The text of every alert box on a USCIS page that holds these words, in page order; "" when none does."""
+    found = []
+    for box in re.split(r'<div class="alert-message">', page)[1:]:
+        box = re.split(r"</div>\s*</div>\s*</div>", box, maxsplit=1)[0]
+        text = re.sub(r"^Alert Type \w+\s*", "", listing_text(box))
+        if words in text:
+            found.append(re.sub(r"\s+([:.,])", r"\1", text))
+    return " | ".join(found)
+
+
+def read_alerts(held: dict | None, fetch=fetch_url, sleep=time.sleep, watched: list[dict] | None = None) -> Outcome:
+    """The alerts our own copy rests on, as USCIS words them today (scripts/data/watched_alerts.json).
+    check_ingest_health.py says when one stops matching the wording a person read."""
+    out = Outcome("watched alerts", ALERTS_KEY)
+    today, before = et_today(), (held or {}).get("alerts") or {}
+    out.doc = {"read_on": today, "alerts": {}}
+    try:
+        for i, w in enumerate(watched_alerts() if watched is None else watched):
+            if i:
+                sleep(CRAWL_DELAY_S)
+            page = fetch(w["url"])
+            if w["title"] not in listing_text(" ".join(re.findall(r"(?is)<h1.*?</h1>", page))):
+                raise LostStructure(f"{w['url']} isn't headed {w['title']}")
+            text = alert_text(page, w["holds"])
+            was = before.get(w["key"]) or {}
+            out.doc["alerts"][w["key"]] = {"text": text, "since": was["since"] if was.get("text") == text else today}
+            out.items.append({"day": today, "title": w["key"]})
+    except LostStructure as e:
+        out.status, out.note = "broken", str(e)
+    except Exception as e:  # noqa: BLE001
+        kind = trouble(e)
+        if kind is None:
+            raise
+        out.status = "refused" if kind == "refused" else "broken"
+        out.note = f"watched alerts unread ({describe(e)})"
+    return out
+
+
+def watched_alerts() -> list[dict]:
+    with open(WATCHED_ALERTS, encoding="utf-8") as f:
+        return json.load(f)["alerts"]
+
+
+def store_alerts(db, o: Outcome) -> None:
+    write_doc(db, ALERTS_KEY, o.doc)
+
+
 def detect(raw: str) -> str:
     """Which list a saved copy is: 'feed', 'page' (the newsroom page), 'pm' or 'closings'."""
     head = raw[:3000]
@@ -946,7 +996,7 @@ def finish(db, outcomes: list[Outcome], started: float, dry_run: bool) -> int:
 
     for o in outcomes:
         if o.status == "ok":
-            {CLOSINGS_DATASET: store_closings, FORMS_DATASET: store_forms}.get(o.dataset, store)(db, o)
+            {CLOSINGS_DATASET: store_closings, FORMS_DATASET: store_forms, ALERTS_KEY: store_alerts}.get(o.dataset, store)(db, o)
     written = sum(o.written for o in outcomes)
     parts = [f"{o.name}: {len(o.rows)} kept of {len(o.items)}, {o.written} written" + (f" ({o.note})" if o.note else "")
              if o.status == "ok" else f"{o.name}: {o.note}" for o in outcomes]
@@ -1004,6 +1054,11 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
             if outcomes:
                 sleep(CRAWL_DELAY_S)
             outcomes.append(read_forms(held, fetch, sleep, most=FORMS_PAGES if dry_run else FORMS_FIRST_PAGES))
+        held = read_doc(db, ALERTS_KEY) if db is not None else None
+        if only == "alerts" or (only is None and (held or {}).get("read_on") != et_today()):
+            if outcomes:
+                sleep(CRAWL_DELAY_S)
+            outcomes.append(read_alerts(held, fetch, sleep))
     for o in outcomes:
         build_rows(o)
     return finish(None if dry_run else db, outcomes, started, dry_run)
@@ -1013,7 +1068,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fetch and print, write nothing")
     ap.add_argument("--from-file", help="a saved copy of the feed, the newsroom page, the Policy Manual updates page or the office closings page")
-    ap.add_argument("--only", choices=["news", "pm", "closings", "forms"], help="read one list")
+    ap.add_argument("--only", choices=["news", "pm", "closings", "forms", "alerts"], help="read one list")
     a = ap.parse_args()
     return run(dry_run=a.dry_run, from_file=a.from_file, only=a.only)
 

@@ -1669,6 +1669,37 @@ def check_fee_schedule(db, path: pathlib.Path = FEE_SCHEDULE) -> int:
     return 1
 
 
+# How long the watched alerts may go unread before the report says so: they're read once a day.
+ALERTS_UNREAD_DAYS = 4
+
+
+def check_watched_alerts(db, today: datetime.date | None = None) -> int:
+    """Warn when a USCIS alert our copy rests on no longer says what a person read, or hasn't been read for days.
+
+    Never a failure: the page still shows the day it was read, and only a person can say what the new words change."""
+    from ingest_uscis_news import ALERTS_KEY, watched_alerts  # noqa: PLC0415
+    from lib_db import read_doc  # noqa: PLC0415
+    try:
+        doc = read_doc(db, ALERTS_KEY)
+    except Exception as e:  # noqa: BLE001 - a probe failing is itself a finding
+        print(f"::warning::the watched USCIS alerts couldn't be looked up: {str(e)[:100]}")
+        return 0
+    if not doc:
+        print("::warning::the watched USCIS alerts haven't been read yet: the next run of ingest_uscis_news.py reads them")
+        return 0
+    age = ((today or today_et()) - datetime.date.fromisoformat(doc["read_on"])).days
+    if age > ALERTS_UNREAD_DAYS:
+        print(f"::warning::the watched USCIS alerts were last read {age} days ago; see ingest_uscis_news.py's runs")
+    for w in watched_alerts():
+        now = doc["alerts"].get(w["key"])
+        if now is None or now["text"] == w["text"]:
+            continue
+        what = "changed the words of its alert" if now["text"] else "took down its alert"
+        print(f"::warning::USCIS {what} holding \"{w['holds']}\" (first seen {now['since']}): read {w['url']}, correct "
+              f"{', '.join(w['used_by'])}, then update scripts/data/watched_alerts.json")
+    return 0
+
+
 # The green card line's PERM medians by the quarter DOL decided them are typed in src/lib/greenCardLine.ts from the
 # loaded files, and a receipt after the newest row takes that row: FY2026 Q4's file was loaded while the table stopped
 # at Q3, so recent receipts used Q3's 440 days for Q4's 336 (found Nov 25 2026). A warning, never a failure.
@@ -1853,6 +1884,7 @@ def main() -> int:
     lca_years_bad = check_lca_years(db)
     handread_bad = check_hand_read_figures()
     fees_bad = check_fee_schedule(db)
+    check_watched_alerts(db)          # a warning only; see its docstring
     check_i140_split()                # a warning only; see its docstring
     check_typed_perm_quarters(db)     # a warning only; see its docstring
 
