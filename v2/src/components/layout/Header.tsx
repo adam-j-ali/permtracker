@@ -142,7 +142,7 @@ function PublicSiteMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="group flex h-11 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 text-base text-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="hover-underline">Public site</span>
+        <span className="hover-underline whitespace-nowrap">Public site</span>
         <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[230px] border-2 border-black bg-popover p-0 text-popover-foreground shadow-hard">
