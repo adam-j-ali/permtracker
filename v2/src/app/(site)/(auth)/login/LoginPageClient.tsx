@@ -57,6 +57,7 @@ import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
+import { AnotherCode, anotherCodeSent } from "@/components/auth/AnotherCode";
 import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
 import { askToKeep, dropOldAsk, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -95,6 +96,7 @@ export function LoginPageClient() {
   const [keep, setKeep] = useState(false);
   useEffect(() => dropOldAsk(), []);
   const [isLoading, setIsLoading] = useState(false);
+  const [asking, setAsking] = useState(false);
   const google = useGoogleSignIn("login");
   const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
   const [signedOutWhy] = useState(() => signedOutReason(searchParams.toString()));
@@ -173,7 +175,12 @@ export function LoginPageClient() {
       return;
     }
 
-    setIsLoading(true);
+    await sendPassword(setIsLoading);
+  };
+
+  /** Signs in, or for an address nobody verified yet sends its code: the first from the form, another from its step. */
+  const sendPassword = async (setBusy: (busy: boolean) => void) => {
+    setBusy(true);
     const startedAt = Date.now();
 
     try {
@@ -203,6 +210,7 @@ export function LoginPageClient() {
         pushWithProgress(router, afterSignIn("login"));
       } else {
         // Email not verified — provider re-sent a verification code
+        if (step === "verification") return anotherCodeSent();
         codeWentTo.current = email;
         setStep("verification");
         trackLoginFailed("unverified_email");
@@ -266,7 +274,7 @@ export function LoginPageClient() {
         );
       }
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
@@ -298,11 +306,11 @@ export function LoginPageClient() {
       } else if (isAccountLockedError(message)) {
         toast.error(ACCOUNT_LOCKED_TEXT);
       } else if (isExpiredError(message)) {
-        toast.error("Verification code expired. Go back and sign in again to get a new code.");
+        toast.error("That code has expired. Ask for another one.");
       } else if (isInvalidCodeError(message) || isMaskedServerError(message)) {
         // Convex masks Convex Auth's "Could not verify code" as a bare
         // "Server Error" in production, so a wrong or stale code lands here.
-        toast.error("That code didn’t work. Check it, or go back and sign in again for a new one.");
+        toast.error("That code didn’t work. Check it, or ask for another one.");
       } else if (isRateLimitError(message)) {
         toast.error(authRateLimitText(message));
       } else if (isNetworkError(message)) {
@@ -368,7 +376,7 @@ export function LoginPageClient() {
 
             <div className="space-y-2">
               <Label htmlFor="code" className="text-sm font-bold">
-                Verification Code
+                Verification code
               </Label>
               <Input
                 id="code"
@@ -396,6 +404,7 @@ export function LoginPageClient() {
             </Button>
           </form>
 
+          {!sentCode.refused && <AnotherCode onAsk={() => sendPassword(setAsking)} asking={asking} />}
           {!sentCode.refused && (
             <div className="pt-4 text-center border-t-2 border-border">
               <button
@@ -405,9 +414,6 @@ export function LoginPageClient() {
                 <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
                 Back to sign in
               </button>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Didn&apos;t get the code? Go back and sign in again to resend it.
-              </p>
             </div>
           )}
         </CardContent>

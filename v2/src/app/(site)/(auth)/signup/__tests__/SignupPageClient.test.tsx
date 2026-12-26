@@ -13,14 +13,16 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
  * refusal is one PostHog event and a breadcrumb, never a Sentry issue per press.
  */
 
-const { signIn, capture, captureError, toastError, verifyCheck, widget, refusal } = vi.hoisted(() => ({
+const { signIn, push, toastSuccess, capture, captureError, toastError, verifyCheck, widget, refusal } = vi.hoisted(() => ({
   refusal: { answer: { status: "success", data: false } as { status: string; data?: boolean }, asked: [] as unknown[] },
   signIn: vi.fn(),
+  push: vi.fn(),
   verifyCheck: vi.fn(),
   widget: { mounts: 0, auto: true, solve: null as null | (() => void) },
   capture: vi.fn(),
   captureError: vi.fn(),
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) }));
@@ -32,12 +34,13 @@ vi.mock("convex/react", () => ({
     return args === "skip" ? { status: "pending" } : refusal.answer;
   },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/signup" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/signup" }));
 vi.mock("@/lib/toast", () => ({
-  toast: { success: vi.fn(), error: toastError, warning: vi.fn() },
+  toast: { success: toastSuccess, error: toastError, warning: vi.fn() },
   updateToastAuthState: vi.fn(),
 }));
-vi.mock("@/lib/analytics", () => ({ analytics: { capture } }));
+vi.mock("@/lib/analytics", () => ({ analytics: { capture }, analyticsOffHere: () => true }));
+vi.mock("@/lib/ga4Counts", () => ({ countNewAccount: vi.fn() }));
 vi.mock("@/lib/sentry", () => ({ captureError, addBreadcrumb: vi.fn() }));
 // The real widget loads Cloudflare's script; this one passes the check as soon as it mounts.
 vi.mock("@/components/auth/AuthTurnstile", () => ({
@@ -56,7 +59,7 @@ vi.mock("@/components/auth/AuthTurnstile", () => ({
   },
 }));
 
-import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
+import { AUTH_MAIL_NOT_SENT, AUTH_MAIL_REFUSED } from "@convex/lib/authMailGate";
 import { SignupPageClient } from "../SignupPageClient";
 
 const MASKED = "[CONVEX A(auth:signIn)] [Request ID: 51c34f59011c0f6b] Server Error";
@@ -292,5 +295,48 @@ describe("Back from the code step", () => {
     act(() => window.history.forward());
     await screen.findByLabelText(/^Verification code/i);
     expect(signIn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("another code", () => {
+  async function onCodeStep() {
+    signIn.mockResolvedValueOnce({ signingIn: false });
+    render(<SignupPageClient />);
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), { target: { value: "a-long-password" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    return screen.findByLabelText<HTMLInputElement>(/^Verification code/i);
+  }
+  const ask = () => fireEvent.click(screen.getByRole("button", { name: "Ask for another code" }));
+
+  it("is sent as signing in would, so it needs no second security check, and empties the box for it", async () => {
+    const code = await onCodeStep();
+    fireEvent.change(code, { target: { value: "OLDCODE" } });
+    signIn.mockResolvedValueOnce({ signingIn: false });
+    ask();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Another code is on its way. Only the newest one works."));
+    const [first, second] = signIn.mock.calls.map((c) => Object.fromEntries(c[1] as FormData)) as Record<string, string>[];
+    expect(second).toEqual({ flow: "signIn", email: "person@example.com", password: "a-long-password", codeKey: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(second!.codeKey).not.toBe(first!.codeKey);
+    expect(verifyCheck).toHaveBeenCalledTimes(1);
+    expect(code.value).toBe("");
+    expect(document.activeElement).toBe(code);
+  });
+
+  it("goes in when the address was verified somewhere else meanwhile", async () => {
+    await onCodeStep();
+    signIn.mockResolvedValueOnce({ signingIn: true });
+    ask();
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("refused by the hour's limit says so, and keeps what's typed", async () => {
+    const code = await onCodeStep();
+    fireEvent.change(code, { target: { value: "ABCD" } });
+    signIn.mockRejectedValueOnce(new Error(`${MASKED} Uncaught ConvexError: ${AUTH_MAIL_REFUSED} Called by client`));
+    ask();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(AUTH_MAIL_REFUSED));
+    expect(code.value).toBe("ABCD");
   });
 });
