@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
 import { ClipboardTextIcon, FilesIcon, PlantIcon, RocketLaunchIcon, SunIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
@@ -198,6 +199,7 @@ export default async function Page() {
             lede={`By PERM cases DOL decided ${span}, every job title under the code together.`}
           >
             <BarRows
+              id="sponsored-jobs"
               label="Bright Outlook jobs by PERM cases decided"
               rows={sponsored.slice(0, SHOWN).map((j, i) => ({
                 key: j.soc7,
@@ -219,7 +221,8 @@ export default async function Page() {
                   .filter(Boolean)
                   .join("\n"),
               }))}
-            />
+            />{" "}
+            <ListPages listId="sponsored-jobs" total={Math.min(SHOWN, sponsored.length)} perPage={SHOWN} phonePerPage={8} paramKey="sponsored" noun="jobs" />
           </PageSection>{" "}
           {growing.length > 0 ? (
             <PageSection
@@ -228,6 +231,7 @@ export default async function Page() {
               lede="BLS's projected change in jobs from 2025 to 2035, for the Bright Outlook jobs with 10 or more PERM cases decided."
             >
               <BarRows
+                id="growing-jobs"
                 label="Sponsored Bright Outlook jobs by projected growth, 2025 to 2035"
                 inline
                 rows={growing.map((j, i) => ({
@@ -238,7 +242,8 @@ export default async function Page() {
                   text: pct(j.growthPct),
                   tone: i === 0 ? "primary" : "green",
                 }))}
-              />
+              />{" "}
+              <ListPages listId="growing-jobs" total={growing.length} perPage={GROWING_SHOWN} phonePerPage={6} paramKey="growing" noun="jobs" />
             </PageSection>
           ) : null}{" "}
           <PageSection id="every-job" title="Every Bright Outlook job" lede={`All ${formatInt(totals.jobs)}, busiest in PERM first.`}>

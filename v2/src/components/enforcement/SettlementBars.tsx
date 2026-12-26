@@ -1,4 +1,5 @@
 import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { ListPages } from "@/components/ui/list-pages";
 import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { settlementMoney, shortName, type EnforcementAction, type EnforcementProgram } from "@/lib/enforcement/actions";
@@ -49,7 +50,8 @@ export function SettlementBars({ actions }: { actions: readonly EnforcementActio
           {`${perm.length === 1 ? "The one PERM recruitment settlement comes" : `The ${formatInt(perm.length)} PERM recruitment settlements come`} to ${money(permMoney)} of ${money(total)} in all.`}
         </p>
       ) : null}{" "}
-      <BarRows className="mt-4" inline rows={rows} label={`${formatInt(settled.length)} settlements by money, largest first`} />
+      <BarRows id="settlement-rows" className="mt-4" inline rows={rows} label={`${formatInt(settled.length)} settlements by money, largest first`} />{" "}
+      <ListPages listId="settlement-rows" total={rows.length} perPage={rows.length} phonePerPage={6} paramKey="settlements" noun="settlements" />
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 
 import { BarRows } from "@/components/data/BarRows";
@@ -159,6 +160,7 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
         lede={fy !== null ? `By certified H-1B LCAs in FY${fy}. ${formatInt(doc.withLcas)} of the ${formatInt(doc.employers)} filed at least one.` : undefined}
       >
         <BarRows
+          id="cap-busiest"
           label={`Cap-exempt employers by certified H-1B LCAs, FY${fy ?? ""}`}
           rows={list.slice(0, SHOWN).map((r, i) => ({
             key: r.slug,
@@ -176,6 +178,7 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
               .join("\n"),
           }))}
         />{" "}
+        <ListPages listId="cap-busiest" total={Math.min(SHOWN, list.length)} perPage={SHOWN} phonePerPage={8} paramKey="busiest" noun="employers" />{" "}
         {rest.length > 0 ? (
           <FinePrint summary={`The next ${rest.length}`} className="mt-6">
             <PagedTable
@@ -217,6 +220,7 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
           lede={`The ${doc.states.length} states with the most of these employers' LCAs, of ${doc.statesTotal} with any.`}
         >
           <BarRows
+            id="cap-states"
             label="Cap-exempt employers' certified H-1B LCAs by state"
             inline
             rows={doc.states.map((s, i) => ({
@@ -229,7 +233,8 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
               // The list holds the newest year's employers, so an earlier year's bar opens nothing.
               href: search && !picked ? searchRows("cap-exempt", { state: s.state }) : undefined,
             }))}
-          />
+          />{" "}
+          <ListPages listId="cap-states" total={doc.states.length} perPage={doc.states.length} phonePerPage={6} paramKey="states" noun="states" />
         </PageSection>
       ) : null}
     </>

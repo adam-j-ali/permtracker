@@ -1,4 +1,5 @@
 import type { FigureSpec } from "@/lib/shareSpecs";
+import { ListPages } from "@/components/ui/list-pages";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -369,7 +370,7 @@ export default async function EmployersUnderReviewPage() {
                 {`${formatInt(onHold)} PERM cases are on hold, ${formatShare(doc.pendingTotal ? onHold / doc.pendingTotal : 0)} of the ${formatInt(doc.pendingTotal)} DOL has pending, as of ${longDate(doc.asOf)}.`}
               </p>{" "}
               <ChartTips label="PERM cases on hold, by employer" className="mt-4">
-              <ol className="divide-y divide-border border-y-2 border-border">
+              <ol id="held-employers" className="divide-y divide-border border-y-2 border-border">
                 {held.map((r) => {
                   const n = r.byStatus[HOLD_STATUS] ?? 0;
                   const since = holdSinceShort(r, doc.logFrom);
@@ -407,6 +408,7 @@ export default async function EmployersUnderReviewPage() {
                 })}
               </ol>
               </ChartTips>{" "}
+              <ListPages listId="held-employers" total={held.length} perPage={held.length} phonePerPage={5} paramKey="held" noun="employers" />{" "}
               <p className="mt-4 max-w-3xl text-base leading-relaxed">
                 What the status means for one case, and what to do while it waits:{" "}
                 <Link href="/guides/perm-application-on-hold-meaning" className="link font-bold">
@@ -427,9 +429,10 @@ export default async function EmployersUnderReviewPage() {
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {`Days DOL moved five or more of one employer's cases into or out of hold, from this site's daily record since ${longDate(doc.logFrom)}.`}
               </p>{" "}
-              <ol className="mt-4 divide-y divide-border border-y-2 border-border">
+              <ol id="moved-days" className="mt-4 divide-y divide-border border-y-2 border-border">
                 {shownDays.map(dayItem)}
               </ol>{" "}
+              <ListPages listId="moved-days" total={shownDays.length} perPage={shownDays.length} phonePerPage={4} paramKey="moved" noun="days" />{" "}
               {earlierDays.length > 0 ? (
                 <details className="group/fold mt-3">
                   <summary className="min-h-11 cursor-pointer py-2 text-base font-bold link flex items-center gap-1.5">
