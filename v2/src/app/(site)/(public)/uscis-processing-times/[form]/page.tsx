@@ -10,7 +10,7 @@
  * `src/lib/uscisForms.ts`.
  */
 
-import { measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { hasStepTimes, measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { PhonePart } from "@/components/ui/phone-part";
 import { searchOn } from "@/lib/search/switch";
@@ -1648,7 +1648,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}
-          {sampleSteps ? (
+          {hasStepTimes(sampleSteps, [page.form]) ? (
             <PhonePart row title="How long each step takes" line={stepLine}>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />
