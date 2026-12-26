@@ -212,7 +212,9 @@ def main() -> int:
         rc, out, ran, recorded = run(root, "uscis-sample", "")
         text = SCRIPT.read_text()
         check("a clean load puts back the asked blocks' newer readings, then dates its changes",
-              ran.count("ingest_uscis_sample.py") == 3 and "--after-load" in text, str(ran))
+              ran.count("ingest_uscis_sample.py") == 4 and "--after-load" in text, str(ran))
+        check("...and compresses the sent files last, once everything has read them", ran[-1] == "ingest_uscis_sample.py"
+              and text.find("ingest_uscis_sample.py history \"") < text.find("ingest_uscis_sample.py pack"), str(ran))
         check("...by USCIS's own notices, before any page or email reads them",
               0 < text.find("ingest_uscis_sample.py dates") < text.find("refresh_pages revalidate-uscis-sample ingest_uscis_sample.py"))
 

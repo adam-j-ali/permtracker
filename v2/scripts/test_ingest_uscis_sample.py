@@ -981,6 +981,38 @@ def test_the_last_load_is_kept_compressed():
         with open(path, "w") as f:
             f.write(HHEAD + "\n".join((a, c)) + "\n" + "x")
         check(not m.same_as_kept(path, hkept), "nor one a byte longer")
+        # The inbox's files compressed where they lie, once loaded: what they hold reads the same, and the figures the
+        # evening counted from the history file still belong to it.
+        good = HHEAD + "\n".join((a, c)) + "\n"
+        with open(path, "w") as f:
+            f.write(good)
+        saved = os.path.join(folder, m.LOADED, m.HISTORY_FIGURES)
+        m.save_figures(saved, m.file_signature(path), {k: 1 for k in m.HISTORY_COUNTED})
+        check(m.pack_sent(folder) == ["sample-history.csv"] and m.is_packed(path), "the sent history file is compressed in place")
+        check(m.same_as_kept(path, hkept) and [r[0] for r in m.iter_history(path)] == [r[0] for r in m.iter_history(hkept)],
+              "compressed, it's still the file the last load read, so a repeat writes nothing")
+        check(m.saved_figures(saved, m.file_signature(path)) is not None, "and what the evening counted from it still stands")
+        check(m.pack_sent(folder) == [], "a second run has nothing left to compress")
+        again = m.keep_loaded(path, folder, "sample-history.csv")
+        with m.gzip.open(again, "rt") as f:
+            check(f.read() == good, "a compressed file is kept as it was sent, never compressed twice")
+        with open(path, "w") as f:
+            f.write(good)
+        real_pack = m.pack_to
+
+        def replaced(src, out):
+            made = real_pack(src, out)
+            with open(path + ".new", "w") as f:
+                f.write(good + c.replace("2026-12-23", "2026-12-24") + "\n")
+            os.replace(path + ".new", path)
+            return made
+
+        m.pack_to = replaced
+        try:
+            check(m.pack_sent(folder) == [] and not m.is_packed(path) and not os.path.exists(path + ".pack"),
+                  "a newer file landing meanwhile stays as it came")
+        finally:
+            m.pack_to = real_pack
         hplain = os.path.join(folder, m.LOADED, "sample-history.csv")
         with open(hplain, "w") as f:
             f.write(HHEAD + "\n".join((a, c)) + "\n")

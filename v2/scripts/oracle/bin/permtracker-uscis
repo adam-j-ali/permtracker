@@ -722,6 +722,10 @@ case "$job" in
         fi
         # end history-budget
       fi
+      # Last, the two big files the sample sends each night are compressed where they lie (Dec 26 2026: 6.6 GB of a disk
+      # at 25 free, for files already loaded). Every reader opens either form; the next send replaces them whole.
+      timeout 20m nice -n 19 python3 scripts/ingest_uscis_sample.py pack "${2:-/srv/permtracker/inbox/uscis-sample}" \
+        || { rc=1; fail "ingest_uscis_sample.py:pack" "the loaded files weren't compressed; they keep their 6 GB until the next load"; }
     elif [ "$lrc" -eq 124 ]; then
       rc=1; fail ingest_uscis_sample.py "ran past 70m and was stopped before it recorded where to resume; the next load repeats its work"
     else

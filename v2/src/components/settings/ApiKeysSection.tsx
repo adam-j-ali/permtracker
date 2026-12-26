@@ -390,7 +390,7 @@ export default function ApiKeysSection() {
         <div className="space-y-4 text-sm">
           <div>
             <p className="mb-1 font-semibold">From a script</p>
-            <ScrollBox label="A call from a script" className="border-2 border-[var(--object-border)] bg-muted px-3 py-2">
+            <ScrollBox label="An example call" className="border-2 border-[var(--object-border)] bg-muted px-3 py-2">
               <code className="block w-max font-mono text-sm whitespace-pre">
                 {`curl -H "Authorization: Bearer YOUR_KEY" \\\n  https://permtracker.app/v1/queue`}
               </code>

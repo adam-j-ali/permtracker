@@ -10,6 +10,7 @@
     python3 scripts/ingest_uscis_sample.py history <dir>         # sample-history.csv and the step times (plan N27 E)
     python3 scripts/ingest_uscis_sample.py history <dir> --dry-run  # what comes next after each status, counted per form
     python3 scripts/ingest_uscis_sample.py base <dir>            # the next load's base, read from the cases table itself
+    python3 scripts/ingest_uscis_sample.py pack <dir>            # the inbox's two big files compressed where they lie
 
 The sample is a spread of USCIS receipt numbers checked on USCIS's public Case Status page. Its files are prepared off
 this server and copied into <dir>:
@@ -152,6 +153,13 @@ def open_csv(src: str | HeldFile):
     return io.TextIOWrapper(open_bytes(src), newline="", encoding="utf-8")
 
 
+def open_plain(src: str | HeldFile):
+    """The bytes of a sample file as it was sent, whether it's compressed on disk or not."""
+    if is_packed(src):
+        return gzip.open(src.open() if isinstance(src, HeldFile) else src, "rb")
+    return open_bytes(src)
+
+
 def kept_copy(folder: str, name: str) -> str | None:
     """The last whole load's copy of `name`: the compressed one, else a plain one an earlier loader kept, else None."""
     base = os.path.join(folder, LOADED, name)
@@ -172,25 +180,62 @@ def _read_full(f, size: int) -> bytes:
     return b"".join(parts)
 
 
+def pack_to(src: str | HeldFile, out_path: str) -> str:
+    """`src` compressed to `out_path` and read back against it; a copy that differs goes, and OSError says so."""
+    want, got = hashlib.sha256(), hashlib.sha256()
+    with open_plain(src) as f, gzip.open(out_path, "wb", compresslevel=KEPT_LEVEL) as out:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            want.update(block)
+            out.write(block)
+    try:
+        with gzip.open(out_path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                got.update(block)
+        same = got.digest() == want.digest()
+    except (OSError, EOFError):
+        same = False
+    if not same:
+        os.remove(out_path)
+        raise OSError(f"the compressed copy {os.path.basename(out_path)} doesn't read back as the file it came from")
+    return out_path
+
+
+def pack_sent(folder: str) -> list[str]:
+    """Each big file in the inbox compressed where it lies, once the night's loads have read it: every reader opens
+    either form, and the next export replaces it whole. The names packed. A file that changes while it's compressed is
+    left as it is. What the evening's count saved for the history file stays its own (saved_figures reads by size and
+    time, and the packed file has others)."""
+    packed = []
+    for name in ("sample-cases.csv", "sample-history.csv"):
+        path = os.path.join(folder, name)
+        if not os.path.isfile(path) or is_packed(path):
+            continue
+        before = os.stat(path)
+        tmp = pack_to(path, path + ".pack")
+        now = os.stat(path)
+        if (now.st_ino, now.st_size, now.st_mtime_ns) != (before.st_ino, before.st_size, before.st_mtime_ns):
+            os.remove(tmp)
+            continue
+        os.chmod(tmp, 0o640)
+        os.utime(tmp, ns=(before.st_atime_ns, before.st_mtime_ns))
+        old = file_signature(path)
+        os.replace(tmp, path)
+        packed.append(name)
+        if name == "sample-history.csv":
+            figures_path = os.path.join(folder, LOADED, HISTORY_FIGURES)
+            got = saved_figures(figures_path, old)
+            if got is not None:
+                save_figures(figures_path, file_signature(path), got)
+    return packed
+
+
 def keep_loaded(src: str | HeldFile, folder: str, name: str) -> str:
     """Keep the file a whole load just loaded as the next load's copy, compressed (loaded/<name>.gz) and read back
     against the source before it replaces the last one; a plain copy an earlier loader kept goes. The source itself, the
     inbox's file, is left as it is. The kept path."""
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     kept = os.path.join(folder, LOADED, name + ".gz")
-    tmp = kept + ".tmp"
-    want, got = hashlib.sha256(), hashlib.sha256()
-    with open_bytes(src) as f, gzip.open(tmp, "wb", compresslevel=KEPT_LEVEL) as out:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            want.update(block)
-            out.write(block)
-    with gzip.open(tmp, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            got.update(block)
-    if got.digest() != want.digest():
-        os.remove(tmp)
-        raise OSError(f"the compressed copy of {name} doesn't read back as the file it came from; the last copy stays")
-    os.replace(tmp, kept)
+    os.replace(pack_to(src, kept + ".tmp"), kept)
     plain = os.path.join(folder, LOADED, name)
     if os.path.exists(plain):
         os.remove(plain)
@@ -199,7 +244,7 @@ def keep_loaded(src: str | HeldFile, folder: str, name: str) -> str:
 
 def same_as_kept(path: str, kept: str, block: int = 1 << 20) -> bool:
     """Whether a file is byte for byte the kept copy (compressed or plain), read side by side to the first difference."""
-    with open(path, "rb") as a, (gzip.open(kept, "rb") if is_packed(kept) else open(kept, "rb")) as b:
+    with open_plain(path) as a, open_plain(kept) as b:
         while True:
             x, y = _read_full(a, block), _read_full(b, block)
             if x != y:
@@ -2421,12 +2466,12 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
         return 0
     write_doc(db, "uscis_sample_steps", figs)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
-    if is_packed(path):
+    spare = os.path.join(folder, LOADED, COUNTED_HISTORY + ".gz")
+    if path == spare:
         kept = os.path.join(folder, LOADED, "sample-history.csv.gz")
         os.replace(path, kept)
     else:
         kept = keep_loaded(path, folder, "sample-history.csv")
-        spare = os.path.join(folder, LOADED, COUNTED_HISTORY + ".gz")
         if os.path.exists(spare):
             os.remove(spare)
     phase.done("the loaded file kept, compressed")
@@ -2496,6 +2541,8 @@ def main() -> int:
                    help="read the file and store what's counted from it; leave the table to the night's load")
     h.add_argument("--dry-run", action="store_true",
                    help="count what comes next after each status, per form, from the file; write nothing")
+    k = sub.add_parser("pack", help="compress the inbox's two big files where they lie, once a load has read them")
+    k.add_argument("folder")
     f = sub.add_parser("day-figures", help="every figure counted by the day, again, from what's stored and the last loaded file")
     f.add_argument("folder")
     d = sub.add_parser("petition-days", help="each block's I-140 decisions by day, from the last loaded history file")
@@ -2548,6 +2595,9 @@ def main() -> int:
 
         cases = kept_copy(args.folder, "sample-cases.csv")
         print(write_day_figures(Database(), cases, settled_day(cases)))
+        return 0
+    if args.cmd == "pack":
+        print(f"compressed in the inbox: {', '.join(pack_sent(args.folder)) or 'nothing left to compress'}")
         return 0
     if args.cmd == "typed":
         return load_typed(args.folder)
