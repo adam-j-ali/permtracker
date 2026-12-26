@@ -88,7 +88,7 @@ export function SendEmailModal({ user, onClose }: SendEmailModalProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSend} className="space-y-4">
+        <form method="post" onSubmit={handleSend} className="space-y-4">
           <div className="space-y-2">
             <label htmlFor="to" className="text-sm font-bold">
               To

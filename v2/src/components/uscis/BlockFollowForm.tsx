@@ -126,7 +126,7 @@ export function BlockFollowForm({
   // The browser choice follows the same block and form: the page's, or a block typed in full.
   const pushBlock = daily ? null : (block ?? blockFromInput(typed));
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className="print:hidden">
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className="print:hidden">
       <p className="text-base leading-relaxed">
         {daily
           ? `We'll email you ${DAILY_MOVES_PROMISE}.`

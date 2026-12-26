@@ -93,7 +93,7 @@ export function PostedFollowForm({
   }
 
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
       <p className="font-heading text-lg font-bold">{keepWhole(title)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         {keepWhole(

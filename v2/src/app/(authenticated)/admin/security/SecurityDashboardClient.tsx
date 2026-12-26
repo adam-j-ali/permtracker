@@ -469,7 +469,7 @@ function SuspendByEmailForm() {
         <CardTitle className="font-heading text-base font-bold">Suspend an account</CardTitle>
       </CardHeader>
       <CardContent className="p-4">
-        <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end [&>*]:min-w-0">
+        <form method="post" onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end [&>*]:min-w-0">
           <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Email{" "}
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
