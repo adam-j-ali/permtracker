@@ -23,22 +23,27 @@ export interface JourneyLane {
   next?: string | null;
   /** When: the day to act by, or when the step is likely decided (LaneWhen). Nothing where the page says it elsewhere. */
   when?: ReactNode;
+  /** The case the page answers for: its card leads and holds this under its steps (LaneAnswer). */
+  answer?: ReactNode;
+  /** False for a spouse's or a child's road: their step is marked, never "You're here". */
+  mine?: boolean;
 }
 
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
 
 /**
- * The top of the waiting side's home: every road the person is on (their green card, their H-1B, a green card case of
- * its own), one lane each, read at a glance. Done stations are green, the person's own is lime and marked, a stop is
- * red. Each lane opens on a picture of the step it's at with the days there beside it, then the road, then what's next
- * and the buttons that open the case and change its dates. The details sit in each road's section below.
+ * The top of the waiting side's home: every road the person is on (their green card, their H-1B, a spouse's), one card
+ * each. Done stations are green, the person's own is lime, a stop is red. The case the page answers for (or the only
+ * one) leads: a picture of the step it's at, its days there, its steps, and when it should end. The others are short:
+ * the step, the line that says when, and the buttons that open the case and change its dates.
  */
 export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: string }): ReactNode {
   if (lanes.length === 0) return null;
   return (
-    <section aria-label="Where you are on each road" className="grid grid-cols-1 gap-5 [&>*]:min-w-0">
+    // On a computer the short cards sit two to a row, under the one that leads; one left alone takes the row.
+    <section aria-label="Where you are on each road" className={cn("grid grid-cols-1 gap-5 [&>*]:min-w-0", lanes.length > 2 && "lg:grid-cols-2 [&>[data-lead]]:col-span-full")}>
       {lanes.map((lane, i) => (
-        <Lane key={lane.key} lane={lane} today={today} first={i === 0} alone={lanes.length === 1} />
+        <Lane key={lane.key} lane={lane} today={today} first={i === 0} lead={lane.answer !== undefined || lanes.length === 1} />
       ))}
     </section>
   );
@@ -57,21 +62,24 @@ export function RoadStations({
   className,
   names = true,
   mine = true,
+  flag = mine,
 }: {
   steps: readonly { key: string; name: string; state: LaneState }[];
   label: string;
   className?: string;
   names?: boolean;
   mine?: boolean;
+  /** "You're here" over the station: off in a short card, whose own line says where it is. */
+  flag?: boolean;
 }): ReactNode {
   return (
-    <ol aria-label={label} className={cn("flex items-start", mine ? "pt-9" : "pt-2", className)}>
+    <ol aria-label={label} className={cn("flex items-start", flag ? "pt-9" : "pt-2", className)}>
       {steps.map((s, i) => {
         const before = i > 0 ? steps[i - 1]! : null;
         // Several steps can be under way at once (an I-140 filed with the I-485): each is lime, the one the road is at
         // (stepAt) flagged.
         const here = s.state === "now" && i === atIndex(steps);
-        const flagged = here && mine;
+        const flagged = here && flag;
         return (
           <li
             key={s.key}
@@ -144,7 +152,8 @@ function atIndex(steps: readonly { key: string; state: LaneState }[]): number {
   return at ? keyed.indexOf(at) : -1;
 }
 
-function Lane({ lane, today, first, alone }: { lane: JourneyLane; today: string; first: boolean; alone: boolean }) {
+function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; first: boolean; lead: boolean }) {
+  const mine = lane.mine !== false;
   const at = atIndex(lane.steps);
   const here = at >= 0 ? lane.steps[at]! : null;
   const done = lane.steps.filter((s) => s.state === "done").length;
@@ -164,32 +173,75 @@ function Lane({ lane, today, first, alone }: { lane: JourneyLane; today: string;
       : span !== null
         ? { n: span, words: "days, start to finish" }
         : null;
-  // A person's only road opens the page, so it carries the picture of the step it's at. Several roads are a list: none do.
-  const picture = !alone ? null : finished ? "certificate" : here ? stepPicture(here) : "signpost";
+  const count = finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`;
+  const title = (
+    <p id={`lane-${lane.key}`} className="font-heading text-xl font-bold leading-tight sm:text-2xl" data-private={lane.named ? true : undefined}>
+      <KeepWhole>{lane.title}</KeepWhole>
+    </p>
+  );
+  const foot = (
+    <>
+      {here?.state === "stopped" ? (
+        <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
+          <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
+        </span>
+      ) : nextName ? (
+        <p className="min-w-24 flex-1 text-base leading-snug lg:flex-none">
+          <span className="text-muted-foreground">Next:</span>{" "}
+          <span className="font-semibold">
+            <KeepWhole>{nextName}</KeepWhole>
+          </span>
+        </p>
+      ) : null}{" "}
+      <CaseActions id={lane.key} name={lane.title} className={cn("flex-nowrap", !lead && "ml-auto")} />
+    </>
+  );
+  const frame = cn("object", mine && "object-mine");
+  const tour = first ? { "data-tour": "gc-road" } : {};
+
+  if (!lead) {
+    return (
+      <article aria-labelledby={`lane-${lane.key}`} className={cn(frame, "flex flex-col")} {...tour}>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-5">
+          {title}{" "}
+          <p className="text-base">
+            <span className="font-mono text-sm font-bold text-muted-foreground">{count}</span>
+            {figure ? (
+              <>
+                {", "}
+                <span className="font-semibold tabular-nums">{figure.n.toLocaleString("en-US")}</span>{" "}
+                <KeepWhole>{figure.words}</KeepWhole>
+              </>
+            ) : here ? (
+              <KeepWhole>{`, ${here.name}`}</KeepWhole>
+            ) : null}
+          </p>
+        </div>{" "}
+        <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} flag={false} names={false} className="mt-2 px-4 pb-4 sm:px-6 lg:max-w-3xl" />{" "}
+        <div className="[&_p]:text-base [&_p]:font-normal">{lane.when}</div>{" "}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-border px-4 py-3 sm:px-6">{foot}</div>
+      </article>
+    );
+  }
+
+  // Someone's only road, or the one the page answers for, carries the picture of the step it's at.
+  const picture = finished ? "certificate" : here ? stepPicture(here) : "signpost";
   return (
     <article
       aria-labelledby={`lane-${lane.key}`}
       className={cn(
-        "object object-mine grid lg:grid-rows-[auto_1fr]",
-        picture
-          ? "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'pic_head'_'road_road'_'side_side'] max-[359px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] sm:[grid-template-areas:'pic_head'_'pic_road'_'side_side'] lg:grid-cols-[11rem_minmax(0,1fr)_auto] lg:[grid-template-areas:'pic_head_side'_'pic_road_side']"
-          : "grid-cols-[minmax(0,1fr)] [grid-template-areas:'head'_'road'_'side'] lg:grid-cols-[minmax(0,1fr)_auto] lg:[grid-template-areas:'head_side'_'road_side']",
+        frame,
+        "grid grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'pic_head'_'road_road'_'answer_answer'_'side_side'] max-[359px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] sm:[grid-template-areas:'pic_head'_'pic_road'_'answer_answer'_'side_side'] lg:grid-cols-[11rem_minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr_auto] lg:[grid-template-areas:'pic_head_side'_'pic_road_side'_'answer_answer_answer']",
       )}
-      {...(first ? { "data-tour": "gc-road" } : {})}
+      {...tour}
+      data-lead=""
     >
-      {picture ? (
-        <span className="flex items-center border-b-2 border-r-2 border-foreground bg-(--ground) p-2 [grid-area:pic] dark:bg-(--ground-dark) sm:p-4 lg:border-b-0" style={pictureGround(picture)}>
-          <BoldPicture name={picture} eager={first} className="w-full" />
-        </span>
-      ) : null}{" "}
-      <div className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 [grid-area:head] sm:px-6", picture ? "border-b-2 border-foreground py-3 sm:border-b-0 sm:pt-6 sm:pb-0" : "pt-4 sm:pt-6")}>
+      <span className="flex items-center border-b-2 border-r-2 border-foreground bg-(--ground) p-2 [grid-area:pic] dark:bg-(--ground-dark) sm:border-b-0 sm:p-4" style={pictureGround(picture)}>
+        <BoldPicture name={picture} eager={first} className="w-full" />
+      </span>{" "}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b-2 border-foreground px-4 py-3 [grid-area:head] sm:border-b-0 sm:px-6 sm:pt-6 sm:pb-0">
         <div className="min-w-0">
-          <p id={`lane-${lane.key}`} className="font-heading text-xl font-bold leading-tight sm:text-2xl" data-private={lane.named ? true : undefined}>
-            <KeepWhole>{lane.title}</KeepWhole>
-          </p>{" "}
-          <p className="mt-1 font-mono text-sm font-bold text-muted-foreground">
-            {finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`}
-          </p>
+          {title} <p className="mt-1 font-mono text-sm font-bold text-muted-foreground">{count}</p>
         </div>{" "}
         {figure ? (
           <p className="flex flex-col sm:text-right">
@@ -201,19 +253,11 @@ function Lane({ lane, today, first, alone }: { lane: JourneyLane; today: string;
         ) : null}
       </div>{" "}
       <div className="[grid-area:road]">
-        <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
+        <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
       </div>{" "}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-foreground bg-tint px-4 py-3 [grid-area:side] sm:px-6 lg:w-64 lg:flex-col lg:items-start lg:justify-center lg:border-l-2 lg:border-t-0 lg:py-6">
-        {here?.state === "stopped" ? (
-          <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
-            <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
-          </span>
-        ) : nextName ? (
-          <span className="inline-flex w-fit items-center gap-1.5 border-2 border-foreground bg-card px-2 py-0.5 text-sm font-semibold">
-            <KeepWhole>{`Next: ${nextName}`}</KeepWhole>
-          </span>
-        ) : null}{" "}
-        <CaseActions id={lane.key} name={lane.title} />
+      {lane.answer ? <div className="min-w-0 [grid-area:answer]">{lane.answer}</div> : null}{" "}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-foreground bg-tint px-4 py-3 [grid-area:side] sm:px-6 lg:w-64 lg:flex-col lg:flex-nowrap lg:items-start lg:justify-center lg:border-l-2 lg:border-t-0 lg:py-6">
+        {foot}
       </div>
     </article>
   );

@@ -62,6 +62,10 @@ describe("a step nothing dates", () => {
   });
 
   it("asks for the one fact missing, and stops once it's there", () => {
+    // A receipt says it's filed, never when: the day is what every window counts from.
+    const i485 = { greenCardPath: "adjustment", i140ApprovalDate: "2025-01-05", i485ReceiptNumber: "IOE0000000012" };
+    expect(stepAsk(i485)).toBe("Add the day your I-485 was filed to see when it's likely decided.");
+    expect(stepAsk({ ...i485, i485FilingDate: "2026-01-05" })).toBeNull();
     expect(stepAsk({ caseBasis: "n400", n400FilingDate: "2026-10-01" })).toMatch(/field office/);
     expect(stepAsk({ caseBasis: "n400", n400FilingDate: "2026-10-01", i485FieldOffice: "ATL" })).toBeNull();
     const daca = { caseBasis: "daca", i821dApprovalDate: "2026-02-01", eadApprovalDate: "2026-02-01" };

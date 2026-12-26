@@ -2,16 +2,14 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
-  ArrowDownIcon,
   ArrowRightIcon,
-  ArrowUpIcon,
   BellIcon,
   CheckIcon,
   PlusIcon,
   SignpostIcon,
   XIcon,
-  CaretDownIcon,
 } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -24,7 +22,7 @@ import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { ApprovedBar } from "@/components/uscis/BlockMixBar";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
 import { WaitBars } from "@/components/data/WaitBars";
@@ -57,6 +55,7 @@ import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/YourAlerts";
+import { dolPlace, Fold, LaneAnswer, MovedWords, movedTone } from "@/components/greenCard/LaneAnswer";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { stepPicture } from "@/lib/dayPictures";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
@@ -78,8 +77,11 @@ export function YourGreenCard({
   onTour,
   mapAbove = false,
   roadKey = null,
+  answerSlot = null,
 }: {
   data: GreenCardHomeData;
+  /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
+  answerSlot?: HTMLElement | null;
   /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */
   mapAbove?: boolean;
   steps?: StepTimesDoc | null;
@@ -120,11 +122,14 @@ export function YourGreenCard({
   const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
   if (mapAbove && finished && !rest && !milestone) return null;
   // With no answer to head, the parts below stand on their own headings.
-  const headed = !!milestone || !heroIsEmpty(data, mapAbove);
+  const inCard = answerSlot !== null;
+  const headed = !inCard && (!!milestone || !heroIsEmpty(data, mapAbove));
   const Sub = headingAs === "h1" || !headed ? "h2" : "h3";
   const Inner = Sub === "h2" ? "h3" : "h4";
   return (
     <div className="space-y-12">
+      {inCard ? createPortal(<LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} />, answerSlot) : null}{" "}
+      {inCard && milestone ? <MilestoneCard m={milestone} showNext={false} onClose={close} headingAs={Sub} /> : null}{" "}
       {/* The heading sits with its answer card, closer than the blocks after it. */}
       {headed ? (
       <div className="space-y-5">
@@ -310,9 +315,6 @@ export function YourGreenCard({
     </div>
   );
 }
-
-/** The person's place in DOL's line, for the step they're at. */
-const dolPlace = (data: GreenCardHomeData) => (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
 
 /** Under the journey map, which has the step and its days, the answer card may have nothing left to say. */
 function heroIsEmpty(data: GreenCardHomeData, mapAbove: boolean): boolean {
@@ -829,19 +831,6 @@ function decidedOf(peers: GreenCardHomeData["peers"]): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** A figure's move coloured by whether it's good for the person; grey when it's neither. */
-const movedTone = (m: Moved) => (m.good === true ? "text-data-good-ink" : m.good === false ? "text-data-bad-ink" : "text-muted-foreground");
-
-function MovedWords({ moved }: { moved: Moved }) {
-  return (
-    <>
-      {moved.up === true ? <ArrowUpIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
-      {moved.up === false ? <ArrowDownIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
-      {moved.words}
-    </>
-  );
-}
-
 /** A label pinned to its mark on a bar: from the mark rightward, centred on it, or up to it, so it stays on the bar. */
 const ANCHOR: Record<Anchor, string> = { start: "", middle: "-translate-x-1/2", end: "-translate-x-full" };
 
@@ -1109,19 +1098,6 @@ function ForCase({ whose, className }: { whose: CaseName | null | undefined; cla
     <p className={cn("mt-1 text-base text-muted-foreground", className)} data-private={whose.named ? true : undefined} data-for-case="">
       <KeepWhole>{forCase(whose)}</KeepWhole>
     </p>
-  );
-}
-
-/** A fold that looks like one: a caret that turns when it opens, the whole line a 44px target. */
-function Fold({ summary, name, children }: { summary: ReactNode; name: string; children: ReactNode }) {
-  return (
-    <details className="group" data-fold={name}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
-        {keepWhole(summary)}
-      </summary>
-      {children}
-    </details>
   );
 }
 
