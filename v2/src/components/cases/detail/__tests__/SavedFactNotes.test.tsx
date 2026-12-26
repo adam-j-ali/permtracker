@@ -7,7 +7,7 @@ import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const account = vi.hoisted(() => ({ mine: [] as { use: string; on: boolean; ask: boolean }[] }));
-vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: () => null }));
+vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadEstimate: () => ({ window: null, figures: null }) }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
   useQuery: (ref: Parameters<typeof getFunctionName>[0]) => {

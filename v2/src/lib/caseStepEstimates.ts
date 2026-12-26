@@ -928,6 +928,9 @@ export interface StepDayRow {
   p75: number;
   n: number;
   who: string;
+  step: ReportedGroupStep;
+  /** Everyone's days in equal spans, where the reports are kept that way: what the histogram draws. */
+  bins: ReportedBins | null;
   /** At least this percent of the `of` people were done in fewer days than the person has waited. */
   done?: { percent: number; of: number };
 }
@@ -951,7 +954,7 @@ export function stepDayRows(steps: readonly ReportedGroupStep[], figures: StepFi
     const days = daysBetween(reportedFrom, today);
     if (!g || g.step.median === null || g.step.p75 === null || days < 0) return [];
     const done = shareBeyond(g.step.bins, days, "fewer");
-    return [{ name: DAY_ROW_NAMES[step], days, median: g.step.median, p75: g.step.p75, n: g.step.n, who: g.who, ...(done && done.percent > 0 ? { done } : {}) }];
+    return [{ step, bins: g.step.bins ?? null, name: DAY_ROW_NAMES[step], days, median: g.step.median, p75: g.step.p75, n: g.step.n, who: g.who, ...(done && done.percent > 0 ? { done } : {}) }];
   });
 }
 

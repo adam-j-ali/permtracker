@@ -26,6 +26,7 @@ import { entityKey } from "@convex/lib/entityKey";
 import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
+import { caseNumberAlert, type CaseMail } from "./caseMail";
 import { caseCompare, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import type { FinalActionReading } from "./pictures";
@@ -77,7 +78,7 @@ export interface HomeInput {
    * The account's DOL case follows (emailPrefs.mine) and whether its case updates are emailed (the profile's email and
    * status-update switches): what a case number's "You get an email" line reads. Left out, the case's watch alone says.
    */
-  caseMail?: { follows: HomeFollowState["caseAlerts"]; statusEmails?: boolean };
+  caseMail?: CaseMail;
   /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the windows and each number's usual. */
   stepFigures?: StepFiguresPayload | null;
   /** This week's employer-wide moves from the daily sweep (src/lib/employerStages.ts employerMoves). */
@@ -172,17 +173,6 @@ const TINT_OF_DOL: [RegExp, string][] = [
   [/denied/i, "denied"],
   [/withdrawn/i, "withdrawn"],
 ];
-
-/**
- * Whether a DOL number on a case emails its changes: its own follow (on once confirmed, pending before), else the case's
- * watch when the account emails case updates. A number whose follow was turned off said "You get an email" (Dec 20 2026).
- */
-function caseNumberAlert(c: HomeCaseInput, number: string, mail: HomeInput["caseMail"]): HomeNumber["alert"] {
-  const key = number.trim().toUpperCase();
-  const follow = mail?.follows.find((a) => a.active && a.caseNumber.trim().toUpperCase() === key);
-  if (follow) return follow.confirmed ? "on" : "pending";
-  return c.watchEnabled !== false && mail?.statusEmails !== false ? "on" : "off";
-}
 
 function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["caseMail"]): HomeNumber[] {
   const out: HomeNumber[] = [];
