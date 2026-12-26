@@ -754,6 +754,14 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"You can also suggest a date that's missing from that case. The firm sees the step, the date and that it " +
+                    "came from the person at the address it invited, and decides whether to add it. We tell the firm in its " +
+                    "account, and by email unless it turns that off. We delete a suggestion when the firm accepts it, when " +
+                    "you take it back or when the link ends"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The shared page also says whether a visa number is available for the case this month. We work that " +
                     "out from the country of birth on the case, and the page shows only the answer, never the country"}
                 </KeepWhole>

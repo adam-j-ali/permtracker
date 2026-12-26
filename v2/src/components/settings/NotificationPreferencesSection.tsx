@@ -173,6 +173,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderVisaStatus: boolean | undefined;
     emailDeadlineReminderNvc: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
+    emailClientDates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
     pushNotificationsEnabled: boolean | undefined;
@@ -186,6 +187,8 @@ export interface NotificationPreferencesSectionProps {
   optRemindersOpen?: boolean;
   visaStatusOpen?: boolean;
   nvcNoticeOpen?: boolean;
+  /** Whether a client may suggest a date for a case the firm shares yet (suggestedDates.isOpen). */
+  clientDatesOpen?: boolean;
 }
 
 // ============================================================================
@@ -289,6 +292,7 @@ export default function NotificationPreferencesSection({
   optRemindersOpen = false,
   visaStatusOpen = false,
   nvcNoticeOpen = false,
+  clientDatesOpen = false,
 }: NotificationPreferencesSectionProps): React.ReactElement {
   const waitingSide = useOnboardingOptional()?.side === "waiting";
   const shownDeadlines = deadlineSwitchesFor(waitingSide, n400RemindersOpen, optRemindersOpen, visaStatusOpen, nvcNoticeOpen);
@@ -297,6 +301,7 @@ export default function NotificationPreferencesSection({
   const [deadlineReminders, setDeadlineReminders] = useState(profile.emailDeadlineReminders ?? true);
   const [deadlineRemindersExpanded, setDeadlineRemindersExpanded] = useState(false);
   const [statusUpdates, setStatusUpdates] = useState(profile.emailStatusUpdates ?? false);
+  const [clientDates, setClientDates] = useState(profile.emailClientDates ?? true);
   const [weeklyDigest, setWeeklyDigest] = useState(profile.emailWeeklyDigest ?? true);
   const [watchSaved, setWatchSaved] = useState(profile.watchSavedCases ?? true);
 
@@ -656,6 +661,18 @@ export default function NotificationPreferencesSection({
               disabled={!emailEnabled}
               indented
             />
+
+            {!waitingSide && clientDatesOpen ? (
+              <ToggleRow
+                id="email-client-dates"
+                label="Dates your clients suggest"
+                description="When a client you share a case with suggests a date that’s missing from it. One email a day for each case at most."
+                checked={clientDates}
+                onCheckedChange={(value) => handleToggle("emailClientDates", value, setClientDates)}
+                disabled={!emailEnabled}
+                indented
+              />
+            ) : null}
 
             <ToggleRow
               id="email-weekly-digest"

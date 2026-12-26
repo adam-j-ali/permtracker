@@ -200,6 +200,8 @@ export default defineSchema({
     // The notice that NVC has reached a case's own day, its own: absent means on (lib/nvcDayNotice.ts).
     emailDeadlineReminderNvc: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
+    /** A client suggests a date for a case the firm shares (suggestedDates.ts): absent means on. */
+    emailClientDates: v.optional(v.boolean()),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
     // This Monday's own reminder email, waiting to go only if the weekly summary doesn't carry its reminders

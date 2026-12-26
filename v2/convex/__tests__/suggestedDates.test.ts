@@ -69,7 +69,8 @@ async function setup(over: Partial<Doc<"cases">> = {}, link: Partial<Doc<"client
     theCase: () => t.run(async (ctx) => (await ctx.db.get(caseId))!),
     row: () => t.run(async (ctx) => (await ctx.db.get(linkId))!),
     notices: () => t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.title === SUGGESTION_NOTICE)),
-    statusEmails: (on: boolean) => t.run((ctx) => ctx.db.insert("userProfiles", { ...buildDefaultProfile(firm.userId), emailStatusUpdates: on })),
+    // A firm's own profile: status emails are off by default, and this email has its own switch.
+    profile: (over: Partial<Doc<"userProfiles">> = {}) => t.run((ctx) => ctx.db.insert("userProfiles", { ...buildDefaultProfile(firm.userId), emailStatusUpdates: false, ...over })),
     email: () => t.action(internal.notificationActions.sendSuggestedDatesEmail, { linkId }),
   };
 }
@@ -188,7 +189,7 @@ describe("who can do what", () => {
     await own.t.run((ctx) => ctx.db.patch(own.linkId, { suggestedDates: [{ field: "i485BiometricsDate", date: "2026-09-14", at: 1 }] }));
     expect(await own.forFirm()).toEqual([]);
     const s = await setup();
-    await s.statusEmails(true);
+    await s.profile();
     await s.suggest("i485BiometricsDate", "2026-09-14");
     vi.stubEnv("CLIENT_SUGGESTS_OPEN", "");
     expect([await s.forClient(), await s.forFirm()]).toEqual([null, []]);
@@ -249,7 +250,7 @@ describe("telling the firm", () => {
 
   it("schedules one email a day, which lists what still waits, and none once it's answered or read", async () => {
     const s = await setup();
-    await s.statusEmails(true);
+    await s.profile();
     const planned = async () => (await s.t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter((j) => j.name.includes("sendSuggestedDatesEmail"));
     await s.suggest("i485BiometricsDate", "2026-09-14");
     await s.suggest("i485ApprovalDate", "2026-12-01");
@@ -270,9 +271,9 @@ describe("telling the firm", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it("sends none to an account whose status emails are off, the default for a firm: it hears in the app", async () => {
+  it.each([{ emailClientDates: false }, { emailNotificationsEnabled: false }])("sends none once the firm turned %o, and it still hears in the app", async (off) => {
     const s = await setup();
-    await s.statusEmails(false);
+    await s.profile(off);
     await s.suggest("i485BiometricsDate", "2026-09-14");
     await s.email();
     expect(sent).toEqual([]);

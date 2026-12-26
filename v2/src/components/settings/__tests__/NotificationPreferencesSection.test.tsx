@@ -116,6 +116,7 @@ const defaultProfile = {
   emailDeadlineReminderEadAp: undefined,
   emailDeadlineReminderI751: undefined,
   emailStatusUpdates: true,
+  emailClientDates: undefined,
   emailRfeAlerts: true,
   pushNotificationsEnabled: false,
   reminderDaysBefore: [7n, 14n, 30n],

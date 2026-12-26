@@ -209,6 +209,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("For an immigrant visa refused at a consulate, if you enter them"),
   },
   {
+    name: "CLIENT_SUGGESTS_OPEN (a date a client suggests on a case their firm shares)",
+    // A Convex setting (convex/lib/suggestedDates.ts clientSuggestsOpen), so the text stays whatever it says.
+    on: true,
+    heading: "A Case a Law Firm Shares With You",
+    says: passage("You can also suggest a date that's missing from that case.", "We delete a suggestion when the firm accepts it, when you take it back or when the link ends"),
+  },
+  {
     name: "PETITION_KIND_OPEN (which kind of petition an EB-4 or H-1B case is)",
     // A Convex setting (convex/lib/petitionKind.ts petitionKindOpen), so the text stays whatever it says.
     on: true,
