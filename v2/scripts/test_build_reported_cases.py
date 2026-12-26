@@ -352,6 +352,43 @@ def main() -> int:
           and not b.public_cases(app_cases),
           "a reader's own time frame never counts a private timeline's day, nor a saved case nobody listed")
 
+    # A picked frame less the search's own rows never leaves a timeline shared here: neither its day nor that it exists.
+    from lib_reported_steps import step_rows
+    now = dt.date(2027, 6, 1)
+    back = lambda n: (now - dt.timedelta(days=n)).isoformat()  # noqa: E731
+    sheets = [sheet_row(row_no=100 + i, receipt_date=back(300 + 3 * i), approval_date=back(5 + 4 * i), transfer_date=None, biometrics_date=None,
+                        country="India") for i in range(60)]
+    mine = lambda n: [{"id": f"s{i}", "public": True, "updatedAt": 1795118400000, "category": "eb2", "fieldOffice": "SFV",  # noqa: E731
+                       "i485FiledOn": back(202 + 11 * i), "eadOn": back(90 + 7 * i), "greenCardOn": back(31 + 9 * i)} for i in range(n)]
+
+    def seen(n: int) -> tuple[dict, dict, list[dict]]:
+        got, _ = b.build_cases({"sheets": sheets, "timelines": mine(n)})
+        return got, {k: json.loads(v) for k, v in b.summary_rows(got, now).items()}, step_rows(got, now)
+    none, one, four, five = seen(0), seen(1), seen(4), seen(5)
+    check(len(one[0]) == len(none[0]) + 1 and len(none[2]) >= 60, f"the timeline is a case of its own: {len(one[0])}, {len(none[2])}")
+    for _, made, rows in (none, one, five):
+        days = made["days:employment:i485-gc"]["rows"]
+        zero = rs.DAYS_FROM
+        for pick in (0, 1):  # by the day a step finished, then by the day it started
+            counted = sorted((zero + dt.timedelta(days=e - (d if pick else 0))).isoformat() for e, d in days)
+            search = sorted(r["started" if pick else "finished"] for r in rows if r["step"] == "i485-gc")
+            check(counted == search, "every day of a picked frame holds the search's rows and no more")
+    dated = lambda made: {k: v for k, v in made.items() if k.startswith(("days:", "placedays:"))}  # noqa: E731
+    check(dated(none[1]) == dated(one[1]) == dated(five[1]), "a picked frame reads the same whoever shared a timeline here")
+    check(none[1] == one[1] == four[1], "up to four shared timelines change no stored figure")
+    fig = lambda made: next(s for s in made[1]["all"]["steps"] if s["id"] == "i485-gc")  # noqa: E731
+    check(fig(five)["allTime"] == fig(none)["allTime"] + 5 and five[1]["all"]["headline"]["cases"] == none[1]["all"]["headline"]["cases"] + 5,
+          f"five join together: {fig(none)['allTime']}, {fig(five)['allTime']}")
+    # Every count a page prints moves by a whole five or not at all, whatever the day.
+    for later in range(0, 40, 3):
+        at = now + dt.timedelta(days=later)
+        with_, without = (json.loads(b.summary_rows(x[0], at)["all"]) for x in (seen(9), none))
+        gaps = [a["n"] - z["n"] for a, z in zip(with_["steps"], without["steps"]) if a["windowDays"] == z["windowDays"]]
+        gaps += [a["n"] - z["n"] for x, y in zip(with_["steps"], without["steps"]) for a, z in zip(x["months"], y["months"])]
+        gaps += [with_["headline"][k] - without["headline"][k] for k in ("cases", "heard", "greenCards30")]
+        gaps += [a["decided"] - z["decided"] for a, z in zip(with_["i140"], without["i140"])]
+        check(all(g % 5 == 0 for g in gaps), f"day {later}: the unlisted come in fives: {sorted(set(gaps))}")
+
     # A table made by an older build gains the new columns before the first write that names them (Nov 19 2026:
     # the server's first run with every step failed on "no column named h1b_filed").
     from lib_sqlite_shim import SqliteTurso

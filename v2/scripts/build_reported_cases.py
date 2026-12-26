@@ -724,33 +724,30 @@ ASYLUM_TOTALS = "asylum"
 
 
 def public_cases(cases: list[dict]) -> list[dict]:
-    """The cases this site lists, by the dates it lists and nothing a private timeline added to them: what a reader's
-    own time frame counts (lib_reported_summary.step_days)."""
+    """The cases the search lists (lib_reported_steps.listed), by the dates it lists and nothing a private timeline
+    added to them: the only ones a figure counts singly, and all a reader's own time frame counts."""
     from lib_reported_cases import FIELDS
-    return [{**{f: c.get(f) for f in FIELDS}, "as_of": c.get("as_of"),
-             "sources": sorted({s["source"] for s in c["sources"] if s["shows"]})}
-            for c in cases if c["shows"] and not c["adds_nothing"]]
+    return [{**{f: c.get(f) for f in FIELDS}, "as_of": c.get("as_of"), "sources": steps.shown_sources(c)}
+            for c in cases if steps.listed(c)]
 
 
 def quiet_cases(cases: list[dict]) -> list[dict]:
-    """The cases nobody listed: a private timeline or a saved case that counts, with no public report of its own. A figure
-    beside one place, category and country takes them five at a time (lib_reported_summary.by_fives)."""
-    return [c["figures"] for c in cases if not c["shows"] and not c["adds_nothing"]]
+    """Every other case that counts: a timeline or a consulate report shared on this site, on a list here or not, and a
+    saved case. Our lists never give their dates, so a figure takes them five at a time (lib_reported_summary.fives)."""
+    return [c["figures"] for c in cases if not c["adds_nothing"] and not steps.listed(c)]
 
 
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
                  events: list[dict] | None = None, silent: list[dict] | None = None,
                  details: list[dict] | None = None) -> dict[str, str]:
-    """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
-    member's dates, a private timeline's too, which no figure can trace back to a person. `reports`: the consulate
-    reports as report rows, or None when the export didn't send them (no "reports:" or "since-pause" summary is
-    made). A case that adds nothing to a possible repeat is that person again, so it's left out, as count_people
-    leaves it out."""
+    """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON: the listed cases one by
+    one, every other five at a time. `reports`: the consulate reports as report rows, or None when the export didn't
+    send them (no "reports:" or "since-pause" summary is made). A case that adds nothing to a possible repeat is that
+    person again, so it's left out, as count_people leaves it out."""
     import lib_reported_summary as rs
-    once = [c["figures"] for c in cases if not c["adds_nothing"]]
     listed = public_cases(cases)
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in {**rs.all_summaries(once, today, reports=reports, events=events, silent=silent, listed=listed,
+            for k, v in {**rs.all_summaries(listed, today, reports=reports, events=events, silent=silent,
                                            details=details, quiet=quiet_cases(cases)),
                          **rs.step_days(rs.prepared(listed), today),
                          **rs.place_days(rs.prepared(listed), today)}.items()}

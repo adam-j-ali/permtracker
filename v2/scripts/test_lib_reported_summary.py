@@ -363,7 +363,7 @@ def main() -> int:
           f"a family case counts toward no office: {fam['SFV']['cases']} vs {offices['SFV']['cases']}")
     own = rs.office_summaries(office + family, TODAY, family=True)
     check(list(own) == ["SFV"] and own["SFV"]["cases"] == len(family), "family cases get their own office summary")
-    check("office-family:SFV" in rs.all_summaries(office + family, TODAY, listed=office + family), "stored under office-family:<code>")
+    check("office-family:SFV" in rs.all_summaries(office + family, TODAY), "stored under office-family:<code>")
 
     # The I-140 by service center and by office: a kind of premium a row, never one median over two.
     i140 = [{"category": "EB-2", "premium": kind, "i140_receipt": ago(took + 20), "i140_decided": ago(20), "i140_decision": "approved",
@@ -386,7 +386,7 @@ def main() -> int:
     check(side_fields <= set(rc.FIELDS) and not {x["id"] for x in rs.SIDE_STEPS} & {x["id"] for x in rs.STEPS},
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
-    keys = set(rs.all_summaries(posts + office, TODAY, listed=posts + office))
+    keys = set(rs.all_summaries(posts + office, TODAY))
     check(keys == {"all", "family", "priority-dates", "centers", "stepplaces", "office:SFV", "post:mumbai"},
           "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
@@ -660,16 +660,16 @@ def main() -> int:
     check(nyc["n"] == 6 and (nyc["n"], nyc["median"], nyc["p90"], nyc["windowDays"])
           == (gc("NYC")["n"], gc("NYC")["median"], gc("NYC")["p90"], gc("NYC")["windowDays"]),
           f"a place's row equals its own page's figure: {nyc}")
-    # A private case counts in the figures over everyone and in nothing about one place: no count, total, average, bar
-    # or waiting step there can be set against the listed cases to find it.
-    private = [alone, hidden, {**hidden, "office": None, "center": "TSC"}, {**hidden, "office": None, "post": "mumbai"}] * 6
-    made, public = rs.all_summaries(listed + private, TODAY, listed=listed), rs.all_summaries(listed, TODAY, listed=listed)
+    # Cases the search doesn't list join a place's figures by fives as they join everyone's: four at each place move
+    # only the figures over everyone, where the sixteen together make three fives.
+    private = [alone, hidden, {**hidden, "office": None, "center": "TSC"}, {**hidden, "office": None, "post": "mumbai"}] * 4
+    made, public = rs.all_summaries(listed, TODAY, quiet=private), rs.all_summaries(listed, TODAY)
     placed = lambda out: {k: v for k, v in out.items()  # noqa: E731
                           if k.split(":")[0] in ("office", "office-family", "post", "centers", rs.STEP_PLACES_KEY)}
-    check(placed(made) == placed(public) and "office:NYC" in made and made["all"] != public["all"],
-          "private cases move the national figures alone, never a place's")
-    check(not any(":" in k for k in placed(rs.all_summaries(listed + private, TODAY))),
-          "without the listed cases no place has a figure")
+    check(placed(made) == placed(public) and "office:NYC" in made
+          and made["all"]["headline"]["cases"] == public["all"]["headline"]["cases"] + 15,
+          "four unlisted cases a place move the national figures alone")
+    check(not any(":" in k for k in placed(rs.all_summaries([], TODAY, quiet=private))), "and give no place a figure of its own")
     fams = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
     check([(r["code"], r["n"]) for r in fams] == [("NYC", 1)], f"family kept apart: {fams}")
     check(all(s["group"] != "perm" for s in sp["employment"]), "no PERM step is timed by a place")
