@@ -29,4 +29,9 @@ describe('ChatMarkdown', () => {
     expect(ol!.className).toMatch(/list-decimal/);
     expect(container.querySelectorAll('ol > li')).toHaveLength(2);
   });
+
+  it('never splits a form name at its hyphen, in a paragraph, a list or bold text', () => {
+    const { container } = render(<ChatMarkdown content={'An I-140 is due.\n\n- **ETA-9089** first, then an I-485'} />);
+    expect([...container.querySelectorAll('.whitespace-nowrap')].map((s) => s.textContent)).toEqual(['I-140', 'ETA-9089', 'I-485']);
+  });
 });

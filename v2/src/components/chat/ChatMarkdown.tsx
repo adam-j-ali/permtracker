@@ -1,9 +1,11 @@
 'use client';
 
+import { Children, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
+import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
 interface ChatMarkdownProps {
@@ -11,6 +13,9 @@ interface ChatMarkdownProps {
   /** Whether this is a user message (affects link colors) */
   isUser?: boolean;
 }
+
+/** A reply's own text, with no form or program name split at its hyphen. */
+const whole = (children: ReactNode) => Children.map(children, keepWhole);
 
 /**
  * The markdown renderer for chat messages.
@@ -27,12 +32,12 @@ export function ChatMarkdown({ content, isUser = false }: ChatMarkdownProps) {
   const components: Components = {
     // Bold text
     strong: ({ children }) => (
-      <strong className="font-bold">{children}</strong>
+      <strong className="font-bold">{whole(children)}</strong>
     ),
 
     // Italic text
     em: ({ children }) => (
-      <em className="italic">{children}</em>
+      <em className="italic">{whole(children)}</em>
     ),
 
     // Strikethrough
@@ -129,7 +134,7 @@ export function ChatMarkdown({ content, isUser = false }: ChatMarkdownProps) {
       </ol>
     ),
 
-    li: ({ children }) => <li className="pl-1">{children}</li>,
+    li: ({ children }) => <li className="pl-1">{whole(children)}</li>,
 
     // An image is shown as a link, never loaded: a reply can quote a web page
     // or a note, and loading an image from any address would let such text
@@ -190,7 +195,7 @@ export function ChatMarkdown({ content, isUser = false }: ChatMarkdownProps) {
           isUser ? 'border-current/20' : 'border-border'
         )}
       >
-        {children}{" "}
+        {whole(children)}{" "}
       </th>
     ),
 
@@ -202,7 +207,7 @@ export function ChatMarkdown({ content, isUser = false }: ChatMarkdownProps) {
           isUser ? 'border-current/20' : 'border-border'
         )}
       >
-        {children}
+        {whole(children)}
       {" "}</td>
     ),
 
@@ -231,23 +236,23 @@ export function ChatMarkdown({ content, isUser = false }: ChatMarkdownProps) {
 
     // Paragraphs
     p: ({ children }) => (
-      <p className="my-1 first:mt-0 last:mb-0">{children}</p>
+      <p className="my-1 first:mt-0 last:mb-0">{whole(children)}</p>
     ),
 
     // Headings (rare in chat but supported)
     h1: ({ children }) => (
       <h1 className="font-heading font-bold text-base mt-3 mb-1 first:mt-0">
-        {children}
+        {whole(children)}
       </h1>
     ),
     h2: ({ children }) => (
       <h2 className="font-heading font-bold text-sm mt-2 mb-1 first:mt-0">
-        {children}
+        {whole(children)}
       </h2>
     ),
     h3: ({ children }) => (
       <h3 className="font-heading font-semibold text-sm mt-2 mb-1 first:mt-0">
-        {children}
+        {whole(children)}
       </h3>
     ),
   };
