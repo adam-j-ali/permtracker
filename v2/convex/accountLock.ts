@@ -1,9 +1,11 @@
 /** An ended session and the admin's lock on an account, where actions and the site's server ask about it (convex/lib/accountLock.ts). */
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation, internalQuery, query } from "./_generated/server";
-import { sessionEnded, lockedByAdmin } from "./lib/accountLock";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { endSessions, lockedByAdmin, sessionEnded, signedInNow } from "./lib/accountLock";
 import { hashApiKey } from "./lib/apiKeyFormat";
+import { getCurrentUserIdOrNull } from "./lib/auth";
+import { getAuthSessionId } from "./lib/authUserId";
 
 export const ended = internalQuery({
   args: { subject: v.string() },
@@ -23,6 +25,38 @@ export const clearTokens = internalMutation({
       .take(TOKENS_A_BATCH);
     for (const token of tokens) await ctx.db.delete(token._id);
     if (tokens.length === TOKENS_A_BATCH) await ctx.scheduler.runAfter(0, internal.accountLock.clearTokens, args);
+    return null;
+  },
+});
+
+/** For "Sign out my other devices" in Settings: whether the account has a session besides this one, or the extension's. */
+export const elsewhere = query({
+  args: {},
+  returns: v.union(v.object({ devices: v.boolean(), extension: v.boolean() }), v.null()),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return null;
+    const here = await getAuthSessionId(ctx);
+    const sessions = await ctx.db
+      .query("authSessions")
+      .withIndex("userId", (q) => q.eq("userId", userId))
+      .take(2);
+    const extension = await ctx.db
+      .query("extensionSessions")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    return { devices: sessions.some((s) => s._id !== here), extension: extension !== null };
+  },
+});
+
+/** Ends them all and keeps the one it was pressed on. */
+export const signOutElsewhere = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const userId = await signedInNow(ctx);
+    if (!userId) throw new ConvexError("Sign in to sign out your other devices.");
+    await endSessions(ctx, userId, await getAuthSessionId(ctx));
     return null;
   },
 });
