@@ -123,6 +123,8 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   newsPasses: { kind: "bounded", rule: "one row per block-news pass, times only" },
   channelSendDays: { kind: "pruned", rule: "one row per channel and day, deleted after 30 days (alertOutbox.prune)" },
   authOutcomes: { kind: "pruned", rule: "one row per Eastern day, cleared with the daily report's history" },
+  growthDays: { kind: "record", rule: "kept: one row per Eastern day of counts for the admin's Analytics tab; nothing about who" },
+  growthWeeks: { kind: "record", rule: "kept: one row per week of sign-ups, how many joined and came back; nothing about who" },
   uptimeDays: { kind: "record", rule: "one row a day: whether the site answered; counts about this site only" },
   serverWatch: { kind: "bounded", rule: "one row, the off-server alarm's state" },
   estimateRecords: { kind: "account", rule: "one shown estimate per case, step and week, scored when the step is decided; deleted with its case and with the account" },
