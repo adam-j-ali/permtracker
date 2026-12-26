@@ -1758,6 +1758,17 @@ html > body[data-scroll-locked] {
   list-style-type: decimal;
 }
 
+/* A checklist's box is its marker: no bullet beside it, and a second line starts under the words. */
+.prose-article ul.contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.prose-article .contains-task-list > li {
+  padding-left: 1.75em;
+  text-indent: -1.75em;
+}
+
 .prose-article li {
   margin-top: 0.5em;
   margin-bottom: 0.5em;
