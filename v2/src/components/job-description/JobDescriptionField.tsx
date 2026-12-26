@@ -49,7 +49,7 @@ export function JobDescriptionField({
   return (
     <section className={cn("bg-tint", className)}>
       {/* The heading's button covers the header row, as on every form section */}
-      <div className="relative flex min-h-12 items-center justify-between gap-4 p-4 hover:bg-muted/50 has-[:focus-visible]:bg-muted/50">
+      <div className="relative flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 hover:bg-muted/50 has-[:focus-visible]:bg-muted/50">
         <h2 className="font-heading text-lg font-bold">
           <button
             type="button"
