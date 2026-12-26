@@ -2617,8 +2617,9 @@ html.privacy-mask [data-private] ::placeholder {
 /* A list of bulletin moves in one cell: each move kept on one line (the
    history tables, 800 a page). Colour is inherited, never set here: in dark
    mode these tables sit on a light panel with dark ink. */
+/* Below 360px a move such as "2023 opened at Jun 22, 2022" is wider than its column, so it may wrap there. */
 .move-list > span {
-  @apply whitespace-nowrap;
+  @apply whitespace-nowrap max-[359px]:whitespace-normal;
 }
 
 /* The hairline that runs down the indented rows. */
