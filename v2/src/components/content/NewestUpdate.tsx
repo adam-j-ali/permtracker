@@ -23,7 +23,7 @@ export function NewestUpdate({ post }: { post: PostSummary }) {
               {keepWhole(meta.title)}
             </Link>
           </h2>{" "}
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">{keepWhole(meta.description)}</p>{" "}
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-soft" data-answer="">{keepWhole(meta.description)}</p>{" "}
           {meta.href && meta.action ? (
             <Link href={meta.href} className={cn(buttonVariants(), BUTTON_WRAPS, "mt-5")}>
               {keepWhole(meta.action)}

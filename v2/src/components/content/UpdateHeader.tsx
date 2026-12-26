@@ -22,7 +22,7 @@ export function UpdateHeader({ meta, picture }: { meta: PostMeta; picture: BoldP
       <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 pb-10 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center lg:gap-14 [&>*]:min-w-0">
         <div>
           <h1 className={PAGE_TITLE}>{keepWhole(meta.title)}</h1>{" "}
-          <p className="article-description mt-4 max-w-xl text-lg leading-relaxed text-soft">{keepWhole(meta.description)}</p>{" "}
+          <p className="article-description mt-4 max-w-xl text-lg leading-relaxed text-soft" data-answer="">{keepWhole(meta.description)}</p>{" "}
           {meta.href && meta.action ? (
             <Link href={meta.href} className={cn(buttonVariants({ size: "lg" }), BUTTON_WRAPS, "mt-6")}>
               {keepWhole(meta.action)}

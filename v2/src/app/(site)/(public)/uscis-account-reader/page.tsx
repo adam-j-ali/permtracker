@@ -105,7 +105,7 @@ export default function UscisAccountReaderPage() {
       <IndexHeader
         picture="plug"
         title="Read your USCIS account updates"
-        lede="Paste what your USCIS account shows, or choose its files, and see every update, your office and USCIS's own estimate. People call this checking the USCIS API."
+        lede="Paste what your USCIS account shows, and see every update, your office and USCIS's own estimate. People call this checking the USCIS API."
         aside={
           <p className="text-base leading-relaxed text-soft">
             Nothing to paste yet?{" "}
