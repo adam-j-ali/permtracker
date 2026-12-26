@@ -17,7 +17,7 @@ import { daysBetweenOrNull, easternDay } from "./time";
  * so: its line there prints with this switch (policy-covers-switches.test.ts). While off, the form offers neither, the
  * HTTP layer drops the fields, every save refuses both categories, no list or export holds one, and no page shows one.
  */
-export const AFTER_CARD_TIMELINES_OPEN = false as boolean;
+export const AFTER_CARD_TIMELINES_OPEN = true as boolean;
 
 /** The two forms, each a group of its own: `id` is both the category a timeline stores and its basis. */
 export const AFTER_CARD_FORMS = [
