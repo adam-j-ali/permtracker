@@ -42,7 +42,7 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
         {`The figures count the moves our sample saw in its last ${formatDays(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
       </p>{" "}
       <p className="mt-2">
-        Our sample checks a spread of USCIS receipt numbers on USCIS&apos;s case status page. When a
+        These come from our large sample of USCIS receipts. When a
         case&apos;s status changes, that&apos;s a move from the old status to the new one. Each case counts once for
         each status it leaves, and only moves made in the last {formatInt(doc.window)} days count, so the figures
         follow what USCIS does now.
@@ -57,6 +57,21 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
         {`Each share has its 95% margin, the range the share of all such cases likely falls in. A form shows once ${formatInt(doc.floor)} of its cases have left the status; until then every form is counted together. A next status too rare to name is counted with any other status.`}
       </p>
     </FinePrint>
+  );
+}
+
+/** The split as one bar, in the next statuses' own colours; the list under it is its key. */
+export function SplitStrip({ entry }: { entry: NextEntry }) {
+  return (
+    <div aria-hidden="true" className="mt-4 flex h-8 w-full overflow-hidden border-2 border-foreground bg-card">
+      {entry.next.map((s) => (
+        <span
+          key={s.status || "any-other"}
+          className={`h-full border-r-2 border-card last:border-r-0 ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[(s.status && groupOf(s.status)) || "other"] ?? "flat"]}`}
+          style={{ width: `${(100 * s.n) / entry.moves}%` }}
+        />
+      ))}
+    </div>
   );
 }
 

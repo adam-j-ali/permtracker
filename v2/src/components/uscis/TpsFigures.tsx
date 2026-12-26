@@ -54,6 +54,7 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
   return (
     <UscisFigurePart
       id="decisions"
+      foldOnWide
       title="How many TPS applications are approved?"
       answer={`From ${newest.label}, USCIS approved ${countWords(approved)} TPS applications and denied ${countWords(denied)}.`}
       chart={{ kind: "table", label: "TPS applications each quarter", periodName: "Quarter", noun: "applications", series: SERIES, points }}

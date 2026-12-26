@@ -26,7 +26,7 @@ export function premiumDatasetSchema(baseUrl: string, doc: PremiumClocksDoc, for
   if (sentences.length === 0) return null;
   return datasetSchemaFor(baseUrl, ["uscis-sample"], {
     name: `Premium processing for the ${form}, in our USCIS case status sample`,
-    description: `From PERM Tracker's sample of USCIS's Case Status page, ${windowWords(doc)}. ${sentences.join(" ")}`,
+    description: `From PERM Tracker's large sample of USCIS receipts, ${windowWords(doc)}. ${sentences.join(" ")}`,
     url: `${baseUrl}${path}#premium-sample`,
     dateModified: doc.as_of,
     temporalCoverage: `${doc.window_from}/${doc.as_of}`,
@@ -50,6 +50,6 @@ export function premiumLlmsLines(doc: PremiumClocksDoc, baseUrl: string): string
     const slug = FORM_PAGES.find((p) => p.form === form)?.slug;
     if (!slug) return [];
     const page = `${baseUrl}/uscis-processing-times/${slug}#premium-sample`;
-    return [`- Premium ${form}s, from PERM Tracker's sample of USCIS's Case Status page (${windowWords(doc)}): ${sentences.join(" ")} (${page})`];
+    return [`- Premium ${form}s, from PERM Tracker's large sample of USCIS receipts (${windowWords(doc)}): ${sentences.join(" ")} (${page})`];
   });
 }

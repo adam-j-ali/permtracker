@@ -193,7 +193,7 @@ export default async function SelfPetitionPage() {
         </section>
       ) : null}{" "}
 
-      <StageClosingBox stage="road" source="self-petition" className="mt-8 max-w-5xl" />{" "}
+      <StageClosingBox stage="i140" source="self-petition" className="mt-8 max-w-5xl" />{" "}
 
       <section aria-labelledby="paths-h" className="mt-12" id="paths">
         <h2 id="paths-h" className={SECTION_TITLE}>

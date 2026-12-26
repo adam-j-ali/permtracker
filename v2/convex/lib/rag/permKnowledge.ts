@@ -467,9 +467,9 @@ Start recruitment while the PWD is valid; once it has begun, the 180-day filing 
 180-Day Deadline Miss Scenarios:
 
 Scenario 1: Missed but PWD still valid
-- Recruitment must restart from scratch
-- All previous recruitment is invalid
-- New first recruitment date starts new 180-day window
+- The rule measures each step on its own: a step older than 180 days on the filing day can't be used (20 CFR 656.17(e))
+- Each step that got too old is run again, with a new 30-day wait after the last mandatory one. A new job order alone takes 60 days before filing, so the ads are often too old by then and are run again too
+- The app starts a new recruitment, and its first date starts a new 180-day window
 - The new recruitment has to begin before the PWD expires (20 CFR 656.40(c)); once it has, the PWD expiring doesn't cut the new window short
 
 Scenario 2: Missed and PWD expired

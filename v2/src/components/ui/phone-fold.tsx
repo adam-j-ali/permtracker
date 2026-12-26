@@ -97,10 +97,16 @@ export function PhoneFold({
       if (link && link.origin === window.location.origin && link.pathname === window.location.pathname) show(link.hash.slice(1));
     };
     follow();
+    // Folds above the linked part shut after the browser has already jumped, which moves the part up past the screen: the
+    // jump is made again once every fold has settled.
+    const linked = document.getElementById(window.location.hash.slice(1));
+    const own = ref.current;
+    const again = linked && own && (own.contains(linked) || (anchored && linked.contains(own))) ? requestAnimationFrame(() => linked.scrollIntoView?.()) : null;
     wide.addEventListener("change", follow);
     window.addEventListener("hashchange", reveal);
     document.addEventListener("click", clicked);
     return () => {
+      if (again !== null) cancelAnimationFrame(again);
       wide.removeEventListener("change", follow);
       window.removeEventListener("hashchange", reveal);
       document.removeEventListener("click", clicked);

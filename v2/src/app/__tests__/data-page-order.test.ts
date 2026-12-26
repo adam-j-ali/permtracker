@@ -33,9 +33,9 @@ describe.each([
 describe("/visa-bulletin", () => {
   const page = pageOf("src/app/(site)/(public)/visa-bulletin/page.tsx");
 
-  it("keeps what the bulletin did and when the next comes out open, and folds the year's limits", () => {
+  it("puts what the bulletin did before when the next comes out, then folds the year's limits", () => {
     const did = page.indexOf("What the {monthLabel(last.bulletinMonth)} bulletin did");
-    const release = page.indexOf('id="bulletin-release"');
+    const release = page.indexOf('headingId="bulletin-release"');
     const fold = page.indexOf("<ChapterFold\n          summary={`The spillover for fiscal year ${spill.fiscalYear}`}");
     for (const [name, at] of Object.entries({ did, release, fold })) expect(at, name).toBeGreaterThan(-1);
     expect(did).toBeLessThan(release);

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 import { FileTextIcon, FolderOpenIcon, IdentificationCardIcon, NoteIcon as StickyNote, ScalesIcon as Scale, SquaresFourIcon as LayoutDashboard, UsersIcon } from "@phosphor-icons/react";
+import { ClosesWithTab } from "@/components/cases/detail/UnsavedEdits";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
@@ -77,6 +78,7 @@ export function CaseDetailTabs({
   children,
 }: CaseDetailTabsProps) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const byKey = useRef(false);
   const TABS = useMemo(
     () =>
       (hidden && hidden.length > 0 ? ALL_TABS.filter((t) => !hidden.includes(t.id)) : ALL_TABS).map((t) =>
@@ -91,6 +93,9 @@ export function CaseDetailTabs({
     const tab = tabRefs.current[TABS.findIndex((t) => t.id === activeTab)];
     const bar = tab?.parentElement;
     if (!tab || !bar) return;
+    // After the tab has changed: the page may ask about unsaved text first, and the person may stay.
+    if (byKey.current) tab.focus();
+    byKey.current = false;
     const from = tab.getBoundingClientRect();
     const room = bar.getBoundingClientRect();
     if (from.left < room.left) bar.scrollLeft -= room.left - from.left;
@@ -115,8 +120,8 @@ export function CaseDetailTabs({
       }
 
       e.preventDefault();
+      byKey.current = true;
       onTabChange(TABS[nextIndex]!.id);
-      tabRefs.current[nextIndex]?.focus();
     },
     [activeTab, onTabChange, TABS]
   );
@@ -146,7 +151,10 @@ export function CaseDetailTabs({
               aria-controls={`tabpanel-${tab.id}`}
               tabIndex={isActive ? 0 : -1}
               className="section-tab"
-              onClick={() => onTabChange(tab.id)}
+              onClick={() => {
+                byKey.current = false;
+                onTabChange(tab.id);
+              }}
             >
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               {keepWhole(tab.label)}
@@ -179,7 +187,7 @@ export function TabPanel({ id, activeTab, children }: TabPanelProps) {
       id={`tabpanel-${id}`}
       aria-labelledby={`tab-${id}`}
     >
-      {children}
+      <ClosesWithTab>{children}</ClosesWithTab>
     </div>
   );
 }

@@ -22,7 +22,7 @@ import type { CheckTimes } from "@/lib/checkTimes";
 import { formatMonth, formatMonthDay } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import type { HomeMonth } from "@/lib/homeMonths";
-import { dayName, soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
+import { closedLine, dayName, soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
 import { checkedLabel } from "@/lib/time";
 import { easternDay } from "@convex/lib/time";
 import { HOME_WIDTH } from "./homeWidth";
@@ -126,7 +126,18 @@ export function heroFigures(board: HeroBoard | undefined, wait: HeroWait | null,
   if (board?.pending != null) rows.push({ label: "PERM cases still waiting", value: formatInt(board.pending), trend: trends.pending });
   // Today's count so far, from the one reading every page prints, with the read's time and the last whole day under it.
   const reading = board?.today?.reading;
-  if (reading?.today && board?.today) {
+  // On a day DOL is closed the last working day leads, and the note says why.
+  const closed = reading && board?.today ? closedLine(reading.day, reading.today?.counts.decided ?? 0, board.today.now) : null;
+  if (reading?.last && closed) {
+    const last = reading.last;
+    rows.push({
+      label: `Decided on ${boardDay(last.day)}`,
+      value: formatInt(last.counts.decided),
+      trend: board?.lastDay?.date === last.day ? trends.decided : undefined,
+      href: `/perm-updates/${last.day}`,
+      note: closed,
+    });
+  } else if (reading?.today && board?.today) {
     const now = board.today.now;
     const last = reading.last;
     rows.push({

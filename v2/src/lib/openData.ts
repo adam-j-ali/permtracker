@@ -206,7 +206,7 @@ export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: s
   {
     title: "USCIS online filings decided",
     doi: "10.5281/zenodo.25214486",
-    what: "For each USCIS form filed online, how many cases from each receipt month are decided, approved or still open, from our sample of USCIS's Case Status page.",
+    what: "For each USCIS form filed online, how many cases from each receipt month are decided, approved or still open, from our large sample of USCIS receipts.",
   },
 ];
 

@@ -10,6 +10,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
  */
 const state = vi.hoisted(() => ({
   cases: [] as Record<string, unknown>[],
+  /** What asking for every case answers, when it isn't the same. */
+  every: null as Record<string, unknown>[] | null,
   preferences: { hiddenCases: [] as string[], hiddenDeadlineTypes: [] as string[], showCompleted: false, showClosed: false },
   eventArgs: [] as { showCompleted: boolean; showClosed: boolean }[],
   save: vi.fn(),
@@ -17,9 +19,11 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("convex/react", () => ({
-  useQuery: (ref: string, args?: { showCompleted: boolean; showClosed: boolean }) => {
+  useQuery: (ref: string, args?: { showCompleted: boolean; showClosed: boolean } | "skip") => {
+    if (args === "skip") return undefined;
     if (ref === "calendar:getCalendarEvents") {
       if (args) state.eventArgs.push(args);
+      if (args?.showCompleted && args.showClosed && state.every) return state.every;
       return state.cases;
     }
     if (ref === "calendar:getCalendarPreferences") return state.preferences;
@@ -61,6 +65,7 @@ const openCase = {
 beforeEach(() => {
   vi.clearAllMocks();
   state.cases = [];
+  state.every = null;
   state.preferences = { hiddenCases: [], hiddenDeadlineTypes: [], showCompleted: false, showClosed: false };
   state.eventArgs = [];
   state.save.mockResolvedValue(null);
@@ -79,6 +84,7 @@ describe("the calendar with nothing on it", () => {
   });
 
   it("keeps the filters and offers closed and completed cases when no open case answers", () => {
+    state.every = [{ ...openCase, caseStatus: "closed" }];
     const { rerender } = render(<CalendarPageClient />);
 
     expect(screen.getByTestId("calendar-filters")).toBeInTheDocument();
@@ -88,6 +94,7 @@ describe("the calendar with nothing on it", () => {
     // The choice is saved in the account, so it's still there after a reload.
     expect(state.save).toHaveBeenCalledWith({ showCompleted: true, showClosed: true });
     state.preferences = { ...state.preferences, showCompleted: true, showClosed: true };
+    state.every = null;
     rerender(<CalendarPageClient />);
     expect(state.eventArgs.at(-1)).toEqual({ showCompleted: true, showClosed: true });
 
@@ -95,6 +102,13 @@ describe("the calendar with nothing on it", () => {
     expect(screen.getByRole("heading", { name: "No cases yet" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Add your first case/ }));
     expect(state.push).toHaveBeenCalledWith("/cases/new");
+  });
+
+  it("tells an account with no case at all to add one, never that its closed cases are left out", () => {
+    render(<CalendarPageClient />);
+    expect(screen.getByRole("heading", { name: "No cases yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show all cases" })).toBeNull();
+    expect(screen.queryByText(/0 deadlines/)).toBeNull();
   });
 
   it("says so when the cases simply have no dates", () => {

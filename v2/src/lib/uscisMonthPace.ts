@@ -19,7 +19,7 @@ import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
  * no share of either is typed. The counts by filing month are apart: they hold IOE numbers alone, and say so.
  */
 const BOTH_NUMBERS = "online and paper numbers alike";
-export const COUNTED_CASES = `the cases in our sample from USCIS's Case Status page, ${BOTH_NUMBERS}`;
+export const COUNTED_CASES = `the cases in our large sample of USCIS receipts, ${BOTH_NUMBERS}`;
 
 export interface MonthFigures {
   /** [approved, denied] a day, from the 1st. */

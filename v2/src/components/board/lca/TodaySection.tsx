@@ -8,7 +8,8 @@ import { formatInt } from "@/lib/format";
 import type { LcaDay, LcaToday } from "@/lib/lcaBoard";
 import type { FlowSpan } from "@/lib/pwdNow";
 import { checkedLabel, clockLabel } from "@/lib/time";
-import { dayName, lastLabel } from "@/lib/todaySoFar";
+import { isLcaWorkday } from "@/lib/perm";
+import { closedLine, dayName, lastLabel } from "@/lib/todaySoFar";
 import { longDate, monthDay } from "@convex/lib/months";
 import { BAND_TITLE } from "@/lib/pageTitle";
 
@@ -40,6 +41,8 @@ export interface LcaTodayProps {
 export function LcaTodaySection({ reading, days, filedByDay, flow }: LcaTodayProps) {
   const shown = days.slice(-DAYS_SHOWN);
   const asOf = reading?.asOf ?? null;
+  // On a day DOL issues none, the last day it did stands alone.
+  const closed = reading?.last ? closedLine(reading.day, reading.today?.total ?? 0, reading.now, isLcaWorkday) : null;
   const dayCols: Column[] = shown.map((d) => ({
     key: d.date,
     value: d.total,
@@ -65,15 +68,15 @@ export function LcaTodaySection({ reading, days, filedByDay, flow }: LcaTodayPro
       {reading && (reading.today || reading.last) ? (
         <section id="today" aria-labelledby="today-h" className="mt-12 scroll-mt-24">
           <h2 id="today-h" className={BAND_TITLE}>
-            What DOL decided today
+            {closed ? "DOL's last working day" : "What DOL decided today"}
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             <KeepWhole>H-1B</KeepWhole> LCAs that left DOL&apos;s line, by our check of its case status. DOL issues its
             certifications in one batch early each working morning, so a day&apos;s count is whole once the morning&apos;s
-            read is in.
+            read is in.{closed ? ` ${closed}` : null}
           </p>{" "}
           <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-            {reading.today ? (
+            {closed ? null : reading.today ? (
               <div>
                 <p className="text-sm font-bold">
                   <LiveTag at={reading.asOf} className="mr-2" />

@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { TodaySoFar } from "@/lib/todaySoFar";
+
 /**
  * "What did DOL decide today" has one answer on every surface (U1 stage 4): the homepage's figure, the PERM board's
  * strip and its today section, a month page and the day's own page all print today's count from one reading
@@ -110,6 +112,35 @@ describe("today's decisions, one reading on every surface", () => {
     expect(day).toContain(label);
     // The last whole day beside today, from the same reading.
     for (const surface of [heroText, board]) expect(surface).toContain("Monday, Nov 30: 653");
+  });
+
+  it("leads with DOL's last working day everywhere on a Saturday, and never counts a zero as today's news", () => {
+    // Arrange: 8:03 AM Eastern on Saturday, Dec 26 2026; Dec 24 was closed by executive order and Dec 25 a holiday.
+    const now = Date.UTC(2026, 11, 26, 13, 3);
+    const april = { certified: 40, denied: 0, withdrawn: 0, decided: 40 };
+    const reading: TodaySoFar = {
+      now,
+      day: "2026-12-26",
+      asOf: now,
+      today: { day: "2026-12-26", counts: { certified: 0, denied: 0, withdrawn: 0, decided: 0 }, byMonth: {} },
+      last: { day: "2026-12-23", counts: { certified: 370, denied: 4, withdrawn: 7, decided: 381 }, byMonth: { "2026-04": april } },
+    };
+
+    // Act
+    const rows = heroFigures({ frontierMonth: null, lastDay: { date: "2026-12-23", total: 381 }, pending: null, checkedAt: null, today: { reading, now } } as never, null);
+    const hero = text(renderToStaticMarkup(<>{rows.map((r) => <p key={r.label}>{r.label} {r.value} {r.note}</p>)}</>));
+    const strip = text(renderToStaticMarkup(<NowStrip now={now} reading={reading} working={null} waiting={null} wait={null} />));
+    const step = text(renderToStaticMarkup(<NowStrip now={now} reading={reading} working={null} waiting={null} wait={null} weekBefore={null} />));
+    const month = text(renderToStaticMarkup(<MonthToday reading={reading} month="2026-04" label="April 2026" now={now} />));
+
+    // Assert
+    for (const surface of [hero, strip, step]) {
+      expect(surface).toContain("381");
+      expect(surface).toContain("DOL is closed today, Saturday.");
+      expect(surface).not.toMatch(/today so far|So far today/i);
+    }
+    expect(month).toContain("Wednesday, Dec 23, the whole day");
+    expect(month).not.toContain("So far today");
   });
 
   it("is what the homepage, the board and the month pages read, and nothing else for today's count", () => {

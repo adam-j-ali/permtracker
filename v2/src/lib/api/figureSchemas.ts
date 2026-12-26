@@ -797,7 +797,7 @@ export const UscisPremiumSchema = z
                 decidedInCases: count("How many cases that rests on.").nullable(),
               })
               .nullable()
-              .describe("From PERM Tracker's sample of USCIS's Case Status page. Null where it's too small, or can't tell the filing apart. Both I-129 filings carry every premium I-129 together."),
+              .describe("From PERM Tracker's large sample of USCIS receipts. Null where it's too small, or can't tell the filing apart. Both I-129 filings carry every premium I-129 together."),
             url: z.string().describe("The page with more on it."),
           })
           .describe("One kind of filing that can have premium processing."),

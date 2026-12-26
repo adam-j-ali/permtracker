@@ -383,7 +383,7 @@ function Figures({ loaded }: { loaded: Loaded }) {
           {v.toDate && v.tally ? (
             <p className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(`through ${shortDate(v.tally.end)}`)}</p>
           ) : null}{" "}
-          {v.soFar && v.tally ? (
+          {v.soFar && v.tally && v.soFar.values.some((n) => n > 0) ? (
             <p className="mt-1 text-sm leading-snug text-muted-foreground">
               {keepWhole(`and ${formatInt(v.soFar.values[i] ?? 0)} today, ${soFarWords(v.soFar.asOf)}`)}
             </p>

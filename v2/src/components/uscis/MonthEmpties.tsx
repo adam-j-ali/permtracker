@@ -68,7 +68,7 @@ export function MonthEmpties({ lines, opened = null, picker = true }: { lines: F
       ) : null}{" "}
       <FinePrint summary="How we count this" className="mt-3">
         <p>
-          <KeepWhole>{`From our sample of online receipt numbers on USCIS's Case Status page. A case waits until it's approved, denied, closed or withdrawn, on the day USCIS's own notice gives, and one with an evidence request is still waiting. A week is counted once we've looked at nearly every open case again. We leave out a filing month when its receipt numbers can't be placed in it closely enough.`}</KeepWhole>
+          <KeepWhole>{`From our large sample of USCIS receipts, online filings only. A case waits until it's approved, denied, closed or withdrawn, on the day USCIS's own notice gives, and one with an evidence request is still waiting. A week is counted once we've looked at nearly every open case again. We leave out a filing month when its receipt numbers can't be placed in it closely enough.`}</KeepWhole>
         </p>
       </FinePrint>
     </div>

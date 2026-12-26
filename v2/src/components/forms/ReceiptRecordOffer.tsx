@@ -61,7 +61,7 @@ export function ReceiptRecordOffer({
       </Button>{" "}
       <div role="status" className="space-y-2 text-sm">
         {got?.failed ? <p>Our records couldn&apos;t be read just now. Try again in a minute.</p> : null}
-        {got && !got.failed && !got.known ? <p>Our sample of USCIS&apos;s case status page hasn&apos;t reached this number yet.</p> : null}
+        {got && !got.failed && !got.known ? <p>Our large sample of USCIS receipts hasn&apos;t reached this number yet.</p> : null}
         {offer?.wrongForm ? (
           <p className="text-data-warn-ink">
             {keepWhole(`USCIS files this receipt under another form: ${formWords(offer.wrongForm)}. Check the number against the notice.`)}

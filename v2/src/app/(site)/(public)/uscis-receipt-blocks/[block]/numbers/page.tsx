@@ -132,7 +132,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   // What the list is, said under the total and the status choices: the page's answer starts on a phone's first screen.
   const about = (
     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-      Each number our sample checked on USCIS&apos;s public Case Status page, with the last status we saw
+      Each number our large sample has checked, with the last status we saw
       {meta ? ` (the sample as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
       page has today&apos;s status.
     </p>

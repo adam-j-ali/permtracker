@@ -69,4 +69,30 @@ describe("an article's comparison table", () => {
     expect([...container.querySelectorAll("td")].map((c) => c.getAttribute("data-label"))).toEqual([null, "Who files the I\u2011140: ", "Why it matters? "]);
     expect(container.querySelector("strong")?.textContent).toBe("EB-2");
   });
+
+  it("reads the first column as row headings when nothing stands over it, and leaves the corner blank", () => {
+    const own = render(<ComparisonTable headers={["", "L-1A", "EB-1C"]} rows={[["What it is", "A temporary work visa", "A green card"]]} />);
+    const written = render(
+      <MdxTable>
+        <thead>
+          <tr>
+            <th />
+            <th>Audit</th>
+            <th>RFI</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Deadline</td>
+            <td>30 days</td>
+            <td>On the letter</td>
+          </tr>
+        </tbody>
+      </MdxTable>,
+    );
+    for (const [table, name] of [[own, "What it is"], [written, "Deadline"]] as const) {
+      expect([...table.container.querySelectorAll("th")].filter((th) => !th.textContent?.trim())).toEqual([]);
+      expect(table.container.querySelector("tbody th[scope=row]")?.textContent?.trim()).toBe(name);
+    }
+  });
 });

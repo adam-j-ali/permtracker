@@ -158,7 +158,7 @@ export function EmployerStagesTable({
       noun="employers"
       facets={STAGE_FACETS}
       csv={csv}
-      pageSize={50}
+      pageSize={25}
     />
   );
 }

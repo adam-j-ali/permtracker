@@ -165,7 +165,7 @@ export default async function DacaPage() {
             </p>{" "}
             <DacaFiledWeek record={record} />{" "}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              <KeepWhole>{"These are the online I-821Ds in our own sample of USCIS's Case Status page."}</KeepWhole>
+              <KeepWhole>{"These are the online I-821Ds in our own large sample of USCIS receipts."}</KeepWhole>
             </p>
           </section>{" "}
           <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
@@ -270,7 +270,7 @@ export default async function DacaPage() {
             calendar days back from the end date you enter, both ends of the window included. For advice on your own
             case, ask an immigration attorney.
             {record
-              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from our sample of receipts on USCIS's Case Status page. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
+              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from our large sample of USCIS receipts. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
               : ""}
           </p>
         </Fold>

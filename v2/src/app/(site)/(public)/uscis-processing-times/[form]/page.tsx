@@ -890,7 +890,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </section>
         ) : null}{" "}
         <FinePrint summary="Where this comes from" className="mt-3">
-          <p>Our own sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
+          <p>Our own large sample of USCIS receipts, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
         <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
         {waitsPart}{" "}
@@ -950,7 +950,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           doc={paperDoc}
           form={page.form}
           paper={{
-            source: "From our sample of paper receipt numbers on USCIS's Case Status page, each counted at its newest status.",
+            source: "From our large sample of USCIS receipts, paper filings only, each counted at its newest status.",
             how: "The I-129F is filed on paper, and the status page shows the day USCIS received it only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
           }}
         />{" "}
