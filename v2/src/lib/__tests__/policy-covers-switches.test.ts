@@ -99,7 +99,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "LATER_DECISIONS_OPEN (a notice of intent to deny or revoke, and the days decided after a filing is in)",
     on: LATER_DECISIONS_OPEN,
     heading: "Case Data",
-    says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures"),
+    says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures", 2000),
   },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",
