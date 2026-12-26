@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { UscisFigureChart, type UscisFigureChartProps } from "@/components/uscis/UscisFigureChart";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SectionFold } from "@/components/ui/section-fold";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -15,6 +16,7 @@ export function UscisFigurePart({
   trend,
   chart,
   tablePages,
+  foldOnWide = false,
   source,
   children,
 }: {
@@ -27,19 +29,15 @@ export function UscisFigurePart({
   chart: UscisFigureChartProps;
   /** Pages the chart's table on a phone. */
   tablePages?: UscisFigureChartProps["tablePages"];
+  /** Shut under its answer at every width: for a question that sits below a page's own answer. */
+  foldOnWide?: boolean;
   source: { label: string; href: string; quarterEnd: string };
   /** Anything more to say under the chart. */
   children?: ReactNode;
 }) {
   if (chart.points.length === 0) return null;
-  return (
-    <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={SECTION_TITLE}>
-        {keepWhole(title)}
-      </h2>{" "}
-      <p className="mt-2 max-w-3xl text-base leading-relaxed">
-        <KeepWhole>{answer}</KeepWhole>
-      </p>{" "}
+  const body = (
+    <>
       {trend ? <TrendChip trend={trend} className="mt-3" /> : null}{" "}
       {/* The chart reads the time picked from the address, which a page built ahead of time can't know. */}
       <SearchParamsBoundary>
@@ -51,6 +49,25 @@ export function UscisFigurePart({
           <KeepWhole>{`${source.label}, through ${longDate(source.quarterEnd) ?? source.quarterEnd}`}</KeepWhole>
         </a>
       </p>
+    </>
+  );
+  return (
+    <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-title`}>
+      {foldOnWide ? (
+        <SectionFold headingId={`${id}-title`} headingClass="" foldOnWide title={keepWhole(title)} line={answer}>
+          {body}
+        </SectionFold>
+      ) : (
+        <>
+          <h2 id={`${id}-title`} className={SECTION_TITLE}>
+            {keepWhole(title)}
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed">
+            <KeepWhole>{answer}</KeepWhole>
+          </p>{" "}
+          {body}
+        </>
+      )}
     </section>
   );
 }

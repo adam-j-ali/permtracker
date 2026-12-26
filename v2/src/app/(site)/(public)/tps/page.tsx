@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionFold } from "@/components/ui/section-fold";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
@@ -323,9 +324,7 @@ export default async function TpsPage() {
         <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" />
       ) : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
-        <h2 id="ended-title" className={SECTION_TITLE}>
-          Countries whose TPS ended
-        </h2>{" "}
+        <SectionFold headingId="ended-title" headingClass="" foldOnWide title="Countries whose TPS ended" line={`${ended.length} countries, the latest end first.`}>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           <KeepWhole>{`Each was designated at some time since January 2025. The latest end first.`}</KeepWhole>
         </p>{" "}
@@ -383,12 +382,11 @@ export default async function TpsPage() {
         {/* Paged at every width; every country stays in the page. */}
         <ListPages listId="ended-list" total={ended.length} perPage={12} phonePerPage={6} paramKey="ended" noun="countries" />{" "}
         <CsvLink className="mt-4" csv={tpsCsv()} filename="tps-countries.csv" />
+      </SectionFold>
       </section>{" "}
       {orders.length > 0 ? (
         <section id="courts" className="mt-12 scroll-mt-24" aria-labelledby="courts-title">
-          <h2 id="courts-title" className={SECTION_TITLE}>
-            Court orders on TPS dates
-          </h2>{" "}
+          <SectionFold headingId="courts-title" headingClass="" foldOnWide title="Court orders on TPS dates" line={`${orders.length} ${orders.length === 1 ? "order" : "orders"}, the newest ${day(orders[0]!.day)}.`}>
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             The newest first, each as the court&apos;s docket or USCIS&apos;s country page words it.
           </p>{" "}
@@ -431,13 +429,12 @@ export default async function TpsPage() {
             ))}
           </ol>{" "}
           <ListPages listId="court-list" total={orders.length} perPage={10} phonePerPage={3} paramKey="orders" noun="orders" />
+        </SectionFold>
         </section>
       ) : null}{" "}
       {news.length > 0 ? (
         <section id="news" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="news-title">
-          <h2 id="news-title" className={SECTION_TITLE}>
-            The newest TPS notices
-          </h2>{" "}
+          <SectionFold headingId="news-title" headingClass="" foldOnWide title="The newest TPS notices" line={`${news.length} notices, the newest ${day(news[0]!.publicationDate)}.`}>
           <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">
             {news.map((n) => (
               <DocRow key={n.documentNumber} doc={n} today={today} />
@@ -448,12 +445,11 @@ export default async function TpsPage() {
               Every immigration policy change, day by day
             </Link>
           </p>
+        </SectionFold>
         </section>
       ) : null}{" "}
       <section id="i-821" className="mt-12 scroll-mt-24" aria-labelledby="i821-title">
-        <h2 id="i821-title" className={SECTION_TITLE}>
-          <KeepWhole>How long an I-821 takes</KeepWhole>
-        </h2>{" "}
+        <SectionFold headingId="i821-title" headingClass="" foldOnWide title={<KeepWhole>How long an I-821 takes</KeepWhole>} line={i821?.medianMonths ? `USCIS's median: ${monthsPhrase(i821.medianMonths)}, in the quarter to ${day(quarter!.quarterEnd)}.` : "USCIS's median and posted times."}>
         <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
           {i821?.medianMonths ? (
             <p>
@@ -493,6 +489,7 @@ export default async function TpsPage() {
             </span>
           </p>
         </div>
+      </SectionFold>
       </section>{" "}
       <TpsDecisions tps={tps} />{" "}
       <section className="mt-12">
