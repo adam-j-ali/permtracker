@@ -6,6 +6,16 @@
 export { EmailLayout } from "./EmailLayout";
 export type { EmailLayoutProps } from "./EmailLayout";
 
+export { EmailHero } from "./EmailHero";
+export type { EmailHeroProps, EmailPicture, HeroTint } from "./EmailHero";
+
+export { Facts, LineLink, MainButton, NextStep, Para, PartTitle, Small } from "./EmailParts";
+
+export { CodeBox } from "./CodeBox";
+
+export { StepStrip } from "./StepStrip";
+export type { StripStep } from "./StepStrip";
+
 export { EmailButton } from "./EmailButton";
 export type { EmailButtonProps } from "./EmailButton";
 

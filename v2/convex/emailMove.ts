@@ -216,13 +216,13 @@ export const request = action({
 
     // The sign-in codes' own limits, counted before anything leaves; a full one throws in words the form shows.
     await chargeAuthMail(ctx, to);
-    const [{ render }, { VerificationCode }] = await Promise.all([import("react-email"), import("../src/emails/VerificationCode")]);
+    const [{ htmlAndText }, { VerificationCode }] = await Promise.all([import("./lib/emailRender"), import("../src/emails/VerificationCode")]);
     // Never queued: a code that arrives late is useless.
     const sent = await getResend().emails.send({
       from: "PERM Tracker <noreply@permtracker.app>",
       to: [to],
       subject: "PERM Tracker: Confirm your new email",
-      html: await render(VerificationCode({ code, use: "email-change" })),
+      ...(await htmlAndText(VerificationCode({ code, use: "email-change" }))),
     });
     if (sent.error) {
       await recordError(ctx, "action", "emailMove.request", new Error(`Resend: ${sent.error.name}`));

@@ -1,183 +1,38 @@
 /**
- * PasswordResetCode Email Template
- * Sent when a user requests a password reset.
- *
- * Features:
- * - Large, prominent reset code display
- * - Expiry notice (10 minutes)
- * - Security disclaimer with stronger language
- * - App link
- * - Dark mode support via CSS classes
+ * The code for setting a new password (convex/ResendPasswordReset.ts): the code, how long it lasts, and what to do if
+ * they didn't ask. Nothing else belongs in it.
  */
+import { Link } from "react-email";
 
-import { Text, Section, Link } from "react-email";
-import { EmailLayout } from "./components";
-import { SITE_URL } from "../../convex/lib/links";
+import { CodeBox, EmailLayout, Para, Small } from "./components";
 
 export interface PasswordResetCodeProps {
-  /** The OTP reset code */
+  /** The one-time code. */
   code: string;
-  /** Base URL for the app */
-  baseUrl?: string;
 }
 
-/**
- * Email template for password reset OTP codes.
- * Uses the shared EmailLayout for consistent PERM Tracker branding.
- */
-export function PasswordResetCode({
-  code,
-  baseUrl = SITE_URL,
-}: PasswordResetCodeProps) {
+export function PasswordResetCode({ code }: PasswordResetCodeProps) {
   return (
     <EmailLayout
-      previewText={`PERM Tracker: Your password reset code is ${code}`}
-      footerText="You’re receiving this email because a password reset was requested for this email address."
+      previewText={`${code} is your reset code. It lasts 10 minutes.`}
+      hero={{ title: "Your password reset code" }}
+      footerText="You're receiving this email because a password reset was requested for this email address."
       hideSettingsLink
     >
-      {/* Header */}
-      <Section style={styles.headerSection}>
-        <Text className="em-text" style={styles.title}>
-          Reset your password
-        </Text>
-        <Text className="em-text-body" style={styles.subtitle}>
-          Enter this code to set a new password for your PERM Tracker account.
-        </Text>
-      </Section>
-
-      {/* Code Box */}
-      <Section style={styles.codeSection}>
-        <Section className="em-card-bold" style={styles.codeBox}>
-          <Text className="em-text-secondary" style={styles.codeLabel}>
-            PASSWORD RESET CODE
-          </Text>
-          <Text className="em-text" style={styles.code}>
-            {code}
-          </Text>
-        </Section>
-      </Section>
-
-      {/* Expiry Notice */}
-      <Section style={styles.expirySection}>
-        <Text className="em-text-secondary" style={styles.expiryText}>
-          This code expires in <strong>10 minutes</strong>.
-        </Text>
-      </Section>
-
-      {/* CTA Link */}
-      <Section style={styles.ctaSection}>
-        <Link
-          href={`${baseUrl}/reset-password`}
-          className="em-button-primary"
-          style={styles.ctaButton}
-        >
-          Reset password
+      <CodeBox code={code} />
+      <Para>Enter it on the reset page to set a new password. It expires in 10 minutes.</Para>
+      <Small>
+        If you didn&rsquo;t ask to reset your password, ignore this email and your password stays the same. If you&rsquo;re
+        worried someone else is trying to get in, write to{" "}
+        <Link href="mailto:support@permtracker.app" className="em-link" style={{ color: "#3A3A3A", textDecorationLine: "underline" }}>
+          support@permtracker.app
         </Link>
-      </Section>
-
-      {/* Security Disclaimer */}
-      <Section className="em-alert-yellow" style={styles.disclaimerBox}>
-        <Text className="em-alert-yellow-text" style={styles.disclaimerText}>
-          If you didn&apos;t ask to reset your password, ignore this email.
-          Your password stays the same. If you&apos;re worried someone else is
-          trying to get into your account, contact{" "}
-          <Link href="mailto:support@permtracker.app" className="em-alert-yellow-text" style={styles.supportLink}>
-            support@permtracker.app
-          </Link>
-          .
-        </Text>
-      </Section>
+        .
+      </Small>
     </EmailLayout>
   );
 }
 
-const styles = {
-  headerSection: {
-    marginBottom: "24px",
-  },
-  title: {
-    color: "#18181b",
-    fontSize: "22px",
-    fontWeight: "700" as const,
-    lineHeight: "28px",
-    margin: "0 0 8px 0",
-  },
-  subtitle: {
-    color: "#3f3f46",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0",
-  },
-  codeSection: {
-    marginBottom: "20px",
-  },
-  codeBox: {
-    backgroundColor: "#fff7ed",
-    border: "2px solid #C2410C",
-    padding: "24px 4px",
-    textAlign: "center" as const,
-  },
-  codeLabel: {
-    color: "#71717a",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    margin: "0 0 12px 0",
-  },
-  code: {
-    color: "#18181b",
-    // Twelve characters on one line of a small phone (360 px).
-    fontSize: "20px",
-    fontWeight: "800" as const,
-    letterSpacing: "0.02em",
-    fontFamily: "monospace, 'Courier New', Courier",
-    margin: "0",
-    lineHeight: "1",
-  },
-  expirySection: {
-    textAlign: "center" as const,
-    marginBottom: "24px",
-  },
-  expiryText: {
-    color: "#71717a",
-    fontSize: "14px",
-    margin: "0",
-  },
-  ctaSection: {
-    textAlign: "center" as const,
-    marginBottom: "24px",
-  },
-  ctaButton: {
-    display: "inline-block" as const,
-    backgroundColor: "#2ECC40",
-    color: "#000001",
-    padding: "14px 32px",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    textDecoration: "none",
-    border: "2px solid #000001",
-  },
-  disclaimerBox: {
-    backgroundColor: "#fef3c7",
-    border: "2px solid #f59e0b",
-    padding: "16px",
-  },
-  disclaimerText: {
-    color: "#92400e",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "0",
-    // The support address is wider than the box on the smallest phones.
-    wordBreak: "break-word" as const,
-  },
-  supportLink: {
-    color: "#92400e",
-    fontWeight: "600" as const,
-    textDecoration: "underline",
-  },
-} as const;
+PasswordResetCode.PreviewProps = { code: "ABCDEFGHJKLM" } satisfies PasswordResetCodeProps;
 
-/** Preview props for React Email dev server. */
-PasswordResetCode.PreviewProps = {
-  code: "H3NB8VYC5DKW",
-  baseUrl: SITE_URL,
-} satisfies PasswordResetCodeProps;
+export default PasswordResetCode;

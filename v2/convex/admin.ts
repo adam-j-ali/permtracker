@@ -27,6 +27,7 @@ import { render } from "react-email";
 import { AdminEmail } from "../src/emails/AdminEmail";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
 import { isUserSuspended } from "./lib/suspension";
+import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 
 /**
  * Copy all data from one user to another.
@@ -822,10 +823,10 @@ export const sendAdminEmail = action({
       throw new Error("Unauthorized: Admin access required");
     }
 
-    // Render branded HTML email
+    const recipientName = args.toName ?? args.toEmail.split("@")[0] ?? args.toEmail;
     const html = await render(
       AdminEmail({
-        recipientName: args.toName ?? args.toEmail.split("@")[0] ?? args.toEmail,
+        recipientName,
         subject: args.subject,
         body: args.body,
       })
@@ -835,13 +836,12 @@ export const sendAdminEmail = action({
     const { getResend, FROM_EMAIL, sendOrQueue } = await import("./lib/email");
     const resend = getResend();
 
-    // Send email with both HTML and plain text fallback
     const result = await sendOrQueue(ctx, "admin-email", resend, {
       from: FROM_EMAIL,
       to: [args.toEmail],
       subject: args.subject,
       html,
-      text: args.body,
+      text: letterText(recipientName, args.body),
     });
     const { error } = result;
 
@@ -859,6 +859,10 @@ export const sendAdminEmail = action({
   },
 });
 
+
+/** A letter's plain text: the greeting and the sign-off the template puts around the body (src/emails/AdminEmail.tsx). */
+const letterText = (name: string, body: string): string =>
+  `Hi ${name},\n\n${body}\n\nBest regards,\nThe PERM Tracker team\npermtracker.app\n\n${TEXT_LEGAL_LINE}`;
 
 /**
  * Every live password account's address and name, for a one-time service notice (sendPasswordNotice). Deleted
@@ -913,7 +917,7 @@ export const sendPasswordNotice = internalAction({
         to: [r.email],
         subject: args.subject,
         html,
-        text: `Hi ${first || "there"},\n\n${args.body}\n\nBest regards,\nThe PERM Tracker team\npermtracker.app`,
+        text: letterText(first || "there", args.body),
       });
       if (result.error) failed++;
       else if ("queued" in result && result.queued === true) queued++;

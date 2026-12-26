@@ -69,8 +69,9 @@ const styles = {
   button: {
     backgroundColor: "#2ECC40",
     color: "#000001",
-    padding: "14px 28px",
-    fontSize: "14px",
+    padding: "13px 24px",
+    fontSize: "16px",
+    lineHeight: "20px",
     fontWeight: "700" as const,
     textDecoration: "none",
     textAlign: "center" as const,

@@ -24,12 +24,12 @@ import { openIdentity } from "./lib/accountLock";
 import { isSentNow } from "./lib/alertRoutes";
 import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { v } from "convex/values";
-import { render } from "react-email";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
+import { htmlAndText } from "./lib/emailRender";
 
 const log = loggers.email;
 import { StatusChange } from "../src/emails/StatusChange";
@@ -104,6 +104,7 @@ async function sendNotificationEmail(
     to: string;
     subject: string;
     html: string;
+    text: string;
     notificationId?: Id<"notifications">;
     logContext: string;
   }
@@ -125,6 +126,7 @@ async function sendNotificationEmail(
     to: [params.to],
     subject: params.subject,
     html: params.html,
+    text: params.text,
   });
 
   if (error) {
@@ -201,7 +203,7 @@ export const sendStatusChangeEmail = internalAction({
     const { caseUrl } = buildEmailUrls(args.caseId);
     const next = args.dolDecision && args.caseNumber ? decidedCaseNext(args.caseNumber, args.newStatus, args.dolDecision, caseUrl!) : null;
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       StatusChange({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
@@ -227,6 +229,7 @@ export const sendStatusChangeEmail = internalAction({
       to: args.to,
       subject,
       html,
+      text,
       notificationId: args.notificationId,
       logContext: "status change",
     });
@@ -256,7 +259,7 @@ export const sendAutoClosureEmail = internalAction({
   handler: async (ctx, args) => {
     const { caseUrl } = buildEmailUrls(args.caseId);
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       AutoClosure({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
@@ -276,6 +279,7 @@ export const sendAutoClosureEmail = internalAction({
       to: args.to,
       subject,
       html,
+      text,
       notificationId: args.notificationId,
       logContext: "auto-closure",
     });
@@ -319,7 +323,7 @@ export const sendAccountDeletionEmail = internalAction({
       ? formatDateForNotification(Date.now(), true)
       : args.deletionDate!;
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       AccountDeletionConfirm({
         userName: args.userName,
         deletionDate,
@@ -339,6 +343,7 @@ export const sendAccountDeletionEmail = internalAction({
       to: [args.to],
       subject,
       html,
+      text,
     });
 
     if (error) {
@@ -506,7 +511,7 @@ export const sendWeeklyDigestEmail = internalAction({
       : [];
 
     // Render React Email template to HTML
-    const html = await render(
+    const { html, text } = await htmlAndText(
       WeeklyDigest({
         digestContent,
         baseUrl: appUrl,
@@ -526,6 +531,7 @@ export const sendWeeklyDigestEmail = internalAction({
       to: [args.to],
       subject,
       html,
+      text,
       ...unsubscribeHeaders(unsubscribeUrl),
     });
 
@@ -570,7 +576,7 @@ export const sendReengagementNudge = internalAction({
     const appUrl = getAppUrl();
     const unsubscribeUrl = await buildUnsubscribeUrl(args.to);
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       ReengagementNudge({ userName: args.userName, activeCaseCount: args.activeCaseCount, baseUrl: appUrl, unsubscribeUrl })
     );
 
@@ -580,6 +586,7 @@ export const sendReengagementNudge = internalAction({
       to: [args.to],
       subject: "We've missed you at PERM Tracker",
       html,
+      text,
       ...unsubscribeHeaders(unsubscribeUrl),
     });
 
@@ -619,7 +626,7 @@ export const sendDeadlineDigestEmail = internalAction({
 
     const appUrl = getAppUrl();
     const items = args.items as DeadlineDigestItem[];
-    const html = await render(
+    const { html, text } = await htmlAndText(
       DeadlineDigest({
         userName: args.userName,
         items,
@@ -636,6 +643,7 @@ export const sendDeadlineDigestEmail = internalAction({
       to: [args.to],
       subject,
       html,
+      text,
     });
 
     if (error) {
@@ -685,9 +693,8 @@ export const sendTestEmail = action({
     const settingsUrl = `${appUrl}${NOTIFICATION_SETTINGS_PATH}`;
 
     // Render branded test email template
-    const { render } = await import("react-email");
     const { TestEmail } = await import("../src/emails/TestEmail");
-    const html = await render(TestEmail({ settingsUrl }));
+    const { html, text } = await htmlAndText(TestEmail({ settingsUrl }));
 
     const resend = getResend();
     const { error } = await sendOrQueue(ctx, "notification:sendTestEmail", resend, {
@@ -695,6 +702,7 @@ export const sendTestEmail = action({
       to: [args.email],
       subject: "PERM Tracker: your test email arrived",
       html,
+      text,
     }, { priority: "public", noQueue: true });
 
     if (error) {
@@ -752,7 +760,7 @@ export const sendAdminNotificationEmail = internalAction({
     }
     const name = args.recipientName || "Admin";
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       AdminEmail({
         recipientName: name,
         subject: args.subject,
@@ -767,6 +775,7 @@ export const sendAdminNotificationEmail = internalAction({
       to: toEmail,
       subject: args.subject,
       html,
+      text,
     });
 
     if (error) {

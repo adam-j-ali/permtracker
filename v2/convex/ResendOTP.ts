@@ -44,20 +44,21 @@ export const ResendOTP = Email({
 
     // Loaded only when a code is sent. This file is part of every sign-in and session refresh, and the email renderer is
     // most of a megabyte, which each cold start waited nearly two seconds for.
-    const [{ mailClient }, { render }, { VerificationCode }] = await Promise.all([
+    const [{ mailClient }, { htmlAndText }, { VerificationCode }] = await Promise.all([
       import("./lib/realMail"),
-      import("react-email"),
+      import("./lib/emailRender"),
       import("../src/emails/VerificationCode"),
     ]);
     const resend = mailClient(process.env.AUTH_RESEND_KEY!);
 
-    const html = await render(VerificationCode({ code: token }));
+    const { html, text } = await htmlAndText(VerificationCode({ code: token }));
 
     const sent = await resend.emails.send({
       from: "PERM Tracker <noreply@permtracker.app>",
       to: [email],
       subject: "PERM Tracker: Your verification code",
       html,
+      text,
     });
     const { error } = sent;
     if (error) {
