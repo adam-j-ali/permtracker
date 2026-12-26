@@ -39,7 +39,27 @@ export const ASYLUM_RULES = {
  * The annual asylum fee for fiscal year 2027 and the notice that set it (91 FR 62540, USCIS, Oct 1 2026). H.R. 1
  * adjusts it each year: a new year's figure replaces this one, with its notice.
  */
-export const ANNUAL_FEE = { dollars: 105, fiscalYear: 2027, setOn: "2026-10-01" } as const;
+export const ANNUAL_FEE = { dollars: 105, fiscalYear: 2027, setOn: "2026-10-01", from: "2026-10-16" } as const;
+
+/**
+ * What the annual fee has been, with the day each amount began at USCIS and in the courts. USCIS: 90 FR 34511 (Jul 22
+ * 2025), 90 FR 52693 (Nov 21 2025), 91 FR 62540 (Oct 1 2026). The courts: 91 FR 2561 (Jan 21 2026) and 91 FR 54211
+ * (Aug 21 2026). H.R. 1 set the first $100 for fiscal year 2025. All read on Dec 26 2026.
+ */
+export const ANNUAL_FEE_HISTORY = [
+  { dollars: 105, uscis: "2026-10-16", court: "2026-10-01" },
+  { dollars: 102, uscis: "2026-01-01", court: "2026-02-01" },
+  { dollars: 100, uscis: null, court: null },
+] as const;
+
+/** Where each fee is paid. Both pages read on Dec 26 2026. */
+export const ANNUAL_FEE_PAY = {
+  uscis: "https://my.uscis.gov/accounts/annual-asylum-fee/start/overview",
+  court: "https://epay.eoir.justice.gov/",
+} as const;
+
+/** The day USCIS's page, its payment page and the courts' payment questions were last read. */
+export const ANNUAL_FEE_READ = "2026-12-26";
 
 /**
  * What happens when USCIS's fee goes unpaid, as it stands. Read on Dec 22 2026: the order itself (Venezuelan Association
@@ -153,6 +173,18 @@ export function annualFeeDue(filedOn: string, today: string): string {
   if (daysBetween(today, firstDue) >= 0) return firstDue;
   const thisYear = anniversary(year, md);
   return daysBetween(today, thisYear) >= 0 ? thisYear : anniversary(year + 1, md);
+}
+
+/**
+ * The day the annual asylum fee last fell due, on or before `today`; null when it hasn't yet. The first days it fell due
+ * were September 30, 2025, and for an application filed after October 1, 2024 its first anniversary.
+ */
+export function annualFeeLastDue(filedOn: string, today: string): string | null {
+  const next = annualFeeDue(filedOn, today);
+  if (next === today) return today;
+  const year = Number(next.slice(0, 4)) - 1;
+  if (daysBetween(filedOn, FY2025_START) >= 0) return year >= 2025 ? `${year}-09-30` : null;
+  return year > Number(filedOn.slice(0, 4)) ? anniversary(year, filedOn.slice(5)) : null;
 }
 
 /** A filing day's anniversary in `year`: February 29 falls on February 28 in a year without it. */

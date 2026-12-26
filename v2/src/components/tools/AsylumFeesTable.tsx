@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ANNUAL_FEE } from "@/lib/asylumClock";
 import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
@@ -9,7 +11,7 @@ export function AsylumFeesTable() {
   const renewal = (filing: number) => `$${filing + f.i765AsylumRenewalAdded}`;
   const rows = [
     { what: "Asylum application (Form I-589)", fee: `$${f.i589Filing}`, note: "The principal applicant only, when filing." },
-    { what: "Each year the application is pending", fee: `$${ANNUAL_FEE.dollars}`, note: "The principal applicant only, after USCIS's notice. Paid online." },
+    { what: "Each year the application is pending", fee: `$${ANNUAL_FEE.dollars}`, note: "The principal applicant only, after USCIS's notice. Paid online.", more: { href: "/tools/annual-asylum-fee", label: "When it's due and how to pay" } },
     { what: "First work permit (Form I-765)", fee: `$${f.i765AsylumFirst}`, note: "Each person who applies." },
     {
       what: "Work permit renewal",
@@ -33,6 +35,11 @@ export function AsylumFeesTable() {
               <th scope="row" className="py-3 pr-4 font-normal">
                 <b className="block font-bold"><KeepWhole>{r.what}</KeepWhole></b>{" "}
                 <span className="block text-sm text-soft"><KeepWhole>{r.note}</KeepWhole>{" "}</span>
+                {"more" in r && r.more ? (
+                  <Link href={r.more.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
+                    {r.more.label}
+                  </Link>
+                ) : null}{" "}
               </th>
               <td className="py-3 font-bold tabular-nums">{r.fee}{" "}</td>
             </tr>

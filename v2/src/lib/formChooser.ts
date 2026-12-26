@@ -351,7 +351,7 @@ export const RESULTS: readonly FormResult[] = [
     id: "r-i589", forms: ["I-589"], title: "File Form I-589", what: "The application for asylum and withholding of removal.", who: "You.",
     warning: "Missing the 1 year from your arrival can bar asylum. File as soon as you can.",
     notes: ["If you're in immigration court, it's filed there instead."], attorney: "Asylum turns on your own history.",
-    links: [{ href: "/tools/asylum-clock", label: "When you can ask for a work permit" }], source: [uscis("I-589")],
+    links: [{ href: "/tools/asylum-clock", label: "When you can ask for a work permit" }, { href: "/tools/annual-asylum-fee", label: "The annual asylum fee" }], source: [uscis("I-589")],
   },
   {
     id: "r-i821", forms: ["I-821", "I-765"], title: "File Form I-821", what: "The application for Temporary Protected Status.", who: "You.",

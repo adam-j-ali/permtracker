@@ -53,7 +53,10 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition:
       "Protection for someone in the United States who has suffered persecution, or fears it, because of race, religion, nationality, membership in a particular social group or political opinion. It's asked for on Form I-589, and only from inside the country.",
     cite: { label: "USCIS: Asylum", href: "https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum" },
-    see: [{ label: "Asylum clock", href: "/tools/asylum-clock" }],
+    see: [
+      { label: "Asylum clock", href: "/tools/asylum-clock" },
+      { label: "Annual asylum fee", href: "/tools/annual-asylum-fee" },
+    ],
   },
   {
     term: "CEAC",

@@ -114,6 +114,7 @@ export type DataSection =
   | "immigration-judges"
   | "immigration-appeals"
   | "asylum-clock"
+  | "annual-asylum-fee"
   | "unlawful-presence"
   | "green-card-renewal"
   | "pwd-validity"
@@ -343,6 +344,7 @@ export const SECTIONS: DataNavSection[] = [
   s("ice-detention", "Asylum, TPS and DACA", "ICE detention", "/ice-detention"),
   s("border-encounters", "Asylum, TPS and DACA", "Border encounters", "/border-encounters"),
   t("asylum-clock", "Asylum, TPS and DACA", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
+  t("annual-asylum-fee", "Asylum, TPS and DACA", "Annual asylum fee", "/tools/annual-asylum-fee", "The day your fee falls due, and where to pay it."),
   s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),
   s("daca", "Asylum, TPS and DACA", "DACA renewal", "/daca"),
 

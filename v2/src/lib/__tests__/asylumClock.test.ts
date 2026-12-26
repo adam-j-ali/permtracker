@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { annualFeeDue, asylumClock, ASYLUM_RULES } from "../asylumClock";
+import { annualFeeDue, annualFeeLastDue, asylumClock, ASYLUM_RULES } from "../asylumClock";
 
 describe("the rule's numbers (8 CFR 208.7, read Dec 7 2026)", () => {
   it("is 150 days to the work permit application and 180 before a card", () => {
@@ -86,5 +86,24 @@ describe("annualFeeDue", () => {
 
   it("isn't due before the application has been pending a year", () => {
     expect(annualFeeDue("2026-06-01", "2026-08-01")).toBe("2027-06-01");
+  });
+});
+
+describe("annualFeeLastDue", () => {
+  it("is the September 30 just past for an application pending all of fiscal year 2025, the first in 2025", () => {
+    expect(annualFeeLastDue("2023-05-01", "2026-12-26")).toBe("2026-09-30");
+    expect(annualFeeLastDue("2023-05-01", "2026-08-01")).toBe("2025-09-30");
+    expect(annualFeeLastDue("2023-05-01", "2025-08-01")).toBeNull();
+  });
+
+  it("is the last anniversary for one filed later, and nothing in its first year", () => {
+    expect(annualFeeLastDue("2025-03-10", "2026-12-26")).toBe("2026-03-10");
+    expect(annualFeeLastDue("2025-03-10", "2026-03-09")).toBeNull();
+    expect(annualFeeLastDue("2026-06-01", "2026-12-26")).toBeNull();
+    expect(annualFeeLastDue("2028-02-29", "2029-06-01")).toBe("2029-02-28");
+  });
+
+  it("is today on the day itself", () => {
+    expect(annualFeeLastDue("2025-03-10", "2026-03-10")).toBe("2026-03-10");
   });
 });

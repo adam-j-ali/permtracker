@@ -99,6 +99,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/consular-posts": { exempt: "shows State's figures and the reported consulate steps itself" },
   "/ceac-visa-status": { groups: ["consular"], reported: true },
   "/221g-administrative-processing": { exempt: "how long a 221(g) lasted as people report it, its own figures beside State's yearly count" },
+  "/tools/annual-asylum-fee": { exempt: "A fee and a due day from the reader's own filing date: it has no wait to show from either source" },
   "/tools/unlawful-presence": { exempt: "A count from the reader's own dates under the statute: it has no wait to show from either source" },
   "/visa-refusals": { exempt: "refusals by ground of the law, each year: not how long a step takes" },
   "/visa-wait-times": { exempt: "State's wait for a temporary visa's interview at each consulate, not a green card step" },
