@@ -82,10 +82,9 @@ export type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => 
 
 export const selectCls =
   `mt-1.5 block w-full ${FIELD_BOX}`;
-// Two columns, and a last field left alone in its row spans both, so no row ends half way across. A fieldset's
-// legend is its first child, so there the lone last field sits at an even place.
+// Two columns, and a last field left alone in its row spans both, so no row ends half way across. It goes on
+// a box inside a fieldset, never the fieldset: as a grid, Safari kept its title at the wider width once the page narrowed.
 const gridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>:last-child:nth-child(odd)]:col-span-2";
-const fieldGridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>:last-child:nth-child(even)]:col-span-2";
 const legendCls = "mb-2 text-base font-semibold";
 const foldCls =
   "flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
@@ -691,30 +690,32 @@ function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; 
 /** A spouse's H-4 papers: the extension of stay (I-539) and the H-4 work permit, each filed and approved. */
 export function H4({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   return (
-    <fieldset className={fieldGridCls} aria-describedby={`${uid}-h4-hint`}>
-      <legend className={legendCls}><KeepWhole>{"A spouse's H-4 (optional)"}</KeepWhole></legend>
-      <p id={`${uid}-h4-hint`} className="text-sm text-muted-foreground sm:col-span-2">
-        <KeepWhole>
-          {"USCIS times the work permit differently when it's filed with the I-539, so say how yours went in. " +
-            "Left blank, the same filing day as the I-539 counts as filed with it."}
-        </KeepWhole>
-      </p>{" "}
-      {H4_DATES.map((f) => (
-        <Fragment key={f.id}>
-          <div>
-            <Label htmlFor={`${uid}-${f.id}`}>{keepWhole(f.label)}</Label>
-            <DateInput id={`${uid}-${f.id}`} value={form[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value || null)} className="mt-1.5" />
-          </div>{" "}
-        </Fragment>
-      ))}{" "}
-      <Pick
-        id={`${uid}-h4EadRoute`}
-        label="How the H-4 work permit was filed"
-        value={form.h4EadRoute ?? ""}
-        empty="Not sure, or no work permit"
-        options={H4_EAD_ROUTES}
-        onChange={(v) => set("h4EadRoute", v || null)}
-      />
+    <fieldset aria-describedby={`${uid}-h4-hint`}>
+      <legend className={legendCls}><KeepWhole>{"A spouse's H-4 (optional)"}</KeepWhole></legend>{" "}
+      <div className={gridCls}>
+        <p id={`${uid}-h4-hint`} className="text-sm text-muted-foreground sm:col-span-2">
+          <KeepWhole>
+            {"USCIS times the work permit differently when it's filed with the I-539, so say how yours went in. " +
+              "Left blank, the same filing day as the I-539 counts as filed with it."}
+          </KeepWhole>
+        </p>{" "}
+        {H4_DATES.map((f) => (
+          <Fragment key={f.id}>
+            <div>
+              <Label htmlFor={`${uid}-${f.id}`}>{keepWhole(f.label)}</Label>
+              <DateInput id={`${uid}-${f.id}`} value={form[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value || null)} className="mt-1.5" />
+            </div>{" "}
+          </Fragment>
+        ))}{" "}
+        <Pick
+          id={`${uid}-h4EadRoute`}
+          label="How the H-4 work permit was filed"
+          value={form.h4EadRoute ?? ""}
+          empty="Not sure, or no work permit"
+          options={H4_EAD_ROUTES}
+          onChange={(v) => set("h4EadRoute", v || null)}
+        />
+      </div>
     </fieldset>
   );
 }
@@ -983,17 +984,19 @@ export function TimelineFormFields({
     <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />
   );
   return show(
-    <fieldset className={fieldGridCls}>
-        <legend className={legendCls}>About the case</legend>
-        <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={categories} onChange={(v) => set("category", v || null)} />{" "}
-        <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
-        <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
-        {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={(v) => pickRoute(form, set, v)} /> : null}{" "}
-        {permRoad ? i140Center : null}{" "}
-        {permRoad ? <Premium uid={uid} form={form} set={set} /> : null}
+    <fieldset>
+        <legend className={legendCls}>About the case</legend>{" "}
+        <div className={gridCls}>
+          <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={categories} onChange={(v) => set("category", v || null)} />{" "}
+          <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
+          <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
+          {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={(v) => pickRoute(form, set, v)} /> : null}{" "}
+          {permRoad ? i140Center : null}{" "}
+          {permRoad ? <Premium uid={uid} form={form} set={set} /> : null}
+        </div>
       </fieldset>,
     <>
-      <fieldset className={fieldGridCls}>
+      <fieldset>
         <legend className={legendCls}>
           {keepWhole(
             permRoad
@@ -1004,16 +1007,18 @@ export function TimelineFormFields({
                   ? "Your case abroad, only the dates that have happened"
                   : "Your interview abroad, only the dates that have happened",
           )}
-        </legend>
-        {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
-        {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
-        {/* Abroad, the National Visa Center's steps sit between the petition and the interview. */}
-        <Dates uid={uid} ids={nvc ? first.filter((id) => !ABROAD_LAST.includes(id)) : first} form={form} set={set} />{" "}
-        {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}{" "}
-        {nvc ? <Dates uid={uid} ids={first.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} /> : null}{" "}
-        <Details uid={uid} form={form} set={set} route={route} />{" "}
-        <ConsulateSteps uid={uid} form={form} set={set} route={route} basis={basis} />{" "}
-        {permRoad ? <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} /> : null}
+        </legend>{" "}
+        <div className={gridCls}>
+          {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
+          {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
+          {/* Abroad, the National Visa Center's steps sit between the petition and the interview. */}
+          <Dates uid={uid} ids={nvc ? first.filter((id) => !ABROAD_LAST.includes(id)) : first} form={form} set={set} />{" "}
+          {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}{" "}
+          {nvc ? <Dates uid={uid} ids={first.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} /> : null}{" "}
+          <Details uid={uid} form={form} set={set} route={route} />{" "}
+          <ConsulateSteps uid={uid} form={form} set={set} route={route} basis={basis} />{" "}
+          {permRoad ? <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} /> : null}
+        </div>
       </fieldset>{" "}
       {permRoad ? null : (
       <details className="group/more border-2 border-border p-2">
