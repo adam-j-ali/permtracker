@@ -2031,8 +2031,8 @@ export default defineSchema({
     /** When its author last changed a timeline the owner had approved; cleared once the owner has looked. */
     editedAt: v.optional(v.number()),
     /**
-     * Set by the first change to a timeline that a list could already show, so no date added later takes its row away
-     * (lib `waitsForMonth`). Read on the server alone: no page, export or copy a person gets carries it.
+     * Set by the first change to a timeline that a list was showing, so no date added later takes its row away, and
+     * cleared when it leaves the lists (lib `waitsForMonth`). Read on the server alone: no page, export or copy a person gets carries it.
      */
     listedAt: v.optional(v.number()),
     /**

@@ -137,6 +137,39 @@ describe("a timeline shared in its own I-485's month", () => {
     expect((await t.run((ctx) => ctx.db.get(id)))?.listedAt).toBeDefined();
   });
 
+  it("starts over once it leaves the lists: private for a while, it waits when it comes back with this month's date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    at("2026-11-10");
+    const t = createTestContext();
+    await crowd(t, 25);
+    at("2026-12-03");
+    await save(t, 1, { i140FiledOn: "2025-04-15" });
+    at("2026-12-05");
+    await save(t, 1, { i140FiledOn: "2025-04-15", biometricsOn: "2025-06-15" });
+    expect(china(await read(t)).map((rows) => rows.length)).toEqual([1, 1]);
+    at("2026-12-07");
+    await save(t, 1, { i140FiledOn: "2025-04-15", public: false });
+    at("2026-12-10");
+    await save(t, 1, { i140FiledOn: "2025-04-15", i485FiledOn: "2026-12-09" });
+    expect(china(await read(t))).toEqual([[], []]);
+    at("2026-12-31");
+    expect(china(await read(t)).map((rows) => rows.length)).toEqual([1, 1]);
+  });
+
+  it("waits when a case is added as it goes public and DOL's dates follow, however long ago it was shared", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    at("2026-11-10");
+    const t = createTestContext();
+    await crowd(t, 25);
+    at("2026-12-03");
+    const id = await add(t, { country: "china", public: false });
+    at("2026-12-10");
+    await t.run((ctx) => ctx.db.patch(id, { public: true, caseNumber: "G-100-25001-000003", updatedAt: Date.now() }));
+    await t.mutation(internal.communityTimelines.setPermHalf, { caseNumber: "G-100-25001-000003", permFiledOn: "2026-12-08", permCertifiedOn: null, source: null });
+    expect(china(await read(t))).toEqual([[], []]);
+    expect((await t.run((ctx) => ctx.db.get(id)))?.listedAt).toBeUndefined();
+  });
+
   it("doesn't open a list on timelines that wait", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     at("2026-12-10");
@@ -179,35 +212,29 @@ describe("the board's counts", () => {
     expect((await counts()).waiting.byStage.find((s) => s.id === "done")!.count).toBe(1);
   });
 
-  it("hold every median still until five more unlisted timelines are in", async () => {
+  it("read their medians from the listed timelines alone, so no private one moves them, shared or edited", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     at("2026-11-20");
     const t = createTestContext();
     const told = (day: number, card?: string): Row => ({
-      public: false, i485FiledOn: "2026-01-10", greenCardOn: card, contacts: [{ on: `2026-05-${10 + day}`, kind: "emma" }],
+      i485FiledOn: "2026-01-10", greenCardOn: card, contacts: [{ on: `2026-05-${10 + day}`, kind: "emma" }],
       accountEvents: ["2026-02-01", "2026-03-01", `2026-05-${10 + day}`].map((on) => ({ on, form: "i485" as const, code: "FTA0" })),
     });
     const figures = async () => {
       const { board: b } = await read(t);
-      return { third: b.thirdFta0, contacts: b.contacts };
+      const emma = b.contacts.find((x) => x.kind === "emma")!;
+      return { medians: [b.thirdFta0.medianToCard, b.thirdFta0.medianWaiting, emma.medianToCard], counts: [b.thirdFta0.withCard, b.thirdFta0.waiting, emma.withCard, emma.waiting] };
     };
     for (let i = 0; i < 5; i++) {
       await add(t, told(i, "2026-06-10"));
       await add(t, told(i));
     }
     const first = await figures();
-    expect([first.third.withCard, first.third.waiting]).toEqual([5, 5]);
-    // Far from the first five, so any one of them taken in would move a median.
-    for (const card of ["2026-11-10", undefined]) {
-      const held = await figures();
-      for (let i = 0; i < 4; i++) {
-        await add(t, told(19, card));
-        expect(await figures()).toEqual(held);
-      }
-      await add(t, told(19, card));
-    }
-    const ten = await figures();
-    expect([ten.third.withCard, ten.third.waiting]).toEqual([10, 10]);
-    expect(ten.third.medianToCard).not.toBe(first.third.medianToCard);
+    expect(first).toEqual({ medians: [29, 192, 29], counts: [5, 5, 5, 5] });
+    // Days far from the listed ones, so any one of them taken in would move a median.
+    const far = await Promise.all(Array.from({ length: 5 }, () => add(t, { ...told(19), public: false })));
+    expect(await figures()).toEqual({ medians: first.medians, counts: [5, 10, 5, 10] });
+    await t.run((ctx) => ctx.db.patch(far[0]!, { greenCardOn: "2026-11-10" }));
+    expect((await figures()).medians).toEqual(first.medians);
   });
 });

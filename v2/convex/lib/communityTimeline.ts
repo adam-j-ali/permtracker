@@ -1404,7 +1404,7 @@ export interface TimelineRecord extends TimelineFields {
   /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
   status?: TimelineStatus;
   hiddenAt?: number;
-  /** Set once a list could show it (`waitsForMonth`). Never on a row, an export or a person's own copy. */
+  /** Set while a list has shown it without a break (`waitsForMonth`). Never on a row, an export or a person's own copy. */
   listedAt?: number;
   updatedAt: number;
 }
@@ -1448,10 +1448,10 @@ export interface RfeSummary {
  */
 const wholeFives = (n: number): number => n - (n % METRIC_MIN_N);
 /**
- * The whole fives of a list that runs from the first timeline shared to the newest, so one more timeline changes nothing
- * until five are new. Newest first, each one would swap a day in and another out, and the median's move would say which.
+ * The middle of the days the list's own rows hold, from METRIC_MIN_N of them. The other timelines join the counts and
+ * no median: a private one shared or edited would move it that day, and by how much would say what its days were.
  */
-const firstFives = (days: number[]): number[] => days.slice(0, wholeFives(days.length));
+const listedMedian = (days: readonly number[]): number | null => (days.length >= METRIC_MIN_N ? nearestRank([...days].sort((a, b) => a - b), 0.5) : null);
 
 /** A count over both sets, for an answer that is only counts. */
 export function countApart<T extends Record<string, number>>(
@@ -1537,8 +1537,7 @@ export interface ThirdFta0 {
 /**
  * "A third FTA0 means approval is close" is the group's most repeated reading, and the only count online holds
  * approved cases alone. This counts both halves from shown timelines: who got a card after it, and who is still
- * waiting. A median prints from METRIC_MIN_N timelines; the counts always print. What people saw, never a forecast.
- * Both lists run oldest first (`firstFives`).
+ * waiting. A median prints from METRIC_MIN_N listed timelines; the counts always print. What people saw, never a forecast.
  */
 export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ThirdFta0 {
   const read = (rows: readonly TimelineRecord[]) => {
@@ -1563,12 +1562,14 @@ export function thirdFta0(records: readonly TimelineRecord[], today: string = is
   };
   const a = read(records);
   const b = read(rest);
-  const reported = a.reported + wholeFives(b.reported);
-  const toCard = [...a.toCard, ...firstFives(b.toCard)];
-  // Who still waits goes by the day a timeline was last edited, which no row says: by fives, the listed ones too.
-  const waited = [...firstFives(a.waited), ...firstFives(b.waited)];
-  const median = (xs: number[]) => (xs.length >= METRIC_MIN_N ? nearestRank([...xs].sort((a, b) => a - b), 0.5) : null);
-  return { reported, withCard: toCard.length, medianToCard: median(toCard), waiting: waited.length, medianWaiting: median(waited) };
+  return {
+    reported: a.reported + wholeFives(b.reported),
+    withCard: a.toCard.length + wholeFives(b.toCard.length),
+    medianToCard: listedMedian(a.toCard),
+    // Who still waits goes by the day a timeline was last edited, which no row says: by fives, the listed ones too.
+    waiting: wholeFives(a.waited.length) + wholeFives(b.waited.length),
+    medianWaiting: listedMedian(a.waited),
+  };
 }
 
 export interface ContactsSummary {
@@ -1591,16 +1592,13 @@ export interface ContactOutcome {
   reported: number;
   /** Of those, how many have a green card dated after the first such contact. */
   withCard: number;
-  /** Days from the first contact of the kind to the card, at METRIC_MIN_N cards or more; null below. */
+  /** Days from the first contact of the kind to the card, at METRIC_MIN_N listed cards or more; null below. */
   medianToCard: number | null;
   /** Still waiting, edited within STILL_WAITING_DAYS, with no card. */
   waiting: number;
 }
 
-/**
- * After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it
- * does. Both lists run oldest first (`firstFives`).
- */
+/** After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it does. */
 export function contactOutcomes(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ContactOutcome[] {
   const read = (k: (typeof CONTACT_KINDS)[number], rows: readonly TimelineRecord[]) => {
     const toCard: number[] = [];
@@ -1625,12 +1623,15 @@ export function contactOutcomes(records: readonly TimelineRecord[], today: strin
   return CONTACT_KINDS.map((k) => {
     const a = read(k, records);
     const b = read(k, rest);
-    const reported = a.reported + wholeFives(b.reported);
-    const toCard = [...a.toCard, ...firstFives(b.toCard)];
-    // By fives, the listed ones too, as thirdFta0's.
-    const waiting = wholeFives(a.waiting) + wholeFives(b.waiting);
-    const median = toCard.length >= METRIC_MIN_N ? nearestRank([...toCard].sort((a, b) => a - b), 0.5) : null;
-    return { kind: k.id, label: k.short, reported, withCard: toCard.length, medianToCard: median, waiting };
+    return {
+      kind: k.id,
+      label: k.short,
+      reported: a.reported + wholeFives(b.reported),
+      withCard: a.toCard.length + wholeFives(b.toCard.length),
+      medianToCard: listedMedian(a.toCard),
+      // By fives, the listed ones too, as thirdFta0's.
+      waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
+    };
   });
 }
 
