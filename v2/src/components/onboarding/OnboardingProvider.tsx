@@ -310,12 +310,13 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     completeItem,
   ]);
 
-  // Activate tour if step is tour_pending (e.g. page reload mid-tour)
+  // Take up an unfinished tour (a reload, or a tab closed mid-tour) once its own page is open. Anywhere else it waits: it
+  // used to send the reader to the dashboard, away from the page they'd opened, an emailed link to their case included.
   // Guard: tourEndedRef prevents re-activation during the gap between
   // skipTour()/advanceTourPhase() and the DB mutation landing
   useEffect(() => {
     if (tourEndedRef.current) return;
-    if (step === "tour_pending" && !tourActive) {
+    if (step === "tour_pending" && !tourActive && pathname === tourPhases?.[0]?.page) {
       setTourActive(true);
       if (tourPhase === null) {
         setTourPhase("dashboard");
@@ -325,7 +326,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     if (step !== "tour_pending") {
       tourEndedRef.current = false;
     }
-  }, [step, tourActive, tourPhase]);
+  }, [step, tourActive, tourPhase, tourPhases, pathname]);
 
   const value: OnboardingContextValue = useMemo(
     () => ({

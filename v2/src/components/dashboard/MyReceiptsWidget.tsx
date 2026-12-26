@@ -124,7 +124,7 @@ export function MyReceiptRow({
           {figures?.reached ? (
             // How far USCIS has got for this form: the month most receipts are decided through, against this one.
             <p className="mt-1 text-sm text-muted-foreground">
-              {reachedLine(figures.reached)}
+              <KeepWhole>{reachedLine(figures.reached)}</KeepWhole>
             </p>
           ) : null}
         </div>

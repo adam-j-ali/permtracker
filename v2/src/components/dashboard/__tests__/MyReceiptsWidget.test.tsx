@@ -121,7 +121,7 @@ describe("MyReceiptsWidget", () => {
     // Each row opens its case's green card tab.
     expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute("href", "/cases/case1?tab=greenCard");
     // Off offers the alert; on offers the stop.
-    expect(screen.getByRole("button", { name: /Email me when USCIS changes the I-485, green card receipt IOE0000000001/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Email me changes to the I-485, green card receipt IOE0000000001/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Stop the email alert for the I-140, worker petition receipt LIN5590000001/ })).toBeInTheDocument();
   });
 
@@ -160,7 +160,7 @@ describe("MyReceiptsWidget", () => {
     const withReached = { ...FIGURES, figures: { ...FIGURES.figures, IOE0000000001: { ...FIGURES.figures.IOE0000000001, reached } } };
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(withReached), { status: 200 }));
     render(<MyReceiptsWidget />);
-    expect(await screen.findByText("USCIS has decided at least half the I-485s filed through March 2026 (52%)")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "USCIS has decided at least half the I-485s filed through March 2026 (52%)")).toBeInTheDocument();
   });
 
   it("says premium cases are in the month's share for a form that sells premium, so a regular case isn't read as behind", async () => {
@@ -175,6 +175,6 @@ describe("MyReceiptsWidget", () => {
     const withReached = { ...FIGURES, figures: { ...FIGURES.figures, IOE0000000001: { ...FIGURES.figures.IOE0000000001, form: "I-140", reached } } };
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(withReached), { status: 200 }));
     render(<MyReceiptsWidget />);
-    expect(await screen.findByText("USCIS has decided at least half the I-140s filed through August 2026 (50%, premium cases included)")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "USCIS has decided at least half the I-140s filed through August 2026 (50%, premium cases included)")).toBeInTheDocument();
   });
 });

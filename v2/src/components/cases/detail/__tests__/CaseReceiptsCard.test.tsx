@@ -120,7 +120,7 @@ describe("CaseReceiptsCard", () => {
 
   it("turns a receipt's alert on in one click, and stops a watched one", async () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Email me when USCIS changes the I-485, green card receipt IOE0000000001" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email me changes to the I-485, green card receipt IOE0000000001" }));
     await waitFor(() => expect(watch).toHaveBeenCalledWith({ caseId: CASE_ID, field: "i485ReceiptNumber" }));
     fireEvent.click(screen.getByRole("button", { name: "Stop the email alert for the I-765, work permit receipt IOE0000000002" }));
     await waitFor(() => expect(stop).toHaveBeenCalledWith({ receipt: "IOE0000000002" }));

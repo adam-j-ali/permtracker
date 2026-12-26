@@ -82,7 +82,10 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
 
 // "Getting started" for someone waiting on their own green card is fitted to their road: waitingChecklist.ts.
 
-/** Multi-phase tour configuration — navigates across pages */
+/**
+ * The case manager's tour: four stops, all on the dashboard, what's due first. The cases, the calendar and the settings
+ * are one stop, their links, rather than a page turned for each.
+ */
 export const TOUR_PHASES: TourPhaseConfig[] = [
   {
     phase: "dashboard",
@@ -91,87 +94,33 @@ export const TOUR_PHASES: TourPhaseConfig[] = [
     steps: [
       {
         element: "[data-tour='deadline-hero']",
-        title: "Deadlines",
-        description:
-          "Every deadline in your cases, grouped by when it falls, with the next one named at the top. Late ones come first.",
+        title: "What's due first",
+        description: "Every deadline in your cases, late ones first. Open one to see its case.",
       },
       {
         element: "[data-tour='summary-tiles']",
-        title: "Cases by stage",
-        description: "How many cases sit at each stage. Each count opens those cases.",
+        title: "Where your cases are",
+        description: "How many cases are at each stage. Open a stage to see them.",
       },
       {
-        element: "[data-tour='recent-activity']",
-        title: "Recent changes",
-        description: "The cases changed most recently, newest first.",
-      },
-    ],
-  },
-  {
-    phase: "cases",
-    label: "Cases",
-    page: "/cases",
-    steps: [
-      {
-        element: "[data-tour='cases-list']",
-        title: "Your case list",
-        description:
-          "Every case in one place. Sort by deadline, filter by stage, search by name, and click any case to see full details and edit dates.",
-      },
-    ],
-  },
-  {
-    phase: "calendar",
-    label: "Calendar",
-    page: "/calendar",
-    steps: [
-      {
-        element: "[data-tour='calendar-view']",
-        title: "Deadline calendar",
-        description:
-          "All your deadlines on a monthly calendar. Connect Google Calendar in Settings to sync everything automatically.",
-      },
-    ],
-  },
-  {
-    phase: "settings",
-    label: "Settings",
-    page: "/settings",
-    steps: [
-      {
-        element: "[data-tour='settings-page']",
-        title: "Settings & Notifications",
-        description:
-          "Configure email reminders, push notifications, quiet hours, and Google Calendar sync. Customize everything to your workflow.",
-      },
-    ],
-  },
-  {
-    phase: "chat",
-    label: "Getting around",
-    page: "/dashboard",
-    steps: [
-      {
-        element: "[data-tour='nav-cases']",
-        title: "Quick navigation",
-        description:
-          "Jump between Cases, Calendar, and Timeline from any page. All your tools are one click away.",
+        // The header's own links on a computer, the menu that holds them on a phone.
+        element: "[data-tour='nav-links'], [data-tour='nav-menu']",
+        title: "Cases, calendar and settings",
+        description: "All your cases in one list, and their deadlines on a calendar. Settings has email reminders and Google Calendar.",
       },
       {
         element: "[data-tour='chat-bubble']",
-        title: "Your AI assistant",
-        description:
-          "Click this bubble to open the AI assistant. Ask about PERM deadlines, get case status summaries, or learn about the immigration process. Try saying \"What are my upcoming deadlines?\" to start.",
+        title: "Ask about any case",
+        description: "Try \"What's due this week?\" The assistant answers from your own cases.",
       },
     ],
   },
 ];
 
 /**
- * The tour for someone waiting on their own green card: one short walk through "Your green card" on the dashboard
- * (src/components/greenCard/YourGreenCard.tsx), never the case manager's deadlines, case list or calendar. It starts in
- * the phase every tour starts in, so the provider's state needs nothing new; a step whose part isn't on the page is
- * left out by OnboardingTour, as on the managing side.
+ * The tour for someone waiting on their own green card: one short walk down "Your journey" on the dashboard
+ * (src/components/greenCard/WaitingHome.tsx), never the case manager's deadlines, case list or calendar. It ends back at
+ * the top, on the one thing to press. A stop whose part isn't on the page is left out by OnboardingTour.
  */
 export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
   {
@@ -182,26 +131,23 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
     steps: [
       {
         element: "[data-tour='gc-road']",
-        title: "Your road",
-        description:
-          "These are the steps to your green card. The highlighted one is where your case is now, and we show you what comes next.",
+        title: "Where your case is",
+        description: "Your steps to a green card, with the one you're on marked.",
+      },
+      {
+        element: "[data-tour='gc-peers']",
+        title: "How you compare",
+        description: "Where you stand beside people whose cases are like yours.",
       },
       {
         element: "[data-tour='gc-numbers']",
         title: "Your numbers",
-        description:
-          "Your PERM case and your USCIS receipts, each with its status and the day it was filed. Open one for its own page.",
+        description: "The latest status of each case and receipt, and whether we email you when it changes.",
       },
       {
         element: "[data-tour='add-receipt']",
-        title: "Add a case",
-        description: "Your PERM case, wage request or USCIS receipt number goes here. We'll put it on the right step and fill in the dates DOL and USCIS show.",
-      },
-      {
-        element: "[data-tour='gc-alerts']",
-        title: "Your alerts",
-        description:
-          "Everything you follow, and how it reaches you. Each receipt you add can email you when USCIS changes it, and Settings holds the rest.",
+        title: "Add what you have",
+        description: "A PERM case, a wage request or a USCIS receipt. We fill in the dates we can find.",
       },
     ],
   },
