@@ -223,7 +223,7 @@ export default function Header(): React.ReactElement {
           </span>
         </Link>
 
-        <nav aria-label="App" className="flex items-center gap-1 lg:gap-4">
+        <nav aria-label="App" className="flex items-center gap-1 xl:gap-4">
           <div className="hidden items-center lg:flex">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
@@ -235,7 +235,7 @@ export default function Header(): React.ReactElement {
                     data-tour={tourId}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-11 items-center border-b-2 px-3 text-base transition-colors",
+                      "flex h-11 items-center border-b-2 px-2 text-base transition-colors xl:px-3",
                       isActive ? "border-primary-text text-foreground" : "border-transparent text-soft hover:text-foreground",
                     )}
                   >
