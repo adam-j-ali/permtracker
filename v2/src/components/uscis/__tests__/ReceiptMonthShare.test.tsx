@@ -16,7 +16,7 @@ const SHARE: ReceiptMonthShareProps = {
     "I-765 cases filed online in April 2026",
     "Approved: 46%, 39,824 cases",
     "Still open: 43%, 36,711 cases",
-    "All 85,754 cases checked on USCIS's Case Status page, as of November 30, 2026.",
+    "Counted over all 85,754 cases, as of November 30, 2026.",
     "https://permtracker.app/uscis-processing-times/i-765/2026-04",
   ].join("\n"),
   url: "https://permtracker.app/uscis-processing-times/i-765/2026-04",

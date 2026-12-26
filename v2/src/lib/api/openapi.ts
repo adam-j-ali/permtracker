@@ -105,7 +105,7 @@ export const API_VERSION = "1.26.0";
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
 const USCIS_TAG =
-  "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of receipt numbers checked on USCIS's Case Status page: the share approved by receipt block and by month, each with its margin, every case checked in a block (online or paper) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent.";
+  "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of USCIS receipt numbers: the share approved by receipt block and by month, each with its margin, every case checked in a block (online or paper) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent.";
 const RECEIPT_TAG = "One receipt number can be looked up on its own, sent in the request's body and never repeated in the answer.";
 
 /** The groups the endpoints are listed under, in the order the docs show them. */
@@ -718,7 +718,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-blocks",
     summary: "Get the sample's approval shares by receipt block",
     description:
-      "For one USCIS form (I-485 unless asked), the share of the sample's cases approved in every online receipt block (IOE and five digits, 100,000 numbers each), with a 95% margin, and the newest block where the sample saw an approval. Send near for the 10 blocks either side of one. From receipt numbers PERM Tracker checks on USCIS's Case Status page: an estimate, never a receipt number. The estimate covers online numbers only. A paper block's cases checked so far, and one block's every status group, are in the block endpoint.",
+      "For one USCIS form (I-485 unless asked), the share of the sample's cases approved in every online receipt block (IOE and five digits, 100,000 numbers each), with a 95% margin, and the newest block where the sample saw an approval. Send near for the 10 blocks either side of one. An estimate from PERM Tracker's sample of USCIS receipts, never a receipt number. The estimate covers online numbers only. A paper block's cases checked so far, and one block's every status group, are in the block endpoint.",
     example: "/uscis/receipt-blocks?form=I-485&near=IOE09366",
     params: [
       FORM,

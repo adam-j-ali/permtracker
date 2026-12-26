@@ -383,7 +383,7 @@ describe("a form's filing month", () => {
     const a = filingMonthAnswer("I-485", "2025-11", sample);
     expect(a.title).toBe("I-485 cases filed online in November 2025");
     expect(a.lines[0]).toBe("Approved: 40%, likely 35% to 45%");
-    expect(a.lines).toContain("From 100 cases checked on USCIS's Case Status page, a sample, as of December 21, 2026.");
+    expect(a.lines).toContain("Counted over 100 cases, a sample, as of December 21, 2026.");
     expect(a.lines.at(-1)).toBe("Send /month I-485 2025-11 to hear when at least half are decided.");
     expect(a.link.path).toBe("/uscis-processing-times/i-485/2025-11");
   });

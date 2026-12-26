@@ -82,7 +82,7 @@ describe("a month counted in full", () => {
         "Denied or closed: 11%, 9,189 cases",
         "Withdrawn: under 0.1%, 30 cases",
         "Still open: 43%, 36,711 cases",
-        "All 85,754 cases checked on USCIS's Case Status page, as of November 30, 2026.",
+        "Counted over all 85,754 cases, as of November 30, 2026.",
         `${share.url}`,
       ].join("\n"),
     );
@@ -93,7 +93,7 @@ describe("a month counted in full", () => {
 
   it("says everything the picture says in its alt text", () => {
     expect(share.alt).toBe(
-      "I-765 cases filed online in April 2026: 46% approved (39,824), 11% denied or closed (9,189), under 0.1% withdrawn (30), 43% still open (36,711). All 85,754 cases checked on USCIS's Case Status page, as of November 30, 2026. permtracker.app",
+      "I-765 cases filed online in April 2026: 46% approved (39,824), 11% denied or closed (9,189), under 0.1% withdrawn (30), 43% still open (36,711). Counted over all 85,754 cases, as of November 30, 2026. permtracker.app",
     );
   });
 
@@ -113,7 +113,7 @@ describe("a sampled month", () => {
     expect(share.parts.every((p) => p.count === null)).toBe(true);
     expect(share.range).toMatch(/^likely \d+% to \d+%$/);
     expect(share.text.split("\n")[1]).toBe(`Approved: 35%, ${share.range}`);
-    expect(share.basis).toBe("From 1,230 cases checked on USCIS's Case Status page, a sample, as of November 30, 2026.");
+    expect(share.basis).toBe("Counted over 1,230 cases, a sample, as of November 30, 2026.");
   });
 
   it("leaves out a part with no cases", () => {

@@ -48,7 +48,7 @@ export async function UscisSampleNow({ form }: { form: string }) {
       </p>{" "}
       <figcaption className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {keepWhole(
-          `From the receipt numbers we check on USCIS's Case Status page, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. Online (IOE) filings only.${mix ? ` ${mix}` : ""}`,
+          `From our sample of receipt numbers on USCIS's Case Status page, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. Online (IOE) filings only.${mix ? ` ${mix}` : ""}`,
         )}{" "}
         <Link href={href} className="link">
           {keepWhole(`Every filing month for the ${form}`)}

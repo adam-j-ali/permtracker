@@ -83,7 +83,7 @@ import { CARD_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =
-  "Type your receipt number or block to see how cases near yours are moving: the share approved in each block, from receipt numbers checked on USCIS's page.";
+  "Type your receipt number or block to see how cases near yours are moving: the share approved in each block, from a sample of USCIS receipts.";
 const PATH = "/uscis-receipt-blocks";
 
 export const metadata: Metadata = withSocialCard(
@@ -496,7 +496,7 @@ export default async function UscisReceiptBlocksPage() {
               <FigurePlate
                 title="Of every 100 cases, how many are approved"
                 subject={`Sampled cases of one form, ${formatAsOf(meta.as_of)}`}
-                source="Receipt numbers we check on USCIS's Case Status page, each counted at its newest status."
+                source="Our sample of receipt numbers on USCIS's Case Status page, each counted at its newest status."
               >
                 <BlockApprovalChart series={series} />
               </FigurePlate>

@@ -24,7 +24,7 @@ export const READ_WORDS = {
   lookupSoc: "the SOC codes for a job title, or a code's own details",
   getLcaWages: "what employers offered in certified H-1B LCAs, with the median and spread (an offer, never what a person was paid)",
   getWageLevels: "DOL's Level I to IV prevailing wages in each wage area of a state",
-  receiptSample: "Shares approved among the receipt numbers PERM Tracker checks on USCIS's Case Status page: estimates with a 95% margin.",
+  receiptSample: "Shares approved in PERM Tracker's sample of USCIS receipts: estimates with a 95% margin.",
   noWholeReceipt: "Never send a whole receipt number.",
   getUscisProcessingTimes: "what USCIS posts by form and office, and whether it went up or down",
   getUscisStepTimes: "how long each step took in our receipt sample",

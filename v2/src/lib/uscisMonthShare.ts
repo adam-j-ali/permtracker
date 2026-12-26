@@ -199,8 +199,8 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
   const range = row.full ? null : `likely ${progressShare(row.approvedLow, row.counted)} to ${progressShare(row.approvedHigh, row.counted)}`;
   const cases = `${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"}`;
   const basis = row.full
-    ? `All ${cases} checked on USCIS's Case Status page, as of ${day}.`
-    : `From ${cases} checked on USCIS's Case Status page, a sample, as of ${day}.`;
+    ? `Counted over all ${cases}, as of ${day}.`
+    : `Counted over ${cases}, a sample, as of ${day}.`;
   const path = formMonthPath(slug, row.month);
   const url = `${SITE_URL}${path}`;
   const mixLines = mix ? [mix.note, mix.premium, mix.pointer].filter((l): l is string => Boolean(l)) : [];

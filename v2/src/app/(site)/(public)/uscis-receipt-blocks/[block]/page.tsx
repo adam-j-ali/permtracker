@@ -478,7 +478,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           <FigurePlate
             title={`Where ${block} sits among the blocks`}
             subject={meta ? `Share approved in each block, ${formatAsOf(meta.as_of)}` : "Share approved in each block"}
-            source="Receipt numbers we check on USCIS's Case Status page, each counted at its newest status."
+            source="Our sample of receipt numbers on USCIS's Case Status page, each counted at its newest status."
           >
             <BlockApprovalChart series={series} highlight={block} />
           </FigurePlate>

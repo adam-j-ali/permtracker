@@ -73,7 +73,7 @@ export const ReceiptBlocksSchema = z
     near: z.string().nullable().describe("The block the list was asked to centre on, or null for every block."),
     casesInSample: z.number().int().nullable().describe("Every case in the sample, all forms, online and paper. Null when it couldn't be read."),
   })
-  .describe("The share of one form's sampled cases approved, block by block, from receipt numbers checked on USCIS's Case Status page. Estimates with a 95% margin.");
+  .describe("The share of one form's sampled cases approved, block by block, from PERM Tracker's sample of USCIS receipts. Estimates with a 95% margin.");
 
 const mixGroup = z
   .looseObject({
