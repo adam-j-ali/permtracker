@@ -48,6 +48,7 @@ import {
   authBreadcrumb,
 } from "@/lib/auth/auth-telemetry";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
+import { AnotherCode } from "@/components/auth/AnotherCode";
 import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -331,7 +332,7 @@ export function ResetPasswordPageClient() {
             ) : null}
             <div className="space-y-2">
               <Label htmlFor="code" className="text-sm font-bold">
-                Reset Code
+                Reset code
               </Label>
               <Input
                 id="code"
@@ -392,17 +393,7 @@ export function ResetPasswordPageClient() {
             </Button>
           </form>
 
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Nothing after five minutes?{" "}
-            <button type="button" onClick={backToEmail} className="relative font-bold text-foreground underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary-text">
-              Ask for another code
-            </button>
-            , or write to{" "}
-            <a href="mailto:support@permtracker.app" className="relative font-bold text-foreground underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary-text">
-              support@permtracker.app
-            </a>
-            .
-          </p>
+          <AnotherCode onAsk={backToEmail} />
 
           <div className="pt-4 text-center border-t-2 border-border">
             <button

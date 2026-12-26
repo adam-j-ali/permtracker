@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
  * is told so once its password is sent, and the tenth refusal in a row says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
  */
 
-const { signIn, push, toastError, search, held, sendOn, refusal } = vi.hoisted(() => ({
+const { signIn, push, toastSuccess, toastError, search, held, sendOn, refusal } = vi.hoisted(() => ({
   refusal: { refused: false, key: null as string | null },
   search: { value: "" },
   held: { token: null as string | null },
@@ -14,6 +14,7 @@ const { signIn, push, toastError, search, held, sendOn, refusal } = vi.hoisted((
   signIn: vi.fn(),
   push: vi.fn(),
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
 }));
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_KEEP_SIGNED_IN = "on";
@@ -36,7 +37,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/navigationProgress", () => ({ pushWithProgress: push }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContext: () => ({ completeSignOut: vi.fn() }) }));
 vi.mock("@/lib/toast", () => ({
-  toast: { success: vi.fn(), error: toastError, info: vi.fn(), warning: vi.fn() },
+  toast: { success: toastSuccess, error: toastError, info: vi.fn(), warning: vi.fn() },
   updateToastAuthState: vi.fn(),
 }));
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() }, analyticsOffHere: () => true }));
@@ -44,7 +45,7 @@ vi.mock("@/lib/ga4Counts", () => ({ countNewAccount: vi.fn() }));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(), addBreadcrumb: vi.fn() }));
 
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
-import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
+import { AUTH_MAIL_NOT_SENT, AUTH_MAIL_REFUSED } from "@convex/lib/authMailGate";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { idleTimeLeft, startIdleClock } from "@/lib/auth/idleClock";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
@@ -190,6 +191,33 @@ describe("Back from the code step", () => {
     expect(screen.getByText("person@example.com")).toBeInTheDocument();
     expect(document.querySelector<HTMLInputElement>('input[type="hidden"][name="email"]')!.value).toBe("person@example.com");
     expect(signIn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("another code", () => {
+  it("is sent with the address and password already typed, and empties the box for it", async () => {
+    signIn.mockResolvedValue({ signingIn: false });
+    render(<LoginPageClient />);
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(document.querySelector("#password")!, { target: { value: "a-long-enough-pass-1" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
+    const code = await screen.findByLabelText<HTMLInputElement>(/^Verification code/i);
+    fireEvent.change(code, { target: { value: "OLDCODE" } });
+    code.blur();
+    fireEvent.click(screen.getByRole("button", { name: "Ask for another code" }));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Another code is on its way. Only the newest one works."));
+    const [first, second] = signIn.mock.calls.map((c) => Object.fromEntries(c[1] as FormData)) as Record<string, string>[];
+    expect(second).toEqual({ ...first, codeKey: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(second!.codeKey).not.toBe(first!.codeKey);
+    expect(code.value).toBe("");
+    expect(document.activeElement).toBe(code);
+
+    // Refused by the hour's limit: said as that, and what's typed stays.
+    fireEvent.change(code, { target: { value: "ABCD" } });
+    signIn.mockRejectedValueOnce(new Error(`[Request ID: 1] Server Error Uncaught ConvexError: ${AUTH_MAIL_REFUSED} Called by client`));
+    fireEvent.click(screen.getByRole("button", { name: "Ask for another code" }));
+    await waitFor(() => expect(lastSaid()).toBe(AUTH_MAIL_REFUSED));
+    expect(code.value).toBe("ABCD");
   });
 });
 
