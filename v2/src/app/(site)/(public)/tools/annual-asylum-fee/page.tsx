@@ -93,7 +93,7 @@ const IN_COURT: readonly Step[] = [
 const FAQS = [
   {
     q: "Who has to pay the annual asylum fee?",
-    a: "The main applicant on a pending Form I-589, once the application has been pending a year. A spouse or children on the same application don't pay their own. Applications already pending on October 1, 2024 owe it each September 30. Later ones owe it on each anniversary of the day they were filed. USCIS stopped collecting it from members of the Ms. L. settlement class (families separated at the border) and their qualifying family on February 5, 2026.",
+    a: "The main applicant on a pending Form I-589, once the application has been pending a year. A spouse or children on the same application don't pay their own. Applications already pending on October 1, 2024 owe it each September 30. Later ones owe it on each anniversary of the day they were filed. Since February 5, 2026, because of a court decision, USCIS doesn't collect it from members of the Ms. L. settlement class (families separated at the border) and their qualifying family, and a notice they hadn't paid by then is canceled.",
   },
   {
     q: "What happens if I missed the due date?",
