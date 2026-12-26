@@ -2184,5 +2184,10 @@
     "drawing": "after",
     "credit": "Drawing: PERM Tracker",
     "alt": "Steps climbing to a green card"
+  },
+  "changelog/how-perm-works-in-pictures": {
+    "drawing": "practice",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open briefcase holding case files"
   }
 }
