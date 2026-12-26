@@ -88,7 +88,7 @@ export async function NvcNow({ className, own = false, foldOnPhone = false }: { 
   );
   if (!foldOnPhone) return box;
   return (
-    <PhonePart title="Where the National Visa Center is this week" line={rows[0] ? `${rows[0].label}: ${formatDays(rows[0].lag)} behind.` : undefined} className="max-sm:mt-3">
+    <PhonePart title="Where the National Visa Center is this week" line={rows[0] ? `${rows[0].label} ${longDate(rows[0].day) ?? rows[0].day}, ${formatDays(rows[0].lag)} behind.` : undefined} className="max-sm:mt-3">
       <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">{box}</div>
     </PhonePart>
   );

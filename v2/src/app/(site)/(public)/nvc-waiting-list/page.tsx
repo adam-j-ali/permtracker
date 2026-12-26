@@ -154,6 +154,8 @@ export default async function NvcWaitingListPage() {
   const before = series[series.length - 2];
   const employment = wl ? categorySeries(wl, EMPLOYMENT_ROWS) : [];
   const family = wl ? categorySeries(wl, FAMILY_ROWS) : [];
+  const topCountry = wl?.employmentByCountry.toSorted((a, z) => z.applicants - a.applicants)[0];
+  const countryLine = topCountry ? `${topCountry.country} has the most, ${topCountry.applicants.toLocaleString("en-US")}.` : undefined;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -244,7 +246,7 @@ export default async function NvcWaitingListPage() {
           </section>
 
           {wl.employmentByCountry.length ? (
-            <PhonePart title="Employment-based, by country" className="max-sm:mt-3">
+            <PhonePart title="Employment-based, by country" line={countryLine} className="max-sm:mt-3">
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <section className="mt-12" aria-labelledby="countries">
                   <h2 id="countries" className={SECTION_TITLE}>
@@ -267,7 +269,7 @@ export default async function NvcWaitingListPage() {
             </PhonePart>
           ) : null}
 
-          <PhonePart title="Family-sponsored, by category" className="max-sm:mt-3">
+          <PhonePart title="Family-sponsored, by category" line={`${family.reduce((n, r) => n + r.latest, 0).toLocaleString("en-US")} waiting in the family categories.`} className="max-sm:mt-3">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <section className="mt-12" aria-labelledby="family">
                 <h2 id="family" className={SECTION_TITLE}>
@@ -278,7 +280,7 @@ export default async function NvcWaitingListPage() {
             </div>
           </PhonePart>
 
-          <PhonePart title="Every year, newest first" className="max-sm:mt-3">
+          <PhonePart title="Every year, newest first" line={series.length ? `${series.length} counts, November ${yearOf(series[0]!.asOf)} to November ${yearOf(newest!.asOf)}.` : undefined} className="max-sm:mt-3">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <section className="mt-12" aria-labelledby="every-year">
                 <h2 id="every-year" className={SECTION_TITLE}>

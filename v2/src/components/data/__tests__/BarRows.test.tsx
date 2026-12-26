@@ -114,8 +114,8 @@ describe("BarRows with a link in its label", () => {
   it("gives the link its own room on a phone, so it can't lie over the bar", () => {
     for (const inline of [false, true]) {
       const { container, unmount } = render(<BarRows rows={[{ key: "a", label: <a href="/x">Acme</a>, value: 3, text: "3" }]} inline={inline} />);
-      // An inline link's padding takes no room and covers what's under it; an inline block's does.
-      expect(container.querySelector("a")!.closest("p")!.className).toContain("max-sm:[&_a]:inline-block");
+      // An inline link's padding takes no room and would cover the bar, so its line leaves that much under it.
+      expect(container.querySelector("a")!.closest("p")!.className).toContain("max-sm:has-[a]:pb-3");
       unmount();
     }
   });

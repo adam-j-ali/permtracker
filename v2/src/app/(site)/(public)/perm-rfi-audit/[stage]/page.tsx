@@ -538,7 +538,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="each-week"
             foldOnPhone
-            foldLine={`Busiest week: ${formatInt(busiestWeek)} left.`}
+            foldLine={`Busiest recent week: ${formatInt(busiestWeek)} ${busiestWeek === 1 ? "case" : "cases"} moved on.`}
             title="Cases leaving this step each week"
             lede="How many left each week since our check began, and where they went."
           >
