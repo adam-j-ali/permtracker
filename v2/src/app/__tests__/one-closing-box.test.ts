@@ -35,7 +35,7 @@ describe("one closing box a page", () => {
     ["perm-rfi-audit/[stage]/page.tsx", "<StageClosingBox", "<IndexHeader", "<StageCaseBrowser"],
     ["uscis-rfe-rates/page.tsx", "<StageClosingBox", "<AnswerShare", 'id="h1b-now"'],
     ["visa-issuances/page.tsx", "<StageClosingBox", "</header>", "<FigurePlate"],
-    ["i140-awaiting-visa/page.tsx", "<StageClosingBox", "</header>", "<RecordStrip"],
+    ["i140-awaiting-visa/page.tsx", "<StageClosingBox", 'id="by-country"', 'id="movement"'],
     ["daca/page.tsx", "<StageClosingBox", "<DacaRenewalCalculator", 'id="approvals"'],
     ["perm-denial-risk/page.tsx", "<StageClosingBox", "</header>", "<AnswerPanel"],
     ["perm-by-state/page.tsx", "<StageClosingBox", "</header>", "<StatePeriodExplorer"],

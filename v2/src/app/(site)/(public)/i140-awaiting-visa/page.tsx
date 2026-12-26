@@ -194,7 +194,6 @@ export default async function I140AwaitingVisaPage() {
           The page splits it by category and country of birth, and shows how it moved since USCIS&apos;s last count.
         </p>
       </header>
-      <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-6 max-w-5xl" />{" "}
 
       {!awaiting || !table ? (
         <QuarterlyEmpty file="eb_i140_i360_i526_performancedata" />
@@ -236,6 +235,7 @@ export default async function I140AwaitingVisaPage() {
               </div>
             </FigurePlate>
           </section>
+          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
 
           {awaiting.previous ? (
             <PhonePart

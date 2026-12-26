@@ -17,7 +17,7 @@ export function BulletinNextStep({ className }: { className?: string }) {
   // The form is its own box, with its own heading ("Email me when my cutoff moves").
   return (
     <section aria-label="Visa bulletin alert" className={className}>
-      <BulletinAlertForm source="data-page-end" />
+      <BulletinAlertForm source="data-page-end" short />
     </section>
   );
 }
