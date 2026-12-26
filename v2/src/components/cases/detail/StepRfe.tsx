@@ -31,6 +31,7 @@ import {
 } from "@/lib/myCase/stepRfe";
 import { caseTypeOf } from "@/lib/perm";
 import { toast } from "@/lib/toast";
+import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { cn } from "@/lib/utils";
 import { Tile } from "./MyCaseDetails";
 
@@ -109,6 +110,8 @@ export function StepRfe({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const saved = open === "new" ? undefined : entry;
+  useUnsavedEdit(open !== null && STEP_RFE_QUESTIONS.some((q) => (draft[q] ?? "") !== (saved?.[q] ?? "")));
   // The two days a doubt was last said about, so saving them again keeps them.
   const [doubted, setDoubted] = useState<string | null>(null);
   // An O-1 case that keeps a request as two days of its own shows those instead (road.ts), until they're cleared.
