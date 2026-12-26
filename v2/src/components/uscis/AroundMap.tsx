@@ -145,6 +145,7 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
         ) : null}
       </div>{" "}
       <div className="mt-5" aria-hidden="true">
+        <p className="mb-3 text-sm text-muted-foreground">A colored square is a number our sample checked. An empty one hasn&apos;t been checked.</p>{" "}
         <p className="mb-1 text-sm text-muted-foreground">Lower numbers</p>
         {draw(rows.lower)}
         <p className="my-2 flex items-center gap-2 font-mono text-sm font-bold">
