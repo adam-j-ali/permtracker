@@ -1,14 +1,7 @@
-/**
- * Double opt-in confirmation for a visa-bulletin movement alert.
- *
- * Mirrors QueueAlertConfirm: the one piece of real work beyond the button is
- * showing the series the reader picked, so a mis-click (EB2 instead of EB3,
- * India instead of worldwide) is visible before they confirm it.
- */
-import { Section, Text } from "react-email";
+/** The confirmation for "email me when my cutoff moves". */
 import { chartName, cutoffName, type AlertChart } from "../../convex/lib/bulletinChartWords";
-import { EmailButton, EmailLayout } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { upperFirst } from "../../convex/lib/format";
+import { ConfirmEmail, Facts, Para } from "./components";
 
 export interface BulletinAlertConfirmProps {
   /** "EB2 India", "EB3 all countries". */
@@ -43,96 +36,35 @@ export function BulletinAlertConfirm({
   ownDate = null,
 }: BulletinAlertConfirmProps) {
   return (
-    <EmailLayout
+    <ConfirmEmail
       previewText={`Confirm and we’ll email you when the cutoff for ${seriesLabel} moves.`}
-      hideSettingsLink
       footerText={`This address was entered to be told when the State Department’s ${cutoffName(chart)} for ${seriesLabel} moves. It isn’t confirmed yet.`}
+      title="Confirm your visa bulletin alert"
+      line="An email when your cutoff date moves."
+      picture="month"
+      includesNews={includesNews}
+      includesNewsletter={includesNewsletter}
+      button="Confirm the alert"
+      confirmUrl={confirmUrl}
     >
-      <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>Your series</Text>
-        <Text className="em-text" style={styles.stampValue}>{seriesLabel}</Text>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>Chart: {chartName(chart)}</Text>
-      </Section>
-
-      <Text className="em-text-body" style={styles.body}>
-        You asked to be told when the State Department&rsquo;s {cutoffName(chart)} for this series moves in a new visa bulletin. Confirm the alert
-        and we&rsquo;ll email you when it does.
-      </Text>
-
-      {ownDate ? (
-        <Text className="em-text-body" style={styles.body}>
-          We&rsquo;ll compare each new cutoff with the priority date entered: {ownDate}.
-        </Text>
-      ) : null}
-      {includesNews ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for occasional product news. The same click confirms
-          that.
-        </Text>
-      ) : null}
-      {includesNewsletter ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for the weekly digest. The
-          same click confirms that.
-        </Text>
-      ) : null}
-
-      <Section style={styles.cta}>
-        <EmailButton href={confirmUrl} variant="primary">
-          Confirm the alert
-        </EmailButton>
-      </Section>
-
-      <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
-      </Text>
-    </EmailLayout>
+      <Facts
+        rows={[
+          { label: "Your line", value: seriesLabel },
+          { label: "Chart", value: upperFirst(chartName(chart)) },
+          ...(ownDate ? [{ label: "Your priority date", value: ownDate }] : []),
+        ]}
+      />
+      <Para>
+        {`Confirm and we’ll email you when the State Department’s ${cutoffName(chart)} for this line moves in a new visa bulletin.`}
+        {ownDate ? ` We’ll compare each new cutoff with the priority date entered: ${ownDate}.` : ""}
+      </Para>
+    </ConfirmEmail>
   );
 }
 
-const styles = {
-  stamp: {
-    marginBottom: "24px",
-  },
-  stampEyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    margin: "0 0 4px 0",
-  },
-  stampValue: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "28px",
-    fontWeight: 700,
-    lineHeight: "34px",
-    margin: 0,
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 24px 0",
-  },
-  // Above the button, not below it: a reader who clicks straight away never
-  // sees anything under the CTA, and this line has to be read before the click
-  // rather than after it.
-  newsNote: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "0 0 24px 0",
-  },
-  cta: {
-    marginBottom: "20px",
-  },
-  note: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: 0,
-  },
-} as const;
+BulletinAlertConfirm.PreviewProps = {
+  seriesLabel: "EB-2 India",
+  confirmUrl: "https://permtracker.app/bulletin-alert/confirm?token=preview",
+} satisfies BulletinAlertConfirmProps;
+
+export default BulletinAlertConfirm;

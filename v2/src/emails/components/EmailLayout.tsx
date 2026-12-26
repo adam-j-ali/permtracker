@@ -164,6 +164,7 @@ const DARK_MODE_STYLES = [
   "  .ss-next, .cs-was { background-color: #FAFAFA !important; color: #000001 !important; }",
   "  .ss-ahead { background-color: #3f3f46 !important; color: #D4D4D8 !important; }",
   "  .ns-box { background-color: #3f3f46 !important; border-color: #78787E !important; }",
+  "  .bl-track { background-color: #3f3f46 !important; }",
   // Footer copyright, on the body rather than a card. 5.18:1.
   "  .em-footer-muted { color: #8A8A93 !important; }",
   // The queue emails' filing-month box sits on .em-card (#3f3f46 in dark),

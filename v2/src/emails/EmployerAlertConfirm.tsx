@@ -1,15 +1,10 @@
 /**
- * Double opt-in confirmation for following an employer.
- *
- * Mirrors BulletinAlertConfirm: beyond the button, it shows the employer the
- * reader picked, by the name DOL prints, so a click on the wrong company is
- * visible before they confirm it. The name comes from our own records, never
- * from the form, so a stranger cannot put words in this email.
+ * The confirmation for following an employer, a law firm, an employer's H-1B filings or an immigration court. What the
+ * follow sends, and how often at most, stands above the button in the follow's own words (convex/lib/followKinds.ts).
  */
-import { Section, Text } from "react-email";
-import { EmailButton, EmailLayout } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
 import { promiseOf, type FollowKind } from "../../convex/lib/followKinds";
+import { ConfirmEmail, Facts, Para } from "./components";
+import type { EmailPicture } from "./components";
 
 export interface EmployerAlertConfirmProps {
   /** The employer as DOL prints it. */
@@ -41,6 +36,23 @@ export interface EmployerAlertConfirmProps {
   includesNewsletter?: boolean;
 }
 
+/** What each kind of follow is called here: its name, its button, its picture, and how we say what was asked. */
+const KINDS: Record<FollowKind, { label: string; button: string; picture: EmailPicture; asked: string }> = {
+  employer: { label: "Employer to follow", button: "Follow this employer", picture: "employer", asked: "this employer’s PERM cases" },
+  firm: { label: "Law firm to follow", button: "Follow this law firm", picture: "practice", asked: "this law firm" },
+  h1b: { label: "Employer to follow", button: "Follow its H-1B filings", picture: "employer", asked: "this employer’s H-1B filings" },
+  court: { label: "Court to follow", button: "Follow this court", picture: "gavel", asked: "this court" },
+};
+
+function preview(kind: FollowKind, name: string, each: boolean): string {
+  if (kind === "firm") return `Confirm to follow ${name}, and we’ll email you when DOL’s quarterly file adds PERM cases it filed.`;
+  if (kind === "h1b") return `Confirm to follow H-1B filings by ${name}, and we’ll email you after a week it files new ones.`;
+  if (kind === "court") return `Confirm to follow the ${name}, and we’ll email you when its cases waiting or its median wait move.`;
+  return each
+    ? `Confirm to follow ${name}, and we’ll email you each time the status of one of its PERM cases changes.`
+    : `Confirm to follow ${name}, and we’ll email you when DOL moves its PERM cases as a group.`;
+}
+
 export function EmployerAlertConfirm({
   employerName,
   confirmUrl,
@@ -50,135 +62,36 @@ export function EmployerAlertConfirm({
   includesNews = false,
   includesNewsletter = false,
 }: EmployerAlertConfirmProps) {
+  const words = KINDS[kind];
   const each = scope === "each";
-  const firm = kind === "firm";
-  const h1b = kind === "h1b";
-  const court = kind === "court";
   return (
-    <EmailLayout
-      previewText={
-        firm
-          ? `Confirm to follow ${employerName}, and we’ll email you when DOL’s quarterly file adds PERM cases it filed.`
-          : h1b
-          ? `Confirm to follow H-1B filings by ${employerName}, and we’ll email you after a week it files new ones.`
-          : court
-          ? `Confirm to follow the ${employerName}, and we’ll email you when its cases waiting or its median wait move.`
-          : each
-          ? `Confirm to follow ${employerName}, and we’ll email you each time the status of one of its PERM cases changes.`
-          : `Confirm to follow ${employerName}, and we’ll email you when DOL moves its PERM cases as a group.`
-      }
-      hideSettingsLink
+    <ConfirmEmail
+      previewText={preview(kind, employerName, each)}
       footerText={`This address was entered to follow ${kind === "court" ? "the " : ""}${employerName} on PERM Tracker. It isn’t confirmed yet.`}
+      title="Confirm your follow"
+      line={kind === "employer" ? (each ? "Every case, one by one." : "Its PERM cases, when DOL moves them as a group.") : undefined}
+      picture={words.picture}
+      includesNews={includesNews}
+      includesNewsletter={includesNewsletter}
+      button={words.button}
+      confirmUrl={confirmUrl}
     >
-      <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>{firm ? "Law firm to follow" : court ? "Court to follow" : "Employer to follow"}</Text>
-        <Text className="em-text" style={styles.stampValue}>{employerName}</Text>
-      </Section>
-
-      {firm ? (
-        <Text className="em-text-body" style={styles.body}>
-          {`You asked to follow this law firm. ${promiseOf("firm", scope)}`}
-        </Text>
-      ) : h1b ? (
-        <Text className="em-text-body" style={styles.body}>
-          {`You asked to follow this employer’s H-1B filings. ${promiseOf("h1b", scope)}`}
-        </Text>
-      ) : court ? (
-        <Text className="em-text-body" style={styles.body}>
-          {`You asked to follow this court. ${promiseOf("court", scope)}`}
-        </Text>
-      ) : each ? (
-        <Text className="em-text-body" style={styles.body}>
-          You asked to follow this employer&rsquo;s PERM cases, case by case.
-          Confirm and we&rsquo;ll email you each time the status of one of them
-          changes: a certification, a denial, a request for information, a
-          hold, a withdrawal or an appeal. We look for changes twice a day, so
-          that&rsquo;s two emails a day at most, on days something changed.
-        </Text>
-      ) : (
-        <Text className="em-text-body" style={styles.body}>
-          You asked to follow this employer&rsquo;s PERM cases. Confirm and
-          we&rsquo;ll email you when DOL puts five or more of them on hold or
-          takes them off it in a day, or decides a batch of them well above its
-          usual pace. Employer updates come at most twice a day.
-        </Text>
-      )}
-
-      {alsoEmployers.length > 0 ? (
-        <Text className="em-text-body" style={styles.body}>
-          {`The same click also confirms your follow of ${alsoEmployers.join(", ")}.`}
-        </Text>
-      ) : null}
-
-      {includesNews ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for occasional product news. The same click confirms
-          that.
-        </Text>
-      ) : null}
-      {includesNewsletter ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for the weekly digest. The
-          same click confirms that.
-        </Text>
-      ) : null}
-
-      <Section style={styles.cta}>
-        <EmailButton href={confirmUrl} variant="primary">
-          {firm ? "Follow this law firm" : h1b ? "Follow its H-1B filings" : court ? "Follow this court" : "Follow this employer"}
-        </EmailButton>
-      </Section>
-
-      <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
-      </Text>
-    </EmailLayout>
+      <Facts rows={[{ label: words.label, value: employerName }]} />
+      <Para>
+        {kind !== "employer"
+          ? `You asked to follow ${words.asked}. ${promiseOf(kind, scope)}`
+          : each
+            ? "Confirm and we’ll email you each time the status of one of its PERM cases changes: a certification, a denial, a request for information, a hold, a withdrawal or an appeal. We look for changes twice a day, so that’s two emails a day at most, on days something changed."
+            : "Confirm and we’ll email you when DOL puts five or more of its PERM cases on hold or takes them off it in a day, or decides a batch of them well above its usual pace. Employer updates come at most twice a day."}
+      </Para>
+      {alsoEmployers.length > 0 ? <Para>{`The same click also confirms your follow of ${alsoEmployers.join(", ")}.`}</Para> : null}
+    </ConfirmEmail>
   );
 }
 
-const styles = {
-  stamp: {
-    marginBottom: "24px",
-  },
-  stampEyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    margin: "0 0 4px 0",
-  },
-  stampValue: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "28px",
-    fontWeight: 700,
-    lineHeight: "34px",
-    margin: 0,
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 24px 0",
-  },
-  // Above the button, not below it: a reader who clicks straight away never
-  // sees anything under the CTA, and this line has to be read before the click
-  // rather than after it.
-  newsNote: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "0 0 24px 0",
-  },
-  cta: {
-    marginBottom: "20px",
-  },
-  note: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: 0,
-  },
-} as const;
+EmployerAlertConfirm.PreviewProps = {
+  employerName: "Example Systems, Inc.",
+  confirmUrl: "https://permtracker.app/employer-alert/confirm?token=preview",
+} satisfies EmployerAlertConfirmProps;
+
+export default EmployerAlertConfirm;

@@ -41,6 +41,8 @@ import { BulletinAlertConfirm } from "../BulletinAlertConfirm";
 import { BulletinMoved } from "../BulletinMoved";
 import { BulletinWeekly } from "../BulletinWeekly";
 import { CaseAlertConfirm } from "../CaseAlertConfirm";
+import { ConfirmReminder } from "../ConfirmReminder";
+import { FollowConfirm } from "../FollowConfirm";
 import { CaseStatusChanged, type CaseStatusChangedProps } from "../CaseStatusChanged";
 import { ClientCaseInvite } from "../ClientCaseInvite";
 import { DailyReport } from "../DailyReport";
@@ -238,6 +240,8 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
         stopUrl: oneClickUnsubscribeUrl(TOKEN, "alerts"),
       }),
   ],
+  ["ConfirmReminder.tsx", "preview", () => preview(ConfirmReminder)],
+  ["FollowConfirm.tsx", "preview", () => preview(FollowConfirm)],
   ["DaySevenCheckIn.tsx", "preview", () => preview(DaySevenCheckIn)],
   ["InquiryReminder.tsx", "preview", () => preview(InquiryReminder)],
   ["PremiumReminder.tsx", "preview", () => preview(PremiumReminder)],

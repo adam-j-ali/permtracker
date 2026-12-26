@@ -437,11 +437,7 @@ describe("case email templates", () => {
     expect(html).not.toContain("undefined");
   });
 
-  it("renders the longest status DOL currently uses without breaking", async () => {
-    // "DENIED - BALCA DISMISSED" is 24 characters, the widest in the corpus.
-    // Measured in the worst-case fallback mono at 26px it is 374px inside the
-    // 465px the rail leaves, and wrapping is allowed so a longer future status
-    // still cannot overflow.
+  it("renders the longest status DOL currently uses whole, free to wrap", async () => {
     const html = await render(
       CaseStatusChanged({
         ...closedProps,
@@ -449,23 +445,10 @@ describe("case email templates", () => {
       }),
     );
     expect(html).toContain("DENIED - BALCA DISMISSED");
-
-    // The value is PINNED to one line, because the sibling spacer at
-    // `width:100%` otherwise squeezes the cell to its longest single WORD and
-    // broke "RFI ISSUED" across two lines on a block with room for three times
-    // the text. Scoped to the status value: `FigureTable` legitimately pins its
-    // count column too, so a whole-document scan cannot tell them apart.
-    const value = /<div[^>]*class="cs-block-value"[^>]*>/.exec(
-      withoutStylesheets(html),
-    );
+    // Pinned to one line it would push a phone sideways.
+    const value = /<span[^>]*class="cs-block-value"[^>]*>/.exec(withoutStylesheets(html));
     expect(value, "no status value element found").not.toBeNull();
-    expect(value![0]).toContain("nowrap");
-
-    // And a release exists, or a narrow card overflows horizontally instead.
-    // A pin without its release is the half of this pair that ships silently.
-    expect(html).toMatch(
-      /@media only screen and \(max-width: 600px\)[\s\S]*?\.cs-block-value \{ white-space: normal/,
-    );
+    expect(value![0]).not.toContain("nowrap");
   });
 });
 

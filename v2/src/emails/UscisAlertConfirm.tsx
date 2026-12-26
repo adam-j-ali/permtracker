@@ -1,18 +1,10 @@
 /**
- * Double opt-in confirmation for the USCIS receipt tracking beta (convex/uscisAlerts.ts).
- *
- * One job, one click, so no onward links, like every confirmation in the set. What it does besides is name what
- * the click confirms: each receipt, the office its three letters stand for, and the DOL case number when one was
- * given. A receipt is thirteen characters nobody proofreads, and the office is what a reader recognises.
- *
- * It doesn't echo a status. The beta hasn't checked an unconfirmed receipt, and a status we hold because someone
- * else watches the same receipt would say that someone does.
- *
- * @module
+ * The confirmation for USCIS receipt alerts. A typo watches someone else's case, so each number stands above the button
+ * with the office its first letters name. No status is shown: a receipt isn't checked until it's confirmed.
  */
+import { Section } from "react-email";
 
-import { Section, Text } from "react-email";
-import { EmailButton, EmailLayout, QueueStamp } from "./components";
+import { ConfirmEmail, Facts, Para } from "./components";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
 
 export interface UscisConfirmReceipt {
@@ -32,221 +24,95 @@ export interface UscisAlertConfirmProps {
   includesNewsletter?: boolean;
 }
 
-export function UscisAlertConfirm({
-  receipts,
-  confirmUrl,
-  includesNews = false,
-  includesNewsletter = false,
-}: UscisAlertConfirmProps) {
+export function UscisAlertConfirm({ receipts, confirmUrl, includesNews = false, includesNewsletter = false }: UscisAlertConfirmProps) {
   const several = receipts.length > 1;
   const first = receipts[0];
   return (
-    <EmailLayout
+    <ConfirmEmail
       previewText={
         several
           ? `Confirm and we'll email you when USCIS changes the status of any of these ${receipts.length} receipts.`
           : "Confirm and we'll email you when USCIS changes the status of this receipt."
       }
-      hideSettingsLink
       footerText={`This address was entered to be told when USCIS changes the status of ${several ? `${receipts.length} receipts` : "a receipt"}. It isn’t confirmed yet.`}
+      title={several ? `Confirm alerts for ${receipts.length} receipts` : "Confirm your receipt alert"}
+      line="An email each time USCIS changes the status."
+      picture="bell"
+      includesNews={includesNews}
+      includesNewsletter={includesNewsletter}
+      button="Confirm these alerts"
+      confirmUrl={confirmUrl}
     >
-      <QueueStamp
-        eyebrow={several ? "Your receipt numbers" : "Your receipt number"}
-        month={several ? `${receipts.length} receipts` : first ? <ReceiptValue receipt={first.receipt} /> : ""}
-      >
-        {!several && first ? (
-          <>
-            {first.office ? (
-              <Text className="em-text-secondary" style={styles.provenance}>
-                {first.office}
-              </Text>
-            ) : null}
-            {first.dolCaseNumber ? (
-              <Text className="em-text-secondary" style={styles.provenance}>
-                With DOL case {first.dolCaseNumber}
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-      </QueueStamp>
-
       {several ? (
-        <Section style={styles.listWrap}>
-          <table width="100%" cellPadding={0} cellSpacing={0} border={0} style={styles.list}>
-            <caption className="em-text-secondary" style={styles.listCaption}>
-              The receipts this confirms
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" align="left" className="em-text-secondary" style={styles.listHead}>
-                  Receipt number
-                </th>
-                <th scope="col" align="left" className="em-text-secondary" style={styles.listHead}>
-                  Office
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {receipts.map((r) => (
-                <tr key={r.receipt}>
-                  <td className="em-text" style={styles.listNumber}>
-                    {r.receipt}
-                  </td>
-                  <td className="em-text-body" style={styles.listOffice}>
-                    {r.office ?? "An office USCIS’s glossary doesn’t name"}
-                    {r.dolCaseNumber ? (
-                      <>
-                        {", with DOL case "}
-                        <span style={styles.nowrap}>{r.dolCaseNumber}</span>
-                      </>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
+        <ReceiptList receipts={receipts} />
+      ) : first ? (
+        <Facts
+          rows={[
+            { label: "Your receipt number", value: first.receipt, mono: true },
+            ...(first.office ? [{ label: "Office", value: first.office }] : []),
+            ...(first.dolCaseNumber ? [{ label: "With DOL case", value: first.dolCaseNumber, mono: true }] : []),
+          ]}
+        />
       ) : null}
-
-      <Text className="em-text-body" style={styles.body}>
+      <Para>
         {several
           ? "If these are your receipts, confirm below, and check each one against its I-797 notice first. A typo watches someone else’s case, or nothing."
           : "If that’s your receipt, confirm below, and check it against your I-797 notice first. A typo watches someone else’s case, or nothing."}
-      </Text>
-      <Text className="em-text-secondary" style={styles.lag}>
-        We email you when a watched receipt&rsquo;s status changes, usually within the hour. Today&rsquo;s status isn&rsquo;t emailed: you
-        already know it. Every email says when we checked.
-      </Text>
-
-      {includesNews ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for occasional product news. The same click confirms that.
-        </Text>
-      ) : null}
-      {includesNewsletter ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for the weekly digest. The same click confirms that.
-        </Text>
-      ) : null}
-
-      <Section style={styles.cta}>
-        <EmailButton href={confirmUrl} variant="primary">
-          Confirm these alerts
-        </EmailButton>
-      </Section>
-
-      <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
-      </Text>
-    </EmailLayout>
+      </Para>
+      <Para>We email a change usually within the hour, and every email says when we checked.</Para>
+    </ConfirmEmail>
   );
 }
 
-/**
- * A receipt in the stamp, free to break after its three letters. Thirteen characters with no break point are wider
- * than a phone's card at the stamp's size; a case number breaks at its hyphens, a receipt has none. `<wbr>` adds no
- * character, so the number copies whole.
- */
-function ReceiptValue({ receipt }: { receipt: string }) {
+function ReceiptList({ receipts }: { receipts: readonly UscisConfirmReceipt[] }) {
   return (
-    <>
-      {receipt.slice(0, 3)}
-      <wbr />
-      {receipt.slice(3)}
-    </>
+    <Section style={{ margin: "0 0 20px 0" }}>
+      <table width="100%" cellPadding={0} cellSpacing={0} border={0} style={{ borderCollapse: "collapse" }}>
+        <caption className="em-text-secondary" style={styles.caption}>
+          The receipts this confirms
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" align="left" className="em-text-secondary" style={styles.head}>
+              Receipt number
+            </th>
+            <th scope="col" align="left" className="em-text-secondary" style={styles.head}>
+              Office
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {receipts.map((r) => (
+            <tr key={r.receipt}>
+              <td className="em-text em-divider" style={{ ...styles.cell, fontFamily: MONO_STACK, color: "#000001" }}>
+                {r.receipt}
+              </td>
+              <td className="em-text-body em-divider" style={{ ...styles.cell, fontFamily: SANS_STACK, color: "#2A2A2A" }}>
+                {r.office ?? "An office USCIS’s glossary doesn’t name"}
+                {r.dolCaseNumber ? (
+                  <>
+                    {", with DOL case "}
+                    <span style={{ whiteSpace: "nowrap" }}>{r.dolCaseNumber}</span>
+                  </>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
   );
 }
 
 const styles = {
-  nowrap: {
-    whiteSpace: "nowrap" as const,
-  },
-  provenance: {
-    fontFamily: MONO_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "14px 0 0 0",
-  },
-  listWrap: {
-    margin: "0 0 24px 0",
-  },
-  list: {
-    borderCollapse: "collapse" as const,
-  },
-  listCaption: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    lineHeight: "20px",
-    textAlign: "left" as const,
-    paddingBottom: "8px",
-  },
-  listHead: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 400 as const,
-    lineHeight: "20px",
-    padding: "0 12px 6px 0",
-    borderBottom: "2px solid #000001",
-  },
-  listNumber: {
-    fontFamily: MONO_STACK,
-    color: "#1A1A1A",
-    fontSize: "14px",
-    fontWeight: 600 as const,
-    lineHeight: "20px",
-    padding: "8px 12px 8px 0",
-    borderBottom: "1px solid #D9D9D9",
-    whiteSpace: "nowrap" as const,
-  },
-  listOffice: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    padding: "8px 0",
-    borderBottom: "1px solid #D9D9D9",
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 24px 0",
-  },
-  lag: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 24px 0",
-  },
-  newsNote: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "0 0 24px 0",
-  },
-  cta: {
-    marginBottom: "20px",
-  },
-  note: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "0",
-  },
+  caption: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px", textAlign: "left" as const, paddingBottom: "6px" },
+  head: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px", fontWeight: 600 as const, padding: "6px 6px 6px 0" },
+  cell: { fontSize: "14px", lineHeight: "20px", padding: "8px 6px 8px 0", borderTop: "1px solid #D9D9D9" },
 } as const;
 
-/** Preview props for the React Email dev server. */
 UscisAlertConfirm.PreviewProps = {
-  receipts: [{ receipt: "IOE0000000000", office: "USCIS online filing (ELIS)", dolCaseNumber: "G-100-26125-000000" }],
-  confirmUrl: "https://permtracker.app/uscis-alert/confirm?token=abc",
+  receipts: [{ receipt: "IOE0000000012", office: "USCIS online filing (ELIS)", dolCaseNumber: "G-100-26070-123456" }],
+  confirmUrl: "https://permtracker.app/uscis-alert/confirm?token=preview",
 } satisfies UscisAlertConfirmProps;
 
 export default UscisAlertConfirm;

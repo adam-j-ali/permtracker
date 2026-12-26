@@ -9,7 +9,12 @@ export type { EmailLayoutProps } from "./EmailLayout";
 export { EmailHero } from "./EmailHero";
 export type { EmailHeroProps, EmailPicture, HeroTint } from "./EmailHero";
 
-export { Facts, LineLink, MainButton, NextStep, Para, PartTitle, Small } from "./EmailParts";
+export { Facts, ItemList, LineLink, MainButton, NextStep, Para, PartTitle, Small } from "./EmailParts";
+
+export { BAR_FILL, BarList } from "./BarList";
+export type { BarRow } from "./BarList";
+
+export { ConfirmEmail } from "./ConfirmEmail";
 
 export { CodeBox } from "./CodeBox";
 

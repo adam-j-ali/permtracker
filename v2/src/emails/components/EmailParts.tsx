@@ -86,6 +86,47 @@ export function Facts({ rows }: { rows: readonly { label: string; value: React.R
   );
 }
 
+/**
+ * Several things that happened, one row each: a coloured edge (the status colour code, never the only sign), a small
+ * line, and what happened as the row's own 44px link.
+ */
+export function ItemList({ items }: { items: readonly { mark?: string; over?: string; title: string; href?: string; body?: string }[] }) {
+  return (
+    <Section style={styles.items}>
+      {items.map((it, i) => (
+        <table key={i} role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} className="em-divider" style={i === 0 ? undefined : styles.item}>
+          <tbody>
+            <tr>
+              {it.mark ? <td width={8} style={{ width: "8px", backgroundColor: it.mark }}>&nbsp;</td> : null}
+              <td style={it.mark ? styles.itemMarked : styles.itemPlain}>
+                {it.over ? (
+                  <Text className="em-text-secondary" style={styles.itemOver}>
+                    <EmailKeepWhole>{it.over}</EmailKeepWhole>
+                  </Text>
+                ) : null}
+                {it.href ? (
+                  <Link href={it.href} className="em-link-strong" style={styles.itemLink}>
+                    <EmailKeepWhole>{it.title}</EmailKeepWhole>
+                  </Link>
+                ) : (
+                  <Text className="em-text" style={styles.itemTitle}>
+                    <EmailKeepWhole>{it.title}</EmailKeepWhole>
+                  </Text>
+                )}
+                {it.body ? (
+                  <Text className="em-text-body" style={styles.itemBody}>
+                    <EmailKeepWhole>{it.body}</EmailKeepWhole>
+                  </Text>
+                ) : null}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      ))}
+    </Section>
+  );
+}
+
 /** The one next step: what it is, why, and one button. An email carries at most one. */
 export function NextStep({ title, body, href, button }: { title: string; body: string; href: string; button: string }) {
   return (
@@ -125,6 +166,23 @@ const styles = {
   factLabel: { display: "block", fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px" },
   factValue: { display: "block", fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "25px" },
   factMono: { display: "block", fontFamily: MONO_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "25px" },
+  items: { margin: "0 0 20px 0" },
+  item: { borderTop: "1px solid #D9D9D9" },
+  itemMarked: { padding: "10px 0 10px 14px" },
+  itemPlain: { padding: "10px 0" },
+  itemOver: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px", margin: 0 },
+  itemTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "16px", fontWeight: 700 as const, lineHeight: "23px", margin: 0 },
+  itemLink: {
+    fontFamily: SANS_STACK,
+    color: "#000001",
+    fontSize: "16px",
+    fontWeight: 700 as const,
+    lineHeight: "24px",
+    textDecorationLine: "underline" as const,
+    display: "block",
+    padding: "10px 0",
+  },
+  itemBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
   next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "8px 0 24px 0" },
   nextTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 4px 0" },
   nextBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "0 0 14px 0" },
