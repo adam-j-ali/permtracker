@@ -18,9 +18,10 @@ import { namedRfeForm, requestNoticeOf, requestNoun, rfeEntriesOn, type RfeEntry
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { h4RenewalEvents, h4RenewalFiled } from "../h4Road";
 import { i751WindowEvents } from "../i751Road";
+import { easternDay } from "../time";
 import { k1MarryEvents } from "../k1Road";
 import { n400EligibilityEvents } from "../naturalization";
-import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
+import { o1ExtensionInTime, o1PeriodBegun, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
 import { asylumClaimNext, asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
 import { ASYLEE_RELATIVE_DATE_FIELDS, ASYLEE_RELATIVE_LABELS } from "../asyleeRelative";
@@ -872,9 +873,10 @@ export function n400StepStates(c: RoadCase): Record<N400StepId, RoadStepState> {
  * done on an approval, or on what can't come without one: the period on the approval notice, a stamped visa or an
  * extension. A denial that stands (no later approval) stops the road there. The visa step is done once the visa is
  * stamped at a consulate, or at the approval itself when the person changes status in the United States. The period is
- * under way from then until an extension is filed on or before its last day (8 CFR 214.2(o)(11)), and done once one is.
+ * under way from then, or from its own first day when the visa's day wasn't typed, until an extension is filed on or
+ * before its last day (8 CFR 214.2(o)(11)), and done once one is. `today` is read only for a period with no visa day.
  */
-export function o1StepStates(c: RoadCase): Record<O1StepId, RoadStepState> {
+export function o1StepStates(c: RoadCase, today: () => string = easternDay): Record<O1StepId, RoadStepState> {
   const d = (field: string) => dateOf(c, field);
   const has = (field: string) => typeof c[field] === "string" && (c[field] as string).trim() !== "";
   const approved = d("o1ApprovalDate");
@@ -890,7 +892,7 @@ export function o1StepStates(c: RoadCase): Record<O1StepId, RoadStepState> {
     o1Filed: false,
     o1Decision: filed && !decided,
     o1Visa: approvedStands && !visa,
-    o1Period: visa && !extended,
+    o1Period: approvedStands && !extended && (visa || o1PeriodBegun(c, today())),
   };
   return factStepStates(O1_ROAD.map((s) => s.id), closed, open, deniedStands ? "o1Decision" : null);
 }

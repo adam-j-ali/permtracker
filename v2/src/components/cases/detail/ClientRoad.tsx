@@ -51,6 +51,12 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
   // Asked once, under the first step it would say something about.
   const askAt = ask ? road.steps.find((s) => estimatedStep(s) ?? (s.state === "now" && INQUIRY_STEPS.has(s.key)))?.key : undefined;
   const inquiries = useCaseInquiries(estimates ? caseData : null);
+  // One link to a form's page, at the first of its steps still to come: a second would say the same time again.
+  const posted = new Map<string, { words: string; href: string; at: MyRoadStep["key"] }>();
+  for (const s of road.steps) {
+    const p = postedFormOf(s);
+    if (p && !posted.has(p.href)) posted.set(p.href, { ...p, at: s.key });
+  }
   const about = road.about.filter((f) => f.field !== "caseBasis" && f.kind !== "path");
   const field = (f: (typeof about)[number]) =>
     open === f.field ? (
@@ -72,7 +78,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
       ) : null}{" "}
       <ol className="space-y-4">
         {road.steps.map((s) => {
-          const posted = postedFormOf(s);
+          const form = [...posted.values()].find((p) => p.at === s.key);
           const estimated = estimates ? estimatedStep(s) : null;
           return (
             <li key={s.key} className="object p-4 sm:p-5" aria-current={s.state === "now" ? "step" : undefined}>
@@ -86,9 +92,9 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
               {estimated ? <RoadStepEstimate caseData={caseData} step={estimated} client className="mt-3" /> : null}{" "}
               {askAt === s.key ? <SavedFactAsk uses={["clientEstimates"]} className="mt-3" /> : null}{" "}
               <StepInquiryLines inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)} whose="this" markPrivate className="mt-3" />{" "}
-              {posted ? (
-                <Link href={posted.href} className="link mt-2 inline-flex min-h-11 items-center gap-1 text-base font-semibold">
-                  <KeepWhole>{posted.words}</KeepWhole> <ArrowRightIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
+              {form ? (
+                <Link href={form.href} className="link mt-2 inline-flex min-h-11 items-center gap-1 text-base font-semibold">
+                  <KeepWhole>{form.words}</KeepWhole> <ArrowRightIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
                 </Link>
               ) : null}
             </li>

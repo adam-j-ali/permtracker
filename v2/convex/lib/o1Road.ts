@@ -67,6 +67,13 @@ export function o1Period(c: O1Facts): { from: string | null; until: string } | n
   return until ? { from: dayOf(get(c, "o1ValidFromDate")), until } : null;
 }
 
+/** The period has begun by `today`: its first day has come, or only its last day is typed, which the notice gives with a first. */
+export function o1PeriodBegun(c: O1Facts, today: string): boolean {
+  const p = o1Period(c);
+  const from = p ? p.from : dayOf(get(c, "o1ValidFromDate"));
+  return from ? from <= today : p !== null;
+}
+
 /**
  * A period typed longer than (o)(6)(iii)(A) allows: past the day O1_MAX_YEARS on from its first day (a February 29
  * counted on March 1, the later day, so a real three-year period is never named). False without both days.

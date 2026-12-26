@@ -57,6 +57,9 @@ check(rs.asylum_view(people(9), DAY + WEEK - dt.timedelta(days=1), five) == five
 check(rs.asylum_view([], DAY + dt.timedelta(days=1), five) == five, "nor when a timeline is taken away")
 later = rs.asylum_view(people(9), DAY + WEEK, five)
 check(later["builtOn"] == (DAY + WEEK).isoformat() and later["all"][0]["people"] == 9, "on the seventh day it's worked out again")
+nine = rs.asylum_view(people(9), DAY, None)
+gone = rs.asylum_view(people(8), DAY + WEEK, nine)
+check(gone == {**rs.asylum_view(people(8), DAY + WEEK, None), "lastDecisions": 0} and gone["all"] != nine["all"], "a removed timeline is in no wait's median or count by then")
 check(rs.asylum_view(people(4), DAY + WEEK, five)["all"] == [], "and goes when it's under the floor")
 
 print("how cases ended")
