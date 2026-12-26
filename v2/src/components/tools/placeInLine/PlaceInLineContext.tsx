@@ -148,15 +148,20 @@ export function PlaceInLineForm({ className }: { className?: string }) {
 
 /**
  * Under a tool's heading on the shared page: the line and date it's answering for, and the way back to the boxes. A
- * reader who arrives at a section (an old address forwards to one) sees what it's showing before its figures.
+ * reader who arrives at a section (an old address forwards to one) sees what it's showing before its figures. The line
+ * and date are named once on the page, so the other sections carry only the way back (`linkOnly`).
  */
-export function PlaceSelectionNote({ className }: { className?: string }) {
+export function PlaceSelectionNote({ className, linkOnly = false }: { className?: string; linkOnly?: boolean }) {
   const linked = usePlaceInLine();
   if (!linked) return null;
   return (
     <p className={cn("text-base leading-relaxed text-soft", className)}>
-      For {keepWhole(placeLineName(linked.category, linked.country))}
-      {linked.priorityDate ? `, priority date ${formatAsOf(linked.priorityDate) ?? linked.priorityDate}.` : ", with no priority date yet."}{" "}
+      {linkOnly ? null : (
+        <>
+          For {keepWhole(placeLineName(linked.category, linked.country))}
+          {linked.priorityDate ? `, priority date ${formatAsOf(linked.priorityDate) ?? linked.priorityDate}.` : ", with no priority date yet."}{" "}
+        </>
+      )}
       <a href={`#${PLACE_SECTION.form}`} className="link inline-flex min-h-11 items-center font-semibold">
         Change the line or the date
       </a>
