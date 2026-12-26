@@ -15,8 +15,8 @@ import { toast } from "@/lib/toast";
 
 /**
  * The dashboard asks an account from before the Privacy Policy named every counted fact, once, whether its cases may count
- * in the public wait times (convex/users.ts, countCasesAsk; convex/lib/countedFacts.ts). Nothing of its cases counts until
- * it says yes, as the policy promises. The words are the ones the policy was approved with. No thanks is never asked
+ * in the public wait times (convex/users.ts, countCasesAsk; convex/lib/countedFacts.ts). These facts count only
+ * once it says yes, as the policy promises. The words are the ones the policy was approved with. No thanks is never asked
  * over; Settings keeps the switch.
  */
 export function CountCasesAsk() {

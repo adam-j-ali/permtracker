@@ -119,6 +119,9 @@ last complete sweep, nothing asked of DOL), the builders every pass runs, the fu
 filings by day, then expires the sweep's pages. About ten minutes on a quiet disk; over half an hour right after a
 release, while the old build's page cache is deleted beside it (Nov 12 2026: the employer map's read of the LCA
 table took 21 minutes, so that step has an hour).
+- It waits until the release is 15 minutes old, 20 minutes at most (`SETTLE_MIN` and `SETTLE_MAX_MIN` in
+  `bin/permtracker-sweep`): until then the page cache is empty and every page read reaches the database (Dec 26 2026).
+  It waits before it takes the lock, so the daytime passes carry on.
 - It can't fail a deploy: it starts in the background after the site has answered, and a failure to start is a log line.
 - It can't block a sweep: it shares the case sweeps' lock, so it does nothing when a case sweep is due within 80
   minutes (`DOCS_GIVE_WAY` in `bin/permtracker-sweep`), and its unit is stopped at 75

@@ -4,7 +4,7 @@ import type { DailyUpdateViewProps } from "@/components/updates/DailyUpdateView"
 import { dayCases, daysBefore, lettersIn, summariseDay } from "@/lib/dailyUpdate";
 import { isIsoDate } from "@/lib/dateCoverage";
 import { getActivitySeries } from "@/lib/db/activity";
-import { getChangeCalendar, getChangeDay, getPermDayMoves } from "@/lib/db/changes";
+import { getChangeDay, getPermDayMoves, getPermMoveDays } from "@/lib/db/changes";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getWageDeterminations } from "@/lib/db/wageDeterminations";
 import { dolDayOf } from "@/lib/dolDay";
@@ -21,7 +21,7 @@ import { wageDayWhole } from "@/lib/sweepSchedule";
  * record held 25 withdrawals and no decision by DOL, and a page that opened on it would have read as "DOL
  * certified nothing".
  *
- * WHAT A FAILED READ DOES. The calendar and the day's list throw, so the page keeps its last good render. The
+ * WHAT A FAILED READ DOES. The days on record and the day's list throw, so the page keeps its last good render. The
  * daily series, the check's stamp and the wage determinations are read softly: without them the page loses the
  * comparison with a usual day, the earlier days, the "last check" line or the wage line, and says nothing false.
  */
@@ -43,13 +43,11 @@ async function usualLettersOn(days: readonly string[]): Promise<number | null> {
 export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad | null> {
   const now = Date.now();
   const today = dolDayOf(now);
-  const [calendar, seriesAll, checks] = await Promise.all([
-    getChangeCalendar(),
+  const [{ days: withPerm, since }, seriesAll, checks] = await Promise.all([
+    getPermMoveDays(now),
     getActivitySeries().catch(softFail("perm-updates.series", [])),
     getCheckTimes(),
   ]);
-  const withPerm = calendar.days.filter((d) => d.byProgram.perm > 0).map((d) => d.date).sort((a, b) => b.localeCompare(a));
-  const since = calendar.observedSince;
 
   let day: string;
   const closedAfter: { date: string; name: string }[] = [];

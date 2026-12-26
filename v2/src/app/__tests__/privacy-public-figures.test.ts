@@ -23,7 +23,7 @@ const APPROVED = [
   "What never counts: a name, an employer, a law firm, a job, a case number, receipt number or A-number, why a visa was refused, what an immigration judge decided, a note, a document or anything else about your account",
   "Only counts and times across many cases are published, never one case. Nothing is shown from fewer than five cases, and how asylum cases ended is shown only as totals",
   "If you manage cases for others, the same facts count from your clients' cases. Switch it off if a client hasn't agreed",
-  "For an account made from December 26, 2026, the switch starts on. If your account is older, we ask you once, and these facts count only if you say yes",
+  "For an account made from December 26, 2026, the switch starts on. If your account is older, we ask you once, and these facts count only if you say yes. If you already count your cases, the dates you agreed to keep counting",
   "When you switch it off, or delete a case or your account, that case leaves the figures at the next update, within the hour",
 ];
 

@@ -596,7 +596,8 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 For an account made from December 26, 2026, the switch starts on. If your account is older, we ask you
-                once, and these facts count only if you say yes
+                once, and these facts count only if you say yes. If you already count your cases, the dates you agreed
+                to keep counting
               </li>{" "}
               <li>
                 Counting your cases makes the figures better for everyone waiting on the same step. The risk is small,

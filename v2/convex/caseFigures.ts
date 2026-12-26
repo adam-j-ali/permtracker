@@ -1,9 +1,11 @@
+import { normaliseRecordCaseNumber } from "../src/lib/flagCaseNumber";
+import { normaliseReceipt } from "../src/lib/uscis/receipt";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
 import { OFFICE_OUTCOMES, type OfficeOutcome } from "./lib/caseOutcomes";
-import { countedFacts, countsFacts, EARLIER_DATES_COUNT, factsOpen } from "./lib/countedFacts";
+import { countedFacts, countsFacts, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 
 /**
@@ -43,13 +45,18 @@ async function filledByReading(ctx: QueryCtx, userId: Id<"users">): Promise<Map<
 }
 
 /**
- * The numbers that name one case at DOL or USCIS, read here to count it once and never sent on. A spouse's or child's
- * case is named by its own I-485 alone: the petition is the main applicant's.
+ * The numbers that name one case at DOL or USCIS, read here to count it once and never sent on: a PERM number and USCIS
+ * receipts. The DOL case number box is free text, so an office's own "12" names nothing, and one LCA or wage request can
+ * cover several workers: a wage request's number stands in only while the case has no other. A spouse's or child's case
+ * is named by its own I-485 alone: the petition is the main applicant's.
  */
 function numbersOf(c: Doc<"cases">): string[] {
-  if (c.derivative) return c.i485ReceiptNumber?.trim() ? [c.i485ReceiptNumber.trim().toUpperCase()] : [];
-  return [c.eta9089CaseNumber, c.caseNumber, c.i140ReceiptNumber, c.i130ReceiptNumber, c.i485ReceiptNumber]
-    .flatMap((n) => (n?.trim() ? [n.trim().toUpperCase()] : []));
+  const receipts = (c.derivative ? [c.i485ReceiptNumber] : [c.i140ReceiptNumber, c.i130ReceiptNumber, c.i485ReceiptNumber])
+    .flatMap((n) => (n ? normaliseReceipt(n) ?? [] : []));
+  if (c.derivative) return receipts;
+  const dol = [c.eta9089CaseNumber, c.caseNumber, c.pwdCaseNumber].flatMap((n) => (n ? normaliseRecordCaseNumber(n) ?? [] : []));
+  const own = [...dol.filter((n) => n.program === "perm").map((n) => n.caseNumber), ...receipts];
+  return own.length ? own : dol.filter((n) => n.program === "pwd").map((n) => n.caseNumber);
 }
 
 export const caseFigureRowV = v.object({
@@ -95,7 +102,7 @@ export const exportForMerge = internalQuery({
       if (p.deletedAt !== undefined) continue;
       const user = await ctx.db.get(p.userId);
       const facts = countsFacts({ user, profile: p });
-      if (factsOpen() && !facts && !EARLIER_DATES_COUNT) continue;
+      if (factsOpen() && !facts && !earlierDatesCount()) continue;
       const later = countsLaterDates(user?.policyAcceptedVersion);
       const cases = await ctx.db
         .query("cases")
@@ -150,6 +157,10 @@ export const exportForMerge = internalQuery({
             : {}),
           ...(later ? laterDates(c) : {}),
         };
+        // The same rule as above: a copy another account already handed over isn't counted again.
+        const numbers = numbersOf(c);
+        if (numbers.some((n) => held.has(n))) continue;
+        for (const n of numbers) held.set(n, out.length);
         const read = filled.get(c._id);
         out.push(read ? (Object.fromEntries(Object.entries(row).filter(([field]) => !read.has(field))) as typeof row) : row);
       }

@@ -22,6 +22,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
@@ -223,6 +224,8 @@ export default async function PermRecruitmentPage() {
             </div>
           </section>
 
+          <PhonePart shutOn="both" title="The newspapers" line={doc.papers[0] ? `${doc.papers[0].label} leads, named on ${formatInt(doc.papers[0].n)} cases.` : "Every paper named for a print ad, and each state's."} className="mt-10">
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
           <section className="mt-12" aria-labelledby="papers">
             <h2 id="papers" className={SECTION_TITLE}>The newspapers</h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -260,6 +263,8 @@ export default async function PermRecruitmentPage() {
               noun="states"
             />
           </section>
+          </div>
+          </PhonePart>{" "}
 
           <section className="mt-12 max-w-3xl" aria-labelledby="more">
             <h2 id="more" className={SECTION_TITLE}>The rules, step by step</h2>{" "}
@@ -298,7 +303,7 @@ export default async function PermRecruitmentPage() {
         </>
       )}
 
-      <StepBothSources here="/perm-recruitment" groups={["pwd", "perm"]} />{" "}
+      <StepBothSources here="/perm-recruitment" groups={["pwd", "perm"]} foldOnPhone foldOnWide />{" "}
       <GuidesFor page="/perm-recruitment" skip={["how-long-perm-recruitment-stays-valid", "perm-sunday-ads-additional-recruitment-steps"]} />{" "}
       <DataProvenance datasets={["perm-cases"]} />
     </div>

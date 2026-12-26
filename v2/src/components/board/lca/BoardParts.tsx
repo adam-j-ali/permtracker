@@ -144,7 +144,7 @@ export function LcaNowStrip({ working, reading, waiting, wait, filed, file, week
           value={filed.value}
           trend={filed.trend}
           visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} className={sparkInk(filed.trend?.tone)} /> : undefined}
-          note="LCAs in DOL's case-status service, by the month filed"
+          note="By the month filed"
         />
       ) : null}{" "}
       {file ? (

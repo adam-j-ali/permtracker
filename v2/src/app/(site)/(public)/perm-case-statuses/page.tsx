@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { ArrowDownIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -403,12 +403,15 @@ export default async function PermCaseStatusesPage() {
             <li key={pr.id}>
               <a
                 href={`#${pr.id}`}
-                className="flex min-h-[44px] flex-col gap-0.5 border-2 border-border bg-card px-4 py-3 shadow-hard hover:bg-tint"
+                className="flex min-h-[44px] items-center justify-between gap-3 border-2 border-border bg-card px-4 py-3 shadow-hard hover:bg-tint"
               >
-                <span className="font-heading font-bold">{keepWhole(pr.label)}</span>{" "}
-                <span className="font-mono text-sm text-muted-foreground">
-                  {anchors.filter((a) => a.program === pr.program).length} statuses
-                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-heading font-bold">{keepWhole(pr.label)}</span>{" "}
+                  <span className="font-mono text-sm text-muted-foreground">
+                    {anchors.filter((a) => a.program === pr.program).length} statuses
+                  </span>
+                </span>{" "}
+                <ArrowDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0" />
               </a>{" "}
             </li>
           ))}

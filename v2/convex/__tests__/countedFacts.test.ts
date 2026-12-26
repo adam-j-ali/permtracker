@@ -120,6 +120,33 @@ describe("whose cases count", () => {
     expect(before.some((c) => c.facts)).toBe(false);
   });
 
+  it("an older account's dates go on counting once the policy says so, its other facts only after a yes, and a no stops both", async () => {
+    const saved = { pwdFilingDate: "2025-01-10", i140FilingDate: "2025-08-01", chargeabilityCountry: "India", i140ServiceCenter: "Texas" };
+    const accounts = { older: { cases: [saved] }, no: { cases: [saved], profile: { countCaseDates: false } }, unset: { cases: [saved], profile: { countCaseDates: undefined } } };
+    const w = await world(accounts);
+    expect((await w.read()).cases).toEqual([]);
+    expect(await w.as("older").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true, all: false });
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const counted = (await w.read()).cases;
+    expect(counted).toHaveLength(1);
+    expect(counted[0]).toMatchObject({ pwdFilingDate: "2025-01-10", i140FilingDate: "2025-08-01" });
+    expect(JSON.stringify(counted[0])).not.toMatch(/India|Texas|facts/);
+    expect(await w.as("older").query(api.users.caseCounting, {})).toEqual({ on: true, facts: true, all: false });
+    expect(await w.as("older").query(api.users.countCasesAsk, {})).toBe(true);
+    await w.as("older").mutation(api.users.answerCountCasesAsk, { yes: false, version: PUBLIC_FIGURES_VERSION });
+    expect((await w.read()).cases).toEqual([]);
+  });
+
+  it("a case an older account and a newer one both keep counts once, by the newer one's facts, whichever comes first", async () => {
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const saved = { eta9089FilingDate: "2025-08-01", eta9089CaseNumber: "G-100-25213-000000" };
+    for (const accounts of [{ firm: { cases: [saved] }, client: { ...NEW, cases: [saved] } }, { client: { ...NEW, cases: [saved] }, firm: { cases: [saved] } }]) {
+      const counted = (await (await world(accounts)).read()).cases;
+      expect(counted).toHaveLength(1);
+      expect(counted[0]!.facts).toMatchObject({ eta9089FilingDate: "2025-08-01" });
+    }
+  });
+
   it("every kind of case, a date the person's USCIS account gave included, and never a sample or a duplicate", async () => {
     const w = await world({
       me: {
@@ -165,6 +192,15 @@ describe("whose cases count", () => {
     expect(JSON.stringify(cases)).not.toContain(number);
   });
 
+  it("two strangers' cases both count when only an office's own number, one LCA or one wage request matches", async () => {
+    const i140 = (n: string) => ({ i140ReceiptNumber: n, i140FilingDate: "2026-04-10" });
+    const w = await world({
+      a: { ...NEW, cases: [{ caseNumber: "12", ...i140("LIN3512345671") }, { caseNumber: "I-200-26100-000001", ...i140("LIN3512345672") }, { pwdCaseNumber: "P-100-26100-000001", ...i140("LIN3512345673") }] },
+      b: { ...NEW, cases: [{ caseNumber: "12", ...i140("LIN3512345674") }, { caseNumber: "I-200-26100-000001", ...i140("LIN3512345675") }, { pwdCaseNumber: "P-100-26100-000001", ...i140("LIN3512345676") }] },
+    });
+    expect((await w.read()).cases).toHaveLength(6);
+  });
+
   it("a spouse's own case counts beside the main applicant's, whatever petition number it carries", async () => {
     const i140ReceiptNumber = "LIN3512345678";
     const w = await world({
@@ -190,12 +226,12 @@ describe("the one question", () => {
 
   it("a yes counts them, a no switches it all off, and neither is asked over", async () => {
     const w = await world({ yes: {}, no: {} });
-    expect(await w.as("yes").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true });
+    expect(await w.as("yes").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true, all: false });
     await w.as("yes").mutation(api.users.answerCountCasesAsk, { yes: true, version: PUBLIC_FIGURES_VERSION });
     await w.as("no").mutation(api.users.answerCountCasesAsk, { yes: false, version: PUBLIC_FIGURES_VERSION });
     expect((await w.read()).cases).toHaveLength(1);
-    expect(await w.as("yes").query(api.users.caseCounting, {})).toEqual({ on: true, facts: true });
-    expect(await w.as("no").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true });
+    expect(await w.as("yes").query(api.users.caseCounting, {})).toEqual({ on: true, facts: true, all: true });
+    expect(await w.as("no").query(api.users.caseCounting, {})).toEqual({ on: false, facts: true, all: false });
     for (const who of ["yes", "no"]) expect(await w.as(who).query(api.users.countCasesAsk, {})).toBe(false);
   });
 

@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ db: null as unknown, sql: [] as string[], fetchedAt: 0 }));
+const h = vi.hoisted(() => ({ db: null as unknown, sql: [] as string[], args: [] as (string | number)[][], fetchedAt: 0 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/publicData", () => ({
   getFreshness: async () => ({ "lca-status": { fetchedAt: h.fetchedAt }, "seasonal-status": { fetchedAt: h.fetchedAt } }),
@@ -10,6 +10,7 @@ vi.mock("@/lib/db/publicData", () => ({
 vi.mock("@/lib/db/client", () => ({
   rows: async (sql: string, args: (string | number)[] = []) => {
     h.sql.push(sql);
+    h.args.push(args);
     return (h.db as DatabaseSync).prepare(sql).all(...args);
   },
 }));
@@ -19,7 +20,7 @@ import { getLcaBoardReads, getLcaNewestReads, WAIT_DAYS } from "@/lib/db/lcaBoar
 import { getSeasonalBoardReads, getSeasonalNewestReads } from "@/lib/db/seasonalBoard";
 import { lcaDays, lcaReadAt, lcaToday } from "@/lib/lcaBoard";
 import { h2aShortFrom, seasonalDayOf, seasonalDays, seasonalReading } from "@/lib/seasonalBoard";
-import { easternDay } from "@convex/lib/time";
+import { easternDay, easternDaysBack } from "@convex/lib/time";
 
 type LcaReads = Pick<Awaited<ReturnType<typeof getLcaBoardReads>>, "moves" | "asOf" | "now">;
 type SeasonalReads = Pick<Awaited<ReturnType<typeof getSeasonalBoardReads>>, "filed" | "moves" | "asOf" | "now">;
@@ -103,10 +104,25 @@ describe("the boards' own reads", () => {
     const want = plain(
       `SELECT e.changed_at AS t, s.filing_date AS f, COUNT(*) AS n FROM lca_case_events e JOIN lca_case_status s ON s.case_number = e.case_number
         WHERE e.to_status = 'CERTIFIED' AND e.changed_at >= ? GROUP BY t, f ORDER BY t, f`,
-      now - WAIT_DAYS * 86_400_000,
+      easternDaysBack(now, WAIT_DAYS),
     );
     expect(want.some((w) => w.f === "2026-06-01")).toBe(true);
     expect([...got].sort((a, b) => a.t - b.t || a.f.localeCompare(b.f))).toEqual(want);
+  });
+
+  it("asks for the same moves all day, and for a whole oldest day", async () => {
+    const windows = async (clock: number) => {
+      h.args.length = 0;
+      await getLcaBoardReads(null, clock);
+      await getLcaNewestReads(clock);
+      const { movesFrom } = await getSeasonalBoardReads(clock);
+      expect(movesFrom).toBe(Date.parse("2026-11-18T05:00:00Z"));
+      return h.args.filter((a) => a.some((x) => typeof x === "number"));
+    };
+    const early = await windows(Date.parse("2026-12-24T05:00:01Z"));
+    expect(early.length).toBeGreaterThan(3);
+    // 11:59 PM Eastern, already the next day by UTC.
+    expect(await windows(Date.parse("2026-12-25T04:59:00Z"))).toEqual(early);
   });
 
   it("counts the same filings with the settled months held, and reads those months once", async () => {

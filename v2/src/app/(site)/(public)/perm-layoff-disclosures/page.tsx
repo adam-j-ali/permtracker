@@ -278,6 +278,7 @@ export default async function Page() {
               title="Which jobs"
               lede={`The occupations with the most yeses in ${fyLabel(doc)}.`}
               foldOnPhone
+              foldOnWide
               foldLine={`${doc.jobs[0]!.title} had the most, ${formatInt(doc.jobs[0]!.yes)}`}
             >
               <BarRows
@@ -323,7 +324,7 @@ export default async function Page() {
         <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-6 max-w-5xl" />
         </>
       )}{" "}
-      <PageSection id="question" title="The question, as DOL asks it" lede="Form ETA-9089, Section G, question 12.">
+      <PageSection id="question" title="The question, as DOL asks it" lede="Form ETA-9089, Section G, question 12." foldOnPhone foldOnWide foldLine="Form ETA-9089, Section G, question 12, and what a yes means.">
         <div>
           <ScreenshotFigure
             src={FORM_PICTURE}

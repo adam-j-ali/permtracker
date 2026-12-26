@@ -2,8 +2,10 @@
 """lca_wage_sources: the split by year, publishers grouped, employers by page."""
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_wage_sources as bws  # noqa: E402
@@ -84,6 +86,16 @@ def main() -> int:
           [("National Institute of Health", 3)])
     check("an employer's spellings count once on its page, with its share",
           [(e["slug"], e["survey"], e["lcas"]) for e in doc["employers"]], [("acme", 20, 51)])
+    # The page is worked out again from kept counts: a change of an employer's page shows with no read of the files.
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["PT_KEPT_READS"] = d
+        db.script(["CREATE TABLE ingest_runs (script TEXT, status TEXT, rows_written INTEGER, finished_at INTEGER)"])
+        check("the kept counts make the same page", (bws.plan(bws.read(db), "2026-06-30"), bws.plan(bws.read(db), "2026-06-30")), (doc, doc))
+        db.execute("UPDATE employer_page_map SET page_slug = 'acme-group' WHERE page_slug = 'acme'", [])
+        db.execute("ALTER TABLE lca_cases RENAME TO lca_cases_away", [])
+        moved = bws.plan(bws.read(db), "2026-06-30")
+        check("an employer's new page is on it, the files unread", [e["slug"] for e in moved["employers"]], ["acme-group"])
+        os.environ.pop("PT_KEPT_READS")
     print(f"{len(FAILED)} failure(s)")
     return 1 if FAILED else 0
 

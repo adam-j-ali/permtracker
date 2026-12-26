@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -112,6 +113,13 @@ def main() -> int:
     for unit in ("apt-daily-upgrade.service", "permtracker-db-refresh.service"):
         check(f"the script waits while {unit} runs", unit in script)
     check("the script waits while a release runs", "/srv/permtracker/health/deploying" in script)
+    # Run as written, with systemd's own words: a oneshot unit reads "activating" while it runs.
+    busy = script[script.index("busy(){"):script.index("\n}\n", script.index("busy(){")) + 3]
+    for word, code, waits in (("activating", 3, True), ("active", 0, True), ("inactive", 3, False), ("failed", 3, False)):
+        stand_in = f'systemctl(){{ [ "$2" = permtracker-db-refresh.service ] || {{ echo inactive; return 3; }}; echo {word}; return {code}; }}\n'
+        got = subprocess.run(["bash", "-c", f"DEPLOYING=/nowhere\n{stand_in}{busy}busy"], capture_output=True, text=True)
+        check(f"a database refresh that reads {word} {'is waited for' if waits else 'is not'}",
+              (got.returncode == 0) is waits and ("permtracker-db-refresh" in got.stdout) is waits, got.stdout + got.stderr)
 
     # The probes: each shape the rules exist for must be caught by the readers above.
     check("probe: a live reboot setting after a commented one is read as on",

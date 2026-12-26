@@ -93,9 +93,9 @@ export function SiteBreadcrumbs({
     // doesn't stick and carries the trail and the day the page last changed.
     <div
       className={cn(
-        // The day takes a line of its own when it doesn't fit beside the trail: a phone's link up is read whole before
-        // it shares a row, and truncates only when it's wider than the screen.
-        "flex flex-wrap items-center justify-between gap-x-3 sm:gap-x-6",
+        // A phone keeps one row: the day holds its width and the link up gives way, truncating. Wider, the day takes a
+        // line of its own when it doesn't fit beside the trail.
+        "flex items-center justify-between gap-x-3 sm:flex-wrap sm:gap-x-6",
         // Beside the rail, below lg, the trail starts past the rail's 44px
         // handle, which is fixed on the screen's left edge at this height.
         column ? "w-full pl-10 pr-4 pt-3 sm:pr-6 lg:pl-6" : "mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6",
