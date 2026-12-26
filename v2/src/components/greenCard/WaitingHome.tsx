@@ -42,6 +42,7 @@ import { YourGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { RoadAsk } from "./RoadAsk";
 import { RoadAlerts } from "./YourAlerts";
+import { datesOf, SOON_DAYS, YourDates } from "./YourDates";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
 
@@ -62,12 +63,15 @@ export function WaitingHome(): ReactNode {
   const mine = useQuery(api.caseReceipts.mine);
   // The visa bulletin read for each case's line: a lane's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
+  const dates = datesOf(useQuery(api.dashboard.getDeadlines));
   const today = readerToday();
   const cards = useCaseCards(cases ?? NO_CASES, today);
   // The "Today" card is drawn by the green card home, which holds its figures, into the top of this page.
   const [todaySlot, setTodaySlot] = useState<HTMLDivElement | null>(null);
   // The answer (when, and the place in line) goes inside its own case's card, drawn by the home the same way.
   const [answerSlot, setAnswerSlot] = useState<HTMLDivElement | null>(null);
+  // What the person follows is read last, after every case's own card.
+  const [alertsSlot, setAlertsSlot] = useState<HTMLDivElement | null>(null);
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
@@ -120,6 +124,17 @@ export function WaitingHome(): ReactNode {
     }),
   ];
   // The case the page answers for leads; the rest keep their order.
+  const yourDates = (
+    <YourDates
+      dates={dates}
+      nameOf={(id) => {
+        const c = rows.find((r) => String(r._id) === id);
+        return c ? caseNameOf(c, rows) : null;
+      }}
+    />
+  );
+  // Late or near, a date comes before any figure.
+  const datesFirst = dates.length > 0 && dates[0]!.daysUntil <= SOON_DAYS;
   lanes.sort((a, b) => Number(!!b.answer) - Number(!!a.answer));
   return (
     <div className="space-y-12">
@@ -142,17 +157,20 @@ export function WaitingHome(): ReactNode {
         <div ref={setTodaySlot} className="empty:hidden" />{" "}
         {/* The road first: with one case it's almost surely theirs, and the question under it changes nothing they see. */}
         <JourneyMap lanes={lanes} today={today} />{" "}
-        <RoadAsk cases={rows as never} />{" "}
-        <ShareMyCasesButton cards={cards} today={today} />
+        <RoadAsk cases={rows as never} />
       </div>{" "}
-      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} /> : null}{" "}
-      {/* The green card home lists the account's alerts; without it, every other road gets the same list here. */}
-      {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
+      {datesFirst ? yourDates : null}{" "}
+      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} alertsSlot={alertsSlot} /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (
         <SeasonalCard key={c._id} c={c} title={caseNameOf(c, rows).title} compact />
-      ))}
+      ))}{" "}
+      {datesFirst ? null : yourDates}{" "}
+      {/* The green card home lists the account's alerts, drawn here; without it, every other road gets the same list. */}
+      <div ref={setAlertsSlot} className="empty:hidden" />{" "}
+      {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
+      <ShareMyCasesButton cards={cards} today={today} />
     </div>
   );
 }

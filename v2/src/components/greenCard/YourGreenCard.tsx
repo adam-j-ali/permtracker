@@ -52,9 +52,12 @@ export function YourGreenCard({
   mapAbove = false,
   roadKey = null,
   answerSlot = null,
+  alertsSlot = null,
   alertControl,
 }: {
   data: GreenCardHomeData;
+  /** Where the alerts go instead of the end of this home: the foot of the page it's on. */
+  alertsSlot?: HTMLElement | null;
   /** The switch for one number's email, where the account can change it here (YourNumbers). */
   alertControl?: (n: HomeNumber) => ReactNode;
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
@@ -96,6 +99,21 @@ export function YourGreenCard({
   const headed = !inCard && (!!milestone || !heroIsEmpty(data, mapAbove));
   const Sub = headingAs === "h1" || !headed ? "h2" : "h3";
   const Inner = Sub === "h2" ? "h3" : "h4";
+  const alerts = (
+    <section aria-labelledby="your-alerts" data-tour="gc-alerts">
+      <Sub id="your-alerts" className={SECTION_TITLE}>
+        Your alerts
+      </Sub>{" "}
+      {data.alerts.length > 0 ? (
+        // The numbers above already say which of them are followed, so the list waits behind its count.
+        <Fold name="alerts" summary={<span data-private>{wholeNumbers(alertsLine(data.alerts, data.numbers))}</span>}>
+          <AlertList alerts={data.alerts} dolRoad={dolRoad} />
+        </Fold>
+      ) : (
+        <AlertList alerts={data.alerts} dolRoad={dolRoad} offNumbers={data.numbers.some((n) => n.alert === "off")} />
+      )}
+    </section>
+  );
   return (
     <div className="space-y-12">
       {inCard ? createPortal(<LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} />, answerSlot) : null}{" "}
@@ -166,21 +184,7 @@ export function YourGreenCard({
       {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
       {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}{" "}
 
-      {showAlerts ? (
-        <section aria-labelledby="your-alerts" data-tour="gc-alerts">
-          <Sub id="your-alerts" className={SECTION_TITLE}>
-            Your alerts
-          </Sub>{" "}
-          {data.alerts.length > 0 ? (
-            // The numbers above already say which of them are followed, so the list waits behind its count.
-            <Fold name="alerts" summary={<span data-private>{wholeNumbers(alertsLine(data.alerts, data.numbers))}</span>}>
-              <AlertList alerts={data.alerts} dolRoad={dolRoad} />
-            </Fold>
-          ) : (
-            <AlertList alerts={data.alerts} dolRoad={dolRoad} />
-          )}
-        </section>
-      ) : null}
+      {showAlerts ? (alertsSlot ? createPortal(alerts, alertsSlot) : alerts) : null}
     </div>
   );
 }

@@ -76,7 +76,10 @@ export function YourGreenCardHome({
   mapAbove = false,
   todaySlot = null,
   answerSlot = null,
+  alertsSlot = null,
 }: {
+  /** Where the alerts are drawn: the foot of the page, after every case's own card (WaitingHome). */
+  alertsSlot?: HTMLElement | null;
   headingAs?: "h1" | "h2";
   /** Where the answer goes: inside the case's own card at the top of the page. */
   answerSlot?: HTMLElement | null;
@@ -173,6 +176,7 @@ export function YourGreenCardHome({
       roadKey={roadKey}
       todaySlot={todaySlot}
       answerSlot={answerSlot}
+      alertsSlot={alertsSlot}
       alertControl={(n) => {
         // The receipts on the person's saved cases: one only followed is turned off in Settings.
         const item = held.find((r) => r.receipt === n.number);
@@ -192,9 +196,11 @@ function Tracked({
   roadKey = null,
   todaySlot = null,
   answerSlot = null,
+  alertsSlot = null,
   alertControl,
 }: {
   home: GreenCardHomeData | null;
+  alertsSlot?: HTMLElement | null;
   alertControl?: (n: HomeNumber) => ReactNode;
   answerSlot?: HTMLElement | null;
   steps: StepTimesDoc | null;
@@ -230,6 +236,7 @@ function Tracked({
         mapAbove={mapAbove}
         roadKey={roadKey}
         answerSlot={home.sample === true ? null : answerSlot}
+        alertsSlot={alertsSlot}
         alertControl={alertControl}
       />
     </section>

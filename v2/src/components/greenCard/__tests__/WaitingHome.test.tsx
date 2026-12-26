@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 
 import { FORM_PAGES } from "@/lib/uscisForms";
 
-const state: { cases: unknown[]; mine: unknown; prefs: unknown } = { cases: [], mine: { receipts: [], followed: [] }, prefs: null };
+const state: { cases: unknown[]; mine: unknown; prefs: unknown; dates: unknown } = { cases: [], mine: { receipts: [], followed: [] }, prefs: null, dates: undefined };
 vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
@@ -16,7 +16,7 @@ vi.mock("convex/react", async () => {
   return {
     useQuery: (q: Parameters<typeof getFunctionName>[0]) => {
       const name = getFunctionName(q);
-      return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : name === "emailPrefs:mine" ? state.prefs : state.cases;
+      return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : name === "emailPrefs:mine" ? state.prefs : name === "dashboard:getDeadlines" ? state.dates : state.cases;
     },
     useMutation: () => vi.fn(),
     useConvex: () => ({}),
@@ -52,6 +52,31 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     render(<WaitingHome />);
     expect(screen.getByRole("heading", { level: 1, name: "Your journey" })).toBeInTheDocument();
     expect(screen.getByTestId("gc-home")).toHaveAttribute("data-heading", "h2");
+  });
+
+  it("lists the person's dates after their figures, and before them when one is late or near", () => {
+    const due = (label: string, daysUntil: number) => ({ caseId: "v1", type: "x", label, dueDate: "2027-04-01", daysUntil, employerName: "Northwind Analytics", beneficiaryName: "", positionTitle: "" });
+    const board = (over: object) => ({ overdue: [], thisWeek: [], thisMonth: [], later: [], ...over });
+    state.cases = [ROAD, VISA];
+    state.dates = board({ later: [due("Work permit renewal opens", 1480), due("H-1B extension filing opens", 96), due("H-1B stay ends", 278), due("Six years in H-1B end", 279)] });
+    const order = () => screen.getByRole("region", { name: "Your dates" }).compareDocumentPosition(screen.getByTestId("gc-home")) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const { unmount } = render(<WaitingHome />);
+    const dates = screen.getByRole("region", { name: "Your dates" });
+    expect(within(dates).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      expect.stringMatching(/H-1B extension filing opens .*Your H-1B .*in about 3 months$/),
+      expect.stringMatching(/H-1B stay ends .*in about 9 months$/),
+      expect.stringMatching(/Six years in H-1B end/),
+      expect.stringMatching(/Work permit renewal opens .*in about 4 years$/),
+      "Open your calendar",
+    ]);
+    expect(within(dates).getByText("1 later date").closest("details")).not.toHaveAttribute("open");
+    expect(order()).toBe(0);
+    unmount();
+    state.dates = board({ overdue: [due("RFE response due", -3)], later: [due("H-1B stay ends", 278)] });
+    render(<WaitingHome />);
+    expect(screen.getByRole("region", { name: "Your dates" })).toHaveTextContent("3 days late");
+    expect(order()).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    state.dates = undefined;
   });
 
   it("says a pending asylum case's next step is its interview, not the I-485", () => {

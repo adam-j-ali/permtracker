@@ -54,6 +54,16 @@ describe("Your green card", () => {
     expect(road.closest("details")).not.toHaveAttribute("open");
   });
 
+  it("with no alert on, points at the numbers that could email instead of saying to add one", () => {
+    const off = I485_FIELD_OFFICE.numbers.map((n) => ({ ...n, alert: "off" as const }));
+    const { rerender } = render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: off, alerts: [] }} />);
+    const alerts = () => screen.getByRole("region", { name: "Your alerts" });
+    expect(within(alerts()).getByRole("link", { name: "Go to your numbers" })).toHaveAttribute("href", "#your-numbers");
+    expect(alerts()).not.toHaveTextContent("Nothing yet");
+    rerender(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [], alerts: [] }} />);
+    expect(alerts()).toHaveTextContent("Nothing yet");
+  });
+
   it("opens the only number a person holds, and heads each case's numbers when they hold more than one", () => {
     const [first] = I485_FIELD_OFFICE.numbers;
     const { rerender } = render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [first!] }} />);
