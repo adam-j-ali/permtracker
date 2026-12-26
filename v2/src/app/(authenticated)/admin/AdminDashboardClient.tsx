@@ -4,9 +4,11 @@ import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import type { Growth } from "@convex/lib/growthShape";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { AdminStatsGrid } from "@/components/admin/AdminStatsGrid";
+import { AnalyticsPanel } from "@/components/admin/analytics/AnalyticsPanel";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { useListSize } from "@/components/ui/pagination";
 import { ActivityPanel, DigestPanel, SubscriptionsPanel } from "@/components/admin/SignalsPanel";
@@ -45,6 +47,8 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
   const skip = isSigningOut || authLoading || !isAdmin;
+  // The daily rows the Analytics tab draws (convex/lib/growthShape.ts). Undefined until a query fills it.
+  const growth: Growth | undefined = undefined;
   const signals = useQuery(api.adminSignals.getSignals, skip ? "skip" : {});
   const delivery = useQuery(api.adminDelivery.getDelivery, skip ? "skip" : {});
   const firmClaims = useQuery(api.firmClaims.listForAdmin, skip ? "skip" : {});
@@ -217,6 +221,7 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
             aliases: ["overview"],
             content: (
               <div className="space-y-8">
+                <AnalyticsPanel growth={growth} totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }} />
                 <AdminStatsGrid data={data} />
                 {signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
                 <QuizResultsPanel data={quizResults} />
