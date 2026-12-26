@@ -148,7 +148,7 @@ export async function createWebhook(request: Request): Promise<NextResponse> {
 }
 
 const EXISTING_NOTE =
-  "This endpoint was already there with the same events. Its secret was shown when it was made. If you've lost it, delete the endpoint and add it again.";
+  "This endpoint was already there with the same events. Its secret was shown when it was made and isn't sent again.";
 
 /** Deliveries a page holds when limit is left out. */
 const DELIVERIES_DEFAULT = 25;

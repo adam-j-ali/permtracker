@@ -1274,7 +1274,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     method: "POST",
     summary: "Add a webhook endpoint",
     description:
-      "Add an endpoint: a public https address and the events it wants. The answer carries the signing secret, the only time it's shown; keep it to check each delivery's webhook-signature header. Sending the same request twice doesn't make a second one: the answer is a 200 with the endpoint's id and existing: true, without the secret. If you've lost the secret, delete the endpoint and add it again. Plus has 5 endpoints. Needs the webhooks scope.",
+      "Add an endpoint: a public https address and the events it wants. The answer carries the signing secret, the only time it's shown; keep it to check each delivery's webhook-signature header. Sending the same request twice doesn't make a second one: the answer is a 200 with the endpoint's id and existing: true, without the secret. Plus has 5 endpoints. Needs the webhooks scope.",
     example: "/webhooks",
     counted: true,
     scope: "webhooks",

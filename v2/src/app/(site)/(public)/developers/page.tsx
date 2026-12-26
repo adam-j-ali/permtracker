@@ -613,7 +613,7 @@ export default function DevelopersPage() {
           </p>{" "}
           <p>
             Sending the same request twice doesn&apos;t make a second one. An endpoint&apos;s signing secret is shown only
-            when it&apos;s made, so if you&apos;ve lost it, delete the endpoint and add it again.
+            when it&apos;s made.
           </p>{" "}
           <p>Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.</p>{" "}
           <p>

@@ -119,7 +119,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **A repeated create (1.26.0).** Sending the same request twice doesn't make a second one. `POST /v1/webhooks` with an
 > address and the same set of events the account has answers 200 with that endpoint's id and `existing: true`, never the
 > secret (`insertEndpoint`); other events are still refused. `POST /v1/watches` answers what's already watched with 200 and
-> `already: true`. Nothing is stored about a request. An endpoint's secret can't be rotated: delete it and add it again.
+> `already: true`. Nothing is stored about a request.
 >
 > **One receipt number's last status (1.26.0).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
