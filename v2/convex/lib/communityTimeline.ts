@@ -1544,9 +1544,16 @@ export function summarizeRfes(records: readonly TimelineRecord[], rest: readonly
   const entries = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r));
   const rfes = entries(records);
   const more = entries(rest);
-  const count = <T extends { id: string; label: string }>(list: readonly T[], key: keyof RfeEntry) =>
+  const having = (list: readonly RfeEntry[], key: keyof RfeEntry, id: string) => list.filter((e) => e[key] === id).length;
+  // What a request asked for is on no row, so a listed one is counted like the rest: a count of 1 beside a listed RFE
+  // would say whose it was.
+  const count = <T extends { id: string; label: string }>(list: readonly T[], key: "form" | "reason" | "outcome") =>
     list
-      .map((x) => ({ id: x.id as T["id"], label: x.label, count: rfes.filter((e) => e[key] === x.id).length + wholeFives(more.filter((e) => e[key] === x.id).length) }))
+      .map((x) => ({
+        id: x.id as T["id"],
+        label: x.label,
+        count: key === "reason" ? wholeFives(having([...rfes, ...more], key, x.id)) : having(rfes, key, x.id) + wholeFives(having(more, key, x.id)),
+      }))
       .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count);
   return {
