@@ -23,6 +23,16 @@ describe("each day's decisions say their day in words", () => {
     expect(days("2026-12-24T01:00:00Z").days[0]).toEqual(["today so far (Wednesday, Dec 23)", 381]);
   });
 
+  it("says DOL is closed on a weekend, and never calls a few decisions the day so far", () => {
+    const on = (date: string, total: number) => withDaysSaid({ perm: { decidedByDay: [{ date, total }] } }, Date.parse("2026-12-19T15:00:00Z")).perm;
+    expect(on("2026-12-18", 600)).toEqual({ today: "DOL is closed today, Saturday.", decidedByDay: [{ day: "yesterday (Friday, Dec 18)", date: "2026-12-18", total: 600 }] });
+    expect(on("2026-12-19", 3)).toEqual({
+      today: "DOL is closed today, Saturday. 3 still came out.",
+      decidedByDay: [{ day: "today (Saturday, Dec 19), a day DOL is closed", date: "2026-12-19", total: 3 }],
+    });
+    expect(withDaysSaid(queue, Date.parse("2026-12-23T15:00:00Z")).perm).not.toHaveProperty("today");
+  });
+
   it("a count that couldn't be read is passed on as it came", () => {
     const unread = { perm: { pending: null, decidedByDay: null } };
     expect(withDaysSaid(unread, 0)).toBe(unread);
