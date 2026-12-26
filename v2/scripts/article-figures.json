@@ -663,6 +663,7 @@
   "alt": "The dashboard's recent changes: the latest updates across a firm's cases, each with its job and stage"
  },
  "guides/getting-started/timeline": {
+  "phone": {"alt": "Cases on one timeline around October 2026, each stage drawn as a bar, with today marked"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=home-attorney-hero-timeline--hero-timeline",
    "clock": "2026-10-01T15:00:00Z",
@@ -676,6 +677,7 @@
   "alt": "Every case on one timeline from April 2026 to March 2027, each stage drawn as a bar, with today marked"
  },
  "guides/getting-started/settings-notifications": {
+  "phone": {"css": "[role=tablist] { visibility: hidden !important; }"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-notifications",
    "clock": "2026-10-01T15:00:00Z",
@@ -691,6 +693,7 @@
   }
  },
  "guides/getting-started/assistant": {
+  "phone": {"ready": "body", "wait": 15000},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--assistant",
    "clock": "2026-10-01T15:00:00Z",
@@ -704,6 +707,7 @@
   "alt": "The assistant answering which cases have something due in the next two weeks: an RFI response and an I-140 deadline"
  },
  "blog/best-immigration-case-management-tools/case-detail": {
+  "phone": {"alt": "A case's own page: its stage, its progress through each step and the next thing due"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--case-detail",
    "clock": "2026-10-01T15:00:00Z",
@@ -744,6 +748,7 @@
   "alt": "Reminder settings: reminders 1, 3, 7, 14 and 30 days before a deadline, and a 7-day urgent threshold"
  },
  "guides/manual-vs-automated-tracking/calendar-sync": {
+  "phone": {"css": "[role=tablist] { visibility: hidden !important; }"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-calendar",
    "clock": "2026-10-01T15:00:00Z",
@@ -785,6 +790,7 @@
   "phone": false
  },
  "blog/best-immigration-case-management-tools/recruitment-form": {
+  "phone": {"css": "[class*=sticky][class*=bottom-0] { display: none !important; }"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--edit-case",
    "clock": "2026-10-01T15:00:00Z",
@@ -813,6 +819,7 @@
   "phone": false
  },
  "guides/ultimate-perm-guide-2026/notifications": {
+  "phone": {"alt": "Notifications: an I-140 filing due in 14 days and an RFI response due in 7 days"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--notifications",
    "clock": "2026-10-01T15:00:00Z",
