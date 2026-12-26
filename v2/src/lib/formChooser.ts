@@ -40,6 +40,8 @@ const BULLETIN: ResultLink = { href: "/visa-bulletin", label: "Is a visa number 
 const CONSULATE: ResultLink = { href: "/consular-posts", label: "Visa interviews at each consulate" };
 const NVC: ResultLink = { href: "/nvc-processing-times", label: "National Visa Center processing times" };
 
+const N400_DAY: ResultLink = { href: "/tools/n400-early-filing", label: "Your first day to file" };
+
 export const START = "goal";
 
 export const QUESTIONS: readonly Question[] = [
@@ -253,6 +255,7 @@ export const RESULTS: readonly FormResult[] = [
   },
   {
     id: "r-wait", forms: [], title: "There's no green card form to file yet", what: "You can't file Form I-485 until a visa number is available for your date.",
+    notes: ["A US citizen's spouse, parent or unmarried child under 21 never waits for one."],
     links: [BULLETIN], source: [uscis("I-485")],
   },
   {
@@ -328,10 +331,11 @@ export const RESULTS: readonly FormResult[] = [
   },
   {
     id: "r-n400", forms: ["N-400"], title: "File Form N-400", what: "The application to become a US citizen.", who: "You.",
-    notes: ["USCIS lets you file 90 days before you complete the residence time.", "Other requirements apply too."], source: [uscis("N-400")],
+    notes: ["USCIS lets you file 90 days before you complete the residence time.", "Other requirements apply too."], links: [N400_DAY], source: [uscis("N-400")],
   },
   {
     id: "r-n400-early", forms: [], title: "You may not be able to apply yet", what: "Most people need 5 years with a green card, or 3 while married to and living with a US citizen.",
+    notes: ["USCIS lets you file 90 days before that time is up."], links: [N400_DAY],
     attorney: "Some people, such as members of the military, have other routes.", source: [uscis("N-400")],
   },
   {
@@ -363,18 +367,18 @@ export const RESULTS: readonly FormResult[] = [
   },
   {
     id: "r-n336", forms: ["N-336"], title: "File Form N-336", what: "A request for a hearing on a denied citizenship application.", who: "You.",
-    warning: "File within 30 days of receiving the decision, or 33 if USCIS mailed it, counted from the day on the notice.",
+    warning: "File within 30 days, or 33 if USCIS mailed the decision. Count from the day on the notice.",
     attorney: "The hearing turns on why it was denied.", source: [uscis("N-336")],
   },
   {
     id: "r-revoked", forms: ["I-290B"], title: "File Form I-290B", what: "An appeal of a revoked immigrant petition.", who: "Usually the petitioner.",
-    warning: "A revoked approval has 15 days, or 18 if USCIS mailed the decision, counted from the day on the notice.",
-    notes: ["If you're the worker on a revoked I-140, you can file only where USCIS told you that you may."],
+    warning: "A revoked immigrant petition has 15 days, or 18 if USCIS mailed the decision. Count from the day on the notice.",
+    notes: ["A revoked I-130 is appealed to the Board of Immigration Appeals on Form EOIR-29 instead, in the same 15 days.", "A revoked temporary worker petition (I-129) has 30 days, or 33.", "If you're the worker on a revoked I-140, you can file only where USCIS told you that you may."],
     attorney: "Who may appeal turns on your role in the case.", source: [uscis("I-290B")],
   },
   {
     id: "r-i290b", forms: ["I-290B"], title: "File Form I-290B", what: "An appeal or a request to reopen or reconsider.", who: "The petitioner or applicant, usually not the person it was filed for.",
-    warning: "Most appeals and motions have 30 days, or 33 if USCIS mailed the decision, counted from the day on the notice. A denied I-130 is appealed to the Board of Immigration Appeals on Form EOIR-29 instead.",
+    warning: "Most appeals and motions have 30 days, or 33 if USCIS mailed the decision. Count from the day on the notice. A denied I-130 is appealed to the Board of Immigration Appeals on Form EOIR-29 instead.",
     attorney: "Not every decision can be appealed.", links: [{ href: "/immigration-appeals", label: "How appeals come out" }], source: [uscis("I-290B")],
   },
   {
