@@ -36,7 +36,7 @@ import { softFail } from "@/lib/softRead";
 import { lcaRecords } from "@/lib/step/lcaRecords";
 import { LCA_STEP } from "@/lib/step/schemes";
 import { easternDay } from "@/lib/time";
-import { longDate } from "@convex/lib/months";
+import { longDate, monthDay } from "@convex/lib/months";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
@@ -92,6 +92,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
   const reading = reads ? lcaToday(days, asOf, now) : null;
   const waits = reads ? lcaWaits(reads.waits) : [];
   const newestWait = waits.at(-1) ?? null;
+  const newestDecided = [...days].reverse().find((d) => d.total > 0) ?? null;
   const flow = reads ? lcaFlow(days, reads.filedByDay, today) : null;
   // Where DOL is: the earliest busy filing day it hasn't decided half of (the wage request line's rule).
   const line = reads && readDay ? lineFromDays(reads.filedByDay, reads.inProcessByDay, readDay) : null;
@@ -287,13 +288,13 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             ]}
           />{" "}
 
-          <PhonePart title="Today and each day">
+          <PhonePart shutOn="both" title="Today and each day" line={newestDecided ? `${formatInt(newestDecided.total)} left the line on ${monthDay(newestDecided.date)}.` : undefined}>
             <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
               <LcaTodaySection reading={reading} days={days} filedByDay={reads?.filedByDay ?? []} flow={flow} />
             </div>
           </PhonePart>{" "}
 
-          <PhonePart title="How long LCAs take">
+          <PhonePart shutOn="both" title="How long LCAs take" line={newestWait ? `LCAs decided ${monthDay(newestWait.date)} had waited ${newestWait.workdays} working ${newestWait.workdays === 1 ? "day" : "days"}.` : undefined}>
             <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
               <LcaWaitSection waits={waits} today={today} asOf={asOf} />
             </div>
