@@ -6,11 +6,12 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Public copy says what a figure is, whose it is, its date and its limit. It never says how often we read a source or
- * with what: no sweep, nothing nightly, no "times a day", no "every N minutes", no scraper, no scripts. Read here:
+ * with what: no sweep, nothing nightly, no "times a day", no "every N minutes", no scraper, no scripts, and our USCIS
+ * sample is "a large sample of USCIS receipts", never where a status was read. Read here:
  * every sentence a component, a page, a library or an email can print (strings and JSX text, never comments or
  * one-word identifiers), the articles and the API reference.
  */
-const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few) minutes\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b/i;
+const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few) minutes\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b|\bsample\b[^.]{0,60}\bcase status page/i;
 
 /** Whole pages that may use those words, and why. */
 const EXCEPTIONS: Record<string, string> = {

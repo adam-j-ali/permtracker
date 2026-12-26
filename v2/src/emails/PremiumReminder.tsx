@@ -54,7 +54,7 @@ function lines(c: PremiumReminderContent): { lead: string; rest: string[]; previ
   const read = c.readOn ? (formatWeekdayDay(c.readOn) ?? c.readOn) : null;
   return {
     lead: `USCIS's ${c.days} business days of premium processing for ${c.petition} ended on ${day}, counted from ${from}.${
-      read ? ` When we checked the receipt on USCIS's Case Status page on ${read}, it still showed no decision or request for evidence.` : ""
+      read ? ` When we last checked the receipt, on ${read}, it still showed no decision or request for evidence.` : ""
     }`,
     rest: [
       "If USCIS didn't approve, deny, or send a request for evidence by that day, it refunds the premium fee and keeps working the case, unless it opened a fraud investigation (8 CFR 106.4(f)(4)). Your USCIS account shows what it sent and when.",

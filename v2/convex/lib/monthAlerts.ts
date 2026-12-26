@@ -115,13 +115,13 @@ function formTarget(form: string): MonthTarget {
     reaches: (m) => `USCIS reaches ${what(m)}`,
     hasReached: (m) => `USCIS has reached ${what(m)}`,
     subject: (m) => `USCIS has reached ${what(m)}`,
-    promise: "We'll send one email, when our sample of USCIS's Case Status page shows at least half that month's online cases decided. It's about the month as a whole. Your own case may be decided sooner or later.",
+    promise: "We'll send one email, when our large sample of USCIS receipts shows at least half that month's online cases decided. It's about the month as a whole. Your own case may be decided sooner or later.",
     page: (m) => formMonthPage(form, m),
     news: (m, reached, asOf) => {
       const day = longDate(asOf);
       const later = reached > m ? ` The newest month at least half decided is now ${monthYear(reached)}.` : "";
       return [
-        `USCIS has reached ${what(m)}: our sample of USCIS's Case Status page shows at least half of that month's online ${form}s decided${day ? `, as of ${day}` : ""}.${later}`,
+        `USCIS has reached ${what(m)}: our large sample of USCIS receipts shows at least half of that month's online ${form}s decided${day ? `, as of ${day}` : ""}.${later}`,
         "It's about the month as a whole. Some of its cases are still open, and field offices and service centers each move at their own pace.",
       ];
     },

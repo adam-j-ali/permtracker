@@ -457,7 +457,7 @@ export function linkedReply(t: TelegramTarget): string {
       what = `once, when DOL's ${queueLabel(asQueue(t.queue))} reaches ${formatMonth(t.filingMonth) ?? t.filingMonth}.`;
       break;
     case "month":
-      what = `once, when our sample of USCIS's Case Status page shows at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
+      what = `once, when our large sample of USCIS receipts shows at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
       break;
     case "employer":
       what = `on a day DOL moves the PERM cases at ${t.employerName ?? t.employer} as a group.`;
