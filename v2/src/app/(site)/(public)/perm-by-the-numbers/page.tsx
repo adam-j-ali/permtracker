@@ -310,8 +310,6 @@ export default async function PermByTheNumbersPage() {
           <p className="mt-3 font-mono text-sm text-muted-foreground">Every waiting case read in full by {checkedLabel(coverage.checkedAt)}</p>
         ) : null}
       </header>{" "}
-      {/* The reader's own next step: these figures, for their own case. */}
-      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-6 max-w-2xl" />{" "}
 
       <div className="mt-10 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0" data-answer="">
         <Tile
@@ -362,6 +360,8 @@ export default async function PermByTheNumbersPage() {
             <DecisionPeriods views={packViews(views)} bare grow />
           </Tile>
         ) : null}{" "}
+        {/* The reader's own next step, once the page has said what's waiting and how fast DOL decides. */}
+        <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="md:col-span-2 lg:col-span-12" />{" "}
 
         {waitTrend && waitNewest ? (
           <Tile
