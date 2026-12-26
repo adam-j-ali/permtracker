@@ -56,7 +56,7 @@ export function FilingMonthBars({
           <span className="size-3 border-border bg-primary border" /> Decided
         </span>{" "}
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 border-border bg-soft-wait border" /> Still waiting at DOL
+          <span className="size-3 border-border bg-chart-waiting border" /> Still waiting at DOL
         </span>
       </div>{" "}
       <ChartTips label={label} className="mt-4">
@@ -92,7 +92,7 @@ export function FilingMonthBars({
                         alarms); an ink rule keeps the yellow off the paper. */}
                     {m.pending > 0 ? (
                       <div
-                        className={cn("bg-soft-wait", m.pending < m.total && "border-b border-border")}
+                        className={cn("bg-chart-waiting", m.pending < m.total && "border-b border-border")}
                         style={{ height: `${waitShare}%` }}
                       />
                     ) : null}

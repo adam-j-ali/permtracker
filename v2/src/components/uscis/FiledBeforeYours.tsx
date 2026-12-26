@@ -28,7 +28,7 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
     r.same === null || r.after === null
       ? null
       : [
-          { key: "before", label: `Filed before ${yours}`, n: r.before, fill: "bg-soft-wait" },
+          { key: "before", label: `Filed before ${yours}`, n: r.before, fill: "bg-chart-waiting" },
           { key: "same", label: `Filed in ${yours}, your month`, n: r.same, fill: "bg-primary" },
           { key: "after", label: `Filed after ${yours}`, n: r.after, fill: "bg-muted" },
         ];

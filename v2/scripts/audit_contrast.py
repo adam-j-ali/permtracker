@@ -42,6 +42,8 @@ PAIRS = [
     ("--stage-closed-ink", "--card", "closed stage as text", False),
     ("--destructive-text", "--background", "error text on page", False),
     ("--destructive-text", "--card", "error text on a card", False),
+    # The still-waiting fill carries a tick's name (QueueTape).
+    ("--foreground", "--chart-waiting", "text on the waiting fill", False),
     ("--ring", "--background", "focus ring on page", True),
     # Lines a reader has to see (WCAG 1.4.11): a control's edge, a chart's
     # ticks, a hatch. `--border` only groups content and is exempt.

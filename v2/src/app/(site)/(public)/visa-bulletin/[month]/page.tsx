@@ -224,20 +224,29 @@ const TALLY_PARTS: { key: keyof ReturnType<typeof tally>; word: string; fill: st
 function TallyBar({ name, t }: { name: string; t: ReturnType<typeof tally> }) {
   const total = TALLY_PARTS.reduce((n, p) => n + t[p.key], 0);
   if (total === 0) return null;
-  const parts = TALLY_PARTS.filter((p) => t[p.key] > 0);
+  // Over half unchanged, the bar draws only what changed: a wide pale block says less than its count.
+  const quiet = t.held > total / 2;
+  const parts = TALLY_PARTS.filter((p) => t[p.key] > 0 && !(quiet && p.key === "held"));
+  const drawn = quiet ? total - t.held : total;
+  // The bar stays as long as the whole chart, so what moved is as long as its share.
   return (
     <div className="mt-5">
       <p className="font-heading text-base font-bold">{name}</p>{" "}
       <p className="sr-only">{tallySentence(name, t)}</p>{" "}
-      <div aria-hidden="true" className="mt-2 flex h-7 border-input border">
+      {quiet ? (
+        <p aria-hidden="true" className="mt-1 text-base">{drawn === 0 ? `All ${t.held} stayed the same.` : `${t.held} of ${total} stayed the same. The rest:`}</p>
+      ) : null}{" "}
+      {drawn === 0 ? null : (
+      <div aria-hidden="true" className={quiet ? "mt-2 flex h-7 border-b-2 border-input" : "mt-2 flex h-7 border-input border"}>
         {parts.map((p, i) => (
           <span
             key={p.key}
-            className={`h-full ${p.fill} ${i > 0 ? "border-l-2 border-background" : ""}`}
+            className={`h-full ${p.fill} ${quiet ? "border border-input" : i > 0 ? "border-l-2 border-background" : ""}`}
             style={{ width: `${(t[p.key] / total) * 100}%` }}
           />
         ))}
-      </div>{" "}
+      </div>
+      )}{" "}
       <ul aria-hidden="true" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {parts.map((p) => (
           <li key={p.key} className="flex items-center gap-1.5">
