@@ -28,7 +28,8 @@ vi.mock("../lib/pinnedPost", async (original) => ({
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
-import { RETRY_WINDOW_MS, WEBHOOK_PAYLOAD_VERSION } from "../lib/webhookSign";
+import { RETRY_WINDOW_MS, WEBHOOK_PAYLOAD_VERSION, signWebhook } from "../lib/webhookSign";
+import { ROTATION_GRACE_MS } from "../apiKeys";
 import { KEEP_DAYS, pauseEmailText } from "../webhookDelivery";
 import { MANUAL_SENDS_PER_HOUR, RESUMES_PER_HOUR } from "../webhooks";
 
@@ -671,6 +672,35 @@ describe("the API's door", () => {
     expect(await t.mutation(api.webhooks.apiDeleteEndpoint, { keyHash: kb, serverSecret: SERVER, endpointId: made.id })).toMatchObject({ ok: false });
     expect(await t.mutation(api.webhooks.apiDeleteEndpoint, { keyHash: ka, serverSecret: SERVER, endpointId: made.id })).toEqual({ ok: true });
   });
+
+  it("a repeated create answers the endpoint that's there, without its secret, on a full account too, and only for the same events and account", async () => {
+    const t = createTestContext();
+    const user = await makeUser(t, "a@example.com");
+    const keyHash = await keyFor(t, user);
+    const add = (url: string, events: string[], key = keyHash) => t.action(api.webhooks.apiCreateEndpoint, { keyHash: key, serverSecret: SERVER, url, events });
+    const first = await add("https://a.example.com/0", ["queue.moved", "bulletin.published"]);
+    if (!first.ok) throw new Error(first.message);
+    for (let i = 1; i < 5; i++) expect(await add(`https://a.example.com/${i}`, ["queue.moved"])).toMatchObject({ ok: true });
+    expect(await add("https://a.example.com/new", ["queue.moved"]), "the plan's room is used").toMatchObject({ ok: false, code: "plan_room" });
+
+    expect(await add("https://a.example.com/0", ["bulletin.published", "queue.moved", "queue.moved"])).toEqual({ ok: true, id: first.id, existing: true });
+    expect(await add("https://a.example.com/0", ["queue.moved"]), "other events aren't the same request").toMatchObject({ ok: false });
+    expect(await t.run((ctx) => ctx.db.query("webhookEndpoints").collect())).toHaveLength(5);
+
+    const other = await keyFor(t, await makeUser(t, "b@example.com"));
+    const theirs = await add("https://a.example.com/0", ["queue.moved", "bulletin.published"], other);
+    expect(theirs, "another account's endpoint is never named").not.toHaveProperty("existing");
+    expect(theirs).toMatchObject({ ok: true, secret: expect.stringMatching(/^whsec_/) });
+  });
+
+  it("a repeated watch answers the one that's there", async () => {
+    const t = createTestContext();
+    const keyHash = await keyFor(t, await makeUser(t, "a@example.com"));
+    const watch = () => t.action(api.webhooks.apiAddWatch, { keyHash, serverSecret: SERVER, kind: "case", target: "G-100-26045-123456" });
+    const first = await watch();
+    if (!first.ok) throw new Error(first.message);
+    expect(await watch()).toEqual({ ok: true, id: first.id, already: true });
+  });
 });
 
 describe("the delivery log, tests and resends by the API", () => {
@@ -760,6 +790,94 @@ describe("the delivery log, tests and resends by the API", () => {
     expect(await t.mutation(api.webhooks.apiResend, { ...b.door, deliveryId: theirs })).toMatchObject(missing);
     expect(await t.mutation(api.webhooks.apiDeliveries, { ...b.door, limit: 25, before: theirs })).toMatchObject({ ok: false });
     expect(await t.run((ctx) => ctx.db.query("webhookDeliveries").collect())).toHaveLength(1);
+  });
+
+  describe("a new signing secret", () => {
+    /** Which of the secrets the last delivery's signatures were made with, in the header's order. */
+    const signedWith = async (secrets: Record<string, string>) => {
+      const { init } = sent[sent.length - 1]!;
+      const h = init.headers as Record<string, string>;
+      const by = new Map<string, string>();
+      for (const [name, s] of Object.entries(secrets)) {
+        by.set(await signWebhook(s, h["webhook-id"]!, Number(h["webhook-timestamp"]), String(init.body)), name);
+      }
+      return h["webhook-signature"]!.split(" ").map((x) => by.get(x) ?? "unknown");
+    };
+    const rotate = async (t: T, door: Awaited<ReturnType<typeof account>>["door"]) => {
+      const r = await t.action(api.webhooks.apiRotateSecret, door);
+      if (!r.ok) throw new Error(r.message);
+      return r;
+    };
+    const stored = async (t: T) => (await t.run((ctx) => ctx.db.query("webhookEndpoints").collect()))[0]!;
+
+    it("signs with both for 24 hours, then with the new one alone, and deletes the old", async () => {
+      const t = createTestContext();
+      const userId = await makeUser(t, "a@example.com");
+      const key = await as(t, userId).action(api.apiKeys.create, { name: "k" });
+      if (!key.ok) throw new Error(key.message);
+      const old = await endpoint(t, userId);
+      const door = { keyHash: await hashApiKey(key.key), serverSecret: SERVER, endpointId: old.id };
+      // Queued before the rotation, sent after it.
+      queued(await t.mutation(api.webhooks.apiSendTest, door));
+      const next = await rotate(t, door);
+      const secrets = { old: old.secret, new: next.secret };
+      expect(Math.abs(next.previousSecretUntil - Date.now() - ROTATION_GRACE_MS), "a day, give or take the test clock").toBeLessThan(1000);
+      await deliverPass(t);
+      expect(await signedWith(secrets)).toEqual(["new", "old"]);
+      const row = await stored(t);
+      expect(JSON.stringify(row)).not.toContain(next.secret.slice(6));
+      expect(row.secretHint).toBe(next.secret.slice(-4));
+      expect((await as(t, userId).query(api.webhooks.mine, {}))!.endpoints[0]!.previousSecretUntil).toBe(next.previousSecretUntil);
+
+      // Past the day the old one signs nothing, even before the job that deletes it has run.
+      vi.setSystemTime(next.previousSecretUntil);
+      queued(await t.mutation(api.webhooks.apiSendTest, door));
+      await deliverPass(t);
+      expect(await signedWith(secrets)).toEqual(["new"]);
+      const drop = (until: number) => t.mutation(internal.webhooks.dropOldSecret, { endpointId: row._id, until });
+      await drop(next.previousSecretUntil - 1);
+      expect((await stored(t)).oldSecretEnc, "another rotation's job leaves it").toBeDefined();
+      await drop(next.previousSecretUntil);
+      expect(await stored(t)).not.toHaveProperty("oldSecretEnc");
+      expect(await stored(t)).not.toHaveProperty("oldSecretUntil");
+    });
+
+    it("takes one rotation at a time, from Settings or the API, and doesn't charge the refusal", async () => {
+      const t = createTestContext();
+      const { userId, door } = await account(t, "a@example.com");
+      const first = await as(t, userId).action(api.webhooks.rotateSecret, { endpointId: door.endpointId });
+      expect(first.ok).toBe(true);
+      const before = (await stored(t)).secretEnc;
+      for (let i = 0; i <= MANUAL_SENDS_PER_HOUR; i++) {
+        expect(await t.action(api.webhooks.apiRotateSecret, door)).toMatchObject({ ok: false, message: expect.stringMatching(/Try again in 24 hours/) });
+      }
+      expect((await stored(t)).secretEnc).toBe(before);
+      expect((await t.mutation(api.webhooks.apiSendTest, door)).ok).toBe(true);
+    });
+
+    it("shares the hour's 20 with test events, and changes nothing past it", async () => {
+      const t = createTestContext();
+      const { door } = await account(t, "a@example.com");
+      for (let i = 0; i < MANUAL_SENDS_PER_HOUR; i++) {
+        aMomentLater();
+        queued(await t.mutation(api.webhooks.apiSendTest, door));
+      }
+      expect(await t.action(api.webhooks.apiRotateSecret, door)).toMatchObject({ ok: false, code: "send_limit" });
+      expect(await stored(t)).not.toHaveProperty("oldSecretEnc");
+    });
+
+    it("answers another account's endpoint as missing, and nobody without the server's secret, a key or a sign-in", async () => {
+      const t = createTestContext();
+      const a = await account(t, "a@example.com");
+      const b = await account(t, "b@example.com");
+      const before = await t.run((ctx) => ctx.db.query("webhookEndpoints").collect());
+      expect(await t.action(api.webhooks.apiRotateSecret, { ...b.door, endpointId: a.door.endpointId })).toMatchObject({ ok: false, code: "not_found" });
+      expect(await as(t, b.userId).action(api.webhooks.rotateSecret, { endpointId: a.door.endpointId })).toMatchObject({ ok: false, code: "not_found" });
+      expect(await t.action(api.webhooks.rotateSecret, { endpointId: a.door.endpointId })).toMatchObject({ ok: false });
+      expect(await t.action(api.webhooks.apiRotateSecret, { ...a.door, serverSecret: "wrong" })).toMatchObject({ ok: false, code: "misconfigured" });
+      expect(await t.action(api.webhooks.apiRotateSecret, { ...a.door, keyHash: "0".repeat(64) })).toMatchObject({ ok: false, code: "refused" });
+      expect(await t.run((ctx) => ctx.db.query("webhookEndpoints").collect())).toEqual(before);
+    });
   });
 
   it("shares one hour's 20 sends between Settings and the API, and queues nothing past it", async () => {

@@ -424,7 +424,8 @@ class PermTracker:
         return self.get("/webhooks")
 
     def create_webhook(self, url: str, events: "list[str]") -> Answer:
-        """A new endpoint. Its signing secret is in the answer, once: keep it."""
+        """A new endpoint. Its signing secret is in the answer, once: keep it. The same address and events again answer the
+        endpoint that's there, with existing true and no secret."""
         return self.request("/webhooks", method="POST", payload={"url": url, "events": list(events)})
 
     def delete_webhook(self, endpoint_id: str) -> Answer:
@@ -435,13 +436,18 @@ class PermTracker:
         return self.get("/webhooks/" + urllib.parse.quote(endpoint_id, safe="") + "/deliveries", {"limit": limit, "before": before})
 
     def resend_delivery(self, endpoint_id: str, delivery_id: str) -> Answer:
-        """Send a delivered or failed delivery's event again. An account may send 20 test events and resends an hour."""
+        """Send a delivered or failed delivery's event again. An account may ask for 20 test events, resends and new secrets an hour."""
         q = urllib.parse.quote
         return self.request(f"/webhooks/{q(endpoint_id, safe='')}/deliveries/{q(delivery_id, safe='')}/resend", method="POST")
 
     def test_webhook(self, endpoint_id: str) -> Answer:
         """Send a signed "ping" event to an endpoint, on the same 20 an hour."""
         return self.request("/webhooks/" + urllib.parse.quote(endpoint_id, safe="") + "/test", method="POST")
+
+    def rotate_webhook_secret(self, endpoint_id: str) -> Answer:
+        """A new signing secret for an endpoint, in the answer once: keep it. Until previousSecretUntil (24 hours,
+        epoch milliseconds) deliveries are signed with the old one too, and verify_webhook accepts either."""
+        return self.request("/webhooks/" + urllib.parse.quote(endpoint_id, safe="") + "/rotate-secret", method="POST")
 
     def watches(self) -> Answer:
         """The account's watches, receipt alerts and block follows (the same list webhooks() returns)."""

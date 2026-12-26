@@ -85,6 +85,21 @@ describe("WebhooksSection", () => {
     expect(mutation).toHaveBeenCalledWith({ endpointId: "e1" });
   });
 
+  it("replaces an endpoint's secret, shows the new one once with how long the old one works, and offers no second", async () => {
+    const until = Date.UTC(2026, 9, 9, 16, 0);
+    createEndpoint.mockResolvedValue({ ok: true, id: "e2", secret: "whsec_new", previousSecretUntil: until });
+    state = { ...BASE, endpoints: [{ ...ENDPOINT, previousSecretUntil: null }] };
+    const { rerender } = render(<WebhooksSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Replace the secret" }));
+    await waitFor(() => expect(screen.getByText("whsec_new")).toBeInTheDocument());
+    expect(createEndpoint).toHaveBeenCalledWith({ endpointId: "e2" });
+    expect(screen.getByRole("status")).toHaveTextContent(/The old one works until 12:00 PM ET, Oct 9/);
+    state = { ...BASE, endpoints: [{ ...ENDPOINT, previousSecretUntil: until }] };
+    rerender(<WebhooksSection />);
+    expect(screen.queryByRole("button", { name: "Replace the secret" })).toBeNull();
+    expect(screen.getByText(/The old secret works until 12:00 PM ET, Oct 9/)).toBeInTheDocument();
+  });
+
   it("says when the plan's endpoints are all used", () => {
     state = { ...BASE, endpointsAllowed: 1, endpoints: [ENDPOINT] };
     render(<WebhooksSection />);

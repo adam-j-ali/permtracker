@@ -346,6 +346,8 @@ export interface WebhookEndpoint {
   url: string;
   events: WebhookEvent[];
   secretHint: string;
+  /** When the secret a rotation replaced stops signing (epoch milliseconds), or null. */
+  previousSecretUntil: number | null;
   /** Epoch milliseconds, as the API sends it (Me.key.expiresAt is an ISO time). */
   pausedAt: number | null;
   [field: string]: unknown;
@@ -843,8 +845,11 @@ export class PermTracker {
     return this.get("/webhooks");
   }
 
-  /** A new endpoint. Its signing secret is in the answer, once: keep it. */
-  createWebhook(endpoint: { url: string; events: readonly WebhookEvent[] }): Promise<Answer<{ id: string; secret: string; note?: string }>> {
+  /**
+   * A new endpoint. Its signing secret is in the answer, once: keep it. The same address and events again answer the
+   * endpoint that's there, with `existing: true` and no secret.
+   */
+  createWebhook(endpoint: { url: string; events: readonly WebhookEvent[] }): Promise<Answer<{ id: string; secret?: string; existing?: true; note?: string }>> {
     return this.request("/webhooks", { method: "POST", body: { url: endpoint.url, events: [...endpoint.events] } });
   }
 
@@ -857,7 +862,7 @@ export class PermTracker {
     return this.get(`/webhooks/${encodeURIComponent(id)}/deliveries`, { limit: options.limit, before: options.before });
   }
 
-  /** Send a delivered or failed delivery's event again. An account may send 20 test events and resends an hour. */
+  /** Send a delivered or failed delivery's event again. An account may ask for 20 test events, resends and new secrets an hour. */
   resendDelivery(id: string, deliveryId: string): Promise<Answer<QueuedDelivery>> {
     return this.request(`/webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/resend`, { method: "POST" });
   }
@@ -865,6 +870,14 @@ export class PermTracker {
   /** Send a signed "ping" event to an endpoint, on the same 20 an hour. */
   testWebhook(id: string): Promise<Answer<QueuedDelivery>> {
     return this.request(`/webhooks/${encodeURIComponent(id)}/test`, { method: "POST" });
+  }
+
+  /**
+   * A new signing secret for an endpoint, in the answer once: keep it. Until `previousSecretUntil` (24 hours, epoch
+   * milliseconds) deliveries are signed with the old one too, and `verifyWebhook` accepts either.
+   */
+  rotateWebhookSecret(id: string): Promise<Answer<{ id: string; secret: string; previousSecretUntil: number; note: string }>> {
+    return this.request(`/webhooks/${encodeURIComponent(id)}/rotate-secret`, { method: "POST" });
   }
 
   /** The account's watches, receipt alerts and block follows (the same list `webhooks()` returns). */

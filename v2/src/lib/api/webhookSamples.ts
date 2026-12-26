@@ -29,4 +29,10 @@ export const SAMPLE_DELIVERIES = {
   next: null,
 };
 
+/** What a rotation says beside the new secret. */
+export const ROTATED_NOTE =
+  "This is the only time the new secret is shown. Until previousSecretUntil every delivery is signed with the old secret too, so put the new one on your server before then.";
+
+export const SAMPLE_ROTATED = { id: SAMPLE_ENDPOINT_ID, secret: "whsec_shown_once", previousSecretUntil: 1764090000000, note: ROTATED_NOTE };
+
 export const SAMPLE_QUEUED = { id: "js7abc123def456ghi791", status: "pending" };

@@ -15,6 +15,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -55,6 +56,12 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "ASYLUM_TIMELINES_OPEN (an asylum timeline: its days, what the office decided and which one has it)",
+    on: ASYLUM_TIMELINES_OPEN,
+    heading: "Timelines You Share",
+    says: passage("If you share an asylum timeline: the days your I-589 was filed", "An asylum timeline is never listed, even without your name"),
+  },
   {
     name: "ASK_DAYS_KEPT (the days the app was used and the rating box's showings, kept in the browser)",
     on: ASK_DAYS_KEPT,
@@ -617,6 +624,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: LATER_DATES_COUNTED,
     heading: "Cases You Choose to Count in the Public Figures",
     says: /After the I-140, the day an I-485/,
+  },
+  {
+    name: "RECEIPT_LOOKUP_API_OPEN (one receipt number's last status, by the API and an assistant with a key)",
+    // Set in the site's environment (src/lib/api/receiptLookupOpen.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Our sample of USCIS cases",
+    says: passage(
+      "Someone with a key to our API, or an AI assistant connected with one, can ask the same about one receipt number at a time.",
+      "We don't keep the number asked about, and asking doesn't add it to our sample.",
+      400,
+    ),
   },
   {
     name: "RECEIPT_LAST_STATUS_SHOWN",

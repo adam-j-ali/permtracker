@@ -35,7 +35,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { HowSoon } from "@/components/community/HowSoon";
 import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
-import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
+import { getAsylumFigures, getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
 import { FAMILY_FORMS, FORM_SIDE, FORM_STEPS, placeStepsOf } from "@/lib/formSteps";
@@ -174,6 +174,8 @@ import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
+import { ASYLUM_REPORTED_ID, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
+import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { upperFirst } from "@convex/lib/format";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@/lib/i130Moved";
@@ -720,6 +722,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       : [null, null];
   // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
   const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
+  // What people's shared asylum timelines add up to. A failed read loses only its figures.
+  const asylumShared = page.form === "I-589" && ASYLUM_TIMELINES_OPEN;
+  const asylumFigures = asylumShared ? await getAsylumFigures().catch(softFail("uscis-processing-times/[form]/page.asylumFigures", null)) : null;
   // This form's steps, place by place. A failed read loses only that section.
   const placeIds = placeStepsOf(page.form);
   const stepPlaces = placeIds.length
@@ -1170,6 +1175,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
+    ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: ASYLUM_REPORTED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
@@ -2074,6 +2080,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </div>
         </PhonePart>
       ) : null}{" "}
+      {asylumShared ? <AsylumReported figures={asylumFigures} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
       {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}

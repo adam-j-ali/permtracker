@@ -1877,6 +1877,9 @@ export default defineSchema({
         v.literal("f2b"),
         v.literal("f3"),
         v.literal("f4"),
+        // Asylum (lib ASYLUM_CATEGORY): its own group, in no green card list or figure. Every save refuses it while
+        // ASYLUM_TIMELINES_OPEN is off.
+        v.literal("asylum"),
       ),
     ),
     country: v.optional(
@@ -1992,6 +1995,16 @@ export default defineSchema({
         v.object({ form: v.string(), reason: v.optional(v.string()), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()), outcome: v.optional(v.string()) }),
       ),
     ),
+    /**
+     * An asylum timeline's own fields (lib/asylumTimeline.ts), on no other kind: its days at the asylum office, what the
+     * office decided, and which one has it (src/lib/asylumOffices.ts ids). Private always: they count only in totals.
+     */
+    i589FiledOn: v.optional(v.string()),
+    asylumBiometricsOn: v.optional(v.string()),
+    asylumInterviewOn: v.optional(v.string()),
+    asylumDecidedOn: v.optional(v.string()),
+    asylumOutcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
+    asylumOffice: v.optional(v.string()),
     /** Papers beside the case (lib PAPER_KINDS), one of each. Every save refuses them while PAPERS_OPEN is off. */
     papers: v.optional(
       v.array(
@@ -3471,6 +3484,9 @@ export default defineSchema({
     events: v.array(v.string()),
     secretEnc: v.string(),
     secretHint: v.string(),
+    /** The secret a rotation replaced: it signs beside the new one until `oldSecretUntil` (24 hours), then it's cleared. */
+    oldSecretEnc: v.optional(v.string()),
+    oldSecretUntil: v.optional(v.number()),
     createdAt: v.number(),
     pausedAt: v.optional(v.number()),
     pauseReason: v.optional(v.string()),

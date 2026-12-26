@@ -22,7 +22,7 @@ vi.mock("../usage", () => ({
   countCall: (...a: unknown[]) => countCall(...a),
 }));
 
-const { addWatch, createWebhook, deleteWebhook, listDeliveries, listWebhooks, removeWatch, resendDelivery, testWebhook } = await import("../webhooksApi");
+const { addWatch, createWebhook, deleteWebhook, listDeliveries, listWebhooks, removeWatch, resendDelivery, rotateWebhookSecret, testWebhook } = await import("../webhooksApi");
 
 const caller = {
   kind: "key" as const,
@@ -90,6 +90,15 @@ describe("the webhook doors", () => {
     const res = await createWebhook(post({ url: "https://example.com/h", events: ["queue.moved"] }));
     expect(res.status).toBe(201);
     expect((await res.json()).data).toMatchObject({ id: "jd7abc", secret: "whsec_x" });
+  });
+
+  it("answers a repeat with the endpoint that's there, as a 200 and with no secret", async () => {
+    fetchAction.mockResolvedValue({ ok: true, id: "jd7abc", existing: true });
+    const res = await createWebhook(post({ url: "https://example.com/h", events: ["queue.moved"] }));
+    expect(res.status).toBe(200);
+    const { data } = await res.json();
+    expect(data).toMatchObject({ id: "jd7abc", existing: true });
+    expect(data).not.toHaveProperty("secret");
   });
 
   it("refuses a malformed body before checking the key, and counts nothing", async () => {
@@ -255,6 +264,7 @@ describe("an endpoint's deliveries, tests and resends", () => {
     for (const [id, run] of [
       ["listWebhookDeliveries", (e: string) => listDeliveries(at("/deliveries"), e)],
       ["testWebhook", (e: string) => testWebhook(at("/test", "POST"), e)],
+      ["rotateWebhookSecret", (e: string) => rotateWebhookSecret(at("/rotate-secret", "POST"), e)],
       ["resendWebhookDelivery", (e: string) => resendDelivery(at("/x", "POST"), e, "js7abc123def456ghi789")],
     ] as const) {
       const doc = ENDPOINTS.find((e) => e.id === id)!;

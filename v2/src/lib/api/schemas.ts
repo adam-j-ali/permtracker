@@ -458,7 +458,7 @@ const webhookEndpoint = z
 
 export const WebhookListSchema = z
   .looseObject({
-    endpoints: z.array(webhookEndpoint).describe("This account's endpoints, each with its url, events, whether it's paused and the last four characters of its secret."),
+    endpoints: z.array(webhookEndpoint).describe("This account's endpoints, each with its url, events, whether it's paused, the last four characters of its secret and, for the 24 hours after a rotation, when the old secret stops signing (previousSecretUntil)."),
     watches: z.array(z.record(z.string(), z.unknown())).describe("The cases and employers this account's webhooks watch."),
     events: z.array(z.string()).describe("Every event an endpoint can ask for."),
     receipts: z
@@ -494,11 +494,21 @@ export const WebhookListSchema = z
 
 export const WebhookCreatedSchema = z
   .looseObject({
-    id: z.string().describe("The new endpoint's id."),
-    secret: z.string().describe("The signing secret. Shown this once: use it to check each delivery's webhook-signature header."),
-    note: z.string().describe("A reminder that the secret is shown only once."),
+    id: z.string().describe("The endpoint's id."),
+    secret: z.string().optional().describe("The signing secret of a new endpoint. Shown this once: use it to check each delivery's webhook-signature header."),
+    existing: z.literal(true).optional().describe("True when the same address and events were already an endpoint: this is that one, and its secret isn't sent again."),
+    note: z.string().describe("What to know about the secret."),
   })
-  .describe("A new webhook endpoint with its signing secret.");
+  .describe("A new webhook endpoint with its signing secret, or the one already there.");
+
+export const WebhookRotatedSchema = z
+  .object({
+    id: z.string().describe("The endpoint's id."),
+    secret: z.string().describe("The new signing secret. Shown this once."),
+    previousSecretUntil: z.number().describe("When the old secret stops signing, in milliseconds since 1970: 24 hours from now."),
+    note: z.string().describe("What to know about the two secrets."),
+  })
+  .describe("An endpoint's new signing secret.");
 
 export const WebhookDeliveriesSchema = z
   .object({

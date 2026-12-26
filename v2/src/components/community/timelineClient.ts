@@ -9,6 +9,9 @@
  * always looked. Both hold the same key, so a timeline saved on an office's page opens on its case's page and the
  * other way round. Without storage (a private window) the key lasts the visit.
  *
+ * AN ASYLUM TIMELINE HAS ITS OWN KEY (`pt-asylum-timeline-key`), so one person can keep both kinds and saving one never
+ * writes over the other.
+ *
  * The key is a secret: whoever holds it can change or remove the timeline. It's never put in an address, so it
  * can't reach a log, a referrer or the analytics. Moving it to another device is a copy and a paste.
  *
@@ -19,6 +22,7 @@ import type { TimelineInput, TimelineStatus } from "@/lib/communityTimeline";
 import { convexSiteUrl } from "@/lib/convexSite";
 
 const OWN = "pt-timeline-key";
+const ASYLUM = "pt-asylum-timeline-key";
 const forCase = (c: string) => `${OWN}:${c}`;
 
 export const isEditKey = (k: unknown): k is string => typeof k === "string" && /^[0-9a-f]{64}$/.test(k);
@@ -67,15 +71,22 @@ export function ownKey(): string | null {
   return null;
 }
 
-/** Keep a key after a save: as this browser's own, and under the case when the timeline names one. */
-export function rememberKey(k: string, caseNumber: string | null): void {
+/** This browser's own asylum timeline key. */
+export const asylumKey = (): string | null => read(ASYLUM);
+
+/** Keep a key after a save: as this browser's own of its kind, and under the case when the timeline names one. */
+export function rememberKey(k: string, caseNumber: string | null, asylum = false): void {
+  if (asylum) {
+    write(ASYLUM, k);
+    return;
+  }
   if (!read(OWN)) write(OWN, k);
   if (caseNumber) write(forCase(caseNumber), k);
 }
 
 /** Use a key typed in from another device as this browser's own. */
-export function adoptKey(k: string): void {
-  write(OWN, k);
+export function adoptKey(k: string, asylum = false): void {
+  write(asylum ? ASYLUM : OWN, k);
 }
 
 /** Drop a key after its timeline is removed, wherever it was kept. */
@@ -84,7 +95,7 @@ export function forgetKey(k: string): void {
     const names: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const name = window.localStorage.key(i);
-      if (name && (name === OWN || name.startsWith(`${OWN}:`)) && window.localStorage.getItem(name) === k) names.push(name);
+      if (name && (name === OWN || name === ASYLUM || name.startsWith(`${OWN}:`)) && window.localStorage.getItem(name) === k) names.push(name);
     }
     for (const name of names) window.localStorage.removeItem(name);
   } catch {
@@ -168,7 +179,12 @@ export async function removeTimeline(key: string, caseNumber?: string): Promise<
 }
 
 /** What a saved timeline's author is told about the review, by its status. Null for one that's showing. */
-export function statusNote(status: TimelineStatus | undefined): string | null {
+export function statusNote(status: TimelineStatus | undefined, asylum = false): string | null {
+  if (asylum) {
+    if (status === "pending") return "Waiting for review. It counts in the totals once we've checked it, usually within a day.";
+    if (status === "declined") return "This timeline isn't counted: its dates didn't look right to us. Fix them and save, and we'll look again.";
+    return null;
+  }
   if (status === "pending") return "Waiting for review. It shows on the site once we've checked it, usually within a day.";
   if (status === "declined") return "This timeline isn't showing: its dates didn't look right to us. Fix them and save, and we'll look again.";
   return null;

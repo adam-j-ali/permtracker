@@ -57,6 +57,7 @@ Usage: permtracker <command> [arguments] [--json] [--key <key>]
   webhooks deliveries <id>   its last deliveries; add a page's "next" for older ones
   webhooks resend <id> <delivery id>   send a delivery again
   webhooks test <id>       send a test event
+  webhooks rotate <id>     a new secret (shown once); the old one works for 24 hours more
   me                       your key, your plan and what you've used
   login                    save your key        logout   forget it
 
@@ -289,11 +290,13 @@ export async function run(argv: string[]): Promise<number> {
         answer = await pt.resendDelivery(id, need(rest.slice(1), "the delivery's id (list them with webhooks deliveries)"));
       } else if (sub === "test") {
         answer = await pt.testWebhook(need(rest, ENDPOINT_ID));
+      } else if (sub === "rotate") {
+        answer = await pt.rotateWebhookSecret(need(rest, ENDPOINT_ID));
       } else if (sub === undefined) {
         const list = await pt.webhooks();
         answer = { ...list, data: list.data.endpoints };
       } else {
-        process.stderr.write(`Unknown webhooks command "${sub}": use add, remove, deliveries, resend or test, or nothing to list them.\n`);
+        process.stderr.write(`Unknown webhooks command "${sub}": use add, remove, deliveries, resend, test or rotate, or nothing to list them.\n`);
         return 1;
       }
       break;

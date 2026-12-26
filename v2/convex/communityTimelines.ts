@@ -16,7 +16,7 @@ import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
   BOARD_OPENS_AT,
   CASE_STOPS,
-  CATEGORIES,
+  ALL_CATEGORIES,
   COUNTRIES,
   DATE_FIELDS,
   DECLINE_REASONS,
@@ -51,6 +51,7 @@ import {
   interviewShare,
   rfesOf,
   isListedCode,
+  isGreenCardTimeline,
   isPermCategory,
   isShown,
   readerConsentTime,
@@ -71,6 +72,7 @@ import {
   workDetailsRow,
 } from "./lib/communityTimeline";
 import { checkTimeline } from "./lib/communityTimelineNvc";
+import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumTotalsRows } from "./lib/asylumTimeline";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { HOLD_REASONS } from "./lib/holdReasons";
@@ -193,6 +195,13 @@ const timelineInput = v.object({
   interviewFor: v.optional(v.union(v.string(), v.null())),
   interviewCovered: v.optional(v.union(v.string(), v.null())),
   biometrics: v.optional(v.union(v.string(), v.null())),
+  // An asylum timeline's fields (lib/asylumTimeline.ts): kept on no other kind, and on none while its switch is off.
+  i589FiledOn: v.optional(v.union(v.string(), v.null())),
+  asylumBiometricsOn: v.optional(v.union(v.string(), v.null())),
+  asylumInterviewOn: v.optional(v.union(v.string(), v.null())),
+  asylumDecidedOn: v.optional(v.union(v.string(), v.null())),
+  asylumOutcome: v.optional(v.union(v.string(), v.null())),
+  asylumOffice: v.optional(v.union(v.string(), v.null())),
   contacts: v.optional(
     v.union(v.array(v.object({ on: v.optional(v.union(v.string(), v.null())), kind: v.optional(v.union(v.string(), v.null())) })), v.null()),
   ),
@@ -258,6 +267,9 @@ const saveResult = v.object({
 /** What a new timeline's author is told: saved, and shown once it's been looked at. */
 export const SAVED_WAITING = "Your timeline is saved. It shows on the site once we've checked it, usually within a day.";
 export const SAVED_LIVE = "Your timeline is saved, and it counts in the figures now. Thank you.";
+/** The same for an asylum timeline, which shows nowhere by itself and counts in totals worked out once a week. */
+export const SAVED_ASYLUM = "Your asylum timeline is saved. It's never listed. It counts in the totals the next time we work them out, once a week. Thank you.";
+export const SAVED_ASYLUM_WAITING = "Your asylum timeline is saved. It's never listed. Once we've checked it, it counts in the totals, which we work out once a week.";
 
 /**
  * A new timeline that passes the automatic checks counts at once (validateTimeline refused anything malformed on the
@@ -305,6 +317,11 @@ async function refresh(ctx: MutationCtx, ...offices: (string | undefined)[]): Pr
   await ctx.scheduler.runAfter(0, internal.communityTimelines.refreshPages, { offices: codes });
 }
 
+/** The same for one timeline. No page shows an asylum one: its totals are worked out once a week. */
+async function refreshFor(ctx: MutationCtx, row: Doc<"communityTimelines">): Promise<void> {
+  if (isGreenCardTimeline(row)) await refresh(ctx, row.fieldOffice);
+}
+
 export const save = internalMutation({
   args: {
     caseNumber: v.optional(v.string()),
@@ -324,11 +341,12 @@ export const save = internalMutation({
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
-      const label = CATEGORIES.find((c) => c.id === fields.category)?.label ?? "That category";
+      const label = ALL_CATEGORIES.find((c) => c.id === fields.category)?.label ?? "That category";
       return { ok: false, message: `${label} has no PERM case. Leave the case number out, or pick the case's category.` };
     }
 
     const now = Date.now();
+    const asylum = !isGreenCardTimeline(fields);
     const existing = await rowForKey(ctx, a.editKeyHash);
     const takesCase = caseNumber !== undefined && existing?.caseNumber !== caseNumber;
 
@@ -364,7 +382,9 @@ export const save = internalMutation({
     const patch: Record<string, unknown> = { public: fields.public, updatedAt: now };
     for (const k of fieldKeys()) patch[k] = fields[k];
     // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
-    if (a.readerConsentAt !== undefined) {
+    // An asylum timeline holds no account update, so it holds no yes to saving them either.
+    if (asylum) patch.readerConsent = undefined;
+    else if (a.readerConsentAt !== undefined) {
       patch.readerConsent = { at: readerConsentTime(a.readerConsentAt, now), version: POLICY_CONSENT_VERSION };
     }
 
@@ -391,12 +411,16 @@ export const save = internalMutation({
       await ctx.db.patch(existing._id, patch as Partial<Doc<"communityTimelines">>);
       if (takesCase) await ctx.scheduler.runAfter(0, internal.communityTimelines.verifyCase, { caseNumber });
       if (was !== "pending") await noteWaiting(ctx);
-      if (was === "approved" && existing.hiddenAt === undefined) await refresh(ctx, existing.fieldOffice, fields.fieldOffice);
+      // No page changes with an asylum timeline: its totals are worked out once a week.
+      const onPages = !asylum || isGreenCardTimeline(existing);
+      if (was === "approved" && existing.hiddenAt === undefined && onPages) await refresh(ctx, existing.fieldOffice, fields.fieldOffice);
       const status = back ? "pending" : was;
       return {
         ok: true,
         status,
-        message: status === "approved" ? "Your timeline was updated." : "Your timeline was updated. It shows on the site once we've checked it.",
+        message: asylum
+          ? "Your asylum timeline was updated."
+          : status === "approved" ? "Your timeline was updated." : "Your timeline was updated. It shows on the site once we've checked it.",
       };
     }
 
@@ -422,11 +446,11 @@ export const save = internalMutation({
     // a case DOL has not certified yet.
     if (caseNumber !== undefined) await ctx.scheduler.runAfter(0, internal.communityTimelines.verifyCase, { caseNumber });
     if (counts) {
-      await refresh(ctx, fields.fieldOffice);
-      return { ok: true, status: "approved" as const, message: SAVED_LIVE };
+      if (!asylum) await refresh(ctx, fields.fieldOffice);
+      return { ok: true, status: "approved" as const, message: asylum ? SAVED_ASYLUM : SAVED_LIVE };
     }
     await noteWaiting(ctx);
-    return { ok: true, status: "pending" as const, message: SAVED_WAITING };
+    return { ok: true, status: "pending" as const, message: asylum ? SAVED_ASYLUM_WAITING : SAVED_WAITING };
   },
 });
 
@@ -442,7 +466,7 @@ export const remove = internalMutation({
       return { ok: false, message: caseNumber !== undefined ? "There's no timeline from this browser on this case." : "There's no timeline from this browser." };
     }
     await ctx.db.delete(row._id);
-    if (isShown(row)) await refresh(ctx, row.fieldOffice);
+    if (isShown(row)) await refreshFor(ctx, row);
     return { ok: true, message: "Your timeline was removed." };
   },
 });
@@ -563,8 +587,11 @@ function byPlace<T>(rows: readonly T[], placeOf: (row: T) => string | undefined)
 /** Approved and not hidden, a legacy row counting as approved. The one gate on every public read. */
 const shows = (r: Doc<"communityTimelines">) => isShown({ status: statusOf(r), hiddenAt: r.hiddenAt });
 
+/** A shown green card timeline: what the public lists, their counts and the merged export hold. Asylum is in none. */
+const showsGreenCard = (r: Doc<"communityTimelines">) => shows(r) && isGreenCardTimeline(r);
+
 /** A shown timeline its author chose to list. One with a denial counts in the figures and is on no list. */
-const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r);
+const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r) && isGreenCardTimeline(r);
 
 const countV = v.object({ id: v.string(), label: v.string(), count: v.number() });
 const updatesV = v.union(v.null(), v.object({ count: v.number(), codes: v.array(v.string()), lastDay: v.union(v.number(), v.null()) }));
@@ -683,7 +710,7 @@ export const board = query({
     // Past the cap the page says the
     // figures cover the newest SCAN_CAP.
     const scanned = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    const all = scanned.filter(shows);
+    const all = scanned.filter(showsGreenCard);
     const records = all.map(asRecord);
     const shared = all.filter(listed);
     // A list opens by the people in it, never its rows: one person may share several cases.
@@ -772,7 +799,7 @@ export const office = query({
           .order("desc")
           .take(PER_OFFICE_READ)
       : [];
-    const all = read.filter(shows);
+    const all = read.filter(showsGreenCard);
     const shared = all.filter(listed);
     const open = peopleIn(shared) >= OFFICE_LIST_OPENS_AT;
     return {
@@ -875,7 +902,7 @@ export const exportForMerge = internalQuery({
   returns: v.array(mergeRowV),
   handler: async (ctx) => {
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    return rows.filter(shows).map((r) => ({
+    return rows.filter(showsGreenCard).map((r) => ({
       id: r._id,
       public: listed(r),
       updatedAt: r.updatedAt,
@@ -965,6 +992,31 @@ export const exportDetails = internalQuery({
       .map((r) => ({ row: r, key: JSON.stringify(r) }))
       .sort((a, b) => a.key.localeCompare(b.key))
       .map((x) => x.row);
+  },
+});
+
+/**
+ * Every counted asylum timeline, for the totals the server works out (scripts/lib_reported_summary.py asylum_view, through
+ * GET /reported-export). Internal, and a list of its own: `exportForMerge` holds none, so no asylum timeline enters the
+ * merged cases that the search, the lists, the downloads and the API read. A row holds day counts, never a date.
+ */
+export const exportAsylum = internalQuery({
+  args: {},
+  returns: v.array(
+    v.object({
+      person: v.number(),
+      office: v.optional(v.string()),
+      outcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
+      filedToFingerprints: v.optional(v.number()),
+      filedToInterview: v.optional(v.number()),
+      interviewToDecision: v.optional(v.number()),
+      filedToDecision: v.optional(v.number()),
+    }),
+  ),
+  handler: async (ctx) => {
+    if (!ASYLUM_TIMELINES_OPEN) return [];
+    const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
+    return asylumTotalsRows(rows.filter((r) => shows(r) && !isGreenCardTimeline(r)));
   },
 });
 
@@ -1124,6 +1176,11 @@ const adminRowV = v.object({
   /** How biometrics went, by its label; only while its switch is on. */
   biometrics: v.optional(v.string()),
   premium: v.boolean(),
+  /**
+   * An asylum timeline's office and what it decided, for the admin page alone. Apart from `office`, so nothing that
+   * prints a timeline's office elsewhere (the owner's email) can name one.
+   */
+  asylum: v.optional(v.object({ office: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()) })),
   /** The account updates as given; `typed` marks a code from "Other", which the owner reads before approving. */
   updates: v.array(v.object({ on: v.string(), form: v.union(v.string(), v.null()), code: v.union(v.string(), v.null()), typed: v.boolean() })),
   /** DOL's PERM dates first, then the person's own, each in the order a case meets them. */
@@ -1160,6 +1217,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
       const route = f.id === "h4EadFiledOn" ? labelOf(H4_EAD_ROUTES, r.h4EadRoute) : null;
       return [{ label: route ? `${f.label}, ${route.toLowerCase()}` : (f.label as string), on: r[f.id] as string, verified: false }];
     }),
+    ...(ASYLUM_TIMELINES_OPEN ? ASYLUM_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])) : []),
     ...(r.contacts ?? []).map((c) => ({ label: labelOf(CONTACT_KINDS, c.kind) ?? c.kind, on: c.on, verified: false })),
   ];
   const all = rfesOf(asRecord(r));
@@ -1181,13 +1239,16 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     edited: r.editedAt !== undefined,
     office: r.fieldOffice ? (officeByCode(r.fieldOffice)?.name ?? r.fieldOffice) : null,
     center: r.i485Center ? (officeByCode(r.i485Center)?.name ?? r.i485Center) : null,
-    category: labelOf(CATEGORIES, r.category),
+    category: labelOf(ALL_CATEGORIES, r.category),
     country: labelOf(COUNTRIES, r.country),
     route: r.route ?? null,
     applicant: labelOf(APPLICANTS, r.applicant),
     interview: r.interview === "waived" ? "interview waived" : null,
     ...((x) => (BIOMETRICS_OUTCOME_OPEN && x ? { biometrics: x } : {}))(labelOf(BIOMETRICS_OUTCOMES, r.biometrics)),
     premium: r.premium === true,
+    ...(ASYLUM_TIMELINES_OPEN && !isGreenCardTimeline(r)
+      ? { asylum: { office: labelOf(ASYLUM_OFFICE_CHOICES, r.asylumOffice), outcome: labelOf(ASYLUM_OUTCOMES, r.asylumOutcome) } }
+      : {}),
     updates: (r.accountEvents ?? []).map((e) => ({
       on: e.on,
       form: labelOf(EVENT_FORMS, e.form),
@@ -1250,7 +1311,7 @@ export const approve = mutation({
     if (!row) throw new Error("That timeline no longer exists.");
     await ctx.db.patch(id, { status: "approved", reviewedAt: Date.now(), declineReason: undefined, editedAt: undefined });
     log.info("timeline approved", { office: row.fieldOffice ?? "none" });
-    await refresh(ctx, row.fieldOffice);
+    await refreshFor(ctx, row);
     return null;
   },
 });
@@ -1266,7 +1327,7 @@ export const decline = mutation({
     const wasShown = shows(row);
     await ctx.db.patch(id, { status: "declined", reviewedAt: Date.now(), declineReason: reason, editedAt: undefined });
     log.info("timeline declined", { reason });
-    if (wasShown) await refresh(ctx, row.fieldOffice);
+    if (wasShown) await refreshFor(ctx, row);
     return null;
   },
 });
@@ -1294,7 +1355,7 @@ export const removeByAdmin = mutation({
     if (!row) throw new Error("That timeline no longer exists.");
     await ctx.db.delete(id);
     log.info("timeline deleted", { wasShown: shows(row) });
-    if (shows(row)) await refresh(ctx, row.fieldOffice);
+    if (shows(row)) await refreshFor(ctx, row);
     return null;
   },
 });
@@ -1304,7 +1365,7 @@ async function setHidden(ctx: MutationCtx, id: Doc<"communityTimelines">["_id"],
   const row = await ctx.db.get(id);
   if (!row) throw new Error("That timeline no longer exists.");
   await ctx.db.patch(id, { hiddenAt: hidden ? Date.now() : undefined });
-  if (statusOf(row) === "approved") await refresh(ctx, row.fieldOffice);
+  if (statusOf(row) === "approved") await refreshFor(ctx, row);
 }
 
 /** SECURITY: requireAdmin. */
@@ -1328,7 +1389,10 @@ export const hide = internalMutation({
   },
 });
 
-/** What waits for the owner, for the email and the morning report: counts and ages, never a case number. */
+/**
+ * What waits for the owner, for the email and the morning report: counts and ages, never a case number, and for an
+ * asylum timeline only that it is one and how many days it holds, never a day, its office or what was decided.
+ */
 export const waitingForOwner = internalQuery({
   args: {},
   returns: v.array(v.object({ edited: v.boolean(), since: v.number(), line: v.string() })),
@@ -1341,6 +1405,7 @@ export const waitingForOwner = internalQuery({
     const line = (r: Doc<"communityTimelines">) => {
       const a = adminRow(r);
       const own = a.dates.filter((d) => !d.verified);
+      if (!isGreenCardTimeline(r)) return `${a.category}, ${own.length} ${own.length === 1 ? "date" : "dates"}`;
       const last = own[own.length - 1];
       return [a.office ?? "No office given", a.category, a.country, last ? `${last.label} ${last.on}` : null].filter(Boolean).join(", ");
     };

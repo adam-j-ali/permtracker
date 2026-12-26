@@ -26,7 +26,7 @@ describe("signing", () => {
     const secret = buildWebhookSecret(random);
     const body = JSON.stringify({ type: "case.status_changed", data: { caseNumber: "G-100-26045-123456" } });
     const ts = Math.floor(Date.now() / 1000);
-    const headers = await webhookHeaders(secret, "msg_abc", ts, body);
+    const headers = await webhookHeaders([secret], "msg_abc", ts, body);
     // svix implements Standard Webhooks; it throws on any mismatch.
     expect(() => new Webhook(secret).verify(body, headers)).not.toThrow();
   });
@@ -34,7 +34,7 @@ describe("signing", () => {
   it("produces a signature another key, body or id can't match", async () => {
     const secret = buildWebhookSecret(random);
     const ts = Math.floor(Date.now() / 1000);
-    const headers = await webhookHeaders(secret, "msg_abc", ts, "{}");
+    const headers = await webhookHeaders([secret], "msg_abc", ts, "{}");
     expect(() => new Webhook(buildWebhookSecret(random)).verify("{}", headers)).toThrow();
     expect(() => new Webhook(secret).verify('{"x":1}', headers)).toThrow();
     expect(() => new Webhook(secret).verify("{}", { ...headers, "webhook-id": "msg_other" })).toThrow();

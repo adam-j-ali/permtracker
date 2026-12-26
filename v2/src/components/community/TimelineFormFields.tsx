@@ -14,6 +14,7 @@ import {
   COUNTRIES,
   DATE_FIELDS,
   basisOf,
+  type Basis,
   stepsFor,
   EVENT_FORMS,
   I140_CENTERS,
@@ -556,10 +557,10 @@ export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DE
 }
 
 /** The days that count only in the figures (FIGURE_DATES) this road asks for; nothing while their switches are off. */
-export const figureDatesOn = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN));
+export const figureDatesOn = (route: string, basis: Basis) => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN));
 
 /** Their boxes, with what happens to them said under the first. */
-export function FigureDates({ uid, form, set, route, basis, kind }: { uid: string; form: TimelineInput; set: Set; route: string; basis: "employment" | "family"; kind?: "denial" | "interview" }) {
+export function FigureDates({ uid, form, set, route, basis, kind }: { uid: string; form: TimelineInput; set: Set; route: string; basis: Basis; kind?: "denial" | "interview" }) {
   const asked = figureDatesOn(route, basis).filter((f) => (kind === undefined ? f.kind !== "consulate" : f.kind === kind));
   if (asked.length === 0) return null;
   const denial = asked.some((f) => f.kind === "denial");
@@ -581,7 +582,7 @@ export function FigureDates({ uid, form, set, route, basis, kind }: { uid: strin
 }
 
 /** What a consulate does after its interview: the 221(g) with its reason and the documents sent, then the passport and the entry. */
-export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; form: TimelineInput; set: Set; route: string; basis: "employment" | "family" }) {
+export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; form: TimelineInput; set: Set; route: string; basis: Basis }) {
   const asked = figureDatesOn(route, basis).filter((f) => f.kind === "consulate");
   if (asked.length === 0) return null;
   return (

@@ -12,6 +12,7 @@
  * A link carries the road kind alone (its basis and path), never a case number, a receipt number or a name.
  */
 
+import { ASYLUM_TIMELINES_OPEN } from "./asylumTimeline";
 import { ROUTES, type Basis, type RouteId } from "./communityTimeline";
 import { caseBasisOf, greenCardPathOf, type CaseBasis, type GreenCardFields } from "./perm/greenCard";
 import { isCaseType, type CaseType } from "./perm/workVisa";
@@ -68,7 +69,8 @@ export function timelineRoadOf(c: GreenCardFields & { caseType?: unknown }): Tim
 export const SHARE_PAGE = "/green-card-timelines";
 export const SHARE_ANCHOR = "share";
 
-const BASES: readonly Basis[] = ["employment", "family"];
+/** An asylum timeline is typed by hand on the public form, never filled from a saved case, so SHARE_ROADS gives it none. */
+const bases = (): readonly Basis[] => ["employment", "family", ...(ASYLUM_TIMELINES_OPEN ? (["asylum"] as const) : [])];
 const ROUTE_IDS: readonly string[] = ROUTES.map((r) => r.id);
 
 /** A road as the link's `road` value ("employment", "family-consular", "adjustment"), or "" for none. */
@@ -81,7 +83,7 @@ export function roadFromParam(value: string | null | undefined): TimelineRoad | 
   if (!value) return null;
   const road: TimelineRoad = { route: null, basis: null };
   for (const part of value.split("-")) {
-    if ((BASES as readonly string[]).includes(part) && road.basis === null) road.basis = part as Basis;
+    if ((bases() as readonly string[]).includes(part) && road.basis === null) road.basis = part as Basis;
     else if (ROUTE_IDS.includes(part) && road.route === null) road.route = part as RouteId;
     else return null;
   }

@@ -388,7 +388,8 @@ export default function DevelopersPage() {
           </table>
         </ScrollBox>{" "}
         <p className="mt-3 text-base text-soft">
-          Calls are counted per account and reset at midnight UTC. Need more?{" "}
+          Calls are counted per account and reset at midnight UTC.
+          {receiptLookupOpen() ? " All accounts together share a daily limit on receipt lookups too." : ""} Need more?{" "}
           <a href="mailto:support@permtracker.app?subject=API%20limits" className="font-bold link">
             Write to us
           </a>
@@ -639,6 +640,12 @@ export default function DevelopersPage() {
             Register with POST <code className="font-mono">/v1/webhooks</code>, choose its events, and watch case numbers
             or employers with POST <code className="font-mono">/v1/watches</code>. The same call asks for a USCIS receipt
             alert or a receipt block follow, sent to your account&apos;s own address and confirmed by email.
+          </p>{" "}
+          <p>
+            Sending the same request twice doesn&apos;t make a second one. An endpoint&apos;s signing secret is shown only
+            when it&apos;s made. If you&apos;ve lost it, POST{" "}
+            <code className="font-mono">/v1/webhooks/&#123;id&#125;/rotate-secret</code> gives it a new one. The old one keeps
+            signing beside it for 24 hours, so nothing is refused while you change it.
           </p>{" "}
           <p>Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.</p>{" "}
           <p>

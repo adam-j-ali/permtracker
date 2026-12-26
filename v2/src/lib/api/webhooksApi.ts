@@ -24,7 +24,7 @@ import { NO_WEBHOOKS_MESSAGE } from "@convex/lib/apiPlans";
 import { DELIVERIES_PER_PAGE, WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
 
 import { admitKeyed, apiError, readJsonBody, settle, type Admitted } from "./route";
-import { SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED } from "./webhookSamples";
+import { ROTATED_NOTE, SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED, SAMPLE_ROTATED } from "./webhookSamples";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } as const;
@@ -121,7 +121,7 @@ const ALERTS_NO_ADDRESS =
   "Receipt alerts and block follows go by email to your account's confirmed address, and this account has none confirmed. Sign out and back in with the code we send.";
 const ALERTS_UNREAD = "Receipt alerts and block follows can't be listed just now. Try again in a few minutes.";
 
-/** POST /v1/webhooks {url, events}: a new endpoint, its secret shown once. */
+/** POST /v1/webhooks {url, events}: a new endpoint, its secret shown once. The same ask again answers the one there, without it. */
 export async function createWebhook(request: Request): Promise<NextResponse> {
   const body = await readJsonBody(request);
   if (!body) return apiError(400, "bad_request", 'Send JSON like {"url": "https://example.com/hooks", "events": ["case.status_changed"]}.');
@@ -138,6 +138,7 @@ export async function createWebhook(request: Request): Promise<NextResponse> {
       events,
     });
     if (!r.ok) return refused(admitted, r.message, r.code);
+    if ("existing" in r) return answer(admitted, 200, { id: r.id, existing: true, note: EXISTING_NOTE });
     return answer(admitted, 201, {
       id: r.id,
       secret: r.secret,
@@ -145,6 +146,9 @@ export async function createWebhook(request: Request): Promise<NextResponse> {
     });
   });
 }
+
+const EXISTING_NOTE =
+  "This endpoint was already there with the same events. Its secret was shown when it was made and isn't sent again. Lost it? POST /v1/webhooks/{id}/rotate-secret makes a new one.";
 
 /** Deliveries a page holds when limit is left out. */
 const DELIVERIES_DEFAULT = 25;
@@ -172,8 +176,8 @@ export async function deleteWebhook(request: Request, id: string): Promise<NextR
 type EndpointAnswer = { ok: false; message: string; code?: keyof typeof REFUSAL_STATUS; retryAfterSeconds?: number };
 
 /**
- * A call about one of the account's endpoints: its log, a test event or a resend. A sandbox key is answered the docs'
- * samples for the docs' endpoint, and asks Convex nothing.
+ * A call about one of the account's endpoints: its log, a test event, a resend or a new secret. A sandbox key is
+ * answered the docs' samples for the docs' endpoint, and asks Convex nothing.
  */
 async function aboutEndpoint<T extends { ok: true }>(
   request: Request,
@@ -224,6 +228,17 @@ export async function testWebhook(request: Request, id: string): Promise<NextRes
     SAMPLE_QUEUED,
     (key) => fetchMutation(api.webhooks.apiSendTest, { ...key, endpointId: id }),
     (r) => ({ id: r.id, status: r.status }),
+  );
+}
+
+/** POST /v1/webhooks/{id}/rotate-secret: a new signing secret, shown once, with the old one signing beside it for 24 hours. */
+export async function rotateWebhookSecret(request: Request, id: string): Promise<NextResponse> {
+  return aboutEndpoint(
+    request,
+    id,
+    SAMPLE_ROTATED,
+    (key) => fetchAction(api.webhooks.apiRotateSecret, { ...key, endpointId: id }),
+    (r) => ({ id: r.id, secret: r.secret, previousSecretUntil: r.previousSecretUntil, note: ROTATED_NOTE }),
   );
 }
 

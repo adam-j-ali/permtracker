@@ -7,6 +7,7 @@ import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
+import { ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
@@ -4055,7 +4056,7 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const refused = await watchedGate(req);
     if (refused) return refused;
-    const [timelines, consular, cases, reports, details] = await Promise.all([
+    const [timelines, consular, cases, reports, details, asylum] = await Promise.all([
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.
@@ -4064,8 +4065,11 @@ http.route({
       ctx.runQuery(internal.consularReports.exportReports, {}),
       // The NIW and EB-1 details, in their own list with no date, for their totals only.
       ctx.runQuery(internal.communityTimelines.exportDetails, {}),
+      // Asylum timelines, in their own list with no date, for their totals only. While they're closed there's no such
+      // list, and the server drops the totals it had.
+      ASYLUM_TIMELINES_OPEN ? ctx.runQuery(internal.communityTimelines.exportAsylum, {}) : null,
     ]);
-    return serverJson({ ok: true, timelines, consular, cases, reports, details }, 200);
+    return serverJson({ ok: true, timelines, consular, cases, reports, details, ...(asylum ? { asylum } : {}) }, 200);
   }),
 });
 

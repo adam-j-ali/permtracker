@@ -1048,6 +1048,18 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If you share an asylum timeline: the days your I-589 was filed, your fingerprints were taken, " +
+                    "your interview was held and the asylum office decided, whether it granted your case, denied it " +
+                    "or referred it to an immigration judge, and which asylum office has it. Each is optional. We " +
+                    "never ask for your name, your country, your A-number or a receipt number. We use them only in " +
+                    "totals: how long each step took, for everyone together and for each asylum office, from at least " +
+                    "five people, and how many cases ended each way, for all offices together, from at least 20 " +
+                    "decisions. An asylum timeline is never listed, even without your name, and never shown by itself " +
+                    "in our search, our downloads or our API"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"On an NIW or EB-1 timeline you may also add your field of work, whether your work is research or " +
                     "industry, and whether you or a lawyer filed. They’re optional, shown only in totals, and never " +
                     "with your other dates."}

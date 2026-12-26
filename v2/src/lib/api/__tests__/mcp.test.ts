@@ -267,10 +267,10 @@ describe("the tools are the API's read operations", () => {
 
   it("keeps the whole list small: an assistant reads it before every conversation", async () => {
     // It had grown to 211 KB over 34 tools. search_records names every record list in its description (about 1 KB).
-    // The H-1B six-year limit's three dates of its own added 350 bytes.
+    // The H-1B six-year limit's three dates of its own added 350 bytes. The receipt lookup, once open, adds 1.2 KB.
     const { body } = await rpc("tools/list");
-    expect(JSON.stringify(body.result.tools).length).toBeLessThan(26_000);
-    expect(body.result.tools.length).toBeLessThanOrEqual(16);
+    expect(JSON.stringify(body.result.tools).length).toBeLessThan(28_000);
+    expect(body.result.tools.length).toBeLessThanOrEqual(17);
   });
 
   it("takes its operations' own parameters, and marks required what every one of them needs", async () => {

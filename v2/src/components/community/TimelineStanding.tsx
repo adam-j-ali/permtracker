@@ -10,8 +10,8 @@ import { timelineStanding } from "@/lib/timelineStanding";
 
 /** Right after a timeline is saved: where its own spans stand among everyone's reports (timelineStanding). */
 export function TimelineStanding({ form }: { form: Readonly<Record<string, unknown>> }) {
-  // A family timeline is set against family reports, any other against employment ones (the form's category).
-  const { figures } = useStepFigures(true, null, basisOf(typeof form.category === "string" ? form.category : null) === "family" ? "family" : null);
+  // A timeline is set against its own group's reports (the form's category): asylum's has none of the green card ones.
+  const { figures } = useStepFigures(true, null, basisOf(typeof form.category === "string" ? form.category : null));
   const lines = figures ? timelineStanding(form, figures, readerToday()) : [];
   if (lines.length === 0) return null;
   return (

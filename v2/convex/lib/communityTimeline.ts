@@ -25,6 +25,17 @@
  */
 
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
+import {
+  ASYLUM_DATES,
+  ASYLUM_FIELDS,
+  ASYLUM_OFFICE_CHOICES,
+  ASYLUM_OUTCOMES,
+  ASYLUM_TIMELINES_OPEN,
+  asylumOrderProblem,
+  type AsylumDateId,
+  type AsylumField,
+} from "./asylumTimeline";
+import type { OfficeOutcome } from "./caseOutcomes";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
 import { MS_PER_DAY, daysBetweenOrNull } from "./time";
@@ -47,15 +58,28 @@ export const CATEGORIES = [
   { id: "f3", label: "F3: married son or daughter of a US citizen", perm: false, basis: "family" },
   { id: "f4", label: "F4: brother or sister of a US citizen", perm: false, basis: "family" },
 ] as const;
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
-export type Basis = "employment" | "family";
+/**
+ * An asylum case (Form I-589), the third group: it starts with no petition and may never reach a green card, so it's in
+ * no figure, list or count of the other two. Kept out of CATEGORIES, which is what a green card form offers; a save
+ * takes it only while ASYLUM_TIMELINES_OPEN is on, by rules of its own (`validateAsylum`).
+ */
+export const ASYLUM_CATEGORY = { id: "asylum", label: "Asylum (Form I-589)", perm: false, basis: "asylum" } as const;
+
+/** Every category a stored timeline can have, for a label or a basis. A green card form offers CATEGORIES. */
+export const ALL_CATEGORIES = [...CATEGORIES, ASYLUM_CATEGORY] as const;
+export type CategoryId = (typeof ALL_CATEGORIES)[number]["id"];
+export type Basis = (typeof ALL_CATEGORIES)[number]["basis"];
 
 /** Whether a category is family-based: a relative's I-130 starts it, and it never counts with employment cases. */
 export const isFamilyCategory = (id: string | null | undefined): boolean =>
   CATEGORIES.some((c) => c.id === id && c.basis === "family");
 
 /** A timeline's basis, from its category; one with no category reads as employment, as every timeline did before. */
-export const basisOf = (category: string | null | undefined): Basis => (isFamilyCategory(category) ? "family" : "employment");
+export const basisOf = (category: string | null | undefined): Basis =>
+  ALL_CATEGORIES.find((c) => c.id === category)?.basis ?? "employment";
+
+/** Whether a timeline is a green card one, employment or family: the only ones a green card list, count or export holds. */
+export const isGreenCardTimeline = (t: { category?: string | null }): boolean => basisOf(t.category) !== "asylum";
 
 /** Whether a category goes through PERM, so a timeline in it can carry a PERM case number. */
 export const isPermCategory = (id: string): boolean => CATEGORIES.some((c) => c.id === id && c.perm);
@@ -150,6 +174,21 @@ export function withoutStrayDetails(form: TimelineInput): TimelineInput {
   if (takesWorkDetails(form.category) || WORK_DETAILS.every((k) => form[k] === undefined)) return form;
   const out = { ...form };
   for (const k of WORK_DETAILS) delete out[k];
+  return out;
+}
+
+/**
+ * The form as it's posted: an asylum one with its own fields alone, and any other without them. A person who changed the
+ * road halfway sends nothing from the one they left. The server's rules drop the same (`validateTimeline`).
+ */
+export function forItsGroup(form: TimelineInput): TimelineInput {
+  if (basisOf(form.category) !== "asylum") {
+    const out = { ...form };
+    for (const k of ASYLUM_FIELDS) delete out[k];
+    return out;
+  }
+  const out: TimelineInput = { category: ASYLUM_CATEGORY.id, public: false };
+  for (const k of ASYLUM_FIELDS) if (form[k]) out[k] = form[k];
   return out;
 }
 
@@ -641,6 +680,13 @@ export interface TimelineInput {
   moreRfes?: readonly { form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null }[] | null;
   /** Papers beside the case (PAPER_KINDS), taken only while PAPERS_OPEN is on. */
   papers?: readonly { kind?: string | null; filedOn?: string | null; decidedOn?: string | null; cardOn?: string | null; premium?: boolean | null }[] | null;
+  /** An asylum timeline's fields (./asylumTimeline.ts), kept only on one, and only while ASYLUM_TIMELINES_OPEN is on. */
+  i589FiledOn?: string | null;
+  asylumBiometricsOn?: string | null;
+  asylumInterviewOn?: string | null;
+  asylumDecidedOn?: string | null;
+  asylumOutcome?: string | null;
+  asylumOffice?: string | null;
   public?: boolean | null;
 }
 
@@ -706,6 +752,13 @@ export interface TimelineFields {
   moreRfes?: RfeEntry[];
   /** Papers beside the case, in PAPER_KINDS' order. */
   papers?: Paper[];
+  i589FiledOn?: string;
+  asylumBiometricsOn?: string;
+  asylumInterviewOn?: string;
+  asylumDecidedOn?: string;
+  asylumOutcome?: OfficeOutcome;
+  /** The asylum office, by the case form's id (src/lib/asylumOffices.ts), never the I-485's `fieldOffice`. */
+  asylumOffice?: string;
   public: boolean;
 }
 
@@ -723,16 +776,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | AsylumField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
- * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details and the figure dates, each once its switch is on. The caller
+ * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details, the figure dates and an asylum timeline's fields, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN): readonly TimelineTextField[] {
-  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN): readonly TimelineTextField[] {
+  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -753,7 +806,9 @@ export type TimelineChoiceField =
   | "i485Center"
   | "rfeForm"
   | "rfeReason"
-  | "rfeOutcome";
+  | "rfeOutcome"
+  | "asylumOutcome"
+  | "asylumOffice";
 
 /**
  * Why a timeline was refused, beside the English `message`, so a page in another language can word the same
@@ -804,6 +859,8 @@ export type TimelineProblem =
   | { code: "nvc-held" }
   | { code: "nvc-consular-only"; field: NvcDateId }
   | { code: "consulate-only"; field: FigureDateId | "holdReason" }
+  | { code: "asylum-order"; field: AsylumDateId }
+  | { code: "asylum-outcome-alone" }
   | { code: "nvc-order"; field: NvcDateId | "interviewOn" | "consularAdminProcessingOn" };
 
 export type ValidationResult =
@@ -845,7 +902,8 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN): ValidationResult {
+  if (asylumOpen && input.category === ASYLUM_CATEGORY.id) return validateAsylum(input, today);
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -993,7 +1051,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   }
   // A figure date from the other kind of case is dropped with that kind's own dates.
   for (const f of figures) {
-    if (f.basis !== null && f.basis !== (isFamilyCategory(out.category) ? "family" : "employment")) delete out[f.id];
+    if (f.basis !== null && f.basis !== basisOf(out.category)) delete out[f.id];
     const on = out[f.id];
     if (on === undefined) continue;
     if (f.kind === "consulate") {
@@ -1109,6 +1167,34 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
       };
     }
   }
+  return { ok: true, value: out };
+}
+
+/**
+ * An asylum timeline, built from its own six fields and nothing else: whatever else was sent (a country, a green card
+ * date, an account update, the tick to be listed) is left behind, so it can't be stored. Always private.
+ */
+function validateAsylum(input: TimelineInput, today: string): ValidationResult {
+  const out: TimelineFields = { public: false, category: ASYLUM_CATEGORY.id };
+  const outcome = pick(ASYLUM_OUTCOMES, input.asylumOutcome);
+  if (outcome === null) return { ok: false, code: "choice", field: "asylumOutcome", message: "That decision isn't one this form records." };
+  const office = pick(ASYLUM_OFFICE_CHOICES, input.asylumOffice);
+  if (office === null) return { ok: false, code: "choice", field: "asylumOffice", message: "That asylum office isn't one this form records." };
+  for (const { id } of ASYLUM_DATES) {
+    const on = isoOrUndefined(input[id], today);
+    if (on === null) return { ok: false, code: "date", message: "Enter each date as YYYY-MM-DD, from 2005 on and not in the future." };
+    if (on !== undefined) out[id] = on;
+  }
+  if (!ASYLUM_DATES.some(({ id }) => out[id] !== undefined)) {
+    return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
+  }
+  const order = asylumOrderProblem(out);
+  if (order) return { ok: false, code: "asylum-order", ...order };
+  if (outcome !== undefined && out.asylumDecidedOn === undefined) {
+    return { ok: false, code: "asylum-outcome-alone", message: "Add the day of the asylum office's decision too." };
+  }
+  if (outcome !== undefined) out.asylumOutcome = outcome;
+  if (office !== undefined) out.asylumOffice = office;
   return { ok: true, value: out };
 }
 
@@ -1702,7 +1788,7 @@ export function reviewFlags(r: TimelineRecord & { caseNumber?: string; permCheck
   const bio = gap(r.i485FiledOn, r.biometricsOn);
   if (bio !== null && bio < 0) flags.push("Biometrics is dated before the I-485 filing.");
   if (r.caseNumber && r.permCheckedAt !== undefined && !r.permFiledOn) flags.push("DOL's record has no case with this number.");
-  const typed = DATE_FIELDS.map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
+  const typed = [...DATE_FIELDS, ...ASYLUM_DATES].map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
   if (typed.length >= 3 && new Set(typed).size === 1) flags.push("Every date is the same day.");
   for (const code of typedCodes(r.accountEvents)) flags.push(`A typed code: ${code}.`);
   const events = r.accountEvents ?? [];
@@ -1791,7 +1877,7 @@ export function formHints(f: TimelineInput): string[] {
 
 /** How many self-reported dates two timelines share: the same step on the same day. Two or more is worth a look. */
 export function sharedDates(a: TimelineRecord, b: TimelineRecord): number {
-  return DATE_FIELDS.filter((f) => a[f.id] !== undefined && a[f.id] === b[f.id]).length;
+  return [...DATE_FIELDS, ...ASYLUM_DATES].filter((f) => a[f.id] !== undefined && a[f.id] === b[f.id]).length;
 }
 
 /** The stages the case page draws, in order, with whether anyone reported each. */

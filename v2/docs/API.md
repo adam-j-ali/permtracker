@@ -116,15 +116,25 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `queueTest`), on the same 20 an hour per person (`MANUAL_SENDS_PER_HOUR`), charged before anything is queued.
 > Another account's endpoint or delivery is a 404. A sandbox key is answered `src/lib/api/webhookSamples.ts`.
 >
-> **One receipt number's last status (built, not offered yet).** `POST /v1/uscis/receipt-status` with
+> **A repeated create (1.26.0).** Sending the same request twice doesn't make a second one. `POST /v1/webhooks` with an
+> address and the same set of events the account has answers 200 with that endpoint's id and `existing: true`, never the
+> secret (`insertEndpoint`); other events are still refused. `POST /v1/watches` answers what's already watched with 200 and
+> `already: true`. Nothing is stored about a request.
+>
+> **A new signing secret (1.26.0).** `POST /v1/webhooks/{id}/rotate-secret` (`webhooks.apiRotateSecret`; Settings'
+> button calls `webhooks.rotateSecret`) puts a new secret on an endpoint and answers it once. The old one signs beside it
+> for 24 hours (`ROTATION_GRACE_MS`, a rotated API key's own), then `dropOldSecret` deletes it. One rotation at a time, on
+> the 20 an hour above. This is the way back from a lost secret.
+>
+> **One receipt number's last status (1.26.0).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a
 > count, and `receiptStatus.test.ts` holds that. `statusSince` is USCIS's own day from the receipt's history, and
 > `firstSeenOn` is ours. The day's count is `perm_docs` `api_receipt_<date>`, charged before the read
 > (`receiptLookupsPerDay` in `convex/lib/apiPlans.ts`), then every account's together (`API_RECEIPT_DAILY_CAP`, 20,000). `RECEIPT_LOOKUP_API_OPEN=on` in the site's environment opens the
-> endpoint, the tool and their docs together; the docs are built with the site, so it takes a build. Until then the
-> address answers `unknown_endpoint`. Its Privacy Policy and API terms text ships first, and the version, its entry in
-> `src/lib/api/changes.ts` and the SDKs' release go with the switch.
+> endpoint, the tool and their docs together; the docs are built with the site, so it takes a build. Without it the
+> address answers `unknown_endpoint`. Its Privacy Policy and API terms text is held by `receipt-lookup-words.test.ts`
+> and is live before the switch goes on.
 >
 > **The last day to file the I-140 (1.23.0).** `/v1/cases` and `/v1/cases/{caseNumber}` give `i140FileBy` on a
 > certified PERM, and the cases export ends with `i140_file_by`, from
@@ -325,9 +335,10 @@ The body, the same envelope for every event (`eventBody` in `convex/lib/webhookQ
 
 ### Checking the signature
 
-The key is the endpoint's secret (`whsec_...`, shown once when the endpoint is made) without its `whsec_` prefix,
+The key is the endpoint's secret (`whsec_...`, shown once when it's made) without its `whsec_` prefix,
 base64-decoded. Sign `webhook-id`, `webhook-timestamp` and the raw body joined by dots, with HMAC-SHA256, and compare
-the base64 result with each `v1,` value in `webhook-signature` in constant time. Refuse a timestamp more than five
+the base64 result with each `v1,` value in `webhook-signature` in constant time: for 24 hours after a rotation there are
+two, space-separated, the new secret's and the old one's. Refuse a timestamp more than five
 minutes from your clock. Read the raw bytes as they arrived: parsing the JSON and writing it again changes them.
 
 ```javascript
