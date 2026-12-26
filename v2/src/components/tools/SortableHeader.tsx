@@ -58,18 +58,19 @@ export function SortableHeader<T>({
               <th
                 scope="col"
                 aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
-                className="whitespace-nowrap p-0 text-sm font-bold"
+                className={"p-0 text-sm font-bold " + (c.numeric ? "max-sm:align-bottom sm:whitespace-nowrap" : "whitespace-nowrap")}
               >
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => onSort(c.key)}
                   className={
-                    "flex min-h-[44px] w-full items-center gap-1 px-3 py-3 text-left underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary " +
+                    "flex min-h-[44px] w-full items-center gap-1 px-3 py-3 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary " +
+                    (c.numeric ? "flex-row-reverse text-right " : "text-left ") +
                     (active ? "underline" : "")
                   }
                 >
-                  {keepWhole(c.label)}
+                  <span className="[overflow-wrap:normal] [word-break:normal]">{keepWhole(c.label)}</span>
                   <SortMark dir={active ? (sort.dir === 1 ? "asc" : "desc") : null} />
                 </button>{" "}
             </th>
