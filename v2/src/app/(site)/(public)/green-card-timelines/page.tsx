@@ -205,6 +205,16 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
 // The family section's stages, named for it: the employment-based ones above use the same steps.
 const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
+/** Where the asylum timelines' own figures are: this page's are green card cases alone. */
+const ASYLUM_LINE = (
+  <p className="mt-3 text-base leading-relaxed text-soft">
+    <Link href="/uscis-processing-times/i-589" className="link">
+      How long asylum cases take
+    </Link>{" "}
+    <KeepWhole>{"has a page of its own, for the I-589."}</KeepWhole>
+  </p>
+);
+
 export default async function GreenCardTimelinesPage() {
   const [board, posted, reported, summary, stepTimes, family, marks, stepChoices, stepPlaces] = await Promise.all([
     fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
@@ -287,7 +297,8 @@ export default async function GreenCardTimelinesPage() {
             shareLabel="the green card timelines"
             progress={board && board.shared > 0 ? shareProgress(board.shared, board.opensAt, "the board's list") : undefined}
             className="mt-3"
-          />
+          />{" "}
+          {ASYLUM_TIMELINES_OPEN ? ASYLUM_LINE : null}
         </section>
       ) : null}
 
@@ -603,7 +614,8 @@ export default async function GreenCardTimelinesPage() {
           <h2 id="add-h" className={SECTION_TITLE}>
             Add yours
           </h2>{" "}
-          <ShareTimeline id="share-again" asylum sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
+          <ShareTimeline id="share-again" asylum sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />{" "}
+          {ASYLUM_TIMELINES_OPEN ? ASYLUM_LINE : null}
         </section>
       )}
 

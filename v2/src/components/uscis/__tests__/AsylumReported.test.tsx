@@ -1,0 +1,53 @@
+/** The I-589 page's figures from shared asylum timelines: what each part says, and that nothing shows before it may. */
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { AsylumFigures } from "@/lib/asylumFigures";
+
+import { AsylumReported } from "../AsylumReported";
+
+const FIGURES: AsylumFigures = {
+  builtOn: "2027-01-04",
+  all: [
+    { id: "filedToFingerprints", label: "Filing to fingerprints", weeks: 5, people: 31 },
+    { id: "filedToInterview", label: "Filing to interview", weeks: 103, people: 24 },
+  ],
+  offices: [
+    { id: "newark", name: "Newark, NJ", waits: { filedToFingerprints: 4, filedToInterview: 98 } },
+    { id: "miami", name: "Miami, FL", waits: { filedToFingerprints: 6 } },
+  ],
+  outcomes: { asOf: "2027-01-04", granted: 10, referred: 9, denied: 2, total: 21 },
+};
+const text = () => document.body.textContent ?? "";
+
+describe("AsylumReported", () => {
+  it("invites and shows no figure while none may show", () => {
+    render(<AsylumReported figures={null} />);
+    expect(screen.getByRole("link", { name: "Add your dates" }).getAttribute("href")).toMatch(/^\/green-card-timelines(\?road=asylum)?#share$/);
+    expect(text()).not.toMatch(/\d+ (weeks|people|decisions)/);
+    expect(document.querySelector("table")).toBeNull();
+  });
+
+  it("gives everyone's waits with their count, and an office's with none", () => {
+    render(<AsylumReported figures={FIGURES} />);
+    expect(text()).toContain("Half of the 24 people here who shared both days had their asylum interview within 103 weeks");
+    expect(text()).toContain("about 24 months, 24 people");
+    const newark = screen.getByRole("row", { name: /Newark/ });
+    expect(within(newark).getAllByRole("cell").map((c) => c.textContent?.trim())).toEqual(["4", "98"]);
+    expect(within(screen.getByRole("table")).queryByText(/people/i, { selector: "td" })).toBeNull();
+    expect(text()).toContain("each from 5 or more people");
+  });
+
+  it("counts how cases ended, a case sent to a judge apart from a denial, and never as a rate", () => {
+    render(<AsylumReported figures={FIGURES} />);
+    expect(text()).toContain("21 decisions at all asylum offices together");
+    expect(screen.getByText("Sent to an immigration judge").nextElementSibling?.textContent).toBe("9");
+    expect(screen.getByText("Denied").nextElementSibling?.textContent).toBe("2");
+    expect(text()).not.toMatch(/%|grant rate|chance|odds/i);
+  });
+
+  it("shows the waits alone while decisions are under their minimum", () => {
+    render(<AsylumReported figures={{ ...FIGURES, outcomes: null }} />);
+    expect(text()).not.toMatch(/Granted|Denied|judge/);
+  });
+});
