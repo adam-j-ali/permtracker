@@ -101,8 +101,8 @@ describe("the decisions chart", () => {
   it("says where the counts come from, read off the records", () => {
     render(<DecisionPeriods views={views} table />);
     pick("Years");
-    expect(document.body.textContent).toContain("through June 30, 2026, then our daily check of DOL's case status from August 28, 2026");
-    expect(document.body.textContent).toContain("Our daily check's first day is August 28, 2026");
+    expect(document.body.textContent).toContain("through June 30, 2026, then our check of DOL's case status from August 28, 2026");
+    expect(document.body.textContent).toContain("Our check's first day is August 28, 2026");
   });
 
   it("takes the year-earlier marks off and puts them back", () => {

@@ -25,7 +25,6 @@ import { H4_RULE_RIN, h4Lead, h4StillValid, h4Times } from "@/lib/h4";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
-import { REPORTED_PLACES } from "@/lib/reportedCases";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
@@ -183,7 +182,7 @@ export default async function H4VisaPage() {
       ) : null}{" "}
 
       {reports.length > 0 ? (
-        <PageSection id="reported" title="What people reported" lede={`Days from filing to approval in cases people reported in ${REPORTED_PLACES} and on this site. Self-reported, beside USCIS's figures and never in place of them.`}>
+        <PageSection id="reported" title="What people reported" lede={`Days from filing to approval in cases people posted publicly or shared here. Self-reported, beside USCIS's figures and never in place of them.`}>
           <StepFigures steps={reports} allHref="/green-card-timelines" />{" "}
           <ReportedStepRows rows={newestSteps} name="H-4" />
         </PageSection>

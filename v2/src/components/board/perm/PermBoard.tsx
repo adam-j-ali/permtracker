@@ -429,7 +429,7 @@ export async function PermBoard({
             : null}{" "}
 
           {/* Someone reading where the queue stands is waiting on a month of their own, so the email box sits right
-              under the months. The reached months are marked from our own daily check. */}
+              under the months. The reached months are marked from our own check. */}
           {fold(
             "Email me when DOL reaches my month",
             working ? `DOL is working ${formatMonth(working) ?? working}` : null,
@@ -732,7 +732,7 @@ export async function PermBoard({
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 Days are Eastern days. A decision counts on the day DOL made it: from DOL&rsquo;s published file where
-                the file reaches, and from our own daily check of DOL&rsquo;s case status after that. A day neither
+                the file reaches, and from our own check of DOL&rsquo;s case status after that. A day neither
                 record holds is said as not counted, never as a zero.
               </p>{" "}
               <p>

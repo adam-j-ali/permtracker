@@ -44,7 +44,7 @@ describe("deriveRecordCounts", () => {
       ["/green-card-timelines", 4821, "2026-12-02", "updated"],
     ]);
     expect(figures.map((f) => f.label).slice(5)).toEqual([
-      "USCIS receipts checked in our daily sample",
+      "USCIS receipts checked in our sample",
       "Employment-based I-485s in USCIS's list by country and category",
       "USCIS offices with I-485 counts",
       "Consulates with State's interview figures",

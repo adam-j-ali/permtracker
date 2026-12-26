@@ -107,7 +107,7 @@ export function waitPhrase(days: number): string {
  * differ. `dol` is lib/dolNow.ts's reading of DOL's table.
  */
 export function lineSentence(line: PwdLine, dol: { frontier: string | null; asOf: string | null }): string {
-  const head = `By our daily check of DOL's case status on ${longDate(line.asOf)}, DOL is deciding PERM wage requests filed on ${longDate(line.day)}, ${waitPhrase(line.waitDays)} after they were filed.`;
+  const head = `By our check of DOL's case status on ${longDate(line.asOf)}, DOL is deciding PERM wage requests filed on ${longDate(line.day)}, ${waitPhrase(line.waitDays)} after they were filed.`;
   if (!dol.frontier) return head;
   return `${head} DOL's own table${dol.asOf ? `, dated ${dol.asOf},` : ""} names ${dol.frontier}.`;
 }

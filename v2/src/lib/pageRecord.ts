@@ -108,7 +108,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-status",
     llms: "data",
     about:
-      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert checks the receipt with USCIS every hour and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
+      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert writes when its status changes, usually within the hour. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
     path: "/after-perm",
@@ -132,7 +132,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-queue",
     llms: "data",
     about:
-      "The PERM board, one page: which filing month DOL is deciding by PERM Tracker's daily check of every pending case, today's decisions so far with the time of the read, every filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a year earlier), each month opening its own page (/perm-queue/2026-08: how many PERMs filed that month are approved, denied, withdrawn or waiting, and when DOL's line reaches it), its days and its cases; when DOL will likely start the next filing month; decisions by day, week, month and year against a year earlier; how many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings DOL received each day; and how long PERM takes, our measured wait first and DOL's own average after it. Its sections: #today, #months, #decisions, #filings, #wait. Each day's decisions have their own address (/perm-updates/2026-11-10).",
+      "The PERM board, one page: which filing month DOL is deciding by PERM Tracker's check of every pending case, today's decisions so far with the time of the read, every filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a year earlier), each month opening its own page (/perm-queue/2026-08: how many PERMs filed that month are approved, denied, withdrawn or waiting, and when DOL's line reaches it), its days and its cases; when DOL will likely start the next filing month; decisions by day, week, month and year against a year earlier; how many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings DOL received each day; and how long PERM takes, our measured wait first and DOL's own average after it. Its sections: #today, #months, #decisions, #filings, #wait. Each day's decisions have their own address (/perm-updates/2026-11-10).",
   },
   {
     path: "/perm-decision-activity",
@@ -188,7 +188,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-denial-risk",
     llms: "data",
     about:
-      "How often DOL approves PERM, from its own disclosure files with the count and dates, beside the newest 30 days of decisions PERM Tracker's daily check saw. Then denial rates by ETA-9089 answer, offered wage band, occupation, state and fiscal year. Group rates only: there's deliberately no per-case risk score.",
+      "How often DOL approves PERM, from its own disclosure files with the count and dates, beside the newest 30 days of decisions PERM Tracker's check saw. Then denial rates by ETA-9089 answer, offered wage band, occupation, state and fiscal year. Group rates only: there's deliberately no per-case risk score.",
   },
   {
     path: "/perm-wages",
@@ -253,7 +253,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-cases",
     llms: "data",
     about:
-      "Every PERM case: DOL's published files, plus every pending and newly decided case from DOL's case-status service, read daily, searchable by employer, job title and filing month.",
+      "Every PERM case: DOL's published files, plus every pending and newly decided case from DOL's case status, searchable by employer, job title and filing month.",
   },
   {
     path: "/pwd-cases",
@@ -348,7 +348,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-case-alerts",
     llms: "data",
     about:
-      "Free email alerts with no account: a PERM, wage request, LCA, H-2A, H-2B or CW-1 case number (checked against DOL's record every 5 minutes on weekdays, a status change emailed at once), a pasted list of up to 100 case numbers confirmed by one email, a USCIS receipt's status, a receipt block's news or a daily email of the blocks that moved, a filing month DOL reaches, a visa bulletin line that moves, or an employer's PERM cases (every status change of every case, or only the days DOL moves them as a group). A case, a receipt, a receipt block and a bulletin line can send a browser notification instead.",
+      "Free email alerts with no account: a PERM, wage request, LCA, H-2A, H-2B or CW-1 case number (a status change emailed, usually within minutes on weekdays), a pasted list of up to 100 case numbers confirmed by one email, a USCIS receipt's status, a receipt block's news or a daily email of the blocks that moved, a filing month DOL reaches, a visa bulletin line that moves, or an employer's PERM cases (every status change of every case, or only the days DOL moves them as a group). A case, a receipt, a receipt block and a bulletin line can send a browser notification instead.",
   },
   {
     path: "/h1b-cap-exempt-employers",
@@ -372,7 +372,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "policy-changes",
     llms: "data",
     about:
-      "Rules in the pipeline (OIRA review, public inspection, the Federal Register, and the Unified Agenda), documents filed for public inspection the day before they publish, the White House's presidential actions the day they're posted, every Federal Register rule, notice and presidential document on PERM, prevailing wages, the work visas, green cards, asylum, TPS, DACA and naturalization, and the announcements of USCIS (newsroom and Policy Manual), DOL and OFLC, each read from its source every 30 minutes or every weekday hour. The agencies' own words and dates, linked. No summaries, no predictions.",
+      "Rules in the pipeline (OIRA review, public inspection, the Federal Register, and the Unified Agenda), documents filed for public inspection the day before they publish, the White House's presidential actions the day they're posted, every Federal Register rule, notice and presidential document on PERM, prevailing wages, the work visas, green cards, asylum, TPS, DACA and naturalization, and the announcements of USCIS (newsroom and Policy Manual), DOL and OFLC. The agencies' own words and dates, linked. No summaries, no predictions.",
   },
   // Out of the sitemap on purpose: the page asks not to be indexed (it renders whatever employers its query names,
   // so there's nothing stable to index), and listing it would ask search engines to index a page that refuses
@@ -469,7 +469,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "estimate-scorecard",
     llms: "data",
     about:
-      "How close the decision-date estimates land: a nightly backtest that rebuilds DOL's queue on a past day and grades thousands of real decisions, a random sample of pending cases recorded every morning before the outcome and graded after, and the hand-recorded worked examples. Never edited.",
+      "How close the decision-date estimates land: a backtest that rebuilds DOL's queue on a past day and grades thousands of real decisions, a random sample of pending cases recorded every morning before the outcome and graded after, and the hand-recorded worked examples. Never edited.",
   },
   {
     path: "/glossary",
@@ -594,7 +594,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-by-the-numbers",
     llms: "data",
     about:
-      "The PERM totals DOL's own case records add up to and DOL doesn't publish, recounted each time we read its case-status search in full, up to four times a day: cases waiting by stage and filing month, holds by employer with the day each began, decisions per day, new filings by week, job and employer, employers new to PERM, RFIs issued per week, wage requests waiting, and every reading of DOL's processing-times page. Under them, every program at a glance: one dated figure for each, in the order a case meets them, each linking its own page: the wage request and PERM waits, the I-140, NIW, I-485 and work permit times, the visa bulletin's EB-2 date, approved petitions waiting for a visa, the busiest field office, the NVC waiting list and consulates, then the H-1B lottery, LCAs, the I-129, H-2B and O-1, work visa interviews, the family I-130, asylum, the immigration courts, TPS, DACA, citizenship, USCIS receipts and people's reported timelines.",
+      "The PERM totals DOL's own case records add up to and DOL doesn't publish, counted from its case status: cases waiting by stage and filing month, holds by employer with the day each began, decisions per day, new filings by week, job and employer, employers new to PERM, RFIs issued per week, wage requests waiting, and every reading of DOL's processing-times page. Under them, every program at a glance: one dated figure for each, in the order a case meets them, each linking its own page: the wage request and PERM waits, the I-140, NIW, I-485 and work permit times, the visa bulletin's EB-2 date, approved petitions waiting for a visa, the busiest field office, the NVC waiting list and consulates, then the H-1B lottery, LCAs, the I-129, H-2B and O-1, work visa interviews, the family I-130, asylum, the immigration courts, TPS, DACA, citizenship, USCIS receipts and people's reported timelines.",
   },
   {
     path: "/perm-recruitment",

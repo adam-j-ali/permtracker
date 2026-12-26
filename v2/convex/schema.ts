@@ -3149,6 +3149,20 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
+   * The uptime history (convex/uptime.ts): one row per Eastern day of 5-minute checks of the public site. Counts
+   * about this site only.
+   */
+  uptimeDays: defineTable({
+    day: v.string(),
+    checks: v.number(),
+    answered: v.number(),
+    failRun: v.number(),
+    longestFailMinutes: v.number(),
+    firstAt: v.number(),
+    lastAt: v.number(),
+  }).index("by_day", ["day"]),
+
+  /**
    * The off-server checks (convex/serverWatch.ts): a row each for the server
    * ("server") and the followed receipts ("receipts"), the alarm's state, so it emails when trouble starts, every 6 hours while it
    * lasts, and once on recovery.

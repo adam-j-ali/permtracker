@@ -90,7 +90,7 @@ export function refusalFor(which: Exclude<LiveCharge, { ok: true }>["which"], pl
         ok: false,
         status: 403,
         code: "plan_feature",
-        message: `Live DOL lookups aren't on the ${plan.label} plan. Without live=1, the API answers from our records, which the nightly sweep keeps current.`,
+        message: `Live DOL lookups aren't on the ${plan.label} plan. Without live=1, the API answers from our records.`,
       };
     case "account":
       return {

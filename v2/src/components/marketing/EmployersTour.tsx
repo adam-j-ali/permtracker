@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { AppWindow } from "@/components/marketing/AppWindow";
 import { EMPLOYER_SHOTS } from "@/components/marketing/employerShots";
@@ -21,7 +22,8 @@ const captured = (shot: keyof typeof EMPLOYER_SHOTS) => {
   return day ? longDate(day) : null;
 };
 
-export function EmployersTour() {
+/** `afterCase` is drawn under the one-case band. */
+export function EmployersTour({ afterCase }: { afterCase?: ReactNode }) {
   const company = EMPLOYER_SHOTS.company;
   const one = EMPLOYER_SHOTS.case;
   return (
@@ -88,6 +90,7 @@ export function EmployersTour() {
           </Link>
         </p>
       </StageBand>{" "}
+      {afterCase}{" "}
       <StageBand
         measure="max-w-7xl px-4 sm:px-6"
         id="case-tracker"

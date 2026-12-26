@@ -84,7 +84,8 @@ export function RoadStations({
                 aria-hidden="true"
                 className={cn(
                   "absolute -top-9 whitespace-nowrap border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-bold text-primary-foreground",
-                  i === 0 ? "left-0" : i === steps.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
+                  // Over its square. At either end it holds to the card's edge only where the station is narrower than it is.
+                  i === 0 ? "left-[max(0px,calc(50%_-_3rem))]" : i === steps.length - 1 ? "right-[max(0px,calc(50%_-_3rem))]" : "left-1/2 -translate-x-1/2",
                 )}
               >
                 You&apos;re here

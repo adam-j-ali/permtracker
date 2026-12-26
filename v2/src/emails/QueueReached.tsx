@@ -96,7 +96,7 @@ export function QueueReached({
     <EmailLayout
       previewText={
         fromCheck
-          ? `By our daily check of the Department of Labor’s case status, ${asOf}.`
+          ? `By our check of the Department of Labor’s case status, ${asOf}.`
           : `The Department of Labor’s published figure, as of ${asOf}.`
       }
       hideSettingsLink={!prefsUrl}
@@ -125,7 +125,7 @@ export function QueueReached({
       <QueueStamp eyebrow="DOL has reached" month={frontierMonth}>
         <Text className="em-text-secondary" style={styles.provenance}>
           {fromCheck
-            ? `Analyst review, by our daily check of DOL’s case status, ${asOf}`
+            ? `Analyst review, by our check of DOL’s case status, ${asOf}`
             : isPwd
               ? `${queueName}, as of ${asOf}`
               : `Analyst review, as of ${asOf}`}

@@ -222,7 +222,7 @@ export default async function UscisReceiptBlocksPage() {
           </div>{" "}
           {/* Once the header's second line: the header holds the answer alone, as every step page's does. */}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Each figure comes from a spread of receipt numbers we check on USCIS&apos;s own Case Status page.{" "}
+            Each figure comes from a sample of receipt numbers on USCIS&apos;s own Case Status page.{" "}
             <Link href="/uscis-decisions" className="link">
               Every case it saw decided each day
             </Link>
@@ -237,7 +237,7 @@ export default async function UscisReceiptBlocksPage() {
       now={
         !doc || !meta ? (
           <p className="max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
-            The sample&apos;s first figures load overnight. Until then, check your own case on{" "}
+            The sample&apos;s first figures aren&apos;t in yet. Until then, check your own case on{" "}
             <Link href="/uscis-case-status" className="link">
               the USCIS case status page
             </Link>
@@ -387,7 +387,7 @@ export default async function UscisReceiptBlocksPage() {
                     <li key={g.key} className="flex items-center gap-2">
                       <span aria-hidden="true" className={`size-4 border-2 border-border ${g.fill}`} />
                       <span>{keepWhole(g.label)}</span>{" "}
-                      <span className="font-mono tabular-nums">{formatInt(g.n)}</span>
+                      <span className="font-mono tabular-nums">{formatInt(g.n)}</span>{" "}
                     </li>
                   ))}
                 </ul>{" "}
@@ -577,22 +577,15 @@ export default async function UscisReceiptBlocksPage() {
             </h3>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
-                Each day we check a spread of receipt numbers on USCIS&apos;s public Case Status page and record the
-                status it shows. The numbers are drawn at random across each month&apos;s range, with extra draws in the
-                blocks people ask about, and a pending case from that draw is checked again each week to see it move.
-                The newest numbers are also checked one by one, and those keep the status they had on the day they were
-                read. A number counts once, at its newest status. Shares are weighted to the size of each range, and each
-                comes with a 95% margin from the number of cases behind it. A receipt number typed into the lookup joins
-                the numbers our sample checks each week, with the numbers around it, and is counted apart from the
-                sample&apos;s random draw. We publish totals from this sample and, on each receipt block&apos;s page and in
+                Each figure is estimated from a random sample of receipt numbers on USCIS&apos;s public Case Status page. A
+                number counts once, at its newest status. Shares are weighted to the size of each range, and each
+                comes with a 95% margin from the number of cases behind it. A receipt number typed into the lookup joins the sample, with the numbers around it, and is counted apart. We publish totals from this sample and, on each receipt block&apos;s page and in
                 our search, the receipt numbers we checked, with the last status we saw for each and the day we saw it.
                 Those pages are kept out of search engines.
               </p>{" "}
               <p>
-                Every day we also check each online block up to the newest number USCIS has given out. The cases found
-                between two of those checks got their numbers in between, so dividing them by the hours between the
-                checks gives the receipts issued a day. We add up a full week of checks first, because nights and
-                weekends are quiet and one check alone would mislead.
+                The receipts issued a day come from how far the newest number USCIS has given out moves over a full
+                week, because nights and weekends are quiet.
               </p>{" "}
               <p>
                 The receipt months are this page&apos;s pick: each form&apos;s cases by the month USCIS received them, by

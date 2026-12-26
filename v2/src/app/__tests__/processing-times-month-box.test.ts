@@ -41,7 +41,7 @@ describe("the processing times, the board's wait section", () => {
   it("offers the answer as one dated line to copy, kept out of the embed", () => {
     expect(times).toMatch(/<div data-embed-hide[^>]*>\s*<p[^>]*>\s*<span[^>]*>To quote it:<\/span> \{citeLine\}/);
     expect(times).toContain('<CopyButton text={citeLine} label="Copy the line" />');
-    expect(times).toContain("PERM Tracker's daily check of DOL's case status, ${longDate(permLine.asOf) ?? permLine.asOf}");
+    expect(times).toContain("PERM Tracker's check of DOL's case status, ${longDate(permLine.asOf) ?? permLine.asOf}");
   });
 
   // A site that keeps its own processing-times page gets the box's code where the answer is: one button copies it,

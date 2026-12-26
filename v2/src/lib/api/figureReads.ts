@@ -313,7 +313,7 @@ function countsNote(series: string, every: boolean, estimated: boolean): string 
   const why =
     series === "online"
       ? "The estimate holds no form in this block yet"
-      : "PERM Tracker's estimate reaches a paper block once its random draw does, and it hasn't reached this paper block yet";
+      : "PERM Tracker's estimate reaches a paper block once the sample covers it, and it hasn't reached this paper block yet";
   return `${why}, so there's no estimated share and no margin. These are counts of the cases checked so far. They aren't a random draw from the block, so they describe those cases only.`;
 }
 
@@ -404,7 +404,7 @@ export async function readReceiptBlock(blockInput: string): Promise<ReadResult<R
 }
 
 const STEPS_SOURCE =
-  "PERM Tracker's sample of USCIS receipt numbers, each pending case looked at again every week: how long each step took for the cases the sample watched begin it. Each median carries a 95% range.";
+  "PERM Tracker's sample of USCIS receipt numbers: how long each step took for the cases the sample watched begin it. Each median carries a 95% range.";
 
 /**
  * How long each USCIS step takes, from the receipts the sample watched move (perm_docs 'uscis_sample_steps', worked out
@@ -1327,7 +1327,7 @@ export async function readUscisFilingCharts(): Promise<ReadResult<Record<string,
         notice: USCIS_CHARTS_URL,
       },
       meta: {
-        source: `${USCIS}: Adjustment of Status Filing Charts from the Visa Bulletin, read from USCIS's page once a day.`,
+        source: `${USCIS}: Adjustment of Status Filing Charts from the Visa Bulletin, from USCIS's page.`,
         asOf: null,
         url: `${SITE_URL}/visa-bulletin`,
       },

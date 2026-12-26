@@ -64,9 +64,9 @@ export function stageLines(stats: StageStats | null, status: string): string[] {
   const stay = stageDurationFor(stats, status);
   const watched = furthestWatched(stats.durations?.find((d) => d.stage.toUpperCase() === status)?.curve ?? []);
   if (stay) {
-    out.push(`${stay.share >= 0.75 ? formatWholeShare(stay.share) : "Half"} left within ${formatDays(stay.p50)}, of the ${formatInt(stay.eligible)} our daily check saw arrive and followed that long.`);
+    out.push(`${stay.share >= 0.75 ? formatWholeShare(stay.share) : "Half"} left within ${formatDays(stay.p50)}, of the ${formatInt(stay.eligible)} our check saw arrive and followed that long.`);
   } else if (watched) {
-    out.push(`Of the ${formatInt(watched.eligible)} our daily check saw arrive and followed for at least ${formatDays(watched.days)}, ${formatInt(watched.left)} had left by then.`);
+    out.push(`Of the ${formatInt(watched.eligible)} our check saw arrive and followed for at least ${formatDays(watched.days)}, ${formatInt(watched.left)} had left by then.`);
   }
 
   const recon = status === RECON ? reconsiderationOutcome(stats.exits) : null;

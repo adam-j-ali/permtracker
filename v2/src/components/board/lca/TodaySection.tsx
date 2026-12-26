@@ -58,7 +58,7 @@ export function LcaTodaySection({ reading, days, filedByDay, flow }: LcaTodayPro
     .filter(([d]) => before === null || d < before)
     .slice(-DAYS_SHOWN)
     .map(([d, n]) => ({ key: d, value: n, label: longDate(d) ?? d, tip: `Filed ${monthDay(d) ?? d}\n${formatInt(n)} LCAs` }));
-  const foot = `Our daily check of DOL's case status${asOf !== null ? `, read ${checkedLabel(asOf)}` : ""}.`;
+  const foot = `Our check of DOL's case status${asOf !== null ? `, read ${checkedLabel(asOf)}` : ""}.`;
 
   return (
     <>

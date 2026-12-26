@@ -24,13 +24,13 @@ http://localhost:3000 · [Convex Dashboard](https://dashboard.convex.dev)
 |---|---|
 | `pnpm dev` | Dev server (Turbopack, :3000) |
 | `pnpm build` | Production build (Webpack — SWC bugs only appear here, see [CONCERNS.md](../.planning/codebase/CONCERNS.md) TD-01) |
-| `pnpm typecheck` | **Both** typecheckers — app *and* Convex. Always use this one. |
+| `pnpm typecheck` | **All five** typecheckers: app, stories, Convex, extension, SDK. Always use this one. |
 | `pnpm typecheck:app` | `tsgo --noEmit` (app tsconfig) |
 | `pnpm typecheck:convex` | `tsc -p convex --noEmit` (Convex's own tsconfig) |
 | `pnpm test` | Vitest watch |
 | `pnpm test:fast` | ~1300 tests, **2 of 5 projects only** (~40s). Not a pre-push gate |
 | `pnpm test:run` | All 5 projects. Baseline 2,054 files / 23,200 tests (2026-12-22; about 1 min on the new MacBook Pro under Vitest 5). GitHub runs it on every push and the deploy waits for it; not run on the owner's Mac (Dec 23 2026) |
-| `pnpm check` | **The pre-push gate (owner, Oct 8 2026; Dec 23 2026: the whole suite runs on GitHub alone)**: typecheckers, pyflakes, every data script test (14 at a time), the source audits, eslint on the changed files, and the vitest files that read the tree or belong to a changed file (`scripts/check.sh`; `FULL=1` runs the whole suite here). CI runs the whole suite and the deploy waits for it, and the site goes live with the 2 AM night run (`-f when=now` for an urgent fix); deploy Convex only once that suite is green |
+| `pnpm check` | **The pre-push gate (owner, Oct 8 2026; Dec 23 2026: the whole suite runs on GitHub alone)**: typecheckers, pyflakes, every data script test (14 at a time), the source audits, eslint on the changed files, and the vitest files that read the tree or belong to a changed file (`scripts/check.sh`; `FULL=1` runs the whole suite here). CI runs the whole suite and the deploy waits for it, and the site goes live with `-f when=now`, at most once an hour (a push nobody releases goes with the 2 AM run); deploy Convex only once that suite is green |
 | `pnpm test:e2e` | Playwright E2E |
 | `pnpm storybook` | Component dev (:6006) |
 
@@ -42,8 +42,8 @@ stops at the FIRST failure: a run reporting "78 passed of 305 files" is a bail,
 not pool poisoning. And a count meaningfully BELOW the baseline on a run that
 did not bail is a broken run, not a pass.
 
-**eslint runs in CI since Oct 25 2026** (the `eslint` job in `test.yml`, errors fail, warnings
-don't) and on the changed files in `pnpm check`. Before that no workflow ran it, and errors
+**eslint runs in CI since Oct 25 2026** (the `eslint` job in `test.yml`, `--max-warnings 0`: a
+warning fails it too) and on the changed files in `pnpm check`. Before that no workflow ran it, and errors
 piled up unseen twice (8 by Sep 1, 8 again by Oct 24). Note `--format unix` and `--format
 compact` were REMOVED from ESLint core: passing one exits 2, and a careless `2>/dev/null` turns
 that into a silent "0 errors".
@@ -72,7 +72,7 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 - `pnpm check` before every push. After the push, read the Oracle run's Build step (`gh run list --workflow oracle-deploy.yml`): only a build prerenders pages, and a held push still builds ([ops](docs/notes/ops.md)).
 - Before the first gate of a change to anything shared: `vitest run --bail=0`, one page using it loaded on the dev server (a server-only import passes every check), and the deploy's page checks on the changed pages: glued (`audit_glued_text.glued_pairs`), first screen (`node scripts/audit_first_screen.mjs <base> <paths>`), axe light and dark (`node scripts/audit_axe.mjs <base> <paths>`) and headings (`audit_headings.py --base <base> --also <paths>`) ([testing](docs/notes/testing.md)).
 - In the day, cancel the push's held Oracle run once a `when=now` run is queued for the same commit ([ops](docs/notes/ops.md)).
-- Deploy Convex before the site whenever a page starts reading a new Convex function; when Convex needs the new site first, deploy it after the night run.
+- Deploy Convex before the site whenever a page starts reading a new Convex function; when Convex needs the new site first, deploy it once that release is live.
 - A public Convex function the live site calls is never removed in the deploy that stops calling it: it stays as a thin alias until that site has been live a day (tabs opened before keep calling it) ([ops](docs/notes/ops.md), Dec 14).
 - Run the suite under nvm's Node 24.22.1, the Mac's default (`PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"` in a script): jsdom 30 needs it, and the server and CI run Node 24 too (the server 24.22.3).
 - Check a rendered change on the dev server against production data, never by bulk-capturing production (795 page loads set off Under Attack Mode, Oct 11). The tunnel, both databases: `ssh -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -fN -L 127.0.0.1:18081:127.0.0.1:8080 -L 127.0.0.1:18082:127.0.0.1:8082 permtracker`, then `DATABASE_URL=http://127.0.0.1:18081 DATABASE_LCA_URL=http://127.0.0.1:18082` and the server's read-only token as `DATABASE_AUTH_TOKEN`, read into a variable and never printed ([testing](docs/notes/testing.md)).
@@ -164,7 +164,7 @@ Read the part you touch first. The rules that bite most often, in one line each:
 - All PERM deadline, validation and cascade logic lives in `convex/lib/perm` (the app imports `@/lib/perm`); never
   recreate it. Derive expected values in tests by reading the calculator.
 - Dates are ISO strings (`YYYY-MM-DD`); never store `Date` objects. Patching a field to `undefined` deletes it.
-- `pnpm typecheck` runs both typecheckers; anything under `convex/` must pass Convex's own config (ES2021).
+- `pnpm typecheck` runs all five typecheckers; anything under `convex/` must pass Convex's own config (ES2021).
 - Resend returns `{error}` and never throws: send only through `sendEmailWithRetry` / `sendOrQueue`.
 - A public endpoint's mutation is an `internalMutation`, with a global budget and cheap guards first; GET never mutates.
 - `ctx.scheduler.runAfter` discards return values: batched work reschedules itself.

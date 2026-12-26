@@ -456,7 +456,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         {/* "In process" under a date says itself; any other word keeps what it means. */}
         {pending && !notPerm && (dated || fallbackMonth) && upper.trim() === "IN PROCESS" ? "" : statusSummary}
         {pending && !notPerm && line
-          ? ` DOL is deciding requests filed ${longDate(line.day)}, by our daily check of its records.`
+          ? ` DOL is deciding requests filed ${longDate(line.day)}, by our check of its records.`
           : pending && !notPerm && oews
             ? ` DOL is working requests received in ${formatMonth(oews)} where the wage comes from the OEWS survey.`
             : ""}{" "}
@@ -496,7 +496,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         <PageSection id="wage-queue" title="Where it sits in DOL's wage queue">
           {line ? (
             <p className="max-w-2xl text-base leading-relaxed text-soft">
-              By our daily check of DOL&apos;s case status on {longDate(line.asOf)}, DOL is deciding requests filed{" "}
+              By our check of DOL&apos;s case status on {longDate(line.asOf)}, DOL is deciding requests filed{" "}
               {longDate(line.day)}: {sharePct(line.decidedShare)} of that day&apos;s {formatInt(line.filed)} are decided.
             </p>
           ) : null}{" "}

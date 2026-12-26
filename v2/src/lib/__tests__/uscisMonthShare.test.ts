@@ -113,7 +113,7 @@ describe("a sampled month", () => {
     expect(share.parts.every((p) => p.count === null)).toBe(true);
     expect(share.range).toMatch(/^likely \d+% to \d+%$/);
     expect(share.text.split("\n")[1]).toBe(`Approved: 35%, ${share.range}`);
-    expect(share.basis).toBe("From 1,230 cases checked on USCIS's Case Status page, a random daily draw, as of November 30, 2026.");
+    expect(share.basis).toBe("From 1,230 cases checked on USCIS's Case Status page, a sample, as of November 30, 2026.");
   });
 
   it("leaves out a part with no cases", () => {

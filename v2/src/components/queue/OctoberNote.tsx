@@ -155,8 +155,8 @@ export function OctoberNote() {
           stoppage. Its announcements run from 16 May 2025 straight to 31
           October. The explanation above is on{" "}
           <span className="font-mono text-sm">{LIVE_NOTICE_URL}</span>, a
-          different DOL host, which refuses automated clients, so the text
-          quoted here was read from an Internet Archive capture of that page.
+          different DOL host, so the text quoted here is from an Internet
+          Archive capture of that page.
         </p>
       </FinePrint>{" "}
 

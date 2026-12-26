@@ -71,7 +71,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Estimate Scorecard";
 const DESCRIPTION =
-  "How close our PERM decision dates land: a nightly backtest over thousands of real DOL decisions, and a daily sample recorded before the outcome.";
+  "How close our PERM decision dates land: a backtest over thousands of real DOL decisions, and a daily sample recorded before the outcome.";
 const PATH = "/estimate-scorecard";
 /** The methods retired outright; an earlier version of one in use reads beside it instead. */
 const RETIRED_ONLY = Object.keys(RETIRED_METHODS).filter((m) => !(m in EARLIER_VERSION_OF));
@@ -321,8 +321,7 @@ export default async function EstimateScorecardPage() {
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>
               {"Each kind of date the site gives, rebuilt from the record as it stood earlier and set against " +
-                "what DOL, or the State Department, then did. Each check reruns on its own: the PERM and " +
-                "wage-request ones nightly, the bulletin and H-2A, H-2B and CW-1 ones weekly."}
+                "what DOL, or the State Department, then did."}
             </KeepWhole>
           </p>{" "}
           <EstimateChecksList rows={everyCheck} className="mt-4" foldBasis />{" "}
@@ -657,7 +656,7 @@ export default async function EstimateScorecardPage() {
       <FinePrint className="mt-10" summary="How this is scored">
         <p>
           The error is the signed number of days between the date an estimate named and the day DOL&apos;s index first
-          showed the case decided{asOf ? `, read from the sweep that finished ${formatAsOf(asOf)}` : ""}. Positive means
+          showed the case decided{asOf ? `, counted as of ${formatAsOf(asOf)}` : ""}. Positive means
           DOL decided later than predicted. Withdrawals are recorded and never graded: an employer pulling a case isn&apos;t
           DOL&apos;s clock.
         </p>{" "}

@@ -49,7 +49,7 @@ export function UscisStatusIntro({ live }: { live: boolean }) {
         </>
       ) : (
         <KeepWhole>
-          {"Type the receipt number from your I-797 notice to see its last status in our daily sample and how the cases around it are moving. We'll email you when it changes."}
+          {"Type the receipt number from your I-797 notice to see its last status in our sample and how the cases around it are moving. We'll email you when it changes."}
         </KeepWhole>
       )}
     </p>

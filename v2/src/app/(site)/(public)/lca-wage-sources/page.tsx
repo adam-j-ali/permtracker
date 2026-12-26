@@ -60,6 +60,13 @@ function Share({ of, most }: { of: number; most: number }) {
   );
 }
 
+/** A publisher's other names as employers typed them, one of each: case, punctuation and the company's ending don't make a new one. */
+function otherNames(name: string, spellings: readonly string[]): string[] {
+  const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\b(inc|llc|llp|plc|lp|co|corp)\b/g, " ").replace(/\s+/g, " ").trim();
+  const seen = new Set([key(name)]);
+  return spellings.filter((s) => !seen.has(key(s)) && seen.add(key(s)));
+}
+
 export default async function LcaWageSourcesPage() {
   const doc = await getWageSources();
   const { shown: years, pending } = splitYears(doc?.years ?? []);
@@ -161,8 +168,8 @@ export default async function LcaWageSourcesPage() {
                     <li className="flex flex-wrap items-baseline gap-x-3 py-2 text-base">
                       <span className="min-w-0 flex-1">
                         <span className="font-bold">{keepWhole(p.name)}</span>{" "}
-                        {p.spellings.length > 1 ? (
-                          <span className="block text-sm text-muted-foreground">{`as ${p.spellings.join("; ")}`}</span>
+                        {otherNames(p.name, p.spellings).length > 0 ? (
+                          <span className="block text-sm text-muted-foreground">{`also ${otherNames(p.name, p.spellings).join("; ")}`}</span>
                         ) : null}
                       </span>{" "}
                       <span className="ml-auto font-mono text-sm tabular-nums">{formatInt(p.n)}</span>{" "}
@@ -212,8 +219,7 @@ export default async function LcaWageSourcesPage() {
                     <span className="ml-auto font-mono text-sm tabular-nums">
                       {`${formatInt(e.survey)} (${formatShare(e.survey / e.lcas)})`}
                     </span>{" "}
-                    {/* The share of this employer's own applications that used a survey. */}
-                    <Share of={e.survey} most={e.lcas} />
+                    <Share of={e.survey} most={Math.max(...doc.employers.map((x) => x.survey))} />
                   </li>
                 </Fragment>
               ))}

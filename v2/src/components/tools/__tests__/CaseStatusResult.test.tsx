@@ -280,7 +280,7 @@ describe("CaseStatusResult, pending case", () => {
     expect(html.indexOf("Likely decided around")).toBeLessThan(html.indexOf("DOL is here"));
   });
 
-  it("marks DOL where our daily check says it's deciding, the month the homepage names, and keeps the oldest open month as its own fact", () => {
+  it("marks DOL where our check says it's deciding, the month the homepage names, and keeps the oldest open month as its own fact", () => {
     const month = "2026-05";
     const wall = buildWall(BACKLOG, month)!;
     const { container } = render(
@@ -656,7 +656,7 @@ describe("CaseStatusResult, decided case", () => {
 
     // Seen moving from analyst review: the bar ends "by" that day, and the sentence says it's then or just before.
     expect(answer).toMatch(/Filed Jan 30, 2026 Certified, by Nov 6, 2026 .*280 days/);
-    expect(answer).toMatch(/Our daily check saw it move from Analyst Review that day, so DOL decided it then or just before\./);
+    expect(answer).toMatch(/Our check saw it move from Analyst Review that day, so DOL decided it then or just before\./);
     expect(answer).toMatch(/DOL prints its own decision date in its next quarterly file\./);
     expect(answer).not.toMatch(/filed before this one/);
     expect(answer).not.toMatch(/oldest month still open/);

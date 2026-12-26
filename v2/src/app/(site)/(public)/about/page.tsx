@@ -452,7 +452,7 @@ export default async function AboutPage() {
           <div className="dark grid content-center border-2 p-5 shadow-hard border-black bg-[#141414] text-foreground">
             <span className="block font-heading text-xl font-bold text-primary-text">PERM Tracker</span>{" "}
             <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">
-              Checks DOL several times a day, loads each new file the day it lands, and asks DOL on the spot about
+              Follows DOL&apos;s case statuses, loads each new file the day it lands, and asks DOL on the spot about
               a case it doesn’t hold yet.
             </span>
           </div>{" "}

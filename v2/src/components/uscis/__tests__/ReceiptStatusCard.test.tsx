@@ -26,7 +26,7 @@ describe("ReceiptStatusCard", () => {
     // Each date says who did what, in plain words: when we last looked, and when we first saw this status.
     expect(text).toMatch(/We last checked it\s*November 24, 2026/);
     expect(text).toMatch(/We first saw this status\s*November 20, 2026/);
-    expect(text).toContain("A followed receipt is checked every hour, with an email when it changes. Follow this receipt");
+    expect(text).toContain("A followed receipt's change is emailed, usually within the hour. Follow this receipt");
     expect(container.querySelector(".bg-soft-good")).not.toBeNull();
     const out = getByRole("link", { name: /Today's status on USCIS's site/ });
     expect(out.getAttribute("href")).toBe(URL);

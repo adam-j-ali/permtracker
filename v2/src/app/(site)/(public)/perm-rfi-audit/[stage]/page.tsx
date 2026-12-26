@@ -272,7 +272,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: `PERM cases at ${stageInSentence(status)}: waits and outcomes`,
-    description: `Every PERM case DOL's live record shows at ${status}, with the day each one's wait began where PERM Tracker's daily check saw it, and every case that has left the stage since August 30, 2026, with where it went and how long it waited.`,
+    description: `Every PERM case DOL's live record shows at ${status}, with the day each one's wait began where PERM Tracker's check saw it, and every case that has left the stage since August 30, 2026, with where it went and how long it waited.`,
     url: `${SITE_URL}/perm-rfi-audit/${stage}`,
     ...(asOf ? { dateModified: asOf } : {}),
     temporalCoverage: `2026-08-30/${asOf ?? today}`,
@@ -369,7 +369,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                   panel: (
                     <div className="mt-5">
                       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
-                        Longest wait first. &ldquo;Here since&rdquo; is the day our daily check saw the case arrive
+                        Longest wait first. &ldquo;Here since&rdquo; is the day our check saw the case arrive
                         {appeal ? ", or for an older appeal, the day DOL denied it" : ""}. Search, sort or filter by filing year.
                       </p>{" "}
                       <div className="mt-4">
@@ -471,7 +471,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <b className="font-bold">
                   {stayShare(stay)} of the cases that arrive here leave within {formatDays(stay.p50)}.
                 </b>{" "}
-                It&apos;s from the {formatInt(stay.eligible)} cases our daily check saw arrive and has followed at least that long.
+                It&apos;s from the {formatInt(stay.eligible)} cases our check saw arrive and has followed at least that long.
                 {watched && watched.days > stay.p50 && stay.share < 0.9
                   ? ` By ${formatDays(watched.days)}, ${formatInt(watched.left)} of the ${formatInt(watched.eligible)} followed that long had left.`
                   : ""}
@@ -479,7 +479,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             ) : watched && watched.eligible > 0 ? (
               <p className="mt-6 max-w-3xl text-base leading-relaxed">
                 <b className="font-bold">
-                  Of the {formatInt(watched.eligible)} cases our daily check saw arrive and has followed for at least{" "}
+                  Of the {formatInt(watched.eligible)} cases our check saw arrive and has followed for at least{" "}
                   {watched.days} days, {formatInt(watched.left)} had left by then.
                 </b>{" "}
                 A typical time for the whole step can only be printed once half of them have left, and this page will
@@ -521,7 +521,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               ))}
             </ul>{" "}
             <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
-              Counted from the day each PERM was filed, on our daily check of DOL&apos;s record. These are cases that have left, so a case still
+              Counted from the day each PERM was filed, on our check of DOL&apos;s record. These are cases that have left, so a case still
               waiting can take longer.
             </p>
           </PageSection>
@@ -531,7 +531,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="each-week"
             title="Cases leaving this step each week"
-            lede="How many left each week since our daily check began, and where they went."
+            lede="How many left each week since our check began, and where they went."
           >
             <StageWeekBars weeks={weeks} label={`PERM cases leaving ${stageInSentence(status)} each week, by where they went`} />
           </PageSection>
@@ -541,7 +541,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="where-next"
             title="Where cases go from here"
-            lede={`All ${formatInt(moves.total)} moves out of this step our daily check has seen since August 30, 2026.`}
+            lede={`All ${formatInt(moves.total)} moves out of this step our check has seen since August 30, 2026.`}
           >
             {recon ? (
               <p className="max-w-3xl text-base leading-relaxed">

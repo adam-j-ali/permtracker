@@ -96,13 +96,13 @@ export function buildMonthShare({ month, makeup: m, asOf, line }: MonthShareInpu
     tally: `${formatInt(m.decided)} of ${formatInt(m.total)} ${m.decided === 1 ? "has" : "have"} a decision`,
     parts,
     note: withdrawalNote(m, month, line?.month ?? null),
-    line: lineMonth ? `DOL is deciding cases filed in ${lineMonth}, by our daily check.` : null,
+    line: lineMonth ? `DOL is deciding cases filed in ${lineMonth}, by our check.` : null,
     stamp: `Counted ${day} from DOL's case-status service`,
     address: `permtracker.app/perm-queue/${month}`,
     alt: [
       `PERM applications filed in ${label}: ${share} have a decision, ${formatInt(m.decided)} of ${formatInt(m.total)}.`,
       `${parts.map((p) => `${formatInt(p.count)} ${p.text}`).join(", ")}.`,
-      lineMonth ? `DOL is deciding cases filed in ${lineMonth}, by our daily check.` : "",
+      lineMonth ? `DOL is deciding cases filed in ${lineMonth}, by our check.` : "",
       `Counted ${day} from DOL's case-status service. permtracker.app`,
     ]
       .filter(Boolean)

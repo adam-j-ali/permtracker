@@ -22,7 +22,6 @@
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { NoteBanner } from "@/components/ui/note";
-import { caseChecksPerDay } from "@/lib/sweepSchedule";
 
 /** DOL's own case-status search: the source, and the authority for one case. */
 export const DOL_CASE_STATUS_URL = "https://flag.dol.gov/case-status-search";
@@ -35,11 +34,11 @@ export function SourceNote({ className, compact = false, note }: {
 }) {
   const where = (
     <p>
-      Anything undecided here is read from{" "}
+      Anything undecided here is from{" "}
       <a target="_blank" href={DOL_CASE_STATUS_URL} rel="noopener">
         DOL&rsquo;s own case-status search
       </a>
-      , in batches: every case daily, and the undecided ones {caseChecksPerDay()}. That page is also the authority for any single case.
+      . That page is also the authority for any single case.
     </p>
   );
   if (compact) {
@@ -48,8 +47,7 @@ export function SourceNote({ className, compact = false, note }: {
     return (
       <div className={className}>
         <p className="text-sm text-soft">
-          Counted at our last sweep of DOL&rsquo;s case-status search, so a case decided since then still reads as
-          waiting.
+          A case decided since these were counted still reads as waiting.
         </p>{" "}
         <FinePrint summary="Where these come from" className="mt-1">
           {where}{" "}
@@ -66,8 +64,7 @@ export function SourceNote({ className, compact = false, note }: {
     // `<details>` keeps it in the DOM for anything that reads the page.
     <NoteBanner alert className={className}>
       <p>
-        These figures come from a sweep. A case decided between sweeps still
-        counts as waiting here, so the backlog figures run a little high.
+        A case decided since these were counted still shows as waiting here, so the backlog figures run a little high.
       </p>{" "}
       <FinePrint summary="Where these come from" className="mt-2">
         {where}

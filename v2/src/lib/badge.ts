@@ -219,7 +219,7 @@ function stage(id: string, status: string, label: string, where: string, meaning
         value: groupDigits(s.cases),
         fraction: total > 0 ? s.cases / total : undefined,
         asOf: s.seenTo,
-        source: "DOL's own case index, read daily",
+        source: "DOL's case status",
       };
     },
   };
@@ -310,7 +310,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
       const dol = shortMonth(d.permQueueMonths.analyst);
       if (dol) return { value: `at ${dol}`, asOf: d.dolAsOf, source: DOL };
       const ours = shortMonth(d.permLine?.month);
-      return ours && d.permLine ? { value: `at ${ours}`, asOf: d.permLine.asOf, source: "DOL's own case index, read daily" } : null;
+      return ours && d.permLine ? { value: `at ${ours}`, asOf: d.permLine.asOf, source: "DOL's case status" } : null;
     },
   },
   { ...queueMonth("PERM audits", "perm-audits", "/perm-rfi-audit",
@@ -365,7 +365,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     },
   },
   recordCount("perm-pending", "PERM pending", "/perm-case-status",
-    "PERM cases still waiting at DOL, counted from the live case index this site reads every day.",
+    "PERM cases still waiting at DOL, counted from DOL's case status.",
     "PERM cases pending at DOL"),
   recordCount("pwd-determinations", "Wage determinations", "/pwd-cases",
     "Prevailing wage determinations held with the wage DOL set, the figure the live index never returns.",

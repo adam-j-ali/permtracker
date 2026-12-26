@@ -47,10 +47,10 @@ export function AsylumReceiptAlert({ caseId, className }: { caseId: Id<"cases">;
         {read ? <LiveTag at={checkedAt} className="mr-2" /> : null}
         <KeepWhole>
           {state === "off"
-            ? "We can check your I-589 with USCIS every hour and email you when its status changes."
+            ? "We can email you when your I-589's status changes, usually within the hour."
             : state === "pending"
               ? "Check your inbox to confirm the alert for your I-589."
-              : `${read}We check your I-589 with USCIS every hour and email you when its status changes.`}
+              : `${read}We email you when your I-589's status changes, usually within the hour.`}
         </KeepWhole>
       </p>{" "}
       {state === "off" && !alert.canWatch ? (

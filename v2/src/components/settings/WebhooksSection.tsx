@@ -275,7 +275,7 @@ export default function WebhooksSection() {
                 <div className="min-w-0">
                   <p className="font-mono text-sm font-semibold">{w.target}</p>{" "}
                   <p className="text-sm text-muted-foreground">
-                    {w.kind === "case" ? (w.lastSeenStatus ? `Now ${w.lastSeenStatus}.` : "Checked at the next sweep.") : "An employer."}
+                    {w.kind === "case" ? (w.lastSeenStatus ? `Now ${w.lastSeenStatus}.` : "No status yet.") : "An employer."}
                   </p>
                 </div>{" "}
                 <Button

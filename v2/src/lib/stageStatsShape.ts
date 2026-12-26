@@ -79,7 +79,7 @@ export function holdLine(holds: HoldStays | null | undefined): string | null {
   const since = longDate(holds.since);
   const cases = `${formatInt(holds.watched)} ${holds.watched === 1 ? "case" : "cases"}`;
   const off = `${holds.released === 0 ? "None" : formatInt(holds.released)} ${holds.released > 1 ? "have" : "has"} come off`;
-  const lead = `Since ${since}, our daily checks have watched DOL put ${cases} on hold.`;
+  const lead = `Since ${since}, our checks have watched DOL put ${cases} on hold.`;
   return holds.p50
     ? `${lead} ${off}, at ${formatInt(holds.employers)} employers, and the typical hold lasted about ${formatInt(holds.p50)} days.`
     : `${lead} ${off}, too few to say how long a hold lasts.`;

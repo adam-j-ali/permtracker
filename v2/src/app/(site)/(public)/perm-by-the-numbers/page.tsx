@@ -8,7 +8,6 @@ import dynamic from "next/dynamic";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
-import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -243,7 +242,7 @@ export default async function PermByTheNumbersPage() {
   const sweepStart = decidedByMonth.spans.find((x) => x.source === "sweep-observed")?.first ?? null;
   const gapReason =
     filesEnd && sweepStart
-      ? `DOL's published files end with ${monthYear(filesEnd.slice(0, 7))}, and our nightly sweep began counting decisions on ${longDate(sweepStart)}.`
+      ? `DOL's published files end with ${monthYear(filesEnd.slice(0, 7))}, and our own count of decisions begins on ${longDate(sweepStart)}.`
       : "no source covers the whole month.";
 
   const calendar = bulletinCalendar(bulletins);
@@ -305,10 +304,7 @@ export default async function PermByTheNumbersPage() {
         <PagePicture name="bars" />{" "}
         <h1 className={PAGE_TITLE}>{H1}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
-          Totals DOL doesn&rsquo;t publish, added up from its own case records up to four times a day.
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          Each count comes from a full read of DOL&rsquo;s case-status search.
+          Totals DOL doesn&rsquo;t publish, added up from its own case records.
         </p>{" "}
         {coverage ? (
           <p className="mt-3 font-mono text-sm text-muted-foreground">Every waiting case read in full by {checkedLabel(coverage.checkedAt)}</p>
@@ -595,11 +591,9 @@ export default async function PermByTheNumbersPage() {
 
       {sorter ? (
         <section aria-labelledby="count-h" className="mt-16 max-sm:mt-0">
-          <SectionFold headingId="count-h" title="How we count it" line="We ask DOL about every waiting case and add up its answers.">
+          <SectionFold headingId="count-h" title="How we count it" line="Every waiting case, filed under the status DOL gives it.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            Our sweep asks DOL&rsquo;s case-status search about each case still waiting {caseChecksPerDay()}, 50 numbers
-            at a time, and every {DAYTIME_CHECKS.everyMinutes} minutes in the day about the cases DOL is deciding. It
-            files each one by the status DOL gives back, and every count on this page adds up those answers.
+            Each waiting case is filed under the status DOL gives it, and every count on this page adds those up.
           </p>{" "}
           <div className="mt-6">
             <CardSorterFigure run={sorter} />

@@ -143,7 +143,7 @@ export function ReceiptStatusCard({
         ) : null}{" "}
         {external}
       </p>{" "}
-      <FinePrint summary="How often we check it" className="mt-1">
+      <FinePrint summary="About this status" className="mt-1">
         <ReceiptCadenceLine followHref="#watch" followWords="Follow this receipt" className="max-w-2xl text-base leading-relaxed" />{" "}
         <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />
       </FinePrint>

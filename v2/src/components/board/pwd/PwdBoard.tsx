@@ -394,7 +394,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 Days are Eastern days. A determination counts in the month DOL issued it, from DOL&apos;s published files
-                through their last whole month, and on the day our own daily check saw it after that. A day neither record
+                through their last whole month, and on the day our own check saw it after that. A day neither record
                 holds is said as not counted, never as a zero.
               </p>{" "}
               <p>

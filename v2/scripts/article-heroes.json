@@ -2328,6 +2328,18 @@
     "credit": "Screenshot of permtracker.app, December 25, 2026",
     "alt": "PERM Tracker's article on USCIS myths: of the I-485s still waiting on November 30, 2026, 7.7% filed June to August 2026 were approved in the next 20 days, against 1.2% filed June to August 2025"
   },
+  "changelog/approval-rates-over-time": {
+    "capture": {
+      "url": "/uscis-processing-times/i-914",
+      "clip": "css:#t-decisions",
+      "ready": "#t-decisions",
+      "width": 700,
+      "maxHeight": 500,
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 25, 2026",
+    "alt": "PERM Tracker's chart of the T visa approval rate by fiscal year: about 84 of every 100 decided applications were approved in FY2008 and 43 in FY2026"
+  },
   "changelog/visa-bulletin-countries-over-time": {
     "capture": {
       "url": "/visa-bulletin",

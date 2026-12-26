@@ -393,7 +393,7 @@ const FIRM_PROGRAMS: RecordSet = {
   lead: ["program", "filings", "certified", "last_decided"],
   publishedOnly: true,
   source:
-    "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 disclosure files, worked out each night: one row for each law firm page and program, the filings that name the firm under any of its spellings. Certified is blank for wage requests, whose outcome is a wage.",
+    "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 disclosure files: one row for each law firm page and program, the filings that name the firm under any of its spellings. Certified is blank for wage requests, whose outcome is a wage.",
 };
 
 /** Each first letter of a slug as a range of the slug's index: "a" is every slug from "a" up to "b". */
@@ -457,7 +457,7 @@ const OTHER_EMPLOYERS: RecordSet = {
   bound: { field: "letter", max: 1, unless: ["page"], open: "a", words: { one: "letter", many: "letters" } },
   unpublishedOnly: true,
   source:
-    "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 files, worked out each night: one row for each employer page with no PERM case in DOL's current files or its live record, counting every spelling DOL printed for it. PERM cases in older files are those in DOL's FY2008 to FY2023 files under a spelling no PERM page answers to.",
+    "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 files: one row for each employer page with no PERM case in DOL's current files or its case status, counting every spelling DOL printed for it. PERM cases in older files are those in DOL's FY2008 to FY2023 files under a spelling no PERM page answers to.",
 };
 
 /**
@@ -750,7 +750,7 @@ const CHART_MONTHS: RecordSet = {
   sort: { key: "month", dir: "desc" },
   lead: ["family", "chart"],
   source:
-    "From USCIS's Adjustment of Status Filing Charts page, read once a day since October 2026: for each visa bulletin, which chart decides whether an I-485 can be filed. USCIS can change its answer during a month, and the newest one is kept.",
+    "From USCIS's Adjustment of Status Filing Charts page, since October 2026: for each visa bulletin, which chart decides whether an I-485 can be filed. USCIS can change its answer during a month, and the newest one is kept.",
 };
 
 const USCIS = "USCIS's own figures";
@@ -1595,7 +1595,7 @@ const NVC_TIMEFRAMES: RecordSet = {
   sort: { key: "as_of", dir: "desc" },
   lead: ["created_through", "creation_lag", "reviewed_through", "review_lag"],
   source:
-    "From the State Department's NVC Timeframes page, read each week (up to a year kept): the day the cases the National Visa Center is creating came from USCIS, the day the documents it is reviewing were sent and, since December 2026, the day of the questions it is answering, each with how many days behind that is.",
+    "From the State Department's NVC Timeframes page (up to a year kept): the day the cases the National Visa Center is creating came from USCIS, the day the documents it is reviewing were sent and, since December 2026, the day of the questions it is answering, each with how many days behind that is.",
 };
 
 /** A wait column's key in an address: State's class and measure, letters and digits only ("h-l-o-p-q-next"). */
@@ -2154,7 +2154,7 @@ const SPONSOR_JOBS: RecordSet = {
   start: { filters: { state: ["US"] } },
   pin: { field: "soc", open: "", words: { one: "job", many: "jobs" } },
   source:
-    "Worked out each night from DOL's PERM files and live record, as the sponsor finder reads them: each employer's PERM filings, certifications and denials for a job in a state, and the median wage offered and days to a decision. Every state is a total of its own, so a sum over states counts a filing twice.",
+    "From DOL's PERM files and case status, counted as the sponsor finder counts them: each employer's PERM filings, certifications and denials for a job in a state, and the median wage offered and days to a decision. Every state is a total of its own, so a sum over states counts a filing twice.",
 };
 
 /**
@@ -2363,7 +2363,7 @@ const DAILY_DECISIONS: RecordSet = {
       sql: "source",
       choices: {
         "dol-disclosure": "PERM, DOL's published files",
-        "sweep-observed": "PERM, our daily check of DOL's live record",
+        "sweep-observed": "PERM, from DOL's case status",
         "dol-disclosure-h2a": "H-2A, DOL's published files",
         "dol-disclosure-h2b": "H-2B, DOL's published files",
         "dol-disclosure-cw1": "CW-1, DOL's published files",
@@ -2383,7 +2383,7 @@ const DAILY_DECISIONS: RecordSet = {
   lead: ["source", "total", "certified", "denied"],
   start: { filters: { source: ["dol-disclosure"] } },
   source:
-    "Counted from DOL's own published disclosure files by the day DOL decided each case (PERM since October 2007; H-2A, H-2B and CW-1 since October 2024), and from our daily check of DOL's live PERM record by the day it saw each decision, which begins August 2026 and leaves out its first catch-up days. A day with no decisions in a file has no row.",
+    "Counted from DOL's own published disclosure files by the day DOL decided each case (PERM since October 2007; H-2A, H-2B and CW-1 since October 2024), and from our check of DOL's live PERM record by the day it saw each decision, which begins August 2026 and leaves out its first catch-up days. A day with no decisions in a file has no row.",
 };
 
 /**
@@ -3000,7 +3000,6 @@ const CBP_ENCOUNTERS: RecordSet = {
 // ── What people report ──────────────────────────────────────────────────────
 
 const REPORTS = "Cases people report";
-const REPORTED_IN = "Telegram, WhatsApp and Facebook groups, Discord servers, community sheets and Reddit";
 const FORM_WORDS: Record<string, string> = {
   "ETA-9141": "Wage request (Form ETA-9141)", "ETA-9089": "PERM (Form ETA-9089)", "I-129": "H-1B or O-1 petition (Form I-129)", "I-140": "Form I-140",
   "I-485": "Form I-485", "I-485J": "Form I-485 Supplement J", "I-765": "Work permit (Form I-765)", "I-131": "Travel document (Form I-131)",
@@ -3055,7 +3054,7 @@ const REPORTED_STEPS: RecordSet = {
   lead: ["days", "finished", "office", "category"],
   start: { group: ["step"] },
   source:
-    `People's own dates, posted in ${REPORTED_IN}, each person counted once; nobody checked them. A row is one step one case finished. ` +
+    `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. A row is one step one case finished. ` +
     "Premium says so when the report did, and regular also when the step took longer than premium allows. A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
 };
 
@@ -3149,7 +3148,7 @@ const REPORTED_CASES: RecordSet = {
   sparse: true,
   lead: ["office", "on_i485_receipt", "on_i485_decided", "heard"],
   source:
-    `People's own dates, posted in ${REPORTED_IN}, each person counted once; nobody checked them. No name, handle or case number is kept. ` +
+    `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. No name, handle or case number is kept. ` +
     "A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
 };
 
@@ -3215,7 +3214,7 @@ const CONSULATE_REPORTS: RecordSet = {
   sparse: true,
   lead: ["category", "nvc_complete", "interview", "outcome"],
   source:
-    `People's own dates, posted in ${REPORTED_IN}, each person counted once; nobody checked them, and State publishes none of them. ` +
+    `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them, and State publishes none of them. ` +
     "No name, handle or case number is kept. A report made on one of our consulate pages isn't a row here, since we never show one alone: it counts in the figures on that consulate's page.",
 };
 

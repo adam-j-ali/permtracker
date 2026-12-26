@@ -187,7 +187,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           How we count
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
-          {`We count ${COUNTED_CASES}. We look each one up about every two days and count an approval on the day its notice gives. We don't check every case, and the newest days are still filling. USCIS reports its own total for a month about three weeks after it ends.`}
+          {`We count ${COUNTED_CASES}. We count an approval on the day its notice gives. We don't check every case, and the newest days are still filling. USCIS reports its own total for a month about three weeks after it ends.`}
         </p>{" "}
         <p className="mt-2 text-base">
           <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">

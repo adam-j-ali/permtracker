@@ -74,7 +74,7 @@ export function MonthEmployers({ label, top, total }: { label: string; top: read
         {`Who filed the most in ${label}`}
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed text-soft">
-        {`The ${formatInt(top.length)} busiest of the ${formatInt(total)} employers that filed PERM cases in ${label}, by our daily check of DOL's case status.`}
+        {`The ${formatInt(top.length)} busiest of the ${formatInt(total)} employers that filed PERM cases in ${label}, by our check of DOL's case status.`}
       </p>{" "}
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-hidden="true">
         <span className="flex items-center gap-2">

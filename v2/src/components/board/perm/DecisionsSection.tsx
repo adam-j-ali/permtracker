@@ -240,12 +240,12 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
             the outcome, wage, worksite, occupation and law firm on each, and
             on PERM cases filed on DOL&apos;s old form, the worker&apos;s
             citizenship, visa and education. On a date newer
-            than its last file, you get what our own daily check saw change,
+            than its last file, you get what our own check saw change,
             with what each case changed from and to. Search, filter and sort
             either one, and pick a range to cross both.
           </p>{" "}
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              A change row is dated when our scan <b>saw</b> it, which can be
+              A change row is dated when we <b>saw</b> it, which can be
               after DOL made it: a Friday determination read on Monday is a Monday row. A
               decided row carries DOL&apos;s own determination date.
             </p>
@@ -296,10 +296,8 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
               {activity.calendar.observedSince
                 ? longDate(activity.calendar.observedSince)
                 : "recently"}
-              , the day the per-case scan started, and the record can&apos;t be
-              extended backwards: nothing before that date was ever observed, so
-              no amount of reading DOL now can recover it. It&apos;s a short record
-              that grows each night. It isn&apos;t a history.
+              , the day our record starts, and nothing before that date can be
+              recovered. It&apos;s a short record that&apos;s still growing. It isn&apos;t a history.
             </p>{" "}
             <p>
               Prevailing wage and LCA changes join it later than PERM does.{" "}
@@ -321,7 +319,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
               </KeepWhole>{"\u2019"}t act on
               the case. And a single timestamp carrying more than 5,000 changes
               is a scan catching up on months of history: DOL{"\u2019"}s heaviest
-              measured day is under 2,000, and one sweep wrote 94,523 rows at
+              measured day is under 2,000, and one catch-up wrote 94,523 rows at
               once, so the whole of such a timestamp is dropped.
             </p>
           </FinePrint>
@@ -332,7 +330,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
         <FinePrint summary={gapDays && gapDays > 0 ? "The break, and October 2025" : "October 2025"} className="mt-4">
           {gapDays && gapDays > 0 ? (
             <p>
-              {`The quarterly disclosure file ends ${fileEnds ?? "with its last quarter"} and our daily check of DOL's case status begins ${dateWords(firstObserved) ?? "later"}. The ${gapDays} days between them were counted by neither, so they're left out.`}
+              {`The quarterly disclosure file ends ${fileEnds ?? "with its last quarter"} and our check of DOL's case status begins ${dateWords(firstObserved) ?? "later"}. The ${gapDays} days between them were counted by neither, so they're left out.`}
             </p>
           ) : null}{" "}
           <p>

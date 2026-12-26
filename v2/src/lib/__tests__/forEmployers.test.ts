@@ -10,16 +10,10 @@ import { describe, expect, it } from "vitest";
 import { EVERY_CASE_LABEL, followPromise } from "../employerCaseMoves";
 import { EMPLOYER_FAQS, EMPLOYER_STEPS } from "../forEmployers";
 import { getStatusMeaning } from "../permStatus";
-import { CASE_CHECKS } from "../sweepSchedule";
 
 const answer = (start: string) => EMPLOYER_FAQS.find((f) => f.q.startsWith(start))?.a ?? "";
 
 describe("the employers page's facts", () => {
-  it("counts the day's reads of DOL from the server's own timers, and says weekday because one runs only then", () => {
-    expect(answer("Will I hear")).toContain(`${CASE_CHECKS.length} times each weekday`);
-    expect(CASE_CHECKS.some((c) => c.weekdays)).toBe(true);
-  });
-
   it("says morning or early evening, which is when the follow sweep runs", () => {
     // Arrange: the sweep's timer, as Convex holds it (UTC).
     const crons = readFileSync(join(process.cwd(), "convex/crons.ts"), "utf8");

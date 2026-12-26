@@ -2,7 +2,6 @@ import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { caseChecksPerDay } from "@/lib/sweepSchedule";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
@@ -42,20 +41,12 @@ const link =
 /**
  * How the live list is built, and why a case can be missing from it: the two
  * questions every FLAG search page answers. They were a "How this works"
- * section above the FAQs (round 3, Oct 15 2026: moved in). The walk runs on
- * every full and pending pass, so the count comes from CASE_CHECKS, which
- * sweepSchedule.test.ts holds to the server's timers.
+ * section above the FAQs (round 3, Oct 15 2026: moved in).
  */
 function howItWorks(each: string): BasicsEntry {
   return {
     q: "How does this work?",
-    a: (
-      <>
-        DOL numbers every filing from one running counter. This site walks it{" "}
-        {caseChecksPerDay()} for new filings, then re-checks each {each}{" "}
-        until DOL decides.
-      </>
-    ),
+    a: <>This site re-checks each {each} until DOL decides.</>,
   };
 }
 
@@ -173,10 +164,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       q: "What does “pending” mean here?",
       a: (
         <>
-          A case DOL has received and not yet decided, counted from the
-          per-case status feed PERM Tracker reads from DOL {caseChecksPerDay()}. The
-          front of the queue, the filing month DOL is working now, is found the
-          same way: DOL stopped printing that month on October 31, 2026. DOL&apos;s
+          A case DOL has received and not yet decided, counted from DOL&apos;s case status. The
+          front of the queue, the filing month DOL is working now, comes from
+          the same record: DOL stopped printing that month on October 31, 2026. DOL&apos;s
           own figures, the average days to a decision, are under{" "}
           <Link href="/perm-queue#wait" className={link}>
             how long PERM takes

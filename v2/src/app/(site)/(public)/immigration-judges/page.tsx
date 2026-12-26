@@ -63,7 +63,7 @@ export default async function ImmigrationJudgesPage() {
         <div className="pt-10 sm:pt-12" />
         <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration judges</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The judges&apos; figures load from EOIR&apos;s case file overnight.</p>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The judges&apos; figures from EOIR&apos;s case file aren&apos;t in yet.</p>
       </div>
     );
   }

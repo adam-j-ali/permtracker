@@ -143,7 +143,7 @@ const noRecordYet = (caseNumber: string): Extract<ReadResult<never>, { ok: false
   status: 404,
   code: "not_found",
   message:
-    "No record of this case yet. New filings are found nightly, and the case page on the site can ask DOL right now.",
+    "No record of this case yet. A new filing can take a day or so to show here, and the case page on the site can ask DOL right now.",
   url: caseUrl(caseNumber),
 });
 
@@ -433,7 +433,7 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
         howLong: permHowLong(pt, waits),
         // The filing month DOL is deciding, measured each day from DOL's own case statuses (lib/permLine.ts). DOL's
         // page stopped printing a month on Oct 31 2026, so `queues[].workingOnMonth` can be empty while this isn't.
-        decidingNow: line ? { month: line.month, asOf: line.asOf, source: "PERM Tracker's daily check of DOL's case status" } : null,
+        decidingNow: line ? { month: line.month, asOf: line.asOf, source: "PERM Tracker's check of DOL's case status" } : null,
         // The oldest filing month DOL hasn't substantially decided (lib/liveQueue.ts, `findFront`).
         oldestOpenMonth: backlog ? (findFront(backlog)?.month ?? null) : null,
         // The whole queue in one number: a reader handed only the months adds them up, and an assistant adds them up wrong.
@@ -479,7 +479,7 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
         : null,
     },
     meta: {
-      source: "U.S. Department of Labor, FLAG processing times; pending counts from PERM Tracker's sweep of DOL case statuses",
+      source: "U.S. Department of Labor, FLAG processing times; pending counts by PERM Tracker from DOL case statuses",
       asOf: pt.permAsOf,
       url: `${SITE_URL}/perm-queue#wait`,
     },
@@ -695,7 +695,7 @@ async function readWageRequestEstimate(caseNumber: string, today: string): Promi
   const filingDate = day(request.filingDate);
   const status = request.status;
   const meta: ApiMeta = {
-    source: "PERM Tracker's estimate, from the wage requests waiting in our daily check and DOL's pace. An estimate, not a promise.",
+    source: "PERM Tracker's estimate, from the wage requests waiting in our check and DOL's pace. An estimate, not a promise.",
     asOf: today,
     url,
   };
@@ -859,7 +859,7 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
   const ctx = await loadPermEstimateContext();
   const { estimate, casesAhead } = estimatePermCase(ctx, { filingDate, status, rfiEnteredOn: rfiEntered }, today);
   const meta: ApiMeta = {
-    source: "PERM Tracker's estimate, from DOL's published queue and the decision pace our sweep measures. An estimate, not a promise.",
+    source: "PERM Tracker's estimate, from DOL's published queue and the decision pace we measure. An estimate, not a promise.",
     asOf: today,
     url,
   };

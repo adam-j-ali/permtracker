@@ -14,6 +14,7 @@ export function GET(): NextResponse {
       version: API_VERSION,
       docs: DOCS_URL,
       openapi: `${API_BASE}/openapi.json`,
+      postman: `${API_BASE}/postman.json`,
       health: `${API_BASE}/health`,
       mcp: MCP_URL,
       auth: "Authorization: Bearer <key>. Make a free key in Settings, under API keys.",

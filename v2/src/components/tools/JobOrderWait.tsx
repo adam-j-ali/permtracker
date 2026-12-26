@@ -23,7 +23,7 @@ export function JobOrderWait({ view }: { view: JobOrderView }) {
             : "."}
       </p>{" "}
       <p className="mt-2 max-w-2xl text-sm text-soft">
-        {`From the ${n.toLocaleString("en-US")} job orders whose approval our daily check of DOL's case system saw, ${day(view.timing.from)} to ${day(view.timing.to)}. DOL doesn't publish the approval day.`}
+        {`From the ${n.toLocaleString("en-US")} job orders whose approval our check of DOL's case system saw, ${day(view.timing.from)} to ${day(view.timing.to)}. DOL doesn't publish the approval day.`}
       </p>
     </PageSection>
   );

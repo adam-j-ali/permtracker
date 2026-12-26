@@ -30,7 +30,6 @@ import { type ActivityDay, nextDay, weekStart, weekdayIndex } from "@/lib/activi
 import { dolDayOf } from "@/lib/dolDay";
 import { BULK_WRITE_ROWS } from "@/lib/employerCaseMoves";
 import { isDolWorkday } from "@/lib/pulseStats";
-import { WAGE_CHECKS, clockLabel } from "@/lib/sweepSchedule";
 import { weekdayName } from "@convex/lib/months";
 import type { DayCase } from "@/lib/filingDay";
 import type { FigureTrend } from "@/components/data/FigureRow";
@@ -241,7 +240,6 @@ export function wageLine(w: WageDeterminations, whole: boolean): string {
   const n = formatInt(w.onDay);
   const noun = w.onDay === 1 ? "wage determination" : "wage determinations";
   const inWeek = w.weekFrom < w.day ? `${formatInt(w.week)} in the week from Monday, ${monthDay(w.weekFrom)}` : null;
-  const read = clockLabel(WAGE_CHECKS[0]!.at);
   if (whole) {
     const head = w.onDay > 0 ? `DOL also issued ${n} ${noun} on ${weekday}` : `DOL issued no wage determinations on ${weekday}`;
     return `${head}${inWeek ? `, and ${inWeek}` : ""}.`;
@@ -252,8 +250,8 @@ export function wageLine(w: WageDeterminations, whole: boolean): string {
       : `${weekday}'s wage determinations aren't in yet${inWeek ? `, and ${formatInt(w.week)} were issued in the week from Monday, ${monthDay(w.weekFrom)}` : ""}.`;
   const weekend = weekdayIndex(w.day) >= 5;
   const note = weekend
-    ? `On a weekend our check reads wage requests only at ${read}, so ${weekday}'s arrive with ${next}'s read.`
-    : `${weekday}'s count is whole after our ${read} read on ${next}.`;
+    ? `${weekday}'s count arrives on ${next}.`
+    : `${weekday}'s count is whole on ${next}.`;
   return `${head} ${note}`;
 }
 

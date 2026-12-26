@@ -174,8 +174,7 @@ function dayWords(day: string): string {
 /** A part's counts are for another day than the message's. */
 const otherDay = (on: string | null | undefined, day: string): on is string => !!on && on !== day;
 
-const ONCE_A_DAY = "Checked once a day, early in the morning, so today's come tomorrow.";
-const OVERNIGHT = "Our sample loads overnight, so today's come tomorrow.";
+const COMES_TOMORROW = "Today's come tomorrow.";
 
 function lcaLike(
   which: "lca" | "seasonal",
@@ -199,7 +198,7 @@ function lcaLike(
     const wait = waitLine(c, counted, "filing", c.certified === total ? "They" : "The certified ones");
     if (wait) lines.push(wait);
   } else lines.push(earlier ? `None decided on ${dayWords(on)}.` : "None decided yet today.");
-  if (earlier) lines.push(ONCE_A_DAY);
+  if (earlier) lines.push(COMES_TOMORROW);
   return part(which, lines, [{ label, url }], { empty: total === 0 });
 }
 
@@ -232,7 +231,7 @@ function uscisPart(i: DailyInputs): DailyPartText | null {
       lines.push(`Most approvals were received in ${named.join(" and ")}.`);
     }
   } else lines.push("No decisions dated today yet in our sample.");
-  if (otherDay(i.uscisDay, i.day)) lines.push(OVERNIGHT);
+  if (otherDay(i.uscisDay, i.day)) lines.push(COMES_TOMORROW);
   return part("uscis", lines, [
     { label: "Today's USCIS decisions", url: `${SITE_URL}/uscis-decisions` },
     { label: "Receipt blocks", url: `${SITE_URL}/uscis-receipt-blocks` },

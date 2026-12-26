@@ -199,7 +199,7 @@ describe("a Telegram chat watching the month it filed", () => {
 
     expect(out.sent).toBe(1);
     expect(messages()[0]).toContain("The Department of Labor's PERM analyst-review queue has reached September 2025.");
-    expect(messages()[0]).toContain("our daily check of DOL's case status");
+    expect(messages()[0]).toContain("our check of DOL's case status");
     expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
     await t.action(internal.telegramSend.sendForQueue, reached("2025-09"));
     expect(messages()).toHaveLength(1);

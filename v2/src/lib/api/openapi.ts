@@ -298,7 +298,7 @@ const WEBHOOK_DATA: Record<WebhookEvent, { description: string; schema: z.ZodTyp
     description: "DOL moved a watched employer's cases as a group, on hold, off hold or decided (POST /watches with employer).",
     schema: z.object({
       employer: z.object({ slug: z.string(), name: z.string(), url: PAGE }).describe("The employer, as its page names it."),
-      date: z.string().describe("The day our daily sweep recorded the move, YYYY-MM-DD."),
+      date: z.string().describe("The day the move was recorded, YYYY-MM-DD."),
       kind: z.string().nullable().describe("hold-on, hold-off or decided."),
       to: z.string().nullable().describe("The status the cases moved to, in DOL's words."),
       cases: z.number().int().describe("How many of its cases moved."),
@@ -572,7 +572,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/queue",
     summary: "Get DOL's processing times and the pending queue",
     description:
-      "DOL's processing times (average days, and the month each queue is working on when DOL prints one), the filing month DOL is deciding by PERM Tracker's daily check of case statuses (perm.decidingNow: DOL stopped printing a PERM month on Oct 31 2026), the oldest month still open, the pending PERM cases by filing month, and the H-2A, H-2B and CW-1 applications waiting.",
+      "DOL's processing times (average days, and the month each queue is working on when DOL prints one), the filing month DOL is deciding by PERM Tracker's check of case statuses (perm.decidingNow: DOL stopped printing a PERM month on Oct 31 2026), the oldest month still open, the pending PERM cases by filing month, and the H-2A, H-2B and CW-1 applications waiting.",
     example: "/queue",
     counted: true,
     response: { schema: QueueSchema, schemaName: "Queue", ...sample("/queue") },
@@ -597,7 +597,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/visa-bulletin/uscis-charts",
     summary: "Get the chart USCIS accepts I-485 filings by",
     description:
-      "Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, final action dates or dates for filing, employment-based and family-sponsored apart, for every bulletin month since October 2026, and the next one once USCIS has posted it. Read from USCIS's page once a day and kept, newest first. The bulletin's own dates are at /visa-bulletin.",
+      "Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, final action dates or dates for filing, employment-based and family-sponsored apart, for every bulletin month since October 2026, and the next one once USCIS has posted it. From USCIS's page, newest first. The bulletin's own dates are at /visa-bulletin.",
     example: "/visa-bulletin/uscis-charts",
     counted: true,
     response: { schema: UscisFilingChartsSchema, schemaName: "UscisFilingCharts", ...sample("/visa-bulletin/uscis-charts") },
@@ -732,7 +732,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-blocks/{block}",
     summary: "Get one receipt block's figures",
     description:
-      "One receipt block, online or paper. Where the sample's estimate covers it (online blocks, and a paper lockbox block once its random draw reaches it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A paper block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. Online blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
+      "One receipt block, online or paper. Where the sample's estimate covers it (online blocks, and a paper lockbox block once the sample covers it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A paper block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. Online blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
     example: "/uscis/receipt-blocks/IOE09366",
     params: [
       {
@@ -1090,7 +1090,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/accuracy",
     summary: "Get how close PERM Tracker's estimates land",
     description:
-      "PERM Tracker's own record: every estimate it gives with how its check came out, the nightly PERM backtest on real decisions, and the daily sample of recorded dates graded as DOL decides them. Quote a figure with its basis.",
+      "PERM Tracker's own record: every estimate it gives with how its check came out, the PERM backtest on real decisions, and the daily sample of recorded dates graded as DOL decides them. Quote a figure with its basis.",
     example: "/accuracy",
     counted: true,
     response: { schema: AccuracySchema, schemaName: "Accuracy", ...sample("/accuracy") },
@@ -1445,7 +1445,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     tag: "Account",
     path: "/health",
     summary: "Check the API is up",
-    description: "Answers ok when the API is serving, with the description's version and where the docs are. No key, never counted, and it reads no records, so it says the API is up and nothing about any one dataset's freshness (each answer's meta.asOf says that).",
+    description: "Answers ok when the API is serving, with the description's version and where the docs are. No key, never counted, and it reads no records, so it says the API is up and nothing about any one dataset's freshness (each answer's meta.asOf says that). https://permtracker.app/status shows whether the site has been answering over time.",
     example: "/health",
     counted: false,
     keyless: true,
@@ -1507,14 +1507,16 @@ const RATE_HEADERS = {
 
 function problemExample(status: number): Record<string, unknown> {
   const e = errorsWithStatus(status)[0]!;
+  const requestId = "5f1c2e9a-0b7d-4c43-9a1e-6d2f8b4a7c10";
   return {
     type: `${DEVELOPERS_URL}#${errorAnchor(e.code)}`,
     title: e.title,
     status,
     detail: e.meaning,
     code: e.code,
+    requestId,
     ...(status === 429 ? { retryAfter: 42 } : {}),
-    error: { code: e.code, message: e.meaning, ...(status === 429 ? { retryAfter: 42 } : {}), docs: DEVELOPERS_URL },
+    error: { code: e.code, message: e.meaning, ...(status === 429 ? { retryAfter: 42 } : {}), docs: DEVELOPERS_URL, requestId },
   };
 }
 

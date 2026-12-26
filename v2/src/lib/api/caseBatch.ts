@@ -81,7 +81,7 @@ export async function postCaseBatch(request: Request): Promise<NextResponse> {
   try {
     answers = await readCases(refs);
   } catch (err) {
-    console.error("[api] batch read failed", err instanceof Error ? err.message : err);
+    console.error("[api] batch read failed", admitted.rateHeaders["X-Request-Id"], err instanceof Error ? err.message : err);
     countCall(caller.account, caller.keyId, now, -refs.length);
     return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.", { headers: settle(admitted, false) });
   }

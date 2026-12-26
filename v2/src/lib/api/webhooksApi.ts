@@ -86,7 +86,7 @@ async function guarded(admitted: Admitted, run: () => Promise<NextResponse>): Pr
   try {
     return await run();
   } catch (err) {
-    console.error("[api] webhooks failed", err instanceof Error ? err.message : err);
+    console.error("[api] webhooks failed", admitted.rateHeaders["X-Request-Id"], err instanceof Error ? err.message : err);
     return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.", {
       headers: admitted.rateHeaders,
     });

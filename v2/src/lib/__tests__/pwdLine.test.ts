@@ -45,7 +45,7 @@ describe("lineSentence and lineWait", () => {
   const line = sweepPwdLine(DOC)!;
   it("leads with our check and names DOL's own dated month after it", () => {
     expect(lineSentence(line, { frontier: "June 2026", asOf: "September 30, 2026" })).toBe(
-      "By our daily check of DOL's case status on October 30, 2026, DOL is deciding PERM wage requests filed on July 27, 2026, about 3 months after they were filed. DOL's own table, dated September 30, 2026, names June 2026.",
+      "By our check of DOL's case status on October 30, 2026, DOL is deciding PERM wage requests filed on July 27, 2026, about 3 months after they were filed. DOL's own table, dated September 30, 2026, names June 2026.",
     );
   });
   it("says only our check when DOL's table can't be read", () => {

@@ -273,7 +273,7 @@ function gapKey(views: DecisionViews): string {
   const file = longDate(views.fileTo);
   const checks = longDate(views.checksFrom);
   return file && checks
-    ? `Not in our record yet: DOL's file ends ${file}, and our daily check began ${checks}`
+    ? `Not in our record yet: DOL's file ends ${file}, and our check began ${checks}`
     : "Not in our record yet";
 }
 
@@ -281,7 +281,7 @@ function gapKey(views: DecisionViews): string {
 function sourceNote(views: DecisionViews): string {
   const parts: string[] = [];
   if (views.fileTo) parts.push(`DOL's published PERM files, by decision date, through ${longDate(views.fileTo)}`);
-  if (views.checksFrom) parts.push(`our daily check of DOL's case status from ${longDate(views.checksFrom)}`);
+  if (views.checksFrom) parts.push(`our check of DOL's case status from ${longDate(views.checksFrom)}`);
   return `Counted from ${parts.join(", then ")}. A stretch neither holds is an empty frame, never drawn as zero, and each year-earlier mark covers the same days.`;
 }
 
@@ -449,7 +449,7 @@ function PeriodTable({ periods, unit, views }: { periods: readonly PeriodAgainst
       <FinePrint summary="How these are counted, and what isn't compared" className="mt-2">
         <p>
           Periods through DOL&apos;s last published quarter are counted from DOL&apos;s own PERM files, by each
-          case&apos;s decision date. The days after it are counted from our daily check of DOL&apos;s case status, until
+          case&apos;s decision date. The days after it are counted from our check of DOL&apos;s case status, until
           DOL publishes them. A workday is Monday to Friday, less the days federal offices were closed. A week or a day is set beside the same
           weekdays 52 weeks earlier; a month or a year beside the same dates.
         </p>{" "}
@@ -463,7 +463,7 @@ function PeriodTable({ periods, unit, views }: { periods: readonly PeriodAgainst
           because DOL was working through what had piled up. A period with a hole in the record is compared only when it
           still holds 20 working days, and then over the same days a year earlier.
           {began
-            ? ` Our daily check's first day is ${began}, so the weeks between DOL's last file and that day aren't counted until DOL publishes them.`
+            ? ` Our check's first day is ${began}, so the weeks between DOL's last file and that day aren't counted until DOL publishes them.`
             : ""}
         </p>
       </FinePrint>

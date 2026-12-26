@@ -79,7 +79,7 @@ describe("POST /api/telegram-daily", () => {
     const body = (await (await call()).json()) as { parts: { part: string; text: string }[] };
     const lca = body.parts.find((p) => p.part === "lca")!;
     expect(lca.text).toMatch(/[A-Z][a-z]+day, [A-Z][a-z]+ \d+: 9 applications decided: all certified/);
-    expect(lca.text).toMatch(/Checked once a day, early in the morning, so today's come tomorrow/);
+    expect(lca.text).toMatch(/Today's come tomorrow/);
   });
 
   it("names Christmas Eve's LCAs on Christmas, a day DOL's other work was closed by order", async () => {
@@ -113,9 +113,9 @@ describe("POST /api/telegram-daily", () => {
     const body = (await (await call()).json()) as { parts: { part: string; text: string; empty?: boolean }[] };
     const byPart = Object.fromEntries(body.parts.map((p) => [p.part, p]));
     expect(byPart.seasonal!.text).toMatch(/[A-Z][a-z]+day, [A-Z][a-z]+ \d+: 1 application decided: 1 denied/);
-    expect(byPart.seasonal!.text).toMatch(/Checked once a day/);
+    expect(byPart.seasonal!.text).toMatch(/Today's come tomorrow/);
     expect(byPart.uscis!.text).toMatch(/1 decision dated Thursday, January 2: 1 approved/);
-    expect(byPart.uscis!.text).toMatch(/Our sample loads overnight/);
+    expect(byPart.uscis!.text).toMatch(/Today's come tomorrow/);
   });
 
   it("answers what it could read when one reading fails, and names the part it couldn't", async () => {

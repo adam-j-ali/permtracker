@@ -211,7 +211,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
               tip: `FY${y}\n${formatInt(j.decisions_by_fy[y] ?? 0)} decisions`,
               href: courtYearHref(y, { judge: j.code }),
             }))}
-            topsFrom="sm"
+            fitTops
           />
         </FigurePlate>
       ) : null}{" "}

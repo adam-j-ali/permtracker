@@ -36,7 +36,7 @@ const BANDS: Band[] = [
     facts: [
       ["PERM cases published", "Green card labor certifications in DOL's quarterly files: decided cases only."],
       ["Certified", "The share DOL certified, once there are 30 or more decided."],
-      ["Waiting at DOL now", "Its cases still open in DOL's live case status, checked every day."],
+      ["Waiting at DOL now", "Its cases still open in DOL's live case status."],
       ["H-1B applications", "Labor condition applications, the first step of an H-1B. They aren't the visa itself."],
     ],
     shots: shot("record"),

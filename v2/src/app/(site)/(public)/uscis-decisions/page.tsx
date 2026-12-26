@@ -171,7 +171,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
       {days.length === 0 ? (
         <>
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
-          The sample&apos;s decisions load overnight. Until then, see{" "}
+          The sample&apos;s decisions aren&apos;t in yet. Until then, see{" "}
           <Link href="/uscis-receipt-blocks" className="link">
             where each receipt block stands
           </Link>
@@ -459,15 +459,12 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               Where these come from
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
-              Our sample looks up millions of receipt numbers a day on USCIS&apos;s public Case Status page and lists
-              each case whose status changed to a decision. USCIS decides far more cases than the sample reads, so these
-              are the cases it saw, not every case.
+              Our sample lists each case whose status changed to a decision on USCIS&apos;s public Case Status page. These are the cases it saw, not every case.
             </p>{" "}
             <p className="mt-2 text-base leading-relaxed">
               A decision&apos;s day is the one USCIS&apos;s own notice gives, such
               as &ldquo;On December 4, 2026, we approved&rdquo;, or the day the sample saw the change when the notice
-              gives none. A decision turns up when the sample next checks its case, so the newest days keep growing until it has
-              checked nearly every open case again.
+              gives none. The newest days keep growing as more decisions turn up.
             </p>{" "}
             <p className="mt-2 text-base leading-relaxed">
               A receipt number shows as its block: the block&apos;s page lists the numbers it checked

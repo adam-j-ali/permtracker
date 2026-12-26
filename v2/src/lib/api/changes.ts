@@ -159,7 +159,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     version: "1.8.0",
     date: "2026-12-22",
     changes: [
-      "decisionDate in /cases is DOL's own day and nothing else. For a case DOL has decided and no file dates yet, it could hold the day our daily check first saw the decision; that day is now its own field, firstSeenDecided. The cases export has it as a column of its own, decision_first_seen.",
+      "decisionDate in /cases is DOL's own day and nothing else. For a case DOL has decided and no file dates yet, it could hold the day our check first saw the decision; that day is now its own field, firstSeenDecided. The cases export has it as a column of its own, decision_first_seen.",
     ],
   },
   {

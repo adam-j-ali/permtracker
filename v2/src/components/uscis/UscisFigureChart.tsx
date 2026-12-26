@@ -91,7 +91,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
 
   return (
     <div>
-      <div className="mt-4 flex flex-wrap items-end gap-3">
+      <div className="mt-4 flex flex-wrap items-end gap-3 max-sm:[&>label]:basis-full">
         {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period" label={`Pick the time shown: ${label}`} /> : null}{" "}
         {kind !== "table" && !stacked && choices.length > 1 ? (
           <ChoiceBox label={share ? "What to show" : "Which count"} value={onShare ? SHARE.key : shown.key} onChange={setChoice}>
@@ -208,7 +208,7 @@ function ShareColumns({ label, points }: { label: string; points: readonly Figur
         last={newest.label}
         showMax={false}
         scaleMax={100}
-        topsFrom="sm"
+        fitTops
         lastTop
         gapKey="Withheld or not available"
         columns={points.map((p) => {

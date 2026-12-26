@@ -33,7 +33,7 @@ describe("approvalRate", () => {
   it("adds the last 30 days our check saw, counting only those 30 days", () => {
     const r = approvalRate(META, days(40))!;
     expect(r.recent).toBe(
-      "In the 30 days to November 3, 2026, our daily check of DOL's case status saw 18,000 PERM decisions, and 93.3% of them were certified.",
+      "In the 30 days to November 3, 2026, our check of DOL's case status saw 18,000 PERM decisions, and 93.3% of them were certified.",
     );
   });
 

@@ -98,7 +98,7 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string; Icon:
     href: "/uscis-receipt-blocks",
     Icon: IdentificationCardIcon,
     name: "Our sample of USCIS case statuses",
-    line: "The share of filings approved, from receipt numbers we check on USCIS's Case Status page every day. Online (IOE) filings go by receipt month and by block, and paper filings by blocks of their own.",
+    line: "The share of filings approved, from a sample of receipt numbers on USCIS's Case Status page. Online (IOE) filings go by receipt month and by block, and paper filings by blocks of their own.",
     cite: "Call it PERM Tracker's sample, say whether a share covers online or paper filings, and give the margin and the date with each share.",
   },
   {
@@ -145,7 +145,7 @@ export default async function PressPage() {
             Press: data for journalists
           </h1>{" "}
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-soft sm:text-xl">
-            Federal immigration records, read every day. Quote any figure with credit and a link.
+            Federal immigration records. Quote any figure with credit and a link.
           </p>{" "}
           <div className="mt-8 flex flex-wrap gap-3">
             <a
@@ -226,7 +226,7 @@ export default async function PressPage() {
           USCIS, the courts and people&apos;s reports
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-soft">
-          The site also carries USCIS&apos;s own figures, our daily check of USCIS&apos;s case pages and the immigration
+          The site also carries USCIS&apos;s own figures, our check of USCIS&apos;s case pages and the immigration
           courts&apos; case file. It carries what people report about their own cases too. Each page labels its kind and dates every figure.
         </p>{" "}
         <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
@@ -269,7 +269,7 @@ export default async function PressPage() {
         </h2>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           USCIS publishes how many cases it decides, not how far it has got through the cases filed in a given month.
-          Every day we check receipt numbers on its public Case Status page and record the status each one shows.
+          The sample comes from USCIS&apos;s public Case Status page.
           {sample && sample.cases > 0 ? (
             <>
               {" "}

@@ -179,6 +179,8 @@ const styles = {
   deadlineType: { color: "#71717a", fontSize: "14px", margin: "0" },
   note: { color: "#52525b", fontSize: "14px", lineHeight: "20px", margin: "4px 0 0 0" },
   dateCell: {
+    // A date and its days each keep to one line on a phone: the name's column takes the wrapping.
+    whiteSpace: "nowrap" as const,
     textAlign: "right" as const,
     verticalAlign: "top" as const,
     paddingRight: "12px",
