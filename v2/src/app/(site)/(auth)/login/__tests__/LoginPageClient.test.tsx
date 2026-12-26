@@ -3,17 +3,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /**
  * The two answers on the sign-in page a fault would turn into someone locked out, or let past a lock: a locked account
- * is stopped before its password is sent (and a lock that can't be read stops nobody), and the tenth refusal in a row
- * says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
+ * is told so once its password is sent, and the tenth refusal in a row says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
  */
 
-const { signIn, lockOf, push, toastError, search, held, sendOn, refusal } = vi.hoisted(() => ({
+const { signIn, push, toastError, search, held, sendOn, refusal } = vi.hoisted(() => ({
   refusal: { refused: false, key: null as string | null },
   search: { value: "" },
   held: { token: null as string | null },
   sendOn: vi.fn(),
   signIn: vi.fn(),
-  lockOf: vi.fn(),
   push: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -24,7 +22,6 @@ vi.hoisted(() => {
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => held.token }));
 vi.mock("@/lib/auth/sendOn", async (real) => ({ ...(await real<typeof import("@/lib/auth/sendOn")>()), sendOn }));
 vi.mock("convex/react", () => ({
-  useConvex: () => ({ query: lockOf }),
   useMutation: () => vi.fn().mockResolvedValue(null),
   useQuery_experimental: ({ args }: { args: { key: string } | "skip" }) => {
     refusal.key = args === "skip" ? null : args.key;
@@ -68,7 +65,6 @@ const lastSaid = () => toastError.mock.calls.at(-1)?.[0] as string;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  lockOf.mockResolvedValue({ suspended: false, reason: null });
   search.value = "";
   held.token = null;
   refusal.refused = false;
@@ -94,21 +90,14 @@ describe("a browser that still holds a session", () => {
 });
 
 describe("a locked account", () => {
-  it("is refused before its password is sent, with the address to write to", async () => {
-    lockOf.mockResolvedValue({ suspended: true, reason: "admin" });
-    render(<LoginPageClient />);
-    await trySignIn("locked@example.com");
-    expect(lockOf.mock.calls[0]![1]).toEqual({ email: "locked@example.com" });
-    expect(lastSaid()).toMatch(/^This account is locked\. Write to support@permtracker\.app/);
-    expect(signIn).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("refused by the server alone says the same", async () => {
+  // Nothing is asked about the address first: whoever typed it would learn it has an account, and that it's locked.
+  it("is told so by the server's answer to its password, with the address to write to", async () => {
     signIn.mockRejectedValue(new Error(`ConvexError: ${ACCOUNT_LOCKED_TEXT}`));
     render(<LoginPageClient />);
     await trySignIn("locked@example.com");
-    expect(lastSaid()).toBe(ACCOUNT_LOCKED_TEXT);
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(lastSaid()).toMatch(/^This account is locked\. Write to support@permtracker\.app/);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("sent back from Google finds it said on the page, and not that Google didn't finish", () => {
@@ -117,15 +106,6 @@ describe("a locked account", () => {
     render(<LoginPageClient />);
     expect(screen.getByRole("alert")).toHaveTextContent(ACCOUNT_LOCKED_TEXT);
     expect(toastError).not.toHaveBeenCalled();
-  });
-
-  it("a lock that can't be read keeps nobody out", async () => {
-    lockOf.mockRejectedValue(new Error("network"));
-    signIn.mockResolvedValue({ signingIn: true });
-    render(<LoginPageClient />);
-    await trySignIn("person@example.com");
-    expect(signIn).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledTimes(1);
   });
 });
 
