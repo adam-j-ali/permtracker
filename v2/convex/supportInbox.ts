@@ -9,23 +9,23 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { emailPreview } from "./inboundFilter";
 import { requireAdmin } from "./lib/admin";
+import { fileMail } from "./lib/mailRows";
 import { textOfHtml } from "./lib/replyQuote";
-import { inboxFields, isMachineMail } from "./lib/supportThreads";
 
 type Mail = Doc<"supportEmails">;
+type Row = Doc<"mailRows">;
 
-/** Conversations a page, and the most messages one page may look through for them. */
+/** Conversations a page, and the most rows one page may look through for them. */
 const PAGE = 25;
 const SCAN = 300;
-/** Messages of one conversation shown, the newest ones. */
+/** Messages of one conversation shown, the newest ones, until this many characters of them are read. */
 const THREAD_MAX = 60;
+const THREAD_CHARS = 3_000_000;
 /** The unread count stops here: the screen shows "99+". */
 const UNREAD_MAX = 100;
-/** The longest text given of one message, and of an HTML-only one (cut before any tag is read: a stranger wrote it). */
+/** The longest text given of one message. */
 const TEXT_MAX = 60_000;
-const HTML_MAX = 20_000;
 
 const folder = v.union(v.literal("open"), v.literal("answered"), v.literal("held"), v.literal("all"));
 
@@ -58,34 +58,28 @@ const message = v.object({
 
 const ofThread = (ctx: QueryCtx, key: string) =>
   ctx.db
-    .query("supportEmails")
+    .query("mailRows")
     .withIndex("by_thread", (q) => q.eq("thread", key))
     .order("desc")
     .take(THREAD_MAX);
 
 /** A conversation is in a folder by its newest message, so one that comes back after our reply is open again. */
-function inFolder(newest: Mail, which: "open" | "answered" | "held" | "all"): boolean {
-  if (isMachineMail(newest)) return false;
-  if (which === "held") return newest.status === "held";
-  if (newest.status === "held") return false;
-  if (which === "all") return true;
-  if (newest.status === "archived") return false;
-  return (newest.repliedAt !== undefined) === (which === "answered");
-}
+const inFolder = (newest: Row, which: "open" | "answered" | "held" | "all"): boolean =>
+  which === "all" ? newest.kind !== "held" && newest.kind !== "machine" : newest.kind === which;
 
-const rowOf = (key: string, mails: Mail[]) => {
-  const newest = mails[0]!;
+const rowOf = (rows: Row[]) => {
+  const newest = rows[0]!;
   return {
-    key,
-    name: newest.fromName?.trim() || null,
-    address: newest.fromEmail,
+    key: newest.thread,
+    name: newest.name ?? null,
+    address: newest.address,
     subject: newest.subject,
-    snippet: emailPreview(newest),
-    at: Math.max(newest.createdAt, newest.repliedAt ?? 0),
-    count: mails.length + mails.filter((m) => m.replyBody).length,
-    unread: mails.some((m) => m.readAt === undefined),
+    snippet: newest.snippet,
+    at: Math.max(newest.at, newest.repliedAt ?? 0),
+    count: rows.length + rows.filter((r) => r.repliedAt !== undefined).length,
+    unread: rows.some((r) => !r.read),
     replied: newest.repliedAt !== undefined,
-    held: newest.status === "held",
+    held: newest.kind === "held",
     // The mail Worker keeps a message's words, never its files: those are in the inbox it forwards to.
     attachments: 0,
   };
@@ -97,52 +91,53 @@ export const threads = query({
   returns: v.object({ rows: v.array(threadRow), next: v.union(v.string(), v.null()), unread: v.number() }),
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
-    const unread = await ctx.db
-      .query("supportEmails")
-      .withIndex("by_read_at", (q) => q.eq("readAt", undefined))
-      .take(UNREAD_MAX);
+    const unread = (
+      await ctx.db
+        .query("mailRows")
+        .withIndex("by_read", (q) => q.eq("read", false))
+        .take(UNREAD_MAX)
+    ).length;
     const words = args.q.trim().slice(0, 200);
     const seen = new Set<string>();
     const rows: ReturnType<typeof rowOf>[] = [];
-    const add = async (mail: Mail) => {
-      const key = mail.thread;
-      if (!key || seen.has(key)) return;
-      seen.add(key);
-      const mails = await ofThread(ctx, key);
+    const add = async (row: Row) => {
+      if (seen.has(row.thread)) return;
+      seen.add(row.thread);
+      const all = await ofThread(ctx, row.thread);
       // Listed where its newest message is: an older one met on a later page is the same conversation.
-      if (!words && mails[0]?._id !== mail._id) return;
-      if (inFolder(mails[0]!, args.folder)) rows.push(rowOf(key, mails));
+      if (!words && all[0]?._id !== row._id) return;
+      if (inFolder(all[0]!, args.folder)) rows.push(rowOf(all));
     };
 
     if (words) {
       const found = await ctx.db
-        .query("supportEmails")
+        .query("mailRows")
         .withSearchIndex("search_find", (q) => q.search("find", words))
         .take(PAGE * 2);
-      for (const mail of found) await add(mail);
-      return { rows: rows.sort((a, b) => b.at - a.at).slice(0, PAGE), next: null, unread: unread.length };
+      for (const row of found) await add(row);
+      return { rows: rows.sort((a, b) => b.at - a.at).slice(0, PAGE), next: null, unread };
     }
 
     const before = args.cursor === null ? Infinity : Number(args.cursor);
     if (Number.isNaN(before)) throw new Error("That page of mail can't be read: start from the first one.");
     let scanned = 0;
     let next: string | null = null;
-    for await (const mail of ctx.db
-      .query("supportEmails")
-      .withIndex("by_created_at", (q) => q.lt("createdAt", before))
+    for await (const row of ctx.db
+      .query("mailRows")
+      .withIndex("by_at", (q) => q.lt("at", before))
       .order("desc")) {
-      await add(mail);
+      await add(row);
       if (rows.length >= PAGE || ++scanned >= SCAN) {
-        next = String(mail.createdAt);
+        next = String(row.at);
         break;
       }
     }
-    return { rows, next, unread: unread.length };
+    return { rows, next, unread };
   },
 });
 
 const textOf = (mail: Mail): string =>
-  (mail.bodyText?.trim() ? mail.bodyText.slice(0, TEXT_MAX) : textOfHtml((mail.bodyHtml ?? "").slice(0, HTML_MAX))).trim();
+  (mail.bodyText?.trim() ? mail.bodyText : textOfHtml(mail.bodyHtml ?? "")).slice(0, TEXT_MAX).trim();
 
 /** One conversation, oldest first, our replies among it. */
 export const thread = query({
@@ -150,14 +145,19 @@ export const thread = query({
   returns: v.union(v.null(), v.object({ messages: v.array(message) })),
   handler: async (ctx, { key }) => {
     await requireAdmin(ctx);
-    const mails = await ofThread(ctx, key);
-    if (mails.length === 0) return null;
-    const messages = mails.flatMap((m) => [
-      { id: m._id as string, way: "in" as const, name: m.fromName?.trim() || null, address: m.fromEmail, to: m.toEmail, cc: [], at: m.createdAt, subject: m.subject, text: textOf(m), attachments: [] },
-      ...(m.replyBody
-        ? [{ id: `${m._id}:reply`, way: "out" as const, name: null, address: m.toEmail, to: m.fromEmail, cc: [], at: m.repliedAt ?? m.createdAt, subject: m.subject, text: m.replyBody, attachments: [] }]
-        : []),
-    ]);
+    const rows = await ofThread(ctx, key);
+    if (rows.length === 0) return null;
+    const messages = [];
+    let read = 0;
+    for (const row of rows) {
+      if (read > THREAD_CHARS) break;
+      const m = await ctx.db.get("supportEmails", row.mail);
+      if (!m) continue;
+      read += (m.bodyHtml?.length ?? 0) + (m.bodyText?.length ?? 0);
+      messages.push({ id: m._id as string, way: "in" as const, name: row.name ?? null, address: m.fromEmail, to: m.toEmail, cc: [], at: m.createdAt, subject: m.subject, text: textOf(m), attachments: [] });
+      if (m.replyBody)
+        messages.push({ id: `${m._id}:reply`, way: "out" as const, name: null, address: m.toEmail, to: m.fromEmail, cc: [], at: m.repliedAt ?? m.createdAt, subject: m.subject, text: m.replyBody, attachments: [] });
+    }
     return { messages: messages.sort((a, b) => a.at - b.at) };
   },
 });
@@ -168,26 +168,23 @@ export const setRead = mutation({
   returns: v.null(),
   handler: async (ctx, { keys, read }) => {
     await requireAdmin(ctx);
-    const now = Date.now();
     for (const key of [...new Set(keys)].slice(0, PAGE)) {
-      const mails = await ofThread(ctx, key);
-      const change = read ? mails.filter((m) => m.readAt === undefined) : mails.slice(0, 1);
-      for (const m of change) await ctx.db.patch(m._id, { readAt: read ? now : undefined });
+      const rows = await ofThread(ctx, key);
+      for (const r of read ? rows.filter((x) => !x.read) : rows.slice(0, 1)) await ctx.db.patch("mailRows", r._id, { read });
     }
     return null;
   },
 });
 
-/** Messages marked in one go: each is read whole to be patched. */
-const BATCH = 100;
+/** Rows marked in one go. */
+const BATCH = 500;
 
 async function readAll(ctx: MutationCtx): Promise<void> {
-  const now = Date.now();
   const rows = await ctx.db
-    .query("supportEmails")
-    .withIndex("by_read_at", (q) => q.eq("readAt", undefined))
+    .query("mailRows")
+    .withIndex("by_read", (q) => q.eq("read", false))
     .take(BATCH);
-  for (const m of rows) await ctx.db.patch(m._id, { readAt: now });
+  for (const r of rows) await ctx.db.patch("mailRows", r._id, { read: true });
   if (rows.length === BATCH) await ctx.scheduler.runAfter(0, internal.supportInbox.readTheRest, {});
 }
 
@@ -210,20 +207,24 @@ export const readTheRest = internalMutation({
   },
 });
 
+/** Messages filed in one go: each is read whole, and one may hold 600,000 characters. */
+const FILL_BATCH = 12;
+
 /**
- * Gives the mail stored before this screen its conversation and search words, and counts it as read. Run once after the
- * deploy: `npx convex run supportInbox:fillIn '{}' --prod`. It goes on by itself and changes no row twice.
+ * Files the mail stored before this screen, oldest first so each conversation starts where it did, counted as read. Run
+ * once after the deploy: `npx convex run supportInbox:fillIn '{}' --prod`. It goes on by itself, and a second run
+ * changes nothing.
  */
 export const fillIn = internalMutation({
-  args: {},
+  args: { cursor: v.optional(v.string()) },
   returns: v.number(),
-  handler: async (ctx) => {
-    const rows = await ctx.db
+  handler: async (ctx, { cursor }) => {
+    const { page, isDone, continueCursor } = await ctx.db
       .query("supportEmails")
-      .withIndex("by_thread", (q) => q.eq("thread", undefined))
-      .take(BATCH);
-    for (const m of rows) await ctx.db.patch(m._id, { ...inboxFields(m, m.createdAt), readAt: m.readAt ?? m.createdAt });
-    if (rows.length === BATCH) await ctx.scheduler.runAfter(0, internal.supportInbox.fillIn, {});
-    return rows.length;
+      .withIndex("by_created_at")
+      .paginate({ cursor: cursor ?? null, numItems: FILL_BATCH });
+    for (const m of page) await fileMail(ctx, m._id, true);
+    if (!isDone) await ctx.scheduler.runAfter(0, internal.supportInbox.fillIn, { cursor: continueCursor });
+    return page.length;
   },
 });

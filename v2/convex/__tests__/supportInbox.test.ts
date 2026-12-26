@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
-import { threadOf } from "../lib/supportThreads";
+import { namedThread } from "../lib/mailRows";
+import { textOfHtml } from "../lib/replyQuote";
 
 /** The admin mail screen's data: nobody but an admin reads it, no HTML leaves the database, and a conversation is one row. */
 const ADMIN = "admin@mail-screen.example";
@@ -35,11 +39,11 @@ function mail(over: Record<string, unknown> = {}) {
   };
 }
 
-describe("threadOf", () => {
+describe("namedThread", () => {
   it("is the mail that started the conversation, or the message itself", () => {
-    expect(threadOf({ messageId: "<b@x.example>", inReplyTo: "<a@x.example>", references: "<root@x.example> <a@x.example>" })).toBe("<root@x.example>");
-    expect(threadOf({ messageId: "<b@x.example>", inReplyTo: "<a@x.example>" })).toBe("<a@x.example>");
-    expect(threadOf({ messageId: "<b@x.example>" })).toBe("<b@x.example>");
+    expect(namedThread({ messageId: "<b@x.example>", inReplyTo: "<a@x.example>", references: "<root@x.example> <a@x.example>" })).toBe("<root@x.example>");
+    expect(namedThread({ messageId: "<b@x.example>", inReplyTo: "<a@x.example>" })).toBe("<a@x.example>");
+    expect(namedThread({ messageId: "<b@x.example>" })).toBe("<b@x.example>");
   });
 });
 
@@ -71,6 +75,19 @@ describe("the admin mail screen", () => {
     expect(open.unread).toBe(1);
     const talk = await a.query(api.supportInbox.thread, { key: "<a1@example.com>" });
     expect(talk?.messages.map((m) => [m.way, m.text])).toEqual([["in", "How long does it take?"], ["out", "About a year."], ["in", "Thank you!"]]);
+  });
+
+  it("never files a stranger's mail in someone else's conversation, whatever its headers say", async () => {
+    const t = createTestContext();
+    const a = await admin(t);
+    await store(t);
+    vi.advanceTimersByTime(1000);
+    await store(t, { fromEmail: "stranger@example.org", fromName: "Sample Reader", messageId: "<s1@example.org>", references: "<a1@example.com>" });
+    const { rows } = await a.query(api.supportInbox.threads, FIRST);
+    expect(rows.map((r) => [r.key, r.address, r.count])).toEqual([
+      ["<s1@example.org>", "stranger@example.org", 1],
+      ["<a1@example.com>", "reader@example.com", 1],
+    ]);
   });
 
   it("gives an HTML message as its words, with no tag left", async () => {
@@ -122,16 +139,53 @@ describe("the admin mail screen", () => {
     const t = createTestContext();
     const a = await admin(t);
     await t.run(async (ctx) => {
-      for (let i = 0; i < 120; i++) {
-        const { forwarded: _, ...old } = mail({ messageId: `<old${i}@example.com>` });
+      for (let i = 0; i < 30; i++) {
+        const { forwarded: _, ...old } = mail({ messageId: `<old${i}@example.com>`, ...(i === 29 ? { references: "<old0@example.com>" } : {}) });
         await ctx.db.insert("supportEmails", { ...old, resendEmailId: "x", status: "forwarded", createdAt: 1_760_000_000_000 + i });
       }
     });
+    const filed = () => t.run((ctx) => ctx.db.query("mailRows").collect());
     await t.mutation(internal.supportInbox.fillIn, {});
     await finishScheduledFunctions(t);
-    const rows = await rowsOf(t);
-    expect(rows.every((r) => r.thread === r.messageId && r.readAt === r.createdAt && r.find?.includes("reader@example.com"))).toBe(true);
-    expect(await t.mutation(internal.supportInbox.fillIn, {})).toBe(0);
+    const once = await filed();
+    expect([once.length, new Set(once.map((r) => r.thread)).size, once.every((r) => r.read)]).toEqual([30, 29, true]);
+    await t.mutation(internal.supportInbox.fillIn, {});
+    await finishScheduledFunctions(t);
+    expect(await filed()).toEqual(once);
     expect((await a.query(api.supportInbox.threads, FIRST)).unread).toBe(0);
+  });
+
+  it("deletes a held message's row with the message", async () => {
+    const t = createTestContext();
+    const a = await admin(t);
+    await store(t, { held: true, forwarded: false });
+    const [held] = await rowsOf(t);
+    await a.mutation(api.inboundFilter.deleteHeld, { id: held!._id });
+    expect(await t.run((ctx) => ctx.db.query("mailRows").collect())).toEqual([]);
+  });
+});
+
+describe("textOfHtml", () => {
+  it("leaves no tag, however they're nested, and takes no longer for a crafted message", () => {
+    expect(textOfHtml("<p>One</p>two<br>three &amp;lt;b&gt;")).toBe("One\ntwo\nthree &lt;b>");
+    expect(textOfHtml("a<script>steal()</script>b<style>x{}</style>c")).toBe("abc");
+    for (const bad of ["<".repeat(300_000), "<script>".repeat(40_000), "<scr<b></b>ipt>".repeat(20_000), "<!-- ".repeat(60_000)]) {
+      const began = performance.now();
+      expect(textOfHtml(bad)).not.toContain("<");
+      expect(performance.now() - began).toBeLessThan(500);
+    }
+  });
+});
+
+/** Every mutation that writes a stored message files it in the same breath: a list that lags would hide someone's mail. */
+describe("the rows follow the messages", () => {
+  it("each file that writes supportEmails files or unfiles as often as it writes", () => {
+    for (const file of ["supportEmail.ts", "inboundFilter.ts"]) {
+      const src = readFileSync(path.join(import.meta.dirname, "..", file), "utf8");
+      const writes = [...src.matchAll(/ctx\.db\.insert\("supportEmails"|ctx\.db\.patch\((?:args\.id|id|supportEmailId),|ctx\.db\.delete\(row\._id\)/g)].length;
+      const files = [...src.matchAll(/await (?:un)?fileMail\(ctx,/g)].length;
+      expect(writes).toBeGreaterThan(0);
+      expect([file, files]).toEqual([file, writes]);
+    }
   });
 });

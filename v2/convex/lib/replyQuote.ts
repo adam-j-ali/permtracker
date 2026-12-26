@@ -17,21 +17,35 @@ export interface ReplyQuote {
 
 const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 
+/** Tags that end a line of text. */
+const LINE_ENDS = /^(?:br|\/(?:p|div|li|tr|h[1-6]))\b/i;
+
 /**
- * The text of a message's HTML: tags taken out until none is left, then each entity decoded once (so "&amp;lt;" stays
- * "&lt;"). One pattern (a script or style block with its contents, or any other single tag), its result fed straight
- * back into it until nothing changes: taking a tag out can join two halves into a new one ("<scr<b></b>ipt>"), so one
- * pass is never enough.
+ * The text of a message's HTML, read once from start to end: a stranger wrote it, so its time grows with its length and
+ * never with how it's nested. Everything from a "<" to the next ">" goes, a script or a style with what's inside it, and
+ * an unclosed one takes the rest: no "<" from the message is ever kept, so nothing left can read as a tag. Then each
+ * entity is decoded once ("&amp;lt;" stays "&lt;").
  */
 export const textOfHtml = (html: string): string => {
-  let text = html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n");
-  let before: string;
-  do {
-    before = text;
-    text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>|<[^<>]*>/gi, "");
-  } while (text !== before);
+  const lower = html.toLowerCase();
+  let text = "";
+  let at = 0;
+  for (;;) {
+    const open = html.indexOf("<", at);
+    text += html.slice(at, open === -1 ? undefined : open);
+    if (open === -1) break;
+    const close = html.indexOf(">", open + 1);
+    if (close === -1) break;
+    const tag = lower.slice(open + 1, Math.min(close, open + 12));
+    if (LINE_ENDS.test(tag)) text += "\n";
+    at = close + 1;
+    const block = /^(script|style)\b/.exec(tag)?.[1];
+    if (block) {
+      const end = lower.indexOf(`</${block}`, at);
+      if (end === -1) break;
+      at = end;
+    }
+  }
   return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name] ?? "");
 };
 

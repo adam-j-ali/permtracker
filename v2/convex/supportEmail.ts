@@ -24,7 +24,7 @@ import { SITE_URL } from "./lib/links";
 import { replyGreetingName } from "./lib/replyName";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
-import { inboxFields } from "./lib/supportThreads";
+import { fileMail } from "./lib/mailRows";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { MS_PER_DAY } from "./lib/time";
 
@@ -82,12 +82,13 @@ export const storeSupportEmail = internalMutation({
     ),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("supportEmails", {
+    const id = await ctx.db.insert("supportEmails", {
       ...args,
       ...(await bodyToKeep(ctx, args.fromEmail, { bodyHtml: args.bodyHtml, bodyText: args.bodyText })),
-      ...inboxFields(args, Date.now()),
       createdAt: Date.now(),
     });
+    await fileMail(ctx, id);
+    return id;
   },
 });
 
@@ -128,7 +129,7 @@ export const storeCloudflareInbound = internalMutation({
     if (existing) return false;
     const { forwarded, held, notice, spamReasons, forwardFailed, aiFailed, ...fields } = args;
     const now = Date.now();
-    await ctx.db.insert("supportEmails", {
+    const id = await ctx.db.insert("supportEmails", {
       ...fields,
       ...(await bodyToKeep(ctx, fields.fromEmail, { bodyHtml: fields.bodyHtml, bodyText: fields.bodyText })),
       ...(notice ? { notice: true } : {}),
@@ -136,11 +137,11 @@ export const storeCloudflareInbound = internalMutation({
       ...(aiFailed ? { aiFailed: true } : {}),
       ...(spamReasons && spamReasons.length > 0 ? { spamReasons: spamReasons.slice(0, 12) } : {}),
       ...(held ? { heldAt: now } : {}),
-      ...inboxFields({ ...fields, notice, held }, now),
       resendEmailId: `cloudflare:${args.messageId}`.slice(0, 600),
       status: held ? "held" : forwarded ? "forwarded" : "received",
       createdAt: now,
     });
+    await fileMail(ctx, id);
     return true;
   },
 });
@@ -165,6 +166,7 @@ export const markForwarded = internalMutation({
   args: { id: v.id("supportEmails") },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.id, { status: "forwarded" });
+    await fileMail(ctx, args.id);
   },
 });
 
@@ -414,8 +416,8 @@ export const markReplied = internalMutation({
       replyBody: args.replyBody,
       replyMessageId: args.replyMessageId,
       repliedAt: Date.now(),
-      readAt: Date.now(),
     });
+    await fileMail(ctx, args.id);
   },
 });
 
@@ -438,6 +440,7 @@ export const markSpamOrMarketing = internalMutation({
       status: "archived",
       spamReasons: reasons.includes(SPAM_BY_HAND) ? reasons : [...reasons, SPAM_BY_HAND],
     });
+    await fileMail(ctx, supportEmailId);
     return { was: row.status };
   },
 });

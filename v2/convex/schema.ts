@@ -1003,23 +1003,40 @@ export default defineSchema({
     repliedAt: v.optional(v.number()),
     replyMessageId: v.optional(v.string()),
 
-    // The admin mail screen (convex/supportInbox.ts): the conversation's first message id, the words its search
-    // reads, and when it was opened there (unset: new).
-    thread: v.optional(v.string()),
-    find: v.optional(v.string()),
-    readAt: v.optional(v.number()),
-
     // Timestamps
     createdAt: v.number(),
   })
-    .index("by_thread", ["thread", "createdAt"])
-    .index("by_read_at", ["readAt"])
-    .searchIndex("search_find", { searchField: "find" })
     .index("by_status", ["status"])
     // A message Cloudflare delivers twice (a retry) is stored once.
     .index("by_message_id", ["messageId"])
     .index("by_created_at", ["createdAt"])
     .index("by_held_at", ["heldAt"]),
+
+  /**
+   * One small row a stored message, for the admin mail screen (convex/supportInbox.ts): a message holds up to
+   * 300,000 characters, so a list or a count that read the messages themselves could pass a query's limit. Written and
+   * deleted beside its message by convex/lib/mailRows.ts alone.
+   */
+  mailRows: defineTable({
+    mail: v.id("supportEmails"),
+    /** The conversation: the id of the message that started it. */
+    thread: v.string(),
+    kind: v.union(v.literal("open"), v.literal("answered"), v.literal("archived"), v.literal("held"), v.literal("machine")),
+    name: v.optional(v.string()),
+    address: v.string(),
+    subject: v.string(),
+    snippet: v.string(),
+    /** The words the screen's search reads: the name, the address, the subject and the start of the text. */
+    find: v.string(),
+    at: v.number(),
+    repliedAt: v.optional(v.number()),
+    read: v.boolean(),
+  })
+    .index("by_mail", ["mail"])
+    .index("by_thread", ["thread", "at"])
+    .index("by_at", ["at"])
+    .index("by_read", ["read", "at"])
+    .searchIndex("search_find", { searchField: "find" }),
 
   /**
    * The owner's word on a sender, from the admin page: "allow" when a held message
