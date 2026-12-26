@@ -166,15 +166,15 @@ function EndYears({ list, label }: { list: DebarmentView[]; label: string }) {
 }
 
 /**
- * One program's entries, a page at a time: 25 on a wide screen, 10 on a phone, until the reader picks a size. The page
+ * One program's entries, a page at a time: 25 on a wide screen for the first list and 10 for those below it, 10 on a phone, until the reader picks a size. The page
  * and the size live in the address under the program's name; a new search, filter or order starts it again at page 1.
  * Every entry stays in the HTML and the ones off the page are hidden, so the whole record is in the page for search
  * engines; the server's first page hides past a phone's ten there.
  */
-function ProgramList({ program, list, label }: { program: DebarmentProgram; list: DebarmentView[]; label: string }) {
+function ProgramList({ program, list, label, wide }: { program: DebarmentProgram; list: DebarmentView[]; label: string; wide: number }) {
   const top = useRef<HTMLDivElement>(null);
   const { view, setView } = useTableAddress(LIST[program]);
-  const pg = usePagedRows(list, { place: { page: view.page, per: view.per, set: setView } });
+  const pg = usePagedRows(list, { wide, place: { page: view.page, per: view.per, set: setView } });
   return (
     <div ref={top} className="scroll-mt-28">
       <EndYears list={list} label={label} />{" "}
@@ -338,7 +338,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
                 </a>
               </p>{" "}
               {list.length > 0 ? (
-                <ProgramList program={s.program} list={list} label={s.label} />
+                <ProgramList program={s.program} list={list} label={s.label} wide={s === sections[0] ? 25 : 10} />
               ) : null}
             </section>
           </Fragment>
