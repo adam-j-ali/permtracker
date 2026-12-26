@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The open jobs at employers that have filed PERM, the database client mocked (Dec 26 2026).
+  "src/lib/db/__tests__/openJobs.test.ts",
   // The seasonal jobs still open at an employer, the database client mocked (Dec 26 2026).
   "src/lib/db/__tests__/seasonalOpenings.test.ts",
   "src/lib/privacy/__tests__/withheld.test.ts",

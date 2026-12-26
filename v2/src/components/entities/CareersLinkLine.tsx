@@ -19,8 +19,8 @@ export function CareersLinkLine({ url, seenDay, drawnOn, className }: { url: str
   return (
     <p className={className ?? "mt-8"}>
       <a href={url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1.5 text-base font-semibold">
-        <span className="min-w-0 [overflow-wrap:anywhere]">{`Careers page at ${new URL(url).hostname.replace(/^www\./, "")}`}</span>
-        <span className="sr-only"> (opens in a new tab)</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{`Careers page at ${new URL(url).hostname.replace(/^www\./, "")}`}</span>{" "}
+        <span className="sr-only">(opens in a new tab)</span>
         <ArrowSquareOutIcon aria-hidden="true" weight="bold" className="size-4" />
       </a>{" "}
       <span className="block text-sm text-muted-foreground">{`Checked ${longDate(seenDay)}.`}</span>

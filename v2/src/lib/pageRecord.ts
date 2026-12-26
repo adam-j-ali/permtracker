@@ -603,7 +603,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 74,
     llms: "data",
     about:
-      "Employers that file PERM cases for a job, typed in plain words: each employer's filings, approval rate, median offered wage and typical time to a decision for that job and state. The list filters and sorts by any of them, and by industry, cases waiting with DOL now, H-1B transfers and likely cap-exempt status. Each employer links to its full record.",
+      "Employers that file PERM cases for a job, typed in plain words: each employer's filings, approval rate, median offered wage and typical time to a decision for that job and state. The list filters and sorts by any of them, and by industry, cases waiting with DOL now, H-1B transfers and likely cap-exempt status. Each employer links to its full record. A second view lists jobs open now at employers that have filed PERM, by title, state and what the posting says about visa sponsorship, for the employers whose job list can be read.",
   },
   {
     path: "/perm-by-the-numbers",

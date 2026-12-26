@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -17,7 +18,7 @@ const SPONSOR = { yes: "The posting says it sponsors visas.", no: "The posting s
 
 /**
  * The page is kept after it's drawn, so the reader's own day drops a list read
- * more than three days before (OPEN_FOR_DAYS in src/lib/db/jobOpenings.ts).
+ * more than three days before (OPEN_FOR_DAYS in src/lib/openJobs.ts).
  */
 export function JobOpeningList({
   openings,
@@ -66,7 +67,10 @@ export function JobOpeningList({
           </li>
         ))}
       </ul>{" "}
-      <ListPages listId="job-openings" total={open.length} perPage={PAGE} phonePerPage={PAGE} paramKey="jobs" noun="jobs" />
+      <ListPages listId="job-openings" total={open.length} perPage={PAGE} phonePerPage={PAGE} paramKey="jobs" noun="jobs" />{" "}
+      <Link href="/sponsor-finder?view=jobs" className="link mt-3 inline-flex min-h-11 items-center text-base">
+        Open jobs at other employers that have filed PERM
+      </Link>
     </section>
   );
 }

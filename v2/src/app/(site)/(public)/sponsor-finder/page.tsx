@@ -1,6 +1,8 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { SPONSOR_FINDER_FRAME, SponsorFinderHead } from "./SponsorFinderShell";
+import { OpenJobsView } from "./OpenJobsView";
+import { ResultPages } from "./ResultPages";
+import { FinderViews, SPONSOR_FINDER_FRAME, SponsorFinderHead } from "./SponsorFinderShell";
 import Link from "next/link";
 
 import { shortDate } from "@convex/lib/months";
@@ -11,11 +13,12 @@ import { ChoiceRadios } from "@/components/ui/choice-radios";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
-import { choiceVariants } from "@/components/ui/choice";
+import { hasOpenJobs } from "@/lib/db/openJobs";
 import { findSponsors, hasSponsorCities, resolveJob, type FinderRow, type JobPick } from "@/lib/db/sponsorFinder";
 import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE, entityHref } from "@/lib/entityPayload";
 import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
 import { SECTOR_GROUPS } from "@/lib/naicsSectors";
+import { isJobsView, parseOpenJobs } from "@/lib/openJobs";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { isScheduleA } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
@@ -24,7 +27,6 @@ import {
   ANY,
   MONTH_STEPS,
   PATH,
-  PER_STEPS,
   PHONE_PAGE,
   RATE_STEPS,
   RECENT_STEPS,
@@ -51,6 +53,8 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  * decision; the employer's recent filing, cases waiting with DOL now and its
  * H-1B record. One GET form, so every search has an address. Reads
  * `sponsor_jobs` and `sponsor_index` (scripts/build_sponsor_index.py, nightly).
+ *
+ * `?view=jobs` is its second view, the jobs open now at employers that have filed PERM (OpenJobsView.tsx).
  *
  * It finds employers whose record matches; it doesn't say any of them will
  * sponsor a given person, and the page says so above the results.
@@ -208,61 +212,18 @@ function JobLine({ pick, f }: { pick: JobPick; f: FinderFilters }) {
   );
 }
 
-/**
- * Previous and Next for one page size, and the sizes to choose from. `f.per` is the size these links keep: on a
- * default first page it is drawn twice, a phone's (ten) and a wide screen's (25), each shown where it applies.
- */
-function ResultPages({ f, total, className }: { f: FinderFilters; total: number; className?: string }) {
-  const size = pageSize(f);
-  const pages = Math.max(1, Math.ceil(total / size));
-  if (total <= PER_STEPS[0]) return null;
-  return (
-    <div className={className}>
-      {pages > 1 ? (
-        <nav aria-label="Result pages" className="mt-4 flex flex-wrap items-center gap-4 text-base">
-          {f.page > 1 ? (
-            <Link href={finderHref(f, f.page - 1)} className={ROW_LINK}>
-              Previous {size}
-            </Link>
-          ) : null}{" "}
-          <span className="text-muted-foreground">
-            Page {formatInt(f.page)} of {formatInt(pages)}
-          </span>{" "}
-          {f.page < pages ? (
-            <Link href={finderHref(f, f.page + 1)} className={ROW_LINK}>
-              Next {size}
-            </Link>
-          ) : null}
-        </nav>
-      ) : null}{" "}
-      <nav aria-label="Rows per page" className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Rows per page</span>{" "}
-        {PER_STEPS.map((n) => (
-          <Fragment key={n}>
-            <Link
-              href={finderHref({ ...f, per: n }, 1)}
-              aria-current={n === size ? "true" : undefined}
-              aria-label={`${n} rows per page`}
-              className={choiceVariants({ on: n === size })}
-            >
-              {n}
-            </Link>{" "}
-          </Fragment>
-        ))}
-      </nav>
-    </div>
-  );
-}
-
 export default async function SponsorFinderPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const asked = parseFinder(await searchParams, STATES);
-  const [pick, cityBox] = await Promise.all([
+  const params = await searchParams;
+  if (isJobsView(params)) return <OpenJobsView f={parseOpenJobs(params, STATES)} />;
+  const asked = parseFinder(params, STATES);
+  const [pick, cityBox, openJobs] = await Promise.all([
     resolveJob(asked.job),
     hasSponsorCities().catch(softFail("SponsorFinder.hasSponsorCities", false)),
+    hasOpenJobs().catch(softFail("SponsorFinder.hasOpenJobs", false)),
   ]);
   // The address names the job by its page slug once it's found, whatever was typed.
   // With no cities built there's no box, and a city in the address filters nothing.
@@ -273,12 +234,20 @@ export default async function SponsorFinderPage({
   const phoneFirst = f.per === null && f.page === 1;
   const narrowed = pick.kind === "job" || f.state !== null || f.city !== "";
   const jobSlug = pick.kind === "job" ? pick.slug : null;
+  const pages = {
+    page: f.page,
+    size: pageSize(f),
+    total: found?.total ?? 0,
+    href: (page: number) => finderHref(f, page),
+    sizeHref: (per: number) => finderHref({ ...f, per }, 1),
+  };
   const mostFiled = Math.max(0, ...(found?.rows ?? []).map((r) => r.filed));
 
   return (
     <div className={SPONSOR_FINDER_FRAME}>
       <div className="pt-10 sm:pt-12" />
-      <SponsorFinderHead />
+      <SponsorFinderHead />{" "}
+      {openJobs ? <FinderViews on="employers" /> : null}
 
       <form method="get" action={`${PATH}#${ANSWER_ID}`} className="mt-8 object p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
@@ -516,11 +485,11 @@ export default async function SponsorFinderPage({
                 </div>{" "}
                 {phoneFirst ? (
                   <>
-                    <ResultPages f={{ ...f, per: PHONE_PAGE }} total={found.total} className="sm:hidden" />{" "}
-                    <ResultPages f={f} total={found.total} className="hidden sm:block" />
+                    <ResultPages {...pages} size={PHONE_PAGE} href={(page) => finderHref({ ...f, per: PHONE_PAGE }, page)} className="sm:hidden" />{" "}
+                    <ResultPages {...pages} className="hidden sm:block" />
                   </>
                 ) : (
-                  <ResultPages f={f} total={found.total} />
+                  <ResultPages {...pages} />
                 )}
               </>
             )}

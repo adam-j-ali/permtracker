@@ -1,5 +1,6 @@
 import "server-only";
 
+import { OPEN_FOR_DAYS } from "@/lib/openJobs";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 import { rows } from "./client";
@@ -19,8 +20,6 @@ export interface JobOpening {
   list: string;
 }
 
-/** A list read longer ago than this isn't shown as open. */
-export const OPEN_FOR_DAYS = 3;
 /** Rows one page carries: the whole list travels with the page. */
 const SHOWN = 100;
 

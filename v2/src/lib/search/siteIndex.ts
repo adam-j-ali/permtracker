@@ -97,7 +97,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/opt-employers": "opt stem opt cpt f-1 student students practical training sevis ice",
   "/tools/green-card-timeline": "green card planner plan timeline every step dates how long when will i get my green card cost fees total perm i-140 i-485 premium processing",
   "/tools/i485-queue-position": "green card line place in line queue ahead of me how many years wait backlog priority date calculator is my priority date current visa bulletin calculator cutoff final action dates for filing chart retrogression i-485 queue position pending inventory when will my date be current eb-2 eb-3 india china",
-  "/sponsor-finder": "sponsor sponsors green card employer employers find search filter job occupation state industry wage salary timing transfer cap-exempt",
+  "/sponsor-finder": "sponsor sponsors green card employer employers find search filter job occupation state industry wage salary timing transfer cap-exempt open jobs hiring now openings vacancies job posting visa sponsorship",
   "/today": "today now everything board dashboard overview summary hub data live data datasets every page all data all steps wage request pwd perm i-140 i140 visa bulletin cutoff where line stands growing shrinking moved forward back retrogression status",
   "/perm-by-the-numbers": "numbers statistics stats totals counts data pending waiting on hold holds decisions per day new filings jobs crew member new employers sponsors rfi wage requests visa bulletin archive press",
   "/badges": "badge badges embed embeddable widget iframe case status box on my website",
