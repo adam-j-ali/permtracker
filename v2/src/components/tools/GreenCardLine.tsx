@@ -615,9 +615,9 @@ function LineStrip({ histogram, front, you }: { histogram: Array<{ month: string
       <p className="mt-1 text-base text-muted-foreground">
         People ahead of you by priority date, from the bulletin&apos;s cutoff ({formatAsOf(front)}) to yours.
       </p>{" "}
-      <ChartTips label="People ahead by priority-date month" className="mt-4" scroll="">
-        {draw(300, 14, `${titleId}-phone`, "sm:hidden")}{" "}
-        {draw(720, 16, titleId, "hidden sm:block sm:min-w-[520px]")}
+      <ChartTips label="People ahead by priority-date month" className="@container mt-4">
+        {draw(300, 14, `${titleId}-phone`, "@[34rem]:hidden")}{" "}
+        {draw(620, 16, titleId, "hidden @[34rem]:block")}
       </ChartTips>
     </div>
   );

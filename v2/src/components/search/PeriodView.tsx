@@ -4,6 +4,7 @@ import { Fragment } from "react";
 
 import { GROUP_FILL } from "./searchParts";
 import { ChartTips } from "@/components/data/ChartTips";
+import { useSecondTap } from "@/components/data/useSecondTap";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { formatInt } from "@/lib/format";
 import { GRAIN_LABEL, GROUP_ORDER, LENS_LABEL, type SearchView } from "@/lib/search/address";
@@ -46,7 +47,7 @@ export function tickOf(p: Period, grain: Grain): string {
 }
 
 /** Every column gets a name when there are few; past that, every nth, so the names never overlap. */
-const tickEvery = (n: number) => (n <= 16 ? 1 : n <= 40 ? 3 : n <= 80 ? 6 : 12);
+const tickEvery = (n: number) => (n <= 16 ? 1 : n <= 40 ? 3 : n <= 80 ? 6 : Math.ceil(n / 12));
 
 /** Whether column `i` of `n` gets its name: every `every`th, and the newest, with a full step clear before it. */
 export function tickAt(i: number, n: number, every: number): boolean {
@@ -80,6 +81,7 @@ export function PeriodView({
   /** The periods a comparison reads, outlined: [base, against] by their first day. */
   marked?: { base: string; against: string } | null;
 }) {
+  const tap = useSecondTap();
   const busy = points === undefined && !failed;
   const shown = points ?? [];
   const max = Math.max(1, ...shown.map((p) => p.total));
@@ -114,13 +116,14 @@ export function PeriodView({
             ))}
           </div>{" "}
           <div
+            onPointerDownCapture={tap.land}
             onClickCapture={(e) => {
               // A column lists its period here, in place, rather than loading the page again.
               const mark = e.target instanceof Element ? e.target.closest("[data-period]") : null;
               if (!mark) return;
               // A first tap on a touch screen shows the bar's figures (ChartTips); a second tap, or a click, lists it.
               const touch = (e.nativeEvent as PointerEvent).pointerType === "touch";
-              if (touch && !mark.hasAttribute("data-tip-active")) return;
+              if (touch && !tap.again(mark, e.clientX)) return;
               e.stopPropagation();
               const p = shown.find((x) => x.period.start === mark.getAttribute("data-period"));
               if (p) onPick(p.period);
@@ -138,10 +141,8 @@ export function PeriodView({
             <ChartTips
               label={`${verb} each ${GRAIN_LABEL[view.grain].toLowerCase()}, by status`}
               className="mt-4"
-              scroll={wide ? "overflow-x-auto pb-2" : undefined}
-              startAtEnd={wide}
             >
-              <div className={cn("flex h-60 items-end pt-8 sm:gap-1", wide ? "gap-px sm:min-w-max" : "gap-0.5")}>
+              <div className={cn("flex h-60 items-end pt-8", wide ? "gap-px" : "gap-0.5 sm:gap-1")}>
                 {shown.map((p) => {
                   const h = (p.total / max) * 100;
                   const isBase = marked?.base === p.period.start;
@@ -153,7 +154,7 @@ export function PeriodView({
                     "Press to list them",
                   ].join("\n");
                   return (
-                    <div key={p.period.start} className={cn("relative flex h-full flex-col justify-end", wide ? "min-w-0 flex-1 sm:w-3.5 sm:flex-none" : "min-w-0 flex-1")}>
+                    <div key={p.period.start} className={cn("relative flex h-full flex-col justify-end", "min-w-0 flex-1")}>
                       {p.current ? (
                         <span className="absolute -top-7 right-0 whitespace-nowrap text-sm text-soft">so far</span>
                       ) : null}
@@ -182,9 +183,9 @@ export function PeriodView({
                   );
                 })}
               </div>{" "}
-              <div aria-hidden="true" className={cn("mt-1.5 flex sm:gap-1", wide ? "gap-px sm:min-w-max" : "gap-0.5")}>
+              <div aria-hidden="true" className={cn("mt-1.5 flex", wide ? "gap-px" : "gap-0.5 sm:gap-1")}>
                 {shown.map((p, i) => (
-                  <span key={p.period.start} className={cn("text-center text-sm tabular-nums text-muted-foreground", wide ? "min-w-0 flex-1 sm:w-3.5 sm:flex-none" : "min-w-0 flex-1")}>
+                  <span key={p.period.start} className={cn("text-center text-sm tabular-nums text-muted-foreground", "min-w-0 flex-1")}>
                     {tickAt(i, shown.length, every) ? <span className={cn("whitespace-nowrap", wide && i !== 0 && i !== shown.length - 1 && "hidden sm:inline")}>{tickOf(p.period, view.grain)}</span> : null}{" "}
                   </span>
                 ))}

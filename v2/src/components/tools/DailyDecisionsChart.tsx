@@ -34,7 +34,7 @@ import { daysBetween } from "@convex/lib/time";
 export const MONTHLY_AFTER_DAYS = 3 * 366;
 
 /** The computer's drawing and the phone's: each to its own width, so the whole range shows without a sideways scroll. */
-const WIDE = 720;
+const WIDE = 640;
 const NARROW = 300;
 const H = 260;
 const PAD_L = 64;
@@ -172,9 +172,9 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
           {pace.perBusinessDay.toLocaleString("en-US")} decisions per working day
         </p>
       ) : null}{" "}
-      <div className="-mx-1 mt-3 overflow-x-auto px-1">
-        {draw(NARROW, 3, 14, "sm:hidden")}{" "}
-        {draw(WIDE, 7, 15, "hidden sm:block sm:min-w-[44rem]")}
+      <div className="@container mt-3">
+        {draw(NARROW, 3, 14, "@[35rem]:hidden")}{" "}
+        {draw(WIDE, 6, 16, "hidden @[35rem]:block")}
       </div>{" "}
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {monthly ? "Monthly" : "Weekly"} totals from {points.length.toLocaleString("en-US")} days of DOL&apos;s published

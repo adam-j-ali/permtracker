@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, ShareNetworkIcon, CheckIcon } from "@phosphor-icons/react";
 
+import { useSecondTap } from "@/components/data/useSecondTap";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -572,6 +573,7 @@ export function StepPicturesBoundary(props: StepPickProps) {
 /** Each record of the pick drawn as bars, with its key, its table and the ways on. */
 export function StepPictures(props: StepPickProps) {
   const loaded = useStep(props);
+  const tap = useSecondTap();
   if (!loaded) return null;
   const { pick, bounds, series, hrefFor } = loaded;
   const name = periodLabel(pick.period);
@@ -602,11 +604,12 @@ export function StepPictures(props: StepPickProps) {
                 second tap (the first shows its figures), or Enter on the column the arrow keys reached. */}
             <div
               className="mt-4"
+              onPointerDownCapture={tap.land}
               onPointerUpCapture={(e) => {
                 const el = e.target instanceof Element ? e.target.closest("[data-bar]") : null;
                 const bar = el ? b.bars.find((x) => x.key === el.getAttribute("data-bar")) : undefined;
                 if (!el || !bar) return;
-                if (e.pointerType === "mouse" ? e.button !== 0 : !el.hasAttribute("data-tip-active")) return;
+                if (e.pointerType === "mouse" ? e.button !== 0 : !tap.again(el, e.clientX)) return;
                 e.stopPropagation();
                 loaded.pickBar(bar.period, grain);
               }}

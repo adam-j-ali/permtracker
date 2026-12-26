@@ -86,8 +86,9 @@ export const revalidate = 604800;
  * H-1B decisions with an RFE, one column a month. The column's height is the
  * share of the month's decisions that had an RFE (blue); the green part at its
  * foot is the ones approved after it. One `<text>` per label with a trailing
- * space inside, because SVG text glues like any text. The drawing keeps a
- * 960px minimum and scrolls in its own box, so its 14px labels stay 14px.
+ * space inside, because SVG text glues like any text. Drawn for a phone, a
+ * tablet and a computer, each shown by the room the box has, so every month
+ * fits and its labels stay 14px or more.
  */
 function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string }) {
   const H = 300, L = 48, R = 8, T = 12, B = 40;
@@ -137,11 +138,11 @@ function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string 
       </svg>
     );
   };
-  // Drawn twice, each to its own width: every month shows on a phone, with fewer years named.
   return (
-    <ChartTips label={label} scroll="" startAtEnd>
-      {draw(300, Math.max(1, Math.ceil(octobers.length / 5)), "sm:hidden")}{" "}
-      {draw(960, 1, "hidden sm:block sm:min-w-[960px]")}
+    <ChartTips label={label} className="@container">
+      {draw(300, Math.max(1, Math.ceil(octobers.length / 5)), "@[34rem]:hidden")}{" "}
+      {draw(540, Math.max(1, Math.ceil(octobers.length / 10)), "hidden @[34rem]:block @[47rem]:hidden")}{" "}
+      {draw(760, 1, "hidden @[47rem]:block")}
     </ChartTips>
   );
 }

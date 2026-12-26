@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { FilingRows } from "../FilingRows";
 
 describe("FilingRows", () => {
-  it("keeps a row's wage outside the job's ellipsis on a phone", () => {
+  it("keeps a row's wage outside the job's ellipsis wherever the wage has no column of its own", () => {
     render(
       <FilingRows
         withWage
@@ -13,7 +13,7 @@ describe("FilingRows", () => {
     );
     const job = screen.getByTitle("Senior Production Engineer, Infrastructure");
     expect(job.className).toContain("truncate");
-    const phoneWage = screen.getAllByText("$161,637 per year").find((el) => el.className.includes("sm:hidden"));
+    const phoneWage = screen.getAllByText("$161,637 per year").find((el) => el.className.includes("@[56rem]:hidden"));
     expect(phoneWage).toBeDefined();
     expect(job.contains(phoneWage!)).toBe(false);
     expect(phoneWage!.className).toContain("shrink-0");

@@ -19,7 +19,7 @@ import {
   premiumSpeedWeek,
   type PremiumSpeedDoc,
 } from "@/lib/premiumSpeed";
-import { longDate, monthDay } from "@convex/lib/months";
+import { dayTicks, longDate } from "@convex/lib/months";
 
 /** Fewer weeks than this make no line worth drawing. */
 const LINE_WEEKS = 3;
@@ -85,7 +85,7 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
             unit="Median business days"
             counts={["business day", "business days"]}
             series={[{ key: "now", label: "Median", look: "blue" }]}
-            points={v.weeks.map((w) => ({ key: w.monday, label: `Week of ${longDate(w.monday)}`, tick: monthDay(w.monday) ?? w.monday, values: { now: w.median } }))}
+            points={v.weeks.map((w) => ({ key: w.monday, label: `Week of ${longDate(w.monday)}`, tick: dayTicks(v.weeks.map((x) => x.monday))(w.monday), values: { now: w.median } }))}
           />
         ) : null}
       </FinePrint>{" "}

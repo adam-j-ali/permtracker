@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MONTH_ABBR, MONTH_NAMES, MONTH_OR_DAY_RE, boundEnd, boundStart, longDate, monthDay, monthYear, shortDate, weekdayName } from "../months";
+import { dayTicks, MONTH_ABBR, MONTH_NAMES, MONTH_OR_DAY_RE, boundEnd, boundStart, longDate, monthDay, monthYear, shortDate, weekdayName } from "../months";
 
 describe("the shared month names and date labels", () => {
   it("has twelve months, and the short forms are the long ones cut to three", () => {
@@ -66,5 +66,12 @@ describe("a month or one day as a search bound", () => {
     // The days the clocks change in the United States: stepped in UTC, so neither is skipped or doubled.
     expect(boundEnd("2026-03-08")).toBe("2026-03-09");
     expect(boundEnd("2026-11-01")).toBe("2026-11-02");
+  });
+});
+
+describe("dayTicks", () => {
+  it("names a day without its year only while no other day in the run could share the name", () => {
+    expect(["2026-08-19", "2026-12-07"].map(dayTicks(["2026-08-19", "2026-12-07"]))).toEqual(["Aug 19", "Dec 7"]);
+    expect(["2024-08-19", "2026-12-07"].map(dayTicks(["2024-08-19", "2026-12-07"]))).toEqual(["8/19/24", "12/7/26"]);
   });
 });

@@ -33,7 +33,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { longDate, monthDay } from "@convex/lib/months";
+import { dayTicks, longDate } from "@convex/lib/months";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 export const revalidate = 86400;
@@ -172,7 +172,7 @@ export default async function NvcProcessingTimesPage() {
                 points={weeks.map((r) => ({
                   key: r.asOf,
                   label: day(r.asOf),
-                  tick: monthDay(r.asOf) ?? r.asOf,
+                  tick: dayTicks(weeks.map((w) => w.asOf))(r.asOf),
                   href: `/case-search?programs=nvc-timeframes&nvc-timeframes.as_of=${r.asOf}`,
                   values: Object.fromEntries(steps.map((s) => [s.key, s.lag(r) ?? null])),
                 }))}
