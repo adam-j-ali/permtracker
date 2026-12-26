@@ -1632,7 +1632,7 @@ export type BoardStartId = DateFieldId | "permFiledOn" | "permCertifiedOn";
 
 /** One row of the public board: no case number, no employer, no exact PERM date. */
 export interface BoardRow {
-  /** "YYYY-MM": the PERM filing month, the priority-date month. */
+  /** "YYYY-MM": the PERM filing month, the priority-date month; null where the row gives the I-485's month instead. */
   filedMonth: string | null;
   category: CategoryId | null;
   country: CountryId | null;
@@ -1648,12 +1648,13 @@ export interface BoardRow {
   premium: boolean | null;
   /**
    * The step the row's days count from: the PERM filing, or for a case with none the earliest date the person gave.
-   * Null when they gave no date. Optional: a backend older than Dec 26 2026 sends none, and `day` alone.
+   * Null when they gave no date. Its month is null where the row gives the I-485's instead (toBoardRow). Optional: a
+   * backend older than Dec 26 2026 sends none, and `day` alone.
    */
-  start?: { id: BoardStartId; month: string } | null;
+  start?: { id: BoardStartId; month: string | null } | null;
   /**
    * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported or
-   * earlier than it. `month` only for a step with no day count (`monthAlone`).
+   * earlier than it. `month` only for a step with no day count (`monthAlone`), or the I-485's where it stands for the start's.
    */
   stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
@@ -1693,12 +1694,17 @@ export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = f
     return on && (!a || on < a.on) ? { id, on } : a;
   }, null);
   const start = origin ? { id: "permFiledOn" as const, on: origin } : first;
+  // One month a person, over both lists: a row on its office's list gives the month of the I-485 there (toOfficeRow), so
+  // it gives that one here too. The start's month beside it would narrow the days either date can be (monthAlone).
+  const dated: BoardStartId | null = showOffice && r.i485FiledOn ? "i485FiledOn" : (start?.id ?? null);
   const stop = (id: DateFieldId | "permCertifiedOn") => {
-    const fromStart = daysOnward(start?.on, dateOf(id));
-    return { id, day: origin ? fromStart : null, fromStart, month: monthAlone(dateOf(id), fromStart) };
+    const iso = dateOf(id);
+    const fromStart = daysOnward(start?.on, iso);
+    const stands = id === dated && id !== start?.id && iso !== undefined;
+    return { id, day: origin ? fromStart : null, fromStart, month: stands ? iso.slice(0, 7) : monthAlone(iso, fromStart) };
   };
   return {
-    filedMonth: origin ? origin.slice(0, 7) : null,
+    filedMonth: origin && dated === "permFiledOn" ? origin.slice(0, 7) : null,
     category: r.category ?? null,
     country: r.country ?? null,
     route: r.route ?? null,
@@ -1707,7 +1713,7 @@ export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = f
     contacts: contactsOf(r),
     h4: h4Of(r),
     premium: r.premium ?? null,
-    start: start ? { id: start.id, month: start.on.slice(0, 7) } : null,
+    start: start ? { id: start.id, month: start.id === dated ? start.on.slice(0, 7) : null } : null,
     stops: ids.map(stop),
     permVerified: Boolean(r.permFiledOn && r.permCertifiedOn),
     rfe: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }))[0] ?? null,

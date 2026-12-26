@@ -260,10 +260,21 @@ function rowMarks(r: BoardRow): { id: string; day: number }[] {
   return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0 }] : []), ...dated].sort((a, b) => a.day - b.day);
 }
 
-/** "I-485 filed, Jul 2026". */
+/** The row's one month: its start's, or the I-485's where the row is on its office's list too. */
+const rowMonth = (r: BoardRow) => {
+  const start = rowStart(r);
+  if (start?.month) return { id: start.id as string, month: start.month };
+  const stands = start ? r.stops.find((s) => s.month && (s.fromStart ?? null) !== null) : undefined;
+  return stands ? { id: stands.id as string, month: stands.month! } : null;
+};
+
+/** "I-485 filed, Jul 2026", or "I-140 filed (I-485 filed Jul 2026)". */
 const startText = (r: BoardRow) => {
   const start = rowStart(r);
-  return start ? `${stopName(start.id)}, ${monthName(start.month)}` : "No date given";
+  const at = rowMonth(r);
+  if (!start) return "No date given";
+  if (!at) return stopName(start.id);
+  return at.id === start.id ? `${stopName(start.id)}, ${monthName(at.month)}` : `${stopName(start.id)} (${stopName(at.id)} ${monthName(at.month)})`;
 };
 
 export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
@@ -278,7 +289,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   const columns: PagedColumn[] = [
     { label: "Case", className: "px-3 py-2 max-sm:px-2 font-bold", keys: rows.map((r) => label(CATEGORIES, r.category)) },
     { label: "Country", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(COUNTRIES, r.country)), fold: true },
-    { label: "Started with", className: "px-3 py-2 font-bold", keys: rows.map((r) => rowStart(r)?.month ?? null), descending: true, date: true, fold: true },
+    { label: "Started with", className: "px-3 py-2 font-bold", keys: rows.map((r) => rowMonth(r)?.month ?? null), descending: true, date: true, fold: true },
     {
       label: `Days since, 0 to ${span.toLocaleString("en-US")}`,
       sortLabel: "Days since the first step",

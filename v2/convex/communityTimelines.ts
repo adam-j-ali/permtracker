@@ -612,7 +612,7 @@ const boardRowV = v.object({
   contacts: contactsV,
   h4: h4V,
   premium: v.union(v.boolean(), v.null()),
-  start: v.optional(v.union(v.null(), v.object({ id: v.string(), month: v.string() }))),
+  start: v.optional(v.union(v.null(), v.object({ id: v.string(), month: v.union(v.string(), v.null()) }))),
   stops: v.array(
     v.object({
       id: v.string(),

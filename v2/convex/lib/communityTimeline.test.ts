@@ -163,6 +163,13 @@ describe("toBoardRow", () => {
       // What a reader has is the start's month and the days since, so every day of that month still fits.
       expect(JSON.stringify(row).match(/20\d\d-\d\d/g)?.filter((m) => m !== "2026-01" && m !== row.updatedMonth)).toEqual([]);
     }
+    // On both lists at once, the two rows together still give one month.
+    for (const both of [rec({ ...r, i140FiledOn: "2025-12-20" }), rec({ ...r, permFiledOn: "2024-06-28", permCertifiedOn: "2025-11-03" })]) {
+      const joined = JSON.stringify([{ ...toBoardRow(both, true), updatedMonth: null }, { ...toOfficeRow(both), updatedMonth: null }]);
+      expect([...new Set(joined.match(/20\d\d-\d\d/g))]).toEqual(["2026-01"]);
+      // Off its office's list, the board gives the start's month alone.
+      expect(new Set(JSON.stringify({ ...toBoardRow(both), updatedMonth: null }).match(/20\d\d-\d\d/g)).size).toBe(1);
+    }
     // A step with no day count keeps its month, the one thing the list can say about it.
     const undated = toOfficeRow(rec({ greenCardOn: "2026-08-01" }));
     expect(undated.stops.find((s) => s.id === "greenCardOn")).toEqual({ id: "greenCardOn", day: null, month: "2026-08" });
