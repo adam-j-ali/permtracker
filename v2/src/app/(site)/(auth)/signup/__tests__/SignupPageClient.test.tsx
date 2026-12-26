@@ -86,6 +86,7 @@ describe("a refused sign-up", () => {
   it.each([
     ["a masked server error", new Error(MASKED), "masked"],
     ["Convex Auth's own 'already exists'", new Error("Account person@example.com already exists"), "exists"],
+    ["an address an account left this week", new Error(`${MASKED} Uncaught ConvexError: An account that used this address just changed its email, so the address can't open a new account for a few days. Try again next week, or use another address. Called by client`), "masked"],
   ])("answers %s with the neutral sentence and the ways in", async (_label, error, kind) => {
     await submitWith(error);
 

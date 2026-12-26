@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /**
  * A reset code is sent only with the pass a passed security check returns: the server refuses a reset without
@@ -68,11 +68,30 @@ describe("asking for a reset code", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
-  it("says a code that didn't leave, and never that one went out", async () => {
-    signIn.mockRejectedValueOnce(new Error(`[CONVEX A(auth:signIn)] [Request ID: 1] Server Error Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`));
+  it("reads word for word the same with an account and without one, and when the code couldn't leave", async () => {
+    const masked = "[CONVEX A(auth:signIn)] [Request ID: 51c34f59011c0f6b] Server Error";
+    const reads: string[] = [];
+    for (const answer of [
+      () => Promise.resolve({ signingIn: false }),
+      () => Promise.reject(new Error(`${masked} Called by client`)),
+      () => Promise.reject(new Error(`${masked} Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`)),
+    ]) {
+      vi.clearAllMocks();
+      signIn.mockImplementationOnce(answer);
+      await requestCode();
+      await screen.findByLabelText(/Reset Code/i);
+      reads.push(`${document.body.textContent} | ${JSON.stringify([toastSuccess.mock.calls, toastError.mock.calls])}`);
+      cleanup();
+    }
+    expect(new Set(reads).size).toBe(1);
+    expect(reads[0]).toContain("Nothing after five minutes? Ask for another code, or write to support@permtracker.app.");
+  });
+
+  it("goes back for another code from the code step, with the address still there", async () => {
+    signIn.mockResolvedValueOnce({ signingIn: false });
     await requestCode();
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(AUTH_MAIL_NOT_SENT));
-    expect(toastSuccess).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for another code" }));
+    expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("person@example.com");
     expect(screen.getByRole("button", { name: "Send reset code" })).toBeInTheDocument();
   });
 });

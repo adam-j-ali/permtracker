@@ -17,6 +17,7 @@ import { recordError } from "./lib/errorRecording";
 import { GOOGLE_KEYS_URL, readSecurityToken, TOKEN_MAX_CHARS } from "./lib/googleSecurityToken";
 import { createLogger } from "./lib/logging";
 import { serverDoorOpen } from "./lib/serverDoor";
+import { easternDay } from "./lib/time";
 
 const log = createLogger("GoogleSecurity");
 /** A key we don't have is looked for again this long after the last look, so odd tokens can't make us ask every time. */
@@ -57,8 +58,9 @@ export const receive = action({
       const read = await readSecurityToken(args.token, { ours, now: Date.now(), keyFor: googleKey });
       if (!read.ok) {
         log.warn("A security token was refused", { why: read.why });
-        // Google signed it and we still said no: that's our setup, and every event is being lost.
-        if (read.why === "wrong issuer" || read.why === "wrong audience") {
+        // A real event, and not for us: that's our setup, and every event is being lost. Said once a day, because
+        // anybody with an app of their own at Google can send us an event of theirs, as often as they like.
+        if ((read.why === "wrong issuer" || read.why === "wrong audience") && (await ctx.runMutation(internal.googleSecurityEvents.firstMisfitToday, {}))) {
           await recordError(ctx, "action", "googleSecurityEvents.receive", new Error(`A token Google signed was refused: ${read.why}`));
         }
         return "refused";
@@ -86,6 +88,13 @@ async function seenBefore(ctx: MutationCtx, key: string): Promise<boolean> {
   await ctx.db.insert("googleSecuritySeen", { key });
   return false;
 }
+/** Whether no event has come for somebody else yet today. */
+export const firstMisfitToday = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => !(await seenBefore(ctx, `misfit:${easternDay(Date.now())}`)),
+});
+
 const ourDoing = (userId: Id<"users">) => `disconnected:${userId}`;
 
 export const apply = internalMutation({

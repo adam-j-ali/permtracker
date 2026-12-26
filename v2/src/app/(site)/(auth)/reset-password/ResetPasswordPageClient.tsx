@@ -37,7 +37,6 @@ import {
   isMaskedServerError,
   isSecurityCheckExpired,
   blockedResponseMessage,
-  serverSentence,
 } from "@/lib/auth/auth-errors";
 import {
   trackTurnstileFail,
@@ -126,6 +125,17 @@ export function ResetPasswordPageClient() {
   }, [codeFirst, email, code, newPasswordValidation.state, confirmValidation.state]);
 
 
+  const codeAsked = () => {
+    trackPasswordResetRequested();
+    setTurnstileToken(null); // its widget goes with this step
+    setStep("reset");
+    toast.success("If an account exists with this email, a reset code is on its way.");
+  };
+  const backToEmail = () => {
+    setCodeFirst(false);
+    setStep("email");
+  };
+
   const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     authBreadcrumb("reset_email_submit_attempt");
@@ -173,10 +183,7 @@ export function ResetPasswordPageClient() {
       if (turnstilePass) formData.set("turnstilePass", turnstilePass);
 
       await signIn("password", formData);
-      trackPasswordResetRequested();
-      setTurnstileToken(null); // its widget goes with this step
-      setStep("reset");
-      toast.success("If an account exists with this email, we’ve sent a reset code.");
+      codeAsked();
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -196,16 +203,10 @@ export function ResetPasswordPageClient() {
       } else if (isNetworkError(message)) {
         captureError(error, { operation: "resetPasswordRequest" });
         toast.error("Network error. Please check your connection and try again.");
-      } else if (serverSentence(message)) {
-        toast.error(serverSentence(message));
       } else {
-        // Expected: InvalidAccountId (no password account), Convex's generic
-        // "Server Error" mask. Don’t capture to Sentry. Always show the same
-        // success message to avoid leaking email existence.
-        trackPasswordResetRequested();
-        setTurnstileToken(null); // its widget goes with this step
-        setStep("reset");
-        toast.success("If an account exists with this email, we’ve sent a reset code.");
+        // The server answers every address the same (users.codeAsked). An answer that differs anyway reads the same
+        // here, so the page never says whether an address has an account; the code step says what to do with no code.
+        codeAsked();
       }
     } finally {
       setIsLoading(false);
@@ -374,12 +375,21 @@ export function ResetPasswordPageClient() {
             </Button>
           </form>
 
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Nothing after five minutes?{" "}
+            <button type="button" onClick={backToEmail} className="relative font-bold text-foreground underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary-text">
+              Ask for another code
+            </button>
+            , or write to{" "}
+            <a href="mailto:support@permtracker.app" className="relative font-bold text-foreground underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary-text">
+              support@permtracker.app
+            </a>
+            .
+          </p>
+
           <div className="pt-4 text-center border-t-2 border-border">
             <button
-              onClick={() => {
-                setCodeFirst(false);
-                setStep("email");
-              }}
+              onClick={backToEmail}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
             >
               <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />

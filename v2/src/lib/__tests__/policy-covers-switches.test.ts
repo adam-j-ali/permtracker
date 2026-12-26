@@ -27,6 +27,7 @@ import { DOL_RECHECK_OPEN } from "@/lib/dolRecheck";
 import { ASK_DAYS_KEPT } from "@/lib/reviews/whenToAsk";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
+import { RETENTION_DAYS } from "@convex/retention";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
@@ -56,6 +57,17 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "GOOGLE_SECURITY_EVENTS (Google's word that it ended a person's sessions or our access)",
+    // A Convex setting (convex/googleSecurityEvents.ts), so the text stays whatever it says.
+    on: true,
+    heading: "4. Google OAuth Disclosure",
+    says: phrase(
+      "If you sign in with Google, Google can tell us when it has ended your Google sessions, found that your Google account was taken over, or been told to remove our access. " +
+        "We then sign you out of PERM Tracker, and you can sign in again. If our access was removed, we also delete the Google tokens for your calendar. " +
+        `We use these notices only to protect accounts, share them with nobody, and keep each notice's number for ${RETENTION_DAYS.googleSecuritySeen} days so we never act on it twice.`,
+    ),
+  },
   {
     name: "ASYLUM_TIMELINES_OPEN (an asylum timeline: its days, what the office decided and which one has it)",
     on: ASYLUM_TIMELINES_OPEN,

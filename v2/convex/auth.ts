@@ -11,7 +11,7 @@ import { refuseLockedAccount } from "./lib/accountLock";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
-import { guardCodeFlows, requireSignupPass } from "./lib/turnstilePass";
+import { codeFlowV, guardCodeFlows, needsCodePass, requireSignupPass } from "./lib/turnstilePass";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
@@ -155,7 +155,11 @@ export const authCallbacks = {
     }
 
     // An account that left this address in the last week may need it back (convex/emailMove.ts).
-    if (email && (await heldForUndo(ctx as unknown as MutationCtx, email))) throw new ConvexError(ADDRESS_HELD);
+    // A password sign-up hasn't proved the address is theirs, so it's refused in the library's own words for an address
+    // that has an account, which say nothing about this one.
+    if (email && (await heldForUndo(ctx as unknown as MutationCtx, email))) {
+      throw args.type === "oauth" ? new ConvexError(ADDRESS_HELD) : new Error(`Account ${email} already exists`);
+    }
 
     // No existing user found, create a new one.
     // Insert the normalized email so the stored value matches the lookup key.
@@ -186,7 +190,9 @@ export const authCallbacks = {
   // createOrUpdateUser above.
 } satisfies NonNullable<ConvexAuthConfig["callbacks"]>;
 
-/** What a sign-up is told with an address an account moved off this week. */
+const BAD_ADDRESS = "Enter a valid email address";
+
+/** What a Google sign-in is refused with when an account moved off its address this week. */
 export const ADDRESS_HELD =
   "An account that used this address just changed its email, so the address can't open a new account for a few days. Try again next week, or use another address.";
 
@@ -230,7 +236,7 @@ const password = Password<DataModel>({
     // blank or missing address had become an account id ("") or a masked TypeError. isPlausibleEmail caps the
     // length before its pattern runs.
     const email = accountAddress(params.email);
-    if (!isPlausibleEmail(email)) throw new ConvexError("Enter a valid email address");
+    if (!isPlausibleEmail(email)) throw new ConvexError(BAD_ADDRESS);
     let validatedName: string;
     try {
       validatedName = validateUserName(params.name as string | undefined);
@@ -275,6 +281,8 @@ type GuardedPassword = typeof password & {
   options: { authorize: NonNullable<typeof password.authorize> };
 };
 
+const settingsOf = (provider: typeof password) => (provider as unknown as GuardedPassword).options;
+
 // Annotated, so this module's types don't depend on `internal`, whose types are built from this module.
 export const passwordProvider: GuardedPassword = guardPasswordProvider(password);
 
@@ -284,9 +292,7 @@ export const passwordProvider: GuardedPassword = guardPasswordProvider(password)
  * wraps `options.authorize`, the one that runs.
  */
 function guardPasswordProvider(provider: typeof password): GuardedPassword {
-  const { options } = provider as unknown as {
-    options: { authorize: NonNullable<typeof password.authorize> };
-  };
+  const options = settingsOf(provider);
   return {
     ...provider,
     options: {
@@ -307,10 +313,8 @@ function guardPasswordProvider(provider: typeof password): GuardedPassword {
 /**
  * Every flow reads the address the way the account is filed (accountAddress). Convex Auth compares the address a code
  * is checked with to the account's own, so without this "Pat@Example.com" could never pass the code its own sign-up,
- * sign-in or reset sent. And a reset for an account that signs in only with Google first gives it a password account
- * (passwordForGoogleOnlyReset), so the code goes out and finishing the reset sets the account's first password; the page
- * says the same thing whether or not the address has an account. An emailed code is read as it was sent (codeAsSent):
- * the sign-up, sign-in and reset boxes send it as typed.
+ * sign-in or reset sent. An emailed code is read as it was sent (codeAsSent): the sign-up, sign-in and reset boxes send
+ * it as typed. A code asked for with no password is answered here, the same for every address (users.codeAsked).
  */
 function oneAddress(authorize: GuardedPassword["options"]["authorize"]): GuardedPassword["options"]["authorize"] {
   return async (params, ctx) => {
@@ -320,8 +324,10 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
       typeof addressed.code === "string" && addressed.code.trim()
         ? { ...addressed, code: codeAsSent(addressed.code) }
         : addressed;
-    if (p.flow === "reset" && typeof p.email === "string" && isPlausibleEmail(p.email)) {
-      await ctx.runMutation(internal.users.passwordForGoogleReset, { email: p.email });
+    if (needsCodePass(p)) {
+      if (typeof p.email !== "string" || !isPlausibleEmail(p.email)) throw new ConvexError(BAD_ADDRESS);
+      await ctx.runMutation(internal.users.codeAsked, { email: p.email, flow: p.flow === "reset" ? "reset" : "email-verification" });
+      return null;
     }
     const result = await authorize(p, ctx);
     // Only after the library accepted the code and set the password: it throws otherwise.
@@ -363,6 +369,24 @@ function upgradeLegacyPassword(
     return authorize(params, ctx);
   };
 }
+
+/** Sends the code users.codeAsked found an account for. Nobody waits for it, so a failure is told to us alone. */
+export const sendCode = internalAction({
+  args: { email: v.string(), flow: codeFlowV },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    // The library's own action adds its settings to ctx; sending a code reads only the email's theme from them.
+    const withSettings = { ...ctx, auth: { ...ctx.auth, config: { theme: {} } } };
+    try {
+      await settingsOf(password).authorize(args, withSettings as unknown as Parameters<GuardedPassword["options"]["authorize"]>[1]);
+    } catch (error) {
+      // A ConvexError is a limit reached or an email that didn't leave, each already counted or recorded where it's thrown.
+      if (error instanceof ConvexError) console.warn("[auth] a code wasn't sent:", error.data);
+      else await recordError(ctx, "action", "auth.sendCode", error);
+    }
+    return null;
+  },
+});
 
 /**
  * A signed-in person's password, asked again (convex/emailMove.ts): the sign-in's own check, older hashes and the

@@ -15,6 +15,7 @@ import { PUBLIC_FIGURES_VERSION } from "./lib/policyConsent";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
 import { isLegacyHash } from "./lib/passwordHash";
+import { codeFlowV } from "./lib/turnstilePass";
 import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
@@ -397,14 +398,25 @@ export const welcomeIfUnreported = internalMutation({
 });
 
 /**
- * A password reset asked for an address whose account signs in only with Google: the account gets a password account
- * with no password yet, so the reset's code goes out (convex/lib/accountLinks.ts). Run by the password provider's
- * reset flow, after its Turnstile pass is used up (convex/auth.ts).
+ * A code asked for with no password: a reset's, or a new sign-up's again. Run by the password provider once the security
+ * check's pass is used up (convex/auth.ts). The code leaves in its own function, so the answer is the same, and takes
+ * the same time, whether or not the address has an account, and whether or not the code could be sent.
+ *
+ * An account that signs in only with Google first gets a password account with no password yet, so a reset's code goes
+ * out and finishing the reset sets its first one (convex/lib/accountLinks.ts).
  */
-export const passwordForGoogleReset = internalMutation({
-  args: { email: v.string() },
-  returns: v.boolean(),
-  handler: async (ctx, { email }) => passwordForGoogleOnlyReset(ctx, email),
+export const codeAsked = internalMutation({
+  args: { email: v.string(), flow: codeFlowV },
+  returns: v.null(),
+  handler: async (ctx, { email, flow }) => {
+    if (flow === "reset") await passwordForGoogleOnlyReset(ctx, email);
+    const account = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .unique();
+    if (account && (flow === "reset" || !account.emailVerified)) await ctx.scheduler.runAfter(0, internal.auth.sendCode, { email, flow });
+    return null;
+  },
 });
 
 /**

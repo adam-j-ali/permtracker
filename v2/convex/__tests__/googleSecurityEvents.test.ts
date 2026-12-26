@@ -108,12 +108,36 @@ describe("a token that isn't Google's, ours or recent does nothing", () => {
     ["from tomorrow", () => token(`${RISC}sessions-revoked`, {}, { claims: { iat: now() + DAY } })],
     ["with no number of its own", () => token(`${RISC}sessions-revoked`, {}, { claims: { jti: undefined } })],
     ["that isn't a token", async () => "hello"],
+    ["somebody got by signing in to an app of their own", () => token("", {}, { claims: { aud: "999-else.apps.googleusercontent.com", events: undefined } })],
+    ["somebody got by signing in here", () => token("", {}, { claims: { events: undefined, email: "person@example.com" } })],
+    ["whose events are none", () => token("", {}, { claims: { events: {} } })],
+    ["whose events aren't a list", () => token("", {}, { claims: { events: "sessions-revoked" } })],
     ["that is too long", async () => `${"a".repeat(9000)}.b.c`],
   ];
-  it.each(refused)("one %s", async (_name, make) => {
+  const errors = () => t.run((ctx) => ctx.db.query("systemErrors").collect());
+  const settle = async () => {
+    await new Promise((done) => setTimeout(done, 1));
+    await t.finishInProgressScheduledFunctions();
+  };
+  it.each(refused)("one %s", async (name, make) => {
     expect(await send(await make())).toBe("refused");
+    await settle();
     expect(await sessions(me)).toBe(2);
-    expect(await seen()).toEqual([]);
+    // Only a real event at the wrong address leaves a line, one a day; a token anybody can get leaves nothing at all.
+    const ourSetup = /for another app|for nobody|from another issuer/.test(name);
+    expect((await seen()).map((r) => r.key.split(":")[0])).toEqual(ourSetup ? ["misfit"] : []);
+    expect(await errors()).toHaveLength(ourSetup ? 1 : 0);
+  });
+
+  it("tells us once a day that Google's events reach us under the wrong name, however many come", async () => {
+    const wrong = () => token(`${RISC}sessions-revoked`, {}, { claims: { aud: "999-else.apps.googleusercontent.com" } });
+    for (let i = 0; i < 5; i++) expect(await send(await wrong())).toBe("refused");
+    await settle();
+    expect(await errors()).toHaveLength(1);
+    vi.useFakeTimers({ now: Date.now() + DAY * 1000, toFake: ["Date"] });
+    await send(await wrong());
+    await settle();
+    expect(await errors()).toHaveLength(2);
   });
 
   it("answers nobody while it's off, or to anyone but our own server", async () => {

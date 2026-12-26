@@ -5,6 +5,7 @@
  * store mutation, so the library's account linking runs as it does in production; only the outgoing code email is
  * caught, and its code read here.
  */
+import { ConvexError } from "convex/values";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
@@ -12,9 +13,10 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { passwordProvider } from "../auth";
 import { subscriptionRows } from "../lib/mailKinds";
+import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
 import { hashPass, issuePass, newPass } from "../lib/turnstilePass";
 
-const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0 }));
+const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0, down: false }));
 
 // Each code the providers make is recorded, so a test can type it back as the person would.
 vi.mock("../lib/crypto", async (importOriginal) => {
@@ -35,6 +37,7 @@ vi.mock("resend", () => ({
   Resend: class {
     emails = {
       send: async (m: { to: string[] }) => {
+        if (mail.down) return { data: null, error: { name: "application_error", message: "down" }, headers: null };
         mail.to.push(...m.to);
         return { data: { id: "sent" }, error: null, headers: null };
       },
@@ -79,8 +82,12 @@ async function signUp(t: T, email: string, password: string, name?: string) {
 }
 const verify = (t: T, email: string, code = lastCode()) => flow(t, { flow: "email-verification", email, code });
 const signIn = (t: T, email: string, password: string) => flow(t, { flow: "signIn", email, password });
+/** The code leaves after the answer, so each ask waits for it. */
 async function askReset(t: T, email: string) {
-  return flow(t, { flow: "reset", email, turnstilePass: await pass(t) });
+  const answer = await flow(t, { flow: "reset", email, turnstilePass: await pass(t) });
+  await new Promise((done) => setTimeout(done, 1));
+  await t.finishInProgressScheduledFunctions();
+  return answer;
 }
 const finishReset = (t: T, email: string, newPassword: string, code = lastCode()) =>
   flow(t, { flow: "reset-verification", email, code, newPassword });
@@ -157,6 +164,7 @@ afterAll(() => {
 beforeEach(() => {
   mail.codes.length = 0;
   mail.to.length = 0;
+  mail.down = false;
 });
 
 describe("Google first, then a password on the same address", () => {
@@ -319,10 +327,85 @@ describe("a password asked for on an account that has only Google", () => {
 
   it("a reset for an address with no account sends nothing and makes nothing", async () => {
     const t = createTestContext();
-    await expect(askReset(t, "nobody@example.com")).rejects.toThrow();
+    await askReset(t, "nobody@example.com");
     expect(mail.to).toHaveLength(0);
     expect(await users(t)).toHaveLength(0);
     expect(await t.run((ctx) => ctx.db.query("authAccounts").collect())).toHaveLength(0);
+  });
+});
+
+describe("what a stranger learns about an address", () => {
+  const FULL = "full@example.com", GOOGLE = "google@example.com", UNPROVEN = "unproven@example.com", NOBODY = "nobody@example.com";
+  async function everyKind() {
+    const t = createTestContext();
+    await signUp(t, FULL, PW);
+    await verify(t, FULL);
+    await google(t, "g-30", { email: GOOGLE, emailVerified: true });
+    await signUp(t, UNPROVEN, PW);
+    mail.to.length = 0;
+    return t;
+  }
+  const errors = (t: T) => t.run((ctx) => ctx.db.query("systemErrors").collect());
+
+  it("a reset answers every address the same, and only an account's address gets a code", async () => {
+    const t = await everyKind();
+    for (const email of [FULL, GOOGLE, UNPROVEN, NOBODY]) expect(await askReset(t, email), email).toBeNull();
+    expect(mail.to).toEqual([FULL, GOOGLE, UNPROVEN]);
+    expect(await errors(t)).toEqual([]);
+  });
+
+  it("a reset whose code couldn't leave answers as one for an address with no account, and we hear of it", async () => {
+    const t = await everyKind();
+    mail.down = true;
+    expect(await askReset(t, FULL)).toEqual(await askReset(t, NOBODY));
+    await t.finishInProgressScheduledFunctions();
+    expect((await errors(t)).map((e) => e.operation)).toEqual(["ResendPasswordReset.send"]);
+  });
+
+  it("a reset past the address's hourly codes, or the site's daily ones, answers the same too", async () => {
+    const t = await everyKind();
+    for (let i = 0; i < 7; i++) expect(await askReset(t, FULL)).toBeNull();
+    expect(mail.to.length).toBeLessThan(7);
+    expect(await askReset(t, NOBODY)).toBeNull();
+    expect(await errors(t)).toEqual([]);
+  });
+
+  it("asking for a sign-up's code again answers every address the same, and only an unproven one gets it", async () => {
+    const t = await everyKind();
+    for (const email of [FULL, GOOGLE, UNPROVEN, NOBODY]) {
+      expect(await flow(t, { flow: "email-verification", email, turnstilePass: await pass(t) }), email).toBeNull();
+    }
+    await new Promise((done) => setTimeout(done, 1));
+    await t.finishInProgressScheduledFunctions();
+    expect(mail.to).toEqual([UNPROVEN]);
+  });
+
+  it("a sign-up with an address an account left this week is refused in the words of one that has an account", async () => {
+    const t = await everyKind();
+    const { userId } = (await passwordAccount(t, FULL))!;
+    await t.run((ctx) => ctx.db.insert("emailMoves", { userId, from: "left@example.com", movedAt: Date.now(), undoUntil: Date.now() + 1e9 }));
+    const refusal = async (email: string) => {
+      const error = await signUp(t, email, PW2).then(() => null, (e: Error) => e);
+      // A ConvexError's words reach the browser; any other error's are masked in production.
+      return { said: error?.message.replaceAll(email, "<address>"), shown: error instanceof ConvexError };
+    };
+    expect(await refusal("left@example.com")).toEqual(await refusal(FULL));
+    expect((await refusal(FULL)).shown).toBe(false);
+  });
+
+  it("only the right password hears that an account is locked", async () => {
+    const t = await everyKind();
+    const { userId } = (await passwordAccount(t, FULL))!;
+    await t.run(async (ctx) => {
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
+      await ctx.db.patch(profile!._id, { suspendedAt: Date.now() });
+    });
+    const said = async (password: string) =>
+      t
+        .action(api.auth.signIn, { provider: "password", params: { flow: "signUp", email: FULL, password, turnstilePass: await pass(t) } })
+        .then(() => "", (e: Error) => e.message);
+    expect(await said(PW2)).toMatch(/already exists/);
+    expect(await said(PW)).toContain(ACCOUNT_LOCKED_TEXT);
   });
 });
 
