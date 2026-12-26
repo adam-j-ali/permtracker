@@ -325,6 +325,7 @@ export default async function EstimateScorecardPage() {
             </KeepWhole>
           </p>{" "}
           <EstimateChecksList rows={everyCheck} className="mt-4" foldBasis />{" "}
+          <ListPages listId="estimate-checks" total={everyCheck.length} perPage={everyCheck.length} phonePerPage={5} paramKey="checks" noun="estimates" />{" "}
           <p data-embed-hide className="mt-4 max-w-3xl text-base leading-relaxed">
             What these checks mean for one case:{" "}
             <Link href="/guides/how-accurate-are-perm-estimates" className="link font-bold">
