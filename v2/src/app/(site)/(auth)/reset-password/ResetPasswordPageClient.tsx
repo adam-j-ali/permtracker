@@ -17,6 +17,7 @@ import { captureError } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
 import { api } from "@convex/_generated/api";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+import { AfterReset } from "@/components/auth/AfterReset";
 import { AuthField } from "@/components/auth/AuthField";
 import { AuthTurnstile } from "@/components/auth/AuthTurnstile";
 import {
@@ -81,6 +82,7 @@ export function ResetPasswordPageClient() {
   // Back from the email with a code in hand, on a page that doesn't know the address: the code step asks for it too, so
   // nobody asks again (a new request voids the code they already have).
   const [codeFirst, setCodeFirst] = useState(false);
+  const [finished, setFinished] = useState(false);
   const loginHref = useAuthPageHref("/login");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -131,6 +133,8 @@ export function ResetPasswordPageClient() {
     setStep("reset");
     toast.success("If an account exists with this email, a reset code is on its way.");
   };
+  /** Back through sign-in, which sends a signed-in visitor on to the page they first asked for. */
+  const onward = () => pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
   const backToEmail = () => {
     setCodeFirst(false);
     setStep("email");
@@ -238,13 +242,12 @@ export function ResetPasswordPageClient() {
       const result = await signIn("password", formData);
       trackPasswordResetCompleted();
       // The code proved the address, so finishing a reset signs this browser in and signs every other one out.
-      toast.success(
-        result?.signingIn
-          ? "Your password is changed, and you're signed in."
-          : "Your password is changed. Sign in with the new one.",
-      );
-      // Back through sign-in, which sends a signed-in visitor on to the page they first asked for.
-      pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
+      if (result?.signingIn) {
+        setFinished(true);
+        return;
+      }
+      toast.success("Your password is changed. Sign in with the new one.");
+      onward();
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -276,6 +279,7 @@ export function ResetPasswordPageClient() {
     }
   };
 
+  if (finished) return <AfterReset onward={onward} />;
   if (step === "reset") {
     return (
       <Card >
@@ -297,7 +301,7 @@ export function ResetPasswordPageClient() {
             </p>
           )}
 
-          <form ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
+          <form method="post" ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
             {codeFirst ? (
               <AuthField
                 id="resetEmail"
@@ -414,7 +418,7 @@ export function ResetPasswordPageClient() {
           password.
         </p>
 
-        <form ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"

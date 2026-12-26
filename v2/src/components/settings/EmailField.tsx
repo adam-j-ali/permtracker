@@ -152,7 +152,7 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
   );
   if (step === "code") {
     return (
-      <form onSubmit={change} className="space-y-4 border-2 border-border p-4">
+      <form method="post" onSubmit={change} className="space-y-4 border-2 border-border p-4">
         <p className="text-sm" role="status">
           We sent a code to{" "}
           <span className="font-semibold break-words" data-private>
@@ -182,7 +182,7 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
     );
   }
   return (
-    <form onSubmit={sendCode} className="space-y-4 border-2 border-border p-4">
+    <form method="post" onSubmit={sendCode} className="space-y-4 border-2 border-border p-4">
       <p className="text-sm">Your cases, alerts and settings move with you. For 7 days, a link sent to your old address can undo the change.</p>{" "}
       <FormField label="New email" name="newEmail" required error={on("email")}>
         <Input id="newEmail" type="email" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="email" maxLength={254} autoFocus required data-private />

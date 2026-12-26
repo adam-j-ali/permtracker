@@ -8,8 +8,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
  * expired, never the "we've sent a code" the page shows for an address with no account.
  */
 
-const { signIn, toastError, toastSuccess } = vi.hoisted(() => ({
+const { signIn, toastError, toastSuccess, push, server } = vi.hoisted(() => ({
   signIn: vi.fn(),
+  push: vi.fn(),
+  server: { signedIn: true, read: { status: "success", data: [] } as { status: string; data?: string[] | null } },
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -18,8 +20,10 @@ vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) })
 vi.mock("convex/react", () => ({
   useAction: () => vi.fn().mockResolvedValue({ success: true, pass: "one-time-pass" }),
   useMutation: () => vi.fn().mockResolvedValue(null),
+  useConvexAuth: () => ({ isAuthenticated: server.signedIn }),
+  useQuery_experimental: ({ args }: { args: unknown }) => (args === "skip" ? { status: "pending" } : server.read),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/reset-password" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/reset-password" }));
 vi.mock("@/lib/toast", () => ({
   toast: { success: toastSuccess, error: toastError, warning: vi.fn() },
   updateToastAuthState: vi.fn(),
@@ -49,6 +53,8 @@ async function requestCode() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  server.signedIn = true;
+  server.read = { status: "success", data: [] };
 });
 
 describe("asking for a reset code", () => {
@@ -123,3 +129,55 @@ describe("back from the email with a code", () => {
   });
 });
 
+describe("once the password is changed", () => {
+  async function reset() {
+    signIn.mockResolvedValue({ signingIn: true });
+    render(<ResetPasswordPageClient />);
+    fireEvent.click(screen.getByRole("button", { name: "Enter it" }));
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(screen.getByLabelText(/Reset Code/i), { target: { value: "ABCDEFGH2345" } });
+    fireEvent.change(screen.getByLabelText(/^New password/), { target: { value: "a-long-new-pass-1" } });
+    fireEvent.change(screen.getByLabelText(/^Confirm password/), { target: { value: "a-long-new-pass-1" } });
+    fireEvent.submit(screen.getByLabelText(/Reset Code/i).closest("form")!);
+    await screen.findByRole("heading", { name: "Your password is changed" });
+  }
+
+  it("goes straight on for an account with nothing left on, or a server that can't say yet", async () => {
+    for (const read of [{ status: "success", data: [] }, { status: "success", data: null }, { status: "error" }]) {
+      push.mockClear();
+      server.read = read;
+      await reset();
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+      expect(screen.queryByText(/didn't add/)).not.toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it("names what a new password doesn't turn off, each with its place in Settings, and waits for the person", async () => {
+    server.read = { status: "success", data: ["keys", "calendars", "chat"] };
+    await reset();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your password is changed" }));
+    const links = screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(links).toEqual([
+      ["API keys", "/settings?tab=api-keys"],
+      ["Calendar addresses", "/settings?tab=calendar-sync"],
+      ["Telegram chat", "/settings?tab=notifications"],
+    ]);
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Go to your account" }));
+    expect(push).toHaveBeenCalledWith("/login");
+  });
+
+  it("doesn't wait for ever on a sign-in that never shows", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      server.signedIn = false;
+      await reset();
+      expect(push).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(push).toHaveBeenCalledWith("/login");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
