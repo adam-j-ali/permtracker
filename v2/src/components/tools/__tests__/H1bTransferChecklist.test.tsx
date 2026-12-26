@@ -10,7 +10,7 @@ describe("H1bTransferChecklist", () => {
   it("names a government source for every step", () => {
     for (const s of H1B_TRANSFER_STEPS) {
       expect(s.sources.length, s.id).toBeGreaterThan(0);
-      for (const src of s.sources) expect(src.href, s.id).toMatch(/^https:\/\/www\.(uscis|ecfr)\.gov\//);
+      for (const src of s.sources) expect(src.href, s.id).toMatch(/^https:\/\/www\.(uscis|ecfr|govinfo)\.gov\//);
     }
   });
 

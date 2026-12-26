@@ -18,6 +18,12 @@ const PORTABILITY = {
   href: "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/subpart-A/section-214.2#p-214.2(h)(2)(i)(H)",
 };
 
+/** Who a cap-exempt employer is (5), when leaving one counts a worker (6), and that nobody is counted twice in six years (7). */
+const CAP_LAW = {
+  label: "8 U.S.C. 1184(g)(5) to (7)",
+  href: "https://www.govinfo.gov/content/pkg/USCODE-2024-title8/html/USCODE-2024-title8-chap12-subchapII-partII-sec1184.htm",
+};
+
 export interface TransferStep {
   id: string;
   /** Who does it. */
@@ -41,15 +47,15 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     id: "cap",
     who: "you",
     title: "Ask whether the H-1B lottery applies",
-    text: "If your H-1B is with a cap-exempt employer, such as a university, and the new one isn't, the new petition usually falls under the yearly cap. The employer then has to register you, typically in March, for a start on or after October 1.",
-    sources: [{ label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }],
+    text: "If you move from a cap-exempt employer, such as a university, to one that isn't exempt, the new petition is subject to the yearly cap. The exception is someone already counted toward the cap in the past six years. A new employer that's subject to the cap has to register you first, typically in March, for a start on or after October 1.",
+    sources: [{ label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }, CAP_LAW],
     more: { label: "Cap-exempt employers", href: "/h1b-cap-exempt-employers" },
   },
   {
     id: "papers",
     who: "you",
     title: "Gather proof you've kept your status",
-    text: "Your last two pay stubs, your W-2, your I-94, your passport and your I-797 approval notice. The new employer also sends proof that you're qualified for the job, such as your degree, and any license your state requires.",
+    text: "Your last two pay stubs, your W-2, your I-94, your passport and your I-797 approval notice. The new employer also sends evidence that you're qualified for the job, and a copy of any license or other official permission the job needs in your state.",
     sources: [
       { label: "I-129 instructions (PDF)", href: INSTRUCTIONS },
       { label: "USCIS's checklist for the I-129", href: "https://www.uscis.gov/i-129Checklist" },
