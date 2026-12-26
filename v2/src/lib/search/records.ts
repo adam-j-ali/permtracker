@@ -867,7 +867,8 @@ export function planRecords(
     const select = [...cols].map(([alias, sql]) => (alias === sql ? sql : `${sql} AS ${alias}`)).join(", ");
     const f = fieldOf(set, sort.key)!;
     const nocase = f.kind === "text" ? " COLLATE NOCASE" : "";
-    const lead = f.order ? [`${f.order} ${dir}`] : [`${f.sql} IS NULL`, `${f.sql}${nocase} ${dir}`];
+    // An empty value is last whichever way the column is sorted.
+    const lead = f.order ? [`${f.order} ${dir}`] : [f.kind === "number" ? `${f.sql} IS NULL` : `COALESCE(${f.sql}, '') = ''`, `${f.sql}${nocase} ${dir}`];
     const order = [...lead, ...set.tie.filter((c) => c !== f.order).map((c) => `${c} ASC`)].join(", ");
     const totals = ["COUNT(*) AS n_groups", "COUNT(*) AS n", ...sums.map((s) => `${sumOf(s)} AS sum_${s.key}`)].join(", ");
     const counted = mid
@@ -899,10 +900,11 @@ export function planRecords(
   const nocase = (k: string) => (fieldOf(set, k)?.kind === "text" ? " COLLATE NOCASE" : "");
   const primary = sort.key === "n" ? "g.n" : ask.group.includes(sort.key) ? `g.${sort.key}${nocase(sort.key)}` : `g.${measuresOf(set).find((m) => m.key === sort.key)!.value}`;
   const order = [
-    `${primary.replace(" COLLATE NOCASE", "")} IS NULL`,
+    // An empty value is last whichever way the column is sorted, and after every named one between equals.
+    ask.group.includes(sort.key) ? `COALESCE(g.${sort.key}, '') = ''` : `${primary} IS NULL`,
     `${primary} ${dir}`,
     ...(sort.key === "n" ? [] : ["g.n DESC"]),
-    ...groups.map((g) => `g.${g.key}${nocase(g.key)} ASC`),
+    ...groups.flatMap((g) => [`COALESCE(g.${g.key}, '') = ''`, `g.${g.key}${nocase(g.key)} ASC`]),
   ].join(", ");
   const totals = ["COUNT(*) AS n_groups", "SUM(g.n) AS n", ...sums.map((s) => `${oneReport(s, sumSql(s, `g.sum_${s.key}`), "g.stock_lo", "g.stock_hi")} AS sum_${s.key}`)].join(", ");
   return {

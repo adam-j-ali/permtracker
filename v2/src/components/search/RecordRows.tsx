@@ -97,7 +97,7 @@ function sortKeys(set: RecordSet, ask: RecordAsk): string[] {
 export function RecordRows({
   set,
   query,
-  answer,
+  answer: given,
   busy,
   failure,
   onRetry,
@@ -121,6 +121,10 @@ export function RecordRows({
   scrollTo?: RefObject<HTMLElement | null>;
 }) {
   const ask = query.records;
+  // While a new grouping is on its way the rows on screen are still the last one's, drawn under their own columns: under
+  // the new ones every value would read as empty. Another list's rows are never drawn as this one's.
+  const answer = given?.set === set.key ? given : undefined;
+  const drawn = answer && answer.group.join() !== ask.group.join() ? { ...ask, group: answer.group, sort: answer.sort } : ask;
   const set_ = (records: Partial<RecordAsk>) => onChange({ ...query, records: { ...ask, ...records }, page: 1 });
   const sort = sortOf(set, ask);
   const toggleGroup = (key: string) => {
@@ -140,7 +144,7 @@ export function RecordRows({
         {keepWhole(set.label)}
       </h2>{" "}
       {heading}{" "}
-      <AnswerLine set={set} answer={answer} ask={ask} />{" "}
+      <AnswerLine set={set} answer={answer} ask={drawn} />{" "}
       {groupFields.length ? (
         <fieldset className="mt-5">
           <legend className="font-heading text-base font-bold">Group by</legend>{" "}
@@ -221,7 +225,7 @@ export function RecordRows({
           </div>
         ) : (
           <>
-            <Rows set={set} rows={answer.rows} ask={ask} sort={sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
+            <Rows set={set} rows={answer.rows} ask={drawn} sort={drawn === ask ? sort : answer.sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
             <Pagination
               className="mt-6"
               page={Math.min(query.page, pageCount)}
@@ -229,7 +233,7 @@ export function RecordRows({
               onPage={(page) => onChange({ ...query, page })}
               total={answer.groups}
               perPage={per}
-              noun={ask.group.length ? "rows" : set.many}
+              noun={drawn.group.length ? "rows" : set.many}
               label={`Pages of ${set.label}`}
               scrollTo={scrollTo}
               per={{ per, options: PER_PAGE_OPTIONS, setPer: (n) => onChange({ ...query, per: n, page: 1 }) }}

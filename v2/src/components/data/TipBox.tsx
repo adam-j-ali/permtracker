@@ -28,6 +28,9 @@ export function TipBox({
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The pop-up opens under the finger when its mark has no room above, and the browser gives that same tap's click to
+  // whatever is there when the finger lifts. Its link opens only on a press that began on the pop-up.
+  const pressed = useRef(false);
 
   const place = useCallback(() => {
     const tip = ref.current;
@@ -65,7 +68,21 @@ export function TipBox({
   }, [chart, place, onOutside]);
 
   return createPortal(
-    <div ref={ref} aria-hidden="true" className="chart-tip">
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="chart-tip"
+      onPointerDownCapture={() => {
+        pressed.current = true;
+      }}
+      onClickCapture={(e) => {
+        if (!pressed.current) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        pressed.current = false;
+      }}
+    >
       {lines.map((line, i) => (
         <span key={i} className="block">
           {line}

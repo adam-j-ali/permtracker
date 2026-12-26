@@ -292,6 +292,9 @@ function AnswerLine({ answer, first, yearsPicked }: { answer: CourtWire | undefi
   );
 }
 
+/** The dimensions a row was counted by, in its own order. */
+const dimsOf = (r: CourtRow): CourtDim[] => (Object.keys(r.key) as CourtDim[]).filter((d) => (COURT_DIMS as readonly string[]).includes(d));
+
 const TH = "px-2 py-2 text-left align-bottom text-sm font-semibold";
 const TD = "px-2 py-2 align-top";
 
@@ -323,6 +326,9 @@ function CourtRows({
   hrefOf: (dim: CourtDim, code: string) => string | undefined;
   onSort: (key: CourtSortKey) => void;
 }) {
+  // The columns are the ones these rows were counted by. While a new grouping is on its way the rows on screen are still
+  // the last one's, and under the new headings each read as "No court recorded", a column out of line.
+  const group = rows[0] ? dimsOf(rows[0]) : ask.group;
   const value = (r: CourtRow, d: CourtDim) => {
     const code = r.key[d] ?? "";
     const words = label(d, code);
@@ -353,19 +359,19 @@ function CourtRows({
       </th>
     );
   };
-  const rowKey = (r: CourtRow) => ask.group.map((d) => r.key[d] ?? "").join("|") || "all";
+  const rowKey = (r: CourtRow) => group.map((d) => r.key[d] ?? "").join("|") || "all";
   return (
     <div aria-busy={busy || undefined} className={cn("transition-opacity duration-150 motion-reduce:transition-none", busy && "opacity-50")}>
       {/* A phone: a card each. */}
       <ul className="divide-y-2 divide-border border-b-2 border-border sm:hidden">
         {rows.map((r) => (
           <li key={rowKey(r)} className="py-3">
-            {ask.group.length ? (
+            {group.length ? (
               <dl className="text-base">
-                {ask.group.map((d) => (
+                {group.map((d) => (
                   <Fragment key={d}>
                     <dt className="sr-only">{COURT_DIM_LABEL[d]}</dt>{" "}
-                    <dd className={cn(d === ask.group[0] && "font-semibold")}>{value(r, d)}</dd>{" "}
+                    <dd className={cn(d === group[0] && "font-semibold")}>{value(r, d)}</dd>{" "}
                   </Fragment>
                 ))}
               </dl>
@@ -395,8 +401,8 @@ function CourtRows({
           <caption className="sr-only">Immigration court decisions, one row for each mix of the picked groups</caption>
           <thead className="border-b-2 border-foreground">
             <tr>
-              {ask.group.length ? (
-                ask.group.map((d) => head(d, COURT_DIM_LABEL[d]))
+              {group.length ? (
+                group.map((d) => head(d, COURT_DIM_LABEL[d]))
               ) : (
                 <th scope="col" className={TH}>
                   Decisions matching{" "}
@@ -409,8 +415,8 @@ function CourtRows({
           <tbody>
             {rows.map((r) => (
               <tr key={rowKey(r)} className="border-b border-border">
-                {ask.group.length ? (
-                  ask.group.map((d) => (
+                {group.length ? (
+                  group.map((d) => (
                     <td key={d} className={cn(TD, "min-w-32")}>
                       {value(r, d)}{" "}
                     </td>

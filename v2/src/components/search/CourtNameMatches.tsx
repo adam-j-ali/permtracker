@@ -11,20 +11,30 @@ import { EMPTY_QUERY } from "@/lib/search/query";
 const SHOWN: { dim: NameDim; noun: string; max: number }[] = [
   { dim: "court", noun: "Immigration court", max: 3 },
   { dim: "judge", noun: "Immigration judge", max: 3 },
+  { dim: "nationality", noun: "Nationality", max: 3 },
 ];
 
 /**
- * The immigration courts and judges whose names hold a search's words (Dec 14 2026), under the box while the search
- * lists DOL's cases: each opens its own page, or its decisions in this search, by year.
+ * The immigration courts and judges whose names hold a search's words (Dec 14 2026), under the box: each opens its own
+ * page, or its decisions in this search, by year. Nationalities too where the search counts the court decisions; beside
+ * DOL's cases a country's name is more likely a place.
  */
-export function CourtNameMatches({ words, onPick }: { words: string; onPick: (dim: NameDim, code: string) => void }) {
+export function CourtNameMatches({
+  words,
+  nationalities = false,
+  onPick,
+}: {
+  words: string;
+  nationalities?: boolean;
+  onPick: (dim: NameDim, code: string) => void;
+}) {
   const asked = words.trim();
   const found = usePublicQuery<CourtNamesWire>(asked.length >= 2 ? apiUrl("court-names", { ...EMPTY_QUERY, text: asked }) : "skip");
-  const rows = SHOWN.flatMap(({ dim, noun, max }) => (found.data?.names ?? []).filter((n) => n.dim === dim).slice(0, max).map((n) => ({ ...n, noun })));
+  const rows = SHOWN.filter((s) => nationalities || s.dim !== "nationality").flatMap(({ dim, noun, max }) => (found.data?.names ?? []).filter((n) => n.dim === dim).slice(0, max).map((n) => ({ ...n, noun })));
   if (!rows.length) return null;
   return (
     <div className="mt-4">
-      <p className="text-sm font-semibold">{`Immigration courts and judges named "${asked}"`}</p>{" "}
+      <p className="text-sm font-semibold">{nationalities ? `Courts, judges and nationalities named "${asked}"` : `Immigration courts and judges named "${asked}"`}</p>{" "}
       <ul className="mt-2 space-y-2">
         {rows.map((n) => (
           <li key={`${n.dim}:${n.code}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-border bg-card px-3 py-1">

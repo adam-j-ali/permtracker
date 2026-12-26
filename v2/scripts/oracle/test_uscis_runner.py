@@ -210,8 +210,11 @@ def main() -> int:
         check("a failed block update fails the unit and records why",
               rc == 1 and any("block_update.py" in r for r in recorded), f"{rc} {recorded} {out[-300:]}")
         rc, out, ran, recorded = run(root, "uscis-sample", "")
-        check("a clean load puts back the asked blocks' newer readings (blocks --after-load)",
-              ran.count("ingest_uscis_sample.py") == 2 and "--after-load" in SCRIPT.read_text(), str(ran))
+        text = SCRIPT.read_text()
+        check("a clean load puts back the asked blocks' newer readings, then dates its changes",
+              ran.count("ingest_uscis_sample.py") == 3 and "--after-load" in text, str(ran))
+        check("...by USCIS's own notices, before any page or email reads them",
+              0 < text.find("ingest_uscis_sample.py dates") < text.find("refresh_pages revalidate-uscis-sample ingest_uscis_sample.py"))
 
         print("uscis-blocks")
         inbox = root / "srv" / "permtracker" / "inbox" / "uscis-sample-blocks"

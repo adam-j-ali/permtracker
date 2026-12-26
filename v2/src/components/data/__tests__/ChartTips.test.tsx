@@ -111,6 +111,20 @@ describe("ChartTips: a tapped mark with a page names its link", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("opens nothing on the tap that showed the pop-up, when the link landed under the finger", () => {
+    linked();
+    fireEvent.pointerDown(screen.getByTestId("a"), { pointerType: "touch" });
+    fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
+    // The browser gives that tap's click to what's under the finger as it lifts: the link. False means it was stopped.
+    expect(fireEvent.click(opens()!)).toBe(false);
+    // A press of its own is let through to the link.
+    const went = vi.fn((e: Event) => e.preventDefault());
+    opens()!.addEventListener("click", went);
+    fireEvent.pointerDown(opens()!, { pointerType: "touch" });
+    fireEvent.click(opens()!);
+    expect(went).toHaveBeenCalledTimes(1);
+  });
+
   it("says the key that opens it to a keyboard, and offers nothing for a mouse hover or a mark without a page", () => {
     linked();
     fireEvent.pointerMove(screen.getByTestId("a"), { pointerType: "mouse" });

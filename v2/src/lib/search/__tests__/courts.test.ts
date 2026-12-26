@@ -3,7 +3,9 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import {
   courtDecisions,
+  courtNameLabel,
   EMPTY_COURT,
+  markShared,
   planCourts,
   readCourtAsk,
   type CourtAsk,
@@ -11,7 +13,7 @@ import {
   type CourtReader,
 } from "@/lib/search/courts";
 import { parseSearch, searchToParams } from "@/lib/search/query";
-import { COUNT_NAMES, makeCounts } from "./courtsFixture";
+import { COUNT_NAMES, COUNT_ROWS, makeCounts } from "./courtsFixture";
 
 /**
  * The immigration courts' decision counts as the master search reads them: what a group's decisions and shares are,
@@ -76,6 +78,42 @@ describe("the court decision counts", () => {
     expect(most.rows.map((r) => [r.key.court, r.decisions])).toEqual([
       ["MIA", 17],
       ["ATL", 14],
+    ]);
+  });
+
+  it("list a value with none recorded last, whichever way its column is sorted", async () => {
+    const blank = new DatabaseSync(":memory:");
+    makeCounts(blank, [...COUNT_ROWS, [2026, "", "", "removal", 0, 0, "", "RMV", "", 50]]);
+    const inBlank: CourtReader = async (sql, args) => blank.prepare(sql).all(...(args as never[])) as Record<string, unknown>[];
+    const order = async (dir: "asc" | "desc", dim: "court" | "judge") =>
+      (await courtDecisions(ask({ group: [dim], sort: { key: dim, dir } }), null, names, 1, 25, inBlank)).rows.map((r) => r.key[dim]);
+    expect(await order("asc", "court")).toEqual(["ATL", "MIA", ""]);
+    expect(await order("desc", "court")).toEqual(["MIA", "ATL", ""]);
+    expect(await order("asc", "judge")).toEqual(["J1", "J2", ""]);
+    expect(await order("desc", "judge")).toEqual(["J2", "J1", ""]);
+    blank.close();
+  });
+
+  it("name two values with the same name apart, and EOIR's own stand-ins in words", () => {
+    const marked = markShared([
+      { dim: "court", code: "ANN", name: "ANNANDALE, VIRGINIA" },
+      { dim: "court", code: "WAS", name: "ANNANDALE, VIRGINIA" },
+      { dim: "court", code: "MIA", name: "MIAMI, FLORIDA" },
+      { dim: "court", code: "OIT", name: "OIT SD Test, VA" },
+      { dim: "judge", code: "AAA", name: "<All Judges>" },
+      { dim: "nationality", code: "NN", name: "NO NATIONALITY" },
+      { dim: "nationality", code: "IU", name: "IN ABSENTIA/UNKNOWN" },
+      { dim: "nationality", code: "NO", name: "NORWAY" },
+    ]);
+    expect(marked.map(courtNameLabel)).toEqual([
+      "Annandale, Virginia (court code ANN)",
+      "Annandale, Virginia (court code WAS)",
+      "Miami, Florida",
+      "EOIR's test court",
+      "No single judge",
+      "No nationality",
+      "In absentia or unknown",
+      "Norway",
     ]);
   });
 
