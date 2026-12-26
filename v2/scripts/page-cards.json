@@ -937,6 +937,13 @@
   "picture": "compass"
  },
  {
+  "slug": "how-perm-works",
+  "path": "/how-perm-works",
+  "title": "How PERM works, in pictures",
+  "label": "From the wage request to the green card, step by step.",
+  "picture": "signpost"
+ },
+ {
   "slug": "home",
   "path": "/",
   "title": "Track one PERM case, or every case you file",

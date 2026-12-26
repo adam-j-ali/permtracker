@@ -102,6 +102,7 @@ export const PAGE_CARD_ALT = {
   "for-employers": "Track your company's PERM cases. A search for the company's page, beside an example of the email a follow sends on a day its cases change.",
   "for-attorneys": "Every PERM deadline, worked out. The app's deadline hub for sample cases: an RFI response this week, an I-140 filing and a filing window this month, and more later. Free.",
   "guides": "PERM guides. How-tos, references and checklists for the PERM process and for PERM Tracker itself.",
+  "how-perm-works": "How PERM works, in pictures. From the wage request to the green card, step by step.",
   "home": "PERM case status and processing times. PERM Tracker's case lookup: when a case will likely be decided, and an email when DOL moves it.",
   "lca-cases": "Find an H-1B LCA. The number, title, filing date and status, from DOL's case status and its files.",
   "methodology": "How these numbers are computed. Where every figure comes from, how it's computed, and what we refuse to publish.",

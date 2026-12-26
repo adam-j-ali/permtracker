@@ -54,7 +54,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   },
-  "guides",
+  "how-perm-works",
 );
 
 function Pictures({ names }: { names: BoldPictureName[] }) {
@@ -70,7 +70,7 @@ function Pictures({ names }: { names: BoldPictureName[] }) {
 const Lines = ({ children }: { children: React.ReactNode }) => <div className="max-w-2xl space-y-2 text-base leading-relaxed">{children}</div>;
 /** A step's live figure, with what it rests on under it. */
 const Now = ({ children, from }: { children: React.ReactNode; from?: string }) => (
-  <div className="mt-4 max-w-2xl border-2 border-border bg-tint p-4">
+  <div className="mt-4 max-w-2xl border-2 border-border bg-tint p-4 lg:flow-root">
     <p className="text-base font-bold">{children}</p>{" "}
     {from ? <p className="mt-1 text-sm text-muted-foreground">{keepWhole(from)}</p> : null}
   </div>
@@ -126,7 +126,7 @@ export default async function HowPermWorksPage() {
         </p>
       </header>
 
-      <PageSection id="what" title={<KeepWhole>{"1. What PERM is, and why"}</KeepWhole>}>
+      <PageSection id="what" className="lg:flow-root" title={<KeepWhole>{"1. What PERM is, and why"}</KeepWhole>}>
         <Pictures names={["employer", "scales"]} />{" "}
         <Lines>
           <p className="mt-4">
@@ -148,7 +148,7 @@ export default async function HowPermWorksPage() {
         </FinePrint>
       </PageSection>{" "}
 
-      <PageSection id="who" title="2. Who does what">
+      <PageSection id="who" className="lg:flow-root" title="2. Who does what">
         <WhoDoesWhat />{" "}
         <Lines>
           <p className="mt-4">
@@ -157,7 +157,7 @@ export default async function HowPermWorksPage() {
         </Lines>
       </PageSection>{" "}
 
-      <PageSection id="wage" title="3. The wage request">
+      <PageSection id="wage" className="lg:flow-root" title="3. The wage request">
         <PwdQueueFigure />{" "}
         <Lines>
           <p>
@@ -171,7 +171,7 @@ export default async function HowPermWorksPage() {
         <More href="/pwd-cases">Wage requests, day by day</More>
       </PageSection>{" "}
 
-      <PageSection id="recruitment" title="4. Recruitment and the filing window">
+      <PageSection id="recruitment" className="lg:flow-root" title="4. Recruitment and the filing window">
         <FilingWindowFigure />{" "}
         <Lines>
           <p>
@@ -184,7 +184,7 @@ export default async function HowPermWorksPage() {
         <More href="/perm-recruitment">What employers do to recruit</More>
       </PageSection>{" "}
 
-      <PageSection id="review" title={<KeepWhole>{"5. DOL reviews the PERM"}</KeepWhole>}>
+      <PageSection id="review" className="lg:flow-root" title={<KeepWhole>{"5. DOL reviews the PERM"}</KeepWhole>}>
         <QueueFigure />{" "}
         <Lines>
           <p>
@@ -200,6 +200,7 @@ export default async function HowPermWorksPage() {
 
       <PageSection
         id="questions"
+        className="lg:flow-root"
         title="6. If DOL asks for more"
         foldOnPhone
         foldLine={risk ? `DOL denied ${risk.denialRate}% of decided cases.` : "An RFI, an audit, a denial or an appeal."}
@@ -216,6 +217,7 @@ export default async function HowPermWorksPage() {
 
       <PageSection
         id="i140"
+        className="lg:flow-root"
         title={<KeepWhole>{"7. The I-140"}</KeepWhole>}
         foldOnPhone
         foldLine={i140 ? `USCIS takes ${i140} on an EB-2 one now.` : "The employer asks USCIS to approve you."}
@@ -234,6 +236,7 @@ export default async function HowPermWorksPage() {
 
       <PageSection
         id="visa"
+        className="lg:flow-root"
         title="8. Waiting for a visa number"
         foldOnPhone
         foldLine={bulletin ?? "Each category has its own line, by country of birth."}
@@ -250,6 +253,7 @@ export default async function HowPermWorksPage() {
 
       <PageSection
         id="card"
+        className="lg:flow-root"
         title={<KeepWhole>{"9. The I-485 or the consulate, then the card"}</KeepWhole>}
         foldOnPhone
         foldLine={i485 ? `An I-485 takes ${i485} at USCIS now.` : "In the US or at a consulate abroad."}
@@ -268,7 +272,7 @@ export default async function HowPermWorksPage() {
         <More href="/after-perm">What happens after PERM</More>
       </PageSection>{" "}
 
-      <PageSection id="road" title="10. The whole road" foldOnPhone foldLine="Every step on one line, with its time and fee today.">
+      <PageSection id="road" className="lg:flow-root" title="10. The whole road" foldOnPhone foldLine="Every step on one line, with its time and fee today.">
         <JourneyNow />{" "}
         <More href="/methodology">How these figures are made</More>
       </PageSection>{" "}
