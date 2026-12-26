@@ -13,7 +13,7 @@
 import { useRef, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CaseCard } from "./CaseCard";
+import { CaseCard, caseCardTitleId } from "./CaseCard";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 
 interface SortableCaseCardProps {
@@ -49,7 +49,12 @@ export function SortableCaseCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: caseData._id });
+  } = useSortable({
+    id: caseData._id,
+    // The library names what's dragged a button, and this one holds links, a menu and a checkbox: a screen reader reads
+    // a button's insides as one line and never offers them.
+    attributes: { role: "group", roleDescription: "movable case" },
+  });
 
   // Track whether a real dnd-kit drag occurred so we can swallow the
   // synthetic click event the browser fires after pointer-up.
@@ -82,6 +87,7 @@ export function SortableCaseCard({
       }}
       style={style}
       {...attributes}
+      aria-labelledby={caseCardTitleId(caseData._id)}
       {...listeners}
       // A column the folder fills. The grid gives each folder its own height (items-start): stretched to its row, a
       // folder kept open on its dates made its neighbours tall empty slabs.

@@ -191,32 +191,32 @@ export function SettingsPageClient() {
         );
       case "calendar-sync":
         return (
-          <>
-          <CalendarSyncSection
-            profile={{
-              calendarSyncEnabled: profile?.calendarSyncEnabled,
-              calendarSyncPwd: profile?.calendarSyncPwd,
-              calendarSyncEta9089: profile?.calendarSyncEta9089,
-              calendarSyncI140: profile?.calendarSyncI140,
-              calendarSyncRfe: profile?.calendarSyncRfe,
-              calendarSyncRfi: profile?.calendarSyncRfi,
-              calendarSyncRecruitment: profile?.calendarSyncRecruitment,
-              calendarSyncFilingWindow: profile?.calendarSyncFilingWindow,
-              calendarSyncBiometrics: profile?.calendarSyncBiometrics,
-              calendarSyncInterviews: profile?.calendarSyncInterviews,
-              calendarSyncHearings: profile?.calendarSyncHearings,
-              calendarSyncWorkVisa: profile?.calendarSyncWorkVisa,
-              calendarSyncEadAp: profile?.calendarSyncEadAp,
-              calendarSyncN400: profile?.calendarSyncN400,
-              calendarSyncOpt: profile?.calendarSyncOpt,
-              googleCalendarConnected: profile?.googleCalendarConnected,
-              googleEmail: profile?.googleEmail,
-            }}
-            n400RemindersOpen={n400RemindersOpen}
-            optRemindersOpen={optRemindersOpen}
-          />{" "}
-          <CalendarAddressesSection />
-          </>
+          <div className="space-y-8">
+            <CalendarSyncSection
+              profile={{
+                calendarSyncEnabled: profile?.calendarSyncEnabled,
+                calendarSyncPwd: profile?.calendarSyncPwd,
+                calendarSyncEta9089: profile?.calendarSyncEta9089,
+                calendarSyncI140: profile?.calendarSyncI140,
+                calendarSyncRfe: profile?.calendarSyncRfe,
+                calendarSyncRfi: profile?.calendarSyncRfi,
+                calendarSyncRecruitment: profile?.calendarSyncRecruitment,
+                calendarSyncFilingWindow: profile?.calendarSyncFilingWindow,
+                calendarSyncBiometrics: profile?.calendarSyncBiometrics,
+                calendarSyncInterviews: profile?.calendarSyncInterviews,
+                calendarSyncHearings: profile?.calendarSyncHearings,
+                calendarSyncWorkVisa: profile?.calendarSyncWorkVisa,
+                calendarSyncEadAp: profile?.calendarSyncEadAp,
+                calendarSyncN400: profile?.calendarSyncN400,
+                calendarSyncOpt: profile?.calendarSyncOpt,
+                googleCalendarConnected: profile?.googleCalendarConnected,
+                googleEmail: profile?.googleEmail,
+              }}
+              n400RemindersOpen={n400RemindersOpen}
+              optRemindersOpen={optRemindersOpen}
+            />{" "}
+            <CalendarAddressesSection />
+          </div>
         );
       case "auto-close":
         return <DeadlineEnforcementToggle />;
@@ -224,10 +224,10 @@ export function SettingsPageClient() {
         return <UscisAccountTab />;
       case "api-keys":
         return (
-          <>
+          <div className="space-y-8">
             <ApiKeysSection />
             <WebhooksSection />
-          </>
+          </div>
         );
       case "support":
         return (

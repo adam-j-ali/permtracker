@@ -41,6 +41,9 @@ interface CaseCardProps {
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
 
+/** The id of a card's title, which names the draggable box around the card to a screen reader. */
+export const caseCardTitleId = (caseId: string) => `case-card-title-${caseId}`;
+
 export const CaseCard = memo(function CaseCard({
   case: c,
   isSelected = false,
@@ -114,7 +117,7 @@ export const CaseCard = memo(function CaseCard({
         </div>
 
         <div className="min-w-0 pr-20">
-          <h3 className="break-words font-heading text-lg font-bold leading-tight sm:line-clamp-2" title={title} data-private>
+          <h3 id={caseCardTitleId(c._id)} className="break-words font-heading text-lg font-bold leading-tight sm:line-clamp-2" title={title} data-private>
             {selectionMode ? (
               <button
                 type="button"
@@ -140,7 +143,7 @@ export const CaseCard = memo(function CaseCard({
             {c.socCode ? (
               <>
                 {" "}
-                <span className="font-mono">{c.socCode}</span>
+                <span className="whitespace-nowrap font-mono">{c.socCode}</span>
               </>
             ) : null}
           </p>

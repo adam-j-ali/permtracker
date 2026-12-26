@@ -815,7 +815,7 @@ function AboutPill({ f, onOpen }: { f: MyCaseField; onOpen: () => void }) {
           {f.label}
         </span>{" "}
         {/* An empty tile's visible "Add" repeats the hidden one, so a screen reader hears "Add Citizen of" once. */}
-        <span className={cn("block truncate font-semibold", !value && "text-muted-foreground")} aria-hidden={value ? undefined : true}>
+        <span className={cn("block break-words font-semibold", !value && "text-muted-foreground")} aria-hidden={value ? undefined : true}>
           {value ?? "Add"}
         </span>
       </span>{" "}

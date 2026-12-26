@@ -13,7 +13,7 @@ import {
 import { api } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { buildDefaultProfile } from "../lib/userDefaults";
-import { DELETED_CASE_DAYS } from "../lib/deletedCases";
+import { DELETED_CASE_DAYS, deletedCaseLabel } from "../lib/deletedCases";
 
 const DAY = 86_400_000;
 
@@ -44,6 +44,14 @@ async function deletionRow(t: T, caseId: Id<"cases">): Promise<Doc<"auditLogs">>
 
 describe("recently deleted cases", () => {
   setupSchedulerTests();
+
+  it("names the person's own cases as their pages do, so two of them can be told apart", () => {
+    const label = (copy: Record<string, unknown>) => deletedCaseLabel(copy).whose;
+    expect(label({ ownRoad: true, caseBasis: "employment", ebCategory: "EB-2" })).toBe("Your EB-2 green card");
+    expect(label({ ownRoad: true, caseBasis: "daca" })).toBe("Your DACA case");
+    expect(label({ householdRole: "spouse" })).toBe("Your spouse's case");
+    expect(label({ employerName: "Acme Corp" })).toBeNull();
+  });
 
   it("lists the account's own deletions from the last 30 days, newest first, by what a person recognises", async () => {
     const t = createTestContext();

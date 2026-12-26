@@ -226,7 +226,7 @@ function NotificationListItem({
       </div>
 
       {/* Always there on a phone; on a desk, shown on hover or keyboard focus */}
-      <div className="-my-2 flex shrink-0 flex-col md:flex-row md:items-center md:opacity-0 md:group-hover:opacity-100 md:group-has-[:focus-visible]:opacity-100">
+      <div className="-my-2 flex shrink-0 flex-col md:flex-row md:items-center md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-has-[:focus-visible]:opacity-100">
         {!notification.isRead && (
           <button
             type="button"

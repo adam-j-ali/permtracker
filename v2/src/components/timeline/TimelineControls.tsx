@@ -74,13 +74,13 @@ export function TimelineControls({
 
       {/* Controls: on a phone, zoom across the top and the range and cases side
           by side under it (two rows, not three full-width stacked boxes). */}
-      <div className="grid w-full grid-cols-1 gap-2 [&>*]:min-w-0 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
+      <div className="grid w-full grid-cols-1 gap-2 [&>*]:min-w-0 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3 sm:[&>*]:shrink-0">
         {onZoomChange && (
           <div
             className="flex min-h-11 items-center justify-between gap-2 min-[360px]:col-span-2 sm:justify-start border-2 shadow-hard px-3 py-2 bg-background border-border"
             data-testid="zoom-control"
           >
-            <MagnifyingGlassMinusIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <MagnifyingGlassMinusIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
               type="range"
               min={50}
@@ -88,12 +88,12 @@ export function TimelineControls({
               step={10}
               value={zoomLevel}
               onChange={(e) => onZoomChange(Number(e.target.value))}
-              className="min-w-0 flex-1 cursor-pointer accent-primary-text sm:w-24 sm:flex-none"
+              className="h-11 -my-2 min-w-0 flex-1 cursor-pointer accent-primary-text sm:w-24 sm:flex-none"
               aria-label="Zoom level"
               data-testid="zoom-slider"
             />
-            <MagnifyingGlassPlusIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-[4ch] text-right text-sm text-muted-foreground tabular-nums">{zoomLevel}%</span>
+            <MagnifyingGlassPlusIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-[4ch] whitespace-nowrap text-right text-sm text-muted-foreground tabular-nums">{zoomLevel}%</span>
           </div>
         )}
 

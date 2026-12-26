@@ -297,6 +297,9 @@ export function ChatPanel({
         // its height took 7rem off the screen while the header and its gap need more; it stops 1rem below it.
         'md:w-[min(30rem,calc(100vw-2rem))] lg:w-[32rem]',
         'md:h-[min(52rem,calc(100dvh_-_var(--site-header-h,64px)_-_var(--bottom-bar-h,0px)_-_2.5rem_-_env(safe-area-inset-bottom,0px)))]',
+        // A phone on its side is wide enough for the corner box and too short for it: the conversation had about two
+        // lines. It fills the screen there, inside the notch.
+        '[@media(max-height:480px)]:inset-0! [@media(max-height:480px)]:z-[60]! [@media(max-height:480px)]:h-auto! [@media(max-height:480px)]:w-auto! [@media(max-height:480px)]:px-[env(safe-area-inset-left,0px)]',
         'flex flex-col',
         'bg-background border-2 border-black md:shadow-hard-lg',
         'overflow-hidden'
@@ -316,7 +319,7 @@ export function ChatPanel({
             variant="ghost"
             size="icon"
             onClick={() => setNoticeOpen((o) => !o)}
-            className="h-11 w-11 md:h-8 md:w-8"
+            className="h-11 w-11 md:pointer-fine:h-8 md:pointer-fine:w-8"
             aria-label="About these answers"
             aria-expanded={noticeOpen}
             aria-controls={noticeId}
@@ -328,7 +331,7 @@ export function ChatPanel({
               variant="ghost"
               size="icon"
               onClick={onOpenHistory}
-              className="h-11 w-11 md:h-8 md:w-8"
+              className="h-11 w-11 md:pointer-fine:h-8 md:pointer-fine:w-8"
               aria-label="View history"
             >
               <History className="h-4 w-4" />
@@ -338,7 +341,7 @@ export function ChatPanel({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="h-11 w-11 md:h-8 md:w-8"
+            className="h-11 w-11 md:pointer-fine:h-8 md:pointer-fine:w-8"
             aria-label="Close chat"
           >
             <XIcon className="h-4 w-4" />
@@ -391,7 +394,7 @@ export function ChatPanel({
                     size="sm"
                     variant="outline"
                     onClick={() => setPageSize((n) => n + MESSAGE_PAGE)}
-                    className="h-11 md:h-9 shadow-hard-sm"
+                    className="h-11 md:pointer-fine:h-9 shadow-hard-sm"
                   >
                     {firstShown > MESSAGE_PAGE
                       ? `Show ${MESSAGE_PAGE} earlier messages (${firstShown} left)`
@@ -451,7 +454,7 @@ export function ChatPanel({
                                 size="sm"
                                 variant="outline"
                                 onClick={onContinue}
-                                className="mt-2 h-11 md:h-9 shadow-hard-sm"
+                                className="mt-2 h-11 md:pointer-fine:h-9 shadow-hard-sm"
                               >
                                 Continue
                               </Button>
@@ -498,7 +501,7 @@ export function ChatPanel({
                           size="sm"
                           variant="outline"
                           onClick={onRetry}
-                          className="mt-2 h-11 md:h-9 shadow-hard-sm"
+                          className="mt-2 h-11 md:pointer-fine:h-9 shadow-hard-sm"
                         >
                           Try again
                         </Button>
@@ -527,7 +530,7 @@ export function ChatPanel({
                 size="sm"
                 variant="outline"
                 onClick={jump}
-                className="h-11 md:h-9 gap-1.5 bg-background shadow-hard-sm"
+                className="h-11 md:pointer-fine:h-9 gap-1.5 bg-background shadow-hard-sm"
               >
                 <ArrowDownIcon className="h-4 w-4" />
                 Jump to latest

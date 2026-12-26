@@ -50,7 +50,7 @@ import { SITE_URL } from "../../convex/lib/links";
 import { caseStatusTint } from "../lib/statusTone";
 import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import type { NextLink, NextSteps } from "../../convex/lib/alertNextSteps";
-import { stepTexts, termNotes } from "../lib/emailTerms";
+import { EMAIL_TERMS, stepTexts, termNotes } from "../lib/emailTerms";
 
 export interface CaseStatusChangedProps {
   /** DOL case number, normalised, e.g. "P-100-26125-868956". */
@@ -227,7 +227,8 @@ export function CaseStatusChanged({
         toStatus,
         meaning,
         ...stepTexts(next),
-      ]).map((note) => (
+      // At RFI ISSUED the status sentence above already says what an RFI is.
+      ]).filter((note) => !(toStatus === "RFI ISSUED" && meaning && note === EMAIL_TERMS.rfi.note)).map((note) => (
         <Text key={note} className="em-text-secondary" style={styles.caveat}>
           {note}
         </Text>

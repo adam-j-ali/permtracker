@@ -68,7 +68,7 @@ function Row({ s, own, current, onUnlink, busy }: { s: Summary; own: boolean; cu
         ) : null}
       </div>{" "}
       {onUnlink ? (
-        <Button data-act="unlink" variant="outline" size="sm" className="min-h-11 shrink-0 md:min-h-9" onClick={(e) => onUnlink(e.currentTarget)} disabled={busy}>
+        <Button data-act="unlink" variant="outline" size="sm" className="min-h-11 shrink-0 md:pointer-fine:min-h-9" onClick={(e) => onUnlink(e.currentTarget)} disabled={busy}>
           Unlink
         </Button>
       ) : null}

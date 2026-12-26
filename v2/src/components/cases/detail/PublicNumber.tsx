@@ -31,10 +31,12 @@ export function PublicNumber({
       {part}
     </Fragment>
   ));
+  // A receipt has no hyphen to break at, so its row gives it the room (.whole-number, globals.css).
+  const kept = value.includes("-") ? className : cn("whole-number", className);
   const shown = isPrivate ? <span data-private>{whole}</span> : whole;
-  if (!href) return <span className={className}>{shown}</span>;
+  if (!href) return <span className={kept}>{shown}</span>;
   return (
-    <NewTabLink href={href} className={cn("relative z-20", className)}>
+    <NewTabLink href={href} className={cn("relative z-20", kept)}>
       {shown}
     </NewTabLink>
   );

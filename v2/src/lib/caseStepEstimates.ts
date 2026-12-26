@@ -235,6 +235,8 @@ export interface EstimateCaseDates {
   i485TransferDate?: string | null;
   /** Whether the priority date is current on the newest Final Action chart, once a caller read it (src/lib/visaAvailability.ts). */
   visaCurrent?: boolean | null;
+  /** The bulletin was asked for this case and isn't read, still out or failed (useVisaCurrent). */
+  visaUnread?: boolean;
   i140FilingDate?: string | null;
   i140ReceiptDate?: string | null;
   i140ApprovalDate?: string | null;
@@ -680,7 +682,8 @@ export function bestWindow(
 ): BestWindow | null {
   const { filed, reportedFrom, decided } = caseClock(step, c);
   if (decided || !filed) return null;
-  if (step === "i485" && i485WaitsForVisa(c)) return null;
+  // With the bulletin asked for and not read, a day given now could be one it rules out a moment later.
+  if (step === "i485" && (c.visaUnread === true || i485WaitsForVisa(c))) return null;
   // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
   // people whose case met one, or not at all until it's answered (the home says when the answer is due).
   // The people counted are the I-140's and the I-485's: a work permit or travel document that met one isn't dated.

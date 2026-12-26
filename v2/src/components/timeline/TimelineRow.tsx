@@ -101,7 +101,7 @@ interface TimelineRowProps {
   startDate: Date;
   endDate: Date;
   months: Date[];
-  /** Dynamic row height (48-80px) */
+  /** Dynamic row height (52-80px) */
   rowHeight?: number;
   /** Callback when case name is clicked (navigate to detail) */
   onCaseNameClick?: (caseId: string) => void;
@@ -120,7 +120,7 @@ export function TimelineRow({
   startDate,
   endDate,
   months,
-  rowHeight = 48,
+  rowHeight = 52,
   onCaseNameClick,
   onRowClick,
   onNavigate,
@@ -222,9 +222,11 @@ export function TimelineRow({
           type="button"
           onClick={handleCaseNameClick}
           className={cn(
-            // A row with no job title under it has room for the name on two lines.
-            caseData.positionTitle ? "truncate" : "line-clamp-2",
-            "font-semibold text-sm text-foreground leading-tight text-left",
+            // A row with no job title under it has room for the whole name: two lines, three in a phone's narrow column.
+            caseData.positionTitle ? "truncate leading-tight" : "line-clamp-2 leading-tight max-sm:line-clamp-3 max-sm:leading-[1.2]",
+            "font-semibold text-sm text-foreground text-left",
+            // The whole cell is the button, so a finger can't miss it.
+            "after:absolute after:inset-0",
             "hover:text-primary-text hover:underline transition-colors",
             "cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50"
           )}

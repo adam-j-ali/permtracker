@@ -10,7 +10,6 @@
  */
 
 import { forwardRef } from "react";
-import type { EventProps } from "react-big-calendar";
 import Link from "next/link";
 
 import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
@@ -23,7 +22,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 import { caseTitle } from "@convex/lib/caseLabel";
 
-interface CalendarEventProps extends EventProps<CalendarEventType> {
+interface CalendarEventProps {
   event: CalendarEventType;
 }
 
@@ -137,6 +136,15 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
   </Link>
 ));
 EventPill.displayName = "EventPill";
+
+/** The month's own: its grid is a table to a screen reader, whose rows may hold only cells. */
+export function CalendarMonthEvent({ event }: CalendarEventProps) {
+  return (
+    <div role="cell">
+      <CalendarEvent event={event} />
+    </div>
+  );
+}
 
 export function CalendarEvent({ event }: CalendarEventProps) {
   const { what, employer } = splitEventTitle(event);

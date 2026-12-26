@@ -60,6 +60,8 @@ HAND_ONLY = {
     "decisions, for a person to read, with no pass or fail; run again before any block page line claims it does",
     "scripts/backtest_uscis_posted.py": "research: scores USCIS's posted I-140 and I-485 times against what followed for "
     "a person to read, with no pass or fail; run again when a few more months of postings have run out",
+    "scripts/touch_walk.mjs": "taps every chart, box, fold and menu of a page on a dev server, about a minute a page, run "
+    "when a chart, a table or a menu changes; it reads a page's words back, so a person sorts its first run",
     "scripts/backtest_wage_links.ts": "asks about every decided case, so it reads a local copy of the database only; "
     "run again when src/lib/wageLink.ts's rules change, since it sets MOST_LIKELY",
 }
@@ -107,6 +109,7 @@ def checks() -> list[str]:
         *V2.glob("scripts/backtest_*.ts"),
         *V2.glob("scripts/cross_check_*.py"),
         V2 / "scripts" / "phone_sweep.mjs",
+        V2 / "scripts" / "touch_walk.mjs",
         V2 / "scripts" / "page_checks.py",
         # The whole site's weekly audit, a seventh of the sitemap a night on the server.
         V2 / "scripts" / "site_audit.py",

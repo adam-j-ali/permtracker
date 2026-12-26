@@ -118,13 +118,13 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
       <div className="field-grid">
         <div className="field-cell">
           <div className="fc-label">Position</div>
-          <div className={`fc-val fc-val-text ${!caseData.positionTitle ? "dim" : ""}`} title={caseData.positionTitle || undefined}>
+          <div className={`fc-val ${!caseData.positionTitle ? "dim" : ""}`} title={caseData.positionTitle || undefined}>
             {caseData.jobDescriptionPositionTitle || caseData.positionTitle || "-"}
           </div>
         </div>
         <div className="field-cell">
           <div className="fc-label">SOC code</div>
-          <div className={`fc-val fc-val-text ${!caseData.socCode ? "dim" : ""}`} title={caseData.socTitle || undefined}>
+          <div className={`fc-val ${!caseData.socCode ? "dim" : ""}`} title={caseData.socTitle || undefined}>
             {caseData.socCode ? (
               <>
                 <PublicNumber value={caseData.socCode} href={socWagePageHref(caseData.socCode)} className="font-mono" />{" "}

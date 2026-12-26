@@ -142,7 +142,7 @@ function PublicSiteMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="group flex h-11 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 text-base text-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="hover-underline">Public site</span>
+        <span className="hover-underline whitespace-nowrap">Public site</span>
         <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[230px] border-2 border-black bg-popover p-0 text-popover-foreground shadow-hard">
@@ -223,7 +223,7 @@ export default function Header(): React.ReactElement {
           </span>
         </Link>
 
-        <nav aria-label="App" className="flex items-center gap-1 lg:gap-4">
+        <nav aria-label="App" className="flex items-center gap-1 xl:gap-4">
           <div className="hidden items-center lg:flex">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
@@ -235,7 +235,7 @@ export default function Header(): React.ReactElement {
                     data-tour={tourId}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-11 items-center border-b-2 px-3 text-base transition-colors",
+                      "flex h-11 items-center border-b-2 px-2 text-base transition-colors xl:px-3",
                       isActive ? "border-primary-text text-foreground" : "border-transparent text-soft hover:text-foreground",
                     )}
                   >

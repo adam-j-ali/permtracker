@@ -63,7 +63,7 @@ describe('ChatHistory', () => {
     const del = screen.getByRole('button', { name: 'Delete conversation Conversation 1' });
     // Shown on keyboard focus and on touch screens, not only on hover.
     expect(del.parentElement!.className).toMatch(/group-focus-within:opacity-100/);
-    expect(del.parentElement!.className).toMatch(/max-md:opacity-100/);
+    expect(del.parentElement!.className).toMatch(/md:pointer-fine:opacity-0/);
   });
 
   // A keyboard can open a past conversation: each row is a button (they were

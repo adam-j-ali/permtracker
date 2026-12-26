@@ -22,7 +22,10 @@ vi.mock("@dnd-kit/sortable", () => ({
     isDragging: false,
   }),
 }));
-vi.mock("../CaseCard", () => ({ CaseCard: () => <div>the card</div> }));
+vi.mock("../CaseCard", () => ({
+  CaseCard: () => <h3 id="case-card-title-c1">the card</h3>,
+  caseCardTitleId: () => "case-card-title-c1",
+}));
 
 const { SortableCaseCard } = await import("../SortableCaseCard");
 
@@ -32,6 +35,11 @@ beforeEach(() => {
 });
 
 describe("SortableCaseCard", () => {
+  it("is named by the title on its card, for a screen reader", () => {
+    const { container, getByText } = render(<SortableCaseCard case={{ _id: "a" } as never} />);
+    expect(container.firstElementChild!.getAttribute("aria-labelledby")).toBe(getByText("the card").id);
+  });
+
   it("hands a pointer-down to the drag library, so a mouse can start a drag", () => {
     const { getByText } = render(<SortableCaseCard case={{ _id: "a" } as never} />);
     fireEvent.pointerDown(getByText("the card"));

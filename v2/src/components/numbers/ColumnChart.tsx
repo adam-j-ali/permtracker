@@ -192,7 +192,7 @@ export function ColumnChart({
   lastTop?: boolean;
   /** The image label, where the range of heights says nothing: columns that all fill the scale. */
   says?: string;
-  /** A tap on a column hands its key back, for a chart whose columns open into something; a control beside it does the same. */
+  /** Opening a column (a click, a second tap, Enter) hands its key back, for a chart whose columns open into something; a control beside it does the same. */
   onPick?: (key: string) => void;
 }) {
   if (columns.length === 0) return null;
@@ -234,7 +234,18 @@ export function ColumnChart({
   return (
     <div className={cn(fitTops && "@container", grow && "flex flex-1 flex-col", className)}>
       {showMax ? <p className="mb-2 text-sm tabular-nums text-muted-foreground" style={pastAxis}>{`Tallest: ${format(max)}`}</p> : null}{" "}
-      <ChartTips label={label} className={cn(grow && "flex flex-1 flex-col")}>
+      <ChartTips
+        label={label}
+        className={cn(grow && "flex flex-1 flex-col")}
+        onOpen={
+          onPick
+            ? (mark) => {
+                const at = [...(mark.closest('[role="img"]')?.children ?? [])].findIndex((el) => el.contains(mark));
+                if (at >= 0) onPick(columns[at]!.key);
+              }
+            : undefined
+        }
+      >
         <div className={cn("mt-2 flex gap-2", height, grow && "flex-1", labelled && topRoom)}>
           <div aria-hidden="true" className="relative shrink-0 text-sm tabular-nums text-muted-foreground" style={{ width: gutter }}>
             {[0, ...ticks].map((v) => (
@@ -249,10 +260,6 @@ export function ColumnChart({
             ))}{" "}
         <div
           className={cn("relative flex min-h-0 flex-1 items-end border-b-2 border-input", columns.length > PACKED ? "gap-0" : crowded ? "gap-px" : "gap-[3px]")}
-          onClick={onPick ? (e) => {
-            const at = [...e.currentTarget.children].findIndex((el) => el.contains(e.target as Node));
-            if (at >= 0) onPick(columns[at]!.key);
-          } : undefined}
           role="img"
           aria-label={says ?? `${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
         >

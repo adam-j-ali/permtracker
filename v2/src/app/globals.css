@@ -1083,16 +1083,16 @@ details[open] > summary > .phonefold-caret {
 .fc-val.mono { font-family: var(--font-mono); font-feature-settings: "zero"; }
 .fc-val.num { font-variant-numeric: tabular-nums; }
 .fc-val.dim { color: var(--muted-foreground); font-weight: 400; }
-.fc-val-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 /* On a phone each field is one row, its label on the left and its value on the right: label over value, one field a
    row, put six fields (three of them dashes) a screen tall on the case's overview. */
 @media (max-width: 639px) {
   .field-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px; border-right: none; }
-  .field-cell .fc-label { margin-bottom: 0; flex-shrink: 1; min-width: 0; max-width: 50%; }
+  /* Never narrower than its longest word: a long value beside it squeezed "Position" and printed over it. */
+  .field-cell .fc-label { margin-bottom: 0; flex-shrink: 1; min-width: min-content; max-width: 50%; }
   .field-cell .fc-val { min-width: 0; text-align: right; }
-  /* A date or a figure stays on one line: its label wraps instead. */
-  .field-cell .fc-val.num { white-space: nowrap; }
-  .field-cell > :has(> .fc-val.num) { flex-shrink: 0; }
+  /* A date, a figure or a receipt number stays on one line: its label wraps instead. */
+  .field-cell .fc-val.num, .field-cell .fc-val:has(.whole-number) { white-space: nowrap; }
+  .field-cell > :has(> .fc-val.num), .field-cell > :has(> .fc-val .whole-number) { flex-shrink: 0; }
 }
 /* A field being changed where it's shown (Fact) takes the grid's whole row. */
 .field-cell.is-editing { display: block; grid-column: 1 / -1; border-right: none; }
@@ -2617,8 +2617,9 @@ html.privacy-mask [data-private] ::placeholder {
 /* A list of bulletin moves in one cell: each move kept on one line (the
    history tables, 800 a page). Colour is inherited, never set here: in dark
    mode these tables sit on a light panel with dark ink. */
+/* Below 360px a move such as "2023 opened at Jun 22, 2022" is wider than its column, so it may wrap there. */
 .move-list > span {
-  @apply whitespace-nowrap;
+  @apply whitespace-nowrap max-[359px]:whitespace-normal;
 }
 
 /* The hairline that runs down the indented rows. */

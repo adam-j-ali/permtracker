@@ -150,7 +150,7 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
         };
         if (bearing === "began-inside") {
           rows[0]!.detail =
-            "20 CFR 656.40(c). Recruitment began inside this date, so it no longer limits the filing: the 180-day rule below closes the window.";
+            "20 CFR 656.40(c). Recruitment began inside this date, so it no longer limits the filing: the 180-day rule closes the window.";
         }
 
         // The date recruitment itself stops supporting a filing, uncapped by
@@ -252,7 +252,8 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
       }
 
       return {
-        rows,
+        // In date order, whichever date was entered first: the page, the copied text and the calendar file all list these.
+        rows: rows.sort((x, y) => x.date.localeCompare(y.date)),
         warnings,
         shutdownRecruitmentEnd,
         diagram: diagram ?? { pwdExpiration },

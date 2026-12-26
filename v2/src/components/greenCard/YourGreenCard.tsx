@@ -56,7 +56,7 @@ import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
-import { AlertList, alertsLine } from "@/components/greenCard/YourAlerts";
+import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/YourAlerts";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { stepPicture } from "@/lib/dayPictures";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
@@ -296,7 +296,7 @@ export function YourGreenCard({
             </Sub>{" "}
             {data.alerts.length > 0 ? (
               // The numbers above already say which of them are followed, so the list waits behind its count.
-              <Fold name="alerts" summary={<span data-private>{keepWhole(alertsLine(data.alerts, data.numbers))}</span>}>
+              <Fold name="alerts" summary={<span data-private>{wholeNumbers(alertsLine(data.alerts, data.numbers))}</span>}>
                 <AlertList alerts={data.alerts} dolRoad={dolRoad} />
               </Fold>
             ) : (

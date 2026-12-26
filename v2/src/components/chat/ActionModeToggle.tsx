@@ -127,7 +127,7 @@ export function ActionModeToggle({ mode, onChange, disabled = false, className }
               aria-disabled={disabled || undefined}
               onClick={() => choose(m)}
               className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 border-r-2 border-black px-1 text-sm last:border-r-0 md:min-h-9 dark:border-[var(--object-border)]",
+                "flex min-h-11 items-center justify-center gap-1.5 border-r-2 border-black px-1 text-sm last:border-r-0 md:pointer-fine:min-h-9 dark:border-[var(--object-border)]",
                 "transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 "aria-disabled:cursor-not-allowed",
                 on ? cn(fill, "font-bold") : "font-semibold text-soft hover:bg-accent hover:text-foreground",

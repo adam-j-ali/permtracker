@@ -16,7 +16,7 @@ export function MdxTable({ children, ...props }: ComponentProps<"table">) {
   const [head, body] = partsOf(children);
   const headers = inside(inside(head)[0]).map((cell) => textOf(cell));
   const rows = inside(body);
-  const stack = stacksOnPhone(headers.length, rows.map(inside));
+  const stack = stacksOnPhone(headers.length, rows.map(inside), headers);
   return (
     <ScrollBox cue label="Table" className="my-6 [&>.scroll-box]:overscroll-x-none">
       <table className="w-full border border-border text-sm" {...props} data-stack={stack ? "" : undefined} role={stack ? "table" : undefined}>

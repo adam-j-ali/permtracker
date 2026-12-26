@@ -28,12 +28,23 @@ export async function redactBrowserEvent<E extends EventLike>(event: E): Promise
     if (typeof ex.value === "string") ex.value = await redactEmails(ex.value);
   }
   for (const b of event.breadcrumbs ?? []) {
-    if (typeof b.message === "string") b.message = await redactEmails(b.message);
+    if (typeof b.message === "string") b.message = await redactEmails(hideLabels(b.message));
     if (b.data) b.data = (await redactDeep(b.data)) as Record<string, unknown>;
   }
   if (event.request?.url) event.request.url = await redactEmails(event.request.url);
   if (event.extra) event.extra = (await redactDeep(event.extra)) as Record<string, unknown>;
   return scrubPrivate(event);
+}
+
+/** A labelled part of a click's path as Sentry writes it: button[aria-label="…"][type="button"] > div. */
+const LABEL = /\[(aria-label|title|alt|name)="[\s\S]*?"\](?=\[(?:aria-label|type|name|title|alt)="| > |$)/g;
+
+/**
+ * A click's path keeps which attributes the element had and drops what they said (Dec 26 2026): a case card's label is
+ * the case's title, which can be a client's name or an employer's.
+ */
+export function hideLabels(message: string): string {
+  return message.replace(LABEL, "[$1]");
 }
 
 /** How deep an event is walked. Sentry normalises events to a few levels, so nothing it sends is deeper. */

@@ -541,7 +541,7 @@ export function CaseFilterBar({
           {/* The order and how many a page shows, in one panel that stays open, the page size one tap. */}
           <Popover open={sortOpen} onOpenChange={setSortOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-11 max-sm:flex-1" aria-label={`Sort by: ${SORT_FIELD_LABELS[sort.sortBy]}`}>
+              <Button variant="outline" className="h-11 max-sm:flex-1" aria-label={`Sort: ${SORT_FIELD_LABELS[sort.sortBy]}`}>
                 <span className="truncate">
                   Sort<span className="hidden sm:inline">: {SORT_FIELD_LABELS[sort.sortBy]}</span>
                 </span>

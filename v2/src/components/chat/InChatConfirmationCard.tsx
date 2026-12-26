@@ -401,7 +401,7 @@ export function InChatConfirmationCard({
                 size="sm"
                 onClick={() => answer(onDeny)}
                 disabled={busy}
-                className="gap-1.5 h-11 md:h-9 px-4"
+                className="gap-1.5 h-11 md:pointer-fine:h-9 px-4"
               >
                 <XIcon className="h-3.5 w-3.5" />
                 Cancel
@@ -411,7 +411,7 @@ export function InChatConfirmationCard({
                 size="sm"
                 onClick={() => answer(onApprove)}
                 disabled={busy}
-                className="gap-1.5 h-11 md:h-9 px-4"
+                className="gap-1.5 h-11 md:pointer-fine:h-9 px-4"
               >
                 <CheckIcon className="h-3.5 w-3.5" />
                 Confirm

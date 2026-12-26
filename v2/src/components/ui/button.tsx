@@ -30,15 +30,15 @@ const buttonStyles = cva(
         link: "border-transparent text-primary underline underline-offset-4 decoration-1 hover:decoration-2",
       },
       size: {
-        // 44px (h-11) on touch screens; smaller from md, where a pointer is precise.
-        default: "h-11 md:h-10 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-11 md:h-9 gap-1.5 px-3 has-[>svg]:px-2.5",
-        xs: "h-10 md:h-8 gap-1 px-2 text-sm has-[>svg]:px-1.5",
+        // 44px (h-11) wherever a finger is the pointer (a tablet and a phone on its side are wide too); smaller from md for a mouse.
+        default: "h-11 md:pointer-fine:h-10 px-4 py-2 has-[>svg]:px-3",
+        sm: "h-11 md:pointer-fine:h-9 gap-1.5 px-3 has-[>svg]:px-2.5",
+        xs: "h-11 md:pointer-fine:h-8 gap-1 px-2 text-sm has-[>svg]:px-1.5",
         // The narrowest phones (320px) take the smaller type: a long label at 16px runs past its card there.
         lg: "h-12 px-6 text-base max-[359px]:text-sm has-[>svg]:px-4",
-        icon: "size-11 md:size-10",
-        "icon-sm": "size-11 md:size-9",
-        "icon-xs": "size-10 md:size-8",
+        icon: "size-11 md:pointer-fine:size-10",
+        "icon-sm": "size-11 md:pointer-fine:size-9",
+        "icon-xs": "size-11 md:pointer-fine:size-8",
         "icon-lg": "size-12",
       },
     },
@@ -57,10 +57,10 @@ const buttonVariants = (props?: Parameters<typeof buttonStyles>[0]): string => c
 
 /**
  * Add to a button whose label is a name or a sentence, so a long one wraps on a phone instead of running past
- * its card: the height grows from 44px, and md:h-auto undoes the default size's md:h-10, which twMerge keeps
+ * its card: the height grows from 44px, and md:pointer-fine:h-auto undoes the default size's md:pointer-fine:h-10, which twMerge keeps
  * apart from h-auto. Use it as `cn(buttonVariants(...), BUTTON_WRAPS)`.
  */
-export const BUTTON_WRAPS = "h-auto min-h-11 md:h-auto max-w-full whitespace-normal py-2 text-left"
+export const BUTTON_WRAPS = "h-auto min-h-11 md:pointer-fine:h-auto max-w-full whitespace-normal py-2 text-left"
 
 export interface ButtonProps
   extends React.ComponentProps<"button">,

@@ -7,6 +7,7 @@ import {
   calculateNextDeadline,
   sortCases,
   filterBySearch,
+  listedCard,
 } from "./caseListHelpers";
 
 // TEST FIXTURES
@@ -1124,6 +1125,23 @@ describe("filterBySearch", () => {
     it("finds a case by its I-140 receipt or the firm's own reference", () => {
       expect(filterBySearch(numbered, "IOE0000000000").map((c) => c._id)).toEqual(["n1"]);
       expect(filterBySearch(numbered, "acm 2026 014").map((c) => c._id)).toEqual(["n2"]);
+    });
+
+    it("finds a case by any receipt it holds", () => {
+      const green = projectCaseForCard(createMockCase({ _id: "n4", i485ReceiptNumber: "IOE0900000101", eadReceiptNumber: "IOE0900000102" }), "2025-01-15");
+      expect(filterBySearch([...numbered, green], "ioe0900000101").map((c) => c._id)).toEqual(["n4"]);
+      expect(filterBySearch([...numbered, green], "IOE0900000102").map((c) => c._id)).toEqual(["n4"]);
+    });
+
+    it("finds a case with no name or employer by what its own page calls it", () => {
+      const mine = [
+        createMockCase({ _id: "o1", employerName: "", ownRoad: true, caseBasis: "employment", ebCategory: "EB-2" }),
+        createMockCase({ _id: "o2", employerName: "", ownCase: true, caseBasis: "daca" }),
+      ];
+      const cards = mine.map((c) => listedCard(c, mine, "2025-01-15"));
+      expect(filterBySearch(cards, "daca").map((c) => c._id)).toEqual(["o2"]);
+      expect(filterBySearch(cards, "my green card")).toHaveLength(0);
+      expect(filterBySearch(cards, "green card through a job").map((c) => c._id)).toEqual(["o1"]);
     });
 
     it("needs four characters before a number can match", () => {

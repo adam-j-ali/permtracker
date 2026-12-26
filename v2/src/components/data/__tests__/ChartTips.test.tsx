@@ -118,6 +118,12 @@ describe("ChartTips: a tapped mark with a page names its link", () => {
     expect(opens()?.getAttribute("href")).toBe("/perm-decision-activity?day=2026-09-28#day");
     fireEvent.pointerUp(opens()!, { pointerType: "touch" });
     expect(opens()).toBeTruthy();
+    // The press moves the focus from the chart to the link, before the click: the pop-up has to outlive that.
+    group().focus();
+    fireEvent.blur(group(), { relatedTarget: opens() });
+    expect(opens()).toBeTruthy();
+    fireEvent.blur(group(), { relatedTarget: document.body });
+    expect(opens()).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
 

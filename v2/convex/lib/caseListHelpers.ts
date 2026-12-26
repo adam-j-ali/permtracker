@@ -26,6 +26,8 @@ import { requestNoun, type RequestNotice } from "./perm/rfeForms";
 import { dolRequestsLeft, requestsLeft } from "./perm/openRequests";
 import { easternDay } from "./time";
 import { givenNameOf } from "./caseLabel";
+import { CASE_RECEIPT_FIELDS, type CaseReceiptSource } from "./caseReceipts";
+import { unnamedRowName, type ListedRow } from "./caseWhose";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
 import {
   CASE_STATUS_ORDER,
@@ -230,15 +232,14 @@ export function caseSearchNumbers(caseData: {
   internalCaseNumber?: string;
   pwdCaseNumber?: string;
   eta9089CaseNumber?: string;
-  i140ReceiptNumber?: string;
   socCode?: string;
-}): string | undefined {
+} & CaseReceiptSource): string | undefined {
   const numbers = [
     caseData.caseNumber,
     caseData.internalCaseNumber,
     caseData.pwdCaseNumber,
     caseData.eta9089CaseNumber,
-    caseData.i140ReceiptNumber,
+    ...CASE_RECEIPT_FIELDS.map(({ field }) => caseData[field]),
     caseData.socCode,
   ].filter((n): n is string => typeof n === "string" && n.trim().length > 0);
   return numbers.length > 0 ? numbers.join(" ") : undefined;
@@ -336,6 +337,15 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     _creationTime: caseData._creationTime,
     updatedAt: caseData.updatedAt,
   });
+}
+
+/**
+ * The card a list shows and searches: one with no name and no employer is called what its own pages call it, told apart
+ * by all the account's cases and never only the filtered ones. "Select all" builds the same card, so it picks what's shown.
+ */
+export function listedCard(caseData: CaseDataForProjection & ListedRow, all: readonly ListedRow[], todayISO: string): CaseCardData {
+  const ownTitle = unnamedRowName(caseData, all);
+  return { ...projectCaseForCard(caseData, todayISO), ...(ownTitle ? { ownTitle } : {}) };
 }
 
 // ============================================================================
@@ -514,6 +524,7 @@ export function filterBySearch(
         caseData.employerName,
         caseData.beneficiaryIdentifier,
         caseData.roadName,
+        caseData.ownTitle,
         caseData.positionTitle,
         caseData.notes,
       ]);

@@ -336,7 +336,7 @@ export function ChatInput({
         rows={1}
         className={cn(
           // 16px on phones: iOS Safari zooms the page into any field under 16px.
-          'flex-1 resize-none px-3 py-2 text-base md:text-sm',
+          'flex-1 resize-none px-3 py-2 text-base md:pointer-fine:text-sm',
           'border-2 border-input bg-background shadow-hard-sm',
           'focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0 focus:shadow-hard',
           'placeholder:text-muted-foreground',

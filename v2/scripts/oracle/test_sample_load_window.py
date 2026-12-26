@@ -97,6 +97,37 @@ ch, cm = map(int, re.search(r"OnCalendar=\*-\*-\* (\d\d):(\d\d):00 America/New_Y
 check("the history count ends by 1:30 AM", ch * 60 + cm + count_limit <= 90, f"{ch}:{cm:02d} + {count_limit}m")
 check("the history count never writes the tables", "--count-only" in count)
 
+# Then the next load's base read from the cases table (Dec 26 2026): once a week or when asked, never into the load.
+import os  # noqa: E402
+import tempfile  # noqa: E402
+
+
+def base_at(now_min: int, weekday: int, asked: bool, works: bool = True) -> tuple[str, bool]:
+    """What that step does at a time and a weekday, and whether it's still asked for afterwards."""
+    script = count[count.index('    inbox="${2:-'):]
+    script = re.sub(r"timeout \$\(\( base_budget \+ 5 \)\)m nice -n 10 python3 \S+ base \"\$inbox\" --budget-min \"\$base_budget\"",
+                    "{ echo RUN $base_budget; " + ("true" if works else "false") + "; }", script)
+    script = script.replace('fail "ingest_uscis_sample.py:base"', "echo FAIL")
+    with tempfile.TemporaryDirectory() as folder:
+        os.makedirs(os.path.join(folder, "loaded"))
+        mark = os.path.join(folder, "loaded", "base-asked")
+        if asked:
+            pathlib.Path(mark).touch()
+        out = subprocess.run(["bash", "-c", "rc=0; " + script, "runner", "uscis-history-count", folder], capture_output=True, text=True,
+                             env={"PT_NOW_MIN": str(now_min), "PT_WEEKDAY": str(weekday), "PATH": "/usr/bin:/bin"})
+        return out.stdout.strip() + out.stderr.strip(), os.path.exists(mark)
+
+
+check("on a Wednesday at 12:57 AM the base is read from the table, over by 1:30", base_at(57, 3, False) == ("RUN 33", False), str(base_at(57, 3, False)))
+check("on another night it isn't", base_at(57, 7, False) == ("", False), str(base_at(57, 7, False)))
+check("asked for, it runs on any night, and the asking is done", base_at(57, 7, True) == ("RUN 33", False), str(base_at(57, 7, True)))
+check("too near the load, it's asked again for the next night", base_at(85, 3, False)[1] and "RUN" not in base_at(85, 3, False)[0], str(base_at(85, 3, False)))
+check("one that fails is recorded, and stays asked for", base_at(57, 7, True, works=False) == ("RUN 33\nFAIL ingest_uscis_sample.py:base the next load's base "
+      "wasn't read from the cases table; the kept file stays", True) or "FAIL" in base_at(57, 7, True, works=False)[0] and base_at(57, 7, True, works=False)[1],
+      str(base_at(57, 7, True, works=False)))
+check("what tells people about a load reads that load's own figures", 'loaded/sample-figures.json"' in step
+      and 'sample_pages.py "$figures"' in step and 'block_update.py "$figures" --check-pages' in step)
+
 loader = importlib.machinery.SourceFileLoader("pt_db_refresh", str(HERE / "bin" / "permtracker-db-refresh"))
 spec = importlib.util.spec_from_loader("pt_db_refresh", loader)
 dr = importlib.util.module_from_spec(spec)

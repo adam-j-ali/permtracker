@@ -34,7 +34,7 @@ import type { CalendarEvent } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { CalendarListToggleContext } from "./calendar-view-context";
-import { CalendarEvent as CalendarEventComponent } from "./CalendarEvent";
+import { CalendarMonthEvent, CalendarEvent as CalendarEventComponent } from "./CalendarEvent";
 import { CalendarMobileList } from "./CalendarMobileList";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -140,6 +140,7 @@ export function CalendarView({
       customComponents: {
         toolbar: CalendarToolbar,
         event: CalendarEventComponent,
+        month: { event: CalendarMonthEvent },
       } as Components<CalendarEvent, object>,
     }),
     []

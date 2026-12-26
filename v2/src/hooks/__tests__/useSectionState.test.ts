@@ -941,6 +941,17 @@ describe('useSectionState', () => {
       });
     });
 
+    it('stays open when it is opened while its own fold is on the way', () => {
+      vi.useFakeTimers();
+      const dates = { pwdDeterminationDate: '2026-05-01', pwdExpirationDate: '2026-07-30' };
+      const { result, rerender } = renderHook(({ v }) => useSectionState(v), { initialProps: { v: {} as Partial<CaseFormData> } });
+      rerender({ v: dates });
+      act(() => result.current.openSection('pwd'));
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(result.current.sectionStates.pwd.isOpen).toBe(true);
+      vi.useRealTimers();
+    });
+
     describe('closeSection', () => {
       it('collapses a section', () => {
         const values = createFormData();

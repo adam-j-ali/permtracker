@@ -78,23 +78,39 @@ def block_split(rows: Iterable[tuple[str, str, str]]) -> dict:
     return out
 
 
-def eb_split(rows: Iterable[tuple[str, str, str]]) -> dict[str, dict]:
-    """Every online block's split, from (receipt, form, group) rows in receipt order; blocks with no I-485J left out."""
-    out: dict[str, dict] = {}
-    cur, buf = None, []
-    for receipt, form, grp in rows:
+class BlockSplits:
+    """Every online block's split, from its rows in receipt order, one block held at a time; blocks with no I-485J left
+    out."""
+
+    def __init__(self) -> None:
+        self._made: dict[str, dict] = {}
+        self._cur: str | None = None
+        self._buf: list[tuple[str, str, str]] = []
+
+    def add(self, receipt: str, form: str, grp: str) -> None:
         if not receipt.startswith("IOE"):
-            continue
+            return
         block = receipt[:8]
-        if block != cur:
-            if buf:
-                got = block_split(buf)
-                if got["filedWithJ"]:
-                    out[cur] = got
-            cur, buf = block, []
-        buf.append((receipt, form, grp))
-    if buf:
-        got = block_split(buf)
-        if got["filedWithJ"]:
-            out[cur] = got
-    return out
+        if block != self._cur:
+            self._close()
+            self._cur = block
+        self._buf.append((receipt, form, grp))
+
+    def _close(self) -> None:
+        if self._buf:
+            got = block_split(self._buf)
+            if got["filedWithJ"]:
+                self._made[self._cur] = got
+        self._buf = []
+
+    def out(self) -> dict[str, dict]:
+        self._close()
+        return self._made
+
+
+def eb_split(rows: Iterable[tuple[str, str, str]]) -> dict[str, dict]:
+    """BlockSplits over (receipt, form, group) rows in receipt order."""
+    splits = BlockSplits()
+    for receipt, form, grp in rows:
+        splits.add(receipt, form, grp)
+    return splits.out()

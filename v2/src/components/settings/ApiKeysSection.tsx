@@ -23,6 +23,7 @@ import { DEFAULT_SCOPES, GRANTABLE_SCOPES, SCOPE_LABELS, type ApiScope } from "@
 import { MCP_URL } from "@/lib/api/addresses";
 import { checkedLabel } from "@/lib/time";
 import { Button } from "@/components/ui/button";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -389,9 +390,11 @@ export default function ApiKeysSection() {
         <div className="space-y-4 text-sm">
           <div>
             <p className="mb-1 font-semibold">From a script</p>
-            <code className="block overflow-x-auto border-t-2 border-[var(--object-border)] bg-muted px-3 py-2 font-mono text-sm whitespace-pre border-2">
-              {`curl -H "Authorization: Bearer YOUR_KEY" \\\n  https://permtracker.app/v1/queue`}
-            </code>
+            <ScrollBox label="An example call" className="border-2 border-[var(--object-border)] bg-muted px-3 py-2">
+              <code className="block w-max font-mono text-sm whitespace-pre">
+                {`curl -H "Authorization: Bearer YOUR_KEY" \\\n  https://permtracker.app/v1/queue`}
+              </code>
+            </ScrollBox>
           </div>
           <div>
             <p className="mb-1 font-semibold">In an AI assistant</p>
