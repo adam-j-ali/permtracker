@@ -1,7 +1,7 @@
 import { query, mutation, action, internalMutation, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { endSessions, openIdentity } from "./lib/accountLock";
-import { v } from "convex/values";
+import { endSessions, openIdentity, signedInNow } from "./lib/accountLock";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, extractUserIdFromAction } from "./lib/auth";
 import { encryptToken } from "./lib/crypto";
@@ -25,6 +25,7 @@ import { ACCOUNT_DELETION_DAYS } from "../src/lib/auth/session";
 import { isPushServiceUrl } from "./lib/pushHosts";
 import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
+import { refuseUnproven, type Asking } from "./lib/provenNow";
 import { joinsPractice, lookSoon } from "./lib/practiceNews";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
@@ -1161,6 +1162,8 @@ export const prepareImmediateDeletion = internalMutation({
     userId: v.id("users"),
   },
   handler: async (ctx, { userId }) => {
+    // Asked at the write: a password reset can end the session after the action looked.
+    if ((await signedInNow(ctx)) !== userId) throw new Error("Not authenticated");
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
@@ -1209,16 +1212,23 @@ export const prepareImmediateDeletion = internalMutation({
  * scheduled deletion. Sends a confirmation email, then permanently
  * deletes all user data.
  *
- * Precondition: User must have an active scheduled deletion (deletedAt set and in future).
+ * Precondition: User must have an active scheduled deletion (deletedAt set and in future), and prove it's them
+ * (convex/lib/provenNow.ts). A page from before the password was asked for sends none, and shows what's thrown.
  *
  * @returns Object with success status
  */
 export const immediateAccountDeletion = action({
-  args: {},
-  handler: async (ctx): Promise<{ success: boolean; message: string }> => {
+  args: { password: v.optional(v.string()) },
+  handler: async (ctx, { password }): Promise<{ success: boolean; message: string }> => {
     const identity = await openIdentity(ctx);
-    if (!identity) {
+    const me: Asking | null = identity && (await ctx.runQuery(internal.deleteNow.who, {}));
+    if (!identity || !me) {
       throw new Error("Not authenticated");
+    }
+    const unproven = await refuseUnproven(ctx, me, password);
+    if (unproven) {
+      const noBox = me.hasPassword && password === undefined;
+      throw new ConvexError(noBox ? "Reload this page, then enter your password to delete your account now." : unproven.message);
     }
     const userId = extractUserIdFromAction(identity.subject);
 
