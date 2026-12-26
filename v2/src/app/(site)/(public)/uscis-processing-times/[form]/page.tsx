@@ -182,6 +182,7 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@/lib/i130Moved";
 import { I130CategoryNote, IR_F2A_ANCHOR, IR_F2A_FAQ, IrOrF2a } from "@/components/uscis/I130Categories";
 import { FormFacts } from "@/components/uscis/FormFacts";
+import { H1bPetitionFees } from "@/components/uscis/H1bPetitionFees";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { PremiumSpeedLine } from "@/components/uscis/PremiumSpeed";
 import { I140Queue, I140_QUEUE_FAQS } from "@/components/uscis/I140Queue";
@@ -1523,7 +1524,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <p className="mt-2 text-base leading-relaxed text-soft">
           <KeepWhole>
             {"An H-1B “transfer” is a new employer's own I-129. USCIS posts no transfer time, so if it asks to extend your stay in the US, read the extension of stay time."}
-          </KeepWhole>
+          </KeepWhole>{" "}
+          <Link href="/tools/job-change-check#h1b-transfer" className="link font-bold">
+            <KeepWhole>H-1B transfer checklist</KeepWhole>
+          </Link>
         </p>
       ) : null}{" "}
       {h4 && fresh ? (
@@ -1629,6 +1633,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           {/* Under the answer: the fee, the edition and where to file, each from USCIS's own pages. */}
           <FormFacts form={page.form} editions={editions} today={easternDay()} />{" "}
+          {page.form === "I-129" ? <H1bPetitionFees /> : null}{" "}
           {counted ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">
               <KeepWhole>{counted.text}</KeepWhole>{" "}

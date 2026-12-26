@@ -68,6 +68,17 @@ export const FEE_SCHEDULE = {
   asylumReadIso: "2026-12-22",
   i129H1bPaper: 780,
   i129H1bOnline: 730,
+  // The rest of an H-1B petition's cost, from the I-129's H-1B entry (topic 97264) in the same edition, read Dec 25 2026.
+  // The 25-employee line is in the form's own instructions, edition 09/09/26.
+  /** The form's fee from a small employer (25 or fewer full-time equivalent employees) or a nonprofit, paper or online. */
+  i129H1bSmall: 460,
+  /** The ACWIA training fee, by the same 25-employee line. */
+  h1bTraining: { regular: 1500, small: 750 } as const,
+  /** The Fraud Prevention and Detection Fee: a first H-1B petition for the worker, or a change of employer. */
+  h1bFraud: 500,
+  /** Pub. L. 114-113's fee: 50 or more US employees, more than half of them on H-1B or L-1. */
+  h1bMostlyVisaStaff: 4000,
+  h1bReadIso: "2026-12-25",
   i539Paper: 470,
   i539Online: 420,
   i130Paper: 675,

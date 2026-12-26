@@ -49,9 +49,46 @@ def http(code: int) -> urllib.error.HTTPError:
     return urllib.error.HTTPError("https://www.uscis.gov/x", code, "x", {}, None)
 
 
+def alert_page(title: str, *alerts: str) -> str:
+    """A USCIS page with its alert boxes, in the markup of Dec 25 2026."""
+    return f'<h1 class="page-title js-page-title"><span>{title}</span></h1>' + "".join(
+        '<div class="alert-message"><div class="messages messages--info " id>\n<span class="usa-sr-only">Alert Type info</span>'
+        f'<div class="messages__text"><p>{a.replace("ALERT:", "<strong>ALERT</strong>:&nbsp;")}&nbsp;</p></div>\n </div>\n</div>'
+        for a in alerts) + "<p>Who pays the $100,000 payment:</p>"
+
+
+def check_alerts() -> None:
+    """The alert is read from its own box, once a day; a reworded one takes a new day, and another page keeps what's held."""
+    w = u.watched_alerts()[0]
+    real = u.et_today
+    db = empty_db()
+
+    def go(page, day: str) -> int:
+        u.et_today = lambda: day
+        return u.run(db, fetch=fetcher({w["url"]: page}), sleep=no_sleep, only="alerts")
+    held = lambda: u.read_doc(db, u.ALERTS_KEY)["alerts"][w["key"]]  # noqa: E731
+    try:
+        code = go(alert_page(w["title"], "ALERT: Another fee.", w["text"]), "2026-12-26")
+        check("the watched alert alone, word for word", code == 0 and held() == {"text": w["text"], "since": "2026-12-26"}, str(held()))
+        go(alert_page(w["title"], w["text"]), "2026-12-27")
+        check("the same words keep their day", held()["since"] == "2026-12-26")
+        go(alert_page(w["title"], w["text"], "ALERT: The $100,000 is due again."), "2026-12-28")
+        check("a second alert on it counts as new words", held()["since"] == "2026-12-28" and "due again" in held()["text"])
+        go(alert_page(w["title"], "ALERT: Another fee."), "2026-12-29")
+        check("taken down is empty, whatever the page's text still says", held() == {"text": "", "since": "2026-12-29"}, str(held()))
+        before = u.read_doc(db, u.ALERTS_KEY)
+        check("another page in its place keeps what's held",
+              go("<h1>Page Not Found</h1>", "2026-12-30") == 1 and u.read_doc(db, u.ALERTS_KEY) == before)
+        f = fetcher({w["url"]: http(503)})
+        check("a refusal does too, and isn't our failure", u.run(db, fetch=f, sleep=no_sleep, only="alerts") == 0
+              and u.read_doc(db, u.ALERTS_KEY) == before)
+    finally:
+        u.et_today = real
+
+
 def fetcher(answers: dict):
     """A stand-in fetch: a URL's answer is text, or an exception to raise. The closings page reads all open unless given."""
-    answers = {u.CLOSINGS_URL: ALL_OPEN, **answers}
+    answers = {u.CLOSINGS_URL: ALL_OPEN, **{w["url"]: alert_page(w["title"], w["text"]) for w in u.watched_alerts()}, **answers}
     calls: list[str] = []
 
     def fetch(url: str) -> str:
@@ -91,9 +128,10 @@ def fresh(db, dataset: str) -> dict | None:
 
 
 def read_today():
-    """A database whose form editions were read today: the other lists are what's tested."""
+    """A database whose form editions and watched alerts were read today: the other lists are what's tested."""
     db = empty_db()
     u.write_doc(db, u.FORMS_KEY, {"read_on": u.et_today(), "forms": {}})
+    u.write_doc(db, u.ALERTS_KEY, {"read_on": u.et_today(), "alerts": {}})
     return db
 
 
@@ -485,6 +523,7 @@ def main() -> int:
     check("its freshness is the day it was read", (fresh(db, u.CLOSINGS_DATASET) or {}).get("max_age_days") == 4)
 
     check_form_updates()
+    check_alerts()
 
     # --- a defect here crashes ----------------------------------------------
     try:
