@@ -384,7 +384,7 @@ export function h1bTimes(doc: UscisPosted | null, today: string): H1bTimes | nul
     return [{ subtype: k.subtype, label: k.label, office: at.length === 1 ? at[0]!.office : null, min, max }];
   });
   if (held.length === 0) return null;
-  const said = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  const said = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
   return { published: doc.published, rows: held, sentence: `USCIS posts ${said}.` };
 }
 
