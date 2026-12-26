@@ -68,8 +68,8 @@ export function ClouderaTrack({ lastPerm, today }: { lastPerm: string | null; to
 
   return (
     <figure>
-      <ChartTips label="The Cloudera case, from the investigation to the end of its PERM bar" scroll="overflow-x-auto pb-2">
-        <div className="sm:min-w-[640px]" role="group" aria-label={`Cloudera: DOJ's investigation from ${shortDate(c.investigationOpened)}, DOL's suspension from ${shortDate(c.suspended)}, no PERM filing until about ${shortDate(barEnd)}`}>
+      <ChartTips label="The Cloudera case, from the investigation to the end of its PERM bar">
+        <div role="group" aria-label={`Cloudera: DOJ's investigation from ${shortDate(c.investigationOpened)}, DOL's suspension from ${shortDate(c.suspended)}, no PERM filing until about ${shortDate(barEnd)}`}>
           {rows.map((r) => (
             <div key={r.label} className="grid grid-cols-1 items-center border-b border-border/60 sm:grid-cols-[8.5rem_1fr]">
               <p className="pt-2 text-sm font-bold sm:pr-3 sm:pt-0">{keepWhole(r.label)}</p>{" "}

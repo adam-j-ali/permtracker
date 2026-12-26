@@ -39,16 +39,16 @@ const n = (x: number) => x.toLocaleString("en-US");
 // ---------------------------------------------------------------------------
 
 /**
- * The four steps in a row. On a wide screen a rail runs above them, one
- * numbered lime stop over each step, so the order reads as one line; below
- * 1024px the steps stack in one column, each carrying its own number, with a
+ * The four steps in a row. With 56rem to stand in, a rail runs above them, one
+ * numbered lime stop over each step, so the order reads as one line; with
+ * less (a tablet, or a small computer beside the page rail) the steps stack in one column, each carrying its own number, with a
  * line from one card down to the next (`.track-stack` in globals.css). Two
  * columns there had read as a grid, not as steps in order.
  */
 export function Track({ steps, children }: { steps: readonly string[]; children: ReactNode }) {
   return (
-    <div>
-      <div aria-hidden="true" className="relative mb-5 hidden grid-cols-4 gap-8 lg:grid">
+    <div className="@container">
+      <div aria-hidden="true" className="relative mb-5 hidden grid-cols-4 gap-8 @[56rem]:grid">
         <span className="absolute left-[12.5%] right-[12.5%] top-1/2 h-1 -translate-y-1/2 bg-foreground" />
         {steps.map((name, i) => (
           <Fragment key={name}>
@@ -60,7 +60,7 @@ export function Track({ steps, children }: { steps: readonly string[]; children:
           </Fragment>
         ))}
       </div>{" "}
-      <ol aria-label="The four steps, in order" className="track-stack grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8 [&>*]:min-w-0">
+      <ol aria-label="The four steps, in order" className="track-stack grid grid-cols-1 gap-6 @[56rem]:grid-cols-4 @[56rem]:gap-8 [&>*]:min-w-0">
         {children}
       </ol>
     </div>
@@ -105,7 +105,7 @@ export function Station({
     <li className="object flex flex-col p-5">
       <p className="flex items-center gap-2 font-heading text-lg font-bold">
         {/* The rail above carries the numbers on a wide screen. */}
-        <span className="grid size-8 shrink-0 place-items-center border-2 border-foreground bg-primary text-base text-primary-foreground lg:hidden">
+        <span className="grid size-8 shrink-0 place-items-center border-2 border-foreground bg-primary text-base text-primary-foreground @[56rem]:hidden">
           {step}
         </span>{" "}
         {name}

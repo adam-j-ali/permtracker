@@ -7,7 +7,7 @@ import { render, screen } from "@testing-library/react";
 import { Track } from "../BoardParts";
 
 describe("/today's track of four steps", () => {
-  it("stacks the steps in one column below 1024px and joins them with the connector rule", () => {
+  it("stacks the steps in one column where they have too little room for four, and joins them with the connector rule", () => {
     // Arrange
     const css = readFileSync(join("src", "app", "globals.css"), "utf8");
     // Act
@@ -19,10 +19,10 @@ describe("/today's track of four steps", () => {
     );
     const list = screen.getByRole("list", { name: "The four steps, in order" });
     // Assert
-    expect(list).toHaveClass("track-stack", "grid-cols-1", "lg:grid-cols-4");
+    expect(list).toHaveClass("track-stack", "grid-cols-1", "@[56rem]:grid-cols-4");
     // Two columns between phone and desktop read as a grid, not as steps in order.
     expect(list.className).not.toMatch(/\bsm:grid-cols-2\b/);
-    expect(css).toMatch(/@media \(max-width: 1023px\)\s*\{\s*\.track-stack > li \{/);
+    expect(css).toMatch(/@container \(width < 56rem\)\s*\{\s*\.track-stack > li \{/);
     expect(css).toMatch(/\.track-stack > li:not\(:last-child\)::after \{[^}]*content: "";/);
   });
 });
