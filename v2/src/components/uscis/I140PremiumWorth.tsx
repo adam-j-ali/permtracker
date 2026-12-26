@@ -4,6 +4,7 @@ import { PremiumClock } from "@/components/tools/PremiumClock";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { FEE_SCHEDULE } from "@/lib/perm";
+import { premiumSpeed, type PremiumSpeedDoc } from "@/lib/premiumSpeed";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
@@ -12,7 +13,9 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
  * 214.2(h)(13)(iii)(E), 204.5(e), 205.1(a)(3)(iii)(C). The fee is the one schedule's (greenCardFees.ts), set by
  * 91 FR 1059 and in force since March 1, 2026.
  */
-export function I140PremiumWorth() {
+export function I140PremiumWorth({ speed = null }: { speed?: PremiumSpeedDoc | null }) {
+  const view = premiumSpeed(speed);
+  const usual = view ? ([view.low, view.high] as const) : null;
   return (
     <section id="premium-h" aria-labelledby="premium-title" className="mt-12 scroll-mt-24 border-2 border-border bg-tint p-6 shadow-hard sm:p-8">
       <h2 id="premium-title" className={SECTION_TITLE}>
@@ -68,7 +71,7 @@ export function I140PremiumWorth() {
           </p>
         </li>
       </ol>{" "}
-      <PremiumClock />{" "}
+      <PremiumClock usual={usual} />{" "}
       <p className="mt-4 text-sm text-muted-foreground">
         <KeepWhole>
           {"Otherwise, a priority date that's years from current gains little from a faster I-140. The fee is " +

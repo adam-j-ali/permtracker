@@ -79,6 +79,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/tools/rfe-response-deadline": { exempt: "a deadline from the date on USCIS's notice" },
   "/tools/job-change-check": { exempt: "the rules for changing jobs or a layoff, not a wait" },
   "/tools/job-change-check#exact-days": { exempt: "a section of /tools/job-change-check: a rule about keeping a priority date, not a wait" },
+  "/premium-processing": { exempt: "the paid service's own page: its approvals in our sample beside USCIS's limit, and the days left on one case" },
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
   // Visa availability
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },

@@ -54,6 +54,10 @@ export const PREMIUM_PAGE_FAQS: readonly { q: string; a: string }[] = [
     a: `${fees.slice(0, -1).join(", ")} or ${fees[fees.length - 1]}, by the form, on USCIS's fee schedule of ${FEE_SCHEDULE.edition}. It's on top of the form's own fee.`,
   },
   {
+    q: "Does the address I mail it to change how long it takes?",
+    a: "No. A lockbox like Elgin or Phoenix only opens the package, takes the fee and issues the receipt number. A USCIS service center then decides the case. What matters is the right address for where the job is, because the count starts the day the package gets there.",
+  },
+  {
     q: "Does premium processing make an approval more likely?",
     a: "No. It buys an answer by a date. The answer can be an approval, a denial or a request for more evidence.",
   },

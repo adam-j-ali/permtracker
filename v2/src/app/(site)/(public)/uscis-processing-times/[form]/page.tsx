@@ -1144,7 +1144,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         </PageSection>
       ) : null}
       <StepPlacesSection data={places} foldOnPhone foldOnWide />{" "}
-      {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} /> : null}{" "}
+      {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} premium={premiumSpeed} /> : null}{" "}
       {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : summary ? sharePaper : null}
     </>
   );
@@ -1809,7 +1809,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               {isI140 ? (
                 <PhonePart row shutOn="both" title={`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`} line="It tends to pay when H-1B time is running out, a job change is likely, or the date is nearly current.">
                   <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
-                    <I140PremiumWorth />
+                    <I140PremiumWorth speed={premiumSpeed} />
                   </div>
                 </PhonePart>
               ) : null}{" "}
