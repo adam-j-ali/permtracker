@@ -128,6 +128,12 @@ export function asylumClock(input: AsylumClockInput): AsylumClockResult {
   };
 }
 
+/** The days a running clock reaches 150 and 180, the same day whichever day it's read on. */
+export function clockDays(clock: AsylumClockResult, today: string): { applyOn: string; cardOn: string } {
+  const on = (n: number) => addDays(today, n - clock.days);
+  return { applyOn: on(ASYLUM_RULES.applyAfterDays), cardOn: on(ASYLUM_RULES.cardAfterDays) };
+}
+
 /** The first day USCIS suggests filing a renewal of a card that ends on `endsOn`, or null when that isn't a day. */
 export function renewFrom(endsOn: string): string | null {
   return Number.isNaN(dayNumber(endsOn)) ? null : addDays(endsOn, -ASYLUM_RULES.renewWithinDays);

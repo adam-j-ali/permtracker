@@ -145,3 +145,28 @@ describe("a card's end date", () => {
     expect(ends("2026-12-01")).toContain("This card ended on Tuesday, December 1, 2026.");
   });
 });
+
+describe("a day that has passed", () => {
+  // Today is December 22, 2026.
+  it("is the real day 180 when nothing stopped the clock, never today", () => {
+    const { container } = render(<AsylumClockCalculator />);
+    set("Filing date", "2026-01-10");
+    const text = container.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("A card can be issued from Jul 9, 2026");
+    expect(text).toContain("File the I-765 from Jun 9, 2026");
+    expect(text).toContain("166 days past");
+    expect(text).not.toContain("Dec 22, 2026");
+  });
+
+  it("isn't guessed once hearings stopped the clock along the way", () => {
+    const text = inCourt();
+    set("Day of the hearing", "2026-03-01");
+    set("Adjournment code", "01");
+    pick("Add a hearing");
+    fireEvent.change(screen.getAllByLabelText("Day of the hearing")[1]!, { target: { value: "2026-06-01" } });
+    fireEvent.change(screen.getAllByLabelText("Adjournment code")[1]!, { target: { value: "13" } });
+    expect(text()).toContain("your clock is at 254 days");
+    expect(text()).toContain("The 180 days have run");
+    expect(text()).not.toMatch(/issued from (Jul|Dec)/);
+  });
+});

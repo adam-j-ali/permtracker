@@ -30,25 +30,21 @@ export function FoldedFigures({
   className?: string;
 }) {
   return (
-    <span
-      data-folded=""
-      className={cn(
-        "folded sm:hidden",
-        wrap ? "flex-wrap gap-x-4" : "flex-col",
-        className,
-      )}
-    >
-      {items.map(({ key, label, value }) =>
-        value === null || value === undefined || value === false || value === "" ? null : (
-          <Fragment key={key}>
-            <span>
-              <span className="text-muted-foreground">{keepWhole(label)}:</span>{" "}
-              {keepWhole(value)}
-            </span>{" "}
-          </Fragment>
-        ),
-      )}
-    </span>
+    <>
+      {/* The space keeps the row's name apart from the first label where the two are read as one line of text. */}{" "}
+      <span data-folded="" className={cn("folded sm:hidden", wrap ? "flex-wrap gap-x-4" : "flex-col", className)}>
+        {items.map(({ key, label, value }) =>
+          value === null || value === undefined || value === false || value === "" ? null : (
+            <Fragment key={key}>
+              <span>
+                <span className="text-muted-foreground">{keepWhole(label)}:</span>{" "}
+                {keepWhole(value)}
+              </span>{" "}
+            </Fragment>
+          ),
+        )}
+      </span>
+    </>
   );
 }
 

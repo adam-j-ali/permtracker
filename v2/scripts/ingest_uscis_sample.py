@@ -1683,6 +1683,11 @@ HISTORY_STARTED = "history-started"
 # the same file goes straight to its writes (Dec 7 2026: a run spent its whole budget reading the file and working out
 # every step time, then wrote 1,000 rows; each run on that file would have done the same). Removed by a whole load.
 HISTORY_FIGURES = "history-figures.json"
+# The file those figures were counted from, compressed beside them by the evening's count. A newer export lands at about
+# 2:30 AM, between that count and the night's load, and reading it takes longer than the night's window (Dec 25 and 26
+# 2026: two nights read the new file and wrote no row). The load then writes the file already counted; the newer one is
+# counted that evening.
+COUNTED_HISTORY = "counted-history.csv"
 
 
 def table_history(db, page: int | None = None):
@@ -2072,6 +2077,19 @@ def saved_figures(figures_path: str, signature: str) -> dict | None:
     return saved if saved.get("signature") == signature and all(k in saved for k in HISTORY_COUNTED) else None
 
 
+def counted_earlier(folder: str) -> tuple[str, dict] | None:
+    """The file the evening's count read and what it counted, or None when either is missing or they don't belong
+    together."""
+    path = os.path.join(folder, LOADED, COUNTED_HISTORY + ".gz")
+    try:
+        with open(os.path.join(folder, LOADED, HISTORY_FIGURES), encoding="utf-8") as f:
+            saved = json.load(f)
+        whole = saved["copy"] == file_signature(path) and all(k in saved for k in HISTORY_COUNTED)
+    except (OSError, ValueError, KeyError):
+        return None
+    return (path, saved) if whole else None
+
+
 def save_figures(figures_path: str, signature: str, got: dict) -> None:
     os.makedirs(os.path.dirname(figures_path), exist_ok=True)
     with open(figures_path + ".tmp", "w", encoding="utf-8") as f:
@@ -2172,6 +2190,11 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
         figures_path = os.path.join(folder, LOADED, HISTORY_FIGURES)
         signature = file_signature(path)
         got = saved_figures(figures_path, signature)
+        earlier = counted_earlier(folder) if got is None and not count_only else None
+        if earlier:
+            path, got = earlier
+            signature = got["signature"]
+            print("a newer file came after the evening's count: the counted one is written, and tonight's is counted this evening", flush=True)
         if got is None:
             got = count_history(db, folder, path)
             phase.done("the file read and its figures counted")
@@ -2212,6 +2235,13 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
         phase.done("the figures stored")
     waits_note = got["stored"]
     if count_only:
+        # After everything is stored, so a copy that can't be made costs the night's load a read and nothing else.
+        copy = keep_loaded(path, folder, COUNTED_HISTORY)
+        if file_signature(path) == signature:
+            save_figures(figures_path, signature, {**got, "copy": file_signature(copy)})
+        else:
+            os.remove(copy)
+        phase.done("the counted file kept for the night's load")
         note = f"{as_of}: {count:,} history rows counted, {waits_note}; the night's load writes the rows"
         print(note)
         return 0 if record_run(db, run, status="ok", rows_written=0, note=note[:500], started_at=started) else 1
@@ -2231,12 +2261,13 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
     else:
         prev = table_history(db)
     counts: dict[str, int] = {}
+    writing = file_signature(path)
     changes = merge_keyed(prev, iter_history(path), settle_current=True)
     stmts = Drained(history_statements(changes, counts))
     stopped = run_guarded(db, stmts, started, budget_s=budget_s)
     stopped = None if stmts.done else stopped
     phase.done(f"{sum(counts.values()):,} changed rows written")
-    if not stopped and file_signature(path) != signature:
+    if not stopped and file_signature(path) != writing:
         stopped = "a newer file replaced this one while it was written"
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
@@ -2248,7 +2279,14 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
         return 0
     write_doc(db, "uscis_sample_steps", figs)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
-    kept = keep_loaded(path, folder, "sample-history.csv")
+    if is_packed(path):
+        kept = os.path.join(folder, LOADED, "sample-history.csv.gz")
+        os.replace(path, kept)
+    else:
+        kept = keep_loaded(path, folder, "sample-history.csv")
+        spare = os.path.join(folder, LOADED, COUNTED_HISTORY + ".gz")
+        if os.path.exists(spare):
+            os.remove(spare)
     phase.done("the loaded file kept, compressed")
     if held and os.path.exists(held):
         os.remove(held)

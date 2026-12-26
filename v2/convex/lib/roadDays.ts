@@ -10,7 +10,7 @@
  * (./savedFactUses.ts). To the account alone, like the asylum interview (./asylumInterview.ts): never a second reminder
  * recipient, and never a calendar outside the app. The app's own calendar page shows them behind the same switch.
  */
-import { asylumClock, ASYLUM_RULES, type AsylumClockResult } from "../../src/lib/asylumClock";
+import { asylumClock, ASYLUM_RULES, clockDays } from "../../src/lib/asylumClock";
 import { savedCourtClock } from "../../src/lib/asylumCourtClock";
 import { asylumCourtClockOpen } from "./asylumCourt";
 import { asylumStanding, heldInCourt } from "./caseOutcomes";
@@ -18,7 +18,7 @@ import { dacaRenewalIn, dacaRenewalWindow } from "./daca";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import type { CalendarRoadDayType, CaseRoadDayType } from "./roadDayWords";
 import { allowsUse, savedFactUseOpen, type SavedFactAccount } from "./savedFactUses";
-import { dayFromNumber, dayNumber, daysBetween } from "./time";
+import { daysBetween } from "./time";
 import { reregisteredForCurrentPeriod, reregistrationWindow, tpsDesignationOf } from "./tps";
 
 type Facts = object;
@@ -28,12 +28,6 @@ const held = (c: Facts, field: string) => typeof get(c, field) === "string" && (
 /** Whether this account's DACA, TPS and asylum days may be emailed. */
 export function roadDaysFor(user: SavedFactAccount | null | undefined): boolean {
   return savedFactUseOpen("roadDays") && allowsUse(user, "roadDays");
-}
-
-/** The days a running clock reaches 150 and 180, the same day whichever day it's read on. */
-function clockDays(clock: AsylumClockResult, today: string): { applyOn: string; cardOn: string } {
-  const on = (n: number) => dayFromNumber(dayNumber(today) + n - clock.days);
-  return { applyOn: on(ASYLUM_RULES.applyAfterDays), cardOn: on(ASYLUM_RULES.cardAfterDays) };
 }
 
 /**
