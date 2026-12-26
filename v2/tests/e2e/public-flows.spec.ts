@@ -17,6 +17,10 @@ import type { Page } from "@playwright/test";
 // Each flow stands alone (no flow reads another's state), so one failing never
 // skips the rest: in serial mode a failure hid every flow after it.
 
+/** A part shut behind its title, opened the way a reader opens it, once the page's scripts have shut it (`fold-live`).
+ *  A click before that shuts what the server drew open. */
+const openPart = (page: Page, title: string) => page.locator("details.fold-live > summary").filter({ hasText: title }).click();
+
 test("the case lookup answers a real case number", async ({ page }) => {
   await page.goto("/perm-case-status");
   // A case number from the live data, not a hardcoded one: the decision
@@ -117,7 +121,7 @@ test("PERM by the numbers draws every tile and the card sorter, which pauses", a
   }
   await expect(page.getByRole("link", { name: /Download the files/ })).toHaveAttribute("href", "/open-data");
   // The sorter sits in the part that says how the page counts, shut until a reader opens it.
-  await page.locator("summary").filter({ hasText: "How we count it" }).click();
+  await openPart(page, "How we count it");
   const pause = page.getByRole("button", { name: "Pause the card sorter" });
   await pause.scrollIntoViewIfNeeded();
   await pause.click();
@@ -209,13 +213,9 @@ test("a filing month opens to a day, and the day's list filters by status", asyn
   await expect(page.locator('a[href^="/perm-case-status?case=G-"]').first()).toBeVisible();
 });
 
-/** The queue's wall waits under its title: opened the way a reader opens it, once the page's scripts have shut it
- *  (`fold-live`). A click before that opens nothing: the server draws it open. */
-const openWall = (page: Page) => page.locator("details.fold-live > summary").filter({ hasText: "Still waiting, month by month" }).click();
-
 test("the queue wall goes back to a past day and returns to today", async ({ page }) => {
   await page.goto("/perm-queue");
-  await openWall(page);
+  await openPart(page, "Still waiting, month by month");
   const slider = page.getByRole("slider", { name: "Day", exact: true });
   await expect(slider).toHaveAttribute("aria-valuetext", "Today");
   await page.getByRole("button", { name: "A day earlier" }).click();
@@ -270,7 +270,7 @@ test("a filing month says what moved since the last replayed day, and its first 
 
 test("the queue wall says what moved since the last replayed day, and a waiting status opens its cases", async ({ page }) => {
   await page.goto("/perm-queue");
-  await openWall(page);
+  await openPart(page, "Still waiting, month by month");
   const line = page.getByText(/^Since the end of [A-Z][a-z]+day, [A-Z][a-z]{2} \d+/);
   // A day nothing moved draws nothing (src/components/queue/SinceDay.tsx).
   if ((await line.count()) === 0) return;
@@ -284,7 +284,7 @@ test("the queue wall says what moved since the last replayed day, and a waiting 
 
 test("the queue wall draws DOL's line day by day, ending now", async ({ page }) => {
   await page.goto("/perm-queue");
-  await openWall(page);
+  await openPart(page, "Still waiting, month by month");
   const chart = page.getByRole("group", { name: /^PERM cases in analyst review at the end of each day: [\d,]+ on .*, [\d,]+ now\.$/ });
   await expect(chart).toBeVisible();
   // The readout answers the keyboard: End lands on today's live count.
