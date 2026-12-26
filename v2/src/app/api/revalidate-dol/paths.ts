@@ -34,6 +34,7 @@ export const DOL_PAGES = [
   "/",
   // The hub's queue tape flags the month DOL is deciding (lib/db/dolPosition.ts).
   "/today",
+  "/login",
   "/signup",
   "/faq",
   "/llms.txt",

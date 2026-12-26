@@ -83,7 +83,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
           </div>
 
           {/* The road and the answer. */}
-          <div className={cn(CARD, "relative z-10 -mt-4 p-5 pt-8 sm:p-6 sm:pt-9")}>
+          <div className={cn(CARD, "relative z-10 -mt-4 p-5 pt-8 pb-10 sm:p-6 sm:pt-9 sm:pb-11")}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-heading text-lg font-bold">Your green card</span>{" "}
               <span className={cn("border border-[#141414]/30 px-1.5 text-sm", MUTED)}>Sample case</span>
