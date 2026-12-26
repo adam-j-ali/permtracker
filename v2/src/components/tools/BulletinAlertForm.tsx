@@ -70,6 +70,12 @@ type Country = (typeof COUNTRIES)[number]["value"];
 
 const isCountry = (v: string | null): v is Country => COUNTRIES.some((c) => c.value === v);
 
+/** What's being watched, in the short names, so the closed line stays within two lines on the narrowest phone. */
+function watched(category: string, country: string, chart: string): string {
+  const where = country === "worldwide" ? "All countries" : (COUNTRIES.find((c) => c.value === country)?.label ?? country);
+  return `${LINE_CATEGORY_SHORT[category] ?? category}, ${where}, ${chart === FILING_CHART ? "Filing dates" : "Final action"}`;
+}
+
 /** The line and the date to watch: open, or for a short box behind a line that names them. */
 function Choices({ short, picked, children }: { short: boolean; picked: string; children: React.ReactNode }) {
   if (!short) return <>{children}</>;
@@ -231,7 +237,7 @@ export function BulletinAlertForm({
       ) : null}
       <Choices
         short={short}
-        picked={`${CATEGORIES.find((c) => c.value === category)?.label ?? category}, ${COUNTRIES.find((c) => c.value === country)?.label ?? country}, ${CHARTS.find((c) => c.value === chart)?.label ?? chart}`}
+        picked={watched(category, country, chart)}
       >
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div>

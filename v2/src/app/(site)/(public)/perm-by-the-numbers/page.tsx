@@ -350,7 +350,7 @@ export default async function PermByTheNumbersPage() {
         {pulse ? (
           <Tile
             id="decided"
-            className="lg:col-span-5"
+            className="lg:col-span-12"
             figure={formatInt(pulse.day.total)}
             claim={`decided on ${weekdayOf(pulse.day.date)}, ${monthDay(pulse.day.date)}`}
             sub={
