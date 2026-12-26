@@ -1,0 +1,127 @@
+name: Publish the code packages
+
+# Publishes `permtracker` to npm and PyPI from main, with no password or token kept anywhere: each site trusts this
+# file, in this repository, in the `packages` environment, and gives the job a key that lasts minutes (npm and PyPI
+# "trusted publishing"). Started by hand with the version to publish, once a release holding it is on main:
+#
+#   gh workflow run publish-sdk.yml -f version=0.8.1
+#
+# The build and its tests run in a job that can't publish. The two publishing jobs only send what that job built, and
+# a version a site already has is skipped, so a run that failed halfway can simply be started again.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to publish, as both packages state it"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-sdk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: v2/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.x
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.14"
+      - name: Both packages state this version, and their changelogs name it
+        working-directory: v2
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python3 scripts/sdk_version.py "$VERSION"
+      - name: Install
+        working-directory: v2
+        run: pnpm install --frozen-lockfile
+      - name: Test both packages
+        working-directory: v2
+        run: |
+          pnpm exec vitest run --bail=0 sdk/__tests__
+          python3 scripts/test_sdk_python.py
+      - name: Build both packages
+        working-directory: v2
+        run: |
+          node scripts/build_sdk.mjs
+          mkdir -p "$RUNNER_TEMP/npm" "$RUNNER_TEMP/pypi"
+          (cd sdk && npm pack --pack-destination "$RUNNER_TEMP/npm")
+          python3 -m pip install --quiet build==1.6.1
+          python3 -m build --outdir "$RUNNER_TEMP/pypi" sdk-python
+          ls -l "$RUNNER_TEMP/npm" "$RUNNER_TEMP/pypi"
+          # The code itself has to be in there: an unbuilt package packs without a word.
+          tar -tzf "$RUNNER_TEMP"/npm/*.tgz > "$RUNNER_TEMP/npm.txt"
+          grep -q '^package/dist/index.js$' "$RUNNER_TEMP/npm.txt"
+          grep -q '^package/dist/cli.js$' "$RUNNER_TEMP/npm.txt"
+          python3 -m zipfile -l "$RUNNER_TEMP"/pypi/*.whl | grep -q 'permtracker/cli.py'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm
+          path: ${{ runner.temp }}/npm
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pypi
+          path: ${{ runner.temp }}/pypi
+          if-no-files-found: error
+
+  npm:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: packages
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm
+          path: npm
+      - name: Publish to npm
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if npm view "permtracker@$VERSION" version >/dev/null 2>&1; then echo "npm already has $VERSION"; exit 0; fi
+          npm publish "./npm/permtracker-$VERSION.tgz" --access public
+      - name: Read it back
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            [ "$(npm view "permtracker@$VERSION" version 2>/dev/null)" = "$VERSION" ] && { echo "npm serves $VERSION"; exit 0; }
+            sleep 15
+          done
+          echo "::error::npm doesn't serve $VERSION yet"; exit 1
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: packages
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi
+          path: dist
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true
