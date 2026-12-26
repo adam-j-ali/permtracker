@@ -145,7 +145,7 @@ export default async function UscisCaseInquiryPage() {
         )}
       </section>
       <ImmigrationSuits />{" "}
-      <StepBothSources here="/tools/uscis-case-inquiry" groups={["i140", "i485"]} />{" "}
+      <StepBothSources here="/tools/uscis-case-inquiry" groups={["i140", "i485"]} foldOnPhone foldOnWide />{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
