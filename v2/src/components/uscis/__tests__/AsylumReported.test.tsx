@@ -32,6 +32,7 @@ describe("AsylumReported", () => {
     render(<AsylumReported figures={FIGURES} />);
     expect(text()).toContain("Half of the 24 people here who shared both days had their asylum interview within 103 weeks");
     expect(text()).toContain("about 24 months, 24 people");
+    expect(text()).toContain("since people began sharing them");
     const newark = screen.getByRole("row", { name: /Newark/ });
     expect(within(newark).getAllByRole("cell").map((c) => c.textContent?.trim())).toEqual(["4", "98"]);
     expect(within(screen.getByRole("table")).queryByText(/people/i, { selector: "td" })).toBeNull();
