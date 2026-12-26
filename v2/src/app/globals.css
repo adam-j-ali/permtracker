@@ -1864,7 +1864,7 @@ html > body[data-scroll-locked] {
 @media (max-width: 639px) {
   /* Narrow sides, so five columns of figures fit a phone. */
   .prose-article table { font-size: 0.875rem; }
-  .prose-article tbody td { padding: 0.6em 0.4em; }
+  .prose-article tbody :is(th, td) { padding: 0.6em 0.4em; }
   .prose-article thead th { padding: 0.6em 0.4em; }
   .prose-article table:not([data-stack]):has(th:nth-child(6)) :is(th, td) { padding-inline: 0.25em; }
   table[data-stack] { display: block; border: 0; border-top: 2px solid var(--foreground); font-size: 1rem; }
