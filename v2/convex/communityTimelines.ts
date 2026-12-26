@@ -72,7 +72,7 @@ import {
   workDetailsRow,
 } from "./lib/communityTimeline";
 import { checkTimeline } from "./lib/communityTimelineNvc";
-import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
+import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumTotalsRows } from "./lib/asylumTimeline";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { HOLD_REASONS } from "./lib/holdReasons";
@@ -992,6 +992,31 @@ export const exportDetails = internalQuery({
       .map((r) => ({ row: r, key: JSON.stringify(r) }))
       .sort((a, b) => a.key.localeCompare(b.key))
       .map((x) => x.row);
+  },
+});
+
+/**
+ * Every counted asylum timeline, for the totals the server works out (scripts/lib_reported_summary.py asylum_view, through
+ * GET /reported-export). Internal, and a list of its own: `exportForMerge` holds none, so no asylum timeline enters the
+ * merged cases that the search, the lists, the downloads and the API read. A row holds day counts, never a date.
+ */
+export const exportAsylum = internalQuery({
+  args: {},
+  returns: v.array(
+    v.object({
+      person: v.number(),
+      office: v.optional(v.string()),
+      outcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
+      filedToFingerprints: v.optional(v.number()),
+      filedToInterview: v.optional(v.number()),
+      interviewToDecision: v.optional(v.number()),
+      filedToDecision: v.optional(v.number()),
+    }),
+  ),
+  handler: async (ctx) => {
+    if (!ASYLUM_TIMELINES_OPEN) return [];
+    const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
+    return asylumTotalsRows(rows.filter((r) => shows(r) && !isGreenCardTimeline(r)));
   },
 });
 

@@ -171,6 +171,39 @@ describe("the owner's review", () => {
   });
 });
 
+describe("the server's export", () => {
+  const seed = async (t: ReturnType<typeof createTestContext>) =>
+    t.run(async (ctx) => {
+      const base = { ...WHOLE, public: false, createdAt: 1, updatedAt: 1 };
+      await ctx.db.insert("communityTimelines", { ...base, editKeyHash: "1", ipHash: "ip-one", status: "approved" });
+      await ctx.db.insert("communityTimelines", { category: "asylum", i589FiledOn: "2025-01-01", asylumBiometricsOn: "2025-01-31", public: false, createdAt: 1, updatedAt: 1, editKeyHash: "2", ipHash: "ip-one", status: "approved" });
+      await ctx.db.insert("communityTimelines", { ...base, editKeyHash: "3", ipHash: "ip-two", status: "pending" });
+      await ctx.db.insert("communityTimelines", { ...base, editKeyHash: "4", ipHash: "ip-three", status: "approved", hiddenAt: 5 });
+      await ctx.db.insert("communityTimelines", { ...base, category: "eb2", editKeyHash: "5", ipHash: "ip-four", status: "approved" });
+    });
+
+  it("sends the counted asylum timelines as day counts, with no date, id, case or address", async () => {
+    const t = createTestContext();
+    await seed(t);
+    const rows = await t.query(internal.communityTimelines.exportAsylum, {});
+    expect(rows).toEqual([
+      { person: 1, filedToFingerprints: 30 },
+      { person: 1, office: "newark", outcome: "referred", filedToFingerprints: 22, filedToInterview: 785, interviewToDecision: 28, filedToDecision: 813 },
+    ]);
+    expect(JSON.stringify(rows)).not.toMatch(/20\d\d-|ip-/);
+  });
+
+  it("puts none in the merged cases' list, and sends none while it's closed", async () => {
+    const t = createTestContext();
+    await seed(t);
+    const merged = await t.query(internal.communityTimelines.exportForMerge, {});
+    expect(merged).toHaveLength(1);
+    expect(JSON.stringify(merged)).not.toMatch(/asylum|589|newark|referred/);
+    gate.open = false;
+    expect(await t.query(internal.communityTimelines.exportAsylum, {})).toEqual([]);
+  });
+});
+
 describe("closed", () => {
   it("refuses the category, stores nothing, and takes none of its fields over HTTP", async () => {
     gate.open = false;

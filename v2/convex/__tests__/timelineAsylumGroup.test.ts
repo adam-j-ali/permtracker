@@ -31,6 +31,8 @@ async function seed(t: ReturnType<typeof createTestContext>, category: Category)
         public: true, status: "approved", category, country: "india", route: "adjustment", fieldOffice: "SFV",
         interview: "held", i485FiledOn: "2026-01-12", biometricsOn: "2026-02-08", eadOn: "2026-11-15", interviewOn: "2026-10-20",
         greenCardOn: "2026-11-16", accountEvents: [{ on: "2026-02-08", form: "i485", code: "FTA0" }],
+        // Fields only an asylum timeline has, on one marked public, which no save writes.
+        ...(category === "asylum" ? { i589FiledOn: "2024-01-10", asylumInterviewOn: "2026-03-05", asylumDecidedOn: "2026-04-02", asylumOutcome: "granted" as const, asylumOffice: "newark" } : {}),
       });
     }
   });
@@ -40,6 +42,7 @@ const everyAnswer = async (t: ReturnType<typeof createTestContext>) => ({
   board: await t.query(api.communityTimelines.board, { today: TODAY }),
   office: await t.query(api.communityTimelines.office, { office: "SFV" }),
   merge: await t.query(internal.communityTimelines.exportForMerge, {}),
+  details: await t.query(internal.communityTimelines.exportDetails, {}),
   daily: await t.query(internal.telegramDaily.timelinesToday, { day: TODAY }),
 });
 

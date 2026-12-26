@@ -9,6 +9,7 @@
 
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "../../src/lib/asylumOffices";
 import { OFFICE_OUTCOMES, type OfficeOutcome } from "./caseOutcomes";
+import { daysBetweenOrNull } from "./time";
 
 /**
  * Whether an asylum timeline can be shared. Off until the Privacy Policy's "Timelines You Share" names what one holds
@@ -54,4 +55,40 @@ export function asylumOrderProblem(t: Partial<Record<AsylumDateId, string>>): { 
     }
   }
   return null;
+}
+
+/** The four waits the totals print, each between two of the days. */
+export const ASYLUM_WAITS = [
+  { id: "filedToFingerprints", from: "i589FiledOn", to: "asylumBiometricsOn" },
+  { id: "filedToInterview", from: "i589FiledOn", to: "asylumInterviewOn" },
+  { id: "interviewToDecision", from: "asylumInterviewOn", to: "asylumDecidedOn" },
+  { id: "filedToDecision", from: "i589FiledOn", to: "asylumDecidedOn" },
+] as const satisfies readonly { id: string; from: AsylumDateId; to: AsylumDateId }[];
+export type AsylumWaitId = (typeof ASYLUM_WAITS)[number]["id"];
+
+/** One timeline as the totals are worked out from it: how many days each step took, never a date. */
+export type AsylumTotalsRow = { person: number; office?: string; outcome?: OfficeOutcome } & Partial<Record<AsylumWaitId, number>>;
+
+/**
+ * The shared asylum timelines as the server's totals read them: day counts, the office and the decision, with no date,
+ * id or case. `person` numbers the connections 1, 2, 3 in this list alone, so the totals can count people without
+ * being handed anything about them. The rows are sorted by what they hold, so their order says nothing either.
+ */
+export function asylumTotalsRows(timelines: readonly (Partial<Record<AsylumDateId, string>> & { asylumOutcome?: OfficeOutcome; asylumOffice?: string; ipHash: string })[]): AsylumTotalsRow[] {
+  const rows = timelines.map((t) => {
+    const row: Omit<AsylumTotalsRow, "person"> = {};
+    if (t.asylumOffice) row.office = t.asylumOffice;
+    if (t.asylumOutcome) row.outcome = t.asylumOutcome;
+    for (const w of ASYLUM_WAITS) {
+      const days = daysBetweenOrNull(t[w.from], t[w.to]);
+      if (days !== null && days >= 0) row[w.id] = days;
+    }
+    return { by: t.ipHash, row, key: JSON.stringify(row) };
+  });
+  rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const people = new Map<string, number>();
+  return rows.map(({ by, row }) => {
+    if (!people.has(by)) people.set(by, people.size + 1);
+    return { person: people.get(by)!, ...row };
+  });
 }
