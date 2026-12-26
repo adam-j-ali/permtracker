@@ -62,7 +62,7 @@ export async function FieldOfficeRankingNow({ part }: { part: RankingPart }) {
   if (part === "quarter") {
     return (
       <p className={P}>
-        The ranking below is one quarter, {months}, read from the file {data.sourceFile} (FY{data.fy} Q{data.quarter}).
+        The ranking below is one quarter, {months}, from USCIS&apos;s quarterly count for FY{data.fy} Q{data.quarter}.
         It moves when USCIS posts the next one.
       </p>
     );

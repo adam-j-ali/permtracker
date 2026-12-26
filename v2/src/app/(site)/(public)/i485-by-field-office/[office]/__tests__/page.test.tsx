@@ -247,7 +247,7 @@ describe("a USCIS office's page", () => {
       "That's the time within which it decided 8 cases in 10. It posts no separate time for Hartford.",
       "This compares how busy offices are. It doesn't tell you how long any one case will take.",
       "Pending means still waiting on the last day of that quarter.",
-      "Source: USCIS, i485_performance_data_fy2026_q3.xlsx, through June 30, 2026.",
+      "Source: USCIS's quarterly count, as of June 30, 2026.",
       "These are green card cases filed through a relative, such as a husband, wife or parent who's a US citizen or holds a green card.",      "Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few.",
       "It doesn't publish a wait per office.",
       "USCIS doesn't publish how long one office takes, so this part comes from people whose I-485 was here.",

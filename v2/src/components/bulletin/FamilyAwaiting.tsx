@@ -1,4 +1,5 @@
 import { StackedBar } from "@/components/data/BarRows";
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { countryBar } from "@/components/data/countryBar";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -97,7 +98,7 @@ export function FamilyAwaiting({ data, names }: { data: FamilyAwaitingVisa; name
           </KeepWhole>
         </p>{" "}
         <p>
-          Source: USCIS, {data.sourceFile}, through {formatAsOf(data.asOf)}.
+          Source: <UscisQuarterlySource asOf={data.asOf} />.
         </p>
       </FinePrint>
     </section>

@@ -26,7 +26,7 @@
   "mainEntity": [
    {
     "@type": "Question",
-    "name": "What does 'awaiting visa availability' mean?",
+    "name": "What does ‘awaiting visa availability’ mean?",
     "acceptedAnswer": {
      "@type": "Answer",
      "text": "The petition is approved, so USCIS agrees the person qualifies. But the visa bulletin's final action date for their category and country hasn't reached their priority date. Until it does, they can't file the I-485. If they filed early under a dates-for-filing chart, they can't be approved. This count is those people, primary beneficiaries only."

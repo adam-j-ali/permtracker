@@ -14,6 +14,7 @@
  * printed as D) stays withheld, not zero.
  */
 
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -100,7 +101,7 @@ const FAQS = [
     a: "Most employment-based I-485s are decided without an interview, at the National Benefits Center and the service centers. That's why those rows carry the large approval counts. A field office decides the cases USCIS routed to it for an interview. USCIS's own column heading says employment-based applications are received at a service center first.",
   },
   {
-    q: "What does 'withheld' mean?",
+    q: "What does ‘withheld’ mean?",
     a: "USCIS prints a D where a cell holds between one and nine cases, because a count that small could identify a person. This page marks the cell as withheld and never shows it as zero. The state and national totals are USCIS's own printed figures, so a withheld cell never makes a total wrong.",
   },
   {
@@ -375,7 +376,7 @@ export default async function I485ByFieldOfficePage() {
                   holds it. Field offices only. The service centers have their own chart below.
                 </>
               }
-              source={<>USCIS, {data.sourceFile}, employment-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}
+              source={<><UscisQuarterlySource asOf={data.quarterEnd} />, employment-based, pending.</>}
             >
               <BarRows id="busiest-rows" label="Busiest field offices by pending employment I-485s" rows={busiestRows} />{" "}
               <SearchParamsBoundary>
@@ -430,7 +431,7 @@ export default async function I485ByFieldOfficePage() {
                   field-office rows above carry small approval counts beside large piles.
                 </>
               }
-              source={<>USCIS, {data.sourceFile}, approved in the quarter.</>}
+              source={<><UscisQuarterlySource asOf={data.quarterEnd} />, approved in the quarter.</>}
             >
               <BarRows label="Service center approvals in the quarter" rows={centerRows} />
             </FigurePlate>
@@ -449,7 +450,7 @@ export default async function I485ByFieldOfficePage() {
                     {workRows.length > 0 ? null : " It compares workload. It doesn't tell you how long any one case will take."}
                   </>
                 }
-                source={<>USCIS, {data.sourceFile}, family-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}
+                source={<><UscisQuarterlySource asOf={data.quarterEnd} />, family-based, pending.</>}
               >
                 <EntityStateMap
                   noun="cases"

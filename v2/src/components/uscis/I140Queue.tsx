@@ -20,7 +20,6 @@ export async function I140Queue() {
       <I140QueueEstimator
         subtypes={data ? data.subtypes : []}
         asOfQuarter={data ? data.asOfQuarter : null}
-        sourceFile={data ? data.sourceFile : null}
         quarterlyMedian={
           median
             ? { months: median.medianMonths, quarterLabel: quarterLabel(median.fy, median.quarter), completed: median.completed }

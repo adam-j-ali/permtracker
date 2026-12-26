@@ -51,7 +51,7 @@ const FAQS = [
     a: "On the later of two days: the petition's approval, or the first day of the bulletin month whose Final Action Dates chart shows the priority date current. That's USCIS's rule for I-485s filed on or after August 15, 2025. For I-485s filed before then, USCIS uses the chart it named for filing that month, which was often the Dates for Filing chart.",
   },
   {
-    q: "What does 'sought to acquire' mean, and by when?",
+    q: "What does ‘sought to acquire’ mean, and by when?",
     a: "Filing the I-485, submitting the DS-260, or paying the visa fee, within a year of the day the visa became available. If the visa stops being available before a full year passes, a new year starts the next time it's available. A full year of availability with nothing filed ends the protection, unless USCIS finds extraordinary circumstances.",
   },
   {

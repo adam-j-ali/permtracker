@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { SealCheckIcon, TrayIcon, UsersIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -132,7 +133,7 @@ export function OfficeFormSection({
           </KeepWhole>
         </p>{" "}
         <p>
-          Source: USCIS, {now.sourceFile}, through {formatAsOf(now.quarterEnd)}.
+          Source: <UscisQuarterlySource asOf={now.quarterEnd} />.
         </p>
       </FinePrint>
     </section>

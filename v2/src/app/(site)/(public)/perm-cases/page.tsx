@@ -11,6 +11,7 @@
  * common outcome into bad news about someone's petition.
  */
 
+import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -213,7 +214,7 @@ export default async function PermCasesPage() {
           >
             <FinePrint summary="Source files" className="-mt-2 mb-6">
               <p>
-                {[meta.sourceFiles.join(", ") || "DOL PERM disclosure files", olderFiles, "DOL's case-status service"]
+                {[meta.sourceFiles.length ? `DOL's PERM disclosure files for ${describeDisclosureFiles(meta.sourceFiles)}` : "DOL PERM disclosure files", olderFiles, "DOL's case-status service"]
                   .filter(Boolean)
                   .join(", and ")}
                 . Counts cover every case that matches, including the ones off screen.{" "}
