@@ -29,7 +29,7 @@ import { statusAnchor, whatToDo, isStatusAnchor } from "@/lib/uscis/statusGroups
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { entriesFor, groupOf, mainPath, nextSentence, nextShare, type NextEntry } from "@/lib/uscisNext";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
-import { OWN_MEANING, OWN_MEANINGS_READ, statusAt, statusMeans, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
+import { OWN_MEANING, OWN_MEANINGS_READ, statusAt, statusDescription, statusMeans, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
 
 /**
  * One USCIS status on its own page (/uscis-case-statuses/[status]): what it means, what to do, and what came next for
@@ -68,9 +68,7 @@ export async function generateMetadata({ params }: { params: Promise<{ status: s
   const { page } = await statusFor(params);
   const title = statusPageTitle(page.title);
   const path = `${INDEX}/${page.slug}`;
-  const description = page.standIn
-    ? `What “${page.title}” means on a USCIS case, what to do, and figures for the wording cases show now.`
-    : `What “${page.title}” means on a USCIS case, what to do, and what came next, form by form.`;
+  const description = statusDescription(page);
   return withSocialCard(
     { title, description, alternates: { canonical: path }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path } },
     "uscis-case-statuses",

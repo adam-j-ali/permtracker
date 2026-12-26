@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import type { NextStatusesDoc } from "@/lib/uscisNext";
-import { OLD_WORDINGS, OWN_MEANING, SAME_STATUS, statusAt, statusHref, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
+import { OLD_WORDINGS, OWN_MEANING, SAME_STATUS, statusAt, statusDescription, statusHref, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
 
 const entry = (status: string, moves: number, form: string | null = null) => ({ form, status, moves, timed: 0, next: [] });
 const doc = (...entries: ReturnType<typeof entry>[]): NextStatusesDoc => ({ as_of: "2026-12-24", from: "2026-11-23", days: 31, window: 90, floor: 30, entries });
@@ -40,5 +40,17 @@ describe("which statuses have a page", () => {
   it("names only listed titles in its pairs and its own lines, and fits every title", () => {
     for (const t of [...SAME_STATUS.flat(), ...Object.keys(OWN_MEANING), ...OLD_WORDINGS.flatMap((w) => [w.title, w.standIn])]) expect(titles).toContain(t);
     for (const t of titles) expect(`${statusPageTitle(t)} | PERM Tracker`.length, t).toBeLessThanOrEqual(60);
+  });
+
+  it("says what every status means in a search description of 100 to 155 characters", () => {
+    const all = USCIS_STATUS_GROUPS.flatMap((group) => group.titles.map((title) => ({ title, group })));
+    for (const p of all) {
+      const d = statusDescription(p);
+      expect(d.length, `${d.length} ${d}`).toBeGreaterThanOrEqual(100);
+      expect(d.length, `${d.length} ${d}`).toBeLessThanOrEqual(155);
+    }
+    expect(statusDescription(all.find((p) => p.title === "Case Was Received")!)).toBe(
+      "“Case Was Received”: USCIS has the case and hasn't decided it. See what to do, and what usually comes next and how soon.",
+    );
   });
 });

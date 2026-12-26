@@ -200,3 +200,20 @@ export const OWN_MEANING: Readonly<Record<string, OwnMeaning>> = {
 export function statusMeans(page: Pick<StatusPage, "title" | "group">): string {
   return OWN_MEANING[page.title]?.means ?? /^.*?\.(?=\s|$)/.exec(page.group.means)?.[0] ?? page.group.means;
 }
+
+/** The longest description Google shows whole. */
+const DESCRIPTION_ROOM = 155;
+
+/** What a search result says under the title: the meaning itself first, then what else the page answers, as far as it fits. */
+export function statusDescription(page: Pick<StatusPage, "title" | "group" | "standIn">): string {
+  const more = page.standIn
+    ? ["what to do, and figures for the wording cases show now"]
+    : ["what to do, and what usually comes next and how soon", "what to do and what usually comes next"];
+  const means = statusMeans(page);
+  const choices = [page.title, SHORT_TITLE[page.title] ?? page.title].flatMap((title) => [
+    ...more.map((m) => `“${title}”: ${means} See ${m}.`),
+    `“${title}”: ${means}`,
+    ...more.map((m) => `What “${title}” means on a USCIS case, ${m}.`),
+  ]);
+  return choices.find((d) => d.length <= DESCRIPTION_ROOM) ?? means;
+}
