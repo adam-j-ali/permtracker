@@ -91,7 +91,7 @@ describe("sweepPermFromCheck", () => {
     expect(to).toEqual(["earlier@example.com", "reached@example.com"]);
     const mail = bodies.find((b) => b.to === "reached@example.com")!;
     expect(String(mail.subject)).toBe("DOL has reached January 2026 in the PERM queue");
-    expect(String(mail.text)).toContain("our daily check of DOL's case status");
+    expect(String(mail.text)).toContain("our check of DOL's case status");
     expect(String(mail.text)).not.toContain("flag.dol.gov/processingtimes");
     expect(String(mail.html)).toContain("permtracker.app/perm-queue");
     const rows = await t.run(async (ctx) => ctx.db.query("dolQueueAlerts").collect());

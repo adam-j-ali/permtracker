@@ -115,11 +115,15 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS gsc_page_segments (
         day TEXT NOT NULL, page TEXT NOT NULL, kind TEXT NOT NULL, segment TEXT NOT NULL, clicks INTEGER NOT NULL,
         impressions INTEGER NOT NULL, position REAL NOT NULL, PRIMARY KEY (day, page, kind, segment))""",
+    """CREATE TABLE IF NOT EXISTS gsc_days (
+        day TEXT PRIMARY KEY, clicks INTEGER NOT NULL, impressions INTEGER NOT NULL)""",
 ]
 SEGMENT_COLS = ("day", "page", "kind", "segment", "clicks", "impressions", "position")
 #: Each split the API is asked for: the kind stored, its dimensions, and how many of a page's rows are kept by name.
 SEGMENTS = (("country", ["page", "country"], COUNTRIES_PER_PAGE), ("device", ["page", "device"], None))
-TABLES = ("gsc_pages", "gsc_queries", "gsc_page_segments")
+TABLES = ("gsc_pages", "gsc_queries", "gsc_page_segments", "gsc_days")
+#: Older days given their total in one run, one short read each, so a page never adds up a hundred thousand rows.
+TOTALS_PER_RUN = 120
 
 
 def settled_days(today: dt.date, days: int) -> list[str]:
@@ -152,6 +156,23 @@ def segment_rows(day: str, kind: str, api_rows: list[dict], keep: int | None = N
             position = sum(s[3] * s[2] for s in rest) / shown if shown else sum(s[3] for s in rest) / len(rest)
             out.append((day, page, kind, OTHER, sum(s[1] for s in rest), shown, round(position, 2)))
     return out
+
+
+def store_totals(db, read_days: list[str]) -> int:
+    """Each day's clicks and impressions over every page, into gsc_days: the days just read, then the newest older days
+    still without one."""
+    newest = dt.date.fromisoformat(max(read_days))
+    held = {str(r["day"]) for r in query_dicts(db, "SELECT day FROM gsc_days", [])}
+    older = [d for d in ((newest - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)) if d not in held and d not in read_days]
+    done = 0
+    for day in [*read_days, *older[:TOTALS_PER_RUN]]:
+        [got] = query_dicts(db, "SELECT COUNT(*) AS n, SUM(clicks) AS clicks, SUM(impressions) AS shown FROM gsc_pages WHERE day = ?", [day])
+        if not int(got["n"]):
+            continue
+        db.execute("INSERT OR REPLACE INTO gsc_days (day, clicks, impressions) VALUES (?, ?, ?)",
+                   [day, int(got["clicks"]), int(got["shown"])])
+        done += 1
+    return done
 
 
 def top_three(totals: dict) -> int:
@@ -267,6 +288,7 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
             written += got["written"] + got["deleted"]
         got = sync_rows(db, "gsc_page_segments", SEGMENT_COLS[:4], SEGMENT_COLS, s, scope_sql="day = ?", scope_args=[day])
         written += got["written"] + got["deleted"]
+    written += store_totals(db, list(read))
     horizon = (dt.date.fromisoformat(days[-1]) - dt.timedelta(days=KEEP_DAYS)).isoformat()
     for table in TABLES:
         db.execute(f"DELETE FROM {table} WHERE day < ?", [horizon])

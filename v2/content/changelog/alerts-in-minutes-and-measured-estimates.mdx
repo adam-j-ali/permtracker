@@ -1,7 +1,6 @@
 ---
-title: "Alerts within minutes, measured estimates, and H-1B rankings"
-seoTitle: "Faster alerts and measured estimates"
-description: "Watched cases' changes in minutes, measured estimate ranges, a date for wage requests and RFIs, and the top H-1B employers by year and state."
+title: "Hear within minutes when DOL moves a case"
+description: "Save a PERM case and we email you when DOL changes it, usually within minutes on weekdays. Estimates now show how close past ones came."
 date: "2026-10-09"
 author: "PERM Tracker team"
 image: "/images/content/heroes/changelog/alerts-in-minutes-and-measured-estimates.webp"
@@ -9,53 +8,18 @@ imageAlt: "PERM Tracker notifications: deadline reminders and status changes, ne
 imageCredit: "The PERM Tracker app, drawn from a sample firm's cases"
 category: "Feature"
 tags: ["changelog", "update", "alerts", "estimates", "h-1b", "api"]
+picture: "bell"
+href: "/perm-case-alerts"
+action: "Get case alerts"
 ---
 
-This week made the alerts faster and put a measurement behind every date the
-site gives.
+Save a PERM case and we'll email you when DOL changes it, usually within minutes on weekdays. DOL emails the filer the moment it decides, so your attorney still hears first. [Set up an alert](/perm-case-alerts).
 
-## Alerts within minutes
+## Also new
 
-A change to a watched case is emailed, usually within minutes on
-weekdays.
-DOL emails the filer the moment it decides, so the attorney still hears first.
-This gets as close as anyone can after that.
-
-A case alert keeps watching for a year after DOL decides, so an appeal or a
-reversal is emailed too.
-
-## Every date, measured
-
-- **The PERM range** is measured against how far recent decisions
-  landed from their dates, by how far out the case is, and it's never wider than
-  60 days.
-- **A case DOL's queue has passed** is dated by the rate DOL actually finishes
-  those cases.
-- **A wage request** gets a day, from the requests ahead of it and DOL's
-  measured pace.
-- **A case at RFI** is dated from the day its RFI was issued.
-- **H-2B applications** in DOL's assignment groups are dated by their group.
-
-[The scorecard](/estimate-scorecard) shows how each one is doing.
-
-## The busiest H-1B employers
-
-[H-1B employers](/h1b-employers) ranks the 100 busiest employers for each fiscal
-year and state, two ways: by DOL's certified LCAs, where the job is, and by
-USCIS's approvals, where the employer is.
-
-## For developers
-
-The [API](/developers) gained keys with scopes and expiry, sandbox keys,
-exports, live DOL lookups and signed webhooks. Everything is free for now.
-
-## Fixes
-
-- A page left open in a tab or on a phone's home screen now refreshes its
-  figures when you come back to it after half an hour.
-- Articles and the FAQ quote DOL's current average and queue month with the date
-  DOL published them, where they had carried August's figures.
-- Comparison tables and step numbers were missing from 47 articles. They show
-  again.
-- [Filing months](/perm-queue) lead with the share of the month DOL has decided,
-  and the case page draws the line ahead of a case month by month.
+- An alert keeps watching for a year after DOL decides, so an appeal or reversal reaches you too.
+- The PERM range is never wider than 60 days and is measured against how far past decisions landed. Passed cases use DOL's finishing rate, wage requests get a day, and RFI and H-2B cases are dated from their own starts.
+- [The scorecard](/estimate-scorecard) shows how each estimate is doing.
+- [H-1B employers](/h1b-employers) ranks the 100 busiest by year and state, by certified LCAs and USCIS approvals.
+- The [API](/developers) gained scoped keys, sandbox keys, exports, live lookups and signed webhooks. Everything is free for now.
+- Fixed: reopened tabs refresh, articles date DOL's figures, 47 articles got their tables back and [filing months](/perm-queue) lead with the share decided.

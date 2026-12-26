@@ -67,6 +67,26 @@ export interface Column {
 /** The most columns whose `top` labels have room to stand side by side: past it they print over each other. */
 const TOPS_MAX = 16;
 
+/**
+ * The chart's own widths its `top` labels can wait for: the chart is a container, so a half-width tile on a computer
+ * and a full one on a tablet are each judged by the room they have. `flush` holds the newest label inside the edge below it.
+ */
+const TOP_STEPS = [
+  { rem: 20, show: "hidden @[20rem]:block", room: "@[20rem]:pt-7", flush: "@max-[20rem]:left-auto @max-[20rem]:right-0 @max-[20rem]:translate-x-0" },
+  { rem: 26, show: "hidden @[26rem]:block", room: "@[26rem]:pt-7", flush: "@max-[26rem]:left-auto @max-[26rem]:right-0 @max-[26rem]:translate-x-0" },
+  { rem: 32, show: "hidden @[32rem]:block", room: "@[32rem]:pt-7", flush: "@max-[32rem]:left-auto @max-[32rem]:right-0 @max-[32rem]:translate-x-0" },
+  { rem: 40, show: "hidden @[40rem]:block", room: "@[40rem]:pt-7", flush: "@max-[40rem]:left-auto @max-[40rem]:right-0 @max-[40rem]:translate-x-0" },
+  { rem: 48, show: "hidden @[48rem]:block", room: "@[48rem]:pt-7", flush: "@max-[48rem]:left-auto @max-[48rem]:right-0 @max-[48rem]:translate-x-0" },
+  { rem: 58, show: "hidden @[58rem]:block", room: "@[58rem]:pt-7", flush: "@max-[58rem]:left-auto @max-[58rem]:right-0 @max-[58rem]:translate-x-0" },
+] as const;
+
+/** The first step wide enough for every label over its own column: nine pixels a character and six between two. Null when none is. */
+function topStep(columns: readonly Column[]): (typeof TOP_STEPS)[number] | null {
+  const longest = Math.max(...columns.map((c) => c.top?.length ?? 0));
+  const need = (columns.length * (longest * 9 + 6)) / 16;
+  return TOP_STEPS.find((s) => s.rem >= need) ?? null;
+}
+
 export interface AxisName {
   /** The column it stands under. */
   at: number;
@@ -106,7 +126,7 @@ export function ColumnChart({
   height = "h-36 sm:h-40",
   grow = false,
   showMax = true,
-  topsFrom,
+  fitTops = false,
   scaleMax,
   gapKey = "No record for this period",
   partialKey = "Still filling",
@@ -136,11 +156,11 @@ export function ColumnChart({
   /** Print the largest value above the columns (off where the value isn't a count). */
   showMax?: boolean;
   /**
-   * The width from which the `top` labels print. Many narrow columns crowd their
-   * labels into one another on a phone ("10.310.3"); below this width the hover
-   * and tap readout carries each figure instead.
+   * Print the `top` labels only where the chart has the width for them side by
+   * side. Many narrow columns crowd their labels into one another ("84%82%");
+   * below that width the hover and tap readout carries each figure instead.
    */
-  topsFrom?: "sm" | "xl";
+  fitTops?: boolean;
   /** The value a full-height column stands for, so two charts side by side share one scale. */
   scaleMax?: number;
   /** The key's words for a dashed, empty column, shown only when the chart has one. */
@@ -153,7 +173,7 @@ export function ColumnChart({
   format?: (value: number) => string;
   /** Print every column's label under it, for a chart of a few wide columns; `first` and `last` aren't used then. */
   nameEach?: boolean;
-  /** Keep the newest column's `top` below `topsFrom`, and print the rest from that width however many columns there are. */
+  /** Keep the newest column's `top` where the rest have no room, and print those from the width that has it however many columns there are. */
   lastTop?: boolean;
   /** The image label, where the range of heights says nothing: columns that all fill the scale. */
   says?: string;
@@ -178,17 +198,19 @@ export function ColumnChart({
   // One label alone (the tallest column's) has the room however many columns there are.
   const tops = columns.filter((c) => c.top).length;
   const labelled = tops === 1 || (tops > 0 && (lastTop || columns.length <= TOPS_MAX));
-  const hiddenTop = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
+  const step = fitTops && tops > 1 ? topStep(columns) : null;
+  const hiddenTop = !fitTops || tops <= 1 ? "" : step ? step.show : "hidden";
   // A lone label on many narrow columns is wider than its own: near an edge it's held inside the chart.
   const loneEdge = (i: number) => {
     const edge = tops === 1 && columns.length > TOPS_MAX ? edgeOf(i, columns.length) : null;
     return edge === "left" ? "left-0 translate-x-0" : edge === "right" ? "left-auto right-0 translate-x-0" : "";
   };
-  // The newest column's figure stays on a phone, where a narrow column would push it past the chart's edge: it sits flush.
-  const topShown = (i: number) => cn(loneEdge(i), lastTop && i === columns.length - 1 ? "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0" : hiddenTop);
-  const topRoom = lastTop ? "pt-7" : topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
+  // The newest column's figure stays, where a narrow column would push it past the chart's edge: it sits flush.
+  const topShown = (i: number) =>
+    cn(loneEdge(i), lastTop && i === columns.length - 1 ? (step ? step.flush : "left-auto right-0 translate-x-0") : hiddenTop);
+  const topRoom = lastTop || !hiddenTop ? "pt-7" : step?.room;
   return (
-    <div className={cn(grow && "flex flex-1 flex-col", className)}>
+    <div className={cn(fitTops && "@container", grow && "flex flex-1 flex-col", className)}>
       {showMax ? <p className="text-sm tabular-nums text-muted-foreground">{format(max)}</p> : null}{" "}
       <ChartTips label={label} className={cn(grow && "flex flex-1 flex-col")}>
         <div

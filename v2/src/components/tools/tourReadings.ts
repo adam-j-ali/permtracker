@@ -64,7 +64,7 @@ export interface TourInputs {
 }
 
 /** Whose a headline is, in the words the homepage's road uses. */
-const whose = (h: OfficialHeadline) => (h.kind === "official" ? "the agency's figure" : "our daily count");
+const whose = (h: OfficialHeadline) => (h.kind === "official" ? "the agency's figure" : "our count");
 
 /** A headline that is its own answer: its figure, its history and its date. */
 function headline(h: OfficialHeadline | undefined, href?: string): TourReading | undefined {
@@ -93,7 +93,7 @@ export function tourReadings(i: TourInputs): Partial<Record<DataGroup, TourReadi
   if (heads.pwd || i.pwdLine) {
     const a = heads.pwd ? answerOf("pwd", heads.pwd) : null;
     const day = i.pwdLine ? longDate(i.pwdLine.day) : null;
-    const checked = heads.pwd ? `${heads.pwd.when}, ${whose(heads.pwd)}` : i.pwdLine ? `Checked ${longDate(i.pwdLine.asOf)}, our daily count` : null;
+    const checked = heads.pwd ? `${heads.pwd.when}, ${whose(heads.pwd)}` : i.pwdLine ? `Checked ${longDate(i.pwdLine.asOf)}, our count` : null;
     if (checked && (a || day)) {
       out["Wage request"] = {
         answer: day ? `DOL is deciding PERM wage requests filed on ${day}` : undefined,
@@ -127,7 +127,7 @@ export function tourReadings(i: TourInputs): Partial<Record<DataGroup, TourReadi
   // The month DOL is deciding leads, by our own check when there is one (dolNow), the wait under it.
   const permWait = heads.perm ? answerOf("perm", heads.perm) : null;
   const permWhen = i.dol.checkedOn
-    ? `Checked ${i.dol.checkedOn}, our daily count`
+    ? `Checked ${i.dol.checkedOn}, our count`
     : i.dol.asOf
       ? `DOL's table of ${i.dol.asOf}, the agency's figure`
       : heads.perm

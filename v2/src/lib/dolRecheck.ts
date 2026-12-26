@@ -21,13 +21,13 @@ export type RecheckAnswer =
 /** What the check found, in a sentence, with the time DOL answered. */
 export function recheckWords(a: RecheckAnswer): string {
   if (!a.ok) {
-    if (a.reason === "budget") return "Today’s checks with DOL are used up. Our next daily check still covers this case.";
+    if (a.reason === "budget") return "Today’s checks with DOL are used up. Our own next check still covers this case.";
     if (a.reason === "none") return "DOL answered, and it has no case by this number right now.";
     if (a.reason === "not-eligible") return "This case isn’t at reconsideration or on appeal in our record any more. Reload the page to see where it is.";
     return "DOL didn’t answer. Try again in a minute.";
   }
   const at = clockLabel(a.checkedAt);
   return a.moved
-    ? `DOL’s status is now ${prettyStatus(a.status)}, checked at ${at}. This page follows at our next daily check.`
+    ? `DOL’s status is now ${prettyStatus(a.status)}, checked at ${at}. This page follows at our next check.`
     : `Still ${prettyStatus(a.status)}, checked with DOL at ${at}.`;
 }

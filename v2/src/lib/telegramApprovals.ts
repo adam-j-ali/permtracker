@@ -3,7 +3,7 @@
  * months they were filed, from the documents /uscis-decisions/<form> prints, in its own sentences, with the page.
  *
  *  - The month now: the month so far and whose turn it is (src/lib/uscisMonthPace.ts), for the forms with a page.
- *  - Any other month or range, and any other form: our daily count and USCIS's monthly report, never added together
+ *  - Any other month or range, and any other form: our count and USCIS's monthly report, never added together
  *    (src/lib/decisionsOverTime.ts), as "approvals over any time" shows them.
  *
  * Plain module: the unit project tests it.

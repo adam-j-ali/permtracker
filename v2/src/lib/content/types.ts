@@ -44,6 +44,10 @@ export interface PostMeta {
   seoDescription?: string; // Override for meta description
   /** Policy documents this article explains, by the feed's document number; /policy-changes links each to it. */
   explains?: string[];
+  /** An update post's picture (lib/boldPictures.ts), the page its headline is about and the words on the button there. */
+  picture?: string;
+  href?: string;
+  action?: string;
 }
 
 export interface Post {

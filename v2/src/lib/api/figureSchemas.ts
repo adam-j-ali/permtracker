@@ -528,8 +528,8 @@ export const UscisDecisionsSchema = z
         monthsMissing: z.array(z.string()).describe("Months of the time frame that USCIS's report leaves out, as YYYY-MM. They aren't counted."),
       })
       .nullable()
-      .describe("USCIS's own monthly report, whole months only, for the months before our daily count starts or for the one month asked for. Null where it covers none of the time or not the form."),
-    dailyCountStarts: day("The first day our daily count holds").nullable(),
+      .describe("USCIS's own monthly report, whole months only, for the months before our count starts or for the one month asked for. Null where it covers none of the time or not the form."),
+    dailyCountStarts: day("The first day our count holds").nullable(),
     paceNote: z
       .looseObject({
         says: z.string().describe("The note as the form's page prints it: what, since when, for how many working days and against what's usual. It gives no cause."),

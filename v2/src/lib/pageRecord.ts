@@ -133,7 +133,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-queue",
     llms: "data",
     about:
-      "The PERM board, one page: which filing month DOL is deciding by PERM Tracker's daily check of every pending case, today's decisions so far with the time of the read, every filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a year earlier), each month opening its own page (/perm-queue/2026-08: how many PERMs filed that month are approved, denied, withdrawn or waiting, and when DOL's line reaches it), its days and its cases; when DOL will likely start the next filing month; decisions by day, week, month and year against a year earlier; how many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings DOL received each day; and how long PERM takes, our measured wait first and DOL's own average after it. Its sections: #today, #months, #decisions, #filings, #wait. Each day's decisions have their own address (/perm-updates/2026-11-10).",
+      "The PERM board, one page: which filing month DOL is deciding by PERM Tracker's check of every pending case, today's decisions so far with the time of the read, every filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a year earlier), each month opening its own page (/perm-queue/2026-08: how many PERMs filed that month are approved, denied, withdrawn or waiting, and when DOL's line reaches it), its days and its cases; when DOL will likely start the next filing month; decisions by day, week, month and year against a year earlier; how many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings DOL received each day; and how long PERM takes, our measured wait first and DOL's own average after it. Its sections: #today, #months, #decisions, #filings, #wait. Each day's decisions have their own address (/perm-updates/2026-11-10).",
   },
   {
     path: "/perm-decision-activity",
@@ -189,7 +189,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-denial-risk",
     llms: "data",
     about:
-      "How often DOL approves PERM, from its own disclosure files with the count and dates, beside the newest 30 days of decisions PERM Tracker's daily check saw. Then denial rates by ETA-9089 answer, offered wage band, occupation, state and fiscal year. Group rates only: there's deliberately no per-case risk score.",
+      "How often DOL approves PERM, from its own disclosure files with the count and dates, beside the newest 30 days of decisions PERM Tracker's check saw. Then denial rates by ETA-9089 answer, offered wage band, occupation, state and fiscal year. Group rates only: there's deliberately no per-case risk score.",
   },
   {
     path: "/perm-wages",

@@ -6,6 +6,7 @@ import type { AlertKind, Growth } from "@convex/lib/growthShape";
 import { ColumnChart, type Column, type ColumnPart } from "@/components/numbers/ColumnChart";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { choiceVariants } from "@/components/ui/choice";
+import { OpenAtEnd } from "@/components/ui/open-at-end";
 import { buckets, type Bucket, type ChartMetric, type Grain, type Range } from "@/lib/admin/growth";
 import { formatInt } from "@/lib/format";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -58,10 +59,10 @@ export function chartColumns(growth: Growth, metric: ChartMetric, grain: Grain, 
     const parts: ColumnPart[] | undefined = stacks.length ? stacks.map((s) => ({ label: s.label, fill: s.fill, value: Math.max(0, s.count(b)) })) : undefined;
     const lines = [
       name,
-      b.value === null ? "Not read" : `${formatInt(b.value)} ${METRIC[metric].unit}${b.current ? " so far" : ""}`,
+      b.value === null ? "Not counted" : `${formatInt(b.value)} ${METRIC[metric].unit}${b.current ? " so far" : ""}`,
       ...(parts ?? []).filter((p) => p.value > 0).map((p) => `${p.label}: ${formatInt(p.value)}`),
       b.before === null ? "Nothing to set it against" : `The period before: ${formatInt(b.before)}`,
-      ...(b.unread > 0 && b.value !== null ? [`${b.unread} ${b.unread === 1 ? "day" : "days"} not read`] : []),
+      ...(b.unread > 0 && b.value !== null ? [`${b.unread} ${b.unread === 1 ? "day" : "days"} not counted`] : []),
     ];
     return {
       key: b.start,
@@ -99,21 +100,25 @@ export function GrowthChart({ growth, metric, onMetric }: { growth: Growth; metr
         <ChoiceRow label="Each column is a" hideLabel options={GRAINS} value={grain} onChange={setGrain} />{" "}
         <ChoiceRow label="How far back" hideLabel options={RANGES} value={`${range}`} onChange={(v) => setRange(Number(v) as Range)} />
       </div>{" "}
+      {/* Past a month of columns they keep a width that can be seen, and the chart opens at the newest. */}
       {nothing ? (
         <p className="mt-6 text-base text-muted-foreground">Waiting for the first day of these counts.</p>
       ) : (
-        <ColumnChart
-          className="mt-4"
-          height="h-48 sm:h-64"
-          columns={columns}
-          label={`${METRIC[metric].label} by ${grain}`}
-          unit={METRIC[metric].unit}
-          first={columns[0]?.label}
-          last={columns[columns.length - 1]?.label}
-          markKey="The period before"
-          partialKey="Still filling"
-          gapKey="Not read"
-        />
+        <OpenAtEnd key={`${metric}-${grain}-${range}`} className="mt-4">
+          <div style={columns.length > 31 ? { minWidth: `${columns.length * 12}px` } : undefined} className="[&_[aria-label=Key]]:sticky [&_[aria-label=Key]]:left-0 [&_[aria-label=Key]]:w-fit">
+            <ColumnChart
+              height="h-48 sm:h-64"
+              columns={columns}
+              label={`${METRIC[metric].label} by ${grain}`}
+              unit={METRIC[metric].unit}
+              first={columns[0]?.label}
+              last={columns[columns.length - 1]?.label}
+              markKey="The period before"
+              partialKey="Still filling"
+              gapKey="Not counted"
+            />
+          </div>
+        </OpenAtEnd>
       )}
       {!nothing && stacks.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Colours">

@@ -22,12 +22,12 @@ describe("DOL's queue reaching a month", () => {
     expect(m.text.endsWith(STOP_LINE)).toBe(true);
   });
 
-  it("says whose figure it is: DOL's page, or our daily check of DOL's case status", () => {
+  it("says whose figure it is: DOL's page, or our check of DOL's case status", () => {
     const dol = queueReachedLines({ queue: "pwd-oews", frontier: "2026-05", filingMonth: "2026-05", asOf: "2026-12-01", source: "dol" });
     expect(dol.join("\n")).toContain("This is DOL's own published figure");
     expect(dol.join("\n")).toContain("DOL is now working prevailing-wage requests submitted in May 2026.");
     const check = queueReachedLines({ queue: "perm", frontier: "2025-09", filingMonth: "2025-07", asOf: "2026-12-04", source: "check" });
-    expect(check.join("\n")).toContain("This is from our daily check of DOL's case status");
+    expect(check.join("\n")).toContain("This is from our check of DOL's case status");
     expect(check.join("\n")).toContain("DOL has worked past July 2025 and is now on September 2025.");
   });
 });

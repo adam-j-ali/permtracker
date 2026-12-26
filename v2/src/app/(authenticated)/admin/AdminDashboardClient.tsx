@@ -4,10 +4,10 @@ import { useState, useCallback, type ComponentProps } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import type { Growth } from "@convex/lib/growthShape";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { AnalyticsPanel } from "@/components/admin/analytics/AnalyticsPanel";
+import type { GoogleDay } from "@/lib/db/googleDays";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { useListSize } from "@/components/ui/pagination";
 import { ActivityPanel, DigestPanel, SubscriptionsPanel } from "@/components/admin/SignalsPanel";
@@ -34,14 +34,21 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
-/** Mounted only while its tab is open, so the daily rows are read only then. */
-function AnalyticsTab(props: Omit<ComponentProps<typeof AnalyticsPanel>, "growth">) {
-  // The daily rows (convex/lib/growthShape.ts). Undefined until a query fills it.
-  const growth: Growth | undefined = undefined;
+/** Mounted only while its tab is open, so the daily rows are asked for only then. */
+function AnalyticsTab({ skip, ...props }: Omit<ComponentProps<typeof AnalyticsPanel>, "growth"> & { skip: boolean }) {
+  const growth = useQuery(api.growth.forAdmin, skip ? "skip" : {});
   return <AnalyticsPanel growth={growth} {...props} />;
 }
 
-export default function AdminDashboardClient({ dolMonth = null, uscisCalls = false }: { dolMonth?: string | null; uscisCalls?: boolean }) {
+export default function AdminDashboardClient({
+  dolMonth = null,
+  uscisCalls = false,
+  google = [],
+}: {
+  dolMonth?: string | null;
+  uscisCalls?: boolean;
+  google?: GoogleDay[];
+}) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
   // Server-side pagination state
@@ -225,6 +232,8 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
             aliases: ["overview"],
             content: (
               <AnalyticsTab
+                skip={skip}
+                google={google}
                 totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }}
                 account={data}
                 uses={

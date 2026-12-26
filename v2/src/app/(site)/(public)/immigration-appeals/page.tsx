@@ -304,7 +304,7 @@ export default async function ImmigrationAppealsPage() {
                 tip: `${w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`}\n${formatInt(w.n)} still waiting`,
                 href: inSearch({ kind: "removal", outcome: "waiting", fy_filed: String(w.fy) }),
               }))}
-              topsFrom="sm"
+              fitTops
             />
           </FigurePlate>
         </div>{" "}

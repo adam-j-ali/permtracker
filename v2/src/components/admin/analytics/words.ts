@@ -7,7 +7,7 @@ export const METRIC: Record<ChartMetric, { label: string; unit: string }> = {
   accounts: { label: "Accounts", unit: "accounts" },
   cases: { label: "Cases", unit: "cases" },
   alerts: { label: "Alerts", unit: "alerts confirmed" },
-  visitors: { label: "Visitors", unit: "visitors, counted by day" },
+  views: { label: "Page views", unit: "page views" },
   lookups: { label: "Case lookups", unit: "case lookups" },
   receipts: { label: "Receipt lookups", unit: "receipt lookups" },
 };
@@ -18,14 +18,14 @@ export const ALERT_KIND: Record<AlertKind, string> = {
   block: "Receipt block",
   employer: "Employer",
   bulletin: "Visa bulletin",
-  queue: "Queue month",
-  month: "Filing month",
-  posted: "Posted times",
+  queue: "DOL reaches your month",
+  month: "USCIS reaches your month",
+  posted: "USCIS's posted time",
   policy: "Policy changes",
   news: "Product news",
   newsletter: "Weekly digest",
   telegram: "Telegram",
-  browser: "Browser push",
+  browser: "Phone or browser",
 };
 
 export const VISIT_FROM: Record<VisitFrom, string> = {

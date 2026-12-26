@@ -42,7 +42,7 @@ export function DacaApprovedMonths({ record, note }: { record: FilingRecord; not
         first={`Filed ${monthYear(got.months[0]![0])}`}
         last={`Filed ${monthYear(got.months[got.months.length - 1]![0])}`}
         showMax={false}
-        topsFrom={got.months.length > 10 ? "sm" : undefined}
+        fitTops
         columns={got.months.map(([m, n, wait]) => ({
           key: m,
           value: n,

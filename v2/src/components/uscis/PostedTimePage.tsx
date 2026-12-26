@@ -72,7 +72,7 @@ function OfficeHistory({ line, scaleMax, plural }: { line: OfficeLine; scaleMax:
         unit="months"
         showMax={false}
         scaleMax={scaleMax}
-        topsFrom="sm"
+        fitTops
         className="mt-3"
       />
     </li>

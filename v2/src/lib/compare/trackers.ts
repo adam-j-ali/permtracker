@@ -238,7 +238,7 @@ export const PERM_TRACKER: Tracker = {
   },
   strengths: [],
   bestFor: "Following a case from PERM to the green card, with a free email at each DOL or USCIS change",
-  dataFrom: "DOL's case-status service and files, USCIS's data, and our daily USCIS receipt sample",
+  dataFrom: "DOL's case-status service and files, USCIS's data, and our own sample of USCIS receipts",
   beatsUs: [],
 };
 

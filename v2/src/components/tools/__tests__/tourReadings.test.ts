@@ -59,10 +59,10 @@ describe("the hub's previews", () => {
     expect(out.PERM).toMatchObject({
       answer: "DOL is deciding cases filed in May 2026",
       figure: { value: "7.8 months" },
-      when: "Checked December 21, 2026, our daily count",
+      when: "Checked December 21, 2026, our count",
     });
     // The case lookup's card counts every case waiting, the figure the homepage prints, with the same day.
-    expect(out["Your case"]).toMatchObject({ figure: { value: "75,651" }, when: "Checked December 20, 2026, our daily count" });
+    expect(out["Your case"]).toMatchObject({ figure: { value: "75,651" }, when: "Checked December 20, 2026, our count" });
   });
 
   it("date the state and wage figures by the disclosure files they're built from, and draw none without them", () => {

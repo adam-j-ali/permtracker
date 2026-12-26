@@ -120,7 +120,7 @@ describe("what the bot says USCIS is approving", () => {
     expect(got.link.path).toBe("/uscis-decisions/i-485#any-time");
   });
 
-  it("answers a form with no page of its own by our daily count, and says where that starts", async () => {
+  it("answers a form with no page of its own by our count, and says where that starts", async () => {
     const got = await answer("N-400", { official: false });
     expect(got.title).toBe("N-400 approvals in December 2026");
     expect(got.lines[0]).toMatch(/^We counted 1,050 approved and 105 denied from December 1, 2026 to December 21, 2026/);

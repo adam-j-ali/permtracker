@@ -147,6 +147,15 @@ const noRecordYet = (caseNumber: string): Extract<ReadResult<never>, { ok: false
   url: caseUrl(caseNumber),
 });
 
+/** A record we may hold and couldn't read just now, which is never "no record". */
+const notReadNow = (caseNumber: string): Extract<ReadResult<never>, { ok: false }> => ({
+  ok: false,
+  status: 503,
+  code: "unavailable",
+  message: "Our records couldn't be read for this number just now. Try it again in a minute.",
+  url: caseUrl(caseNumber),
+});
+
 /** What a caller sent as a case number, read as one; or the refusal that says it isn't. */
 export function caseAsked(input: string): { ok: true; ref: FlagCaseRef } | Extract<ReadResult<never>, { ok: false }> {
   const ref = input.length > 40 ? null : normaliseRecordCaseNumber(input);
@@ -303,12 +312,12 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
   const isSeasonal = ref.program === "seasonal";
   // The published halves may fail on their own and the answer still stands on
   // what was read, but a failure is never a 404: with nothing found and a read
-  // failed, this throws (a 500 the caller isn't charged for).
-  const failed: unknown[] = [];
+  // failed, it says so (a 503 the caller isn't charged for).
+  let failed = false;
   const soft = <T,>(p: Promise<T>): Promise<T | null> =>
     p.catch((err: unknown) => {
-      failed.push(err);
-      return null;
+      failed = true;
+      return softFail("api.readCase", null)(err);
     });
   const [row, disc, extra, posting] = await Promise.all([
     program.lookup(ref.caseNumber, { discover: false }),
@@ -319,10 +328,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
     isSeasonal ? soft(lookupSeasonalRecord(ref.caseNumber)) : Promise.resolve(null),
     isSeasonal ? soft(lookupSeasonalPosting(ref.caseNumber)) : Promise.resolve(null),
   ]);
-  if (!row && !disc && !extra && !posting) {
-    if (failed.length > 0) throw failed[0];
-    return noRecordYet(ref.caseNumber);
-  }
+  if (!row && !disc && !extra && !posting) return failed ? notReadNow(ref.caseNumber) : noRecordYet(ref.caseNumber);
   return flagAnswer({ caseNumber: ref.caseNumber, program: ref.program }, { row, disc, extra, posting });
 }
 
@@ -356,13 +362,7 @@ export async function readCases(refs: readonly FlagCaseRef[]): Promise<Map<strin
   const answer = ({ caseNumber: n, program }: FlagCaseRef): ReadResult<CaseRecord> => {
     const reads = program === "perm" ? [permCases] : [flags[program].live, flags[program].published, postings];
     if (reads.some((r) => r.failed.has(n))) {
-      return {
-        ok: false,
-        status: 503,
-        code: "unavailable",
-        message: "Our records couldn't be read for this number just now. Try it again in a minute.",
-        url: caseUrl(n),
-      };
+      return notReadNow(n);
     }
     if (program === "perm") {
       const held = permCases.found.get(n);
@@ -689,7 +689,7 @@ async function readWageRequestEstimate(caseNumber: string, today: string): Promi
   }
   const request = row!;
   if (isOtherVisaRequest(request)) return bad("Wage request estimates cover PERM jobs only. DOL works the other visas' requests in lines of their own.");
-  // DOL's table unread throws, never "no date"; our daily count unread leaves the table's month, as on the page.
+  // DOL's table unread throws, never "no date"; our count unread leaves the table's month, as on the page.
   const [est, dayData] = await Promise.all([getPwdEstimatorData(), getPwdDayData()]);
   const got = pwdCaseDetermination(request, { est, dayData, today });
   const filingDate = day(request.filingDate);
@@ -743,13 +743,12 @@ async function readSeasonalEstimate(caseNumber: string, today: string): Promise<
   const [row, record, posting, timing, check, groupOf, groupTiming] = await Promise.all([
     seasonal.lookup(caseNumber, { discover: false }),
     lookupSeasonalRecord(caseNumber),
-    lookupSeasonalPosting(caseNumber),
+    lookupSeasonalPosting(caseNumber).catch(softFail("api.seasonalEstimate.posting", null)),
     getSeasonalTiming(),
     getSeasonalCheck(),
     isH2b ? h2bGroupOf(caseNumber) : null,
     isH2b ? getH2bGroupTiming() : null,
   ]);
-  // The record's own read hides a failure as null; this one throws, so a failed read is never "no record".
   if (!row && !record && !(await seasonal.lookupDisclosed(caseNumber))) {
     return { ok: false, status: 404, code: "not_found", message: "No record of this application yet, so no estimate. Try again tomorrow.", url };
   }

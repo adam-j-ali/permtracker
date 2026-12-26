@@ -43,7 +43,7 @@ const COLUMNS: ReadonlyArray<{ label: string; of: (w: JoinWeek) => string }> = [
 export function WhoComesBack({ growth, account }: { growth: Growth | undefined; account: AccountStanding }) {
   const people = growth ? peopleChange(growth, 7) : { now: null, before: null };
   const change = (key: "active7" | "active30" | "quiet30") =>
-    people.now ? changeWords({ now: people.now[key], before: people.before?.[key] ?? null }, "a week ago", "") : undefined;
+    people.now && people.before ? changeWords({ now: people.now[key], before: people.before[key] }, "a week ago", "") : undefined;
   const stopped = growth ? sumOf(daysEnding(growth, 7, 1), (d) => d.alerts.stopped) : null;
   const stoppedBefore = growth ? sumOf(daysEnding(growth, 7, 8), (d) => d.alerts.stopped) : null;
   const weeks = growth ? [...growth.weeks].sort((a, b) => b.week.localeCompare(a.week)) : [];
@@ -56,7 +56,8 @@ export function WhoComesBack({ growth, account }: { growth: Growth | undefined; 
         <Tile
           label="Alerts stopped in 7 days"
           value={stopped}
-          change={stopped === null ? undefined : changeWords({ now: stopped, before: stoppedBefore }, "the 7 days before", "")}
+          note="Receipt alerts aren't in this: stopping one erases it."
+          change={stopped === null || stoppedBefore === null ? undefined : changeWords({ now: stopped, before: stoppedBefore }, "the 7 days before", "")}
           upIsBad
         />
         <Tile

@@ -1,0 +1,88 @@
+---
+title: "Is there a USCIS API? Who can use it"
+description: "USCIS runs a developer site with a case status API and a FOIA request API. Who can use them, and where the rest of immigration data lives."
+date: "2026-12-25"
+updated: "2026-12-25"
+author: "PERM Tracker data desk"
+image: "/images/content/heroes/guides/uscis-api.webp"
+imageAlt: "Rows of dark server racks with green and blue lights along a narrow aisle in the server room of The National Archives in Britain"
+imageCredit: "Photo: The National Archives (UK) / Wikimedia Commons, CC BY 3.0"
+imageSource: "https://commons.wikimedia.org/wiki/File:A_view_of_the_server_room_at_The_National_Archives.jpg"
+tags: ["uscis", "api", "case-status", "foia", "developers", "explainer"]
+category: "green-card"
+seoTitle: "Is There a USCIS API? Who Can Use It"
+seoDescription: "USCIS has a developer site with a Case Status API and a FOIA request API. Who can use them, and why checking your own account isn't the same thing."
+published: true
+---
+
+Yes. USCIS runs a developer site, [developer.uscis.gov](https://developer.uscis.gov/apis), with a Case Status API and a FOIA request API.
+
+An API is a way for one program to ask another for information. These are for developers who build software, not for checking your own case by hand. This page says what USCIS's site showed on December 25, 2026.
+
+To see what the codes in your own account mean, paste them into PERM Tracker's free [USCIS account reader](/uscis-account-reader).
+
+## Is there a USCIS API?
+
+Yes, two are listed: one for case status, one for Freedom of Information Act and Privacy Act requests.
+
+<ComparisonTable
+  headers={["API", "What it's for"]}
+  rows={[
+    ["[Case Status API](https://developer.uscis.gov/api/case-status)", "Case status information, for USCIS customers and their representatives who need regular access to it"],
+    ["[FOIA request and status API](https://developer.uscis.gov/api/foia-request-and-status)", "Filing a request for Alien File records about or for the person they concern, and tracking it by its control number"]
+  ]}
+/>
+
+## Can I use it for my own case?
+
+Not directly. It's built for registered developers. To check one case, use USCIS's [Case Status Online](https://egov.uscis.gov/casestatus/landing.do) with your receipt number. PERM Tracker's [USCIS case status tracker](/uscis-case-status) can email you when it changes.
+
+When people say they're "checking the API", they usually mean reading the case data that their own signed-in USCIS account loads. That's a different thing from the developer APIs. PERM Tracker's [USCIS account reader](/uscis-account-reader) explains the codes in that data, in your own browser, and [our guide to silent updates](/guides/uscis-silent-updates) says what they can and can't tell you.
+
+## Do I need consent to look up someone's receipt number?
+
+Yes. Under USCIS's rule, a company needs express consent to use the receipt number of anyone who doesn't use its app.
+
+That includes "neighbor" receipt numbers, the ones just before or after your own. USCIS says doing it breaks the DHS terms of use.
+
+## What does a developer need?
+
+Start by signing up on USCIS's developer site. Its own [Get Started pages](https://developer.uscis.gov/get-started/introduction) are the place for the current steps and limits.
+
+Plan for the consent rule above from the first day. An app that looks up receipt numbers needs a way to show that each person said yes.
+
+## What it doesn't hold
+
+The USCIS APIs cover USCIS cases and records requests. PERM, wage requests, LCAs, the visa bulletin and immigration court figures come from other agencies.
+
+<ComparisonTable
+  headers={["What you want", "Who publishes it"]}
+  rows={[
+    ["PERM, prevailing wage and H-1B LCA cases", "The Department of Labor"],
+    ["The visa bulletin", "The State Department"],
+    ["Immigration court figures", "The Justice Department's court office (EOIR)"]
+  ]}
+/>
+
+PERM Tracker's free [API](/developers) answers questions about PERM, wage requests, LCAs, the visa bulletin, consulates and immigration courts. Its answers come as JSON, the plain text format programs read.
+
+## Questions people ask
+
+USCIS has an API for its own cases, and each other agency publishes its own immigration data.
+
+### Is there an immigration API?
+
+USCIS has the two above. For records from the other agencies, our [API](/developers) puts them in one place.
+
+### Where can I find immigration data?
+
+USCIS, the Department of Labor, the State Department and EOIR each publish their own. Our [open data page](/open-data) lists files you can download.
+
+### How do I read USCIS API data?
+
+The Case Status API answers by receipt number, and our [silent updates guide](/guides/uscis-silent-updates) explains the modified date in its answer.
+
+## Related
+
+- [How to read a USCIS receipt number](/guides/uscis-receipt-number)
+- [What USCIS case statuses mean](/guides/what-uscis-case-statuses-mean)

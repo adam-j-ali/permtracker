@@ -43,7 +43,7 @@ export function dolPlaceLine(c: RoadCase, lines: DolLines | null | undefined, to
     const named = monthYear(month);
     if (!line || !named) return null;
     const opening = `${filedBy(c, "PERM")} in ${named}`;
-    if (month === line.month) return `${opening}, the month DOL is deciding now, by our daily check of ${longDate(line.asOf)}.`;
+    if (month === line.month) return `${opening}, the month DOL is deciding now, by our check of ${longDate(line.asOf)}.`;
     return `${opening}. ${permLineSentence(line)}${month < line.month ? " Some cases filed before that month are still open." : ""}`;
   }
 
@@ -51,6 +51,6 @@ export function dolPlaceLine(c: RoadCase, lines: DolLines | null | undefined, to
   const named = longDate(filed);
   if (!line || !named || !wageInLine(waiting)) return null;
   const opening = `${filedBy(c, "wage request")} on ${named}`;
-  if (filed === line.day) return `${opening}, the day DOL is deciding now, by our daily check of ${longDate(line.asOf)}.`;
+  if (filed === line.day) return `${opening}, the day DOL is deciding now, by our check of ${longDate(line.asOf)}.`;
   return `${opening}. ${lineSentence(line, { frontier: null, asOf: null })}${filed < line.day ? " Some requests filed before that day are still open." : ""}`;
 }

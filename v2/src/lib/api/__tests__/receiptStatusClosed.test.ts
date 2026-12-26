@@ -28,12 +28,10 @@ it("answers the address like any that isn't an endpoint, before a key is checked
   const res = await POST(new Request("https://permtracker.app/v1/uscis/receipt-status", { method: "POST", body: '{"receipt":"SRC3512312345"}' }));
   const none = unknown();
   expect(res.status).toBe(404);
-  // The same answer apart from the id each request is given.
-  const words = async (r: Response) => {
-    const b = await r.json();
-    return { ...b, requestId: "", error: { ...b.error, requestId: "" } };
-  };
-  expect(await words(res)).toEqual(await words(none));
+  // Each answer carries its own random id.
+  const same = { requestId: "" };
+  const [said, theirs] = [await res.json(), await none.json()];
+  expect({ ...said, ...same, error: { ...said.error, ...same } }).toEqual({ ...theirs, ...same, error: { ...theirs.error, ...same } });
   expect(authenticate).not.toHaveBeenCalled();
 });
 

@@ -7,25 +7,14 @@
  */
 import type { Growth, GrowthDay } from "@convex/lib/growthShape";
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { daysBetween } from "@convex/lib/time";
-import { EASTERN_TIMEZONE, easternDay } from "@/lib/time";
+import { mondayOf } from "@convex/lib/growth";
+import { daysBetween, easternDay, easternHour } from "@convex/lib/time";
 
 export type HourlyKey = "accounts" | "cases" | "alerts";
-
-/** The Eastern hour of the day, 0 to 23. */
-export function easternHour(ms: number): number {
-  return Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: EASTERN_TIMEZONE }).format(ms));
-}
 
 export const byDay = (days: readonly GrowthDay[]): ReadonlyMap<string, GrowthDay> => new Map(days.map((d) => [d.day, d]));
 
 const upTo = (byHour: readonly number[], hour: number) => byHour.slice(0, hour + 1).reduce((a, b) => a + b, 0);
-
-/** The Monday of a day's week. */
-export function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-  return addDaysToISO(day, -((weekday + 6) % 7));
-}
 
 const firstOfMonth = (day: string) => `${day.slice(0, 7)}-01`;
 
@@ -93,7 +82,7 @@ export function headline(growth: Growth, key: HourlyKey): HeadlineFigure {
   };
 }
 
-export type ChartMetric = "accounts" | "cases" | "alerts" | "visitors" | "lookups" | "receipts";
+export type ChartMetric = "accounts" | "cases" | "alerts" | "views" | "lookups" | "receipts";
 export type Grain = "day" | "week" | "month";
 export type Range = 7 | 30 | 90 | 365;
 
@@ -105,8 +94,8 @@ export function metricOf(row: GrowthDay, metric: ChartMetric): number | null {
       return row.cases.all;
     case "alerts":
       return row.alerts.all;
-    case "visitors":
-      return row.visits?.people ?? null;
+    case "views":
+      return row.visits?.views ?? null;
     case "lookups":
       return row.visits?.lookups ?? null;
     case "receipts":
@@ -194,8 +183,7 @@ export function sumOf(rows: readonly GrowthDay[] | null, of: (row: GrowthDay) =>
 }
 
 export const FUNNEL: ReadonlyArray<{ key: string; label: string; of: (row: GrowthDay) => number | null }> = [
-  { key: "people", label: "Visitors, counted by day", of: (r) => r.visits?.people ?? null },
-  { key: "lookups", label: "Lookups, case and receipt", of: (r) => (r.visits ? r.visits.lookups + r.visits.receiptLookups : null) },
+  { key: "lookups", label: "Lookups, case and receipt", of: (r) => (r.visits && r.visits.lookups !== null && r.visits.receiptLookups !== null ? r.visits.lookups + r.visits.receiptLookups : null) },
   { key: "asked", label: "Alerts asked for", of: (r) => r.alerts.asked },
   { key: "confirmed", label: "Alerts confirmed", of: (r) => r.alerts.all },
   { key: "accounts", label: "Accounts made", of: (r) => r.accounts.all },
@@ -211,7 +199,7 @@ export function peopleChange(growth: Growth, ago: number): { now: GrowthDay["peo
 
 /** One line a day, newest first. A figure nobody read is an empty cell. */
 export function dailyCsv(growth: Growth): string {
-  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Visitors", "Page views", "Case lookups", "Receipt lookups", "Google clicks", "Google showings", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
+  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Page views", "Case lookups", "Receipt lookups", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
   const lines = [...growth.days].reverse().map((d) =>
     [
       d.day,
@@ -224,12 +212,9 @@ export function dailyCsv(growth: Growth): string {
       d.alerts.asked,
       d.alerts.all,
       d.alerts.stopped,
-      d.visits?.people,
       d.visits?.views,
       d.visits?.lookups,
       d.visits?.receiptLookups,
-      d.visits?.googleClicks,
-      d.visits?.googleShown,
       d.people?.active7,
       d.people?.active30,
       d.people?.quiet30,

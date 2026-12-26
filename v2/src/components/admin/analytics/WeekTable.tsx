@@ -13,12 +13,12 @@ const COLUMNS: ReadonlyArray<{ label: string; of: (row: GrowthDay) => number | n
   { label: "Alerts confirmed", of: (r) => r.alerts.all },
   { label: "Case lookups", of: (r) => r.visits?.lookups ?? null },
   { label: "Receipt lookups", of: (r) => r.visits?.receiptLookups ?? null },
-  { label: "Visitors", of: (r) => r.visits?.people ?? null },
+  { label: "Page views", of: (r) => r.visits?.views ?? null },
 ];
 
 const WEEKDAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-const said = (value: number | null) => (value === null ? "Not read" : formatInt(value));
+const said = (value: number | null) => (value === null ? "Not counted" : formatInt(value));
 
 export function WeekTable({ growth }: { growth: Growth }) {
   return (
@@ -47,7 +47,7 @@ export function WeekTable({ growth }: { growth: Growth }) {
                 {COLUMNS.map((c) => (
                   <td key={c.label} className="py-2 pr-3 text-right tabular-nums">
                     <span className="block font-mono text-base font-bold">{row ? said(c.of(row)) : "Not yet"}</span>{" "}
-                    <span className="block text-muted-foreground">{`was ${last ? said(c.of(last)).toLowerCase() : "not read"} `}</span>
+                    <span className="block text-muted-foreground">{`was ${last ? said(c.of(last)).toLowerCase() : "not counted"} `}</span>
                   </td>
                 ))}
               </tr>
