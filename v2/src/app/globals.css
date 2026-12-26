@@ -448,14 +448,15 @@ details:not([open]) > summary .fold-caret,
 /* One edge per part: a part of a page that opens with its own heading starts with the ink line and the lime tab
    PageSection draws, so it never runs into the part above it. Nothing is written on a page for it: the heading's
    class (SECTION_TITLE, or CARD_TITLE on the h2 of a section outside a box) is enough. A part with a line of its own, a box, a form and a fold keep theirs; `part-plain`
-   leaves the line out where the page already draws the seam. */
+   leaves the line out where the page already draws the seam. An answer inside the page's header is under the title it
+   answers, so it has none. */
 @layer components {
   main :is(section, nav, div):is(
       :has(> .section-title:first-child),
       section:has(> div:first-child > .section-title:first-child),
       :is(section, nav):has(> h2.card-title:first-child):not([class*="bg-"], .grid > *)
     ):not(
-      [class*="border-"], .part-plain, .part-edge > *, [class*="border-t-"] > div, section > div:first-child, .grid > div, .flex > div, .object, .object *, .border-2 *, .figure-cell *, details *, form *, [role="dialog"] *
+      [class*="border-"], .part-plain, header *, .part-edge > *, [class*="border-t-"] > div, section > div:first-child, .grid > div, .flex > div, .object, .object *, .border-2 *, .figure-cell *, details *, form *, [role="dialog"] *
     ) {
     @apply part-edge;
   }
