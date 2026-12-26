@@ -77,7 +77,15 @@ export function activeOf(people: readonly Pick<Joiner, "joinedAt" | "lastSeenAt"
   };
 }
 
-const AI = /(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|deepseek\.com|you\.com|poe\.com)$/;
+const AI = /(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|copilot\.com|grok\.com|deepseek\.com|you\.com|poe\.com)$/;
+
+/**
+ * A page view's address of origin, in PostHog's SQL. ChatGPT's links arrive with no referrer and `utm_source=chatgpt.com`
+ * instead (since Oct 16 2026), so a tag that is an assistant's address stands in for the referrer it left out.
+ */
+export const VISIT_DOMAIN_SQL = `if(coalesce(nullIf(toString(properties.$referring_domain), ''), '$direct') = '$direct'
+      AND match(lower(coalesce(toString(properties.utm_source), '')), '${AI.source.replace(/\\/g, "\\\\")}'),
+      lower(toString(properties.utm_source)), coalesce(nullIf(toString(properties.$referring_domain), ''), '$direct'))`;
 const SOCIAL =
   /(^|\.)(reddit\.com|facebook\.com|instagram\.com|t\.co|x\.com|twitter\.com|linkedin\.com|youtube\.com|t\.me|telegram\.org|whatsapp\.com|discord\.com|1point3acres\.com|1p3a\.com|blind\.com|teamblind\.com|threads\.net|qq\.com)$|^com\.(reddit|linkedin|facebook|instagram)\./;
 const SEARCH = /(^|\.)(bing\.com|duckduckgo\.com|yahoo\.com|yandex\.(ru|com)|ecosia\.org|baidu\.com|brave\.com|startpage\.com|qwant\.com|msn\.com)$/;

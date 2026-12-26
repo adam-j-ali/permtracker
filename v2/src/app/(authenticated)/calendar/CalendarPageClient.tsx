@@ -22,6 +22,7 @@ import { CalendarView, type CaseDataMap, CalendarFilters } from "@/components/ca
 import type { CaseForSelection } from "@/components/timeline";
 import { PageHeading } from "../components/PageHeading";
 import { MyCalendar } from "@/components/calendar/MyCalendar";
+import { NextDue } from "@/components/calendar/NextDue";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
@@ -58,6 +59,13 @@ export function CalendarSkeleton() {
           controls, 80px in all (measured on production, Sep 30 2026). */}
       <div className="mb-4 bg-tint p-4 border-2 border-border">
         <Skeleton variant="block" className="h-11" />
+      </div>
+
+      {/* What's due next, above a computer's month. */}
+      <div className="mb-4 hidden grid-cols-3 gap-4 md:grid">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} variant="block" className="h-[108px]" />
+        ))}
       </div>
 
       {/* Phones get the list view, as the real calendar does. */}
@@ -107,7 +115,7 @@ export function CalendarSkeleton() {
             {Array.from({ length: 7 }).map((_, dayIndex) => (
               <div
                 key={dayIndex}
-                className="min-h-24 p-2 border-r border-border last:border-r-0"
+                className="min-h-[148px] p-2 border-r border-border last:border-r-0"
               >
                 <Skeleton variant="line" className="w-6 h-5 mb-2" />
                 {/* Random event placeholders */}
@@ -416,6 +424,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         )
       ) : (
         <div className={refreshing ? "flex-1 opacity-60 transition-opacity" : "flex-1"} aria-busy={refreshing}>
+          <NextDue events={events} />
           <CalendarView events={events} defaultView="month" caseDataMap={caseDataMap} />
         </div>
       )}

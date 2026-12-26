@@ -99,7 +99,7 @@ export function ValuePreviewStep({ onNext }: ValuePreviewStepProps) {
       <details className="group mb-8 border-t-2 border-border pt-2">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
           The deadlines each stage gets worked out
-          <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
         </summary>
         <PermPath steps={PATH_NOTES.map((s) => ({ ...s }))} className="mt-3 w-full" />
       </details>

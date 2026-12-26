@@ -38,6 +38,7 @@ import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
 import { LATER_DECISION_FIELDS, LATER_DECISION_LABELS, laterDecisionOffered, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
+import { PETITION_KIND_HINTS, PETITION_KIND_LABEL, petitionKindsFor } from "@convex/lib/petitionKind";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
 
@@ -211,6 +212,7 @@ const CONSULAR_FIELDS = [
  * Offered once the decision's day is in; closed, it shows only when the case already holds one.
  * `refusal`: whether a case may keep a visa refusal and its ground yet (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts).
  * Offered once the interview is in and no visa is, the ground once the refusal's day is.
+ * `kind`: whether an EB-4 case may keep which kind of petition it is yet (PETITION_KIND_OPEN, convex/lib/petitionKind.ts).
  * `relative`: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, convex/lib/asyleeRelative.ts). Offered
  * once asylum is decided and not denied, folded on the asylum step.
  * `details`: whether a case may keep an asylum case's fingerprints, an I-130's interview and an I-907's receipt yet
@@ -226,10 +228,11 @@ export function myCaseRoad(
     stemReports = false,
     outcomes = false,
     refusal = false,
+    kind: kindOpen = false,
     relative = false,
     details = false,
     wage = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean; details?: boolean; wage?: boolean } = {},
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; kind?: boolean; relative?: boolean; details?: boolean; wage?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -352,6 +355,8 @@ export function myCaseRoad(
       dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified"), ...denial("eta9089DenialDate"), ...later("eta9089BalcaDecisionDate")],
     });
   }
+  // Which kind of special immigrant petition it is, offered once a case may keep it and shown while it holds one.
+  const kindOffered = petitionKindsFor({ ...pick, caseType: val("caseType") }) === "eb4" && (kindOpen || val("petitionKind") !== null);
   if (!asylum && !derivative) steps.push(
     road === "family"
       ? {
@@ -372,6 +377,7 @@ export function myCaseRoad(
           title: form,
           numbers: [
             one("i140ReceiptNumber", "number", `${form} receipt number`),
+            ...(kindOffered ? [one("petitionKind", "choice", PETITION_KIND_LABEL)] : []),
             one("i140ServiceCenter", "choice", "Service center"),
             // Never on an EB-4's I-360 or an EB-5's I-526, which can't have it (8 CFR 106.4(c)).
             ...(form === "I-140" ? [one("i140PremiumProcessing", "yesno", "Premium processing")] : []),
@@ -974,6 +980,11 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
   if (filed && !filed.value && now.key !== "card" && !skip.has(filed.field)) {
     const question = now.key === "consulate" ? `When did NVC create ${w.whose} case?` : `When was ${w.whose} ${now.title} filed?`;
     return { field: filed.field, kind: "date", question, help: "The day on your receipt notice. It dates every estimate after it.", step: now.title };
+  }
+  // Which kind of special immigrant, once the I-360 waits: it picks the posted time, and nothing else reads it.
+  const petitionKind = now.numbers.find((f) => f.field === "petitionKind");
+  if (petitionKind && !petitionKind.value && !skip.has("petitionKind")) {
+    return { field: "petitionKind", kind: "choice", question: `Which kind of petition is ${w.whose} I-360?`, help: `${PETITION_KIND_HINTS.eb4} We use it only to show that time.`, step: now.title };
   }
   return null;
 }

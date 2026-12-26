@@ -295,7 +295,7 @@ export async function PermBoard({
       <PhoneFold
         phoneOnly
         shutOn={wide ? "both" : "phone"}
-        className={cn("max-sm:mt-3 max-sm:border-b-2 max-sm:border-border", wide && "sm:mt-6 sm:border-b-2 sm:border-border")}
+        className={cn("fold-row max-sm:mt-3", wide && "fold-row-wide sm:mt-6")}
         title={
           <span className="block py-2">
             <span className="block font-heading text-lg font-bold">{title}</span>{" "}
@@ -322,7 +322,7 @@ export async function PermBoard({
         summary={title}
         hint={figure}
         phoneRow
-        className="mt-3 max-sm:border-b-2 max-sm:border-border sm:mt-6 [&_#decisions-h]:sr-only [&_#filings-h]:sr-only [&_#wait-h]:sr-only [&>div>section.border-t-2]:mt-0 [&>div>section.border-t-2]:border-t-0 [&>div>section.border-t-2]:pt-0"
+        className="fold-row mt-3 sm:mt-6 [&_#decisions-h]:sr-only [&_#filings-h]:sr-only [&_#wait-h]:sr-only [&>div>section.border-t-2]:mt-0 [&>div>section.border-t-2]:border-t-0 [&>div>section.border-t-2]:pt-0"
       >
         {children}
       </ChapterFold>
@@ -345,7 +345,7 @@ export async function PermBoard({
           <StepAnswer step="perm" h={heads.perm} also={dolAverageLine(dolNow(snapshot, line))} />{" "}
           {/* The way in to a month of one's own, on the first screens: a page for each filing month. */}
           {monthTiles.length ? (
-            <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24">
+            <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="part-plain scroll-mt-24">
               <h2 id="your-filing-month-h" className={SECTION_TITLE}>When did you file?</h2>{" "}
               <p className="mt-1 text-base text-soft">Tap your month: how much DOL has decided, and when it should reach you.</p>{" "}
               <MonthBoard months={monthTiles} earlierHref="#earlier-months" className="mt-5" />
@@ -770,7 +770,7 @@ export async function PermBoard({
 /** One of the board's four plain-worded groups: a heading over its parts and larger than theirs, each part folded to a line on a phone. */
 function BoardPart({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="mt-12 scroll-mt-24 border-t-3 border-border pt-6 sm:mt-20 sm:pt-8">
+    <section id={id} aria-labelledby={`${id}-h`} className="part-edge mt-12 scroll-mt-24 sm:mt-20">
       <h2 id={`${id}-h`} className={BAND_TITLE}>
         {title}
       </h2>{" "}

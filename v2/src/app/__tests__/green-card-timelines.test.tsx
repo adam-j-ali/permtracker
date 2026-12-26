@@ -294,9 +294,13 @@ describe("/green-card-timelines", () => {
     });
   });
 
-  it("lists RFE reasons, and renders a sentence when Convex can't be reached", async () => {
-    vi.mocked(queryStatic).mockResolvedValue(boardOf([rec(0)]) as never);
+  it("lists an RFE reason once five give it, never one person's, and renders a sentence when Convex can't be reached", async () => {
+    vi.mocked(queryStatic).mockResolvedValue(boardOf([0, 1, 2, 3, 4].map(() => rec(0))) as never);
     expect(await html()).toContain("The employer&#x27;s ability to pay the wage");
+    vi.mocked(queryStatic).mockResolvedValue(boardOf([rec(0)]) as never);
+    const one = await html();
+    expect(one).toContain("How the RFEs on the timelines shared here ended.");
+    expect(one).not.toContain("ability to pay the wage");
     vi.mocked(queryStatic).mockRejectedValue(new Error("down"));
     expect(await html()).toContain("can&#x27;t be read right now");
   });

@@ -146,6 +146,8 @@ export const metadata: Metadata = {
   },
   verification: {
     google: "nYVTjXSLwwXIlF8q5qw_Jwr-kVUpVE4HDG956iRenCI",
+    // Bing Webmaster Tools' ownership mark. Bing reads it again now and then, so it stays for good.
+    other: { "msvalidate.01": "B28A79E6FAE0B85E0941BC29AB5E03A1" },
   },
 };
 

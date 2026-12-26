@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- The same code as 0.8.0. From this version on, releases are built and published by GitHub from the public repository, so you can check where a release came from.
+
 ## 0.8.0
 
 - `webhook_deliveries(endpoint_id)`, `resend_delivery(endpoint_id, delivery_id)` and `test_webhook(endpoint_id)`, and the commands `webhooks deliveries`, `webhooks resend` and `webhooks test`.

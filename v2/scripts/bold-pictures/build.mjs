@@ -412,7 +412,7 @@ function calculator() {
 /** A winners' stand: first, second, third. */
 function podium() {
   const s = shadow(-8, 2, 100, 40) + box(-5, 5, 0, 92, 34, 5, STONE);
-  const digits = { 1: [[-3, 4], [0, 7], [0, -7]], 2: [[-4, 4], [0, 7], [4, 4], [-4, -7], [4, -7]], 3: [[-4, 6], [4, 6], [0, 1], [4, -3], [0, -7], [-4, -5]] };
+  const digits = { 1: [[-3, 4], [0, 7], [0, -7]], 2: [[-4, 4], [0, 7], [4, 4], [-4, -7], [4, -7]], 3: [[-4, 7.5], [4, 7.5], [0, 3.5], [4, 0], [0, -3], [-4, -1]] };
   const step = (x, h, n, c) => box(x, 10, 5, 26, 24, h, c) + line(digits[n].map(([a, z]) => [x + 13 + a, 34, h - 7 + z]), 3, n === 1 ? INK : WHITE);
   const steps = [[1, 28, 2, BLUE], [27, 46, 1, YELLOW], [53, 18, 3, TEAL]];
   return s + steps.map(([x, h, n, c], i) => step(x, h, n, c) + place(step(x, h, n, LIME), i === 1)).join("");

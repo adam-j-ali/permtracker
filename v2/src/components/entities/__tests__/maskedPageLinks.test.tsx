@@ -70,6 +70,7 @@ const ALLOWED: [string, string, string][] = [
   ["components/data/DataProvenance.tsx", "{download.href}", INSIDE],
   ["components/data/DataProvenance.tsx", "{source}", PLACE],
   ["components/data/OnetMark.tsx", "\"https://www.onetcenter.org/database.html\"", PLACE],
+  ["components/entities/CareersLinkLine.tsx", "{url}", HIDDEN],
   ["components/entities/EmployerAnswers.tsx", "{link.href}", INSIDE],
   ["components/entities/EnforcementNotice.tsx", "{a.sources[0].url}", "drawn for a listed real slug only, which a neutral page never has"],
   ["components/entities/FederalExclusions.tsx", "{SAM_SEARCH}", PLACE],
@@ -109,7 +110,9 @@ describe("links on an employer page", () => {
     vi.stubEnv("WITHHELD_EMPLOYERS", "acme-widgets|Acme Widgets Inc|Employer||4||ACME WIDGET CO");
     vi.doMock("@/lib/db/seasonalOpenings", () => ({ seasonalOpenings: async () => [{ caseNumber: "H-300-26001-000001" }] }));
     vi.doMock("@/lib/db/jobOpenings", () => ({ jobOpenings: async () => ({ total: 1, openings: [{}] }) }));
+    vi.doMock("@/lib/db/careersLink", () => ({ careersLink: async () => ({ url: "https://example.com/careers", seenDay: "2026-01-01" }) }));
     try {
+      const { CareersLink } = await import("../CareersLink");
       const { JobOpenings } = await import("../JobOpenings");
       const { SafetyInspections } = await import("../SafetyInspections");
       const { WarnNoticeBand } = await import("../WarnNotice");
@@ -133,11 +136,14 @@ describe("links on an employer page", () => {
       expect(outside("employer-4")).toEqual(["https://data.dol.gov/datasets/10334"]);
       expect(await SeasonalOpenings({ slug: "other-co", match, readOn: null })).not.toBeNull();
       expect(await SeasonalOpenings({ slug: "employer-4", match, readOn: null })).toBeNull();
-      expect(await JobOpenings({ slug: "other-co", match, name: "Other Co" })).not.toBeNull();
-      expect(await JobOpenings({ slug: "employer-4", match, name: "Employer 4" })).toBeNull();
+      expect(await JobOpenings({ slug: "other-co", match })).not.toBeNull();
+      expect(await JobOpenings({ slug: "employer-4", match })).toBeNull();
+      expect(await CareersLink({ slug: "other-co", match })).not.toBeNull();
+      expect(await CareersLink({ slug: "employer-4", match })).toBeNull();
     } finally {
       vi.doUnmock("@/lib/db/seasonalOpenings");
       vi.doUnmock("@/lib/db/jobOpenings");
+      vi.doUnmock("@/lib/db/careersLink");
       vi.unstubAllEnvs();
       vi.resetModules();
     }

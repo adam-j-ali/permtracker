@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { IndexHeader, type IndexFigure } from "@/components/data/IndexHeader";
@@ -196,7 +197,7 @@ export default async function OptEmployersPage() {
                     <span>
                       {l.year}: {label(l)}, led by {l.rows[0]?.employer ?? "nobody"}
                     </span>{" "}
-                    <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                    <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 fold-caret" />
                   </summary>
                   <div className="p-4 pt-0">
                     <SevpEmployerTable list={l} />
@@ -211,11 +212,60 @@ export default async function OptEmployersPage() {
 
       <section className="mt-12 max-w-3xl">
         <h2 className={SECTION_TITLE}>How to read these</h2>{" "}
-        <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
-          <p>
-            Names are ICE&apos;s and often a brand (&quot;Amazon&quot;) rather than the company that files, so each
-            links a search of this site&apos;s employer records instead of claiming a match.
-          </p>{" "}
+        <FactRows
+          className="mt-4"
+          rows={[
+            {
+              label: "The names",
+              body: "They're ICE's, and often a brand (\"Amazon\") rather than the company that files. Each links a search of this site's employer records, never a claimed match.",
+            },
+            {
+              label: "STEM OPT",
+              body: (
+                <>
+                  The employer has to be enrolled in E-Verify and stay in good standing (8 CFR 214.2(f)(10)(ii)(C)(5)).{" "}
+                  <NewTabLink href={EVERIFY_SEARCH} inline>
+                    E-Verify&apos;s own employer search
+                  </NewTabLink>{" "}
+                  shows whether one is.
+                </>
+              ),
+            },
+            ...(schools && searchOn()
+              ? [
+                  {
+                    label: "Schools",
+                    body: (
+                      <>
+                        DHS&apos;s list of {longDate(schools.listedOn)} names {formatInt(schools.campuses)}
+                        <KeepWhole>{" campuses certified to enrol F-1 or M-1 students."}</KeepWhole>{" "}
+                        <Link href={searchRows("sevp-schools", {})} className="link">
+                          Search the certified schools
+                        </Link>
+                        .
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+            {
+              label: "Next",
+              body: (
+                <>
+                  <Link href="/opt-tracker" className="link">
+                    <KeepWhole>{"The OPT tracker"}</KeepWhole>
+                  </Link>{" "}
+                  if you&apos;re waiting on a work permit, or{" "}
+                  <Link href="/tools/h1b-lottery-odds-calculator" className="link">
+                    <KeepWhole>{"the H-1B lottery odds for a job"}</KeepWhole>
+                  </Link>
+                  , from its wage and area.
+                </>
+              ),
+            },
+          ]}
+        />{" "}
+        <div className="mt-4 text-base leading-relaxed text-soft">
           <FinePrint summary="Where the lists come from">
             <p>
               ICE&apos;s Student and Exchange Visitor Program publishes them with its yearly &quot;SEVIS by the
@@ -227,38 +277,7 @@ export default async function OptEmployersPage() {
               its column position in ICE&apos;s PDF and checked: the combined OPT count must sit between the larger of
               its two parts and their sum.
             </p>
-          </FinePrint>{" "}
-          <p>
-            For STEM OPT, the employer has to be enrolled in E-Verify and stay in good standing (8 CFR
-            214.2(f)(10)(ii)(C)(5)).{" "}
-            <NewTabLink href={EVERIFY_SEARCH} inline>
-              E-Verify&apos;s own employer search
-            </NewTabLink>{" "}
-            shows whether one is.
-          </p>{" "}
-          {schools && searchOn() ? (
-            <p>
-              DHS&apos;s list of {longDate(schools.listedOn)} names {formatInt(schools.campuses)}<KeepWhole>{" campuses certified to enrol F-1 or M-1 students."}</KeepWhole>{" "}
-              <Link href={searchRows("sevp-schools", {})} className="link">
-                Search the certified schools
-              </Link>
-              .
-            </p>
-          ) : null}{" "}
-          <p>
-            Waiting on a work permit?{" "}
-            <Link href="/opt-tracker" className="link">
-              <KeepWhole>{"The OPT tracker"}</KeepWhole>
-            </Link>
-            .
-          </p>{" "}
-          <p>
-            Planning the next step?{" "}
-            <Link href="/tools/h1b-lottery-odds-calculator" className="link">
-              <KeepWhole>{"The H-1B lottery odds for a job"}</KeepWhole>
-            </Link>{" "}
-            work from the wage and the area.
-          </p>
+          </FinePrint>
         </div>
       </section>
       <GuideNext slug="opt-to-green-card-employers">{"From OPT to a green card: what the employers list means"}</GuideNext>{" "}

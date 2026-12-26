@@ -293,7 +293,7 @@ export async function WaitSection() {
   // The change from a year before, in words, for the section's first lines.
   const waitChange = waitYoy ? yearChangeSentence(waitYoy) : null;
   return (
-    <section id="wait" aria-labelledby="wait-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+    <section id="wait" aria-labelledby="wait-h" className="part-plain mt-8 scroll-mt-24">
       <JsonLdScript schema={datasetSchema} />
       <JsonLdScript schema={faqSchema} />
 

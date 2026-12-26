@@ -6,6 +6,8 @@
  *
  */
 
+import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
@@ -14,7 +16,7 @@ import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
 import { LEGAL_DBA, LEGAL_FORM, LEGAL_NAME, POSTAL_ADDRESS, TRADE_NAME } from "@/lib/constants/about";
 // The floors the policy states are the ones the code holds, read from the same constants.
-import { BOARD_OPENS_AT, METRIC_MIN_N, MIN_CASE_REPORTERS, OFFICE_LIST_OPENS_AT } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, METRIC_MIN_N, MIN_CASE_REPORTERS, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
 // How long a deleted case can be restored, the same constant the restore and the retention run read.
 import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
 // The invitations an account can send a day, the same constant the invitation's cap reads.
@@ -33,6 +35,9 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
+
+/** On the three lines whose facts a person can pick for an asylum timeline, once they can (ASYLUM_FROM_CASE_OPEN). */
+const SHARED_PICKS = ASYLUM_FROM_CASE_OPEN ? `. ${ASYLUM_FROM_CASE_LINE}` : "";
 
 export const metadata: Metadata = withSocialCard({
   title: "Privacy policy",
@@ -290,6 +295,14 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"For an EB-4 or H-1B case, which kind of petition it is (such as a religious worker or a special " +
+                    "immigrant juvenile, or a change of status, an extension or a visa from abroad), if you tell us. " +
+                    "We use it only to show USCIS’s own posted time for that kind. It’s never in the public figures, " +
+                    "in a firm’s client page or in the assistant."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 If you keep cases for your spouse or children in your account, you can link them into one family view.
                 Linking changes nothing about what each case holds, and unlinking or deleting a case removes it from
                 the view
@@ -307,7 +320,7 @@ export default function PrivacyPage() {
                     "to remind you before your interview, and, if you turn it on for that case, to check its status with USCIS " +
                     "every hour and email you when it changes, to show the last day to file a Form I-730 after a grant, and, " +
                     "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. We " +
-                    "never ask for your A-number"}
+                    "never ask for your A-number" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -327,7 +340,7 @@ export default function PrivacyPage() {
                     "appointments or Interviews in Settings, the fingerprint appointment, your asylum interview and " +
                     "your I-130 interview go on that calendar too, until the case is decided. They’re never in " +
                     "a firm’s client page or the assistant, and we don’t check the I-907’s number " +
-                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
+                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -344,7 +357,7 @@ export default function PrivacyPage() {
                     "your work permit, and to show the last day to ask the judge to reopen a case decided at a " +
                     "missed hearing. They’re never in a firm’s client page or the assistant. The asylum office’s decision counts in " +
                     "the public figures only as \"Your Cases in the Public Figures\" describes, and the Notice to Appear " +
-                    "and what a judge decided are never in them"}
+                    "and what a judge decided are never in them" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -634,6 +647,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a PERM case, the day an audit was answered, and the days a reconsideration or an appeal to the " +
+                    "Board of Alien Labor Certification Appeals was asked for and answered. For an account made before " +
+                    "this line was added, they count only if you say yes when we ask."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"What never counts: a name, an employer, a law firm, a job, a case number, receipt number or " +
                     "A-number, why a visa was refused, what an immigration judge decided, a note, a document or " +
                     "anything else about your account"}
@@ -738,6 +758,14 @@ export default function PrivacyPage() {
                 USCIS received it, and each update and its day, new ones included. It never sees any other receipt,
                 notice or case in your account. We keep only your choice, never a copy for the firm, and the firm stops
                 seeing it as soon as you turn it off or the link ends. The invited address is deleted when an invitation ends, and the invitation&apos;s record 30 days after
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"You can also suggest a date that's missing from that case. The firm sees the step, the date and that it " +
+                    "came from the person at the address it invited, and decides whether to add it. We tell the firm in its " +
+                    "account, and by email unless it turns that off. We delete a suggestion when the firm accepts it, when " +
+                    "you take it back or when the link ends"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 <KeepWhole>
@@ -1116,6 +1144,16 @@ export default function PrivacyPage() {
                     "never with the reason, your name or a case number"}
                 </KeepWhole>
               </li>{" "}
+              {RFE_DAYS_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"If you add them, each request for evidence USCIS sent you: the form it was on, what it asked for, " +
+                      "the days it came and you answered, and how it ended. They count in the figures. If you chose to " +
+                      "show your timeline in the public lists, its row shows the days too, as days from filing, never the " +
+                      "dates."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
               <li>
                 <KeepWhole>
                   {"If you give it, the day USCIS denied your I-140 or I-485. We use it in figures, such as how " +
@@ -1150,6 +1188,17 @@ export default function PrivacyPage() {
                     "They count only toward the anonymous medians"}
                 </KeepWhole>
               </li>{" "}
+              {AFTER_CARD_TIMELINES_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"You can also share an I-751 or an N-400 on its own: the days it was filed, your biometrics were " +
+                      "taken, your interview was held and it was approved or denied, for an N-400 the day of your " +
+                      "oath, and the USCIS office that has it. Each is optional. We never ask for your name, your " +
+                      "A-number or a receipt number. They count in totals from at least five people. If you tick " +
+                      "\"Show my timeline in the public lists\", the list shows days from filing, never the dates."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
               <li>
                 <KeepWhole>
                   {"If you share an asylum timeline: the days your I-589 was filed, your fingerprints were taken, " +

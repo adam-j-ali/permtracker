@@ -36,8 +36,14 @@
   background: color-mix(in srgb, var(--event-color, var(--muted-foreground)) 22%, var(--card));
 }
 
+/* Two lines, what's due over whose it is: on one line a month's square showed neither. */
 .event-title {
   flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.event-line {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -69,7 +75,7 @@
 .calendar-container .rbc-header + .rbc-header { border-left: 1px solid var(--border); }
 
 .calendar-container .rbc-month-view { border: none; }
-.calendar-container .rbc-month-row { position: relative; min-height: 120px; border-bottom: 1px solid var(--border); }
+.calendar-container .rbc-month-row { position: relative; min-height: 148px; border-bottom: 1px solid var(--border); }
 .calendar-container .rbc-month-row + .rbc-month-row { border-top: none; }
 
 .calendar-container .rbc-row-bg { position: absolute; inset: 0; display: flex; z-index: 0; }

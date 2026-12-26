@@ -34,7 +34,7 @@ export function RequirementsCheckBox({ soc }: { soc: string }) {
   return (
     <details className="group mt-3 border-t border-border/40 pt-1" onToggle={(e) => e.currentTarget.open && setOpened(true)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
         <span>Check the job&apos;s requirements against DOL&apos;s limit</span>
       </summary>{" "}
       {basis.kind === "loading" ? (

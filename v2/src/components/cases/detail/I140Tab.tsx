@@ -16,6 +16,8 @@ import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
+import { PetitionKindTime } from "./PetitionKindTime";
+import { PETITION_KIND_LABEL, petitionKindChoices, petitionKindOf } from "@convex/lib/petitionKind";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { LATER_DECISION_LABELS, petitionRevokedOn } from "@convex/lib/laterDecisions";
@@ -25,9 +27,11 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
   caseData: CaseDetailData;
+  /** Whether an EB-4 case may keep its kind of petition yet (usePetitionKindOpen). */
+  kindOpen?: boolean;
 }
 
-export function I140Tab({ caseData }: I140TabProps) {
+export function I140Tab({ caseData, kindOpen = false }: I140TabProps) {
   // The petition's own form: the I-360 for an EB-4, the I-526 for an EB-5, else the I-140 (petitionFormOf).
   const form = petitionFormOf(caseData);
   // The petition's own requests: an I-485's, which the person records on their road, isn't shown as the petition's.
@@ -66,7 +70,7 @@ export function I140Tab({ caseData }: I140TabProps) {
       )}
 
       {/* I-140 Petition Card */}
-      <I140PetitionCard caseData={caseData} />
+      <I140PetitionCard caseData={caseData} kindOpen={kindOpen} />
 
       {/* A premium I-140's clock: USCIS's last day, stopped and restarted by an evidence request, or the fee owed
           back once the day passes with nothing on the case (PremiumNote, the one rule in convex/lib/perm). */}
@@ -105,7 +109,7 @@ export function I140Tab({ caseData }: I140TabProps) {
  * The I-140 petition: its category, dates, receipt and outcome. The I-140 tab shows it, and so does the Overview of a
  * case whose category needs no labor certification, where the petition is the case's first step.
  */
-export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
+export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
   const form = petitionFormOf(caseData);
   const isFiled = i140Filed(caseData);
   const priority = casePriorityDate(caseData);
@@ -114,6 +118,8 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
   const isDenied = !!caseData.i140DenialDate;
   const statusLabel = revoked ? "Revoked" : isApproved ? "Approved" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending";
   const certified = needsLaborCertification(caseData);
+  // An EB-4's kind of petition, which picks USCIS's posted time: offered once a case may keep it.
+  const kind = petitionKindOf(caseData);
   return (
     <div>
       <CardEditLink href={buildEditUrl(caseData._id, "i140FilingDate")} label={`Edit the ${form} petition`}>
@@ -135,6 +141,11 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
                 <PublicNumber value={caseData.i140Category} href={caseData.i140Category ? BULLETIN_CATEGORIES_HREF : null} />
               </div>
             </div>
+            {form === "I-360" && (kindOpen || kind) ? (
+              <Fact caseData={caseData} field="petitionKind" label={PETITION_KIND_LABEL} kind={petitionKindChoices("eb4")}>
+                <div className={`fc-val ${kind ? "" : "dim"}`} data-private>{kind?.label ?? "-"}</div>
+              </Fact>
+            ) : null}
             <Fact caseData={caseData} field="i140FilingDate" label="Filing date">
               <div className={`fc-val num ${!caseData.i140FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.i140FilingDate)}</div>
             </Fact>
@@ -224,6 +235,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
         </div>
       </CardEditLink>
       <PetitionDeniedNote caseData={caseData as unknown as Record<string, unknown>} className="mt-3" />{" "}
+      <PetitionKindTime caseData={caseData as unknown as Record<string, unknown>} className="mt-3" />{" "}
       {/* 8 CFR 204.5(e), as USCIS's Policy Manual words it (Volume 6, Part E, Chapter 8; read Dec 22 2026). Outside the
           card's own link, so the two never nest. */}
       {isApproved && form === "I-140" ? (

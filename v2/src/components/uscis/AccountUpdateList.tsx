@@ -91,7 +91,7 @@ export function AccountUpdateList({
           onClick={() => setAll((x) => !x)}
           className="link mt-1 inline-flex min-h-11 items-center gap-1 text-base font-semibold"
         >
-          <CaretDownIcon aria-hidden="true" weight="bold" className={cn("size-4", all && "rotate-180")} />{" "}
+          <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4"} />{" "}
           {all ? `Show the newest ${SHOWN}` : `Show all ${lines.length}`}
         </button>
       ) : null}

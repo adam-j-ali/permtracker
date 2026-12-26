@@ -55,7 +55,7 @@ export function I130Offices({ data, form = "I-130" }: { data: OfficeCounts; form
           Source: <UscisQuarterlySource asOf={data.quarterEnd} />.
         </p>
       </FinePrint>
-      <DataProvenance datasets={[dataset]} />
+      <DataProvenance datasets={[dataset]} ask={false} />
     </PageSection>
   );
 }

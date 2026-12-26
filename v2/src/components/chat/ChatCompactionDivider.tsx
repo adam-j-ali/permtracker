@@ -127,7 +127,8 @@ export function ChatCompactionDivider({
         />
         {expandable && (
           <motion.span
-            animate={{ rotate: expanded ? 180 : 0 }}
+            initial={false}
+            animate={{ rotate: expanded ? 0 : -90 }}
             transition={{ type: 'spring', stiffness: 600, damping: 30 }}
             className="shrink-0"
             aria-hidden

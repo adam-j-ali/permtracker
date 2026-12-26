@@ -1,0 +1,220 @@
+{
+  "source": "Federal Judicial Center, Integrated Database, civil cases",
+  "page": "https://www.fjc.gov/research/idb/civil-cases-filed-terminated-and-pending-sy-1988-present",
+  "readOn": "2026-12-26",
+  "through": "2026-09-30",
+  "newest": 2026,
+  "years": [
+    {
+      "year": 2017,
+      "suits": 775,
+      "halfDays": 130,
+      "ended": {
+        "30": 0.0361,
+        "60": 0.1382,
+        "90": 0.3284,
+        "120": 0.4591,
+        "180": 0.7112,
+        "270": 0.8941,
+        "365": 0.9582
+      },
+      "endings": {
+        "dismissed": 189,
+        "dropped": 295,
+        "judged": 237,
+        "settled": 42,
+        "unsaid": 6
+      }
+    },
+    {
+      "year": 2018,
+      "suits": 625,
+      "halfDays": 103,
+      "ended": {
+        "30": 0.0528,
+        "60": 0.216,
+        "90": 0.4272,
+        "120": 0.6051,
+        "180": 0.7674,
+        "270": 0.9083,
+        "365": 0.9427
+      },
+      "endings": {
+        "agency": 3,
+        "dismissed": 106,
+        "dropped": 267,
+        "judged": 210,
+        "settled": 30,
+        "unsaid": 4
+      }
+    },
+    {
+      "year": 2019,
+      "suits": 679,
+      "halfDays": 103,
+      "ended": {
+        "30": 0.0414,
+        "60": 0.2144,
+        "90": 0.431,
+        "120": 0.581,
+        "180": 0.795,
+        "270": 0.917,
+        "365": 0.9623
+      },
+      "endings": {
+        "agency": 5,
+        "dismissed": 80,
+        "dropped": 331,
+        "judged": 201,
+        "settled": 50,
+        "unsaid": 5
+      }
+    },
+    {
+      "year": 2020,
+      "suits": 716,
+      "halfDays": 102,
+      "ended": {
+        "30": 0.0628,
+        "60": 0.2626,
+        "90": 0.4427,
+        "120": 0.5684,
+        "180": 0.7225,
+        "270": 0.8598,
+        "365": 0.9257
+      },
+      "endings": {
+        "agency": 2,
+        "dismissed": 102,
+        "dropped": 428,
+        "judged": 114,
+        "settled": 61,
+        "unsaid": 6
+      }
+    },
+    {
+      "year": 2021,
+      "suits": 1561,
+      "halfDays": 72,
+      "ended": {
+        "30": 0.111,
+        "60": 0.3864,
+        "90": 0.609,
+        "120": 0.7376,
+        "180": 0.8598,
+        "270": 0.931,
+        "365": 0.9631
+      },
+      "endings": {
+        "agency": 3,
+        "dismissed": 192,
+        "dropped": 949,
+        "judged": 203,
+        "settled": 124,
+        "unsaid": 21
+      }
+    },
+    {
+      "year": 2022,
+      "suits": 2793,
+      "halfDays": 70,
+      "ended": {
+        "30": 0.1116,
+        "60": 0.3731,
+        "90": 0.6333,
+        "120": 0.7489,
+        "180": 0.8751,
+        "270": 0.9434,
+        "365": 0.9711
+      },
+      "endings": {
+        "agency": 5,
+        "dismissed": 403,
+        "dropped": 2041,
+        "judged": 52,
+        "settled": 171,
+        "unsaid": 50
+      }
+    },
+    {
+      "year": 2023,
+      "suits": 3878,
+      "halfDays": 78,
+      "ended": {
+        "30": 0.0611,
+        "60": 0.3118,
+        "90": 0.5589,
+        "120": 0.6617,
+        "180": 0.7945,
+        "270": 0.8936,
+        "365": 0.9441
+      },
+      "endings": {
+        "agency": 10,
+        "dismissed": 599,
+        "dropped": 2718,
+        "judged": 110,
+        "settled": 243,
+        "unsaid": 129
+      }
+    },
+    {
+      "year": 2024,
+      "suits": 4006,
+      "halfDays": 86,
+      "ended": {
+        "30": 0.0626,
+        "60": 0.3052,
+        "90": 0.5172,
+        "120": 0.6224,
+        "180": 0.7611,
+        "270": 0.8841,
+        "365": 0.9391
+      },
+      "endings": {
+        "agency": 14,
+        "dismissed": 571,
+        "dropped": 2832,
+        "judged": 118,
+        "settled": 239,
+        "unsaid": 114
+      }
+    },
+    {
+      "year": 2025,
+      "suits": 3213,
+      "halfDays": 98,
+      "ended": {
+        "30": 0.0844,
+        "60": 0.2568,
+        "90": 0.4628,
+        "120": 0.5909,
+        "180": 0.7347,
+        "270": 0.8536,
+        "365": 0.928
+      },
+      "endings": {
+        "agency": 14,
+        "dismissed": 441,
+        "dropped": 2188,
+        "judged": 130,
+        "settled": 210,
+        "unsaid": 91
+      }
+    },
+    {
+      "year": 2026,
+      "suits": 4220,
+      "halfDays": 104,
+      "ended": {},
+      "endings": {
+        "agency": 12,
+        "dismissed": 321,
+        "dropped": 1682,
+        "judged": 56,
+        "settled": 135,
+        "unsaid": 22
+      }
+    }
+  ]
+}

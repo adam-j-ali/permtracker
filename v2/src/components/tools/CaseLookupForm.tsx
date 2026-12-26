@@ -341,7 +341,7 @@ export function NoNumber({
             <li>
               <button type="button" aria-expanded={open} aria-controls={controls} onClick={toggle} className={cn(ROW, "font-semibold")}>
                 <span className={ROW_WORDS}>{FINDER_LABEL}</span>
-                <CaretDownIcon aria-hidden="true" weight="bold" className={cn(ROW_MARK, open && "rotate-180")} />
+                <CaretDownIcon aria-hidden="true" weight="bold" className={cn(ROW_MARK, "fold-caret")} />
               </button>
             </li>{" "}
             {[{ href: searchHref, label: searchLabel }, ...more].map((m) => (
@@ -361,7 +361,7 @@ export function NoNumber({
           <span className="text-muted-foreground">Don&apos;t have the number?</span>{" "}
           <button type="button" aria-expanded={open} aria-controls={controls} onClick={toggle} className={WAY}>
             {FINDER_LABEL}
-            <CaretDownIcon aria-hidden="true" weight="bold" className={cn("size-4 shrink-0", open && "rotate-180")} />
+            <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4 shrink-0"} />
           </button>{" "}
           <Link href={searchHref} className={WAY}>
             {searchLabel}

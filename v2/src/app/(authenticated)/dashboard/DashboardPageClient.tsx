@@ -143,12 +143,9 @@ export function DashboardPageClient() {
         ? null
         : (() => {
             const side = setupSide ?? sideOf(profile);
-            // The waiting side's deadline list shows only when the road has a deadline.
             return dashboardOrder(side).filter((part) => !(noCase && side !== "waiting" && NEEDS_A_CASE.has(part))).map((part) => (
               <Fragment key={part}>
-                {part === "deadlines" && side === "waiting" ? (
-                  <DeadlineHeroWidget hideWhenEmpty />
-                ) : part === "home" && side === "waiting" ? (
+                {part === "home" && side === "waiting" ? (
                   <ErrorBoundary fallback={<></>}>
                     <WaitingHome />
                   </ErrorBoundary>

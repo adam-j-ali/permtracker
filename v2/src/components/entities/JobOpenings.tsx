@@ -13,17 +13,15 @@ import { JobOpeningList } from "./JobOpeningList";
 export async function JobOpenings({
   slug,
   match,
-  name,
   className,
 }: {
   /** The page's own slug. */
   slug: string;
   match: Pick<EmployerMatch, "where" | "args"> | null;
-  name: string;
   className?: string;
 }) {
   if (!match || neutralPageEntry("employer", slug)) return null;
   const today = easternDay();
   const got = await jobOpenings(match, today).catch(softFail("JobOpenings.jobOpenings", null));
-  return got?.openings.length ? <JobOpeningList {...got} name={name} drawnOn={today} className={className} /> : null;
+  return got?.openings.length ? <JobOpeningList {...got} drawnOn={today} className={className} /> : null;
 }

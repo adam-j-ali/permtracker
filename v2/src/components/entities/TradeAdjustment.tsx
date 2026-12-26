@@ -49,7 +49,7 @@ export function TradeAdjustment({ rows, pageName }: { rows: TaaPetition[]; pageN
       </p>{" "}
       <details className="group mt-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-          <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 fold-caret" />
           {rows.length > shown.length ? `The ${shown.length} newest petitions` : "Every petition"}{" "}
         </summary>{" "}
         <ul className="divide-y divide-border/40 border-t border-border/40">

@@ -86,7 +86,7 @@ export function DocRowView({
           {line ? <span className="mt-1.5 block font-heading text-base font-bold">{line}</span> : null}{" "}
           {posted ? <span className="mt-1 block font-mono text-sm tabular-nums text-soft">{posted}</span> : null}
         </span>{" "}
-        <span className="doc-caret mt-1" aria-hidden="true" />
+        <span className="doc-caret fold-caret mt-1" aria-hidden="true" />
       </summary>{" "}
       <div className="pol-body">
         {/* A ruling's passage is the court's own words, quoted with its punctuation; every other abstract stays a

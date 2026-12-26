@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { BuildingsIcon, CalendarBlankIcon, ClockIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { BarRowsSearch } from "@/components/data/BarRowsSearch";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -280,26 +281,42 @@ export default async function IceDetentionPage() {
         <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{`Every figure is ICE's own, read from the detention statistics workbooks ICE posts for each fiscal year on`}</KeepWhole>{" "}
-          <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
-            its Detention Management page
-          </a>
-          {`, as Congress requires.`}
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          {`An average day's count is ICE's average daily population: the people held each day of the month, averaged. A stay's length counts the days from book-in to book-out for stays that ended that month. ICE posts a new workbook every few weeks to months, and revises a year's figures until the year closes${
-            pulled ? `; the newest here was pulled on ${pulled}` : ""
-          }.`}
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          A person held by ICE goes before an immigration judge on a detained docket; each court&apos;s backlog and
-          decisions are on{" "}
-          <Link href="/immigration-courts" className="link">
-            the immigration court backlog page
-          </Link>
-          .
-        </p>
+        <FactRows
+          className="mt-3"
+          rows={[
+            {
+              label: "Source",
+              body: (
+                <>
+                  <KeepWhole>{`The detention statistics workbooks ICE posts for each fiscal year, as Congress requires, on`}</KeepWhole>{" "}
+                  <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
+                    its Detention Management page
+                  </a>
+                  .
+                </>
+              ),
+            },
+            { label: "An average day", body: "ICE's average daily population: the people held each day of the month, averaged." },
+            { label: "A stay's length", body: "The days from book-in to book-out, for stays that ended that month." },
+            {
+              label: "Updates",
+              body: `ICE posts a new workbook every few weeks to months, and revises a year's figures until the year closes.${pulled ? ` The newest here was pulled on ${pulled}.` : ""}`,
+            },
+            {
+              label: "In court",
+              body: (
+                <>
+                  A person held by ICE goes before an immigration judge on a detained docket. Each court&apos;s backlog and decisions
+                  are on{" "}
+                  <Link href="/immigration-courts" className="link">
+                    the immigration court backlog page
+                  </Link>
+                  .
+                </>
+              ),
+            },
+          ]}
+        />
       </section>{" "}
       <DataProvenance datasets={["ice-detention"]} className="mt-10" />
     </div>

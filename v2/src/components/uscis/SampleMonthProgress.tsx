@@ -225,7 +225,7 @@ export function SampleMonthProgress({
       {listed.length > 0 ? (
         <details className="group/months mt-4">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 hover:border-foreground border-2 border-border px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 group-open/months:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />{" "}
+            <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 fold-caret" />{" "}
             <span>{share ? "Every month, each with its share button" : "Every month"}</span>
           </summary>{" "}
           <ol className="mt-4 space-y-4">{listed.map(monthRow)}</ol>

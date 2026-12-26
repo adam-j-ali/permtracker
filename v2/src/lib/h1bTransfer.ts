@@ -70,6 +70,13 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     more: { label: "Cap-exempt employers", href: "/h1b-cap-exempt-employers" },
   },
   {
+    id: "leaving",
+    who: "you",
+    title: "Read what your contract says about leaving",
+    text: "Your current employer can't charge you a penalty for leaving before an agreed date. It may ask for liquidated damages, a fair estimate of its loss that the contract set in advance. Your state's law decides which of the two a clause is, and the training fee can never be part of it.",
+    sources: [cfr20("655.731", "(c)(10)(i)")],
+  },
+  {
     id: "papers",
     who: "you",
     title: "Prove you kept your status",
@@ -129,7 +136,7 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     id: "decision",
     who: "you",
     title: "Know what a denial means",
-    text: "If USCIS denies the petition, your permission to work for the new employer ends with that decision. You can work for your previous employer only if the period approved for that job hasn't run out.",
+    text: "If USCIS denies the petition, your permission to work for the new employer ends with that decision. You can work for your previous employer only if the period approved for that job hasn't run out. If you've moved twice and both petitions are still pending, a denial of the first also stops the second from extending your stay, unless an earlier approved period is still running.",
     sources: [{ label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }, PORTABILITY],
   },
 ];

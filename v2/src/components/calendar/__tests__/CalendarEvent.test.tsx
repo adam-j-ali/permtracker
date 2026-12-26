@@ -144,7 +144,7 @@ describe("an urgent deadline on the calendar grid", () => {
     render(<CalendarEvent {...props} />);
     // Assert
     const link = screen.getByRole("link", { name: /ETA 9089 filing window closes: Acme Corp/ });
-    expect(link).toHaveTextContent(/^\s*ETA 9089 filing window closes: Acme Corp$/);
+    expect(link).toHaveTextContent(/^\s*ETA 9089 filing window closes Acme Corp$/);
   });
 });
 

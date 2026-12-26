@@ -27,6 +27,7 @@ import { CASE_OUTCOME_LABELS } from '@convex/lib/caseOutcomes';
 import { CITIZENSHIP_LABEL } from '@convex/lib/citizenship';
 import { PWD_REVIEW_STEPS, SUPERVISED_LABELS } from '@convex/lib/dolReviewSteps';
 import { VISA_REFUSAL_LABELS } from '@convex/lib/visaRefusal';
+import { PETITION_KIND_LABEL } from '@convex/lib/petitionKind';
 import { COURT_SLUG, HEARINGS_MAX, HEARING_KINDS } from '@convex/lib/courtHearings';
 import {
   CASE_TYPES,
@@ -397,6 +398,8 @@ export const caseFormSchema = z
     // A visa refused at the consulate (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts); the save holds the ground to its list.
     visaRefusalDate: optionalIsoDateSchema,
     visaRefusalGround: z.string().optional(),
+    // Which kind of petition an EB-4 or H-1B case is (PETITION_KIND_OPEN, convex/lib/petitionKind.ts); the save holds it to its list.
+    petitionKind: z.string().optional(),
     // A wage review and supervised recruitment (DOL_REVIEW_STEPS_OPEN, convex/lib/dolReviewSteps.ts); the save holds each answer to its list.
     pwdRedeterminationAskedDate: optionalIsoDateSchema,
     pwdRedeterminationAnsweredDate: optionalIsoDateSchema,
@@ -826,6 +829,7 @@ export const FIELD_LABELS: Record<string, string> = {
   nvcCaseNumber: 'NVC case number',
   citizenshipCountry: CITIZENSHIP_LABEL,
   ...VISA_REFUSAL_LABELS,
+  petitionKind: PETITION_KIND_LABEL,
   ...ASYLUM_COURT_LABELS,
   ...CASE_OUTCOME_LABELS,
 

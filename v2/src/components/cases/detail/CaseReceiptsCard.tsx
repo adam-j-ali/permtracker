@@ -88,7 +88,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
     const b = blockOfReceipt(r.receipt);
     if (!b) continue;
     const figures = data?.figures[r.receipt];
-    const at = blocks.get(b) ?? { every: figures?.block?.every ?? false, forms: [] };
+    const at = blocks.get(b) ?? { every: figures?.coverage?.every ?? false, forms: [] };
     at.forms.push(figures?.form ?? r.form);
     blocks.set(b, at);
   }
@@ -123,7 +123,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
             }
           />
         ))}
-        <ReceiptCadenceLine className="text-base" />{" "}
+        <ReceiptCadenceLine className="text-base" offer={receipts.some((r) => r.watch.state !== "on")} />{" "}
         {[...blocks].map(([block, at]) => (
           <div key={block} className="border-2 border-border bg-tint p-4">
             <h3 className="font-heading text-lg font-bold">{`Follow ${block}`}</h3>{" "}

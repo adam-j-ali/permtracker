@@ -700,7 +700,12 @@ export async function disableForEmail(
     // Product news goes out through the mail provider's own list, so the stop is put on its
     // contact at once. Until Nov 11 2026 it waited for the next sync to remove the contact.
     if (kind === "news") {
-      await ctx.scheduler.runAfter(0, internal.marketingEmail.setContactUnsubscribed, { email, createIfMissing: false });
+      // An account with no contact yet gets one, already stopped: the next product update would have added it.
+      const account = await getUserByEmail(ctx, email);
+      await ctx.scheduler.runAfter(0, internal.marketingEmail.setContactUnsubscribed, {
+        email,
+        createIfMissing: account !== null && !account.deletedAt,
+      });
     }
     return;
   }

@@ -116,10 +116,9 @@ describe("/niw-processing-time", () => {
 
   it("says what the posted time means, and that an approved NIW waits for the EB-2 line", async () => {
     const { out, text } = await html();
-    expect(text).toContain(
-      "USCIS's processing-times page prints one time for I-140 petitions asking for a national interest waiver: the time within which it finished 80% of the NIW petitions it decided over the past six months. At Service Center Operations (SCOPS) in its November 20, 2026 posting, 8 in 10 were decided within 32 months, and 2 in 10 took longer.",
-    );
-    expect(text).toContain("While it's rising, as it has since its September 5, 2025 posting, a petition filed today can take longer than the time posted.");
+    expect(text).toContain("the time within which USCIS finished 80% of the NIW petitions it decided over the past six months");
+    expect(text).toContain("At Service Center Operations (SCOPS), 8 in 10 were decided within 32 months, and 2 in 10 took longer (posted November 20, 2026).");
+    expect(text).toContain("While it's rising, as it has since the September 5, 2025 posting, a petition filed today can take longer.");
     expect(text).toMatch(/An approved NIW petition isn't the green card/);
     expect(out).toContain('href="/visa-bulletin"');
   });

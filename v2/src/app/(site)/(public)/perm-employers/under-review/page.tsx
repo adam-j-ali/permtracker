@@ -8,6 +8,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { buttonVariants } from "@/components/ui/button";
 
+import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CitedBy } from "@/components/press/CitedBy";
 import { BehindMonths } from "@/components/employers/BehindMonths";
@@ -158,19 +159,31 @@ function OctoberSuspensions() {
       <h2 id="october-suspensions" className={CARD_TITLE}>
         {`The ${longDate(OCTOBER_HOLDS_DAY)} suspensions and the 180-day mark`}
       </h2>{" "}
-      <p className="mt-2 text-base leading-relaxed text-soft">
-        {`On ${longDate(OCTOBER_HOLDS_DAY)}, DOL put the pending PERM cases of several large employers on hold, 598 at Microsoft and 169 at Capgemini among them. News reports and law firms call it a suspension. DOL hasn't named the rule it used.`}
-      </p>{" "}
-      <p className="mt-3 text-base leading-relaxed text-soft">
-        Law firms point to{" "}
-        <a href={SUSPENSION_RULE_URL} className="link" rel="noopener" target="_blank">
-          20 CFR 656.31(b)
-        </a>
-        . Its paragraph (b)(2) says a suspension &ldquo;may last initially for up to 180 days&rdquo;. By the 180th
-        day, DOL&apos;s National Certifying Officer may resume processing some or all of the applications, or extend
-        the suspension.{" "}
-        {`Counted from ${longDate(OCTOBER_HOLDS_DAY)}, the 180th day is ${suspensionCheckpoint(OCTOBER_HOLDS_DAY)}. The regulation promises no end date.`}
-      </p>{" "}
+      <FactRows
+        className="mt-3"
+        rows={[
+          {
+            label: "What happened",
+            body: `On ${longDate(OCTOBER_HOLDS_DAY)}, DOL put the pending PERM cases of several large employers on hold, 598 at Microsoft and 169 at Capgemini among them. News reports and law firms call it a suspension.`,
+          },
+          {
+            label: "The rule",
+            body: (
+              <>
+                DOL hasn&apos;t named the one it used. Law firms point to{" "}
+                <a href={SUSPENSION_RULE_URL} className="link" rel="noopener" target="_blank">
+                  20 CFR 656.31(b)
+                </a>
+                , which says a suspension &ldquo;may last initially for up to 180 days&rdquo;.
+              </>
+            ),
+          },
+          {
+            label: suspensionCheckpoint(OCTOBER_HOLDS_DAY),
+            body: "The 180th day. By then DOL's National Certifying Officer may resume processing some or all of the applications, or extend the suspension. The regulation promises no end date.",
+          },
+        ]}
+      />{" "}
       <p className="mt-3 text-base">
         <Link href="/guides/employer-suspended-from-perm" className="link inline-flex min-h-11 items-center">
           What a suspension means for a case, stage by stage

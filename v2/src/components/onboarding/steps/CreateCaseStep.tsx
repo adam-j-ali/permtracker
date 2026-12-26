@@ -154,7 +154,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
             className="inline-flex min-h-11 items-center gap-2 text-left text-base font-semibold hover:underline"
           >
             No case number yet? Start a case by hand
-            <CaretDownIcon aria-hidden="true" weight="bold" className={handOpen ? "size-4 shrink-0 rotate-180" : "size-4 shrink-0"} />
+            <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4 shrink-0"} />
           </button>
           <div id={handId} hidden={!handOpen} className="mt-3 max-w-sm">
             {carried ? (

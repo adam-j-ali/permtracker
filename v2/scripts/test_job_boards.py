@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""The job-board ingest (ingest_job_boards.py): what it says about sponsorship, and when it stops.
+"""The job-list ingest (ingest_job_boards.py): when it stops, and what happens to a job a list stops showing.
 
-A wrong yes or no would change whether someone applies, so anything unclear says nothing. Every posting here is made up.
+What a posting is taken to say is in test_job_postings.py. Every list and posting here is made up.
 """
 from __future__ import annotations
 
 import io
+import json
 import pathlib
 import sys
+import time
 import urllib.error
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -24,58 +26,87 @@ def check(cond, msg):
         fails.append(msg)
 
 
-SENTENCES = [
-    ("yes", "Visa sponsorship is available for this role."),
-    ("yes", "We offer visa sponsorship."),
-    ("yes", "<p>We will sponsor H-1B visas.</p>"),
-    ("no", "We are not able to sponsor visas for this position."),
-    ("no", "Visa sponsorship is not available."),
-    ("no", "You must be authorized to work in the US without sponsorship."),
-    ("no", "Candidates must not require sponsorship for employment visa status now or in the future."),
-    (None, "The company may, but is not obligated to, sponsor a visa."),
-    (None, "Visa sponsorship is not guaranteed."),
-    (None, "We sponsor events and local meetups."),
-    (None, "We offer visa sponsorship. We are unable to sponsor visas for this role."),
-    (None, "Do you require visa sponsorship?"),
-    (None, "We do not discriminate against applicants who need visa sponsorship."),
-    (None, "You will not be denied visa sponsorship because of your nationality."),
-    (None, "We don't just offer visa sponsorship, we also pay the fees."),
-    (None, "This position does not require visa sponsorship."),
-    (None, "We hire without regard to immigration status or need for sponsorship."),
-    (None, "Green card sponsorship is available after one year, though not for interns."),
-    (None, ""),
-]
-for want, words in SENTENCES:
-    got = jb.sponsorship(words)
-    check(got == want, f"{want!s:4} from {words!r}" + ("" if got == want else f" (got {got!r})"))
-
-# A board that refuses its list is left alone until someone looks; any other failure is tried again.
 db = SqliteTurso()
-db.execute(jb.DDL, [])
-db.execute(jb.DDL_STOPPED, [])
+for sql in jb.DDL:
+    db.execute(sql, [])
+db.execute("CREATE TABLE sponsor_cities (soc TEXT, state TEXT, city TEXT, slug TEXT, PRIMARY KEY (soc, state, city, slug))", [])
+db.execute("INSERT INTO sponsor_cities VALUES ('', 'CA', 'NEWARK', 'acme')", [])
+jb.PACE_S, jb.robots_allowed = 0, lambda url: True
+
+# A refusal is the whole system's and is kept; a 429 rests it for the day; anything else is one list's bad day.
 asked: list[str] = []
-answers = {"refuses": urllib.error.HTTPError("u", 403, "Forbidden", {}, io.BytesIO(b"")),
-           "checks": jb.Refused("a bot check"),
-           "down": urllib.error.HTTPError("u", 500, "Server error", {}, io.BytesIO(b"")),
-           "works": []}
+answers: dict[str, object] = {}
 
 
-def fake(system, board):
-    asked.append(board)
-    if isinstance(answers[board], Exception):
-        raise answers[board]
-    return answers[board]
+def fake(req, timeout):
+    name = next(n for n in answers if f"/{n}" in req.full_url)
+    asked.append(name)
+    got = answers[name]
+    if isinstance(got, int):
+        raise urllib.error.HTTPError(req.full_url, got, "x", {}, io.BytesIO(b"<title>Just a moment...</title>" if got == 503 else b""))
+    return io.BytesIO(got if isinstance(got, bytes) else json.dumps(got).encode())
 
 
-jb.read_board, jb.PACE_S = fake, 0
-boards = [{"system": "lever", "board": b, "employers": [b]} for b in answers]
-total, failed, stopped = jb.read_all(db, boards, "2026-12-26")
-check(failed == ["lever/refuses", "lever/checks", "lever/down"], f"each failure is named: {failed}")
-check(sorted(r[0] for r in query_rows(db, "SELECT board FROM job_boards_stopped")) == ["checks", "refuses"],
-      "a 403 and a check are stopped, a server error isn't")
-asked.clear()
-total, failed, stopped = jb.read_all(db, boards, "2026-12-27")
-check(asked == ["down", "works"], f"a stopped board isn't asked again: {asked}")
-check(stopped == ["lever/refuses", "lever/checks"], f"and the run says so: {stopped}")
+jb.urllib.request.urlopen = fake
+
+
+def run(day, lists):
+    asked.clear()
+    time.sleep(0.005)  # a run is told from the last by its own clock
+    return jb.read_all(db, [{"system": s, "board": b, "name": b, "employers": [b]} for s, b in lists], day)
+
+
+def stopped():
+    return sorted((str(s), str(b)) for s, b in query_rows(db, "SELECT system, board FROM job_boards_stopped"))
+
+
+LEVER = [("lever", "one"), ("lever", "two"), ("ashby", "three")]
+answers.update(one=500, two=404, three={"jobs": []})
+check(run("2026-12-26", LEVER)[1] == ["lever/one", "lever/two"] and asked == ["one", "two", "three"] and not stopped(),
+      "a server error and a missing list are that list's alone")
+answers["one"] = 429
+check(run("2026-12-26", LEVER)[1] == ["lever/one", "lever/two"] and asked == ["one", "three"] and not stopped(), "a 429 ends that system's day")
+for code, what in ((503, "a bot check"), (403, "a 403")):
+    answers["one"] = code
+    run("2026-12-27", LEVER)
+    check(asked == ["one", "three"] and stopped() == [("lever", "*")], f"{what} stops the whole system")
+    _, failed, left = run("2026-12-28", LEVER)
+    check(asked == ["three"] and left == ["lever/one", "lever/two"] and not failed, "and it isn't asked again")
+    db.execute("DELETE FROM job_boards_stopped", [])
+
+# A job the list stops showing is closed, never deleted, and keeps the day it was first seen.
+def job(i, title="Engineer", place="Newark, CA", words=""):
+    return {"id": i, "title": title, "absolute_url": f"https://jobs.example/{i}", "location": {"name": place}, "content": words}
+
+
+def rows():
+    return [(str(i), int(o), a, b) for i, o, a, b in query_rows(db, "SELECT job_id, open, first_day, read_day FROM job_openings ORDER BY job_id")]
+
+
+G = [("greenhouse", "acme")]
+answers["acme"] = {"jobs": [job(1), job(2), job(3, "Join our Talent Community"), job(4, place="Hilversum, NH", words="We offer visa sponsorship."),
+                            job(5, place="Paris, France", words="We offer visa sponsorship.")]}
+run("2026-12-26", G)
+check([r[0] for r in rows()] == ["1", "2", "4", "5"], "an invitation to a talent community isn't an open job")
+got = {str(i): (s, None if u is None else int(u), y) for i, s, u, y in query_rows(db, "SELECT job_id, states, us, sponsor FROM job_openings")}
+check(got["1"][:2] == (",CA,", 1) and got["4"][:2] == ("", None), f"a state counts only for a city DOL has there: {got}")
+check(got["4"][2] == "yes" and got["5"][1:] == (0, None), "a job abroad says nothing about a US visa")
+answers["acme"] = {"jobs": [job(1)]}
+run("2026-12-27", G)
+check(rows() == [("1", 1, "2026-12-26", "2026-12-27"), ("2", 0, "2026-12-26", "2026-12-26"), ("4", 0, "2026-12-26", "2026-12-26"),
+                 ("5", 0, "2026-12-26", "2026-12-26")], f"gone from the list is closed: {rows()}")
+answers["acme"] = {"nothing": "expected"}
+run("2026-12-28", G)
+check(rows()[0] == ("1", 1, "2026-12-26", "2026-12-27"), "a list that changed its shape keeps its last answer and that day")
+
+# The file itself.
+lists = json.loads(jb.BOARDS.read_text())
+check(len({(e["system"], e["board"]) for e in lists}) == len(lists) and all(e["name"].strip() and e["employers"] and e["system"] in jb.URLS for e in lists),
+      "every list is named once, with its own name and an employer")
+mains = [e["employers"][0] for e in lists]
+jb.store_lists(db, lists)
+jb.store_lists(db, lists[1:])
+off = [tuple(r) for r in query_rows(db, "SELECT system, board FROM job_lists WHERE listed = 0")]
+check(off == [(lists[0]["system"], lists[0]["board"])] * len(lists[0]["employers"]), "a list taken out of the file is no longer anyone's")
 
 sys.exit(1 if fails else 0)

@@ -82,7 +82,7 @@ export function EarlierMonthFolds({
             <h3 className="font-heading text-lg font-bold tracking-tight">{keepWhole(s.label)}</h3>{" "}
             <span className="flex items-center gap-3">
               <span className="whitespace-nowrap font-mono text-sm text-muted-foreground">{s.rows.length} {s.rows.length === 1 ? "country" : "countries"}</span>{" "}
-              <CaretDownIcon className="h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+              <CaretDownIcon className="h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
             </span>
           </summary>{" "}
           <ScrollBox cue label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-3 sm:p-4">

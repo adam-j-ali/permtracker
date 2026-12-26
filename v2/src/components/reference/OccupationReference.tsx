@@ -253,7 +253,7 @@ export async function OccupationReference({
                   // A plain fold, not FinePrint: its indented note text would shift the table's columns.
                   <details className="group mt-1">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                      <CaretDownIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                      <CaretDownIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0 fold-caret" />
                       {`The ${years.length - SHOWN} earlier years, back to ${wageYearLabel(years[years.length - 1]!.wageYear)}`}
                     </summary>
                     {table(years.slice(SHOWN), false, "Earlier DOL wage levels by wage year")}
@@ -340,7 +340,7 @@ export async function OccupationReference({
                 {main.tasks.length > SHOWN_TASKS ? (
                   <details className="group mt-3">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-                      <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />{" "}
+                      <CaretDownIcon className="size-4 fold-caret" aria-hidden="true" />{" "}
                       {main.tasks.length - SHOWN_TASKS} more tasks
                     </summary>{" "}
                     <ol start={SHOWN_TASKS + 1} className="mt-2 list-decimal space-y-2 pl-6 text-base leading-relaxed">

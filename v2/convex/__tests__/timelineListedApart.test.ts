@@ -251,3 +251,18 @@ describe("the board's counts", () => {
     expect((await figures()).medians).toEqual(first.medians);
   });
 });
+
+describe("a request for evidence on a listed row", () => {
+  it("says its days only once the page prints the sentence naming them, and never what it asked for", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    at("2026-12-10");
+    const t = createTestContext();
+    await crowd(t, 25);
+    await add(t, { i485FiledOn: "2026-02-10", country: "china", rfeForm: "i485", rfeReason: "medical", rfeIssuedOn: "2026-05-11", rfeRespondedOn: "2026-06-10" });
+    const days = async () => china(await read(t)).map((rows) => rows.map((x) => (x.rfe as { issuedDay: number | null } | null)?.issuedDay));
+    expect(await days()).toEqual([[null], [null]]);
+    vi.stubEnv("RFE_DAYS_ROWS_OPEN", "on");
+    expect(await days()).toEqual([[90], [90]]);
+    expect(JSON.stringify(await read(t))).not.toContain("medical");
+  });
+});

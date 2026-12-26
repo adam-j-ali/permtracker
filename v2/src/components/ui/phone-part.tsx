@@ -21,9 +21,9 @@ export function PhonePart({ title, line, className, row = false, shutOn = "phone
       anchored={shutOn !== "wide"}
       shutOn={shutOn}
       className={cn(
-        shutOn !== "wide" && "max-sm:border-y-2 max-sm:border-border",
-        shutOn !== "wide" && row && "max-sm:mt-3 max-sm:border-t-0",
-        shutOn !== "phone" && "sm:mt-6 sm:border-b-2 sm:border-border sm:[&>summary]:py-2",
+        shutOn !== "wide" && "fold-row",
+        shutOn !== "wide" && row && "max-sm:mt-3",
+        shutOn !== "phone" && "fold-row-wide sm:mt-6 sm:[&>summary]:py-2",
         className,
       )}
       title={

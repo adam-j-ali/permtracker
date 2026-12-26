@@ -92,6 +92,7 @@ import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
+import { usePetitionKindOpen } from "@/hooks/usePetitionKindOpen";
 import { AsylumCourtSection } from "./sections/AsylumCourtSection";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -647,6 +648,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const asylumClockOpen = useAsylumCourtClockOpen();
   const outcomesOpen = useCaseOutcomesOpen();
   const refusalOpen = useVisaRefusalOpen();
+  const kindOpen = usePetitionKindOpen();
   const firmRoads = useFirmRoads();
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -742,6 +744,19 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     [getFieldSection, sectionStates, openSection]
   );
 
+  /** A stop on the road at the top: opens its section and goes to its heading. */
+  const goToSection = useCallback(
+    (name: SectionName) => {
+      openSection(name);
+      setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(`[data-section="${CSS.escape(name)}"]`);
+        el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        el?.querySelector<HTMLElement>("h2 button")?.focus({ preventScroll: true });
+      }, 50);
+    },
+    [openSection]
+  );
+
   // Deep-link scroll: navigate to a specific field/section on mount (from case detail click)
   const hasScrolledRef = useRef(false);
   useEffect(() => {
@@ -803,19 +818,22 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
 
         {/* The case's own road, filled as the form is (an H-1B or H-2 case has its own steps below) */}
-        {workVisa ? null : <FormRoad values={formData} complete={formStages.filter((s) => sectionStates[s].isComplete).length} total={formStages.length} />}
+        {workVisa ? null : <FormRoad values={formData} complete={formStages.filter((s) => sectionStates[s].isComplete).length} total={formStages.length} onSection={goToSection} />}
 
         {/* The form's help: a tab at the right edge on a computer, a button here on a phone */}
         <FormHelpPanel road={workVisa ? null : road} />
 
         {/* Green card, H-1B, H-2A or H-2B: chosen once, when the case is made, while WORK_VISA_CASES_OPEN is on.
             A saved O-1, TPS or other case with no green card in it is named by the line below alone. */}
-        {(WORK_VISA_CASES_OPEN || workVisa) && !(mode === "edit" && !workVisa && hasNoGreenCard(formData)) ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} cw1Open={cw1Open} /> : null}
+        {/* Saved, each is one line that says what was picked, so the two share a row. */}
+        <div className={mode === "edit" ? "flex flex-wrap items-center gap-x-6 gap-y-2 empty:hidden" : "space-y-8 empty:hidden"}>
+          {(WORK_VISA_CASES_OPEN || workVisa) && !(mode === "edit" && !workVisa && hasNoGreenCard(formData)) ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} cw1Open={cw1Open} short={!workVisa && (FAMILY_CASES_OPEN || family)} /> : null}
 
-        {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
-        {workVisa ? null : FAMILY_CASES_OPEN || family ? (
-          <CaseBasisChoice mode={mode} basis={formData.caseBasis} onPick={handleBasisPick} others={firmRoads} />
-        ) : null}
+          {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
+          {workVisa ? null : FAMILY_CASES_OPEN || family ? (
+            <CaseBasisChoice mode={mode} basis={formData.caseBasis} onPick={handleBasisPick} others={firmRoads} />
+          ) : null}
+        </div>
 
         {/* Basic Info Section - uses context, no props needed */}
         <BasicInfoSection />
@@ -826,7 +844,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
               {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
             </h2>{" "}
-            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={detailsOpen} />
+            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={detailsOpen} kindOpen={kindOpen} />
           </section>
         ) : ownSteps ? (
           <>
@@ -842,39 +860,39 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           </>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */
-          <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={shownState("i130")} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
+          <CollapsibleSection name="i130" picture="family" title="I-130 (Petition for Alien Relative)" state={shownState("i130")} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
             <I130Section detailsOpen={detailsOpen} />
           </CollapsibleSection>
         ) : road === "petition" ? (
           /* A category that needs no labor certification: the petition is the case's first step */
-          <CollapsibleSection name="i140" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={shownState("i140")} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
-            <I140Section detailsOpen={detailsOpen} />
+          <CollapsibleSection name="i140" picture="employer" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={shownState("i140")} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
+            <I140Section detailsOpen={detailsOpen} kindOpen={kindOpen} />
           </CollapsibleSection>
         ) : (
           <>
             {/* PWD Section */}
-            <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={shownState("pwd")} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
+            <CollapsibleSection name="pwd" picture="coins" title="PWD (Prevailing Wage Determination)" state={shownState("pwd")} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
               <PWDSection offeredWageOpen={offeredOpen} reviewOpen={reviewOpen} />
             </CollapsibleSection>
 
             {/* Recruitment Section */}
             {later.includes("recruitment") ? null : (
-            <CollapsibleSection name="recruitment" title="Recruitment" state={shownState("recruitment")} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
+            <CollapsibleSection name="recruitment" picture="news" title="Recruitment" state={shownState("recruitment")} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
               <RecruitmentSection />
             </CollapsibleSection>
             )}
 
             {/* ETA 9089 Section */}
             {later.includes("eta9089") ? null : (
-            <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={shownState("eta9089")} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
+            <CollapsibleSection name="eta9089" picture="queue" title="ETA 9089 (PERM Application)" state={shownState("eta9089")} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
               <ETA9089Section reviewOpen={reviewOpen} />
             </CollapsibleSection>
             )}
 
             {/* I-140 Section */}
             {later.includes("i140") ? null : (
-            <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={shownState("i140")} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
-              <I140Section detailsOpen={detailsOpen} />
+            <CollapsibleSection name="i140" picture="employer" title="I-140 (Immigrant Petition)" state={shownState("i140")} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
+              <I140Section detailsOpen={detailsOpen} kindOpen={kindOpen} />
             </CollapsibleSection>
             )}
           </>
@@ -882,7 +900,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
         {workVisa || ownSteps || later.includes("greenCard") ? null : (
-        <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
+        <CollapsibleSection name="greenCard" picture="card" title="Green card (I-485 or consulate)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} outcomesOpen={outcomesOpen} refusalOpen={refusalOpen} />
         </CollapsibleSection>
         )}

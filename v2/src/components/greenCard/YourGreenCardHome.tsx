@@ -1,7 +1,7 @@
 "use client";
 
 import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "convex/react";
 
@@ -12,6 +12,7 @@ import { TodayCard } from "@/components/greenCard/TodayCard";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
+import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { missFrom } from "@/lib/bulletinCheck";
 import { useConsularScheduling } from "@/hooks/useConsularScheduling";
@@ -23,7 +24,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
-import type { GreenCardHomeData } from "@/lib/greenCard/home";
+import type { GreenCardHomeData, HomeNumber } from "@/lib/greenCard/home";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
@@ -74,8 +75,14 @@ export function YourGreenCardHome({
   headingAs = "h2",
   mapAbove = false,
   todaySlot = null,
+  answerSlot = null,
+  alertsSlot = null,
 }: {
+  /** Where the alerts are drawn: the foot of the page, after every case's own card (WaitingHome). */
+  alertsSlot?: HTMLElement | null;
   headingAs?: "h1" | "h2";
+  /** Where the answer goes: inside the case's own card at the top of the page. */
+  answerSlot?: HTMLElement | null;
   mapAbove?: boolean;
   /** Where the "Today" card goes, at the top of the page that holds this home: what to do then shows there, once. */
   todaySlot?: HTMLElement | null;
@@ -168,6 +175,13 @@ export function YourGreenCardHome({
       mapAbove={mapAbove}
       roadKey={roadKey}
       todaySlot={todaySlot}
+      answerSlot={answerSlot}
+      alertsSlot={alertsSlot}
+      alertControl={(n) => {
+        // The receipts on the person's saved cases: one only followed is turned off in Settings.
+        const item = held.find((r) => r.receipt === n.number);
+        return item ? <ReceiptAlertControl item={item} canWatch={list?.canWatch ?? false} /> : null;
+      }}
     />
   );
 }
@@ -181,8 +195,14 @@ function Tracked({
   mapAbove = false,
   roadKey = null,
   todaySlot = null,
+  answerSlot = null,
+  alertsSlot = null,
+  alertControl,
 }: {
   home: GreenCardHomeData | null;
+  alertsSlot?: HTMLElement | null;
+  alertControl?: (n: HomeNumber) => ReactNode;
+  answerSlot?: HTMLElement | null;
   steps: StepTimesDoc | null;
   onTour?: () => void;
   headingAs: "h1" | "h2";
@@ -215,6 +235,9 @@ function Tracked({
         onTour={onTour}
         mapAbove={mapAbove}
         roadKey={roadKey}
+        answerSlot={home.sample === true ? null : answerSlot}
+        alertsSlot={alertsSlot}
+        alertControl={alertControl}
       />
     </section>
   );

@@ -617,7 +617,7 @@ export default async function UscisProcessingTimesPage() {
       {posted && isCurrent(posted, easternDay()) ? <CenterPostedTimes rows={postedAtCenters(posted)} published={posted.published} /> : null}{" "}
 
       <section className="mt-12">
-        <PhoneFold anchored title={<h2 className={SECTION_TITLE}>FAQs</h2>}>
+        <PhoneFold anchored row title={<h2 className={SECTION_TITLE}>FAQs</h2>}>
           <FaqList items={FAQS} />
         </PhoneFold>
       </section>

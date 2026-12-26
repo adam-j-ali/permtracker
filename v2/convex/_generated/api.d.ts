@@ -119,6 +119,7 @@ import type * as lib_accountMailWanted from "../lib/accountMailWanted.js";
 import type * as lib_addressMove from "../lib/addressMove.js";
 import type * as lib_addressNames from "../lib/addressNames.js";
 import type * as lib_admin from "../lib/admin.js";
+import type * as lib_afterCardTimeline from "../lib/afterCardTimeline.js";
 import type * as lib_alertBudgets from "../lib/alertBudgets.js";
 import type * as lib_alertChangeWords from "../lib/alertChangeWords.js";
 import type * as lib_alertDelivery from "../lib/alertDelivery.js";
@@ -409,6 +410,7 @@ import type * as lib_perm_validators_workVisa from "../lib/perm/validators/workV
 import type * as lib_perm_workVisa from "../lib/perm/workVisa.js";
 import type * as lib_permLine from "../lib/permLine.js";
 import type * as lib_personalDocDates from "../lib/personalDocDates.js";
+import type * as lib_petitionKind from "../lib/petitionKind.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
 import type * as lib_pinnedPost from "../lib/pinnedPost.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
@@ -547,6 +549,7 @@ import type * as lib_waitingSignups from "../lib/waitingSignups.js";
 import type * as lib_watchedNumber from "../lib/watchedNumber.js";
 import type * as lib_webhookQueue from "../lib/webhookQueue.js";
 import type * as lib_webhookSign from "../lib/webhookSign.js";
+import type * as lib_whatsNew from "../lib/whatsNew.js";
 import type * as lib_wilson from "../lib/wilson.js";
 import type * as lib_withheldNames from "../lib/withheldNames.js";
 import type * as lib_workVisaDetails from "../lib/workVisaDetails.js";
@@ -625,6 +628,7 @@ import type * as webhookResolve from "../webhookResolve.js";
 import type * as webhookSweeps from "../webhookSweeps.js";
 import type * as webhooks from "../webhooks.js";
 import type * as welcomeEmail from "../welcomeEmail.js";
+import type * as whatsNewEmail from "../whatsNewEmail.js";
 
 import type {
   ApiFromModules,
@@ -744,6 +748,7 @@ declare const fullApi: ApiFromModules<{
   "lib/addressMove": typeof lib_addressMove;
   "lib/addressNames": typeof lib_addressNames;
   "lib/admin": typeof lib_admin;
+  "lib/afterCardTimeline": typeof lib_afterCardTimeline;
   "lib/alertBudgets": typeof lib_alertBudgets;
   "lib/alertChangeWords": typeof lib_alertChangeWords;
   "lib/alertDelivery": typeof lib_alertDelivery;
@@ -1034,6 +1039,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/workVisa": typeof lib_perm_workVisa;
   "lib/permLine": typeof lib_permLine;
   "lib/personalDocDates": typeof lib_personalDocDates;
+  "lib/petitionKind": typeof lib_petitionKind;
   "lib/phonePush": typeof lib_phonePush;
   "lib/pinnedPost": typeof lib_pinnedPost;
   "lib/pipelineMatch": typeof lib_pipelineMatch;
@@ -1172,6 +1178,7 @@ declare const fullApi: ApiFromModules<{
   "lib/watchedNumber": typeof lib_watchedNumber;
   "lib/webhookQueue": typeof lib_webhookQueue;
   "lib/webhookSign": typeof lib_webhookSign;
+  "lib/whatsNew": typeof lib_whatsNew;
   "lib/wilson": typeof lib_wilson;
   "lib/withheldNames": typeof lib_withheldNames;
   "lib/workVisaDetails": typeof lib_workVisaDetails;
@@ -1250,6 +1257,7 @@ declare const fullApi: ApiFromModules<{
   webhookSweeps: typeof webhookSweeps;
   webhooks: typeof webhooks;
   welcomeEmail: typeof welcomeEmail;
+  whatsNewEmail: typeof whatsNewEmail;
 }>;
 
 /**

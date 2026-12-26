@@ -34,10 +34,11 @@ def test_reads_every_child_sitemap_as_paths_and_days_on_this_site_only():
     assert S.pages(EMPLOYERS) == {"/perm-employers/acme": "2026-11-20", "/perm-employers/new-co": ""}
 
 
-def test_new_and_redated_pages_newest_first_and_nothing_else():
+def test_new_pages_go_before_redated_ones_and_nothing_else_goes():
     before = {"/": "2026-12-01", "/perm-queue": "2026-11-30", "/perm-employers/acme": "2026-11-20"}
     now = {"/": "2026-12-01", "/perm-queue": "2026-12-02", "/perm-employers/acme": "2026-11-20", "/after-perm": "2026-12-01"}
-    assert S.changed(before, now) == ["/perm-queue", "/after-perm"]
+    # The new page leads though its date is older: re-dated pages alone can fill a run's share.
+    assert S.changed(before, now) == ["/after-perm", "/perm-queue"]
 
 
 def test_the_first_run_records_a_baseline_and_sends_nothing():
@@ -62,7 +63,7 @@ def test_a_later_run_sends_the_changes_and_keeps_unsent_ones_for_tomorrow():
             return {"/perm-queue"}
 
         assert S.main(fetch=_site(), submit=submit, state_path=state) == 0
-        assert sent == [["/perm-queue", "/perm-employers/new-co"]]
+        assert sent == [["/perm-employers/new-co", "/perm-queue"]]
         kept = json.loads(state.read_text())
         assert kept["/perm-queue"] == "2026-12-02"
         # Not told today: left as it was, so tomorrow's run names it again.
@@ -88,11 +89,19 @@ def test_pages_past_the_runs_share_are_kept_for_the_next_run():
         finally:
             S.RUN_MAX = keep
         kept = json.loads(state.read_text())
-        # Only the newest went; the other re-dated pages keep their old dates and the new page stays out.
-        assert kept["/perm-queue"] == "2026-12-02"
+        # Only the new page went; the re-dated ones keep their old dates, so the next run names them again.
+        assert "/perm-employers/new-co" in kept
+        assert kept["/perm-queue"] == "2026-11-01"
         assert kept["/"] == "2026-11-01"
         assert kept["/perm-employers/acme"] == "2026-11-01"
-        assert "/perm-employers/new-co" not in kept
+        # And a new page left over stays out, so it's still new tomorrow.
+        state.write_text(json.dumps({"/": "2026-11-01"}))
+        S.RUN_MAX = 1
+        try:
+            S.main(fetch=_site(), submit=lambda paths: set(paths), state_path=state)
+        finally:
+            S.RUN_MAX = keep
+        assert len([p for p in json.loads(state.read_text()) if p != "/"]) == 1
 
 
 def test_an_unreadable_sitemap_sends_nothing_and_keeps_the_state():

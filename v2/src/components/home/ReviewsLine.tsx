@@ -61,7 +61,7 @@ export function ReviewsLine({
   const count = Number(rating.count) || 0;
   const newest = advertise ? sentencesFirst(reviews).slice(0, SHOWN_REVIEWS) : [];
   return (
-    <div>
+    <div className="part-edge">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h2 className={SECTION_TITLE}>What people say</h2>{" "}

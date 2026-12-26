@@ -22,7 +22,7 @@ export function DoesList({ items, lede, foldLede = false }: { items: readonly st
         <details className="group mt-4 border-y-2 border-border">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
             Everything, in full{" "}
-            <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+            <CaretDownIcon className="size-4 fold-caret" aria-hidden="true" />
           </summary>{" "}
           <p className="pb-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
         </details>
@@ -38,7 +38,7 @@ export function WhatItDoes({ items, lede }: { items: readonly string[]; lede: st
     <details className="group mt-4 border-y-2 border-border">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
         What it does{" "}
-        <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+        <CaretDownIcon className="size-4 fold-caret" aria-hidden="true" />
       </summary>{" "}
       <div className="pb-4">
         <DoesList items={items} lede={lede} />

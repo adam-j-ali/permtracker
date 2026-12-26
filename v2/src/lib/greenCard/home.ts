@@ -35,16 +35,23 @@ export interface HomeNumber {
   insight: string | null;
   /** Every status our sample saw it hold, for the fold. */
   road?: ReceiptVisits | null;
-  /** Its receipt block's mix, for the fold. */
-  block?: { id: string; mix: BlockMix } | null;
+  /** The cases of its own form received the same days, for the fold (its receipt block's, src/lib/myReceipts.ts). */
+  block?: { id: string; form: string; mix: BlockMix } | null;
   alert: "on" | "off" | "pending";
   /** Its own page: the case's or the receipt's. */
   href: string;
   /** Where its own days sit against the usual for its form and step, in one sentence, the usual dated (`compareLine`). */
   compare?: string | null;
+  /** The same in a few words, for a list read at a glance (`compareBrief`). */
+  brief?: CompareBrief | null;
+  /** The id of the saved case it's on, for keeping a case's numbers together; absent for a receipt only followed. */
+  caseId?: string | null;
   /** The case it's on, named, when the account holds more than one (src/lib/myCase/whose.ts); absent otherwise. */
   whose?: CaseName | null;
 }
+
+/** A fact about the person that dates the steps ahead, asked for right where it's missed (NextSteps). */
+export type HomeFact = "ebCategory" | "familyCategory" | "countryOfBirth";
 
 /** A step ahead, with the window it should come in, when one can be given. */
 export interface HomeNextStep {
@@ -52,6 +59,10 @@ export interface HomeNextStep {
   window: string | null;
   /** What the window rests on, in a few words; or, with no window, why there's none or what to add for one. */
   note?: string | null;
+  /** The fact the case is missing that would date it; its note says it in words. */
+  asks?: HomeFact;
+  /** With no window of its own: how long the step usually takes, and whose figure that is, dated. */
+  usual?: { figure: string; source: string } | null;
   href?: string;
 }
 
@@ -73,6 +84,11 @@ export interface HomePlace {
   perDay?: number | null;
   /** The green card line's priority date against this month's Final Action cutoff, for its bar (src/lib/greenCard/pictures.ts). */
   bulletin?: FinalActionReading | null;
+  /**
+   * The line can't be read until the case holds one more fact, and `lines` says which: a fact about the person, the day
+   * the first form was filed ("filed"), or that day while the form isn't in yet ("later": nothing to add).
+   */
+  asks?: HomeFact | "filed" | "later";
   href: string;
 }
 
@@ -181,6 +197,8 @@ export type UsualTime =
 
 /** Months as USCIS posts them, in days: the plan's own month length. */
 export const monthsInDays = (months: number) => Math.round(months * DAYS_PER_MONTH_2DP);
+/** Days as whole months, for a step's usual length. */
+export const daysInMonths = (days: number) => Math.round(days / DAYS_PER_MONTH_2DP);
 
 /**
  * Where one number's own days sit against the usual, in one sentence: "328 days in, short of the 430 to 520 days that
@@ -202,7 +220,25 @@ export function compareLine(own: { days: [number, number]; decided: boolean }, u
       : mid <= usual.high
         ? "within"
         : own.decided ? "longer than" : "past";
-  return `${lead}, ${where} the ${formatInt(usual.low)} to ${formatInt(usual.high)} days ${usual.of}.`;
+  // Whole days: an agency's median of medians carries decimals (176.552).
+  return `${lead}, ${where} the ${formatInt(Math.round(usual.low))} to ${formatInt(Math.round(usual.high))} days ${usual.of}.`;
+}
+
+/** A number's days against the usual at a glance; `past` when it has waited longer than most. */
+export interface CompareBrief {
+  words: string;
+  past: boolean;
+}
+
+/** `compareLine`'s answer in a few words: "299 days in, within the usual time", or how long a decided one took. */
+export function compareBrief(own: { days: [number, number]; decided: boolean }, usual: UsualTime): CompareBrief {
+  const [a, b] = own.days;
+  const days = `${a === b ? formatInt(a) : `${formatInt(a)} to ${formatInt(b)}`} ${a === b && a === 1 ? "day" : "days"}`;
+  if (own.decided) return { words: `Decided in ${days}`, past: false };
+  const mid = (a + b) / 2;
+  const past = mid > (usual.kind === "within" ? usual.limitDays : usual.high);
+  const where = past ? "past" : usual.kind === "range" && mid < usual.low ? "short of" : "within";
+  return { words: `${days} in, ${where} the usual time`, past };
 }
 
 /** The page's first sentence: where the person is, and for how long. A sample's road is the sample case's, never theirs. */

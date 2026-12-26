@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretDownIcon, CircleNotchIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, CircleNotchIcon } from "@phosphor-icons/react";
 
 import { OnetCredit } from "@/components/reference/OnetCredit";
 import {
@@ -121,7 +121,7 @@ function Suggestion({
         className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-text hover:underline disabled:opacity-50"
       >
         Show the description from SOC {profile.soc}
-        <CaretDownIcon className="size-4 shrink-0" aria-hidden="true" />
+        <CaretRightIcon className="size-4 shrink-0" aria-hidden="true" />
       </button>
     );
   }
@@ -154,7 +154,7 @@ function Suggestion({
           {moreTasks > 0 && !allTasks ? (
             <button type="button" onClick={() => setAllTasks(true)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-text hover:underline">
               {moreTasks} more {moreTasks === 1 ? "task" : "tasks"}
-              <CaretDownIcon className="size-4 shrink-0" aria-hidden="true" />
+              <CaretRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </button>
           ) : null}
         </fieldset>

@@ -78,6 +78,12 @@ describe("questionFor", () => {
     ["what receipt month has uscis reached", "month-reached"],
     ["is my employer debarred", "suspended-check"],
     ["my employer was suspended from perm what happens", "suspended-what"],
+    ["can I start with the new company while my h1b transfer is pending", "h1b-transfer"],
+    ["documents needed for h-1b transfer", "h1b-transfer"],
+    ["lost my h1b job, how long do I have to find a new job", "h1b-grace"],
+    ["h1b maxed out, can I extend past 6 years with a new employer", "h1b-sixth-year"],
+    ["how much are the h1b filing fees", "h1b-fees"],
+    ["does the $100,000 h1b fee still apply", "h1b-fees"],
     ["how long does H-4 extension take", "h4-wait"],
     ["mailed to the lockbox on dec 4, still no receipt", "receipt-notice"],
   ])("%s", (line, want) => {

@@ -39,7 +39,7 @@ export function PaycheckProtection({ rows, pageName }: { rows: PppLoan[]; pageNa
       </p>{" "}
       <details className="group mt-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-          <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 fold-caret" />
           {rows.length === 1 ? "The loan" : `Each of the ${formatInt(rows.length)} loans`}{" "}
         </summary>{" "}
         <ul className="divide-y divide-border/40 border-t border-border/40">

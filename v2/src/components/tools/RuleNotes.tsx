@@ -12,7 +12,7 @@ export function RuleNotes({ items, summary = "The rules behind it" }: { items: s
   return (
     <details className="group">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+        <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 fold-caret" />
         {summary}{" "}
       </summary>
       <ul className="mt-1 space-y-1 border-l-2 border-border pl-4 text-sm text-muted-foreground">

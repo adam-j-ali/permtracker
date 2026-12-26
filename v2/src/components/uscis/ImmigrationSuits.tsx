@@ -20,7 +20,7 @@ export function ImmigrationSuits() {
       <h2 id="lawsuits" className={SECTION_TITLE}>How many people go to court</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         {`People filed ${formatInt(newest.suits)} immigration lawsuits in the federal district courts in the year to September 30, ${newest.year}, against ${formatInt(first.suits)} in the year to September ${first.year}. `}
-        {"Lawsuits over a USCIS delay are among them. The courts don't count those apart from lawsuits over a denial."}
+        {"Lawsuits over a USCIS delay are among them, beside lawsuits over a denial."}
       </p>{" "}
       <div className="mt-5 max-w-3xl">
         <ColumnChart

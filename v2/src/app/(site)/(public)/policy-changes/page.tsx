@@ -302,7 +302,7 @@ export default async function PolicyChangesPage() {
           </PolicySearch>{" "}
 
           <section className="mt-12">
-            <PhoneFold anchored title={<h2 className={SECTION_TITLE}>How documents are selected</h2>}>
+            <PhoneFold anchored row title={<h2 className={SECTION_TITLE}>How documents are selected</h2>}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Documents are picked by the rules below. A missing document
               wasn&apos;t matched, and that doesn&apos;t mean it doesn&apos;t matter.

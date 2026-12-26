@@ -84,6 +84,36 @@ def kinds() -> None:
         rc.check_record({k: v for k, v in rec.items() if v is not None})
 
 
+def perm_reviews() -> None:
+    """A PERM's audit answer, reconsideration and appeal: figures over five cases at least, in no row and no green card step."""
+    audited = lambda i, **more: saved(i, "employment", category="EB-2", eta9089FilingDate=ago(700 + i), eta9089AuditDate=ago(330 + i),  # noqa: E731
+                                      eta9089AuditResponseDate=ago(305 + i), **more)
+    certified = [audited(i, eta9089CertificationDate=ago(105 + i)) for i in range(5)]
+    # Denied 110 days after the answer, and certified on reconsideration: DOL's decision after the answer is the denial.
+    reopened = [audited(10 + i, eta9089DenialDate=ago(205 + i), eta9089ReconsiderationDate=ago(200 + i), eta9089CertificationDate=ago(80 + i)) for i in range(2)]
+    # Denied 120 days after it, asked again, kept denied, then appealed: the notice answers the reconsideration, never a later certification.
+    appealed = [audited(20 + i, eta9089DenialDate=ago(205 + i), eta9089ReconsiderationDate=ago(200 + i), eta9089ReconsiderationDeniedDate=ago(100 + i),
+                        eta9089BalcaRequestDate=ago(90 + i), eta9089CertificationDate=ago(1)) for i in range(3)]
+    all_of = built(certified + reopened + appealed)[1]["all"]
+    fig = lambda out, sid: (f["n"], f["median"]) if (f := side(out, sid)) else None  # noqa: E731
+    check(fig(all_of, "perm-audit-answer") == (10, 25), f"the audit letter to its answer: {fig(all_of, 'perm-audit-answer')}")
+    check(fig(all_of, "perm-audit-decision") == (10, 160), f"the answer to DOL's first decision after it: {fig(all_of, 'perm-audit-decision')}")
+    check(fig(all_of, "perm-reconsideration") == (5, 100), f"a reconsideration, asked to answered: {fig(all_of, 'perm-reconsideration')}")
+    check(fig(all_of, "perm-appeal") is None, "an appeal with no answer sent makes no figure")
+    four = built(certified[:3] + appealed[:1])[1]["all"]
+    check(fig(four, "perm-audit-answer") is None and fig(four, "perm-audit-decision") is None, "four cases make no figure")
+    answered = [audited(30 + i, eta9089DenialDate=ago(290 + i), eta9089BalcaRequestDate=ago(280 + i), eta9089BalcaDecisionDate=ago(30 + i),
+                        eta9089CertificationDate=ago(20 + i)) for i in range(5)]
+    cases, out = built(answered)
+    check(fig(out["all"], "perm-appeal") == (5, 250) and fig(out["all"], "perm-reconsideration") is None,
+          f"an appeal, once its answer is sent, and no reconsideration nobody asked for: {fig(out['all'], 'perm-appeal')}")
+    rows = [b.case_row(c, 0) for c in cases]
+    check(all(r["shows"] == 0 for r in rows) and not any(ago(305) in str(r) or ago(280) in str(r) for r in rows), "none of the days is in a row")
+    older = b.app_record({"id": "x", "updatedAt": 1795118400000, "eta9089FilingDate": ago(700), "eta9089AuditDate": ago(330),
+                          "eta9089AuditResponseDate": ago(305), "eta9089BalcaRequestDate": ago(280)})
+    check(ago(330) in str(older) and ago(305) not in str(older) and ago(280) not in str(older), "the older rule sends none of them")
+
+
 def apart() -> None:
     """Family, asylum, TPS, DACA and K-1 cases move no employment figure."""
     rows = ([saved(i, "family", familyCategory="F2A", i130FilingDate=ago(400 + i), i130ApprovalDate=ago(30 + i), i485FilingDate=ago(390),
@@ -163,7 +193,7 @@ def lines() -> None:
 
 
 def main() -> int:
-    for part in (kinds, apart, places, slices, small_counts, lines):
+    for part in (kinds, perm_reviews, apart, places, slices, small_counts, lines):
         print(part.__doc__.strip().splitlines()[0])
         part()
     print(f"{failures} failed")

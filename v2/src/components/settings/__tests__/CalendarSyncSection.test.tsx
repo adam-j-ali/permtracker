@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
+import { CONNECT_ERRORS, connectErrorWords } from "@/lib/google/connectErrors";
 import CalendarSyncSection from "../CalendarSyncSection";
 
 // MOCKS
@@ -154,7 +155,7 @@ describe("CalendarSyncSection", () => {
       );
 
       expect(screen.getByText("Google Calendar sync")).toBeInTheDocument();
-      expect(screen.getByText(/Automatically sync case deadlines to your Google Calendar/)).toBeInTheDocument();
+      expect(screen.getByText("Your deadlines, on your own calendar")).toBeInTheDocument();
     });
   });
 
@@ -513,14 +514,13 @@ describe("CalendarSyncSection", () => {
       }
     });
 
-    it("shows warning when sync enabled but not connected", async () => {
+    it("says the sync starts once Google is connected", async () => {
       renderWithProviders(
         <CalendarSyncSection profile={enabledNotConnectedProfile} />
       );
 
-      // Warning about connecting appears when masterEnabled is true but not connected
       await waitFor(() => {
-        expect(screen.getByText(/Connect your Google Calendar to start syncing deadlines/i)).toBeInTheDocument();
+        expect(screen.getByText("Starts as soon as you connect")).toBeInTheDocument();
       });
     });
   });
@@ -838,38 +838,20 @@ describe("CalendarSyncSection", () => {
   // ============================================================================
 
   describe("OAuth Edge Cases", () => {
-    it("handles permission denial from OAuth popup", async () => {
-      // Simulate OAuth error in URL params
+    it("says what happened when Google's page was closed, and never words from the address", async () => {
       mockSearchParams.set("error", "access_denied");
-      mockSearchParams.set("error_description", "User denied access");
+      mockSearchParams.set("error_details", "Call this number");
 
-      renderWithProviders(
-        <CalendarSyncSection profile={defaultProfile} />
-      );
+      renderWithProviders(<CalendarSyncSection profile={defaultProfile} />);
 
-      await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalled();
-      });
-
-      // Clean up
+      await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(connectErrorWords("access_denied")));
+      expect(JSON.stringify(mockToastError.mock.calls)).not.toContain("Call this number");
       mockSearchParams.delete("error");
-      mockSearchParams.delete("error_description");
+      mockSearchParams.delete("error_details");
     });
 
-    it("handles OAuth state mismatch (CSRF protection)", async () => {
-      // Simulate state mismatch error
-      mockSearchParams.set("error", "state_mismatch");
-
-      renderWithProviders(
-        <CalendarSyncSection profile={defaultProfile} />
-      );
-
-      await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalled();
-      });
-
-      // Clean up
-      mockSearchParams.delete("error");
+    it.each(["not-a-code", "constructor"])("gives the general words for a code it doesn't know: %s", (code) => {
+      expect(connectErrorWords(code)).toBe(CONNECT_ERRORS.token_exchange_failed);
     });
 
     it("clears error params from URL after handling", async () => {

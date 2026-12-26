@@ -1,6 +1,12 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+
+import { choiceVariants } from "@/components/ui/choice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
+import { NO_FILTERS, openJobsHref } from "@/lib/openJobs";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PATH } from "@/lib/sponsorFinder";
 
 /**
  * The parts of /sponsor-finder that draw before its answer: the frame, the heading, and the outline of the filter form
@@ -10,17 +16,33 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  */
 export const SPONSOR_FINDER_FRAME = "mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16";
 
-/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */
-export function SponsorFinderHead({ loading = false }: { loading?: boolean } = {}) {
+/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. `children`: what a view says in place of the line under the title. */
+export function SponsorFinderHead({ loading = false, children }: { loading?: boolean; children?: ReactNode } = {}) {
   const Title = loading ? "p" : "h1";
   return (
     <header className="max-w-3xl">
       <PagePicture name="find" />{" "}
       <Title className={PAGE_TITLE}>Find a green card sponsor</Title>{" "}
-      <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-        Employers that file PERM cases for your job, where you want to work, and what DOL&apos;s records show about each.
-      </p>
+      {children ?? (
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+          Employers that file PERM cases for your job, where you want to work, and what DOL&apos;s records show about each.
+        </p>
+      )}
     </header>
+  );
+}
+
+/** The finder's two views: employers by their record, and the jobs open now at some of them. */
+export function FinderViews({ on }: { on: "employers" | "jobs" }) {
+  return (
+    <nav aria-label="What to find" className="mt-6 flex flex-wrap gap-2">
+      <Link href={PATH} aria-current={on === "employers" ? "page" : undefined} className={choiceVariants({ on: on === "employers" })}>
+        Employers
+      </Link>{" "}
+      <Link href={openJobsHref(NO_FILTERS)} aria-current={on === "jobs" ? "page" : undefined} className={choiceVariants({ on: on === "jobs" })}>
+        Open jobs
+      </Link>
+    </nav>
   );
 }
 

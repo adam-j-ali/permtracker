@@ -19,7 +19,7 @@
 
 import { shownWorker } from "@convex/lib/caseLabel";
 import { useState, useCallback } from "react";
-import { CaretDownIcon, CaretUpIcon, CheckIcon, CircleNotchIcon, InfoIcon, PencilIcon, UserMinusIcon as UserX, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle, XIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CheckIcon, CircleNotchIcon, InfoIcon, PencilIcon, UserMinusIcon as UserX, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle, XIcon } from "@phosphor-icons/react/ssr";
 import {
   Dialog,
   DialogContent,
@@ -627,6 +627,7 @@ export function ImportModal({
                         )}
                         onClick={() => setShowAllWarnings(!showAllWarnings)}
                         role="button"
+                        aria-expanded={showAllWarnings}
                         tabIndex={0}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -643,11 +644,7 @@ export function ImportModal({
                         </div>
                         <div className="flex items-center gap-2 text-muted-foreground">
                           <span className="text-sm">{showAllWarnings ? "Collapse" : "Expand"}</span>
-                          {showAllWarnings ? (
-                            <CaretUpIcon className="h-4 w-4" />
-                          ) : (
-                            <CaretDownIcon className="h-4 w-4" />
-                          )}
+                          <CaretDownIcon className="fold-caret size-4" />
                         </div>
                       </div>
 
@@ -868,6 +865,7 @@ export function ImportModal({
                     {(parseResult.valid.length + parseResult.errors.length) > 10 && (
                       <button
                         type="button"
+                        aria-expanded={showAllCases}
                         onClick={() => setShowAllCases(!showAllCases)}
                         className={cn(
                           "w-full px-4 py-3 bg-muted border-t-2 border-border text-sm",
@@ -878,12 +876,12 @@ export function ImportModal({
                       >
                         {showAllCases ? (
                           <>
-                            <CaretUpIcon className="h-4 w-4" />
+                            <CaretDownIcon className="fold-caret size-4" />
                             <span>Show less</span>
                           </>
                         ) : (
                           <>
-                            <CaretDownIcon className="h-4 w-4" />
+                            <CaretDownIcon className="fold-caret size-4" />
                             <span>
                               Show all {parseResult.valid.length + parseResult.errors.length} cases
                             </span>

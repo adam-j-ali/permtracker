@@ -224,15 +224,13 @@ export default function Header(): React.ReactElement {
         </Link>
 
         <nav aria-label="App" className="flex items-center gap-1 xl:gap-4">
-          <div className="hidden items-center lg:flex">
+          <div data-tour="nav-links" className="hidden items-center lg:flex">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
-              const tourId = link.href === "/cases" ? "nav-cases" : link.href === "/calendar" ? "nav-calendar" : undefined;
               return (
                 <Fragment key={link.href}>
                   <NavLink
                     href={link.href}
-                    data-tour={tourId}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex h-11 items-center whitespace-nowrap border-b-2 text-base transition-colors",
@@ -264,6 +262,7 @@ export default function Header(): React.ReactElement {
 
           <button
             ref={menuButtonRef}
+            data-tour="nav-menu"
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="flex h-11 items-center gap-2 px-2 text-base font-semibold text-foreground hover:bg-accent lg:hidden"

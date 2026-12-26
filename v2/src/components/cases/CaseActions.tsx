@@ -28,11 +28,15 @@ export function CaseActions({
     <div className={cn("flex flex-wrap gap-3", className)}>
       <Link href={`/cases/${id}`} className={cls}>
         <FolderOpenIcon weight="bold" aria-hidden="true" />
-        Open<span className="sr-only">{` ${name}`}</span>
+        <span>
+          Open<span className="sr-only">{` ${name}`}</span>
+        </span>
       </Link>{" "}
       <Link href={editHref} className={cls}>
         <PencilSimpleIcon weight="bold" aria-hidden="true" />
-        Edit<span className="sr-only">{` ${name}`}</span>
+        <span>
+          Edit<span className="sr-only">{` ${name}`}</span>
+        </span>
       </Link>
     </div>
   );

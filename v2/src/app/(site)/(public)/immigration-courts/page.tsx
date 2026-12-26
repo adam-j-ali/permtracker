@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { throughFy } from "@/lib/eoirYears";
@@ -264,42 +265,51 @@ export default async function ImmigrationCourtsPage() {
         <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{`Each figure is worked out here from the Justice Department's monthly immigration court case file, dated ${asOf}, read from`}</KeepWhole>{" "}
-          <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
-            EOIR&apos;s FOIA Library
-          </a>
-          .
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          Waiting counts removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the
-          cases EOIR&apos;s own pending count covers; a closed case isn&apos;t waiting until it&apos;s put back on the
-          calendar.
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures here
-          are court totals; each judge&apos;s own decisions are on{" "}
-          <Link href={JUDGES_PATH} className="link">
-            the immigration judges page
-          </Link>
-          . No person or case is named.
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          To check your own case with EOIR, read{" "}
-          <Link href="/guides/check-an-immigration-court-case" className="link">
-            how to check an immigration court case
-          </Link>
-          . Appeals of a judge&apos;s decision are on{" "}
-          <Link href={APPEALS_PATH} className="link">
-            the BIA appeals page
-          </Link>
-          . How many people ICE holds in detention, month by month and facility by
-          facility, is on{" "}
-          <Link href={ICE_DETENTION_PATH} className="link">
-            the ICE detention page
-          </Link>
-          .
-        </p>
+        <FactRows
+          className="mt-3"
+          rows={[
+            {
+              label: "Source",
+              body: (
+                <>
+                  <KeepWhole>{`The Justice Department's monthly immigration court case file, dated ${asOf}, from`}</KeepWhole>{" "}
+                  <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
+                    EOIR&apos;s FOIA Library
+                  </a>
+                  . No person or case is named.
+                </>
+              ),
+            },
+            {
+              label: "Waiting",
+              body: "Removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the cases EOIR's own pending count covers. A closed case isn't waiting until it's put back on the calendar.",
+            },
+            { label: "Checked", body: "Our totals are compared with EOIR's published ones before they're stored." },
+            {
+              label: "On other pages",
+              body: (
+                <>
+                  <Link href={JUDGES_PATH} className="link">
+                    Each judge&apos;s decisions
+                  </Link>
+                  ,{" "}
+                  <Link href={APPEALS_PATH} className="link">
+                    BIA appeals
+                  </Link>
+                  ,{" "}
+                  <Link href={ICE_DETENTION_PATH} className="link">
+                    people held by ICE
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/guides/check-an-immigration-court-case" className="link">
+                    how to check your own case with EOIR
+                  </Link>
+                  .
+                </>
+              ),
+            },
+          ]}
+        />
       </section>{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>

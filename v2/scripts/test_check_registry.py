@@ -72,6 +72,7 @@ MANUAL_WORKFLOWS = {
     "dol-perm-files.yml": "fetches DOL's newest PERM workbooks for the owner's Mac on request",
     "perm-history-ingest.yml": "loads DOL's closed years once; run again only to retry a year that failed",
     "indexnow.yml": "the full send of every URL, allowed only after a migration; deploys send changed pages",
+    "publish-sdk.yml": "publishes the npm and PyPI packages; a published version can never be taken back",
     "social-post.yml": "a scaffold that posts nothing until the X and LinkedIn credentials exist",
     "watched-cases.yml": "the hand-run fallback; the server checks watched cases every 5 minutes",
 }

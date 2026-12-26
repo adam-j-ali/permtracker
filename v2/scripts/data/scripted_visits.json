@@ -1,0 +1,4 @@
+{
+  "$comment": "A page view that's a script's, left out of every page view count: a desktop Chrome on Linux that arrived from no link. In December 2026 one of these made most of some days' views, and people like that are about 1 view in 100. One rule for the admin's Analytics tab (convex/growth.ts) and the morning report (scripts/daily_monitor.py). A missing property reads as empty, or the whole row would drop out.",
+  "sql": "(coalesce(properties.$os, '') = 'Linux' AND coalesce(properties.$browser, '') = 'Chrome' AND coalesce(properties.$referring_domain, '$direct') = '$direct')"
+}

@@ -5,6 +5,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
 import { ArrowDownIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import { FactRows } from "@/components/data/FactRows";
 import { FinePrint } from "@/components/data/FinePrint";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
@@ -153,7 +154,7 @@ function ProgramSection({
           anchored
           row
           shutOn="both"
-          className="[&>summary>.phonefold-caret]:hidden sm:[&>summary]:py-2"
+          className="[&>summary>.fold-caret]:hidden sm:[&>summary]:py-2"
           title={
             <hgroup className="min-w-0 flex-1">
               <h2 id={`${id}-title`} className={SECTION_TITLE}>
@@ -161,7 +162,7 @@ function ProgramSection({
                   <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
                   <span>{keepWhole(title)}</span>{" "}
                   {/* The caret sits in the banner, on the title's line, in the banner's own colour. */}
-                  <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-5 shrink-0 group-open/phonefold:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                  <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-5 shrink-0 fold-caret" />
                 </span>
               </h2>{" "}
               <p className="mt-2 text-base leading-snug">{foldLine}</p>
@@ -278,7 +279,7 @@ function FlagEntry({ e, anchor, n, max }: { e: FlagStatusEntry; anchor: string; 
         </span>{" "}
         <Count n={n} />{" "}
         <ShareBar n={n} max={max} status={e.status} />
-        <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+        <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
       </summary>{" "}
       <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}
@@ -419,7 +420,7 @@ export default async function PermCaseStatusesPage() {
         <details className="group mt-3 bg-tint">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 font-bold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
             Find one status
-            <CaretDownIcon className="h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+            <CaretDownIcon className="h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
           </summary>{" "}
           <div className="grid gap-6 border-t-2 border-border/40 p-4 sm:grid-cols-2 lg:grid-cols-4">
             {PROGRAMS.map((pr) => (
@@ -481,7 +482,7 @@ export default async function PermCaseStatusesPage() {
                       </span>{" "}
                       <Count n={permCount(m.status)} />{" "}
                       <ShareBar n={permCount(m.status)} max={groupMax} status={m.status} />
-                      <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+                      <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
                     </summary>{" "}
                     <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
                       {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}
@@ -661,23 +662,26 @@ export default async function PermCaseStatusesPage() {
 
       <section className="mt-14 max-w-3xl">
         <h2 className={SECTION_TITLE}>Where these words come from</h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"DOL's case-status search shows one status per case and never explains it. The regulations (20 CFR " +
-              "part 656 for PERM and wage requests, part 655 for LCAs, H-2A and H-2B) define the steps with a " +
-              "deadline. The rest are workflow words, described here by what the workflow shows."}
-          </KeepWhole>
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
+        <FactRows
+          className="mt-4"
+          rows={[
+            { label: "DOL's search", body: "It shows one status per case and never explains it." },
+            {
+              label: "The regulations",
+              body: <KeepWhole>{"They define the steps with a deadline: 20 CFR part 656 for PERM and wage requests, part 655 for LCAs, H-2A and H-2B."}</KeepWhole>,
+            },
+            { label: "The rest", body: "Workflow words, described here by what the workflow shows." },
+          ]}
+        />{" "}
+        <p className="mt-4 text-base leading-relaxed text-soft">
           <Link href="/perm-case-status" className="link">
             Look up a case number
           </Link>{" "}
-          to see its status, or see every case at one review stage on{" "}
+          to see its status, and to get an email when it changes. Or see every case at one review stage on{" "}
           <Link href="/perm-rfi-audit" className="link">
             the RFI and audit page
           </Link>
-          . On a case that hasn&apos;t been decided, the case page takes an email address and sends a message when the
-          status changes. You confirm the address first, and the link in each email stops the alerts.
+          .
         </p>
       </section>
       {/* The shared end of a data page: an email or a free account. */}

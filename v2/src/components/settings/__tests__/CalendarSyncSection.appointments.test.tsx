@@ -59,7 +59,7 @@ describe("the appointment switches", () => {
 
   it("shows biometrics and interviews beside the deadlines, off when the profile never set them (opt-in)", () => {
     renderWithProviders(<CalendarSyncSection profile={profile} />);
-    expect(screen.getByText("Appointments to sync")).toBeInTheDocument();
+    expect(screen.getByText("Appointments")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Biometrics appointments" })).not.toBeChecked();
     expect(screen.getByRole("switch", { name: "Interviews" })).not.toBeChecked();
   });
@@ -83,7 +83,7 @@ describe("the appointment switches", () => {
   it("shows neither while appointment sync is closed", () => {
     openFlag.value = false;
     renderWithProviders(<CalendarSyncSection profile={profile} />);
-    expect(screen.queryByText("Appointments to sync")).not.toBeInTheDocument();
+    expect(screen.queryByText("Appointments")).not.toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Interviews" })).not.toBeInTheDocument();
   });
 });

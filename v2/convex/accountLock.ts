@@ -1,11 +1,13 @@
 /** An ended session and the admin's lock on an account, where actions and the site's server ask about it (convex/lib/accountLock.ts). */
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { endSessions, lockedByAdmin, sessionEnded, signedInNow } from "./lib/accountLock";
 import { hashApiKey } from "./lib/apiKeyFormat";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { getAuthSessionId } from "./lib/authUserId";
+import { caseTitle } from "./lib/caseLabel";
 
 export const ended = internalQuery({
   args: { subject: v.string() },
@@ -61,13 +63,56 @@ export const signOutElsewhere = mutation({
   },
 });
 
+/** How many of the cases someone else can still see are named: the newest, since one added by someone else is recent. */
+const SHARED_NAMED = 5;
+/** Shares read of each kind, newest first: past it the count says "more". */
+const SHARES_READ = 200;
+
+/** The account's cases someone else sees or hears about, newest first: a client's or a person's link, a client's recruitment page, a second person's reminders. */
+async function sharedCases(ctx: QueryCtx, userId: Id<"users">): Promise<{ caseId: Id<"cases">; at: number }[]> {
+  const links = await ctx.db
+    .query("clientCaseLinks")
+    .withIndex("by_ownerId", (q) => q.eq("ownerId", userId))
+    .order("desc")
+    .take(SHARES_READ);
+  const pages = await ctx.db
+    .query("recruitmentShares")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .order("desc")
+    .take(SHARES_READ);
+  const reminded = await Promise.all(
+    (["waiting", "confirmed"] as const).map((status) =>
+      ctx.db
+        .query("reminderRecipients")
+        .withIndex("by_userId_and_status", (q) => q.eq("userId", userId).eq("status", status))
+        .order("desc")
+        .take(SHARES_READ),
+    ),
+  );
+  const newest = new Map<Id<"cases">, number>();
+  const seen = (caseId: Id<"cases">, at: number) => newest.set(caseId, Math.max(at, newest.get(caseId) ?? 0));
+  for (const l of links) if (l.status !== "ended") seen(l.caseId, l.invitedAt);
+  for (const p of pages) if (p.turnedOffAt === undefined) seen(p.caseId, p.createdAt);
+  for (const r of reminded.flat()) seen(r.caseId, r.invitedAt);
+  return [...newest].map(([caseId, at]) => ({ caseId, at })).sort((a, b) => b.at - a.at);
+}
+
 /**
  * What a new password leaves on, asked by the reset page once it's changed: someone who was in the account could have
  * made any of these, and they answer to no session. The ones that have already stopped aren't named.
  */
 export const stillOn = query({
   args: {},
-  returns: v.union(v.array(v.union(v.literal("keys"), v.literal("webhooks"), v.literal("calendars"), v.literal("chat"))), v.null()),
+  returns: v.union(
+    v.object({
+      on: v.array(
+        v.union(v.literal("keys"), v.literal("webhooks"), v.literal("calendars"), v.literal("googleCalendar"), v.literal("chat"), v.literal("push")),
+      ),
+      shared: v.array(v.object({ caseId: v.id("cases"), title: v.string() })),
+      moreShared: v.number(),
+    }),
+    v.null(),
+  ),
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return null;
@@ -94,13 +139,29 @@ export const stillOn = query({
       .query("telegramAccounts")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .first();
     const live = keys.some((k) => k.revokedAt === undefined && (k.expiresAt ?? Infinity) > now && (k.graceUntil ?? Infinity) > now);
-    return [
-      ...(live ? (["keys"] as const) : []),
-      ...(webhook ? (["webhooks"] as const) : []),
-      ...(calendar ? (["calendars"] as const) : []),
-      ...(chat?.chatId !== undefined ? (["chat"] as const) : []),
-    ];
+    const shares = await sharedCases(ctx, userId);
+    const shared = [];
+    for (const { caseId } of shares.slice(0, SHARED_NAMED)) {
+      const c = await ctx.db.get(caseId);
+      if (c) shared.push({ caseId, title: caseTitle(c) });
+    }
+    return {
+      on: [
+        ...(live ? (["keys"] as const) : []),
+        ...(webhook ? (["webhooks"] as const) : []),
+        ...(calendar ? (["calendars"] as const) : []),
+        ...(profile?.googleCalendarConnected ? (["googleCalendar"] as const) : []),
+        ...(chat?.chatId !== undefined ? (["chat"] as const) : []),
+        ...(profile?.pushSubscription ? (["push"] as const) : []),
+      ],
+      shared,
+      moreShared: Math.max(0, shares.length - SHARED_NAMED),
+    };
   },
 });
 

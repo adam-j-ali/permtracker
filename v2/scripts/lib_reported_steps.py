@@ -25,7 +25,7 @@ with open(os.path.join(HERE, "..", "src", "lib", "uscisOffices.json"), encoding=
     OFFICES = {o["code"]: f"{o['name']}, {o['state']}" if o.get("state") else o["name"] for o in json.load(_f)}
 
 #: Shared on this site, so counted in the figures and never a row with its dates.
-OWN_SOURCES = frozenset({"timeline", "consular-report", "app"})
+OWN_SOURCES = frozenset({"timeline", "consular-report", "app", "after-card"})
 #: What a case is, beside its own fields: the search's columns on `reported_cases`.
 DERIVED = ("listed", "kind", "category_code", "country", "office_name", "post_name", "found_in")
 TABLE = "reported_steps"

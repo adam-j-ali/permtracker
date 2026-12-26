@@ -112,13 +112,14 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
   );
 }
 
-/** The I-140 page's one line: the usual premium days, with the bars behind it. */
-export function PremiumSpeedLine({ doc, className }: { doc: PremiumSpeedDoc | null; className?: string }) {
+/** The I-140 page's one line: the usual premium days, with the bars behind it. `bothCenters` says why it isn't split. */
+export function PremiumSpeedLine({ doc, className, bothCenters = false }: { doc: PremiumSpeedDoc | null; className?: string; bothCenters?: boolean }) {
   const v = premiumSpeed(doc);
   if (!v) return null;
   return (
     <p className={className}>
       {keepWhole(`With premium processing, most I-140s are approved in ${businessDays(v.low, v.high)}.`)}{" "}
+      {bothCenters ? keepWhole("That's both centers together, because a receipt number that starts with IOE doesn't say which one has the case. A national interest waiver has 45 business days. ") : null}
       <Link href={`/premium-processing#${PREMIUM_SPEED_ID}`} className="link">
         See every day
       </Link>

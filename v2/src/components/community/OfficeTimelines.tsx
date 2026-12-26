@@ -5,7 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { NoteBanner } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, FIGURE_DATES, OFFICE_STOPS, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
+import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, DETAIL_DATES, FIGURE_DATES, OFFICE_STOPS, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
 import type { StepFigure } from "@/lib/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
@@ -13,7 +13,7 @@ import { OfficeGroupPanel } from "@/components/uscis/OfficeGroups";
 
 import { ShareTimeline } from "./ShareTimeline";
 import { StepsByStage } from "./StepFigures";
-import { AccountCodes, contactsText, h4Text, updatesText } from "./TimelineBoard";
+import { AccountCodes, contactsText, h4Text, rfeText, updatesText } from "./TimelineBoard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -78,13 +78,13 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
                 {r.filedMonth ? `${monthName(r.filedMonth)} ` : "No month yet "}
                 {r.rfe ? (
                   <span className="block text-sm text-muted-foreground">
-                    <KeepWhole>{`RFE on the I-485${r.rfe.outcome === "approved" ? ", approved after it" : r.rfe.outcome === "denied" ? ", denied" : ""} `}</KeepWhole>
+                    <KeepWhole>{`${rfeText({ form: "i485", ...r.rfe })} `}</KeepWhole>
                   </span>
                 ) : null}{" "}
                 {/* Optional: a backend older than Dec 26 2026 sends none. */}
                 {(r.figures ?? []).map((f) => (
                   <span key={f.id} className="block text-sm text-muted-foreground">
-                    <KeepWhole>{`${label(FIGURE_DATES, f.id)}, day ${formatInt(f.day)} `}</KeepWhole>
+                    <KeepWhole>{`${DETAIL_DATES.find((d) => d.id === f.id)?.short ?? label(FIGURE_DATES, f.id)}, day ${formatInt(f.day)} `}</KeepWhole>
                   </span>
                 ))}
               </th>
@@ -92,6 +92,7 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
                 {`${label(CATEGORIES, r.category)} `}
                 {r.applicant === "dependent" ? <span className="block text-sm text-muted-foreground">a dependent&apos;s case</span> : null}{" "}
                 {r.interview === "waived" ? <span className="block text-sm text-muted-foreground">interview waived</span> : null}{" "}
+                {r.covered ? <span className="block text-sm text-muted-foreground"><KeepWhole>{"one interview for the I-130 and the I-485"}</KeepWhole></span> : null}{" "}
                 {r.contacts ? <span className="block text-sm text-muted-foreground">{`${contactsText(r.contacts)} `}</span> : null}{" "}
                 {/* Optional: a backend older than Nov 18 2026 sends no H-4. */}
                 {r.h4 ? <span className="block text-sm text-muted-foreground">{`${h4Text(r.h4)} `}</span> : null}

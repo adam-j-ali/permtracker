@@ -90,7 +90,7 @@ export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; blo
           <details className="group/rest border-t-2 border-border">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-tint px-4 py-2 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               <span>{`${formatInt(rest.length)} more ${rest.length === 1 ? "form" : "forms"}`}</span>{" "}
-              <FoldCaret className="group-open/fold:rotate-0 group-open/rest:rotate-180" />
+              <FoldCaret />
             </summary>{" "}
             <div className="border-t border-border">{list(rest, `The smaller forms in ${block}`)}</div>
           </details>

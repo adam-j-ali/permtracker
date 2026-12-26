@@ -1,0 +1,139 @@
+/**
+ * The share form's I-751 and N-400 roads, and the list their rows draw. Off, no form offers either.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const gate = vi.hoisted(() => ({ open: true }));
+vi.mock("@convex/lib/afterCardTimeline", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@convex/lib/afterCardTimeline")>();
+  return Object.defineProperty({ ...real }, "AFTER_CARD_TIMELINES_OPEN", { enumerable: true, get: () => gate.open });
+});
+
+import { roadFromParam } from "@convex/lib/timelineShareRoads";
+
+import { AfterCardTimelines } from "../AfterCardTimelines";
+import { ShareTimeline } from "../ShareTimeline";
+
+const GREEN_KEY = "a".repeat(64);
+const N400_KEY = "c".repeat(64);
+const stored: Record<string, object> = {};
+const calls: { url: string; body: Record<string, unknown> }[] = [];
+
+beforeEach(() => {
+  gate.open = true;
+  calls.length = 0;
+  for (const k of Object.keys(stored)) delete stored[k];
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/green-card-timelines");
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example.convex.cloud");
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) => {
+    const body = JSON.parse(init.body) as Record<string, unknown>;
+    calls.push({ url, body });
+    const input = stored[body.key as string];
+    const reply = url.includes("/timeline/mine")
+      ? { ok: true, mine: input ? { input, caseNumber: null, status: "approved", permFiledOn: null, permCertifiedOn: null } : null }
+      : { ok: true, status: "approved", message: "Saved." };
+    return new Response(JSON.stringify(reply), { status: 200 });
+  }));
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+const form = (props: Partial<React.ComponentProps<typeof ShareTimeline>> = { asylum: true }) =>
+  render(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" {...props} />);
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const day = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const sent = () => calls.filter((c) => c.url.includes("/timeline/save")).map((c) => c.body);
+const text = () => document.body.textContent ?? "";
+
+describe("an N-400 shared on its own", () => {
+  it("asks its own questions alone, sends its own fields alone, and keeps a key of its own", async () => {
+    form();
+    press(/^Form N-400/);
+    day("N-400 filed", "2025-01-10");
+    press("Next");
+    // A day on a screen of its own is refused there too, in words.
+    day("Biometrics taken", "2025-01-01");
+    press("Next");
+    expect(screen.getByRole("alert").textContent).toContain('"Biometrics taken" is before "Filed"');
+    day("Biometrics taken", "2025-02-01");
+    press("Next");
+    day("Interview held", "2026-03-05");
+    press("Next");
+    day("Approved", "2026-03-04");
+    press("Next");
+    expect(screen.getByRole("alert").textContent).toContain('"Approved" is before "Interview held"');
+    day("Approved", "2026-03-05");
+    press("Next");
+    day("Oath of citizenship", "2026-04-02");
+    press("Next");
+    fireEvent.change(screen.getByLabelText("Which USCIS office has the N-400?"), { target: { value: "NEW" } });
+    press("Next");
+    for (const gone of ["Country of chargeability", "PERM case number", "Anything else to add?", "The month you filed"]) expect(text(), gone).not.toContain(gone);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Show my timeline in the public lists/ }));
+    press("Save my timeline");
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    const { key, ...body } = sent()[0]!;
+    expect(body).toEqual({
+      category: "n400", afterFiledOn: "2025-01-10", afterBiometricsOn: "2025-02-01", afterInterviewOn: "2026-03-05",
+      afterApprovedOn: "2026-03-05", afterOathOn: "2026-04-02", afterOffice: "NEW", public: true,
+    });
+    await screen.findByText("Copy the link to the N-400 page");
+    expect(window.localStorage.getItem("pt-n400-timeline-key")).toBe(key);
+    expect(window.localStorage.getItem("pt-timeline-key")).toBeNull();
+    expect(text()).not.toContain("Make a picture");
+  });
+
+  it("carries no day over to an I-751, which has no oath", () => {
+    form();
+    press(/^Form N-400/);
+    day("N-400 filed", "2025-01-10");
+    press("Back");
+    press(/^Form I-751/);
+    expect((screen.getByLabelText("I-751 filed") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Oath of citizenship")).toBeNull();
+  });
+});
+
+describe("a form page's own box", () => {
+  it("holds that form alone, and opens the one this browser saved", async () => {
+    window.localStorage.setItem("pt-timeline-key", GREEN_KEY);
+    window.localStorage.setItem("pt-n400-timeline-key", N400_KEY);
+    stored[GREEN_KEY] = { category: "eb2", i140FiledOn: "2025-01-10", public: true };
+    stored[N400_KEY] = { category: "n400", afterFiledOn: "2025-01-10", public: false };
+    form({ road: { route: null, basis: "n400" } });
+    await screen.findByText("Your timeline");
+    expect(calls.map((c) => c.body.key)).toEqual([N400_KEY]);
+    expect(text()).not.toContain("Which case are you sharing?");
+  });
+
+  it("says why a code for another kind doesn't open", async () => {
+    stored[GREEN_KEY] = { category: "eb2", i140FiledOn: "2025-01-10", public: true };
+    form({ road: { route: null, basis: "i751" } });
+    fireEvent.change(screen.getByLabelText(/Paste its edit code/), { target: { value: GREEN_KEY } });
+    press("Open it");
+    await screen.findByText("That code opens a green card timeline, and this form holds I-751 ones.");
+  });
+});
+
+describe("the list", () => {
+  it("draws days from filing, and nothing until it's open", () => {
+    const { container, rerender } = render(<AfterCardTimelines form="i751" name="I-751" view={{ open: false, rows: [] }} />);
+    expect(container.textContent).toBe("");
+    rerender(<AfterCardTimelines form="i751" name="I-751" view={{ open: true, rows: [{ steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterApprovedOn", day: 813 }] }] }} />);
+    expect(container.textContent).toContain("day 813");
+    // The key names only the steps somebody gave.
+    expect([...container.querySelectorAll('ul[aria-label="What each mark means"] li')].map((h) => h.textContent?.trim())).toEqual(["Filed", "Biometrics", "Approved"]);
+  });
+});
+
+it("is offered nowhere while it's off", () => {
+  gate.open = false;
+  form();
+  expect(text()).toContain("What is your case based on?");
+  expect(text()).not.toMatch(/Form (I-751|N-400)/);
+  expect([roadFromParam("i751"), roadFromParam("n400")]).toEqual([null, null]);
+});

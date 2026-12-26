@@ -484,12 +484,13 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           Because sometimes the answer is &quot;too early to say&quot;.
           A filing month DOL has barely started can&apos;t support a median,
           and a nearly-finished one is dominated by audits with a different
-          clock. The tools withhold there instead of printing a confident
-          wrong number. The{" "}
+          clock. There you get the count DOL does publish and what&apos;s
+          missing, instead of a confident wrong number. Public estimators
+          can differ by months on the same filing date:{" "}
           <Link href="/methodology" className={link}>
-            methodology page
-          </Link>{" "}
-          documents every rule.
+            how we compute ours, and why they differ
+          </Link>
+          .
         </>
       ),
     },
@@ -778,7 +779,7 @@ export function PageBasics({
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6 [&::-webkit-details-marker]:hidden">
               <h3 className="font-heading text-base font-bold">{keepWhole(e.q)}</h3>{" "}
               <CaretDownIcon
-                className="h-5 w-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+                className="h-5 w-5 shrink-0 fold-caret"
                 aria-hidden="true"
               />
             </summary>{" "}

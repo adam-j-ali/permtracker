@@ -56,6 +56,15 @@ describe("POST /api/revalidate-timelines", () => {
     ]);
   });
 
+  it("refreshes the page of a form named by its key, and no page for one it doesn't know", async () => {
+    const res = await POST(post({ offices: [], forms: ["i751", "n400"] }));
+    expect(revalidatePath.mock.calls.map((c) => c[0])).toEqual([...FIXED_PAGES, "/uscis-processing-times/i-751", "/uscis-processing-times/n-400"]);
+    expect(((await res.json()) as { unknown: string[] }).unknown).toEqual([]);
+    revalidatePath.mockReset();
+    expect(((await (await POST(post({ offices: [], forms: ["../x"] }))).json()) as { unknown: string[] }).unknown).toEqual(["../x"]);
+    expect(revalidatePath.mock.calls.map((c) => c[0])).toEqual([...FIXED_PAGES]);
+  });
+
   it("refreshes the board alone when no office is named, or the body is empty", async () => {
     expect((await POST(post({}))).status).toBe(200);
     expect((await POST(post(""))).status).toBe(200);
@@ -73,6 +82,7 @@ describe("POST /api/revalidate-timelines", () => {
     ["offices that aren't a list", { offices: "HAR" }],
     ["a code that isn't a string", { offices: [7] }],
     ["a code too long to be one", { offices: ["x".repeat(50)] }],
+    ["forms that aren't a list", { forms: "i751" }],
     ["more offices than one decision can touch", { offices: Array.from({ length: MAX_OFFICES + 1 }, () => "HAR") }],
   ])("answers 400 to %s and refreshes nothing", async (_, body) => {
     expect((await POST(post(body))).status).toBe(400);

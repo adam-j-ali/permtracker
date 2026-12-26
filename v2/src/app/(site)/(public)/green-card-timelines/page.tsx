@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
+import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
@@ -247,7 +248,7 @@ export default async function GreenCardTimelinesPage() {
   const waitingLead = summary?.waiting.open ? summary.waiting.byStage.filter((s) => !/received/i.test(s.label)).sort((a, b) => b.count - a.count)[0] : undefined;
   const waitingLine = waitingLead ? `${waitingLead.label}: ${formatInt(waitingLead.count)} of the ${formatInt(summary!.waiting.heard)} people heard from.` : "By step, category and country.";
   const rfeLead = board?.rfe.total ? board.rfe.byReason[0] : undefined;
-  const rfeLine = rfeLead ? `${formatInt(board!.rfe.total)} reported. The most common reason: ${rfeLead.label}.` : "What they asked about, and how they ended.";
+  const rfeLine = rfeLead ? `${formatInt(board!.rfe.total)} reported. The most common reason: ${rfeLead.label}.` : board?.rfe.total ? `${formatInt(board.rfe.total)} reported.` : "How they ended.";
   const besideLine = (side: readonly SideFigure[] | undefined) => {
     const first = side?.find((s) => s.median !== null);
     return first ? `${first.label}: half within ${formatInt(first.median!)} days.` : undefined;
@@ -300,7 +301,7 @@ export default async function GreenCardTimelinesPage() {
           </h2>{" "}
           <p className="text-base leading-relaxed text-soft">
             <KeepWhole>
-              {`Waiting on ${ASYLUM_TIMELINES_OPEN ? "an I-140, an I-485 or an asylum case (I-589)" : "an I-140 or an I-485"}? Add your dates. It takes a minute, with no account and no case ` +
+              {`Waiting on ${ASYLUM_TIMELINES_OPEN ? `an I-140, an I-485${AFTER_CARD_TIMELINES_OPEN ? ", an I-751, an N-400" : ""} or an asylum case (I-589)` : "an I-140 or an I-485"}? Add your dates. It takes a minute, with no account and no case ` +
                 "number, and we check each timeline before it counts."}
             </KeepWhole>
           </p>{" "}
@@ -576,8 +577,8 @@ export default async function GreenCardTimelinesPage() {
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
             <SectionFold headingId="rfe-h" title="Requests for evidence" line={rfeLine}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                What the RFEs on the timelines shared here asked about, and how they ended. It&apos;s self-reported, and people who got one
-                are likelier to say so than people who didn&apos;t. So read it as a list of reasons. It isn&apos;t a rate.
+                {rfeLead ? "What the RFEs on the timelines shared here asked about, and how they ended." : "How the RFEs on the timelines shared here ended."} It&apos;s
+                self-reported, and people who got one are likelier to say so than people who didn&apos;t. It isn&apos;t a rate.
               </p>
               <div className="mt-5">
                 <RfeBars rfe={board.rfe} />

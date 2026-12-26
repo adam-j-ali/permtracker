@@ -41,7 +41,7 @@ vi.mock("@convex/_generated/api", () => ({
     users: { currentUserProfile: "users:currentUserProfile" },
   },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/calendar", useRouter: () => ({ push: state.push }) }));
 vi.mock("@/app/calendar.css", () => ({}));
 vi.mock("@/components/calendar", () => ({
   CalendarView: ({ events }: { events: unknown[] }) => <div data-testid="calendar-view">{events.length} events</div>,

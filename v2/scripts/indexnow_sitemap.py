@@ -5,7 +5,7 @@ The deploy tells IndexNow the pages a release changed (oracle-deploy.yml), and e
 (indexnow_submit.py). A page neither names, such as a new employer's page or one re-dated by a nightly load, still
 reached Bing only by its crawl, and Bing Webmaster said so on Dec 1 2026 ("Some of your recently published pages were
 not submitted via IndexNow"). This reads every child sitemap through nginx on this machine, compares each page's date
-with the last run's, and hands the new and re-dated pages, newest first, to indexnow_submit.py, whose rules decide
+with the last run's, and hands the new pages, then the re-dated ones, to indexnow_submit.py, whose rules decide
 what goes (robots.txt, withheld names, once in four hours a page, the day's cap shared with the other senders).
 
 A page the sender didn't tell (over the cap, a refused batch) keeps its old date here, so the next run names it again.
@@ -68,9 +68,13 @@ def pages(sitemap_xml: str) -> dict[str, str]:
 
 
 def changed(before: dict[str, str], now: dict[str, str]) -> list[str]:
-    """The pages new since `before` or re-dated, newest date first (a tie keeps the sitemap's order)."""
+    """The pages new since `before`, then the re-dated ones, each newest date first (a tie keeps the sitemap's order).
+
+    New pages lead because a run sends a share of them all: on Dec 24 to 26 2026 each run filled its share, and a new
+    employer page, dated by its last filing, waited behind pages that had only been re-dated.
+    """
     fresh = [p for p, day in now.items() if before.get(p) != day]
-    return sorted(fresh, key=lambda p: now[p], reverse=True)
+    return sorted(sorted(fresh, key=lambda p: now[p], reverse=True), key=lambda p: p in before)
 
 
 def _fetch(path: str) -> str:
@@ -132,7 +136,9 @@ def main(
     untold = set(fresh) - told
     kept = {p: (before[p] if p in untold else day) for p, day in now.items() if p not in untold or p in before}
     ledger.write_text(json.dumps(kept))
-    print(f"indexnow-sitemap: {len(now):,} pages, {len(todo):,} new or re-dated, {len(told):,} told")
+    new = sum(p not in before for p in fresh)
+    print(f"indexnow-sitemap: {len(now):,} pages, {new:,} new and {len(fresh) - new:,} re-dated, {len(told):,} told, "
+          f"{len(fresh) - len(told):,} left for the next run")
     return 0
 
 

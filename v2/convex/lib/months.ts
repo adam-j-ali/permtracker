@@ -2,7 +2,7 @@
  * The month names, once. Convex-safe and browser-safe, so the site, the
  * emails and the backend all spell a month from the same list.
  */
-import { daysBetween } from "./time";
+import { dayNumber, daysBetween } from "./time";
 
 /** A month as every URL, form, table and query here writes it: `2026-03`, months 01 to 12 only. */
 export const ISO_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -34,6 +34,13 @@ export function boundEnd(bound: string): string {
   const [y, m, d] = bound.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }
+
+/**
+ * Whether `iso` can be shown counted from `anchor` on `today`: it would be past even had the anchor been its month's last
+ * day. Every public timeline row asks it before a step shows, so a step's first showing never dates the anchor.
+ */
+export const countable = (anchor: string, iso: string, today: string): boolean =>
+  dayNumber(boundEnd(anchor.slice(0, 7))) - 1 + dayNumber(iso) - dayNumber(anchor) <= dayNumber(today);
 
 /** A month as a whole number, so months subtract: `2026-01` less `2025-12` is 1. Reads any ISO date's month. */
 export function monthIndex(iso: string): number {

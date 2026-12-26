@@ -258,6 +258,11 @@ def cell_date(v: str) -> str | None:
 # after its receipt and not after today. Anything that could be read two ways stays unread.
 YEARLESS_WORDS = re.compile(r"pend|schedul|waiv|expect|estimat|tentativ|spouse|husband|wife|child|kid|\bson\b|daughter|depend|derivat", re.I)
 MONTH_DAY = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])")
+# The applicant's own day in a cell that gives a relative's beside it ("4/25 (spouse) 05/07 (primary)", "Primary: Approved
+# 6/29 Dependant: Pending"): the day right before or right after the word for the applicant, never one still pending.
+_OWN = r"(?:both\s+)?(?:primary|princip(?:al|le))\b(?!\W*(?:is\s+|still\s+)?(?:pend|wait|not\b|no\b))"
+OWN_DAY = (re.compile(rf"({MONTH_DAY.pattern})\s*[(:-]?\s*(?:approved\s+)?(?:for\s+)?(?:the\s+)?{_OWN}", re.I),
+           re.compile(rf"{_OWN}(?:\s+applicant)?\s*[:(-]?\s*(?:approved\s+)?(?:on\s+)?({MONTH_DAY.pattern})", re.I))
 SERIAL_EPOCH = dt.date(1899, 12, 30)  # day 0 of a spreadsheet's serial numbers
 
 
@@ -272,8 +277,14 @@ def step_date(v: str, receipt: str | None, today: str, interview: bool = False) 
         day = SERIAL_EPOCH + dt.timedelta(days=int(v))
         return day.isoformat() if lo <= day <= hi else None
     found = MONTH_DAY.findall(v or "")
-    if interview or len(found) != 1 or YEARLESS_WORDS.search(v):
+    if interview or not found:
         return None
+    if len(found) != 1 or YEARLESS_WORDS.search(v):
+        own = [m for p in OWN_DAY for m in p.finditer(v)]
+        found = sorted({m.groups()[-2:] for m in own})
+        # Two days for the applicant ("04/3 and 04/7 primary") name neither.
+        if len(found) != 1 or any(re.search(r"\d\s*(?:and|,|&|\+)\s*$", v[:m.start()], re.I) for m in own):
+            return None
     month, number = int(found[0][0]), int(found[0][1])
     if 22 <= number <= 27:
         return None  # "9/26" is September 26 or September 2026 alike
@@ -304,6 +315,11 @@ def sheet_office(written: str) -> tuple[str | None, str]:
     if NOT_AN_OFFICE.fullmatch(words):
         return None, "nonlocal" if words.startswith("non") else "blank"
     text = re.sub(r"\bnot\s+[a-z]+\b|\brow\b|\binterview waived\b", " ", written, flags=re.I)
+    # A cell that says where each paper is ("EAD=TSC, I-485=NBC"): the I-485's own office, when it's said once.
+    papers = re.findall(r"\bi-?\s?485\s*[-=:]\s*([^,;\n]+)", text, flags=re.I)
+    if papers:
+        codes = {office_code(p) for p in papers}
+        return (codes.pop(), "read") if len(codes) == 1 and None not in codes else (None, "unknown")
     legs = MOVE.split(text)
     if len(legs) > 1:
         codes = [office_code(re.sub(r"^\s*from\s+", "", leg, flags=re.I)) for leg in legs]

@@ -34,7 +34,7 @@ export function FinePrint({ summary, children, className }: FinePrintProps) {
     <details className={"group " + (className ?? "")}>
       <summary className="fold-head">
         <CaretDownIcon
-          className="h-3.5 w-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+          className="h-3.5 w-3.5 shrink-0 fold-caret"
           weight="bold"
           aria-hidden="true"
         />{" "}

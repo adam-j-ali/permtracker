@@ -109,6 +109,7 @@ import { searchPwdCases, searchPwdDeterminations } from "@/lib/db/pwdCases";
 import { searchLcaCases, searchLcaDisclosed } from "@/lib/db/lcaCases";
 import { searchSeasonalCases } from "@/lib/db/seasonalCases";
 import { SeasonalFilings } from "@/components/entities/SeasonalFilings";
+import { CareersLink } from "@/components/entities/CareersLink";
 import { JobOpenings } from "@/components/entities/JobOpenings";
 import { SeasonalOpenings } from "@/components/entities/SeasonalOpenings";
 import { getLcaProfile } from "@/lib/db/lcaProfile";
@@ -475,7 +476,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
             <LcaYears years={lcaYearRows} className="mt-8" newestPartial={fileYearPartial(fresh["lca-disclosure"]?.asOf ?? null)} />
           </>
         }
-        openings={<><JobOpenings slug={slug} match={match} name={record.name} />{" "}<SeasonalOpenings slug={slug} match={match} readOn={fresh["seasonal-postings"]?.asOf ?? null} /></>}
+        openings={<><CareersLink slug={slug} match={match} />{" "}<JobOpenings slug={slug} match={match} />{" "}<SeasonalOpenings slug={slug} match={match} readOn={fresh["seasonal-postings"]?.asOf ?? null} /></>}
         seasonalCases={seasonal.cases}
         seasonalMore={seasonal.more}
         seasonalAsOf={fresh["seasonal-status"]?.asOf ?? null}
@@ -776,7 +777,8 @@ export default async function EmployerPage({
               <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
               <H1bLotteryHistory years={lottery} />{" "}
               {lcaLive.length + lcaDets.length > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
-              <JobOpenings slug={slug} match={liveMatch} name={live.record.name} />{" "}
+              <CareersLink slug={slug} match={liveMatch} />{" "}
+              <JobOpenings slug={slug} match={liveMatch} />{" "}
               <SeasonalOpenings slug={slug} match={liveMatch} readOn={fresh["seasonal-postings"]?.asOf ?? null} />{" "}
               <SeasonalFilings name={live.record.name} rows={liveSeasonal} className="mt-8" />{" "}
               <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} className="mt-8" />{" "}
@@ -1399,7 +1401,8 @@ export default async function EmployerPage({
         {programs && programs.lca.published + (programs.lca.pending ?? 0) > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
         {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
             for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
-        <JobOpenings slug={canonicalSlug} match={match} name={row.name} />{" "}
+        <CareersLink slug={canonicalSlug} match={match} />{" "}
+        <JobOpenings slug={canonicalSlug} match={match} />{" "}
         <SeasonalOpenings slug={canonicalSlug} match={match} readOn={freshness["seasonal-postings"]?.asOf ?? null} />{" "}
         {hasNewest ? (
           <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">

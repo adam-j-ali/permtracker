@@ -22,6 +22,7 @@ import { tpsCountryNote, tpsDesignationOf } from "@convex/lib/tps";
 
 import { afterVisa } from "@/lib/afterVisa";
 import { petitionPostedRow } from "@/lib/caseInquiry";
+import { petitionKindOf } from "@convex/lib/petitionKind";
 
 export const K1_GUIDE = "/guides/marrying-a-us-citizen#the-k-1-fianc%C3%A9e-visa";
 export const CEREMONY_PAGE = "https://www.uscis.gov/citizenship/learn-about-citizenship/naturalization-ceremonies";
@@ -98,8 +99,8 @@ function k1Filing(c: Facts): StepWords | null {
 }
 
 const WORDS: Partial<Record<CaseRoadStepId, Rule>> = {
-  // A special immigrant's I-360: USCIS posts a time for each kind, and the case doesn't keep the kind.
-  i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate ? say("USCIS posts its I-360 time by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
+  // A special immigrant's I-360: USCIS posts a time for each kind, said here until the case holds its kind and is filed.
+  i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate && !(petitionKindOf(c) && c.i140FilingDate) ? say("USCIS posts its I-360 time by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
   asylum: asylumWait,
   consular,
   n400Oath: () => say("Watch for Form N-445, the notice with the day, time and place of the oath ceremony. Citizenship starts with the oath.", CEREMONIES),
@@ -165,10 +166,14 @@ export function stepAsk(c: Facts): string | null {
     if (!c.ebCategory && c.i140Category === "EB-3") return "Add which EB-3 it is (professional, skilled or other worker) to see USCIS's posted time.";
     if (c.ebCategory === "EB-5" && !c.i140ReceiptNumber) return "Add the petition's receipt number to see USCIS's posted time: the I-526 and the I-526E each have their own.";
   }
+  // Filed, as its receipt number says, but not the day: every window counts from it.
+  for (const f of ["i140", "i130", "i485"] as const) {
+    if (step === f && c[`${f}ReceiptNumber`] && !c[`${f}FilingDate`]) return `Add the day your ${f.replace("i", "I-")} was filed to see when it's likely decided.`;
+  }
   if (step === "pwd" && !c.pwdFilingDate && !c.pwdCaseNumber) return "Once the employer's wage request is with DOL, add its case number to see when DOL should decide it.";
   if (step === "asylum" && !c.i589FilingDate) return "Add the day your I-589 was filed to see when you can ask for a work permit.";
   if (step === "i485" && !c.greenCardPath && !c.i485FilingDate && !c.i485ReceiptNumber) return "Say where you'll finish, with an I-485 in the US or a visa at a consulate, to see what's next.";
-  if (step === "i130" && (c.i130FilingDate || c.i130ReceiptNumber)) return null;
+  if (step === "i130" && c.i130FilingDate) return null;
   const form = FIRST_FORM[step];
   return form ? `Once the ${form} is filed, add its receipt number and we'll email you when USCIS moves it.` : null;
 }

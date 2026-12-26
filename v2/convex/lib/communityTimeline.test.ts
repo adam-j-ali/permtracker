@@ -117,8 +117,16 @@ describe("summarizeRfes", () => {
     ]);
     expect(s.total).toBe(3);
     expect(s.byForm.map((f) => [f.id, f.count])).toEqual([["i140", 2], ["i485", 1]]);
-    expect(s.byReason[0]).toMatchObject({ id: "experience", count: 2 });
+    expect(s.byReason).toEqual([]);
     expect(s.byOutcome.find((o) => o.id === "denied")).toBeUndefined();
+  });
+
+  it("prints a reason five at a time over listed and unlisted timelines together, so no count moves with one row", () => {
+    const asked = (n: number) => Array.from({ length: n }, () => rec({ rfeForm: "i485", rfeReason: "medical" }));
+    const reasons = (listed: number, unlisted: number) => summarizeRfes(asked(listed), asked(unlisted)).byReason.map((r) => [r.id, r.count]);
+    expect(reasons(4, 0)).toEqual([]);
+    expect(reasons(3, 2)).toEqual([["medical", 5]]);
+    expect(reasons(4, 2)).toEqual([["medical", 5]]);
   });
 });
 
@@ -350,7 +358,7 @@ describe("an office's row and its medians", () => {
   });
 
   it("names only an RFE on the I-485", () => {
-    expect(toOfficeRow(rec({ i485FiledOn: "2025-05-01", rfeForm: "i485", rfeOutcome: "approved" })).rfe).toEqual({ outcome: "approved" });
+    expect(toOfficeRow(rec({ i485FiledOn: "2025-05-01", rfeForm: "i485", rfeOutcome: "approved" })).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
     expect(toOfficeRow(rec({ i485FiledOn: "2025-05-01", rfeForm: "i140" })).rfe).toBeNull();
   });
 

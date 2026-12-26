@@ -10,8 +10,8 @@
 /**
  * CalendarSyncSection Component
  *
- * Google Calendar sync settings with master toggle and per-deadline-type toggles.
- * Includes Connect/Disconnect buttons for Google Calendar OAuth integration.
+ * Google Calendar sync: the connection and what's on the calendar in one box, the kinds of date under it, and the two
+ * ways out (clear, disconnect) last.
  *
  * Features:
  * - Google Calendar connection with OAuth flow
@@ -36,7 +36,7 @@
 "use client";
 
 import { plainError } from "@/lib/caseWriteErrors";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics";
 import { useMutation, useAction, useQuery } from "convex/react";
@@ -46,15 +46,17 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { SettingsCard } from "./SettingsCard";
 import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
+import { connectErrorWords } from "@/lib/google/connectErrors";
 import { APPOINTMENT_SYNC_OPEN, calendarPreferencesOf } from "@convex/lib/calendarTypes";
 import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { captureError } from "@/lib/sentry";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
 // TYPES
@@ -102,14 +104,28 @@ interface ToggleRowProps {
 /** A setting and its switch. Off-limits rows stay readable, in muted ink. */
 function ToggleRow({ id, label, description, checked, onCheckedChange, disabled = false }: ToggleRowProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex-1 space-y-0.5">
-        <Label htmlFor={id} className={cn("text-sm font-medium", disabled && "text-muted-foreground")}>
+    <div className="flex items-center justify-between gap-4 border-b border-border py-3">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <Label htmlFor={id} className={cn("text-base font-semibold", disabled && "text-muted-foreground")}>
           {keepWhole(label)}
-        </Label>
+        </Label>{" "}
         <p className="text-sm text-muted-foreground">{keepWhole(description)}</p>
-      </div>
+      </div>{" "}
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+    </div>
+  );
+}
+
+/** A kind of date and its switches, under a heading that says how many are on. */
+function ToggleGroup({ title, note, on, total, children }: { title: string; note?: string; on: number; total: number; children: ReactNode }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-foreground pb-2">
+        <h3 className="font-heading text-lg font-bold">{keepWhole(title)}</h3>{" "}
+        <p className="text-sm text-muted-foreground tabular-nums">{`${on} of ${total} on`}</p>
+      </div>{" "}
+      <div className="grid grid-cols-1 gap-x-8 [&>*]:min-w-0 md:grid-cols-2">{children}</div>
+      {note ? <p className="mt-3 text-sm text-muted-foreground">{keepWhole(note)}</p> : null}
     </div>
   );
 }
@@ -355,7 +371,6 @@ export default function CalendarSyncSection({
   useEffect(() => {
     const connected = searchParams.get("connected");
     const error = searchParams.get("error");
-    const errorDetails = searchParams.get("error_details");
 
     if (connected === "true") {
       analytics.capture("calendar_sync_enabled");
@@ -363,33 +378,7 @@ export default function CalendarSyncSection({
       // Clean up URL params
       router.replace("/settings?tab=calendar-sync", { scroll: false });
     } else if (error) {
-      // Map error codes to user-friendly messages
-      const errorMessages: Record<string, string> = {
-        oauth_init_failed: "Couldn’t start Google sign-in. Try again.",
-        credentials_not_configured:
-          "Google Calendar isn’t set up on our side. Email support@permtracker.app.",
-        missing_env_vars:
-          "Google Calendar isn’t set up on our side. Email support@permtracker.app.",
-        no_code: "You cancelled the Google sign-in. Try again.",
-        state_mismatch:
-          "The sign-in check didn’t pass. Clear your cookies and try again.",
-        token_exchange_failed:
-          "Couldn’t reach Google. Try again, or check your Google account permissions.",
-        store_tokens_failed:
-          "Couldn’t save the connection. Try again.",
-        no_user: "Please sign in first to connect your calendar.",
-      };
-
-      // Use specific error details if provided, otherwise use mapped message
-      let message = errorMessages[error] || "Failed to connect Google Calendar";
-      if (errorDetails) {
-        message = decodeURIComponent(errorDetails);
-      }
-
-      toast.error(message, {
-        duration: 6000, // Show longer for important errors
-        description: error !== "no_code" ? `Error code: ${error}` : undefined,
-      });
+      toast.error(connectErrorWords(error), { duration: 8000 });
 
       // Clean up URL params
       router.replace("/settings?tab=calendar-sync", { scroll: false });
@@ -640,99 +629,154 @@ export default function CalendarSyncSection({
 
   const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
 
+  /** What's on the calendar now, in one line: what a running job is doing first, then what's there. */
+  const standing = isSyncingAll
+    ? `Syncing ${plural(syncEligibleCount, "case")} to calendar...`
+    : isClearingEvents
+      ? `Removing ${plural(casesWithEvents.estimatedEventCount, "event")} from ${plural(casesWithEvents.caseCount, "case")}...`
+      : !masterEnabled
+        ? "Calendar sync is off, so nothing new goes on your calendar."
+        : countsLoading
+          ? "Counting your dates…"
+          : casesWithEvents.estimatedEventCount > 0
+            ? `${plural(casesWithEvents.estimatedEventCount, "date")} from ${plural(casesWithEvents.caseCount, "case")} on your calendar`
+            : syncEligibleCount > 0
+              ? `${plural(syncEligibleCount, "case")} ready to sync`
+              : "A case's dates go on your calendar as soon as you save them.";
+
+  const group = (
+    title: string,
+    types: readonly { id: DeadlineTypeField; label: string; description: string }[],
+    note?: string,
+  ) => (
+    <ToggleGroup title={title} note={note} on={types.filter((t) => deadlineToggles[t.id]).length} total={types.length}>
+      {types.map((type) => (
+        <ToggleRow
+          key={type.id}
+          id={type.id}
+          label={type.label}
+          description={type.description}
+          checked={deadlineToggles[type.id]}
+          onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
+          disabled={subTogglesDisabled || updatingDeadlineId === type.id}
+        />
+      ))}
+    </ToggleGroup>
+  );
+
   return (
     <SettingsCard
       title="Google Calendar sync"
-      description="Automatically sync case deadlines to your Google Calendar"
       headerRight={<ConnectionStatusBadge connected={isConnected} />}
     >
-      {/* The connection, and the one action it needs */}
-      <div className="flex flex-col gap-3 bg-tint p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">Google Calendar</p>{" "}
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {isConnected
-              ? connectedEmail
-                ? <span data-private>{connectedEmail}</span>
-                : "Your calendar is connected and ready to sync"
-              : "Connect your Google Calendar to enable syncing"}
-          </p>
+      {/* The connection: what it gives, whose calendar it is, and the one action it needs. */}
+      <div className="object overflow-hidden">
+        <div className="grid grid-cols-1 [&>*]:min-w-0 sm:grid-cols-[11rem_1fr]">
+          <BoldPicture
+            name="month"
+            className="flex items-center justify-center border-b-2 border-(--object-border) p-4 max-sm:hidden sm:border-b-0 sm:border-r-2 [&_img]:max-w-36"
+          />
+          <div className="space-y-4 p-4 sm:p-6">
+            {isConnected ? (
+              <>
+                <div>
+                  <p className="font-heading text-xl font-bold">{keepWhole(standing)}</p>{" "}
+                  {connectedEmail ? (
+                    <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]" data-private>
+                      {connectedEmail}
+                    </p>
+                  ) : null}
+                </div>
+                {isSyncingAll ? (
+                  <SyncProgress
+                    elapsedSeconds={syncElapsedSeconds}
+                    msPerItem={SYNC_MS_PER_CASE}
+                    total={syncEligibleCount}
+                    describe={(done) => `${done} of ${syncEligibleCount} cases`}
+                  />
+                ) : null}
+                {isClearingEvents ? (
+                  <SyncProgress
+                    elapsedSeconds={clearElapsedSeconds}
+                    msPerItem={CLEAR_MS_PER_EVENT}
+                    minMs={CLEAR_MIN_MS}
+                    total={casesWithEvents.estimatedEventCount}
+                    describe={(done) =>
+                      casesWithEvents.estimatedEventCount > 0
+                        ? `About ${done} of ${casesWithEvents.estimatedEventCount} events from ${plural(casesWithEvents.caseCount, "case")}`
+                        : "Processing..."
+                    }
+                  />
+                ) : null}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                  {masterEnabled ? (
+                    <Button
+                      onClick={handleSyncAll}
+                      disabled={isSyncingAll || syncEligibleCount === 0}
+                      loading={isSyncingAll}
+                      loadingText="Syncing..."
+                    >
+                      <RefreshCw className="size-4" aria-hidden="true" />
+                      Sync all
+                    </Button>
+                  ) : null}
+                  {syncProgress && !isSyncingAll ? (
+                    <p className="text-sm text-muted-foreground">{`Last sync: ${syncProgress.synced}/${syncProgress.total} cases synced`}</p>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <p className="font-heading text-xl font-bold">Your deadlines, on your own calendar</p>{" "}
+                  <p className="mt-1 text-base text-soft">
+                    Each one goes on its day, and moves when a date on the case changes.
+                  </p>
+                </div>
+                <Button onClick={handleConnect} disabled={isConnecting} loading={isConnecting} loadingText="Connecting...">
+                  Connect calendar
+                </Button>
+              </>
+            )}
+          </div>
         </div>
-        {isConnected ? (
-          <Button
-            variant="outline"
-            onClick={handleDisconnect}
-            disabled={isDisconnecting}
-            loading={isDisconnecting}
-            loadingText="Disconnecting..."
-            className="text-destructive-text"
-          >
-            <XIcon className="size-4" aria-hidden="true" />
-            Disconnect
-          </Button>
-        ) : (
-          <Button onClick={handleConnect} disabled={isConnecting} loading={isConnecting} loadingText="Connecting...">
-            Connect calendar
-          </Button>
-        )}
+        <div className="border-t-2 border-(--object-border) px-4 sm:px-6 [&>*]:border-b-0">
+          <ToggleRow
+            id="calendar-sync-enabled"
+            label="Calendar sync"
+            description={isConnected ? "Keeps your calendar up to date as your cases change" : "Starts as soon as you connect"}
+            checked={masterEnabled}
+            onCheckedChange={handleMasterToggle}
+            disabled={isUpdatingMaster}
+          />
+        </div>
       </div>
 
-      {isConnected && masterEnabled && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-foreground">Sync all cases</p>{" "}
-              <p className="text-sm text-muted-foreground">
-                {isSyncingAll
-                  ? `Syncing ${plural(syncEligibleCount, "case")} to calendar...`
-                  : syncProgress
-                    ? `Last sync: ${syncProgress.synced}/${syncProgress.total} cases synced`
-                    : countsLoading
-                      ? "Counting your cases…"
-                      : syncEligibleCount > 0
-                        ? `${plural(syncEligibleCount, "case")} ready to sync`
-                        : "Sync all case deadlines to your Google Calendar"}
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              onClick={handleSyncAll}
-              disabled={isSyncingAll || syncEligibleCount === 0}
-              loading={isSyncingAll}
-              loadingText="Syncing..."
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
-              Sync all
-            </Button>
-          </div>
-          {isSyncingAll && (
-            <SyncProgress
-              elapsedSeconds={syncElapsedSeconds}
-              msPerItem={SYNC_MS_PER_CASE}
-              total={syncEligibleCount}
-              describe={(done) => `${done} of ${syncEligibleCount} cases`}
-            />
-          )}
-        </div>
-      )}
+      <div className="space-y-8 pt-3">
+        {group("Deadlines", [...DEADLINE_TYPES, ...(n400RemindersOpen ? N400_TYPES : []), ...(optRemindersOpen ? OPT_TYPES : [])])}
+        {/* An H-1B or H-2 case's dates: shown while those kinds of case can be kept (WORK_VISA_CASES_OPEN). */}
+        {WORK_VISA_CASES_OPEN ? group("Work visas", WORK_VISA_TYPES) : null}
+        {/* The green card's appointments, beside the deadlines: shown once they sync (APPOINTMENT_SYNC_OPEN). */}
+        {APPOINTMENT_SYNC_OPEN
+          ? group(
+              "Appointments",
+              APPOINTMENT_TYPES.map((t) => ({ id: t.id, label: t.label, description: detailsOpen ? t.withDetails : t.description })),
+              "Each appointment comes off once " + (detailsOpen ? "its form is decided or the card is made." : "the I-485 is decided or the card is made."),
+            )
+          : null}
+        {/* An immigration court case's hearings: shown while the Privacy Policy names them (HEARING_DATES_OPEN). */}
+        {HEARING_DATES_OPEN ? group("Court hearings", HEARING_TYPES) : null}
+      </div>
 
-      {isConnected && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-foreground">Clear all calendar events</p>{" "}
-              <p className="text-sm text-muted-foreground">
-                {isClearingEvents
-                  ? `Removing ${plural(casesWithEvents.estimatedEventCount, "event")} from ${plural(casesWithEvents.caseCount, "case")}...`
-                  : clearProgress
-                    ? `Last cleared: ${plural(clearProgress.eventsDeleted, "event")} from ${plural(clearProgress.casesCleaned, "case")}`
-                    : countsLoading
-                      ? "Counting the synced events…"
-                      : casesWithEvents.estimatedEventCount > 0
-                        ? `${plural(casesWithEvents.estimatedEventCount, "event")} in ${plural(casesWithEvents.caseCount, "case")} synced`
-                        : "Remove all PERM Tracker events from your Google Calendar"}
-              </p>
-            </div>
+      {/* The way out, last and quiet: take the dates off, or leave Google altogether. */}
+      {isConnected ? (
+        <div className="flex flex-col gap-3 bg-tint p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 text-sm text-soft">
+            {clearProgress
+              ? `Last cleared: ${plural(clearProgress.eventsDeleted, "event")} from ${plural(clearProgress.casesCleaned, "case")}`
+              : "Clearing takes PERM Tracker's dates off your calendar. Disconnecting does that and stops the sync."}
+          </p>{" "}
+          <div className="flex shrink-0 flex-wrap gap-3">
             <Button
               variant="outline"
               onClick={handleClearAllEvents}
@@ -743,126 +787,21 @@ export default function CalendarSyncSection({
             >
               <Trash2 className="size-4" aria-hidden="true" />
               Clear all
+            </Button>{" "}
+            <Button
+              variant="outline"
+              onClick={handleDisconnect}
+              disabled={isDisconnecting}
+              loading={isDisconnecting}
+              loadingText="Disconnecting..."
+              className="text-destructive-text"
+            >
+              <XIcon className="size-4" aria-hidden="true" />
+              Disconnect
             </Button>
           </div>
-          {isClearingEvents && (
-            <SyncProgress
-              elapsedSeconds={clearElapsedSeconds}
-              msPerItem={CLEAR_MS_PER_EVENT}
-              minMs={CLEAR_MIN_MS}
-              total={casesWithEvents.estimatedEventCount}
-              describe={(done) =>
-                casesWithEvents.estimatedEventCount > 0
-                  ? `About ${done} of ${casesWithEvents.estimatedEventCount} events from ${plural(casesWithEvents.caseCount, "case")}`
-                  : "Processing..."
-              }
-            />
-          )}
         </div>
-      )}
-
-      <div className="space-y-5 border-t border-border pt-5">
-        <ToggleRow
-          id="calendar-sync-enabled"
-          label="Calendar sync"
-          description="Enable syncing deadlines to Google Calendar"
-          checked={masterEnabled}
-          onCheckedChange={handleMasterToggle}
-          disabled={isUpdatingMaster}
-        />
-
-        {!masterEnabled && (
-          <p className="text-sm text-data-warn-ink">Calendar sync is turned off for all deadline types</p>
-        )}
-        {masterEnabled && !isConnected && (
-          <p className="text-sm text-muted-foreground">Connect your Google Calendar to start syncing deadlines</p>
-        )}
-
-        <div className="space-y-4">
-          <p className="text-sm font-medium text-foreground">Deadline types to sync</p>
-          <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
-            {[...DEADLINE_TYPES, ...(n400RemindersOpen ? N400_TYPES : []), ...(optRemindersOpen ? OPT_TYPES : [])].map((type) => (
-              <ToggleRow
-                key={type.id}
-                id={type.id}
-                label={type.label}
-                description={type.description}
-                checked={deadlineToggles[type.id]}
-                onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
-                disabled={subTogglesDisabled || updatingDeadlineId === type.id}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* An H-1B or H-2 case's dates: shown while those kinds of case can be kept (WORK_VISA_CASES_OPEN). */}
-        {WORK_VISA_CASES_OPEN ? (
-          <div className="space-y-4">
-            <p className="text-sm font-medium text-foreground">
-              <KeepWhole>{"H-1B and H-2 dates to sync"}</KeepWhole>
-            </p>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
-              {WORK_VISA_TYPES.map((type) => (
-                <ToggleRow
-                  key={type.id}
-                  id={type.id}
-                  label={type.label}
-                  description={type.description}
-                  checked={deadlineToggles[type.id]}
-                  onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
-                  disabled={subTogglesDisabled || updatingDeadlineId === type.id}
-                />
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {/* The green card's appointments, beside the deadlines: shown once they sync (APPOINTMENT_SYNC_OPEN). */}
-        {APPOINTMENT_SYNC_OPEN ? (
-          <div className="space-y-4">
-            <p className="text-sm font-medium text-foreground">Appointments to sync</p>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
-              {APPOINTMENT_TYPES.map((type) => (
-                <ToggleRow
-                  key={type.id}
-                  id={type.id}
-                  label={type.label}
-                  description={detailsOpen ? type.withDetails : type.description}
-                  checked={deadlineToggles[type.id]}
-                  onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
-                  disabled={subTogglesDisabled || updatingDeadlineId === type.id}
-                />
-              ))}
-            </div>
-            <p className="text-sm text-muted-foreground">
-              <KeepWhole>
-                {"Each appointment goes on your calendar while it's ahead, and comes off once " +
-                  (detailsOpen ? "its form is decided or the card is made." : "the I-485 is decided or the card is made.")}
-              </KeepWhole>
-            </p>
-          </div>
-        ) : null}
-
-        {/* An immigration court case's hearings: shown while the Privacy Policy names them (HEARING_DATES_OPEN). */}
-        {HEARING_DATES_OPEN ? (
-          <div className="space-y-4">
-            <p className="text-sm font-medium text-foreground">Court hearings to sync</p>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
-              {HEARING_TYPES.map((type) => (
-                <ToggleRow
-                  key={type.id}
-                  id={type.id}
-                  label={type.label}
-                  description={type.description}
-                  checked={deadlineToggles[type.id]}
-                  onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
-                  disabled={subTogglesDisabled || updatingDeadlineId === type.id}
-                />
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
     </SettingsCard>
   );
 }

@@ -147,6 +147,8 @@ describe("back from the email with a code", () => {
 });
 
 describe("once the password is changed", () => {
+  /** What accountLock.stillOn answers for an account with these left on. */
+  const left = (...on: string[]) => ({ status: "success", data: { on, shared: [], moreShared: 0 } });
   async function reset() {
     signIn.mockResolvedValue({ signingIn: true });
     render(<ResetPasswordPageClient />);
@@ -159,19 +161,14 @@ describe("once the password is changed", () => {
     await screen.findByRole("heading", { name: "Your password is changed" });
   }
 
-  it("goes straight on for an account with nothing left on, or a server that can't say yet", async () => {
-    for (const read of [{ status: "success", data: [] }, { status: "success", data: null }, { status: "error" }]) {
-      push.mockClear();
-      server.read = read;
-      await reset();
-      await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
-      expect(screen.queryByText(/didn't add/)).not.toBeInTheDocument();
-      cleanup();
-    }
+  it("goes straight on for an account with nothing left on", async () => {
+    server.read = left();
+    await reset();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
   });
 
   it("names what a new password doesn't turn off, each with its place in Settings, and waits for the person", async () => {
-    server.read = { status: "success", data: ["keys", "calendars", "chat"] };
+    server.read = left("keys", "calendars", "chat");
     await reset();
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your password is changed" }));
     const links = screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
@@ -187,7 +184,7 @@ describe("once the password is changed", () => {
 
   it("lets the browser's Back leave the page from there", async () => {
     window.history.pushState({ __NA: true }, "", "/reset-password");
-    server.read = { status: "success", data: ["keys"] };
+    server.read = left("keys");
     await reset();
     const back = vi.spyOn(window.history, "back");
     window.history.go(-1);
@@ -203,6 +200,9 @@ describe("once the password is changed", () => {
       await reset();
       expect(push).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(8_000);
+      // It couldn't look, and says so; the person goes on when they're ready.
+      expect(await screen.findByText(/couldn't check what a new password leaves on/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Go to your account" }));
       expect(push).toHaveBeenCalledWith("/login");
     } finally {
       vi.useRealTimers();

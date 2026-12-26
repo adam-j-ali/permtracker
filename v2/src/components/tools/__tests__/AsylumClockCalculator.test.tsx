@@ -40,7 +40,7 @@ describe("counting a court case from its hearings", () => {
     // January 10 to March 1 2026 is 50 days.
     expect(text()).toContain("your clock stopped at 50 days, at the hearing on March 1, 2026");
     expect(text()).toContain("No day while the clock is stopped");
-    expect(text()).not.toContain("Enter the day your application was filed");
+    expect(text()).not.toContain("Enter your filing date");
     pick("Add a hearing");
     fireEvent.change(screen.getAllByLabelText("Day of the hearing")[1]!, { target: { value: "2026-06-01" } });
     fireEvent.change(screen.getAllByLabelText("Adjournment code")[1]!, { target: { value: "13" } });

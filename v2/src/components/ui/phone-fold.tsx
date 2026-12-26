@@ -119,7 +119,8 @@ export function PhoneFold({
       open
       className={cn(
         "group/phonefold",
-        row && "max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2 max-sm:[&>summary_h2]:text-lg",
+        row && "fold-row max-sm:mt-3 max-sm:[&>summary]:py-2 max-sm:[&>summary_h2]:text-lg",
+        row && shutOn === "phone" && "fold-part",
         className,
       )}
     >
@@ -134,7 +135,7 @@ export function PhoneFold({
         <CaretDownIcon
           weight="bold"
           aria-hidden="true"
-          className={cn("phonefold-caret size-5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", still?.hide)}
+          className={cn("fold-caret size-5 shrink-0 text-muted-foreground", still?.hide)}
         />
       </summary>{" "}
       {children}

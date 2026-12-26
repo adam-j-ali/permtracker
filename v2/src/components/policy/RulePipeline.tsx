@@ -228,7 +228,7 @@ function RuleRow(props: RuleProps) {
             <StepStrip rule={rule} today={today} />
           </span>{" "}
           <CaretDownIcon
-            className="mt-1 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+            className="mt-1 h-5 w-5 shrink-0 text-primary fold-caret"
             aria-hidden="true"
           />
         </summary>{" "}
@@ -283,7 +283,7 @@ function Fold({ id, title, note, children }: { id: string; title: string; note: 
           <span className="mt-1 block text-base leading-relaxed text-soft">{note}</span>
         </span>{" "}
         <CaretDownIcon
-          className="mt-1.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+          className="mt-1.5 h-5 w-5 shrink-0 text-primary fold-caret"
           aria-hidden="true"
         />
       </summary>{" "}

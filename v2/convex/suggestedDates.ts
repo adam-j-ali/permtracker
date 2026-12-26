@@ -13,12 +13,13 @@ import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, mutation, query, type MutationCtx } from "./_generated/server";
 import { myLink } from "./clientCaseLinks";
+import { suggestedDatesWanted } from "./lib/accountMailWanted";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { CLIENT_LINK_OPEN } from "./lib/clientCaseLinks";
 import { clientLinksOf, linkedCase, settleSuggestionNotice, SUGGESTION_NOTICE, unreadSuggestionNotice } from "./lib/clientCaseLinkStore";
 import { longDate } from "./lib/months";
-import { buildUserNotificationPrefs, shouldSendEmail } from "./lib/notificationHelpers";
+import { buildUserNotificationPrefs } from "./lib/notificationHelpers";
 import { GREEN_CARD_FIELD_LABELS } from "./lib/perm/greenCard";
 import { clientSuggestsOpen, datesMissing, suggestedDateProblem, suggestionsWaiting, type SuggestedDate } from "./lib/suggestedDates";
 import { suggestedDateFieldValidator as fieldV } from "./lib/suggestedDateFields";
@@ -148,6 +149,9 @@ export const answer = mutation({
   },
 });
 
+/** Whether a client may suggest a date yet: a firm's Settings shows the switch for the email then. */
+export const isOpen = query({ args: {}, returns: v.boolean(), handler: async () => open() });
+
 /** What the firm's email says, or null when nothing waits, the notice was read, or the account turned these off. */
 export const emailFor = internalQuery({
   args: { linkId: v.id("clientCaseLinks") },
@@ -164,7 +168,7 @@ export const emailFor = internalQuery({
     const notice = await unreadSuggestionNotice(ctx, c);
     if (waiting.length === 0 || !user?.email || !notice) return null;
     const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", c.userId)).unique();
-    if (!shouldSendEmail("status_change", "normal", buildUserNotificationPrefs(profile))) return null;
+    if (!suggestedDatesWanted(buildUserNotificationPrefs(profile), profile)) return null;
     return {
       to: user.email,
       notificationId: notice._id,

@@ -49,6 +49,7 @@ import {
   paperSlot,
   BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
+  RFE_DAYS_OPEN,
   RFE_FORMS,
   RFE_OUTCOMES,
   RFE_REASONS,
@@ -480,7 +481,8 @@ export function RfeFields({ uid, form, set, className }: { uid: string; form: Ti
           options={RFE_OUTCOMES}
           onChange={(v) => set("rfeOutcome", v || null)}
           className="sm:col-span-2"
-        />
+        />{" "}
+        {RFE_DAYS_OPEN ? <p className="text-sm text-muted-foreground sm:col-span-2">{RFE_HINT}</p> : null}
       </div>{" "}
       <MoreRfes uid={uid} form={form} set={set} />
     </>
@@ -491,7 +493,7 @@ function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set })
   return (
     <details className="group/more border-2 border-border p-2" open={Boolean(form.rfeForm)}>
       <summary className={foldCls}>
-        <CaretDownIcon className="size-4 shrink-0 group-open/more:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" /> Got a request for
+        <CaretDownIcon className="size-4 shrink-0 fold-caret" weight="bold" aria-hidden="true" /> Got a request for
         evidence (RFE)?
       </summary>
       <RfeFields uid={uid} form={form} set={set} className="mt-3" />
@@ -600,6 +602,7 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
   );
 }
 
+const RFE_HINT = "These count in the figures. If your timeline is in the public lists, its row shows the days too, as days from filing: never the dates.";
 const DENIAL_HINT = "A denial counts in the figures. If your timeline is in the public lists, its row shows the denial too, as days from filing: never the date.";
 const I130_INTERVIEW_HINT = "This day counts in the figures. If your timeline is in the public lists, its row shows it too, as days from filing: never the date.";
 export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates or the reason.";
@@ -895,7 +898,8 @@ export function Contacts({ uid, form, set }: { uid: string; form: TimelineInput;
   );
 }
 
-export function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set; kept: string }) {
+/** `formName`: an I-751 or an N-400 shared on its own, listed on that form's page with no month (the Privacy Policy's "Timelines You Share"). */
+export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput; set: Set; kept: string; formName?: string }) {
   return (
     <div className="border-2 border-border bg-background p-4">
       <label className="flex min-h-11 items-start gap-3 text-base">
@@ -906,14 +910,15 @@ export function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set
           onChange={(e) => set("public", e.target.checked)}
         />
         <span>
-          <b className="font-semibold">Show my timeline in the public lists.</b> A case number or an employer never shows there. A row is the
-          month you filed and how many days each step took.
+          <b className="font-semibold">Show my timeline in the public lists.</b> {formName
+            ? "A row is how many days after filing each step came, never the dates."
+            : "A case number or an employer never shows there. A row is the month you filed and how many days each step took."}
         </span>
       </label>{" "}
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Either way, once we&apos;ve checked it, your dates count toward the anonymous medians on the{" "}
-        <Link href="/green-card-timelines" className="link">
-          green card timelines
+        Either way, once we&apos;ve checked it, your dates count toward the anonymous {formName ? "totals" : "medians"} on the{" "}
+        <Link href={formName ? `/uscis-processing-times/${formName.toLowerCase()}` : "/green-card-timelines"} className="link">
+          {formName ? keepWhole(formName) : "green card timelines"}
         </Link>{" "}
         page. {kept}
       </p>
@@ -1025,7 +1030,7 @@ export function TimelineFormFields({
       {permRoad ? null : (
       <details className="group/more border-2 border-border p-2">
         <summary className={foldCls}>
-          <CaretDownIcon className="size-4 shrink-0 group-open/more:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />
+          <CaretDownIcon className="size-4 shrink-0 fold-caret" weight="bold" aria-hidden="true" />
           {/* The work permit and the travel document are an adjustment's alone: a case abroad is asked its petition only. */}
           <KeepWhole>{` More, if you have it: the ${family ? "I-130" : "I-140"}${route === "adjustment" ? ", the work permit, the travel document" : ""}`}</KeepWhole>
         </summary>

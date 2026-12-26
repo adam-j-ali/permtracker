@@ -18,7 +18,7 @@ export function StepDaysTable({ rows, caption, whose = "You", className = "mt-4"
             Step{" "}
           </th>
           <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
-            {whose}{" "}
+            {`${whose}, so far`}{" "}
           </th>
           <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
             Typical{" "}
@@ -34,9 +34,9 @@ export function StepDaysTable({ rows, caption, whose = "You", className = "mt-4"
             <th scope="row" className="py-1.5 pr-3 font-normal">
               <KeepWhole>{r.name}</KeepWhole>{" "}
             </th>
-            <td className="py-1.5 pr-3 text-right font-mono font-semibold">{`${formatInt(r.days)} so far`}{" "}</td>
+            <td className="py-1.5 pr-3 text-right font-mono font-semibold">{formatInt(r.days)}{" "}</td>
             <td className="py-1.5 pr-3 text-right font-mono">{formatInt(r.median)}{" "}</td>
-            <td className="py-1.5 text-right font-mono">{`${formatInt(r.p75)} or more`}{" "}</td>
+            <td className="py-1.5 text-right font-mono">{`${formatInt(r.p75)}+`}{" "}</td>
           </tr>
         ))}
       </tbody>

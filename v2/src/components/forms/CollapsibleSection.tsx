@@ -3,7 +3,9 @@
 import * as React from "react";
 import { CaretDownIcon, CheckCircleIcon as CheckCircle2, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
+import type { BoldPictureName } from "@/lib/boldPictures";
 import type { SectionState, SectionName } from "@/hooks/useSectionState";
 
 // ============================================================================
@@ -21,6 +23,8 @@ export interface CollapsibleSectionProps {
   onToggle: () => void;
   /** Optional description shown below title */
   description?: string;
+  /** The step's own picture, beside its title. */
+  picture?: BoldPictureName;
   /** Section content */
   children: React.ReactNode;
   /** Additional className for the container */
@@ -44,6 +48,7 @@ export function CollapsibleSection({
   state,
   onToggle,
   description,
+  picture,
   children,
   className,
 }: CollapsibleSectionProps) {
@@ -54,7 +59,8 @@ export function CollapsibleSection({
   return (
     <section data-section={name} className={cn("bg-tint", className)}>
       <div className="relative flex items-center justify-between gap-4 p-4 hover:bg-card has-[:focus-visible]:bg-card">
-        <div className="min-w-0">
+        {picture ? <BoldPicture name={picture} flat framed eager className="w-14 shrink-0 p-1 sm:w-16" /> : null}{" "}
+        <div className="min-w-0 flex-1">
           <h2 className={cn("font-heading text-lg font-bold break-words", !isEnabled && "text-muted-foreground")}>
             <button
               type="button"
@@ -83,7 +89,7 @@ export function CollapsibleSection({
             )}
           </span>
           {isComplete && <CheckCircle2 className="size-5 text-primary-text" aria-label="Complete" role="img" />}
-          <CaretDownIcon className={cn("size-5 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
+          <CaretDownIcon className={"fold-caret size-5 text-muted-foreground"} aria-hidden="true" />
         </div>
       </div>
 

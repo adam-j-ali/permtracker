@@ -11,10 +11,14 @@ import { buildUserNotificationPrefs, shouldSendEmail, type UserNotificationPrefs
 type Rule = (prefs: UserNotificationPrefs, profile: Doc<"userProfiles">) => boolean;
 const anyEmail: Rule = (prefs) => prefs.emailNotificationsEnabled;
 
+/** A client's suggested dates, to the firm: on until the firm turns its own switch off (emailClientDates). */
+export const suggestedDatesWanted = (prefs: UserNotificationPrefs, profile: Pick<Doc<"userProfiles">, "emailClientDates"> | null): boolean =>
+  prefs.emailNotificationsEnabled && profile?.emailClientDates !== false;
+
 /** By the kind each send names. A kind not here is mail no Settings switch turns off (a deletion's confirmation). */
 export const ACCOUNT_MAIL_RULES: Readonly<Record<string, Rule>> = {
   "notification:status change": (prefs) => shouldSendEmail("status_change", "normal", prefs),
-  "notification:suggested dates": (prefs) => shouldSendEmail("status_change", "normal", prefs),
+  "notification:suggested dates": suggestedDatesWanted,
   "notification:auto-closure": (prefs) => shouldSendEmail("auto_closure", "urgent", prefs),
   "notification:sendDeadlineDigestEmail": (prefs) => shouldSendEmail("deadline_reminder", "normal", prefs),
   "notification:sendWeeklyDigestEmail": (prefs, profile) => anyEmail(prefs, profile) && profile.emailWeeklyDigest !== false,

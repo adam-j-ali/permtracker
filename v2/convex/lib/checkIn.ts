@@ -3,7 +3,8 @@
  * written around its own cases by the day-7 note's builder (convex/lib/daySeven.ts), asking what's working and what the
  * person would change. convex/checkInEmail.ts sends it; a reply goes to the support inbox, where a person reads it.
  *
- * - **Due** 60 days after the latest of the last check-in, the day-7 note, and the account's seventh day. So the first
+ * - **Due** 60 days after the latest of the last check-in, the day-7 note, the what's-new email, and the account's
+ *   seventh day. So the first
  *   one comes about two months after the day-7 note, and an account that note never reached (made before it existed,
  *   or with email off that week) waits as long.
  * - **Active**: signed in within the last 60 days (`lastActiveAt`, the signed-in app's heartbeat, or `lastLoginAt`), or
@@ -32,6 +33,7 @@ export const CHECK_IN_PER_DAY = 40;
 export interface CheckInProfile {
   lastCheckInAt?: number;
   daySevenEmailSentAt?: number;
+  whatsNewSentAt?: number;
   lastActiveAt?: number;
   lastLoginAt?: number;
   mondayNewsWeekOf?: string;
@@ -40,7 +42,7 @@ export interface CheckInProfile {
 /** The instant an account is next owed a check-in. */
 export function checkInDueAt(p: CheckInProfile, madeAt: number): number {
   const seventhDay = madeAt + DAY_SEVEN_AFTER_DAYS * MS_PER_DAY;
-  return Math.max(p.lastCheckInAt ?? 0, p.daySevenEmailSentAt ?? 0, seventhDay) + CHECK_IN_EVERY_DAYS * MS_PER_DAY;
+  return Math.max(p.lastCheckInAt ?? 0, p.daySevenEmailSentAt ?? 0, p.whatsNewSentAt ?? 0, seventhDay) + CHECK_IN_EVERY_DAYS * MS_PER_DAY;
 }
 
 /** Whether the account signed in within the active window ending at `now`. */

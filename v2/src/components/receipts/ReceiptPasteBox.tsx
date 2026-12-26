@@ -65,7 +65,7 @@ export function ReceiptPasteBox({ room }: { room: Room }) {
     <details className="group/paste border-t border-border px-5 py-1">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
         <span>Follow many receipts by email</span>{" "}
-        <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-4 shrink-0 group-open/paste:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+        <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-4 shrink-0 fold-caret" />
       </summary>{" "}
       {!room.verified ? (
         <p className="pb-4 text-sm">{`Confirm ${room.email} first. Then you can paste your numbers here.`}</p>

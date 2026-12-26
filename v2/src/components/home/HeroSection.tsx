@@ -272,7 +272,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         <div className={`mx-auto ${HOME_WIDTH} px-4 pb-12 sm:px-8 sm:pb-16`}>
           {/* The pictures stand across the line between the two grounds. */}
           <HomeTasks className="relative z-10 -mt-8" /> <HeroSteps className="mt-6" />{" "}
-          <div className="mt-12 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+          <div className="part-edge mt-12 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
             {months.length ? (
               <div id="your-filing-month" className="scroll-mt-24">
                 <h2 className={SECTION_TITLE}>When did you file?</h2>{" "}

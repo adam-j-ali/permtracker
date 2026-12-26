@@ -26,6 +26,7 @@ import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { i140PremiumClassOf, i140PremiumCounts, needsLaborCertification, petitionFormOf, premiumBusinessDays } from "@/lib/perm";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { caseFieldRenderers } from "./caseFieldRenderers";
+import { PetitionKindField } from "./PetitionKindField";
 
 type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont" | "SCOPS";
 const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [{ value: "", label: "Not set" }, ...SERVICE_CENTER_CHOICES];
@@ -37,6 +38,8 @@ const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [{ v
 export interface I140SectionProps {
   /** Whether the case may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
   detailsOpen?: boolean;
+  /** Whether an EB-4 case may keep its kind of petition yet (convex/lib/petitionKind.ts). */
+  kindOpen?: boolean;
 
   /**
    * Form field values (includes RFE fields) (optional when using context)
@@ -198,7 +201,7 @@ function receiptNumberHint(value: string | undefined): React.ReactNode {
  * />
  * ```
  */
-export function I140Section({ detailsOpen = false, ...props }: I140SectionProps) {
+export function I140Section({ detailsOpen = false, kindOpen = false, ...props }: I140SectionProps) {
   // Use hook to get values from context OR props (backward compatible)
   const section = useI140Section(props);
   const {
@@ -454,6 +457,10 @@ export function I140Section({ detailsOpen = false, ...props }: I140SectionProps)
               validationState={validationStates?.retainedPriorityDate}
             />
           </FormField>
+
+          {form === "I-360" && (kindOpen || values.petitionKind) ? (
+            <PetitionKindField of="eb4" value={values.petitionKind} error={errors?.petitionKind} onChange={(kind) => onChange("petitionKind", kind)} />
+          ) : null}
 
           {/* Service center: four centers, one tap each, and a way to leave it unset. */}
           <div>

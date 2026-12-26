@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { FIXED_PAGES, MAX_OFFICES, MAX_POSTS, OFFICE_PAGES, POST_PAGES } from "./paths";
+import { AFTER_CARD_FORMS } from "@convex/lib/afterCardTimeline";
 import { postCountry } from "@/lib/consular/postCountries";
 import { dropEdgeCopies } from "@/lib/edgePurge";
 import { secretMatches } from "@/lib/secretMatch";
@@ -30,11 +31,15 @@ export async function POST(request: Request): Promise<NextResponse> {
   const body: unknown = await request.json().catch(softFail("api/revalidate-timelines/route.json", null));
   const named = (body as { offices?: unknown } | null)?.offices ?? [];
   const posts = (body as { posts?: unknown } | null)?.posts ?? [];
+  const forms = (body as { forms?: unknown } | null)?.forms ?? [];
   if (!Array.isArray(named) || named.length > MAX_OFFICES || named.some((c) => typeof c !== "string" || c.length > 8)) {
     return NextResponse.json({ error: "Expected { offices: string[] }" }, { status: 400 });
   }
   if (!Array.isArray(posts) || posts.length > MAX_POSTS || posts.some((c) => typeof c !== "string" || c.length > 64)) {
     return NextResponse.json({ error: "Expected { posts: string[] }" }, { status: 400 });
+  }
+  if (!Array.isArray(forms) || forms.length > AFTER_CARD_FORMS.length || forms.some((f) => typeof f !== "string" || f.length > 8)) {
+    return NextResponse.json({ error: "Expected { forms: string[] }" }, { status: 400 });
   }
 
   for (const path of FIXED_PAGES) revalidatePath(path);
@@ -57,6 +62,17 @@ export async function POST(request: Request): Promise<NextResponse> {
       continue;
     }
     const path = `${POST_PAGES}/${slug}`;
+    revalidatePath(path);
+    refreshed.push(path);
+  }
+  // The page listing an I-751 or an N-400 shared on its own.
+  for (const id of new Set(forms as string[])) {
+    const form = AFTER_CARD_FORMS.find((f) => f.id === id)?.form;
+    if (!form) {
+      unknown.push(id);
+      continue;
+    }
+    const path = `/uscis-processing-times/${form.toLowerCase()}`;
     revalidatePath(path);
     refreshed.push(path);
   }

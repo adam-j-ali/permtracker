@@ -29,6 +29,7 @@ import { PREMIUM_GUIDE, PREMIUM_PAGE_FAQS, PREMIUM_ROWS } from "@/lib/premiumPag
 import { DHS_PREMIUM_REFUNDS, premiumMeasured, premiumReallyTakes } from "@/lib/premiumSample";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
+import { premiumSpeed } from "@/lib/premiumSpeed";
 import { packPremium } from "@/lib/uscisLoads";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate } from "@convex/lib/months";
@@ -80,6 +81,8 @@ export default async function PremiumProcessingPage() {
   // What our sample measured, on the form's first card: USCIS's page never says which kind an I-129 or I-140 is.
   const sample = await getSamplePremium().catch(softFail("premium-processing.getSamplePremium", null));
   const speed = await getPremiumSpeed().catch(softFail("premium-processing.getPremiumSpeed", null));
+  const view = premiumSpeed(speed);
+  const usual = view ? ([view.low, view.high] as const) : null;
   const firstOf = new Set(PREMIUM_ROWS.filter((r, i, all) => all.findIndex((x) => x.form === r.form) === i).map((r) => r.key));
   const measuredOf = (r: (typeof PREMIUM_ROWS)[number]) => (firstOf.has(r.key) ? premiumMeasured(sample, r.form) : null);
   const anyMeasured = PREMIUM_ROWS.some((r) => measuredOf(r) !== null);
@@ -109,6 +112,9 @@ export default async function PremiumProcessingPage() {
         </p>
       </header>{" "}
       <PremiumSpeed doc={speed} className="mt-6" />{" "}
+      <PageSection id="clock" title="When will yours come back?" lede="Enter the day USCIS received it. Weekends and federal holidays are left out.">
+        <PremiumClock everyForm inAddress usual={usual} />
+      </PageSection>{" "}
       <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <ul aria-label="Premium processing by form" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PREMIUM_ROWS.map((r) => ({ r, measured: measuredOf(r) })).map(({ r, measured }) => (
@@ -239,9 +245,6 @@ export default async function PremiumProcessingPage() {
           </SearchParamsBoundary>
         </PageSection>
       ) : null}{" "}
-      <PageSection id="clock" title="Count your own last day" lede="Enter the day the clock started. Weekends and federal holidays are left out.">
-        <PremiumClock everyForm />
-      </PageSection>{" "}
       <PageSection id="next" title="Where to go next">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {NEXT.map((l) => (
