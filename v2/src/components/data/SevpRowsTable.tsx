@@ -70,7 +70,20 @@ export function SevpRowsTable({
             </thead>
             <tbody className="tabular-nums">
               {paged.shown.map((r, i) => (
-                <tr key={r.rank} className={cn("border-b border-border last:border-b-0", paged.hide(i))}>
+                // The whole row reads its figures: the bar alone is a few pixels tall, with the name's link just over it.
+                <tr
+                  key={r.rank}
+                  className={cn("border-b border-border last:border-b-0", paged.hide(i))}
+                  data-tip={[
+                    r.employer,
+                    `#${r.rank} of ${rows.length}`,
+                    `${fmt(r.total)} ${opt ? "OPT or STEM OPT" : "CPT"}`,
+                    opt && r.opt !== null ? `${fmt(r.opt)} OPT` : null,
+                    opt && r.stemOpt !== null ? `${fmt(r.stemOpt)} STEM OPT` : null,
+                  ]
+                    .filter(Boolean)
+                    .join("\n")}
+                >
                   <td className="px-3 py-2 font-mono text-sm">{r.rank}{" "}</td>
                   <th scope="row" className="px-3 py-2 font-normal">
                     <Link href={`/perm-employers?q=${encodeURIComponent(r.employer)}`} className={ROW_LINK}>
@@ -80,18 +93,7 @@ export function SevpRowsTable({
                     {/* The counts sit to the right, off a phone's screen; the
                         total is printed by the bar there too. */}
                     <span className="mt-1 flex max-w-[12rem] items-center gap-2 sm:max-w-xs" aria-hidden="true">
-                      <span
-                        className="block h-2 min-w-0 flex-1 bg-sage"
-                        data-tip={[
-                          r.employer,
-                          `#${r.rank} of ${rows.length}`,
-                          `${fmt(r.total)} ${opt ? "OPT or STEM OPT" : "CPT"}`,
-                          opt && r.opt !== null ? `${fmt(r.opt)} OPT` : null,
-                          opt && r.stemOpt !== null ? `${fmt(r.stemOpt)} STEM OPT` : null,
-                        ]
-                          .filter(Boolean)
-                          .join("\n")}
-                      >
+                      <span className="block h-2 min-w-0 flex-1 bg-sage">
                         <span className="block h-full bg-primary" style={{ width: `${Math.max(1, (r.total / lead) * 100)}%` }} />
                       </span>{" "}
                       <span className="shrink-0 text-sm font-bold tabular-nums sm:hidden">{fmt(r.total)}</span>

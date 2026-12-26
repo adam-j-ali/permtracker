@@ -461,10 +461,10 @@ export default async function EmployersUnderReviewPage() {
               {formatInt(doc.pendingTotal)} PERM cases are pending. {formatInt(doc.nationwide[QUEUE_STATUS] ?? 0)} of them
               are in analyst review. The rest sit at one of these stages.
             </p>{" "}
-            <dl className="mt-5 border-t-2 border-border">
+            <dl className="@container mt-5 border-t-2 border-border">
               {stages.map(([status, n]) => (
                 <Fragment key={status}>{" "}
-                <div className="grid grid-cols-1 gap-y-1 border-b-2 border-border py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4">
+                <div className="grid grid-cols-1 gap-y-1 border-b-2 border-border py-3 @[40rem]:grid-cols-[7.5rem_minmax(0,1fr)_auto] @[40rem]:items-baseline @[40rem]:gap-x-4">
                   <dt className="font-heading text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{formatInt(n)}</dt>{" "}
                   <dd className="text-base leading-snug">
                     {hasStagePage(status) ? (
@@ -475,7 +475,7 @@ export default async function EmployersUnderReviewPage() {
                       stageMeta(status).label
                     )}
                   </dd>{" "}
-                  <dd className="font-mono text-sm text-muted-foreground sm:text-right">
+                  <dd className="font-mono text-sm text-muted-foreground @[40rem]:text-right">
                     {(() => {
                       const top = topHolder(doc.employers, status);
                       return top ? `largest single employer holds ${formatShare(nationalShare(top, status, doc.nationwide))}` : "";

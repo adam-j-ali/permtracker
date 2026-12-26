@@ -716,6 +716,7 @@ export function PriorityDateEstimator({
                   </text>
                 ) : null}
 
+                {/* The axes let a tap through to the month under them. */}
                 <line
                   x1={PAD_L}
                   x2={W - PAD_R}
@@ -724,6 +725,7 @@ export function PriorityDateEstimator({
                   stroke="currentColor"
                   strokeOpacity="0.4"
                   strokeWidth="1.5"
+                  pointerEvents="none"
                 />
                 <line
                   x1={PAD_L}
@@ -733,6 +735,7 @@ export function PriorityDateEstimator({
                   stroke="currentColor"
                   strokeOpacity="0.4"
                   strokeWidth="1.5"
+                  pointerEvents="none"
                 />
 
                 <text
