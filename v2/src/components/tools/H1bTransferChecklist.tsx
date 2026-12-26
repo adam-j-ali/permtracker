@@ -53,7 +53,7 @@ const WHO = {
 function WhoMark({ who }: { who: TransferStep["who"] }) {
   const { Icon, look } = WHO[who];
   return (
-    <span aria-hidden="true" className={cn("grid size-7 shrink-0 place-items-center border-2 border-foreground", look)}>
+    <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center border-2 border-foreground", look)}>
       <Icon weight="bold" className="size-4" />
     </span>
   );
@@ -93,7 +93,7 @@ export function H1bTransferChecklist() {
             {" "}
             <li className="relative flex items-start gap-1 border-b-2 border-border py-1 text-base leading-relaxed lg:gap-3 lg:border-b-0 lg:bg-tint lg:p-4 lg:last:odd:col-span-full">
               {/* On a computer the title ticks the box too, as nothing there opens. */}
-              <label className="-ml-2.5 grid size-11 shrink-0 cursor-pointer place-items-center lg:after:absolute lg:after:inset-x-0 lg:after:top-0 lg:after:h-16">
+              <label className="-ml-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center lg:after:absolute lg:after:inset-x-0 lg:after:top-0 lg:after:h-16">
                 <input
                   type="checkbox"
                   checked={done.has(s.id)}
