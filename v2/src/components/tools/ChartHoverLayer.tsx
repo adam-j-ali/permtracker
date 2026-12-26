@@ -67,6 +67,7 @@ export function ChartHoverLayer({
   const [active, setActive] = useState<number | null>(null);
   const ref = useRef<SVGRectElement>(null);
   const dot = useRef<SVGCircleElement>(null);
+  const touched = useRef(false);
   const dotMark = useCallback(() => dot.current, []);
   const chart = useCallback(() => ref.current?.ownerSVGElement ?? null, []);
   const hide = useCallback(() => setActive(null), []);
@@ -150,18 +151,21 @@ export function ChartHoverLayer({
         className="chart-hover"
         onPointerMove={(e) => {
           if (e.pointerType !== "mouse") return finger.move(e);
+          touched.current = false;
           const i = nearest(e.clientX);
           if (i !== null) setActive(i);
         }}
         onPointerDown={(e) => {
-          if (e.pointerType !== "mouse") finger.down(e);
+          touched.current = e.pointerType !== "mouse";
+          if (touched.current) finger.down(e);
         }}
         onPointerUp={(e) => {
           if (e.pointerType !== "mouse") finger.up(e);
         }}
         onPointerCancel={finger.cancel}
         onPointerLeave={(e) => {
-          if (e.pointerType === "mouse") setActive(null);
+          // With a mouse resting on the chart, a tap makes the browser say the mouse left: the tap's figures stay.
+          if (e.pointerType === "mouse" && !touched.current) setActive(null);
         }}
         onFocus={(e) => {
           // A tap focuses it too, after the finger has picked its point.
