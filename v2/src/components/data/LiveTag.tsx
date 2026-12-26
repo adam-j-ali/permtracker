@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 import { isLive } from "@/lib/live";
+import { easternDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 /** Asks again each minute and when the page comes back into view, so a tab left open for days loses its tag. */
@@ -18,6 +19,11 @@ function subscribe(changed: () => void): () => void {
 /** Whether a read still counts as live by the reader's own clock. The page may have been built a while ago. */
 export function useLive(at: number | null | undefined): boolean {
   return useSyncExternalStore(subscribe, () => isLive(at, Date.now()), () => typeof at === "number");
+}
+
+/** Whether a read is from today, Eastern, by the reader's own clock: a time alone is only true of today. */
+export function useReadToday(at: number | null | undefined): boolean {
+  return useSyncExternalStore(subscribe, () => typeof at !== "number" || easternDay(at) === easternDay(Date.now()), () => true);
 }
 
 /**
