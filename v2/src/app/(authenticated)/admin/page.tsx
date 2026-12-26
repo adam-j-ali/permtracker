@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getGoogleDays } from "@/lib/db/googleDays";
 import { getPermLine } from "@/lib/db/permLine";
 import { softFail } from "@/lib/softRead";
 import { sandboxDemoOpen } from "@/lib/uscis/demoOpen";
@@ -15,5 +16,6 @@ export const revalidate = 3600;
 
 export default async function AdminPage() {
   const line = await getPermLine().catch(softFail("admin.permLine", null));
-  return <AdminDashboardClient dolMonth={line?.month ?? null} uscisCalls={sandboxDemoOpen()} />;
+  const google = await getGoogleDays().catch(softFail("admin.googleDays", []));
+  return <AdminDashboardClient google={google} dolMonth={line?.month ?? null} uscisCalls={sandboxDemoOpen()} />;
 }

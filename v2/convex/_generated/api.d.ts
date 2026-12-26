@@ -337,6 +337,7 @@ import type * as lib_perm_calculators_rfiClock from "../lib/perm/calculators/rfi
 import type * as lib_perm_cascade from "../lib/perm/cascade.js";
 import type * as lib_perm_constants from "../lib/perm/constants.js";
 import type * as lib_perm_dates_businessDays from "../lib/perm/dates/businessDays.js";
+import type * as lib_perm_dates_closings from "../lib/perm/dates/closings.js";
 import type * as lib_perm_dates_dateUtils from "../lib/perm/dates/dateUtils.js";
 import type * as lib_perm_dates_filingWindow from "../lib/perm/dates/filingWindow.js";
 import type * as lib_perm_dates_holidays from "../lib/perm/dates/holidays.js";
@@ -426,6 +427,8 @@ import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_realMail from "../lib/realMail.js";
 import type * as lib_receiptApproval from "../lib/receiptApproval.js";
 import type * as lib_receiptBlocks from "../lib/receiptBlocks.js";
+import type * as lib_receiptDateOpen from "../lib/receiptDateOpen.js";
+import type * as lib_receiptDates from "../lib/receiptDates.js";
 import type * as lib_receiptNotifications from "../lib/receiptNotifications.js";
 import type * as lib_receiptPaste from "../lib/receiptPaste.js";
 import type * as lib_receiptReconcile from "../lib/receiptReconcile.js";
@@ -937,6 +940,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/cascade": typeof lib_perm_cascade;
   "lib/perm/constants": typeof lib_perm_constants;
   "lib/perm/dates/businessDays": typeof lib_perm_dates_businessDays;
+  "lib/perm/dates/closings": typeof lib_perm_dates_closings;
   "lib/perm/dates/dateUtils": typeof lib_perm_dates_dateUtils;
   "lib/perm/dates/filingWindow": typeof lib_perm_dates_filingWindow;
   "lib/perm/dates/holidays": typeof lib_perm_dates_holidays;
@@ -1026,6 +1030,8 @@ declare const fullApi: ApiFromModules<{
   "lib/realMail": typeof lib_realMail;
   "lib/receiptApproval": typeof lib_receiptApproval;
   "lib/receiptBlocks": typeof lib_receiptBlocks;
+  "lib/receiptDateOpen": typeof lib_receiptDateOpen;
+  "lib/receiptDates": typeof lib_receiptDates;
   "lib/receiptNotifications": typeof lib_receiptNotifications;
   "lib/receiptPaste": typeof lib_receiptPaste;
   "lib/receiptReconcile": typeof lib_receiptReconcile;
