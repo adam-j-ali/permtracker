@@ -61,6 +61,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/tools/green-card-renewal": "renew green card renewal i-90 i90 card expired expiring expires replace permanent resident card 10 year ten year six months early",
   "/tools/pwd-validity": "pwd expiry expiration expires expired expiring prevailing wage determination valid until how long is a pwd good for wage determination expiry date june 30",
   "/tools/asylum-clock": "asylum clock ead work permit employment authorization c8 (c)(8) i-765 i-589 150 days 180 days asylum seeker when can i work",
+  "/tools/unlawful-presence": "unlawful presence overstay overstayed 3 year bar 10 year bar three year ten year permanent bar 180 days i-94 expired 212(a)(9)(b) 212(a)(9)(c) d/s duration of status i-601 i-601a waiver",
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
   "/uscis-filing-fees": "uscis fee schedule g-1055 g1055 filing fee cost how much form i-485 i-130 i-140 i-765 i-131 i-90 i-751 n-400 i-539 i-129 paper online",
   "/premium-processing": "premium processing i-907 i907 pp fee cost how much 15 business days 30 45 refund expedite faster forms h-1b o-1 opt",

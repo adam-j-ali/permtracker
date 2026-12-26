@@ -529,6 +529,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "When an asylum applicant may file Form I-765 (150 days on the clock, 8 CFR 208.7(a)(1)(i)) and when a card can be issued (180 days, 208.7(a)(1)(v)), counted from the filing date or the days USCIS's Case Status Online or the immigration court's line gives; what stops the clock at USCIS and in court; and when the annual asylum fee falls due.",
   },
   {
+    path: "/tools/unlawful-presence",
+    sitemap: 142,
+    card: "unlawful-presence",
+    llms: "data",
+    about:
+      "Whether the 3-year or 10-year unlawful presence bar of INA 212(a)(9)(B) applies to one plain overstay or stay without inspection, and the day it ends, counted from the I-94's end date and the day of leaving; it gives no date, and says to ask an attorney, for D/S admissions, pending applications, minors, asylum, protections, court cases, earlier stays and the permanent bar.",
+  },
+  {
     path: "/tools/rfe-response-deadline",
     sitemap: 60,
     card: "rfe-response-deadline",

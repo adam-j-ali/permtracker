@@ -74,6 +74,7 @@ export const PAGE_CARD_ALT = {
   "rfi-deadline": "PERM RFI and audit response deadline. The day a request for information or an audit response is due, from the date on DOL's letter.",
   "asylum-clock": "Asylum work permit clock. When you can file Form I-765 after applying for asylum: 150 days on the clock, and a card from 180.",
   "rfe-response-deadline": "USCIS RFE response deadline. The day USCIS must receive the answer to a request for evidence, from the date on the notice, 3 days more when it was mailed.",
+  "unlawful-presence": "Unlawful presence calculator. Whether the 3 or 10-year bar applies to a stay past an I-94, and the day it ends.",
   "i751-filing-window": "I-751 filing window. The 90 days to file to remove the conditions on a two-year green card, from the date the card expires.",
   "green-card-renewal": "Green card renewal window. The first day to file Form I-90, six months before a ten-year green card expires.",
   "n400-early-filing": "N-400 early filing date. The first day a green card holder can apply for citizenship, 90 days before five years, or three married to a U.S. citizen.",
