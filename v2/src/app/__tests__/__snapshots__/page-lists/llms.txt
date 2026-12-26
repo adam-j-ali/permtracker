@@ -37,6 +37,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### Your USCIS case
 
 - [How long do I have to tell USCIS I moved?](https://permtracker.app/guides/which-uscis-office-has-your-case#if-you-move)
+- [What is an API for immigration data?](https://permtracker.app/developers)
 - [Is there a USCIS API?](https://permtracker.app/guides/uscis-api)
 - [What is the USCIS filing fee for my form?](https://permtracker.app/uscis-filing-fees)
 - [How much does an employment green card cost, and who pays?](https://permtracker.app/tools/green-card-fees#who-pays)
@@ -85,7 +86,6 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Which employers are H-1B cap-exempt?](https://permtracker.app/h1b-cap-exempt-employers)
 - [What immigration rules have changed lately?](https://permtracker.app/policy-changes)
 - [Can I download the data?](https://permtracker.app/open-data)
-- [What is an API for immigration data?](https://permtracker.app/developers)
 - [Where can I find immigration data?](https://permtracker.app/open-data)
 - [How do I read USCIS API data?](https://permtracker.app/uscis-account-reader)
 - [Is there an API?](https://permtracker.app/developers)

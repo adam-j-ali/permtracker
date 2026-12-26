@@ -123,7 +123,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
                         <td key={c.id} className="px-2 py-3 text-right tabular-nums sm:px-3">
                           {weeks === undefined ? (
                             <>
-                              <span aria-hidden="true">-</span>
+                              <span aria-hidden="true">-</span>{" "}
                               <span className="sr-only">Too few people</span>
                             </>
                           ) : (
