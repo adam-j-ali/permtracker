@@ -15,7 +15,7 @@ const db = new DatabaseSync(":memory:");
 makeRecords(db);
 // The tables the page links read (src/lib/db/entityLinks.ts) and the fixture doesn't hold, empty here.
 db.exec(`
-  CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target TEXT);
+  CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target_slug TEXT);
   CREATE TABLE perm_live_recent (employer_slug TEXT);
 `);
 // A made-up employer withheld at its owner's request (never a real name), with a row in two lists. The settings are
