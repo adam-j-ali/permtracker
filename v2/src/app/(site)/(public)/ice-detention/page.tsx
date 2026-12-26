@@ -5,6 +5,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { BuildingsIcon, CalendarBlankIcon, ClockIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
@@ -66,19 +67,20 @@ function stayTrend(days: number, month: string) {
 /** Months the chart shows; the year table holds the rest. */
 const CHART_MONTHS = 36;
 
-function yearRows(doc: IceDetentionDoc): BarRow[] {
+function yearColumns(doc: IceDetentionDoc): Column[] {
   const by = new Map<number, number[]>();
   for (const m of doc.months) if (!m.partial) by.set(fiscalYear(m.month), [...(by.get(fiscalYear(m.month)) ?? []), m.adp]);
   return [...by.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([fy, xs]) => {
-      const avg = xs.reduce((a, b) => a + b, 0) / xs.length;
+    .map(([fy, xs], i, all) => {
+      const avg = Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+      const label = xs.length < 12 ? `FY${fy} (${xs.length} months)` : `FY${fy}`;
       return {
         key: String(fy),
-        label: xs.length < 12 ? `FY${fy} (${xs.length} months)` : `FY${fy}`,
+        label,
         value: avg,
-        text: formatInt(Math.round(avg)),
-        tone: "blue" as const,
+        tip: `${label}\n${formatInt(avg)} held on an average day`,
+        partial: xs.length < 12 && i === all.length - 1,
         href: recordsPeriodHref("ice-detention-months", "fy", String(fy)),
       };
     });
@@ -239,7 +241,15 @@ export default async function IceDetentionPage() {
         source="ICE detention statistics"
         className="mt-10"
       >
-        <BarRows rows={yearRows(doc)} label="People held in ICE detention on an average day, each fiscal year" />
+        <ColumnChart
+          columns={yearColumns(doc)}
+          tone="blue"
+          label="People held in ICE detention on an average day, each fiscal year"
+          first={yearColumns(doc)[0]?.label ?? ""}
+          last={yearColumns(doc).at(-1)?.label ?? ""}
+          unit="people"
+          partialKey="Year so far"
+        />
       </FigurePlate>{" "}
       <section aria-labelledby="facilities-title" className="mt-12">
         <h2 id="facilities-title" className={SECTION_TITLE}>
