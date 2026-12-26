@@ -54,8 +54,7 @@ export default function DecisionActivityPage() {
           </Link>
         </p>
       </header>{" "}
-      <StageClosingBox stage="perm" source="perm-decision-activity" className="mt-6 max-w-5xl" />{" "}
-      <DecisionsSection part="record" />{" "}
+      <DecisionsSection part="record" afterChart={<StageClosingBox stage="perm" source="perm-decision-activity" className="mt-8 max-w-5xl" />} />{" "}
       <StepBothSources here="/perm-decision-activity" groups={["perm"]} />{" "}
       <GuideNext slug="dol-average-vs-your-wait">{"Why DOL's average wait isn't your wait"}</GuideNext>{" "}
       <DataProvenance
