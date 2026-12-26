@@ -10,6 +10,7 @@
 import { formatAsOf } from "./dolFormat";
 import { monthYear, shiftMonth } from "../../convex/lib/months";
 import { daysBetween } from "../../convex/lib/time";
+import { PETITION_KINDS } from "../../convex/lib/petitionKind";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category, type I140Subtype } from "./processing-times/i140ProcessingTimes";
 
 export interface PostedRow {
@@ -348,11 +349,12 @@ export function leadRowsWords(doc: UscisPosted | null, today: string, form: stri
 }
 
 /** What an H-1B petition asks for, each a row USCIS posts a time of its own for, in the order the I-129 page says them. */
-const H1B_KINDS = [
-  { subtype: "137-H1B2", label: "Change of status in the US", first: "an H-1B change of status", then: "a change of status" },
-  { subtype: "137-H1B3", label: "Extension of stay in the US", first: "an H-1B extension", then: "an extension" },
-  { subtype: "137-H1B1", label: "Visa issued abroad", first: "an H-1B with the visa issued abroad", then: "a visa issued abroad" },
-] as const;
+const H1B_WORDS = {
+  "h1b-change": { first: "an H-1B change of status", then: "a change of status" },
+  "h1b-extension": { first: "an H-1B extension", then: "an extension" },
+  "h1b-abroad": { first: "an H-1B with the visa issued abroad", then: "a visa issued abroad" },
+} as const;
+const H1B_KINDS = PETITION_KINDS.flatMap((k) => (k.of === "h1b" ? [{ subtype: k.subtype, label: k.label, ...H1B_WORDS[k.value] }] : []));
 
 export interface H1bTime {
   subtype: string;

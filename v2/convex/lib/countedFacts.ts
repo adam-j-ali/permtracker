@@ -95,7 +95,7 @@ export const NEVER_COUNTED = [
   "pwdCaseNumber", "eta9089CaseNumber", "i140ReceiptNumber", "i130ReceiptNumber", "i485ReceiptNumber", "i485jReceiptNumber",
   "eadReceiptNumber", "apReceiptNumber", "i589ReceiptNumber", "i730ReceiptNumber", "i907ReceiptNumber", "i821ReceiptNumber",
   "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "i751ReceiptNumber", "h4ReceiptNumber",
-  "k1ReceiptNumber", "i539ReceiptNumber", "nvcCaseNumber", "receiptChecks", "visaRefusalDate", "visaRefusalGround", "judgeOutcome",
+  "k1ReceiptNumber", "i539ReceiptNumber", "nvcCaseNumber", "receiptChecks", "visaRefusalDate", "visaRefusalGround", "petitionKind", "judgeOutcome",
   "asylumJudgeDecisionDate", "asylumRemandDate", "immigrationCourt", "courtHearings", "noticeToAppearDate", "citizenshipCountry",
   "passportExpirationDate", "i94ExpirationDate", "visaStampExpirationDate", "notes", "documents", "roadName", "tags",
   "offeredWageAmount", "pwdWageAmount",

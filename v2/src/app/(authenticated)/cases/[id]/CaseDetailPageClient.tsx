@@ -62,6 +62,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
+import { usePetitionKindOpen } from "@/hooks/usePetitionKindOpen";
 import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { eta9089Filed } from "@convex/lib/perm/filed";
@@ -194,6 +195,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // Get user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
   const premiumOpen = usePremiumFormsOpen();
+  const kindOpen = usePetitionKindOpen();
   const stepDetailsOpen = useStepDetailsOpen();
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
   const h2AppealOpen = useH2AppealOpen();
@@ -738,7 +740,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
             <div className="space-y-6">
-              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen} editing={editing}>
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen} kindOpen={kindOpen} editing={editing}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} h1b={caseData} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}
@@ -778,6 +780,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             isMobile={isMobile}
             onSaveRecruitmentText={handleSaveRecruitmentText}
             jobDescProps={{ onSave: handleJobDescSave, onClear: handleJobDescClear }}
+            kindOpen={kindOpen}
           />
           )}
           {/* A firm's other cases for possibly the same person, and the groups this one waits in. */}
@@ -809,7 +812,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         )}
         {road === "family" ? null : (
           <TabPanel id="i140" activeTab={activeTab}>
-            <I140Tab caseData={caseData} />
+            <I140Tab caseData={caseData} kindOpen={kindOpen} />
           </TabPanel>
         )}
         <TabPanel id="greenCard" activeTab={activeTab}>

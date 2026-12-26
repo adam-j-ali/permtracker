@@ -76,6 +76,7 @@ import { ASYLEE_RELATIVE_FIELDS, asyleeRelativeOf, asyleeRelativeOpen, asyleeRel
 import { STEP_DETAIL_FIELDS, stepDetailsOf, stepDetailsOpen, stepDetailsProblems, stepDetailsRefused, type StepDetailField } from "./lib/stepDetails";
 import { DOL_REVIEW_FIELDS, dolReviewFieldsOf, dolReviewProblems, dolReviewRefused, dolReviewStepsOpen } from "./lib/dolReviewSteps";
 import { LATER_DECISION_CHECKED_WITH, LATER_DECISION_FIELDS, LATER_DECISIONS_OPEN, laterDecisionProblems, laterDecisionsOf, laterDecisionsRefused, type LaterDecisionField, type LaterDecisionKind } from "./lib/laterDecisions";
+import { petitionKindKept, petitionKindOf, petitionKindOpen, petitionKindRefused } from "./lib/petitionKind";
 import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
 import { visaStatusByCase, type ListedVisaStatus } from "./lib/visaLookRows";
 import { visaStatusKeyValidator } from "./lib/visaLooks";
@@ -657,6 +658,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   const outcomes = { ...c, asylumJudgeDecisionDate: kept.asylumJudgeDecisionDate };
   take("V-OUT-01", caseOutcomesRefused(outcomes, caseOutcomesOpen(), c.caseBasis === "asylum") ?? caseOutcomeProblems(outcomes, today)[0]?.message, caseOutcomesOf(c));
   take("V-VR-01", visaRefusalRefused(c, visaRefusalOpen(), !hasNoGreenCard(c)) ?? visaRefusalProblems(c, today)[0]?.message, visaRefusalOf(c));
+  take("V-PK-01", petitionKindRefused(c, petitionKindOpen(), c), petitionKindKept(c));
   take("V-I730-01", asyleeRelativeRefused(c, asyleeRelativeOpen(), holdsAsyleeRelative(c)) ?? asyleeRelativeProblems(c, today)[0]?.message, asyleeRelativeOf(c));
   take("V-STD-01", stepDetailsRefused(c, stepDetailsOpen(), stepDetailFits(c)) ?? stepDetailsProblems(c)[0]?.message, stepDetailsOf(c));
   take("V-LDC-01", laterDecisionsRefused(c, LATER_DECISIONS_OPEN, c) ?? laterDecisionProblems(c, today)[0]?.message, laterDecisionsOf(c));
@@ -824,6 +826,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const visaRefusal = visaRefusalRefused(args, visaRefusalOpen(), !hasNoGreenCard(args));
   if (visaRefusal) validationErrors.push(`[V-VR-01] visa_refusal: ${visaRefusal}`);
   else for (const e of visaRefusalProblems(args, easternDay())) validationErrors.push(`[V-VR-02] ${e.field}: ${e.message}`);
+  // And which kind of petition an EB-4 or H-1B case is (PETITION_KIND_OPEN: lib/petitionKind.ts).
+  const kindRefusal = petitionKindRefused(args, petitionKindOpen(), args);
+  if (kindRefusal) validationErrors.push(`[V-PK-01] petition_kind: ${kindRefusal}`);
   // And an asylee's I-730 (ASYLEE_RELATIVE_OPEN: lib/asyleeRelative.ts).
   const relativeRefusal = asyleeRelativeRefused(args, asyleeRelativeOpen(), holdsAsyleeRelative(args));
   if (relativeRefusal) validationErrors.push(`[V-I730-01] i730: ${relativeRefusal}`);
@@ -1039,6 +1044,8 @@ export async function insertCaseByCreateRules(
     ...caseOutcomesOf(args),
     // A visa refused at the consulate (planCaseCreate refused it while its switch is off).
     ...visaRefusalOf(args),
+    // Which kind of petition it is (planCaseCreate refused it while its switch is off).
+    ...petitionKindKept(args),
     // And an asylee's I-730, the same.
     ...asyleeRelativeOf(args),
     // An asylum case's fingerprints, an I-130's interview and an I-907's receipt, the same.
@@ -1417,6 +1424,10 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const facts = Object.fromEntries(VISA_REFUSAL_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of visaRefusalProblems(facts, easternDay())) validationErrors.push(`[V-VR-02] ${e.field}: ${e.message}`);
   }
+  // And which kind of petition it is (lib/petitionKind.ts), judged by the category and the kind of case this save leaves.
+  const petitionCase = { caseBasis: caseDoc.caseBasis, caseType: resolve(args.caseType, caseDoc.caseType), ebCategory: resolve(args.ebCategory, caseDoc.ebCategory) };
+  const kindRefusal = petitionKindRefused(args, petitionKindOpen(), petitionCase, caseDoc);
+  if (kindRefusal) validationErrors.push(`[V-PK-01] petition_kind: ${kindRefusal}`);
   // And an asylee's I-730 (lib/asyleeRelative.ts), the same way.
   const relativeRefusal = asyleeRelativeRefused(args, asyleeRelativeOpen(), holdsAsyleeRelative(caseDoc), caseDoc);
   if (relativeRefusal) validationErrors.push(`[V-I730-01] i730: ${relativeRefusal}`);
@@ -1670,6 +1681,10 @@ export const update = mutation({
     if (args.ebCategory && args.i140Category === undefined) {
       updates.i140Category = i140CategoryFollowing(args.ebCategory, undefined, undefined);
     }
+
+    // A kind of petition the case can no longer be goes with the category or the kind of case it belonged to.
+    const kindAfter = { ...caseDoc!, ...updates } as Partial<StoredCase>;
+    if (kindAfter.petitionKind && !petitionKindOf(kindAfter)) updates.petitionKind = undefined;
 
     // The basis is chosen once (planCaseUpdate refuses a change): a resent one is no change, and a case saved before
     // the choice existed keeps reading as employment-based without it.

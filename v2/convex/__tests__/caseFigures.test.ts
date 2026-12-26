@@ -59,7 +59,7 @@ describe("cases counted in the public figures", () => {
       const b = await ctx.db.insert("users", { email: "out@example.com" });
       await ctx.db.insert("userProfiles", { ...buildDefaultProfile(a), countCaseDates: true, countCaseDatesAt: 1 });
       await ctx.db.insert("userProfiles", buildDefaultProfile(b));
-      const real = await ctx.db.insert("cases", caseRow(a, { notes: [], citizenshipCountry: "IR", premiumStartDate: "2026-11-23", offeredWageAmount: 987654, asylumJudgeDecisionDate: "2026-11-24", asylumRemandDate: "2026-11-25", courtHearings: [{ id: "hearing-1-a", date: "2026-11-26", kind: "master", adjournment: "8A-venue" }] }));
+      const real = await ctx.db.insert("cases", caseRow(a, { notes: [], petitionKind: "eb4-juvenile", citizenshipCountry: "IR", premiumStartDate: "2026-11-23", offeredWageAmount: 987654, asylumJudgeDecisionDate: "2026-11-24", asylumRemandDate: "2026-11-25", courtHearings: [{ id: "hearing-1-a", date: "2026-11-26", kind: "master", adjournment: "8A-venue" }] }));
       await ctx.db.insert("cases", caseRow(a, { isSample: true }));
       await ctx.db.insert("cases", caseRow(a, { deletedAt: 5 }));
       await ctx.db.insert("cases", caseRow(a, { duplicateOf: real }));
@@ -71,7 +71,7 @@ describe("cases counted in the public figures", () => {
     expect(body.cases).toHaveLength(1);
     expect(body.cases[0]).toMatchObject({ pwdFilingDate: "2025-01-10", eta9089CertificationDate: "2026-06-15", i140Category: "EB-3", i140PremiumProcessing: true });
     const text = JSON.stringify(body.cases);
-    for (const never of ["ACME Robotics", "Engineer", "G-100-26100-111111", "in@example.com", String(inId), String(outId), "employerName", "positionTitle", "caseNumber", "userId", "citizenshipCountry", '"IR"', "premiumStartDate", "2026-11-23", "offeredWageAmount", "987654", "2026-11-24", "2026-11-25", "2026-11-26", "8A-venue"]) {
+    for (const never of ["ACME Robotics", "Engineer", "G-100-26100-111111", "in@example.com", String(inId), String(outId), "employerName", "positionTitle", "caseNumber", "userId", "petitionKind", "juvenile", "citizenshipCountry", '"IR"', "premiumStartDate", "2026-11-23", "offeredWageAmount", "987654", "2026-11-24", "2026-11-25", "2026-11-26", "8A-venue"]) {
       expect(text).not.toContain(never);
     }
   });

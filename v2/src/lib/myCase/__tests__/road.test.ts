@@ -435,3 +435,21 @@ describe("a day decided after a filing was in (convex/lib/laterDecisions.ts)", (
     expect(step?.dates.find((d) => d.field === field)).toMatchObject({ label: LATER_DECISION_LABELS[field as LaterDecisionField], value: on });
   });
 });
+
+describe("the kind of special immigrant petition", () => {
+  const eb4 = { ebCategory: "EB-4", countryOfBirth: "MX", greenCardPath: "adjustment", i140ReceiptNumber: "IOE0000000011", i140FilingDate: "2026-06-01" };
+  const asked = (c: object, kind: boolean) => myCaseRoad(c as never, { kind }).ask?.field ?? null;
+  const shows = (c: object, kind: boolean) => myCaseRoad(c as never, { kind }).steps.some((s) => s.numbers.some((f) => f.field === "petitionKind"));
+
+  it("is asked last on an EB-4's I-360, only while a case may keep it", () => {
+    expect(asked(eb4, true)).toBe("petitionKind");
+    expect(asked({ ...eb4, i140FilingDate: undefined }, true)).toBe("i140FilingDate");
+    expect(asked(eb4, false)).toBeNull();
+    expect(asked({ ...eb4, petitionKind: "eb4-religious" }, true)).toBeNull();
+    expect(asked({ ...eb4, ebCategory: "EB-2" }, true)).not.toBe("petitionKind");
+  });
+
+  it("shows while the case holds one, whatever the switch", () => {
+    expect([shows(eb4, false), shows(eb4, true), shows({ ...eb4, petitionKind: "eb4-religious" }, false)]).toEqual([false, true, true]);
+  });
+});

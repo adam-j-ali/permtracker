@@ -60,6 +60,8 @@ interface OverviewTabProps {
   isMobile: boolean;
   onSaveRecruitmentText?: (text: string | null) => Promise<void>;
   jobDescProps?: JobDescEditProps;
+  /** Whether an EB-4 case may keep its kind of petition yet (usePetitionKindOpen). */
+  kindOpen?: boolean;
 }
 
 export function OverviewTab({
@@ -68,6 +70,7 @@ export function OverviewTab({
   isMobile,
   onSaveRecruitmentText,
   jobDescProps,
+  kindOpen = false,
 }: OverviewTabProps) {
   const router = useRouter();
   const [isNextUpExpanded, setIsNextUpExpanded] = useState(false);
@@ -217,10 +220,10 @@ export function OverviewTab({
               {road === "family" ? (
                 <I130Card caseData={caseData} />
               ) : road === "petition" ? (
-                <I140PetitionCard caseData={caseData} />
+                <I140PetitionCard caseData={caseData} kindOpen={kindOpen} />
               ) : wageUnsaved ? (
                 <>
-                  <I140PetitionCard caseData={caseData} />{" "}
+                  <I140PetitionCard caseData={caseData} kindOpen={kindOpen} />{" "}
                   <Link href={buildEditUrl(caseData._id, "pwdFilingDate")} className="link mt-2 inline-flex min-h-11 items-center text-base">
                     Add the wage request
                   </Link>

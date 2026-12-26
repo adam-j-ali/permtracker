@@ -398,6 +398,9 @@ export const casesTable = defineTable({
   // VISA_REFUSAL_OPEN is on and the Privacy Policy names them.
   visaRefusalDate: v.optional(v.string()),
   visaRefusalGround: v.optional(v.string()),
+  // Which kind of petition an EB-4's I-360 or an H-1B's I-129 is (convex/lib/petitionKind.ts). Kept only while
+  // PETITION_KIND_OPEN is on and the Privacy Policy names it.
+  petitionKind: v.optional(v.string()),
   // A wage determination DOL was asked to look at again, and supervised recruitment (convex/lib/dolReviewSteps.ts). Kept
   // only while DOL_REVIEW_STEPS_OPEN is on and the Privacy Policy names them.
   pwdRedeterminationAskedDate: v.optional(v.string()),

@@ -45,6 +45,7 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
 import { AfterVisaNote } from "./AfterVisaNote";
 import { CardMailNote, CardTracking } from "./CardMailNote";
 import { StepWordsNote } from "./StepWordsNote";
+import { PetitionKindTime } from "./PetitionKindTime";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
@@ -122,6 +123,7 @@ import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
+import { usePetitionKindOpen } from "@/hooks/usePetitionKindOpen";
 import { useAsyleeRelativeOpen } from "@/hooks/useAsyleeRelativeOpen";
 import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
@@ -528,7 +530,7 @@ export function MyCaseDetails({
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), kind: usePetitionKindOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
   const roadHeading = useEditJump(editing);
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
@@ -1604,6 +1606,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     return (
       <>
         <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />{" "}
+        <PetitionKindTime caseData={caseData} className="mt-3" dated />{" "}
         <StepWordsNote caseData={caseData} className="mt-3" />
       </>
     );

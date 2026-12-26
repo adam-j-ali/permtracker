@@ -35,6 +35,7 @@ import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
 import { LcaClosedNote } from "./LcaClosedNote";
 import { LATER_DECISION_LABELS, laterDecisionOffered, petitionRevokedOn, type LaterDecisionFacts } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
+import { PETITION_KIND_LABEL, petitionKindChoices, petitionKindOf } from "@convex/lib/petitionKind";
 import { stepAfter } from "@/lib/stepAfter";
 import { watchedNumberOf } from "@convex/lib/watchedNumber";
 import { PublicNumber } from "./PublicNumber";
@@ -44,15 +45,15 @@ import type { Id } from "@convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
-type Field = "petitionRevokedDate" | "h2PetitionDenialDate" | WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField | "i907ReceiptNumber";
+type Field = "petitionRevokedDate" | "h2PetitionDenialDate" | WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField | "i907ReceiptNumber" | "petitionKind";
 
 const labelOf = (field: Field, kind: CaseType): string => 
-  field === "petitionRevokedDate" || field === "h2PetitionDenialDate" ? LATER_DECISION_LABELS[field] : field === "premiumStartDate" ? PREMIUM_START_LABELS["I-129"] : field === "i907ReceiptNumber" ? STEP_DETAIL_LABELS.i907ReceiptNumber : workVisaFieldLabel(field, kind);
+  field === "petitionRevokedDate" || field === "h2PetitionDenialDate" ? LATER_DECISION_LABELS[field] : field === "premiumStartDate" ? PREMIUM_START_LABELS["I-129"] : field === "i907ReceiptNumber" ? STEP_DETAIL_LABELS.i907ReceiptNumber : field === "petitionKind" ? PETITION_KIND_LABEL : workVisaFieldLabel(field, kind);
 
 const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
   h1b: [
     { title: "The LCA", fields: ["lcaCaseNumber", "lcaFilingDate", "lcaCertificationDate", "lcaStartDate", "lcaEndDate"] },
-    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "i907ReceiptNumber", "h1bApprovalDate", "h1bDenialDate", "petitionRevokedDate", "h1bStartDate", "h1bEndDate"] },
+    { title: "The H-1B petition", fields: ["petitionKind", "h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "i907ReceiptNumber", "h1bApprovalDate", "h1bDenialDate", "petitionRevokedDate", "h1bStartDate", "h1bEndDate"] },
     { title: "After the approval", fields: ["h1bExtensionFilingDate", "h1bJobEndedDate"] },
     { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
   ],
@@ -145,10 +146,11 @@ export function whenInWords(d: Pick<WorkVisaDeadline, "type" | "daysUntil">): st
 }
 
 /** What the case holds: its deadline fields, and the I-907's receipt, which sets no deadline. */
-type OverviewCase = WorkVisaDeadlineCase & LaterDecisionFacts & { i907ReceiptNumber?: string | null };
+type OverviewCase = WorkVisaDeadlineCase & LaterDecisionFacts & { i907ReceiptNumber?: string | null; petitionKind?: string | null };
 
 function shown(c: OverviewCase, field: Field): string | null {
   if (field === "h1bRecapturedDays") return typeof c.h1bRecapturedDays === "number" ? `${c.h1bRecapturedDays} days` : null;
+  if (field === "petitionKind") return petitionKindOf({ ...c, caseType: "h1b" })?.label ?? null;
   const value = c[field];
   if (!value) return null;
   return isDay(field) ? fmtISODate(value) : value;
@@ -160,7 +162,7 @@ const isDay = (field: Field) => field.endsWith("Date") || field === "h2DateOfNee
 function HeldRow({ caseId, caseData, field, label }: { caseId: string; caseData: OverviewCase; field: Field; label: string }) {
   const { open, root, start, done } = useFactEditing();
   const value = shown(caseData, field);
-  const kind = isDay(field) ? "date" : field === "h1bRecapturedDays" ? "days" : "number";
+  const kind = field === "petitionKind" ? petitionKindChoices("h1b") : isDay(field) ? "date" : field === "h1bRecapturedDays" ? "days" : "number";
   return (
     <div ref={root} className={open ? "py-3" : "flex items-center justify-between gap-4"}>
       <dt className={open ? "sr-only" : "text-sm"}>{keepWhole(label)}</dt>{" "}
@@ -170,7 +172,7 @@ function HeldRow({ caseId, caseData, field, label }: { caseId: string; caseData:
         ) : (
           <button type="button" data-fact={field} onClick={() => start(field)} className="link inline-flex min-h-11 min-w-11 items-center justify-end font-mono text-sm">
             {/* A receipt or case number is the client's: the privacy mask blurs it. */}
-            {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
+            {value && /(ReceiptNumber|CaseNumber|petitionKind)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
             {/* The visible words first, so a spoken name holds what the eye reads. */}
             <span className="sr-only">{value ? `, change ${label}` : ` ${label}`}</span>
           </button>
@@ -194,13 +196,15 @@ export interface WorkVisaOverviewProps {
   appealOpen?: boolean;
   /** Whether it may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
   stepDetailsOpen?: boolean;
+  /** Whether an H-1B case may keep its kind of petition yet (usePetitionKindOpen). */
+  kindOpen?: boolean;
   /** How often Edit was pressed on the person's own case (useEditJump). */
   editing?: number;
   /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
   children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, editing = 0, children }: WorkVisaOverviewProps) {
+export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, kindOpen = false, editing = 0, children }: WorkVisaOverviewProps) {
   const holds = useEditJump(editing);
   const visaCase = { ...caseData, caseType: kind };
   // A saved wage request or job order an application may follow (convex/savedCaseMatches.ts tells of it).
@@ -211,6 +215,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
   const name = CASE_TYPE_LABELS[kind];
   // A fact whose switch is off shows only on a case that already holds it.
   const offered = (f: Field) =>
+    f === "petitionKind" ? kindOpen || petitionKindOf(visaCase) !== null :
     f === "petitionRevokedDate" || f === "h2PetitionDenialDate" ? laterDecisionOffered(f, visaCase, "form") : f === "i907ReceiptNumber" ? !!caseData.i907ReceiptNumber || (stepDetailsOpen && !!caseData.premiumStartDate) : f === "premiumStartDate" ? premiumOpen || !!caseData.premiumStartDate : (WORK_VISA_DETAIL_FIELDS as readonly string[]).includes(f) ? detailsOpen || !!shown(caseData, f) : (H2_APPEAL_FIELDS as readonly string[]).includes(f) ? appealOpen || !!shown(caseData, f) : true;
   // What USCIS asked for on the petition (rfeForms.ts), once one is recorded; the case form's petition part adds them.
 
@@ -225,7 +230,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
         </p>{" "}
         {kind === "h1b" ? (
           <div className="mt-3">
-            <H1bWaitNote today={today} caseData={visaCase as Record<string, unknown>} premiumKept={premiumOpen} />
+            <H1bWaitNote today={today} caseData={visaCase as Record<string, unknown>} premiumKept={premiumOpen} kindOpen={kindOpen} caseId={caseId} />
           </div>
         ) : (
           <div className="mt-3 empty:hidden">

@@ -18,6 +18,7 @@ import { MONTH_NAMES } from "@convex/lib/months";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 import { daysBetween } from "@convex/lib/time";
 import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
+import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
@@ -250,6 +251,9 @@ export interface EstimateCaseDates {
   i140I907ReceivedDate?: string | null;
   /** "EB-2-NIW" picks the waiver's lanes and its 45-day premium clock. */
   i140Category?: string | null;
+  /** Which kind of petition an EB-4 or H-1B case is, and what says it's an H-1B (convex/lib/petitionKind.ts). */
+  petitionKind?: string | null;
+  caseType?: string | null;
   /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
   ebCategory?: string | null;
   // A family road's I-130, and the category its posted time is read for (convex/lib/perm/greenCard.ts FAMILY_CATEGORIES).
@@ -348,6 +352,8 @@ const I485_POSTED_GROUP: Record<I485PostedRow["category"], string> = {
 
 /** What USCIS's posted time for a step covers, in a sentence: a case's I-485 by the case's own basis. */
 export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string => {
+  const kind = step === "i140" ? petitionKindOf(c) : null;
+  if (kind) return kind.posted;
   const row = step === "i485" ? i485PostedRow(c as Record<string, unknown>) : null;
   return row ? I485_POSTED_GROUP[row.category] : WORDS[step].posted;
 };
@@ -541,9 +547,32 @@ export function estimatePending(step: EstimateStep, c: EstimateCaseDates): boole
 }
 
 /**
+ * USCIS's posted time for the kind of petition a case holds (convex/lib/petitionKind.ts): an EB-4's I-360, or an H-1B's
+ * I-129. Read here and never by the rule for the day to ask USCIS (caseInquiry.ts): the kind is kept only to show this.
+ */
+function kindTime(figures: StepFiguresPayload | null, c: EstimateCaseDates): OfficialTime | null {
+  const kind = petitionKindOf(c);
+  return kind ? figures?.petitions?.[petitionPostedKey({ form: kind.form, category: kind.subtype })] ?? null : null;
+}
+
+/**
+ * "USCIS's posted time (as of Dec 15, 2026) for religious workers' I-360s is 15.5 months: it decided 8 in 10 within that."
+ * `dated`: said under the day it works out to, which has already named the posting and the 8 in 10.
+ */
+export function postedKindWords(figures: StepFiguresPayload | null, c: EstimateCaseDates, day: (iso: string) => string, dated = false): string | null {
+  const kind = petitionKindOf(c);
+  const time = kindTime(figures, c);
+  if (!kind || !time) return null;
+  const value = time.min === time.max ? months(time.max) : `${time.min} to ${months(time.max)} by office`;
+  const note = kindNote(kind);
+  if (dated) return `USCIS's posted time for ${kind.posted} is ${value}.${note ? ` ${note}` : ""}`;
+  return `${postedTimeWords(time.postedOn, day)} for ${kind.posted} is ${value}: it decided 8 in 10 within that.${note ? ` ${note}` : ""}`;
+}
+
+/**
  * USCIS's posted time for a step: the step's own, or for a petition (an I-130, an I-140 or an I-526) the one posted
  * for the case's own category (src/lib/caseInquiry.ts petitionPostedRow: none while the category isn't saved, or for
- * an I-360, whose kind the case doesn't keep), or for a TPS road's step the one posted for the case's country (the
+ * an I-360, which is timed by the kind the case holds: kindTime), or for a TPS road's step the one posted for the case's country (the
  * work permit's TPS category for the country, else USCIS's "All other applications"), or for a DACA road's I-821D the
  * one posted for its kind, a first request or a renewal (none while the kind isn't saved: the two differ), or for a
  * naturalization road's N-400 the one posted at the case's own field office (none at any other office's), or for an
@@ -552,7 +581,8 @@ export function estimatePending(step: EstimateStep, c: EstimateCaseDates): boole
 export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
   if (step === "i130" || step === "i140") {
     const row = petitionPostedRow(c as Record<string, unknown>);
-    return row && row.step === step ? figures.petitions?.[petitionPostedKey(row)] ?? null : null;
+    if (row) return row.step === step ? figures.petitions?.[petitionPostedKey(row)] ?? null : null;
+    return step === "i140" ? kindTime(figures, c) : null;
   }
   if (step === "i485") {
     const row = i485PostedRow(c as Record<string, unknown>);
@@ -958,12 +988,14 @@ export function ownH1bPace(
 
 /**
  * When a pending work visa petition is likely decided by USCIS's posted time for its visa, in a sentence. An H-1B's time
- * differs by what the petition asks for, which the case doesn't keep, so its line gives both ends. Null once decided, or
- * for a premium petition, which its own clock dates.
+ * differs by what the petition asks for: a case that says which gets that kind's own time, and any other both ends. Null
+ * once decided, or for a premium petition, which its own clock dates.
  */
 export function visaPetitionLine(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): string | null {
   const visa = c.caseType === "h1b" || c.caseType === "h2a" || c.caseType === "h2b" || c.caseType === "cw1" ? c.caseType : null;
-  const time = visa ? figures?.petitionVisas?.[visa] : null;
+  const kind = visa === "h1b" ? petitionKindOf(c) : null;
+  const ofKind = kind ? kindTime(figures, c as EstimateCaseDates) : null;
+  const time = ofKind ?? (visa ? figures?.petitionVisas?.[visa] : null);
   const filed = isoDayOf(visa === "h1b" ? c.h1bFilingDate : c.h2PetitionFilingDate);
   const decided = visa === "h1b" ? c.h1bApprovalDate || c.h1bDenialDate : c.h2PetitionApprovalDate || c.h2PetitionDenialDate;
   if (!time || !filed || decided || c.premiumStartDate || c.petitionRevokedDate) return null;
@@ -971,6 +1003,11 @@ export function visaPetitionLine(c: Record<string, unknown>, figures: StepFigure
   if (Array.isArray(c.rfeEntries) && c.rfeEntries.length > 0) return null;
   const [from, to] = [plusDays(filed, time.min * DAYS_PER_MONTH), plusDays(filed, time.max * DAYS_PER_MONTH)];
   const posted = postedTimeWords(time.postedOn, day);
+  if (kind && ofKind) {
+    const within = postedKindWords(figures, c as EstimateCaseDates, day);
+    if (to < today) return `${within} From this filing, that was ${day(to)}, and it has passed.`;
+    return `${within} From this filing, that's ${from === to ? day(to) : `${day(from)} to ${day(to)}`}.`;
+  }
   if (to < today) return `By ${posted}, a decision was likely by ${day(to)}. That day has passed.`;
   if (from === to) return `By ${posted}, 8 in 10 are decided by ${day(to)}.`;
   return `By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`;

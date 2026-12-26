@@ -22,6 +22,7 @@ import { tpsCountryNote, tpsDesignationOf } from "@convex/lib/tps";
 
 import { afterVisa } from "@/lib/afterVisa";
 import { petitionPostedRow } from "@/lib/caseInquiry";
+import { petitionKindOf } from "@convex/lib/petitionKind";
 
 export const K1_GUIDE = "/guides/marrying-a-us-citizen#the-k-1-fianc%C3%A9e-visa";
 export const CEREMONY_PAGE = "https://www.uscis.gov/citizenship/learn-about-citizenship/naturalization-ceremonies";
@@ -98,8 +99,8 @@ function k1Filing(c: Facts): StepWords | null {
 }
 
 const WORDS: Partial<Record<CaseRoadStepId, Rule>> = {
-  // A special immigrant's I-360: USCIS posts a time for each kind, and the case doesn't keep the kind.
-  i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate ? say("USCIS posts its I-360 time by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
+  // A special immigrant's I-360: USCIS posts a time for each kind, said here until the case holds its kind and is filed.
+  i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate && !(petitionKindOf(c) && c.i140FilingDate) ? say("USCIS posts its I-360 time by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
   asylum: asylumWait,
   consular,
   n400Oath: () => say("Watch for Form N-445, the notice with the day, time and place of the oath ceremony. Citizenship starts with the oath.", CEREMONIES),

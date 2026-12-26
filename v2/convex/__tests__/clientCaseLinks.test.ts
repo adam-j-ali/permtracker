@@ -883,6 +883,7 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
         judgeOutcome: "absentia",
         visaRefusalDate: "2031-01-11",
         visaRefusalGround: "criminal",
+        petitionKind: "KIND-PRIVATE",
         pwdRedeterminationAnsweredDate: "2031-01-10",
         supervisedNoticeDate: "2031-01-09",
         i730ReceiptNumber: "IOE0000000078",
