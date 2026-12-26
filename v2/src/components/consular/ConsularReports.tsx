@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhonePart } from "@/components/ui/phone-part";
 import { CalendarCheckIcon, ChatsCircleIcon, ClockCountdownIcon, FastForwardIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -146,6 +147,7 @@ export function ConsularReports({
   petitionOpen = false,
   immigrant = true,
   className,
+  foldOnWide = false,
 }: {
   name: string;
   /** The consulate page's slug: what the form saves under. */
@@ -161,6 +163,8 @@ export function ConsularReports({
   /** Whether the consulate issues immigrant visas: one that doesn't has no NVC wait and no green card in its form. */
   immigrant?: boolean;
   className?: string;
+  /** Shut on a computer under the count of reports; a link to it, or to its form, opens it. */
+  foldOnWide?: boolean;
 }) {
   const w30 = view?.windows.find((w) => w.days === 30);
   const w90 = view?.windows.find((w) => w.days === 90);
@@ -172,7 +176,7 @@ export function ConsularReports({
   const openKinds = view?.categories.filter((c) => c.open) ?? [];
   const afterKinds = view?.categories.filter((c) => c.after.finished !== null) ?? [];
 
-  return (
+  const reports = (
     <section id="reports" aria-labelledby="reports-h" className={className}>
       <h2 id="reports-h" className={`flex items-center gap-2 ${SECTION_TITLE}`}>
         <ChatsCircleIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> What people report
@@ -420,5 +424,15 @@ export function ConsularReports({
         </div>
       </FinePrint>
     </section>
+  );
+  if (!foldOnWide) return reports;
+  return (
+    <PhonePart
+      shutOn="wide"
+      title="What people report"
+      line={w30 && w90 && w90.total > 0 ? `${formatInt(w30.total)} reports in the last 30 days, ${formatInt(w90.total)} in the last 90.` : "Appointments people had here, and the box to add yours."}
+    >
+      <div className="sm:[&>section]:mt-4 sm:[&>section]:border-t-0 sm:[&>section]:pt-0 sm:[&>section>h2]:sr-only">{reports}</div>
+    </PhonePart>
   );
 }

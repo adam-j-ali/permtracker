@@ -407,7 +407,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
 
       {classCounts.length ? (
         <section className="mt-12 max-sm:mt-0" aria-labelledby="by-class-h">
-          <SectionFold headingId="by-class-h" title="Immigrant visas by class" line={classLine}>
+          <SectionFold foldOnWide headingId="by-class-h" title="Immigrant visas by class" line={classLine}>
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>{"State's visa class codes, each with the category State files it in. A K-1 isn't an immigrant visa, so it isn't here."}</KeepWhole>
           </p>{" "}
@@ -423,7 +423,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         </section>
       ) : null}
 
-      <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" foldOnPhone />
+      <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" foldOnPhone foldOnWide />
 
       <FinePrint summary="How to read State's scheduling month" className="mt-8">
         <p className="max-w-3xl text-base leading-relaxed">
@@ -455,8 +455,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       </p>
 
       {summary && postMeasured ? (
-        <PhonePart row title="How long each step took here, as people report it" line={stepLine}>
-          <div className="max-sm:[&>section]:mt-3 max-sm:[&>section]:border-t-0 max-sm:[&>section]:pt-0 max-sm:[&>section>h2]:sr-only">
+        <PhonePart shutOn="both" row title="How long each step took here, as people report it" line={stepLine}>
+          <div className="[&>section]:mt-3 [&>section]:border-t-0 [&>section]:pt-0 [&>section>h2]:sr-only">
             <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
               <h2 id="reported-steps-h" className={SECTION_TITLE}>
                 How long each step took here, as people report it
@@ -487,8 +487,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           </div>
         </PhonePart>
       ) : everyConsulate.length > 0 ? (
-        <PhonePart row title="How long each step took at every consulate, as people report it" line={stepLine}>
-          <div className="max-sm:[&>section]:mt-3 max-sm:[&>section]:border-t-0 max-sm:[&>section]:pt-0 max-sm:[&>section>h2]:sr-only">
+        <PhonePart shutOn="both" row title="How long each step took at every consulate, as people report it" line={stepLine}>
+          <div className="[&>section]:mt-3 [&>section]:border-t-0 [&>section]:pt-0 [&>section>h2]:sr-only">
             <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
               <h2 id="reported-steps-h" className={SECTION_TITLE}>
                 How long each step took at every consulate, as people report it
@@ -521,7 +521,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <p>The cases people reported here can&apos;t be read right now. Try again in a few minutes.</p>
         </NoteBanner>
       ) : (
-        <PostReportedCases cases={reportedCases} builtAt={reportedAt} postName={post.name} />
+        <PostReportedCases foldOnWide cases={reportedCases} builtAt={reportedAt} postName={post.name} />
       )}{" "}
 
       {k1 && reports ? (
@@ -533,6 +533,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       <HoldsAtPost holds={holds} post={post.slug} />
 
       <ConsularReports
+        foldOnWide
         name={post.name}
         post={post.slug}
         view={reports}
@@ -585,6 +586,7 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
         <PhoneFold
           phoneOnly
           anchored
+          shutOn="both"
           className="mt-2"
           title={<span className="py-1 text-base font-semibold underline underline-offset-4">{`Show the notices, newest ${longDate(notices[0]!.day) ?? notices[0]!.day}`}</span>}
         >
