@@ -47,6 +47,16 @@ describe("ChartTips", () => {
     expect(screen.getByTestId("b").hasAttribute("data-tip-active")).toBe(false);
   });
 
+  it("keeps the focus on the chart when a finger presses the pop-up's link, so the link is there for its click", () => {
+    linked();
+    fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
+    const link = document.querySelector(".chart-tip-open")!;
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    // The browser moves the focus on a mousedown nobody stopped.
+    expect(fireEvent.mouseDown(link)).toBe(false);
+    expect(tip()?.contains(link)).toBe(true);
+  });
+
   it("toggles on tap, and ignores mouse clicks so a click never hides a hovered mark", () => {
     chart();
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });

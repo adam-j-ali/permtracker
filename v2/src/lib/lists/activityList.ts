@@ -17,16 +17,16 @@ import { FACET_VALUE_MAX, type ListSpec } from "./serverList";
 export const CHANGE_COLUMNS: SortColumn<CaseChange>[] = [
   { key: "case", label: "Case", get: (r) => r.caseNumber },
   { key: "to", label: "Changed to", get: (r) => r.toStatus },
-  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program], fold: true },
-  { key: "employer", label: "Employer", get: (r) => r.employerName, fold: true },
-  { key: "title", label: "Job title", get: (r) => r.jobTitle, fold: true },
-  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate, fold: true },
-  { key: "from", label: "Changed from", get: (r) => r.fromStatus, fold: true },
+  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program], fold: "tablet" },
+  { key: "employer", label: "Employer", get: (r) => r.employerName, fold: "tablet" },
+  { key: "title", label: "Job title", get: (r) => r.jobTitle, fold: "tablet" },
+  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate, fold: "tablet" },
+  { key: "from", label: "Changed from", get: (r) => r.fromStatus, fold: "tablet" },
 ];
 
 /** The same columns with the day first, for a range of days: a row's day is part of what it says. */
 export const CHANGE_COLUMNS_WITH_DAY: SortColumn<CaseChange>[] = [
-  { key: "seen", label: "Seen", descFirst: true, get: (r) => r.observedOn, fold: true },
+  { key: "seen", label: "Seen", descFirst: true, get: (r) => r.observedOn, fold: "tablet" },
   ...CHANGE_COLUMNS,
 ];
 

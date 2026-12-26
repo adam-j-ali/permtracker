@@ -141,13 +141,13 @@ function YearTable({ years, caption }: { years: StoredYear[]; caption: string })
         <tbody>
           {[...years].sort((a, b) => b.wageYear - a.wageYear || (a.asCode ?? "").localeCompare(b.asCode ?? "")).map((y) => (
             <tr key={`${y.wageYear}-${y.asCode ?? ""}`} className="border-b border-border/60">
-              <td className="py-2 pr-4 tabular-nums max-sm:pr-2 max-sm:align-top">
+              <td className="py-2 pr-4 tabular-nums max-sm:pr-2">
                 {yearLabel(y.wageYear)}
-                {y.asCode ? <span className="block text-sm text-muted-foreground">as {y.asCode}, {y.asTitle}</span> : null}{" "}
+                {y.asCode ? <span className="block text-sm text-muted-foreground">as {y.asCode}, {y.asTitle}</span> : null}
                 <FoldedFigures items={y.yearly.slice(2).map((v, j) => ({ key: String(j), label: `Level ${["III", "IV"][j]}`, value: v != null ? usd(v) : "—" }))} />
               </td>
               {y.yearly.map((v, i) => (
-                <td key={i} className={`py-2 pr-4 text-right tabular-nums max-sm:pr-2 max-sm:align-top ${i > 1 ? "max-sm:hidden" : ""}`}>
+                <td key={i} className={`py-2 pr-4 text-right tabular-nums max-sm:pr-2 ${i > 1 ? "max-sm:hidden" : ""}`}>
                   {v != null ? usd(v) : i === 0 && y.label ? y.label : "—"}{" "}
                 </td>
               ))}

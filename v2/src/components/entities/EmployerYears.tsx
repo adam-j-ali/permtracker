@@ -115,8 +115,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
   return (
     <ScrollBox cue label={head ? `Cases decided in ${span}` : `The other cases decided in ${span}`} className="mt-4">
       {/* Fixed columns, so the folded rows line up under the shown ones. */}
-      <table className="w-full sm:min-w-[44rem] sm:table-fixed border-collapse text-left text-sm tabular-nums">
-        <colgroup className="max-sm:hidden">
+      <table className="w-full xl:min-w-[44rem] xl:table-fixed border-collapse text-left text-sm tabular-nums">
+        <colgroup className="max-xl:hidden">
           <col className="w-[9.5rem]" />
           <col className="w-[6.5rem]" />
           <col className="w-[7rem]" />
@@ -128,8 +128,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
             <tr className="border-b-2 border-border">
               <th className="py-1.5 pr-4 font-bold">Case </th>
               <th className="py-1.5 pr-4 font-bold">Outcome </th>
-              <th className="py-1.5 pr-4 font-bold max-sm:hidden">Decided </th>
-              <th className="py-1.5 pr-4 font-bold max-sm:hidden">Job </th>
+              <th className="py-1.5 pr-4 font-bold max-xl:hidden">Decided </th>
+              <th className="py-1.5 pr-4 font-bold max-xl:hidden">Job </th>
               <th className="py-1.5 text-right font-bold">Offered wage </th>
             </tr>
           </thead>
@@ -146,7 +146,7 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
                 </a>{" "}
                 <FoldedFigures
                   wrap
-                  className="font-sans"
+                  className="font-sans sm:flex xl:hidden"
                   items={[
                     { key: "decided", label: "Decided", value: shortDate(c.decisionDate) ?? "n/a" },
                     { key: "job", label: "Job", value: `${c.jobTitle ?? "n/a"}${c.state ? `, ${c.state}` : ""}` },
@@ -156,8 +156,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
               <td className="py-1.5 pr-4">
                 <span className={cn("px-1.5 py-0.5 font-semibold capitalize", CASE_STATUS_FILL[caseStatusTint(c.status)])}>{c.status}</span>{" "}
               </td>
-              <td className="py-1.5 pr-4 max-sm:hidden">{shortDate(c.decisionDate) ?? "n/a"} </td>
-              <td className="py-1.5 pr-4 max-sm:hidden">
+              <td className="py-1.5 pr-4 max-xl:hidden">{shortDate(c.decisionDate) ?? "n/a"} </td>
+              <td className="py-1.5 pr-4 max-xl:hidden">
                 {c.jobTitle ?? "n/a"}
                 {c.state ? `, ${c.state}` : ""}{" "}
               </td>
