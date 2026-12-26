@@ -54,7 +54,7 @@ for i in range(5):
     d.rectangle((40, top + 46, 1560, top + 48), fill=INK)
 check(m.drop_orphan_end(table).height == 530, "a table keeps its last row and its bottom border")
 
-# Every header that isn't a photograph of a place (a capture, a form, an app screen) is shown whole, so it's on the
+# Every header that is neither a photograph of a place nor a drawing made for its frame (a capture, a form, an app screen) is shown whole, so it's on the
 # list the guide cards read. A run made with --only once left the list as it was, and 17 changelog headers were
 # cropped on their cards (Dec 13 2026).
 import json  # noqa: E402
@@ -62,8 +62,8 @@ import json  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = json.loads(open(os.path.join(ROOT, "scripts", "article-heroes.json")).read())
 listed = set(json.loads(open(os.path.join(ROOT, "src", "lib", "content", "whole-heroes.json")).read()))
-missing = sorted(k for k, s in spec.items() if "photo" not in s and f"/images/content/heroes/{k}.webp" not in listed)
-check(not missing, f"every header that isn't a photograph is listed as whole ({len(missing)} missing: {missing[:3]})")
+missing = sorted(k for k, s in spec.items() if "photo" not in s and "drawing" not in s and f"/images/content/heroes/{k}.webp" not in listed)
+check(not missing, f"every capture and form is listed as whole ({len(missing)} missing: {missing[:3]})")
 
 print(f"\n{len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
