@@ -247,7 +247,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
       ) : null}{" "}
 
       <section aria-labelledby={`${ids.form}-way`}>
-        <SectionFold headingId={`${ids.form}-way`} title="What happens along the way" line="A receipt notice, then maybe fingerprints, more evidence or an interview">
+        <SectionFold headingId={`${ids.form}-way`} foldOnWide title="What happens along the way" line="A receipt notice, then maybe fingerprints, more evidence or an interview">
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
           USCIS mails a receipt notice with your receipt number, and for many forms an appointment to take fingerprints and a photo.
         </p>{" "}
