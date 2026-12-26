@@ -8,6 +8,7 @@ import { FilterableStatTable, type Facet, type StatColumn } from "@/components/t
 // One line, deliberately: no-server-only-in-client.test.ts checks each import line on its own.
 import { unpackNotices, type PackedNotices } from "@/lib/warnPack";
 import type { WarnNotice } from "@/lib/db/warn";
+import { filedLine, type WarnFiled } from "@/lib/warnFiled";
 import { entityHref } from "@/lib/entityPayload";
 import { warnDate, warnKind, warnStateName } from "@/lib/warnStates";
 
@@ -31,7 +32,7 @@ function NoticeDate({ notice }: { notice: WarnNotice }) {
   );
 }
 
-export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
+const columnsWith = (filed?: WarnFiled["filed"]): StatColumn<WarnNotice>[] => [
   { key: "notice", label: "Notice", sortValue: (r) => r.noticeDate, render: (r) => <NoticeDate notice={r} />, date: true },
   {
     key: "company",
@@ -49,14 +50,20 @@ export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
     label: "Sponsor record",
     sortValue: (r) => r.employerSlug,
     fold: true,
-    render: (r) =>
-      r.employerSlug ? (
-        // "Their filings", not "PERM record": a notice can match an employer
-        // whose page holds only H-1B, wage-request or H-2A and H-2B filings.
-        <Link href={entityHref("employer", r.employerSlug)} className="link">
-          Their filings
-        </Link>
-      ) : null,
+    render: (r) => {
+      if (!r.employerSlug) return null;
+      const count = filed?.[r.employerSlug]?.[r.noticeDate];
+      return (
+        <>
+          {/* "Their filings", not "PERM record": a notice can match an employer whose page holds only H-1B,
+              wage-request or H-2A and H-2B filings. */}
+          <Link href={entityHref("employer", r.employerSlug)} className="link">
+            Their filings
+          </Link>{" "}
+          {count ? <span className="block text-muted-foreground">{filedLine(count)}{" "}</span> : null}
+        </>
+      );
+    },
   },
   { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state, fold: true },
   { key: "kind", label: "Kind", sortValue: (r) => warnKind(r.kind), render: (r) => <span title={r.kind ?? undefined}>{warnKind(r.kind) ?? ""}</span>, secondary: true },
@@ -76,6 +83,8 @@ export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
     secondary: true,
   },
 ];
+
+export const WARN_COLUMNS = columnsWith();
 
 /**
  * Size bands, so "the big ones" is one choice rather than a sort and a scroll.
@@ -105,11 +114,12 @@ export const WARN_FACETS: Facet<WarnNotice>[] = [
 ];
 
 /** The sponsor-matched notices: searchable, sortable on every column, filterable by what they carry. */
-export function WarnTable({ rows }: { rows: WarnNotice[] }) {
+export function WarnTable({ rows, filed }: { rows: WarnNotice[]; filed?: WarnFiled["filed"] }) {
+  const columns = useMemo(() => columnsWith(filed), [filed]);
   return (
     <FilterableStatTable
       rows={rows}
-      columns={WARN_COLUMNS}
+      columns={columns}
       searchText={(r) => `${r.company} ${r.site ?? ""} ${r.county ?? ""} ${r.kind ?? ""}`}
       suggestText={(r) => r.company}
       searchPlaceholder="Employer, site or county"
@@ -132,7 +142,7 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
 }
 
 /** The table as the page sends it: the notices packed. */
-export function PackedWarnTable({ notices }: { notices: PackedNotices }) {
+export function PackedWarnTable({ notices, filed }: { notices: PackedNotices; filed?: WarnFiled["filed"] }) {
   const rows = useMemo(() => unpackNotices(notices), [notices]);
-  return <WarnTable rows={rows} />;
+  return <WarnTable rows={rows} filed={filed} />;
 }

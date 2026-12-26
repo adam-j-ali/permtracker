@@ -163,7 +163,7 @@ export default async function PermDenialRiskPage() {
     topFlag && baseline && baseline.denialRate > 0
       ? (() => {
           const x = topFlag.denialRate / baseline.denialRate;
-          return x >= 10 ? `${Math.round(x)}x` : `${x.toFixed(1)}x`;
+          return x >= 10 ? `${Math.round(x)}` : x.toFixed(1);
         })()
       : "";
 
@@ -319,7 +319,7 @@ export default async function PermDenialRiskPage() {
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         One runs the other way:{" "}
         {FLAG_LABELS[protectiveFlag.bucket]?.label ?? protectiveFlag.bucket} is
-        denied {protectiveFlag.denialRate}% of the time, below the field,
+        denied {protectiveFlag.denialRate}% of the time, below the average,
         on {protectiveFlag.decided.toLocaleString("en-US")} decided
         cases. That&apos;s an association. It doesn&apos;t show a cause.
       </p>
@@ -355,7 +355,7 @@ export default async function PermDenialRiskPage() {
     {
       q: "What’s the PERM denial rate?",
       a: baseline
-        ? `Across the current disclosure window, ${baseline.denialRate}% of decided PERM cases were denied (${baseline.denied.toLocaleString("en-US")} of ${baseline.decided.toLocaleString("en-US")}). Withdrawn cases are excluded from both sides of that ratio.`
+        ? `Across the current disclosure window, ${baseline.denialRate}% of decided PERM cases were denied (${baseline.denied.toLocaleString("en-US")} of ${baseline.decided.toLocaleString("en-US")}). Withdrawn cases aren't counted.`
         : "The rate is computed from DOL's quarterly disclosure files over decided cases only.",
     },
     {
@@ -432,7 +432,7 @@ export default async function PermDenialRiskPage() {
 
           <section className="mt-6">
             <AnswerPanel
-              verdict={topFlag ? `${topMultiple} the field` : undefined}
+              verdict={topFlag ? `${topMultiple} times the average` : undefined}
               direction="bad"
               source={`${baseline.denied.toLocaleString("en-US")} denials in ${baseline.decided.toLocaleString("en-US")} decided cases`}
             >
@@ -460,8 +460,7 @@ export default async function PermDenialRiskPage() {
                 {baseline.denialRate}%
               </p>{" "}
               <p className="max-w-lg text-base leading-relaxed text-muted-foreground">
-                is the field baseline. Withdrawn cases sit on neither side of
-                that ratio.
+                is the average. Withdrawn cases aren&apos;t counted.
               </p>
             </div>
           </section>
@@ -564,7 +563,7 @@ export default async function PermDenialRiskPage() {
               <FinePrint summary="How these shares sum" className="mt-6">
                 <p>
                   The declared factors overlap, and most cases declare none
-                  of them, so those shares don&apos;t sum to the field. The wage
+                  of them, so those shares don&apos;t sum to the total. The wage
                   bands do, apart from{" "}
                   {(baseline.decided -
                     wageForReach.reduce((n, r) => n + r.decided, 0)).toLocaleString("en-US")}{" "}

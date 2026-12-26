@@ -717,7 +717,7 @@ export default function DevelopersPage() {
         <SectionFold foldOnWide headingClass="" headingId="what-changed" title="What changed" line={`Version ${API_VERSION} is the newest; inside version 1 things are only added.`}>
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           The API is at version {API_VERSION}. Inside version 1 things are added and never taken away: an endpoint, a
-          field or an error code that shipped keeps its name and its meaning.
+          field or an error code that shipped keeps its name and its meaning. When we change or retire an endpoint in a way that could break your code, we aim to say so in the change list at least 90 days before.
         </p>{" "}
         <ol id="api-releases" className="mt-4 space-y-4">
           {API_CHANGES.slice(0, NEWEST_SHOWN).map((c) => (

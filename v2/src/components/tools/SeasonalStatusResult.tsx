@@ -229,7 +229,7 @@ function SeasonalDetails({
       title={record ? "DOL's published record" : "The job, as DOL accepted it"}
       lede={
         record
-          ? `From DOL's quarterly ${record.visaClass ?? "disclosure"} file${record.sourceFile ? ` (${record.sourceFile})` : ""}.`
+          ? `From DOL's quarterly ${record.visaClass ?? "disclosure"} file.`
           : "From DOL's SeasonalJobs feed, which lists applications it has accepted. The decision comes later."
       }
     >

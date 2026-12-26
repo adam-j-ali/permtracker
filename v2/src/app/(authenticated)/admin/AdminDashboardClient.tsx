@@ -25,7 +25,7 @@ import { AlertRatingsPanel } from "@/components/admin/AlertRatingsPanel";
 import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
 import { TimelinesPanel, timelinesWaiting } from "@/components/admin/TimelinesPanel";
 import { ConsularReportsPanel } from "@/components/admin/ConsularReportsPanel";
-import { InboxFilterPanel } from "@/components/admin/InboxFilterPanel";
+import { SupportInboxPanel } from "@/components/admin/SupportInboxPanel";
 import { TelegramPanel } from "@/components/admin/TelegramPanel";
 import { ChatToolsPanel } from "@/components/admin/ChatToolsPanel";
 import { QuizResultsPanel } from "@/components/admin/QuizResultsPanel";
@@ -310,7 +310,7 @@ export default function AdminDashboardClient({
             content: (
               <div className="space-y-8">
                 <ScrollToSection ready={Boolean(signals && delivery)} />
-                <InboxFilterPanel data={inboxFilter} />
+                <SupportInboxPanel />
                 {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
                 {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
                 <TelegramPanel data={telegram} />

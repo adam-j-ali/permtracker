@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
-import { emailPreview } from "../inboundFilter";
+import { emailPreview } from "../lib/mailRows";
 import { HELD_KEEP_DAYS } from "../lib/spamCheck";
 import { MS_PER_DAY } from "../lib/time";
 

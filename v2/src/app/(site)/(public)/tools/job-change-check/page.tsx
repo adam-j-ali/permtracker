@@ -13,7 +13,7 @@ import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { longDate } from "@convex/lib/months";
-import { H1B_TRANSFER_ID, H1B_TRANSFER_READ } from "@/lib/h1bTransfer";
+import { H1B_TRANSFER_CASE_READ, H1B_TRANSFER_ID, H1B_TRANSFER_READ } from "@/lib/h1bTransfer";
 import { JOB_CHANGE_RULES } from "@/lib/perm";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -125,7 +125,7 @@ export default function JobChangeCheckPage() {
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           <KeepWhole>
-            {`Moving your H-1B to a new employer means that employer files its own petition for you. These are the steps in order, each with the rule it comes from, read ${longDate(H1B_TRANSFER_READ)}. Your ticks stay in this browser.`}
+            {`Moving your H-1B to a new employer means that employer files its own petition for you. These are the steps in order, each with the rule it comes from, read ${longDate(H1B_TRANSFER_READ)} and ${longDate(H1B_TRANSFER_CASE_READ)}. Your ticks stay in this browser.`}
           </KeepWhole>
         </p>{" "}
         <H1bTransferChecklist />
@@ -157,9 +157,9 @@ export default function JobChangeCheckPage() {
       </CaveatFold>{" "}
 
       <section className="mt-12 max-sm:mt-3" aria-labelledby="sources">
-        <PhoneFold row title={<h2 id="sources" className={SECTION_TITLE}>
+        <PhoneFold row shutOn="both" title={<span className="min-w-0 flex-1 py-2"><h2 id="sources" className={SECTION_TITLE}>
           The rules, and when we read them
-        </h2>}>
+        </h2>{" "}<span className="block text-base leading-snug text-soft">{`${RULES.length} rules, each with its source and the day it was read.`}</span></span>}>
         <ul id="rules" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
           {RULES.map((r) => (
             <li key={r.cite} className="bg-tint p-4 text-base leading-relaxed">

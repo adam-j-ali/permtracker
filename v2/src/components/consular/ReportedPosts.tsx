@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhonePart } from "@/components/ui/phone-part";
 import { ChatsCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -21,6 +22,7 @@ import { ReportedMonthsPick } from "./ReportedMonthsPick";
 const SHOWN = 8;
 
 export function ReportedPosts({
+  foldOnPhone = false,
   busiest,
   posts,
   postMonths = {},
@@ -34,6 +36,8 @@ export function ReportedPosts({
   postMonths?: PostReportMonths;
   today?: string;
   className?: string;
+  /** On a phone the part is shut under its title until asked for. */
+  foldOnPhone?: boolean;
 }) {
   const names = new Map(posts.map((p) => [p.slug, p.name]));
   const rows: BarRow[] = busiest
@@ -57,7 +61,7 @@ export function ReportedPosts({
       };
     });
 
-  return (
+  const plate = (
     <FigurePlate
       title="What visitors report"
       subject="The last 30 days"
@@ -79,5 +83,12 @@ export function ReportedPosts({
         </SearchParamsBoundary>
       ) : null}
     </FigurePlate>
+  );
+  if (!foldOnPhone) return plate;
+  return (
+    <PhonePart title="What visitors report" line={rows[0] ? `The most reports: ${names.get(busiest.find((b) => names.has(b.post))!.post)}, ${rows[0].text} in 30 days.` : "No consulate has enough recent reports yet."} className="max-sm:mt-3">
+      {/* The closed title names the part, so the chart's own title band is for a screen reader. */}
+      <div className="max-sm:[&>figure]:mt-4 max-sm:[&>figure>div:first-of-type]:sr-only">{plate}</div>
+    </PhonePart>
   );
 }

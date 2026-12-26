@@ -177,7 +177,7 @@ const FAQS = [
     a: "The federal fiscal year starts October 1 with a fresh annual allocation of employment-based visa numbers, plus whatever family-sponsored numbers went unused in the year just ended. Categories that were shut or held for the last months of a fiscal year usually reopen or advance in October. The number of spillover visas isn't known on the day the bulletin publishes.",
   },
   {
-    q: "What does 'applications ahead of the cutoff' mean?",
+    q: "What does ‘applications ahead of the cutoff’ mean?",
     a: "USCIS publishes, monthly, how many adjustment-of-status applications it holds pending by category, country and priority-date month. The column counts the ones with a priority date earlier than the current cutoff, which is the queue a visa number has to clear before the cutoff can move past them. It's a floor: USCIS withholds small cells.",
   },
 ] as const;

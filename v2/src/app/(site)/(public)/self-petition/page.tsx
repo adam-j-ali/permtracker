@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PhonePart } from "@/components/ui/phone-part";
 import { FinePrint } from "@/components/data/FinePrint";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { MoreText } from "@/components/data/MoreText";
@@ -195,58 +196,66 @@ export default async function SelfPetitionPage() {
 
       <StageClosingBox stage="i140" source="self-petition" className="mt-8 max-w-5xl" />{" "}
 
-      <section aria-labelledby="paths-h" className="mt-12" id="paths">
-        <h2 id="paths-h" className={SECTION_TITLE}>
-          The two paths side by side
-        </h2>{" "}
-        <div className="object mt-5">
-        <div className="hidden md:grid md:grid-cols-[12rem_1fr_1fr]" aria-hidden="true">
-          <div className="border-b-2 border-border p-4" />{" "}
-          <p className="border-b-2 border-border p-4 font-heading text-lg font-bold" id="niw">
-            <KeepWhole>{"EB-2 national interest waiver"}</KeepWhole>
-          </p>{" "}
-          <p className="border-b-2 border-border p-4 font-heading text-lg font-bold" id="eb1a">
-            <KeepWhole>{"EB-1A extraordinary ability"}</KeepWhole>
-          </p>
-        </div>{" "}
-        <dl className="grid grid-cols-1 md:grid-cols-[12rem_1fr_1fr] [&>*]:min-w-0">
-          {ROWS.map((r) => (
-            <div key={r.label} className="contents">
-              <dt className="border-t-2 border-border bg-muted/40 px-4 pb-1 pt-4 font-bold md:border-t-0 md:border-b md:bg-transparent md:py-4">
-                {r.label}
-              </dt>{" "}
-              <dd className="px-4 py-2 md:border-b md:border-border md:py-4">
-                <span className="text-sm font-bold text-muted-foreground md:sr-only">{"National interest waiver: "}</span>
-                <KeepWhole>{r.niw}</KeepWhole>
-              </dd>{" "}
-              <dd className="px-4 pb-4 pt-2 md:border-b md:border-border md:py-4">
-                <span className="text-sm font-bold text-muted-foreground md:sr-only"><KeepWhole>{"EB-1A: "}</KeepWhole></span>
-                <KeepWhole>{r.eb1a}</KeepWhole>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        </div>{" "}
-        <p className="mt-3 text-base">
-          <Link href="/niw-processing-time" className="link inline-flex min-h-11 items-center">
-            <KeepWhole>{"How long an NIW takes at USCIS, with premium processing and people's reports"}</KeepWhole>
-          </Link>
-        </p>
-      </section>{" "}
+      <PhonePart title="The two paths side by side" line={"Premium processing: 45 business days for an NIW, 15 for EB-1A."} className="mt-12 sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section aria-labelledby="paths-h" className="mt-12" id="paths">
+            <h2 id="paths-h" className={SECTION_TITLE}>
+              The two paths side by side
+            </h2>{" "}
+            <div className="object mt-5">
+            <div className="hidden md:grid md:grid-cols-[12rem_1fr_1fr]" aria-hidden="true">
+              <div className="border-b-2 border-border p-4" />{" "}
+              <p className="border-b-2 border-border p-4 font-heading text-lg font-bold" id="niw">
+                <KeepWhole>{"EB-2 national interest waiver"}</KeepWhole>
+              </p>{" "}
+              <p className="border-b-2 border-border p-4 font-heading text-lg font-bold" id="eb1a">
+                <KeepWhole>{"EB-1A extraordinary ability"}</KeepWhole>
+              </p>
+            </div>{" "}
+            <dl className="grid grid-cols-1 md:grid-cols-[12rem_1fr_1fr] [&>*]:min-w-0">
+              {ROWS.map((r) => (
+                <div key={r.label} className="contents">
+                  <dt className="border-t-2 border-border bg-muted/40 px-4 pb-1 pt-4 font-bold md:border-t-0 md:border-b md:bg-transparent md:py-4">
+                    {r.label}
+                  </dt>{" "}
+                  <dd className="px-4 py-2 md:border-b md:border-border md:py-4">
+                    <span className="text-sm font-bold text-muted-foreground md:sr-only">{"National interest waiver: "}</span>
+                    <KeepWhole>{r.niw}</KeepWhole>
+                  </dd>{" "}
+                  <dd className="px-4 pb-4 pt-2 md:border-b md:border-border md:py-4">
+                    <span className="text-sm font-bold text-muted-foreground md:sr-only"><KeepWhole>{"EB-1A: "}</KeepWhole></span>
+                    <KeepWhole>{r.eb1a}</KeepWhole>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            </div>{" "}
+            <p className="mt-3 text-base">
+              <Link href="/niw-processing-time" className="link inline-flex min-h-11 items-center">
+                <KeepWhole>{"How long an NIW takes at USCIS, with premium processing and people's reports"}</KeepWhole>
+              </Link>
+            </p>
+          </section>
+        </div>
+      </PhonePart>{" "}
 
-      <section aria-labelledby="fit-h" className="mt-12" id="fit">
-        <h2 id="fit-h" className={SECTION_TITLE}>
-          Could one fit you?
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          The same questions as the category chooser, started on no employer.
-        </p>{" "}
-        <VisaChooser className="mt-5" sponsor="self" bulletin={latestChooserBulletin(bulletins)} />
-      </section>{" "}
+      <PhonePart title="Could one fit you?" line={"A few questions, starting from no employer."} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section aria-labelledby="fit-h" className="mt-12" id="fit">
+            <h2 id="fit-h" className={SECTION_TITLE}>
+              Could one fit you?
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              The same questions as the category chooser, started on no employer.
+            </p>{" "}
+            <VisaChooser className="mt-5" sponsor="self" bulletin={latestChooserBulletin(bulletins)} />
+          </section>
+        </div>
+      </PhonePart>{" "}
 
       {reports.length ? (
         <div id="reported" className="scroll-mt-24">
-          <ReportedI140 figures={reports} steps={[]} />
+          <ReportedI140 figures={reports} steps={[]} foldOnPhone />
         </div>
       ) : null}{" "}
 
@@ -284,37 +293,41 @@ export default async function SelfPetitionPage() {
       </PhoneFold>{" "}
       </section>{" "}
 
-      <section aria-labelledby="next-h" className="mt-12 border-2 border-border bg-tint p-6 shadow-hard sm:p-8">
-        <h2 id="next-h" className={SECTION_TITLE}>
-          After you file
-        </h2>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-          <li>
-            <Link href="/uscis-processing-times/i-140" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>{"How long USCIS takes with an I-140"}</KeepWhole>
+      <PhonePart title="After you file" line={"I-140 times, its queue, the bulletin and your receipt."} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section aria-labelledby="next-h" className="mt-12 border-2 border-border bg-tint p-6 shadow-hard sm:p-8">
+            <h2 id="next-h" className={SECTION_TITLE}>
+              After you file
+            </h2>{" "}
+            <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+              <li>
+                <Link href="/uscis-processing-times/i-140" className="link inline-flex min-h-11 items-center">
+                  <KeepWhole>{"How long USCIS takes with an I-140"}</KeepWhole>
+                </Link>
+              </li>{" "}
+              <li>
+                <Link href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
+                  <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
+                </Link>
+              </li>{" "}
+              <li>
+                <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
+                  <KeepWhole>{"Where the EB-1 and EB-2 lines stand"}</KeepWhole>
+                </Link>
+              </li>{" "}
+              <li>
+                <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+                  Check your receipt and get an email when it moves
+                </Link>
+              </li>
+            </ul>{" "}
+            <Link href="/tools/which-green-card" className={cn(buttonVariants({ variant: "outline", size: "lg", className: "mt-6" }), BUTTON_WRAPS)}>
+              Every employment category, compared
+              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
             </Link>
-          </li>{" "}
-          <li>
-            <Link href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
-            </Link>
-          </li>{" "}
-          <li>
-            <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>{"Where the EB-1 and EB-2 lines stand"}</KeepWhole>
-            </Link>
-          </li>{" "}
-          <li>
-            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
-              Check your receipt and get an email when it moves
-            </Link>
-          </li>
-        </ul>{" "}
-        <Link href="/tools/which-green-card" className={cn(buttonVariants({ variant: "outline", size: "lg", className: "mt-6" }), BUTTON_WRAPS)}>
-          Every employment category, compared
-          <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </section>{" "}
+          </section>
+        </div>
+      </PhonePart>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h">
         <h2 id="faq-h" className={SECTION_TITLE}>

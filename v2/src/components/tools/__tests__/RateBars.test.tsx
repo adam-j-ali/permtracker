@@ -29,7 +29,7 @@ describe("RateBars", () => {
 
   it("names the baseline it draws", () => {
     render(<RateBars rows={ROWS} baseline={2.57} />);
-    expect(screen.getByText(/Field baseline, 2\.57%/)).toBeInTheDocument();
+    expect(screen.getByText(/Average, 2\.57%/)).toBeInTheDocument();
   });
 
   it("grades a bar by how far above the field it sits, not merely whether it is", () => {
@@ -43,14 +43,14 @@ describe("RateBars", () => {
     expect(fills.filter((f) => f.includes("primary"))).toHaveLength(1);
   });
 
-  it("states each rate as a multiple of the field, which is the readable form", () => {
+  it("states each rate as a multiple of the average, which is the readable form", () => {
     render(<RateBars rows={ROWS} baseline={2.57} />);
     // 54.31 / 2.57 = 21.1 -> rounded, because a decimal there is noise.
-    expect(screen.getByText("21x the field")).toBeInTheDocument();
+    expect(screen.getByText("21 times the average")).toBeInTheDocument();
     // 25.74 / 2.57 = 10.0
-    expect(screen.getByText("10x the field")).toBeInTheDocument();
+    expect(screen.getByText("10 times the average")).toBeInTheDocument();
     // 0.59 / 2.57 = 0.2, kept to one decimal.
-    expect(screen.getByText("0.2x the field")).toBeInTheDocument();
+    expect(screen.getByText("0.2 times the average")).toBeInTheDocument();
   });
 
   it("keeps a small rate visible instead of collapsing it to nothing", () => {
@@ -74,13 +74,13 @@ describe("RateBars", () => {
 describe("RateBars tooltips", () => {
   it("adds what the row does not print: the denied count and the 95% range", () => {
     expect(rateTip({ label: "Layoff", rate: 0.59, decided: 9519, denied: 56 }, 2.57)).toBe(
-      "Layoff\n0.59% denied\n56 denied of 9,519 decided\n95% range 0.45 to 0.76%\nField baseline 2.57%",
+      "Layoff\n0.59% denied\n56 denied of 9,519 decided\n95% range 0.45 to 0.76%\nAverage 2.57%",
     );
   });
 
   it("falls back to the decided count when no numerator was given", () => {
     expect(rateTip(ROWS[0]!, 2.57)).toBe(
-      "Position is not full time\n54.31% denied\n383 decided\nField baseline 2.57%",
+      "Position is not full time\n54.31% denied\n383 decided\nAverage 2.57%",
     );
   });
 

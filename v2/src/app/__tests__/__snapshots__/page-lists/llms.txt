@@ -595,6 +595,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 ## Content Hub
 
+- [How PERM works, in pictures](https://permtracker.app/how-perm-works): PERM in pictures for someone new to it: the wage request, recruitment, DOL's review, the I-140, the visa wait and the card, with who does each step and how long each takes now.
 - [Blog](https://permtracker.app/blog): Data notes, explainers and practice notes on PERM, written from the Labor Department's own records.
 - [Guides](https://permtracker.app/guides): Plain-English guides for each step, from your case number to your green card.
 - [What's new](https://permtracker.app/changelog): Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.

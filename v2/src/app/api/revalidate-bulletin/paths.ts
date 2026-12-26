@@ -41,6 +41,7 @@ export const BULLETIN_PAGES = [
   // The board: EB-2's cutoff and the newest bulletin's moves.
   "/today",
   "/tools/green-card-timeline",
+  "/how-perm-works",
   "/open-data",
   "/open-data/visa-bulletins.csv",
   "/open-data/visa-bulletins.json",

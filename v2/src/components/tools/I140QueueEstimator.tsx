@@ -39,7 +39,6 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 export interface I140QueueEstimatorProps {
   subtypes: readonly I140QuarterStats[];
   asOfQuarter: string | null;
-  sourceFile: string | null;
   /**
    * USCIS's quarterly MEDIAN for every I-140 decided in a quarter, from the
    * all-forms performance workbook, when the site holds one. A different
@@ -66,7 +65,6 @@ const CATEGORY_OF: Record<string, I140Category> = {
 export function I140QueueEstimator({
   subtypes,
   asOfQuarter,
-  sourceFile,
   quarterlyMedian = null,
   className,
 }: I140QueueEstimatorProps) {
@@ -328,8 +326,7 @@ export function I140QueueEstimator({
         </CaveatFold>{" "}
         {asOfQuarter ? (
           <p className="mt-4 text-sm text-muted-foreground">
-            USCIS counts for {asOfQuarter}
-            {sourceFile ? `, from ${sourceFile}` : ""}.
+            USCIS counts for {asOfQuarter}.
           </p>
         ) : null}
       </div>

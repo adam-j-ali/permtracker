@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { WarnNotice as Notice } from "@/lib/db/warn";
+import { FILED_CAVEAT, filedLine, filedThroughLine, type WarnFiled } from "@/lib/warnFiled";
 import { warnDate, warnStateName } from "@/lib/warnStates";
 
 /**
@@ -22,14 +23,18 @@ export function WarnNoticeBand({
   pageName,
   level = 2,
   className = "mt-8",
+  filed,
 }: {
   rows: Notice[];
   pageName: string;
+  /** PERM cases filed since each notice; an employer it doesn't hold says nothing. */
+  filed?: WarnFiled | null;
   /** 3 inside a page part that has its own heading. */
   level?: 2 | 3;
   className?: string;
 }) {
   if (rows.length === 0) return null;
+  const counts = rows[0]?.employerSlug ? filed?.filed[rows[0].employerSlug] : undefined;
   const Heading = level === 3 ? "h3" : "h2";
   return (
     <section id="layoffs" className={`${className} scroll-mt-14 border-2 shadow-hard p-5 sm:p-6 bg-card border-border`} aria-labelledby="warn-heading">
@@ -44,15 +49,18 @@ export function WarnNoticeBand({
         </Link>
         .
       </p>{" "}
+      {filed && counts ? (
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed">{`${FILED_CAVEAT} ${filedThroughLine(filed.through)}`}</p>
+      ) : null}{" "}
       <ul className="mt-4 divide-y divide-border/40 border-t border-border/40">
-        <WarnNoticeItems rows={rows} />
+        <WarnNoticeItems rows={rows} counts={counts} />
       </ul>
     </section>
   );
 }
 
 /** One line per notice, as the state printed it: the employer's page and the case page's layoff check both list them so. */
-export function WarnNoticeItems({ rows }: { rows: Notice[] }) {
+export function WarnNoticeItems({ rows, counts }: { rows: Notice[]; counts?: WarnFiled["filed"][string] }) {
   return (
     <>
         {rows.map((r) => (
@@ -65,6 +73,7 @@ export function WarnNoticeItems({ rows }: { rows: Notice[] }) {
             <a target="_blank" href={r.sourceUrl} rel="noopener noreferrer" className="link">
               {warnStateName(r.state)} WARN report
             </a>{" "}
+            {counts?.[r.noticeDate] ? <span className="block">{filedLine(counts[r.noticeDate]!)}{" "}</span> : null}
             {r.site ? <span className="block text-muted-foreground">{r.site}</span> : null}
           {" "}</li>
         ))}

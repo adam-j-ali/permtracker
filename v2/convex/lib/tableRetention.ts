@@ -49,6 +49,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   chatConfirmations: { kind: "pruned", rule: "deleted after 30 days (RETENTION_DAYS)" },
   jobDescriptionTemplates: { kind: "account", rule: "deleted with the account, or by the person" },
   supportEmails: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026); held spam deleted after HELD_KEEP_DAYS" },
+  mailRows: { kind: "record", rule: "one small row a support message, deleted with it" },
   mailSenderVerdicts: { kind: "bounded", rule: "one row per sender the owner judged" },
   systemErrors: { kind: "pruned", rule: "deleted after 180 days (RETENTION_DAYS)" },
   marketingEvents: { kind: "pruned", rule: "deleted after 365 days (RETENTION_DAYS)" },

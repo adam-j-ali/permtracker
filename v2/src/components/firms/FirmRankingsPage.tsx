@@ -256,6 +256,10 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
         </>
       }
       lede={`October ${fy - 1} to September ${fy}, counted ${p.countedAt}.`}
+      // The page answers with the PERM ranking first; the second program's waits behind its own leader.
+      foldOnPhone={program === "lca"}
+      foldOnWide={program === "lca"}
+      foldLine={program === "lca" && list[0] ? `${list[0].name} leads, with ${formatInt(list[0].filings)}.` : undefined}
     >
       {/* Three figures. The busiest firm is the page's answer line and the first bar below, so it isn't a fourth
           figure, and lime stays on the action. */}

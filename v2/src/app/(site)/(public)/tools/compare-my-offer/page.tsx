@@ -55,7 +55,7 @@ const FAQS = [
     a: "No. The page fetches the wage distribution for the occupation and state you pick, and your number is placed in it by your browser. Nothing about the offer is sent, logged or stored.",
   },
   {
-    q: "Why is it 'about' the percentile?",
+    q: "Why is it ‘about’ the percentile?",
     a: "The distribution comes as a histogram, so the position inside one bin is interpolated. It's accurate to a point or two, which is as precise as a comparison across thousands of different jobs should ever claim to be.",
   },
   {

@@ -61,7 +61,7 @@ export function rateTip(r: RateRow, baseline: number): string {
       ? `${formatInt(r.decided)} decided`
       : `${formatInt(r.denied)} denied of ${formatInt(r.decided)} decided`,
     ci ? `95% range ${ci.lo.toFixed(2)} to ${ci.hi.toFixed(2)}%` : null,
-    `Field baseline ${baseline.toFixed(2)}%`,
+    `Average ${baseline.toFixed(2)}%`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -78,11 +78,11 @@ export function RateBars({ rows, baseline, id }: {
 
   return (
     <div className="bg-tint p-3 sm:p-6 border-2 shadow-hard-sm border-border">
-      <ChartTips label="Denial rate by group, against the field baseline">
+      <ChartTips label="Denial rate by group, against the average">
       <div id={id} className="space-y-3 sm:space-y-5">
         {rows.map((r) => {
           const ratio = baseline > 0 ? r.rate / baseline : 1;
-          // Three bands, not two: at the field, above it, and far above it.
+          // Three bands, not two: at the average, above it, and far above it.
           // A lime/black binary made a 1.2x and a 21x look identical.
           const fill =
             ratio >= 2
@@ -105,7 +105,7 @@ export function RateBars({ rows, baseline, id }: {
                 </p>
               </div>
               {/* The track carries the baseline marker, so every bar is read
-                  against the field rather than against itself. */}
+                  against the average rather than against itself. */}
               <div className="relative mt-1 h-4 border-input bg-background border sm:mt-2 sm:h-6">
                 <div
                   className="h-full"
@@ -131,15 +131,15 @@ export function RateBars({ rows, baseline, id }: {
       <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-3 w-0.5 bg-foreground" />
-          Field baseline, {baseline.toFixed(2)}%
+          Average, {baseline.toFixed(2)}%
         </span>{" "}
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-3 w-3 border border-input" style={{ background: "var(--data-warn)" }} />
-          Above the field
+          Above the average
         </span>{" "}
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-3 w-3 border border-input" style={{ background: "var(--data-bad)" }} />
-          Twice the field or more
+          Twice the average or more
         </span>
       </p>
     </div>
@@ -251,7 +251,7 @@ export function RateTable({
                 scope="col"
                 className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell"
               >
-                vs field{" "}
+                vs average{" "}
               </th>
             </tr>
           </thead>
@@ -271,7 +271,7 @@ export function RateTable({
                       items={[
                         { key: "denied", label: "Denied", value: r.denied === undefined ? "—" : formatInt(r.denied) },
                         { key: "ci", label: "95% range", value: ci ? `${ci.lo.toFixed(2)} to ${ci.hi.toFixed(2)}%` : "—" },
-                        { key: "field", label: "vs field", value: <BaselineMultiple rate={r.rate} baseline={baseline} /> },
+                        { key: "field", label: "vs average", value: <BaselineMultiple rate={r.rate} baseline={baseline} /> },
                       ]}
                     />
                   {" "}</td>
@@ -442,7 +442,7 @@ export function RankedRateViews({
       },
       {
         key: "multiple",
-        label: "vs field",
+        label: "vs average",
         numeric: true,
         secondary: true,
         sortValue: (r) => r.rate,

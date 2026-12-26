@@ -72,6 +72,7 @@ export const STEP_PAGES: readonly string[] = [
   "/pwd-cases",
   "/tools/eb2-vs-eb3",
   "/tools/green-card-timeline",
+  "/how-perm-works",
   "/self-petition",
   "/tools/i140-trends",
   "/tools/i485-queue-position",

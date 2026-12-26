@@ -17,6 +17,7 @@
  * number built on three guesses is not a measurement.
  */
 
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -92,7 +93,7 @@ export const revalidate = 604800;
 
 const FAQS = [
   {
-    q: "What does 'awaiting visa availability' mean?",
+    q: "What does ‘awaiting visa availability’ mean?",
     a: "The petition is approved, so USCIS agrees the person qualifies. But the visa bulletin's final action date for their category and country hasn't reached their priority date. Until it does, they can't file the I-485. If they filed early under a dates-for-filing chart, they can't be approved. This count is those people, primary beneficiaries only.",
   },
   {
@@ -214,7 +215,7 @@ export default async function I140AwaitingVisaPage() {
                   the bar is a category where that country waits.
                 </>
               }
-              source={<>USCIS, {awaiting.sourceFile}, primary beneficiaries only, dependents excluded.</>}
+              source={<><UscisQuarterlySource asOf={awaiting.asOf} />, primary beneficiaries only, dependents excluded.</>}
             >
               <div className="space-y-6">
                 {table.categories.filter((c) => c !== "TOTAL").map((cat) => {
@@ -339,7 +340,7 @@ export default async function I140AwaitingVisaPage() {
                   </KeepWhole>
                 </>
               }
-              source={<>USCIS, {classCountry.sourceFile}, by fiscal year received. The newest year is partial.</>}
+              source={<><UscisQuarterlySource asOf={classCountry.asOf} />, by fiscal year received. The newest year is partial.</>}
             >
               <ColumnChart
                 label="I-140 petitions for India by the fiscal year USCIS received them"

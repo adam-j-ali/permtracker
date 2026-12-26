@@ -18,6 +18,7 @@ import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import { contactRowIdOf } from "./lib/contactMessageRef";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
+import { emailPreview, fileMail, isMachineMail, unfileMail } from "./lib/mailRows";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { HELD_KEEP_DAYS, isSenderKey, senderKey, senderKeys, verdictFor, type AiOpinion, type MailForCheck, type SenderLists } from "./lib/spamCheck";
 import { MS_PER_DAY } from "./lib/time";
@@ -132,20 +133,6 @@ export async function aiOpinionFromWorker(
 // The admin page
 // ============================================================================
 
-/** How much of a message the preview reads: its 280 characters come from the start, so the rest is never needed. */
-const PREVIEW_READ_MAX = 4_000;
-
-/**
- * The admin page's preview of a message. A stranger writes the body (up to 300,000 characters stored), and the tag
- * regex is quadratic on unclosed brackets, so the body is cut before any regex reads it.
- */
-export function emailPreview(row: Pick<Doc<"supportEmails">, "bodyText" | "bodyHtml">): string {
-  const words = row.bodyText
-    ? row.bodyText.slice(0, PREVIEW_READ_MAX)
-    : (row.bodyHtml ?? "").slice(0, PREVIEW_READ_MAX).replace(/<[^>]+>/g, " ");
-  return words.replace(/\s+/g, " ").trim().slice(0, 280);
-}
-
 const snippet = (row: Doc<"supportEmails">): string => emailPreview(row);
 
 const listRow = (row: Doc<"supportEmails">) => ({
@@ -175,9 +162,6 @@ const listRowValidator = v.object({
   reasons: v.array(v.string()),
   status: v.string(),
 });
-
-/** Machine mail the recent list leaves out: DMARC reports and a service's notices. */
-const isMachineMail = (row: Doc<"supportEmails">) => row.notice === true || row.toEmail.toLowerCase().startsWith("dmarc");
 
 /**
  * Held mail, newest first, and the mail that got through lately, for the admin
@@ -307,6 +291,7 @@ export const markReleased = internalMutation({
     if (!row || row.status !== "held") return null;
     // heldAt goes, so the 30-day clean-up's index holds only mail still held.
     await ctx.db.patch(id, { status: "forwarded", releasedAt: Date.now(), heldAt: undefined });
+    await fileMail(ctx, id);
     return null;
   },
 });
@@ -320,6 +305,7 @@ async function deleteHeldRow(ctx: MutationCtx, row: Doc<"supportEmails">): Promi
   const formRowId = contactRowIdOf(row.messageId);
   const contactId = formRowId ? ctx.db.normalizeId("contactMessages", formRowId) : null;
   if (contactId && (await ctx.db.get(contactId))) await ctx.db.delete(contactId);
+  await unfileMail(ctx, row._id);
   await ctx.db.delete(row._id);
 }
 

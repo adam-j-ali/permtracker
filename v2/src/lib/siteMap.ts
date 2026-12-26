@@ -363,6 +363,7 @@ export const CALCULATOR_PAGES: readonly SitePage[] = SECTIONS.filter((x) => x.to
 
 /** The Learn menu: reading, then reference, then the site itself. */
 export const LEARN_PAGES: readonly SitePage[] = [
+  { href: "/how-perm-works", name: "How PERM works, in pictures" },
   { href: "/guides", name: "Guides" },
   { href: "/blog", name: "Blog" },
   { href: "/faq", name: "FAQ" },

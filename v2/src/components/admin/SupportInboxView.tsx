@@ -1,0 +1,423 @@
+"use client";
+
+/**
+ * The mail to our addresses and the contact form, as a screen: the threads in four folders on the left (the whole
+ * screen on a phone), one thread's messages on the right (with Back on a phone).
+ *
+ * A message is shown as text and nothing else: never its HTML, and a link in it isn't a link. Senders' names,
+ * addresses and words are marked for the screen-sharing mask.
+ */
+
+import { useState, type ReactNode } from "react";
+import { PaperclipIcon } from "@phosphor-icons/react";
+
+import { choiceVariants } from "@/components/ui/choice";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Pager } from "@/components/ui/pager";
+import { useFocusNext } from "@/components/ui/use-focus-next";
+import type { Folder, Message, ThreadRow } from "@/lib/admin/supportInbox";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
+
+const BTN =
+  "inline-flex min-h-11 items-center justify-center border-2 border-border bg-card px-3 text-sm font-bold shadow-hard-sm focus-visible:outline-2 focus-visible:outline-primary disabled:text-muted-foreground";
+
+const FOLDERS: { id: Folder; label: string }[] = [
+  { id: "open", label: "Open" },
+  { id: "answered", label: "Answered" },
+  { id: "held", label: "Held" },
+  { id: "all", label: "All" },
+];
+
+const when = (ms: number) =>
+  new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+
+export interface SupportInboxViewProps {
+  folder: Folder;
+  onFolder: (folder: Folder) => void;
+  q: string;
+  onSearch: (q: string) => void;
+  /** Undefined while the page of threads is on its way. */
+  rows: ThreadRow[] | undefined;
+  unread: number;
+  page: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+  openKey: string | null;
+  /** The open thread's row, kept while it moves out of the folder (read, released). */
+  openRow: ThreadRow | null;
+  onOpen: (row: ThreadRow | null) => void;
+  /** Undefined while loading, null when the thread is gone. */
+  messages: Message[] | null | undefined;
+  onSetRead: (keys: string[], read: boolean) => void;
+  onAllRead: () => void;
+  onNotSpam: (id: string) => Promise<unknown>;
+  onSpam: (id: string) => Promise<unknown>;
+  onDelete: (id: string) => Promise<unknown>;
+  /** Why the spam filter held a message, by its id. */
+  why?: Record<string, string>;
+  /** The reply box for the open thread. */
+  reply?: (key: string) => ReactNode;
+}
+
+export function SupportInboxView(p: SupportInboxViewProps) {
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [term, setTerm] = useState(p.q);
+  const focusNext = useFocusNext();
+  const open = p.openKey !== null;
+  // Picks belong to the rows in front of the reader: one that left the list isn't acted on unseen.
+  const shown = (p.rows ?? []).filter((r) => picked.has(r.key)).map((r) => r.key);
+
+  const toggle = (key: string) => {
+    const next = new Set(picked);
+    if (!next.delete(key)) next.add(key);
+    setPicked(next);
+  };
+  const mark = (read: boolean) => {
+    p.onSetRead(shown, read);
+    setPicked(new Set());
+  };
+  const openThread = (row: ThreadRow) => {
+    p.onOpen(row);
+    if (row.unread) p.onSetRead([row.key], true);
+    focusNext(() => document.getElementById("mail-thread-title"));
+  };
+  const back = () => {
+    const key = p.openKey;
+    focusNext(() => (key ? document.getElementById(`mail-row-${key}`) : null));
+    p.onOpen(null);
+  };
+
+  return (
+    <section aria-labelledby="mail-title" className="space-y-4">
+      <div>
+        <h2 id="mail-title" className={SECTION_TITLE}>
+          Mail
+        </h2>{" "}
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Mail to our addresses and the contact form. Held mail never reached your inbox, and it&apos;s deleted 30 days
+          after it was held.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Folders">
+        {FOLDERS.map((f) => (
+          <button key={f.id} type="button" aria-pressed={p.folder === f.id} className={choiceVariants({ on: p.folder === f.id })} onClick={() => p.onFolder(f.id)}>
+            {f.label}
+          </button>
+        ))}{" "}
+        <span className="text-sm font-bold" role="status">
+          {p.unread} unread
+        </span>
+      </div>
+      <form
+        role="search"
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          p.onSearch(term.trim());
+        }}
+      >
+        <input
+          type="search"
+          autoComplete="off"
+          aria-label="Search mail"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          className="min-h-11 w-full min-w-0 max-w-md border-2 border-input bg-card px-3 text-base"
+        />{" "}
+        <button type="submit" className={BTN}>
+          Search
+        </button>
+      </form>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] [&>*]:min-w-0">
+        <div className={cn(open && "max-lg:hidden")}>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BTN} disabled={shown.length === 0} onClick={() => mark(true)}>
+              Mark picked read
+            </button>{" "}
+            <button type="button" className={BTN} disabled={shown.length === 0} onClick={() => mark(false)}>
+              Mark picked unread
+            </button>{" "}
+            <button type="button" className={BTN} disabled={p.unread === 0} onClick={p.onAllRead}>
+              Mark all read
+            </button>
+          </div>
+          {p.rows === undefined ? (
+            <Skeleton className="mt-3 h-64" />
+          ) : p.rows.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">{p.q ? "No mail matches that search." : "No mail in this folder."}</p>
+          ) : (
+            <ul className="mt-3 border-2 border-border bg-card">
+              {p.rows.map((r) => (
+                <li key={r.key} className={cn("flex border-b border-border last:border-b-0", p.openKey === r.key && "bg-tint")}>
+                  <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-start justify-center pt-4">
+                    <input type="checkbox" className="size-5 accent-primary" checked={picked.has(r.key)} onChange={() => toggle(r.key)} />
+                    <span className="sr-only" data-private="">
+                      Pick the mail from {r.name ?? r.address}
+                    </span>
+                  </label>{" "}
+                  <button
+                    type="button"
+                    id={`mail-row-${r.key}`}
+                    aria-current={p.openKey === r.key ? "true" : undefined}
+                    onClick={() => openThread(r)}
+                    className={cn("min-h-11 min-w-0 flex-1 py-3 pr-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-primary", r.unread && "font-bold")}
+                  >
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 break-words" data-private="">
+                        {r.name ?? r.address}
+                      </span>{" "}
+                      <span className="shrink-0 text-muted-foreground">{when(r.at)}</span>
+                    </span>{" "}
+                    <span className="mt-1 block break-words" data-private="">
+                      {r.subject}
+                    </span>{" "}
+                    <span className="mt-1 block break-words font-normal text-muted-foreground" data-private="">
+                      {r.snippet}
+                    </span>{" "}
+                    <span className="mt-1 flex flex-wrap items-center gap-x-3 font-normal">
+                      {r.unread ? <span className="border-2 border-foreground px-1 text-sm font-bold">New</span> : null}{" "}
+                      {r.held ? <span>Held</span> : null} {r.replied ? <span>Answered</span> : null}{" "}
+                      {r.count > 1 ? <span>{r.count} messages</span> : null}{" "}
+                      {r.attachments > 0 ? (
+                        <span className="inline-flex items-center gap-1">
+                          <PaperclipIcon aria-hidden="true" className="size-4" /> {r.attachments} {r.attachments === 1 ? "file" : "files"}
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Pager
+            id="mail-pager"
+            noun="thread"
+            previousLabel="Newer"
+            nextLabel="Older"
+            buttonClassName={BTN}
+            page={p.page}
+            hasPrevious={p.hasPrevious}
+            hasNext={p.hasNext}
+            loading={p.rows === undefined}
+            onPrevious={p.onPrevious}
+            onNext={p.onNext}
+          />
+        </div>
+        <div className={cn(!open && "max-lg:hidden")}>
+          {p.openKey === null ? (
+            <p className="text-sm text-muted-foreground">Pick a message to read it.</p>
+          ) : (
+            <Thread
+              key={p.openKey}
+              row={p.openRow}
+              threadKey={p.openKey}
+              messages={p.messages}
+              back={back}
+              onSetRead={p.onSetRead}
+              onNotSpam={p.onNotSpam}
+              onSpam={p.onSpam}
+              onDelete={p.onDelete}
+              reply={p.reply}
+              why={p.why}
+            />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Thread({
+  row,
+  threadKey,
+  messages,
+  back,
+  onSetRead,
+  onNotSpam,
+  onSpam,
+  onDelete,
+  reply,
+  why,
+}: Pick<SupportInboxViewProps, "messages" | "onSetRead" | "onNotSpam" | "onSpam" | "onDelete" | "reply" | "why"> & {
+  row: ThreadRow | null;
+  threadKey: string;
+  back: () => void;
+}) {
+  const ordered = [...(messages ?? [])].sort((a, b) => a.at - b.at);
+  // "Spam" holds the sender from now on, so it stands once, on their newest message.
+  const newestIn = ordered.filter((m) => m.way === "in").at(-1);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={cn(BTN, "lg:hidden")} onClick={back}>
+          Back
+        </button>{" "}
+        <button type="button" className={BTN} onClick={() => onSetRead([threadKey], false)}>
+          Mark unread
+        </button>
+      </div>
+      <h3 id="mail-thread-title" tabIndex={-1} className="break-words font-heading text-lg font-bold" data-private="">
+        {row?.subject ?? ordered[0]?.subject ?? "Message"}
+      </h3>
+      {messages === undefined ? (
+        <Skeleton className="h-48" />
+      ) : messages === null ? (
+        <p className="text-sm">This mail isn&apos;t here anymore.</p>
+      ) : (
+        <ol className="space-y-4">
+          {ordered.map((m) => (
+            <li key={m.id} className={cn("border-2 border-border p-4", m.way === "out" ? "bg-tint" : "bg-card")}>
+              <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="border-2 border-foreground px-1 font-bold">{m.way === "out" ? "From us" : "From them"}</span>{" "}
+                <span className="text-muted-foreground">{when(m.at)}</span>
+              </p>{" "}
+              <p className="mt-2 break-words text-sm" data-private="">
+                <span className="font-bold">{m.name ?? m.address}</span> {m.name ? m.address : null}
+              </p>{" "}
+              <p className="break-words text-sm text-muted-foreground" data-private="">
+                To {m.to}
+                {m.cc.length ? `, copy to ${m.cc.join(", ")}` : ""}
+              </p>{" "}
+              <p className="mt-3 whitespace-pre-wrap break-words text-base" data-private="">
+                {m.text}
+              </p>
+              {m.attachments.length ? (
+                <ul className="mt-3 space-y-1 text-sm" aria-label="Files">
+                  {m.attachments.map((a, i) => (
+                    <li key={`${a.name}-${i}`} className="break-words" data-private="">
+                      {a.name} ({Math.max(1, Math.round(a.size / 1024)).toLocaleString("en-US")} KB)
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {why?.[m.id] ? (
+                <p className="mt-3 break-words text-sm" data-private="">
+                  <span className="font-bold">Why it was held:</span> {why[m.id]}
+                </p>
+              ) : null}
+              {m.way === "in" && row?.held ? (
+                <HeldActions id={m.id} onNotSpam={onNotSpam} onDelete={onDelete} />
+              ) : m === newestIn ? (
+                <SpamAction id={m.id} onSpam={onSpam} />
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="border-2 border-dashed border-border p-4">
+        {reply ? reply(threadKey) : <p className="text-sm text-muted-foreground">Replying isn&apos;t built into this screen yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function useAct() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const focusNext = useFocusNext();
+  const run = async (fn: () => Promise<unknown>, said: string, status: () => HTMLElement | null) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      focusNext(status);
+      setDone(said);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, done, run };
+}
+
+function Said({ id, done, error }: { id: string; done: string; error: string }) {
+  return (
+    <>
+      {done ? (
+        <p id={id} tabIndex={-1} role="status" className="mt-3 text-sm font-bold">
+          {done}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-2 text-sm font-bold text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Held mail is the only copy, so Delete asks for a second press; once Not spam has sent it on, nothing more is offered. */
+function HeldActions({ id, onNotSpam, onDelete }: { id: string; onNotSpam: (id: string) => Promise<unknown>; onDelete: (id: string) => Promise<unknown> }) {
+  const { busy, error, done, run } = useAct();
+  const [sure, setSure] = useState(false);
+  const focusNext = useFocusNext();
+  const statusId = `mail-said-${id}`;
+  const status = () => document.getElementById(statusId);
+  const keepId = `mail-keep-${id}`;
+  const deleteId = `mail-delete-${id}`;
+  return (
+    <>
+      {done ? null : (
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button type="button" className={BTN} disabled={busy} onClick={() => run(() => onNotSpam(id), "Sending to your inbox", status)}>
+            Not spam
+          </button>{" "}
+          {sure ? (
+            <>
+              <button type="button" className={cn(BTN, "bg-destructive text-destructive-foreground")} disabled={busy} onClick={() => run(() => onDelete(id), "Deleted", status)}>
+                Delete for good
+              </button>{" "}
+              <button
+                id={keepId}
+                type="button"
+                className={BTN}
+                disabled={busy}
+                onClick={() => {
+                  focusNext(() => document.getElementById(deleteId));
+                  setSure(false);
+                }}
+              >
+                Keep it
+              </button>
+            </>
+          ) : (
+            <button
+              id={deleteId}
+              type="button"
+              className={BTN}
+              disabled={busy}
+              onClick={() => {
+                focusNext(() => document.getElementById(keepId));
+                setSure(true);
+              }}
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      )}
+      <Said id={statusId} done={done} error={error} />
+    </>
+  );
+}
+
+function SpamAction({ id, onSpam }: { id: string; onSpam: (id: string) => Promise<unknown> }) {
+  const { busy, error, done, run } = useAct();
+  const statusId = `mail-said-${id}`;
+  return (
+    <>
+      {done ? null : (
+        <button type="button" className={cn(BTN, "mt-3")} disabled={busy} onClick={() => run(() => onSpam(id), "This sender is held from now on", () => document.getElementById(statusId))}>
+          Spam
+        </button>
+      )}
+      <Said id={statusId} done={done} error={error} />
+    </>
+  );
+}

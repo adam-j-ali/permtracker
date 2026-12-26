@@ -1026,6 +1026,32 @@ export default defineSchema({
     .index("by_held_at", ["heldAt"]),
 
   /**
+   * One small row a stored message, for the admin mail screen (convex/supportInbox.ts): a message holds up to
+   * 300,000 characters, so a list or a count that read the messages themselves could pass a query's limit. Written and
+   * deleted beside its message by convex/lib/mailRows.ts alone.
+   */
+  mailRows: defineTable({
+    mail: v.id("supportEmails"),
+    /** The conversation: the id of the message that started it. */
+    thread: v.string(),
+    kind: v.union(v.literal("open"), v.literal("answered"), v.literal("archived"), v.literal("held"), v.literal("machine")),
+    name: v.optional(v.string()),
+    address: v.string(),
+    subject: v.string(),
+    snippet: v.string(),
+    /** The words the screen's search reads: the name, the address, the subject and the start of the text. */
+    find: v.string(),
+    at: v.number(),
+    repliedAt: v.optional(v.number()),
+    read: v.boolean(),
+  })
+    .index("by_mail", ["mail"])
+    .index("by_thread", ["thread", "at"])
+    .index("by_at", ["at"])
+    .index("by_read", ["read", "at"])
+    .searchIndex("search_find", { searchField: "find" }),
+
+  /**
    * The owner's word on a sender, from the admin page: "allow" when a held message
    * was let through ("Not spam"), "block" when mail that got through was marked as
    * spam. Keyed by the address for free mail and by "@domain" otherwise

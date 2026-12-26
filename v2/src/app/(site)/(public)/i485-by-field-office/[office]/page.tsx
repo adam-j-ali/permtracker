@@ -18,6 +18,7 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { PhonePart } from "@/components/ui/phone-part";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { LinePicture } from "@/components/tools/LinePicture";
@@ -973,7 +974,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   </KeepWhole>
                 </p>{" "}
                 <p>
-                  Source: USCIS, {newest!.sourceFile}, through {formatAsOf(current.quarterEnd)}. &ldquo;Withheld&rdquo; is a cell USCIS
+                  Source: <UscisQuarterlySource asOf={current.quarterEnd} />. &ldquo;Withheld&rdquo; is a cell USCIS
                   prints as D because it holds one to nine cases.
                 </p>
               </FinePrint>

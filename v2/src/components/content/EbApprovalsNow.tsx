@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { quarterlyDay } from "@/components/uscis/UscisQuarterlySource";
 import { Fragment } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -38,7 +39,7 @@ export async function EbApprovalsNow({ country }: { country?: string }) {
   }
   const newest = data.years[data.years.length - 1]!;
   const fullYear = newest - 1;
-  const source = `USCIS, ${data.sourceFile}: I-140s received each fiscal year and approved since, by the beneficiary's country of birth.`;
+  const source = `USCIS's quarterly count, as of ${quarterlyDay(data.asOf)}: I-140s received each fiscal year and approved since, by the beneficiary's country of birth.`;
 
   if (country) {
     const years = permLineYears(data.cells, country);

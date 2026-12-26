@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { SealCheckIcon, TrayIcon, UsersIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -7,7 +8,6 @@ import { LineChart } from "@/components/numbers/LineChart";
 import { NoteBanner } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { formatAsOf } from "@/lib/dolFormat";
 import { officeFormFigures, type OfficeFormFigure, type OfficeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { monthYear } from "@convex/lib/months";
@@ -132,7 +132,7 @@ export function OfficeFormSection({
           </KeepWhole>
         </p>{" "}
         <p>
-          Source: USCIS, {now.sourceFile}, through {formatAsOf(now.quarterEnd)}.
+          Source: <UscisQuarterlySource asOf={now.quarterEnd} />.
         </p>
       </FinePrint>
     </section>

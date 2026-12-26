@@ -16,6 +16,7 @@
  * USCIS's, with USCIS's own dates.
  */
 
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { MoreText } from "@/components/data/MoreText";
 import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -314,7 +315,7 @@ export default async function UscisProcessingTimesPage() {
                   </KeepWhole>
                 </>
               }
-              source={<>USCIS, {quarter.sourceFile}, received to completion, cases decided in the quarter.</>}
+              source={<><UscisQuarterlySource asOf={quarter.quarterEnd} />, received to completion, cases decided in the quarter.</>}
             >
               <BarRows label="Median months to a decision, by form" rows={barRows} />
             </FigurePlate>

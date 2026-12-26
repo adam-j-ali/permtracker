@@ -39,7 +39,7 @@ export const I140Queue: Story = {
   render: () => (
     <I140QueueEstimator
       asOfQuarter="FY2026 Q3"
-      sourceFile={null}
+     
       subtypes={[
         { code: "E21", label: "Advanced degree or exceptional ability", pending: 40000, received: 15000, approved: 14000, denied: 900 },
         { code: "E31", label: "Skilled worker or professional", pending: 30000, received: 12000, approved: 11000, denied: 700 },

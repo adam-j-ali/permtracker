@@ -10,6 +10,7 @@
  * filtered address is kept out of search engines; the plain page stays found.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -57,6 +58,9 @@ import {
   type DecisionsAsk,
 } from "@/lib/uscisDecisions";
 import { settledThrough } from "@/lib/uscisMonthPace";
+import { movesDays } from "@/lib/uscisMoves";
+import { weekPair } from "@/lib/uscisWeeks";
+import { weekdayBars } from "@/lib/uscisWeekdays";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
@@ -145,6 +149,10 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days, opens);
   const today = easternDay();
   const weekSaid = weekAnswer(weeks, ask.form);
+  // What each part a phone keeps closed says under its title; a part with nothing to draw isn't offered.
+  const moveDays = movesDays(moves, ask.form);
+  const pair = weekPair(weeks, ask.form);
+  const busiestDay = (weekdayBars(weekdays, ask.form) ?? weekdayBars(weekdays, null))?.toSorted((a, b) => b.average - a.average)[0];
   const dayName = (d: string) => (d === today ? "Today so far" : dayWords(d));
   const quiet = quietDaysSentence(quietDays(days, today));
   const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
@@ -278,120 +286,130 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           </section>{" "}
           {/* The reader's own case, right under the day's totals. */}
           <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8 max-w-5xl" />{" "}
-          <section aria-labelledby="filters-title" className="mt-8 space-y-5">
-            <h2 id="filters-title" className={CARD_TITLE}>
-              Narrow it down
-            </h2>{" "}
-            <div>
-              <h3 className="text-base font-semibold">Form</h3>{" "}
-              <ul className="mt-2 flex flex-wrap gap-2">
-                <li>
-                  {" "}
-                  <Choice href={href({ form: null })} picked={!ask.form}>
-                    Every form
-                  </Choice>
-                </li>
-                {forms.map(([f, n]) => (
-                  <li key={f}>
-                  {" "}
-                    <Choice href={href({ form: f })} picked={ask.form === f}>
-                      <KeepWhole>{f}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(n)}</span>
-                    </Choice>
-                  </li>
-                ))}
-              </ul>{" "}
-              {/* The chips show the ten busiest forms; every other form the day decided is one pick away. */}
-              {allForms.length > forms.length ? (
-                <form action={DECISIONS_PATH} method="get" className="mt-3 flex flex-wrap items-end gap-2">
-                  {decisionsFormFields(ask, days, "form").map(([k, v]) => (
-                    <input key={k} type="hidden" name={k} value={v} />
-                  ))}
-                  <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
-                    All forms{" "}
-                    <select name="form" defaultValue={ask.form ?? ""} className={FIELD_BOX}>
-                      <option value="">Every form</option>
-                      {allForms.map((f) => (
-                        <option key={f} value={f}>
-                          {`${f} (${formatInt(got.counts.form[f] ?? 0)})`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>{" "}
-                  <button type="submit" className={`${CHOICE} border-foreground bg-primary text-primary-foreground`}>
-                    Show that form
-                  </button>
-                </form>
-              ) : null}
-            </div>{" "}
-            <div>
-              <h3 className="text-base font-semibold">Where it was filed</h3>{" "}
-              <ul className="mt-2 flex flex-wrap gap-2">
-                <li>
-                  {" "}
-                  <Choice href={href({ center: null })} picked={!ask.center}>
-                    Everywhere
-                  </Choice>
-                </li>
-                {centers.map(([c, n]) => (
-                  <li key={c}>
-                  {" "}
-                    <Choice href={href({ center: c })} picked={ask.center === c}>
-                      <span className="font-mono">{c}</span> <span className="font-mono tabular-nums">{formatInt(n)}</span>
-                    </Choice>
-                  </li>
-                ))}
-              </ul>{" "}
-              <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are paper filings.</p>
-            </div>{" "}
-            {months.length > 0 ? (
-              <div>
-                <h3 className="text-base font-semibold">Month the receipt was issued</h3>{" "}
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  <li>
-                    {" "}
-                    <Choice href={href({ month: null })} picked={!ask.month}>
-                      Any month
-                    </Choice>
-                  </li>
-                  {months.map(([m, n]) => (
-                    <li key={m}>
-                  {" "}
-                      <Choice href={href({ month: m })} picked={ask.month === m}>
-                        {MONTH(m)} <span className="font-mono tabular-nums">{formatInt(n)}</span>
+          <PhonePart title="Narrow it down" line={`${ask.form ?? "Every form"}, ${ask.center ?? "everywhere"}, ${ask.month ? MONTH(ask.month) : "any month"}.`} className="mt-12 sm:mt-0">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section aria-labelledby="filters-title" className="mt-8 space-y-5">
+                <h2 id="filters-title" className={CARD_TITLE}>
+                  Narrow it down
+                </h2>{" "}
+                <div>
+                  <h3 className="text-base font-semibold">Form</h3>{" "}
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    <li>
+                      {" "}
+                      <Choice href={href({ form: null })} picked={!ask.form}>
+                        Every form
                       </Choice>
                     </li>
-                  ))}
-                </ul>{" "}
-                {allMonths.length > months.length ? (
-                  <form action={DECISIONS_PATH} method="get" className="mt-3 flex flex-wrap items-end gap-2">
-                    {decisionsFormFields(ask, days).map(([k, v]) => (
-                      <input key={k} type="hidden" name={k} value={v} />
+                    {forms.map(([f, n]) => (
+                      <li key={f}>
+                      {" "}
+                        <Choice href={href({ form: f })} picked={ask.form === f}>
+                          <KeepWhole>{f}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(n)}</span>
+                        </Choice>
+                      </li>
                     ))}
-                    <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
-                      All months{" "}
-                      <select
-                        name="month"
-                        defaultValue={ask.month ?? ""}
-                        className={FIELD_BOX}
-                      >
-                        <option value="">Any month</option>
-                        {allMonths.map((m) => (
-                          <option key={m} value={m}>
-                            {`${MONTH(m)} (${formatInt(got.counts.month[m] ?? 0)})`}
-                          </option>
+                  </ul>{" "}
+                  {/* The chips show the ten busiest forms; every other form the day decided is one pick away. */}
+                  {allForms.length > forms.length ? (
+                    <form action={DECISIONS_PATH} method="get" className="mt-3 flex flex-wrap items-end gap-2">
+                      {decisionsFormFields(ask, days, "form").map(([k, v]) => (
+                        <input key={k} type="hidden" name={k} value={v} />
+                      ))}
+                      <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
+                        All forms{" "}
+                        <select name="form" defaultValue={ask.form ?? ""} className={FIELD_BOX}>
+                          <option value="">Every form</option>
+                          {allForms.map((f) => (
+                            <option key={f} value={f}>
+                              {`${f} (${formatInt(got.counts.form[f] ?? 0)})`}
+                            </option>
+                          ))}
+                        </select>
+                      </label>{" "}
+                      <button type="submit" className={`${CHOICE} border-foreground bg-primary text-primary-foreground`}>
+                        Show that form
+                      </button>
+                    </form>
+                  ) : null}
+                </div>{" "}
+                <div>
+                  <h3 className="text-base font-semibold">Where it was filed</h3>{" "}
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    <li>
+                      {" "}
+                      <Choice href={href({ center: null })} picked={!ask.center}>
+                        Everywhere
+                      </Choice>
+                    </li>
+                    {centers.map(([c, n]) => (
+                      <li key={c}>
+                      {" "}
+                        <Choice href={href({ center: c })} picked={ask.center === c}>
+                          <span className="font-mono">{c}</span> <span className="font-mono tabular-nums">{formatInt(n)}</span>
+                        </Choice>
+                      </li>
+                    ))}
+                  </ul>{" "}
+                  <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are paper filings.</p>
+                </div>{" "}
+                {months.length > 0 ? (
+                  <div>
+                    <h3 className="text-base font-semibold">Month the receipt was issued</h3>{" "}
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      <li>
+                        {" "}
+                        <Choice href={href({ month: null })} picked={!ask.month}>
+                          Any month
+                        </Choice>
+                      </li>
+                      {months.map(([m, n]) => (
+                        <li key={m}>
+                      {" "}
+                          <Choice href={href({ month: m })} picked={ask.month === m}>
+                            {MONTH(m)} <span className="font-mono tabular-nums">{formatInt(n)}</span>
+                          </Choice>
+                        </li>
+                      ))}
+                    </ul>{" "}
+                    {allMonths.length > months.length ? (
+                      <form action={DECISIONS_PATH} method="get" className="mt-3 flex flex-wrap items-end gap-2">
+                        {decisionsFormFields(ask, days).map(([k, v]) => (
+                          <input key={k} type="hidden" name={k} value={v} />
                         ))}
-                      </select>
-                    </label>{" "}
-                    <button type="submit" className={`${CHOICE} border-foreground bg-primary text-primary-foreground`}>
-                      Show that month
-                    </button>
-                  </form>
+                        <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
+                          All months{" "}
+                          <select
+                            name="month"
+                            defaultValue={ask.month ?? ""}
+                            className={FIELD_BOX}
+                          >
+                            <option value="">Any month</option>
+                            {allMonths.map((m) => (
+                              <option key={m} value={m}>
+                                {`${MONTH(m)} (${formatInt(got.counts.month[m] ?? 0)})`}
+                              </option>
+                            ))}
+                          </select>
+                        </label>{" "}
+                        <button type="submit" className={`${CHOICE} border-foreground bg-primary text-primary-foreground`}>
+                          Show that month
+                        </button>
+                      </form>
+                    ) : null}
+                  </div>
                 ) : null}
-              </div>
-            ) : null}
-          </section>{" "}
+              </section>
+            </div>
+          </PhonePart>{" "}
           {overTime?.days ? <DecisionsByDay days={overTime.days} picked={ask.day} hrefFor={(d) => (days.includes(d) ? href({ day: d }) : null)} /> : null}{" "}
-          <MovesByDay doc={moves} form={ask.form} className="mt-12" />{" "}
+          {moveDays ? (
+            <PhonePart title="What USCIS did each day" line={`${formatInt(moveDays.reduce((n, d) => n + Object.values(d.counts).reduce((a, b) => a + b, 0), 0))} status changes over ${moveDays.length} days.`} row className="sm:mt-0">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <MovesByDay doc={moves} form={ask.form} className="mt-12" />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           <section aria-labelledby="list-title" className="mt-10">
             <h2 id="list-title" className={SECTION_TITLE}>
               {`${formatInt(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
@@ -440,54 +458,74 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </div>
             </section>
           ) : null}{" "}
-          <section aria-labelledby="month-title" className="mt-12">
-            <h2 id="month-title" className={SECTION_TITLE}>
-              This month so far, form by form
-            </h2>{" "}
-            <p className="mt-2 max-w-2xl text-base leading-relaxed">How many are approved, and which filing months they came from.</p>{" "}
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {MONTH_FORMS.map((f) => (
-                <li key={f}>
-                  {" "}
-                  <Choice href={`${DECISIONS_PATH}/${f.toLowerCase()}`} picked={false}>
-                    <KeepWhole>{`${f} approvals`}</KeepWhole>
-                  </Choice>
-                </li>
-              ))}
-            </ul>
-          </section>{" "}
+          <PhonePart title="This month so far, form by form" line={`${MONTH_FORMS.length} forms, each with its own page.`} row className="sm:mt-0">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section aria-labelledby="month-title" className="mt-12">
+                <h2 id="month-title" className={SECTION_TITLE}>
+                  This month so far, form by form
+                </h2>{" "}
+                <p className="mt-2 max-w-2xl text-base leading-relaxed">How many are approved, and which filing months they came from.</p>{" "}
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {MONTH_FORMS.map((f) => (
+                    <li key={f}>
+                      {" "}
+                      <Choice href={`${DECISIONS_PATH}/${f.toLowerCase()}`} picked={false}>
+                        <KeepWhole>{`${f} approvals`}</KeepWhole>
+                      </Choice>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </PhonePart>{" "}
           <DecisionLetters doc={letters} rfe={rfe} form={ask.form} className="mt-12" />{" "}
-          <WeekAgainstLast doc={weeks} form={ask.form} className="mt-12" />{" "}
-          <WeekdayDecisions doc={weekdays} form={ask.form} />{" "}
-          <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-            <h2 id="how-title" className={CARD_TITLE}>
-              Where these come from
-            </h2>{" "}
-            <p className="mt-2 text-base leading-relaxed">
-              Our large sample of USCIS receipts lists each case whose status changed to a decision. These are the cases it saw, not every case.
-            </p>{" "}
-            <p className="mt-2 text-base leading-relaxed">
-              A decision&apos;s day is the one USCIS&apos;s own notice gives, such
-              as &ldquo;On December 4, 2026, we approved&rdquo;, or the day the sample saw the change when the notice
-              gives none. The newest days keep growing as more decisions turn up.
-            </p>{" "}
-            <p className="mt-2 text-base leading-relaxed">
-              A receipt number shows as its block: the block&apos;s page lists the numbers it checked
-              and where the rest stand.
-            </p>{" "}
-            <ul className="mt-3 space-y-1 text-base">
-              <li>
-                <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
-                  Where each receipt block stands
-                </Link>
-              </li>{" "}
-              <li>
-                <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
-                  Check your own receipt
-                </Link>
-              </li>
-            </ul>
-          </section>
+          {pair ? (
+            <PhonePart title="This week beside last" line={`${formatInt(pair.approved.now)} approved, ${formatInt(pair.approved.before)} the week before.`} row className="sm:mt-0">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <WeekAgainstLast doc={weeks} form={ask.form} className="mt-12" />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
+          {busiestDay ? (
+            <PhonePart title="Decisions by day of the week" line={`${busiestDay.name}: ${formatInt(busiestDay.average)} on an average day.`} row className="sm:mt-0">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <WeekdayDecisions doc={weekdays} form={ask.form} />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
+          <PhonePart title="Where these come from" line="A large sample of USCIS receipts, so not every case." row className="sm:mt-0">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+                <h2 id="how-title" className={CARD_TITLE}>
+                  Where these come from
+                </h2>{" "}
+                <p className="mt-2 text-base leading-relaxed">
+                  Our large sample of USCIS receipts lists each case whose status changed to a decision. These are the cases it saw, not every case.
+                </p>{" "}
+                <p className="mt-2 text-base leading-relaxed">
+                  A decision&apos;s day is the one USCIS&apos;s own notice gives, such
+                  as &ldquo;On December 4, 2026, we approved&rdquo;, or the day the sample saw the change when the notice
+                  gives none. The newest days keep growing as more decisions turn up.
+                </p>{" "}
+                <p className="mt-2 text-base leading-relaxed">
+                  A receipt number shows as its block: the block&apos;s page lists the numbers it checked
+                  and where the rest stand.
+                </p>{" "}
+                <ul className="mt-3 space-y-1 text-base">
+                  <li>
+                    <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+                      Where each receipt block stands
+                    </Link>
+                  </li>{" "}
+                  <li>
+                    <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+                      Check your own receipt
+                    </Link>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </PhonePart>
         </>
       )}
     </>

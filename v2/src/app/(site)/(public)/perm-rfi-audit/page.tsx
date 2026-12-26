@@ -276,6 +276,8 @@ export default async function PermRfiAuditPage() {
         {/* 2. THE LADDER (signature) ------------------------------------- */}
         <Section
           id="when"
+          foldOnPhone
+          foldLine={rfiMedian ? `The RFI stage sits ${rfiMedian.toLocaleString()} days after filing, at the median.` : "How long cases had waited at each kind of stop."}
           title="When each stage happens"
           lede={
             <>
@@ -314,6 +316,8 @@ export default async function PermRfiAuditPage() {
         {/* 3. THE FUNNEL -------------------------------------------------- */}
         <Section
           id="after-an-rfi"
+          foldOnPhone
+          foldLine={funnel ? `${funnel.certified.toLocaleString()} of ${funnel.resolved.toLocaleString()} decided RFI cases were certified.` : "How the cases that got an RFI ended."}
           title="What happens after an RFI"
           lede={
             <>
@@ -467,13 +471,13 @@ export default async function PermRfiAuditPage() {
             lede={
               <>
                 Software roles draw few RFIs. Service jobs draw several times the
-                field rate. A group&rsquo;s rate isn&rsquo;t your case&rsquo;s
+                average rate. A group&rsquo;s rate isn&rsquo;t your case&rsquo;s
                 chance.
               </>
             }
             more={
               <>
-                Software roles draw an RFI at well under the field rate. The service
+                Software roles draw an RFI at well under the average rate. The service
                 occupations, a small share of PERM filings, carry rates several
                 times it. These are measured rates for named groups, with their
                 sizes shown. A rate for a group you belong to isn&rsquo;t a

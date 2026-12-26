@@ -9,6 +9,7 @@ import { doc } from "./publicData";
 import { shiftMonth } from "@convex/lib/months";
 import type { WarnMonth } from "@/lib/telegramRecords";
 import type { WarnGroup } from "@/lib/warnPack";
+import type { WarnFiled } from "@/lib/warnFiled";
 
 /**
  * WARN notices, as the states publish them, matched to PERM sponsors by the
@@ -85,6 +86,9 @@ export const warnForSlug = cache(async (slug: string, limit = 10): Promise<WarnN
   const r = await rows<DbRow>(`SELECT ${COLS} FROM warn_notices WHERE employer_slug = ? ORDER BY notice_date DESC LIMIT ?`, [slug, limit]);
   return r.map(hydrate);
 });
+
+/** The PERM cases filed since each employer's notices (`@/lib/warnFiled`); null until the job has counted them. */
+export const warnFiled = cache(async (): Promise<WarnFiled | null> => doc<WarnFiled>("warn_filed_since"));
 
 /**
  * One month's notices by state, or with no month the newest one that has begun. The bounds are months alone: a state

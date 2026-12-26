@@ -192,6 +192,10 @@
     "/~offline"
   ],
   "added": {
+    "/how-perm-works": {
+      "day": "2026-12-26",
+      "reason": "How does a job get from a wage request to a green card, and who does what at each step? The walk in pictures for someone new to it. The PERM guide holds the rules and every date."
+    },
     "/developers/mcp": {
       "day": "2026-12-25",
       "reason": "Is there an immigration MCP server? The address, how to add it to Claude, Claude Code and Cursor, the tools and their limits."

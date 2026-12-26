@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
@@ -51,7 +52,7 @@ export function I130Offices({ data, form = "I-130" }: { data: OfficeCounts; form
           </KeepWhole>
         </p>{" "}
         <p>
-          Source: USCIS, {data.sourceFile}, through {formatAsOf(data.quarterEnd)}.
+          Source: <UscisQuarterlySource asOf={data.quarterEnd} />.
         </p>
       </FinePrint>
       <DataProvenance datasets={[dataset]} />

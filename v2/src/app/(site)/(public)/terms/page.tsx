@@ -66,7 +66,7 @@ export default function TermsPage() {
         <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 23, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 26, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -440,8 +440,7 @@ export default function TermsPage() {
             </h3>{" "}
             <div className="bg-tint p-4 mt-4 border-2 border-black shadow-hard-sm">
               <p className="text-soft leading-relaxed font-medium">
-                <strong>IMPORTANT:</strong> PERM Tracker is a case management tool
-                only. The Service doesn’t provide legal advice, and nothing in
+                <strong>IMPORTANT:</strong> The Service doesn’t provide legal advice, and nothing in
                 the Service should be construed as legal advice. The Service
                 calculates dates based on general PERM processing rules, but you
                 should always verify deadlines with official DOL and USCIS
