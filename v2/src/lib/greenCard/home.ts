@@ -51,11 +51,18 @@ export interface HomeNumber {
 }
 
 /** A step ahead, with the window it should come in, when one can be given. */
+/** A fact about the person that dates the steps ahead, asked for right where it's missed (NextSteps). */
+export type HomeFact = "ebCategory" | "familyCategory" | "countryOfBirth";
+
 export interface HomeNextStep {
   label: string;
   window: string | null;
   /** What the window rests on, in a few words; or, with no window, why there's none or what to add for one. */
   note?: string | null;
+  /** The fact the case is missing that would date it; its note says it in words. */
+  asks?: HomeFact;
+  /** With no window of its own: how long the step usually takes, and whose figure that is, dated. */
+  usual?: { figure: string; source: string } | null;
   href?: string;
 }
 
@@ -77,8 +84,11 @@ export interface HomePlace {
   perDay?: number | null;
   /** The green card line's priority date against this month's Final Action cutoff, for its bar (src/lib/greenCard/pictures.ts). */
   bulletin?: FinalActionReading | null;
-  /** The line can't be read until the case holds one more fact, and `lines` asks for it. */
-  asks?: true;
+  /**
+   * The line can't be read until the case holds one more fact, and `lines` says which: a fact about the person, the day
+   * the first form was filed ("filed"), or that day while the form isn't in yet ("later": nothing to add).
+   */
+  asks?: HomeFact | "filed" | "later";
   href: string;
 }
 
@@ -187,6 +197,8 @@ export type UsualTime =
 
 /** Months as USCIS posts them, in days: the plan's own month length. */
 export const monthsInDays = (months: number) => Math.round(months * DAYS_PER_MONTH_2DP);
+/** Days as whole months, for a step's usual length. */
+export const daysInMonths = (days: number) => Math.round(days / DAYS_PER_MONTH_2DP);
 
 /**
  * Where one number's own days sit against the usual, in one sentence: "328 days in, short of the 430 to 520 days that

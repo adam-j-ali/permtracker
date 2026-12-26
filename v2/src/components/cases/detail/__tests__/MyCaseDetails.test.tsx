@@ -101,6 +101,13 @@ describe("a person's own case, edited as their road", () => {
     expect(calls.update).not.toHaveBeenCalled();
   });
 
+  it("takes the older category off with the one removed, so nothing goes on being dated by it", async () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, ebCategory: "EB-2", i140Category: "EB-2" }} />);
+    fireEvent.click(document.getElementById("my-case-ebCategory")!);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, ebCategory: null, i140Category: null }));
+  });
+
   it("lights the person's step and opens any saved date in place to change or remove it", async () => {
     render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
     const perm = screen.getByRole("heading", { name: "PERM" }).closest("li")!;

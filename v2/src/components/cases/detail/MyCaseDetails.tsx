@@ -239,7 +239,9 @@ export function useSaveField(caseId: Id<"cases">) {
         const r = await setBasis({ basis: (saved ?? "employment") as CaseBasis, caseId });
         return { error: r.ok ? null : r.message, alerted: false };
       }
-      await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
+      // The older I-140 category follows the category; left behind, it would keep dating the case by one taken off it.
+      const older = f.field === "ebCategory" && saved === null ? { i140Category: null } : {};
+      await update({ id: caseId, [f.field]: forUpdate(f, saved), ...older } as Parameters<typeof update>[0]);
     } catch (e) {
       return { error: plainError(e, "That couldn't be saved just now. Try again in a minute."), alerted: false };
     }
