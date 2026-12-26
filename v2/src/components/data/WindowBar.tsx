@@ -20,6 +20,11 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   // With no likeliest day the shaded span is named itself. Moving a label left by its own share of the bar's width
   // that it stands at keeps it inside the card wherever the span is.
   const mid = (pic.from + pic.to) / 2;
+  // The bar's ends, each only when the line above hasn't just printed that day.
+  const said = pic.likely !== null ? [w.likely] : [w.from, w.to];
+  const started = w.started && w.started === pic.first;
+  const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : day(pic.first);
+  const last = said.includes(pic.last) ? "" : day(pic.last);
   return (
     <ChartTips label="When this step is likely to end" className={cn("@container", className)}>
     <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>
@@ -64,10 +69,11 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
             </span>
           )}
         </div>
-        <div className="flex justify-between font-mono text-sm text-muted-foreground">
-          <span>{w.started && w.started === pic.first ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : day(pic.first)}</span>{" "}
-          <span>{day(pic.last)}</span>
-        </div>
+        {first || last ? (
+          <div className="flex justify-between font-mono text-sm text-muted-foreground">
+            <span>{first}</span> <span>{last}</span>
+          </div>
+        ) : null}
       </div>
     </div>
     </ChartTips>
