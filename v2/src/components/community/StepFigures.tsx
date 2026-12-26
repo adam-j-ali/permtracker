@@ -217,7 +217,8 @@ function StepRow({
           <p>{`Median ${formatDays(s.median!)}, the middle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}.`}</p>{" "}
           {withinWords(s) ? <p>{withinWords(s)}</p> : null}{" "}
           {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
-          {own.map((m) => (
+          {/* A figure shared by several rows is said once, over the list. */}
+          {under.map((m) => (
             <Fragment key={m.name}>
               <p>{keepWhole(`${m.name}: ${m.value}.${m.note ? ` ${m.note}` : ""}`)}</p>{" "}
             </Fragment>
@@ -347,7 +348,10 @@ export function StepFigures({
           {shared.length ? (
             <div className="mb-0.5 bg-tint px-3 pb-3 pt-1">
               {shared.map((m) => (
-                <MarkBar key={m.name} m={m} top={span} />
+                <Fragment key={m.name}>
+                  <MarkBar m={m} top={span} />{" "}
+                  {m.note ? <p className="mt-1.5 text-sm leading-relaxed text-soft">{keepWhole(m.note)}</p> : null}
+                </Fragment>
               ))}
             </div>
           ) : null}{" "}
