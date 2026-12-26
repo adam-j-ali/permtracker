@@ -13,7 +13,8 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { caseTypeOf } from "./lib/perm/workVisa";
 import { givenNameOf } from "./lib/caseLabel";
-import { unnamedRowName } from "./lib/caseWhose";
+import { ownTitleAlone, unnamedRowName } from "./lib/caseWhose";
+import { shownProgress } from "./lib/perm/statusCalculation";
 import {
   extractDeadlines,
   groupDeadlinesByUrgency,
@@ -183,9 +184,11 @@ export const getSummary = query({
     };
 
     const others = new Map<string, number>();
+    const todayISO = easternDay();
     for (const c of cases) {
       const status = c.caseStatus;
-      const progress = c.progressStatus;
+      // As the case list shows it: a request for evidence ends with the decision, though the stored status waits for a save.
+      const progress = shownProgress(c, todayISO).progressStatus;
       const kind = caseTypeOf(c);
       // An open H-1B or H-2 case has no PERM stage: it counts in its own tile, never under the PWD its stage field holds.
       if (kind !== "green-card" && status !== "closed") {
@@ -444,6 +447,7 @@ export const getRecentActivity = query({
       employerName: c.employerName,
       beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
       ...givenNameOf(c),
+      ...((ownTitle) => (ownTitle ? { ownTitle } : {}))(ownTitleAlone(c)),
       positionTitle: c.positionTitle,
       // Added, until something on it changes; what changed isn't kept, so nothing is said of it.
       ...(c.updatedAt <= c.createdAt ? { action: "Added" } : {}),

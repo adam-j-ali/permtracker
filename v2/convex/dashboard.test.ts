@@ -331,6 +331,20 @@ describe("dashboard.getSummary", () => {
     expect(result.pwd.count).toBe(0);
   });
 
+  test("counts a petition approved after its RFE as approved, as the case list shows it, and names the case as its page does", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    const id = await auth.mutation(api.cases.create, { caseBasis: "family", familyCategory: "F2A", i130FilingDate: daysAgo(40) });
+    await finishScheduledFunctions(t);
+    // A stored status from before the approval, which only the next save moves.
+    await t.run((ctx) =>
+      ctx.db.patch(id, { ownCase: true, caseStatus: "i130", progressStatus: "rfi_rfe", i130ApprovalDate: daysAgo(5), rfeEntries: [{ id: "r1", createdAt: 1, receivedDate: daysAgo(20), responseDueDate: daysAgo(-60) }] }),
+    );
+
+    expect((await auth.query(api.dashboard.getSummary, {})).i130).toMatchObject({ count: 1, subtext: "1 approved" });
+    expect((await auth.query(api.dashboard.getRecentActivity, {}))[0]).toMatchObject({ ownTitle: "Your green card through family" });
+  });
+
   test("counts an approved I-140 in the I-140 stage; Complete is the green card received", { timeout: 30000 }, async () => {
     const t = createTestContext();
     const auth = await createAuthenticatedContext(t, "User A");
