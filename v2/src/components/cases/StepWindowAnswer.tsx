@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+
+import { WindowBar } from "@/components/data/WindowBar";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
+import { windowAnswer } from "@/lib/greenCard/answer";
+import { shortDate } from "@convex/lib/months";
+
+/** What kind of day this is: USCIS's posted time with the day it was posted, premium's clock, or our estimate. */
+function windowNote(w: RoadWindow): string {
+  if (w.basis === "premium") return "Premium processing's clock: the day USCIS must act by, unless it asks for evidence";
+  const posted = windowSourceWords(w, (d) => shortDate(d) ?? d);
+  return posted ? `${posted}: a time for most cases, not a set day` : "An estimate, not a set day";
+}
+
+/**
+ * When the step a case is at should end, in the home's own words (windowAnswer), with its bar against today and what
+ * kind of day it is. A card on the calendar and a case's card on the cases page both print this.
+ */
+export function StepWindowAnswer({
+  c,
+  step,
+  w,
+  today,
+}: {
+  c: object;
+  step: { name: string; started: string | null };
+  w: RoadWindow;
+  today: string;
+}): ReactNode {
+  const { label, figure, range } = windowAnswer(c, w, step.name, today);
+  return (
+    <div>
+      <p className="text-base font-semibold text-muted-foreground">
+        <KeepWhole>{label}</KeepWhole>
+      </p>{" "}
+      <p className="mt-1 font-heading text-2xl font-bold leading-tight">
+        <KeepWhole>{figure}</KeepWhole>
+      </p>{" "}
+      {range ? <p className="mt-1 text-base">{range}</p> : null}{" "}
+      <WindowBar w={{ started: step.started, from: w.from, to: w.to, likely: w.likely ?? null }} today={today} className="mt-3 max-w-xl" />{" "}
+      <p className="mt-2 text-sm text-muted-foreground">
+        <KeepWhole>{windowNote(w)}</KeepWhole>
+      </p>
+    </div>
+  );
+}

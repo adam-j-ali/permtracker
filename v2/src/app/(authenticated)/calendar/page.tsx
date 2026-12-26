@@ -16,6 +16,7 @@
  */
 
 import type { Metadata } from "next";
+import { CaseCorpus } from "@/components/app/CaseCorpus";
 import { CalendarPageClient } from "./CalendarPageClient";
 
 export const metadata: Metadata = {
@@ -24,5 +25,9 @@ export const metadata: Metadata = {
 };
 
 export default function CalendarPage() {
-  return <CalendarPageClient />;
+  return (
+    <CaseCorpus page="calendar">
+      <CalendarPageClient />
+    </CaseCorpus>
+  );
 }

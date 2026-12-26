@@ -41,6 +41,38 @@ export interface CalendarDay {
   of: CaseName | null;
 }
 
+/** A case's dates that fall on one day, as one entry. */
+export interface CalendarDayGroup extends CalendarDay {
+  /** Each date in its own words, in the order they came. `words` is all of them in a line. */
+  all: readonly string[];
+}
+
+/** "I-485: filed" and "I-485: work permit filed" on one day read "I-485: filed, work permit filed". */
+function inOneLine(all: readonly string[]): string {
+  let step = "";
+  return all
+    .map((w) => {
+      const own = w.includes(": ") ? w.slice(0, w.indexOf(": ") + 2) : "";
+      const rest = own && own === step ? w.slice(own.length) : w;
+      step = own;
+      return rest;
+    })
+    .join(", ");
+}
+
+/** The days in the order they came, a case's dates on one day together. What's due by a day stays apart from a date. */
+export function byDay(days: readonly CalendarDay[]): CalendarDayGroup[] {
+  const groups = new Map<string, CalendarDay[]>();
+  for (const d of days) {
+    const key = `${d.caseId}|${d.date}|${d.due}`;
+    groups.set(key, [...(groups.get(key) ?? []), d]);
+  }
+  return [...groups].map(([key, list]) => {
+    const all = list.map((d) => d.words);
+    return { ...list[0]!, key, all, words: inOneLine(all), exportable: list.every((d) => d.exportable) };
+  });
+}
+
 /**
  * The calendar page's events that are the person's own days, never their employer's filing windows. True where the
  * case's timeline can hold the same day, so one that matches it is said once.
