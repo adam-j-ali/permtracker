@@ -8,19 +8,25 @@
   },
   "main:careers_links": {
    "kind": "mirror",
-   "rule": "one row per listed employer; a page that stops working loses its row at the next weekly check",
+   "rule": "one row per listed employer; a page that stops working gets the day it was found gone and isn't shown",
    "by": "scripts/ingest_careers_links.py",
    "fresh": "run:ingest_careers_links.py:10"
   },
   "main:job_openings": {
+   "kind": "record",
+   "rule": "kept: each job once, marked closed when its list stops showing it; about 10,000 open at a time and a few hundred new a day",
+   "by": "scripts/ingest_job_boards.py",
+   "fresh": "run:ingest_job_boards.py:3"
+  },
+  "main:job_lists": {
    "kind": "mirror",
-   "rule": "each board's rows are replaced by its newest list; a stopped board keeps its last",
+   "rule": "one row per employer a job list belongs to, as scripts/data/job_boards.json has it; one taken out is marked, not deleted",
    "by": "scripts/ingest_job_boards.py",
    "fresh": "run:ingest_job_boards.py:3"
   },
   "main:job_boards_stopped": {
    "kind": "record",
-   "rule": "kept: one row per job list that refused, deleted by hand once someone has looked",
+   "rule": "kept: one row per job-list system that refused, deleted by hand once someone has looked",
    "by": "scripts/ingest_job_boards.py"
   },
   "lca:lca_cases": {

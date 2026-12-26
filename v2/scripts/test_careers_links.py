@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The careers-page check (ingest_careers_links.py): a site that refuses is never asked again. Addresses are made up."""
+"""The careers-page check (ingest_careers_links.py): a site that refuses is never asked again, and a link that stops
+being the employer's own stops being shown. Addresses are made up."""
 from __future__ import annotations
 
 import io
@@ -49,6 +50,8 @@ def fake(req, timeout):
             raise urllib.error.HTTPError(url, code, "x", {}, io.BytesIO(b""))
     if "wall.example" in url:
         return Page(url, "<title>Just a moment...</title>")
+    if "wall503.example" in url:
+        raise urllib.error.HTTPError(url, 503, "x", {}, io.BytesIO(b"<title>Just a moment...</title>"))
     return Page(url, "<title>Careers</title>")
 
 
@@ -69,5 +72,33 @@ check(sorted(r[0] for r in query_rows(db, "SELECT host FROM careers_stopped")) =
 asked.clear()
 cl.check_all(db, entries, "2027-01-02")
 check(not any(h in u for u in asked for h in ("no.example", "slow.example", "wall.example")), f"never asked again: {asked}")
+
+check(cl.check("https://wall503.example/careers", {}) == "refused", "a bot check behind a 503 is a refusal too")
+db.execute("DELETE FROM careers_stopped", [])
+
+PAGE = "<h1>Careers at Acme</h1>"
+for final, body, want, what in (
+    ("https://careers.acme.example/", PAGE, "works", "another host of the same site"),
+    ("https://acme.wd5.myworkdayjobs.com/careers", PAGE, "works", "its applicant system"),
+    ("https://jobs.buyer.example/careers", PAGE, "drop", "another company's site"),
+    ("https://acme.example/", PAGE, "drop", "sent to the home page"),
+    ("https://acme.example/careers", "<h1>Page not found</h1>", "drop", "a page that says it's gone"),
+    ("https://acme.example/careers", "<h1>Our products</h1>", "drop", "a page about something else"),
+    ("https://acme.example/careers", "<title>Working at Acme</title>", "works", "careers in other words"),
+):
+    check(cl.judge("https://www.acme.example/careers", final, body) == want, f"{want}: {what}")
+
+
+def shown():
+    return {str(s): (str(u), str(d)) for s, u, d in query_rows(db, "SELECT employer_slug, url, seen_day FROM careers_links WHERE gone_day IS NULL")}
+
+
+A, B, C = ({"slug": s, "url": f"https://{s}.example/careers"} for s in "abc")
+cl.store(db, [A, B, C], ["works", "works", "works"], "2026-12-26")
+cl.store(db, [A, B, C], ["drop", "keep", "refused"], "2027-01-02")
+check(shown() == {"b": (B["url"], "2026-12-26")}, f"gone and refused are hidden, unanswered keeps its day: {shown()}")
+cl.store(db, [A, {**B, "url": "https://b.example/jobs"}], ["works", "keep"], "2027-01-09")
+check(shown() == {"a": (A["url"], "2027-01-09")}, f"found again is shown again; a corrected address isn't shown until it answers: {shown()}")
+check(len(query_rows(db, "SELECT 1 FROM careers_links")) == 3, "and nothing was deleted")
 
 sys.exit(1 if fails else 0)

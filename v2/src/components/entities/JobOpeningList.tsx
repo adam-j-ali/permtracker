@@ -22,13 +22,11 @@ const SPONSOR = { yes: "The posting says it sponsors visas.", no: "The posting s
 export function JobOpeningList({
   openings,
   total,
-  name,
   drawnOn,
   className,
 }: {
   openings: JobOpening[];
   total: number;
-  name: string;
   drawnOn: string;
   className?: string;
 }) {
@@ -36,13 +34,14 @@ export function JobOpeningList({
   const open = openings.filter((o) => dayNumber(today) - dayNumber(o.readDay) <= 3);
   if (!open.length) return null;
   const read = open.map((o) => o.readDay).sort()[0]!;
+  const lists = [...new Set(open.map((o) => o.list))];
   return (
     <section aria-labelledby="jobs-h" className={className ?? "mt-8"}>
       <h2 id="jobs-h" className={CARD_TITLE}>
         Jobs open now
       </h2>{" "}
       <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-        <KeepWhole>{`Read ${longDate(read)} from the job list ${name} publishes. A past green card filing doesn't mean a job comes with sponsorship.`}</KeepWhole>
+        <KeepWhole>{`Read ${longDate(read)} from the ${lists.join(" and ")} job ${lists.length === 1 ? "list" : "lists"}, which this employer's own site links to. A past green card filing doesn't mean a job comes with sponsorship.`}</KeepWhole>
         {total > openings.length ? ` US jobs come first; these are ${formatInt(openings.length)} of ${formatInt(total)}.` : " US jobs come first."}
       </p>{" "}
       <ul id="job-openings" className="mt-3 divide-y divide-border border-y-2 border-border">

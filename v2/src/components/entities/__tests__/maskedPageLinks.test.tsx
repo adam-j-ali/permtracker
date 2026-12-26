@@ -136,8 +136,8 @@ describe("links on an employer page", () => {
       expect(outside("employer-4")).toEqual(["https://data.dol.gov/datasets/10334"]);
       expect(await SeasonalOpenings({ slug: "other-co", match, readOn: null })).not.toBeNull();
       expect(await SeasonalOpenings({ slug: "employer-4", match, readOn: null })).toBeNull();
-      expect(await JobOpenings({ slug: "other-co", match, name: "Other Co" })).not.toBeNull();
-      expect(await JobOpenings({ slug: "employer-4", match, name: "Employer 4" })).toBeNull();
+      expect(await JobOpenings({ slug: "other-co", match })).not.toBeNull();
+      expect(await JobOpenings({ slug: "employer-4", match })).toBeNull();
       expect(await CareersLink({ slug: "other-co", match })).not.toBeNull();
       expect(await CareersLink({ slug: "employer-4", match })).toBeNull();
     } finally {

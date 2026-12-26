@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Open jobs at employers that file PERM, from the job boards their own sites link to.
+"""Open jobs at employers that file PERM, from the job lists their own sites link to.
 
-scripts/data/job_boards.json names each board and the employer pages it belongs to; a board is listed only where the
-employer's own site links to it, never by a guess from its name. One request a board, through the board's public
-JSON, after its robots.txt (lib_gov_data.robots_allowed). A board that answers replaces its own rows; one that
-doesn't keeps its last list with the day it was read, and the pages show nothing older than three days. One that
-refuses (401, 403 or a bot check) is never asked again until someone looks and deletes its job_boards_stopped row.
+scripts/data/job_boards.json names each list, its own name, and the employers it belongs to, the main one first. A list
+is there only where the employer's own site links to it, never by a guess from its name. One request a list, through
+its public JSON, after its robots.txt (lib_gov_data.robots_allowed).
 
-Only the title, place, day posted, link and the posting's own yes or no on visa sponsorship are kept.
+A job a list stops showing is marked closed; nothing is deleted. A list that doesn't answer keeps its jobs and the day
+they were read, and the pages show nothing older than three days. A refusal (401, 403 or a bot check) is the whole
+system's, so none of its lists is asked again until someone looks and deletes its job_boards_stopped row; a 429 stops
+that system for the day.
+
+Kept: the title, place, day posted, link, and the posting's own yes or no on visa sponsorship (lib_job_postings.py).
 
     python3 scripts/ingest_job_boards.py
 """
 from __future__ import annotations
 
 import datetime
-import html
 import json
 import pathlib
 import re
@@ -31,6 +33,7 @@ from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_rows, record_run, run_stmts, stmt  # noqa: E402
 from lib_dol_records import NOT_REFRESHED, refresh_pages, refresh_refused  # noqa: E402
 from lib_gov_data import robots_allowed  # noqa: E402
+from lib_job_postings import pairs_of, read_place, sponsorship  # noqa: E402
 
 SCRIPT = "ingest_job_boards.py"
 BOARDS = pathlib.Path(__file__).resolve().parent / "data" / "job_boards.json"
@@ -44,70 +47,32 @@ URLS = {
 }
 
 TABLE = "job_openings"
-DDL = (
-    f"CREATE TABLE IF NOT EXISTS {TABLE} (employer_slug TEXT NOT NULL, system TEXT NOT NULL, board TEXT NOT NULL, "
-    "job_id TEXT NOT NULL, title TEXT NOT NULL, place TEXT, us INTEGER NOT NULL, posted TEXT, url TEXT NOT NULL, sponsor TEXT, "
-    "read_day TEXT NOT NULL, read_at INTEGER NOT NULL, PRIMARY KEY (employer_slug, system, job_id))"
-)
-
-DDL_STOPPED = ("CREATE TABLE IF NOT EXISTS job_boards_stopped (system TEXT NOT NULL, board TEXT NOT NULL, day TEXT NOT NULL, "
-               "why TEXT NOT NULL, PRIMARY KEY (system, board))")
+DDL = [
+    f"CREATE TABLE IF NOT EXISTS {TABLE} (system TEXT NOT NULL, board TEXT NOT NULL, job_id TEXT NOT NULL, title TEXT NOT NULL, "
+    "place TEXT, states TEXT NOT NULL, us INTEGER, posted TEXT, url TEXT NOT NULL, sponsor TEXT, open INTEGER NOT NULL, "
+    "first_day TEXT NOT NULL, read_day TEXT NOT NULL, read_at INTEGER NOT NULL, PRIMARY KEY (system, board, job_id))",
+    # Only the open ones, in the order the list of open jobs shows them.
+    f"CREATE INDEX IF NOT EXISTS job_openings_open ON {TABLE} (posted DESC, title, system, board, job_id, states, us, sponsor, read_day) WHERE open = 1",
+    "CREATE TABLE IF NOT EXISTS job_lists (employer_slug TEXT NOT NULL, system TEXT NOT NULL, board TEXT NOT NULL, name TEXT NOT NULL, "
+    "main INTEGER NOT NULL, listed INTEGER NOT NULL, PRIMARY KEY (employer_slug, system, board))",
+    "CREATE INDEX IF NOT EXISTS job_lists_board ON job_lists (system, board, main, listed, employer_slug)",
+    "CREATE TABLE IF NOT EXISTS job_boards_stopped (system TEXT NOT NULL, board TEXT NOT NULL, day TEXT NOT NULL, why TEXT NOT NULL, "
+    "PRIMARY KEY (system, board))",
+]
+WHOLE = "*"  # a refusal is the system's, not one list's
 CHECK = re.compile(r"cf-challenge|challenge-platform/h/|Just a moment\.\.\.|captcha-delivery|px-captcha|Access Denied</")
+# An invitation to leave your details, or a page the employer made for itself: no job is open behind it.
+NOT_A_JOB = re.compile(r"talent (?:community|pool|pipeline)|(?:join .*|emerging |our )talent network|general (?:application|interest)|open application|"
+                       r"future (?:opportunit|opening)|interested in joining|job (?:posting )?template|\(pooling\)|don.t see (?:a|the|your)|"
+                       r"expression of interest|(?:spontaneous|speculative|unsolicited) application", re.I)
 
 
 class Refused(Exception):
-    """A board that answered with a bot check in place of its list."""
+    """The system said no: 401, 403, or a bot check in place of the list."""
 
 
-# Sponsorship is said only when a sentence about visas or work authorisation says it. A posting that says both, or
-# only that it isn't promised, says nothing here.
-ABOUT_VISAS = re.compile(r"visa|immigration|green card|work authori[sz]|employment authori[sz]|(?:authori[sz]ed|eligible) to work|H-?1B|employment sponsorship", re.I)
-SPONSOR = re.compile(r"sponsor", re.I)
-NO = re.compile(
-    r"(?:\bnot\b|\bunable\b|\bcannot\b|n't\b|\bno\b)[^.]{0,60}?\bsponsor(?:ship)?\b(?![^.]{0,30}guarantee)"
-    r"|sponsorship[^.]{0,60}?(?:\bis not\b|\bisn't\b|\bnot\b)\s+(?:be\s+)?(?:available|offered|provided|possible)"
-    r"|without[^.]{0,80}?sponsorship", re.I)
-YES = re.compile(
-    r"\bwe (?:do |can |will )?(?:offer|provide|sponsor)\b[^.]{0,60}?(?:visa|green card|sponsorship)"
-    r"|\b(?:visa|immigration|green card) sponsorship (?:is )?(?:available|offered|provided)"
-    r"|\bwill (?:provide|offer)\b[^.]{0,40}?(?:visa|green card|immigration) sponsorship", re.I)
-UNSURE = re.compile(r"guarantee|obligat|every role|every candidate|not all|case[- ]by[- ]case|\bmay\b|\bmight\b"
-                    r"|discriminat|regard(?:less)?\b|\bdenied\b|(?<!must )(?:\bnot|n't) (?:just|only|require)", re.I)
-LIMITED = re.compile(r"\bonly\b|\bexcept|\bnot for\b", re.I)  # a yes with an exception isn't a plain yes
-
-
-# A place that names the US or one of its states. Only for putting those first: nothing is left out by it.
-STATE_CODES = ("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA "
-               "RI SC SD TN TX UT VT VA WA WV WI WY DC").split()
-STATE_NAMES = ("Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|"
-               "Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|"
-               "Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|"
-               "Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|"
-               "Wisconsin|Wyoming|San Francisco|Seattle|Boston|Chicago|Austin|Palo Alto|Mountain View|Sunnyvale|San Jose|Santa Clara|"
-               "Menlo Park|Redwood City|Los Angeles|San Diego|Denver|Atlanta|NYC")
-US = re.compile(rf"\b(?:United States|USA|U\.S\.|US)\b|,\s*(?:{'|'.join(STATE_CODES)})\b|\b(?:{STATE_NAMES})\b")
-
-
-def plain(text: str) -> str:
-    """A posting's HTML or text as sentences on lines."""
-    text = html.unescape(text or "")
-    text = re.sub(r"</(?:p|li|div|h\d)>|<br\s*/?>", "\n", text, flags=re.I)
-    return re.sub(r"<[^>]+>", " ", text).replace("\u2019", "'").replace("\xa0", " ")
-
-
-def sponsorship(posting: str) -> str | None:
-    """'yes', 'no' or None, from the posting's own sentences."""
-    said: set[str] = set()
-    for sentence in re.split(r"(?<=[.!?])\s+|\n", plain(posting)):
-        if not (SPONSOR.search(sentence) and ABOUT_VISAS.search(sentence)):
-            continue
-        if UNSURE.search(sentence):  # first: "may but isn't obliged to sponsor" is no refusal
-            said.add("unsure")
-        elif NO.search(sentence):
-            said.add("no")
-        elif YES.search(sentence):
-            said.add("unsure" if LIMITED.search(sentence) else "yes")
-    return said.pop() if len(said) == 1 and said <= {"yes", "no"} else None
+class TooFast(Exception):
+    """429: enough for today."""
 
 
 def eastern_day(value) -> str | None:
@@ -127,58 +92,100 @@ def one_line(value, limit: int = 160) -> str | None:
     return s[:limit] or None
 
 
-def parse(system: str, data) -> list[dict]:
-    """A board's answer as openings. Raises when it isn't the shape expected, so a changed board keeps its last list."""
+def parse(system: str, data, name: str = "") -> list[dict]:
+    """A list's answer as openings. Raises when it isn't the shape expected, so a changed list keeps its last one."""
     out = []
     for j in data if system == "lever" else data["jobs"]:
         if system == "greenhouse":
-            job_id, title, url = j["id"], j["title"], j["absolute_url"]
-            place, posted = (j.get("location") or {}).get("name"), j.get("first_published")
+            job_id, title, url, posted = j["id"], j["title"], j["absolute_url"], j.get("first_published")
             words = j.get("content") or ""
         elif system == "lever":
-            job_id, title, url = j["id"], j["text"], j["hostedUrl"]
-            place, posted = (j.get("categories") or {}).get("location"), j.get("createdAt")
+            job_id, title, url, posted = j["id"], j["text"], j["hostedUrl"], j.get("createdAt")
             words = "\n".join([j.get("descriptionPlain") or "", *(x.get("content") or "" for x in j.get("lists") or []),
                                j.get("additionalPlain") or ""])
         else:
             if j.get("isListed") is False:
                 continue
-            job_id, title, url = j["id"], j["title"], j["jobUrl"]
-            place, posted = j.get("location"), j.get("publishedAt")
-            words = j.get("descriptionPlain") or j.get("descriptionHtml") or ""
-        if not (one_line(title) and str(url).startswith("https://")):
+            job_id, title, url, posted = j["id"], j["title"], j["jobUrl"], j.get("publishedAt")
+            words = j.get("descriptionHtml") or j.get("descriptionPlain") or ""
+        title = one_line(title)
+        if not title or NOT_A_JOB.search(title) or not str(url).startswith("https://"):
             continue
-        out.append({"job_id": str(job_id), "title": one_line(title), "place": one_line(place),
-                    "us": int(bool(US.search(str(place or "")))),
-                    "posted": eastern_day(posted) if posted else None, "url": str(url), "sponsor": sponsorship(words)})
+        out.append({"job_id": str(job_id), "title": title, "posted": eastern_day(posted) if posted else None, "url": str(url),
+                    "sponsor": sponsorship(words, title, name), "raw": j})
     return out
 
 
-def read_board(system: str, board: str) -> list[dict]:
+def read_board(system: str, board: str, name: str = "") -> list[dict]:
     url = URLS[system].format(board)
     if not robots_allowed(url):
         raise RuntimeError("robots.txt says no")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        body = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise Refused(f"refused {e.code}") from None
+        if e.code == 429:
+            raise TooFast("429") from None
+        if CHECK.search(e.read(200_000).decode("utf-8", "replace")):
+            raise Refused("a bot check") from None
+        raise
     try:
         data = json.loads(body)
     except ValueError:
         if CHECK.search(body.decode("utf-8", "replace")):
             raise Refused("a bot check") from None
         raise
-    return parse(system, data)
+    return parse(system, data, name)
+
+
+def known_cities(db, wanted: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """The (state, CITY) pairs DOL's PERM filings have a worksite in: what tells "Newark, CA" from "Amsterdam, NH"."""
+    ask = sorted(wanted)
+    found: set[tuple[str, str]] = set()
+    for i in range(0, len(ask), 100):
+        chunk = ask[i:i + 100]
+        found |= {(str(s), str(c)) for s, c in query_rows(
+            db, f"WITH want(state, city) AS (VALUES {', '.join(['(?, ?)'] * len(chunk))}) SELECT state, city FROM want WHERE EXISTS "
+                "(SELECT 1 FROM sponsor_cities s WHERE s.soc = '' AND s.state = want.state AND s.city = want.city)",
+            [x for pair in chunk for x in pair])}
+    return found
+
+
+def placed(db, system: str, openings: list[dict]) -> list[dict]:
+    """Each opening with its place read. Sponsorship is a question about the United States, so a job elsewhere says nothing on it."""
+    known = known_cities(db, set().union(*(pairs_of(system, o["raw"]) for o in openings), set()))
+    out = []
+    for o in openings:
+        at = read_place(system, o["raw"], known)
+        marks = [*at["states"], *(["remote"] if at["remote"] and at["us"] is not False else [])]
+        out.append({**{k: v for k, v in o.items() if k != "raw"}, "place": one_line(at["place"], 400),
+                    "states": f",{','.join(marks)}," if marks else "", "us": None if at["us"] is None else int(at["us"]),
+                    "sponsor": None if at["us"] is False else o["sponsor"]})
+    return out
+
+
+def store_lists(db, boards: list[dict]) -> None:
+    """Which employers each list belongs to, as the file has it now."""
+    run_stmts(db, (stmt("INSERT OR REPLACE INTO job_lists (employer_slug, system, board, name, main, listed) VALUES (?, ?, ?, ?, ?, 1)",
+                        [slug, e["system"], e["board"], e["name"], int(i == 0)]) for e in boards for i, slug in enumerate(e["employers"])), per_request=200)
+    here = {(slug, e["system"], e["board"]) for e in boards for slug in e["employers"]}
+    for row in query_rows(db, "SELECT employer_slug, system, board FROM job_lists WHERE listed = 1"):
+        if tuple(map(str, row)) not in here:
+            db.execute("UPDATE job_lists SET listed = 0 WHERE employer_slug = ? AND system = ? AND board = ?", list(row))
 
 
 def store(db, entry: dict, openings: list[dict], read_day: str, read_at: int) -> None:
-    """One board's list in place of its last one."""
-    cols = ("employer_slug", "system", "board", "job_id", "title", "place", "us", "posted", "url", "sponsor", "read_day", "read_at")
-    sql = f"INSERT OR REPLACE INTO {TABLE} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
-    rows = [{**o, "employer_slug": slug, "system": entry["system"], "board": entry["board"],
-             "read_day": read_day, "read_at": read_at} for slug in entry["employers"] for o in openings]
-    run_stmts(db, (stmt(sql, [r[c] for c in cols]) for r in rows), per_request=200)
-    db.execute(f"DELETE FROM {TABLE} WHERE system = ? AND board = ? AND read_at < ?",
-               [entry["system"], entry["board"], read_at])
+    """One list as it reads now: its jobs open, and the ones it no longer shows closed."""
+    cols = ("title", "place", "states", "us", "posted", "url", "sponsor", "read_day", "read_at")
+    sql = (f"INSERT INTO {TABLE} (system, board, job_id, open, first_day, {', '.join(cols)}) VALUES (?, ?, ?, 1, ?, {', '.join('?' * len(cols))}) "
+           f"ON CONFLICT (system, board, job_id) DO UPDATE SET open = 1, {', '.join(f'{c} = excluded.{c}' for c in cols)}")
+    key = [entry["system"], entry["board"]]
+    rows = [{**o, "read_day": read_day, "read_at": read_at} for o in openings]
+    run_stmts(db, (stmt(sql, [*key, r["job_id"], read_day, *(r[c] for c in cols)]) for r in rows), per_request=200)
+    db.execute(f"UPDATE {TABLE} SET open = 0 WHERE system = ? AND board = ? AND open = 1 AND read_at < ?", [*key, read_at])
 
 
 def refresh(db, slugs: list[str]) -> str:
@@ -196,27 +203,33 @@ def refresh(db, slugs: list[str]) -> str:
 
 
 def read_all(db, boards: list[dict], today: str) -> tuple[int, list[str], list[str]]:
-    """Every listed board read and stored: the openings, the boards not read, and those left alone for good."""
+    """Every list read and stored: the openings, the lists not read today, and those left alone since an earlier refusal."""
     held = {(str(s), str(b)) for s, b in query_rows(db, "SELECT system, board FROM job_boards_stopped")}
+    resting: set[str] = set()
     failed: list[str] = []
     stopped: list[str] = []
     total = 0
     for entry in boards:
-        name = f"{entry['system']}/{entry['board']}"
-        if (entry["system"], entry["board"]) in held:
+        system, name = entry["system"], f"{entry['system']}/{entry['board']}"
+        if (system, WHOLE) in held or (system, entry["board"]) in held:
             stopped.append(name)
             continue
+        if system in resting:
+            failed.append(name)
+            continue
         try:
-            openings = read_board(entry["system"], entry["board"])
+            openings = placed(db, system, read_board(system, entry["board"], entry["name"]))
             store(db, entry, openings, today, int(time.time() * 1000))
             total += len(openings)
             print(f"  {name}: {len(openings):,}", flush=True)
-        except Exception as e:  # noqa: BLE001 - one board's failure keeps its last list and the others are read
+        except Exception as e:  # noqa: BLE001 - one list's failure keeps its last answer and the others are read
             failed.append(name)
             print(f"::warning::{name}: {type(e).__name__}: {str(e)[:150]}", flush=True)
-            if isinstance(e, Refused) or (isinstance(e, urllib.error.HTTPError) and e.code in (401, 403)):
+            if isinstance(e, (Refused, TooFast)):
+                resting.add(system)
+            if isinstance(e, Refused):
                 db.execute("INSERT OR REPLACE INTO job_boards_stopped (system, board, day, why) VALUES (?, ?, ?, ?)",
-                           [entry["system"], entry["board"], today, str(e)[:150]])
+                           [system, WHOLE, today, f"{entry['board']}: {str(e)[:120]}"])
         time.sleep(PACE_S)
     return total, failed, stopped
 
@@ -224,13 +237,14 @@ def read_all(db, boards: list[dict], today: str) -> tuple[int, list[str], list[s
 def main() -> int:
     started = time.time()
     db = Database()
-    db.execute(DDL, [])
-    db.execute(DDL_STOPPED, [])
+    for sql in DDL:
+        db.execute(sql, [])
     boards = json.loads(BOARDS.read_text())
     today = today_et().isoformat()
+    store_lists(db, boards)
     total, failed, stopped = read_all(db, boards, today)
     read = len(boards) - len(failed) - len(stopped)
-    note = f"{total:,} openings from {read} of {len(boards)} boards"
+    note = f"{total:,} openings from {read} of {len(boards)} lists"
     if failed:
         note += f"; not read: {', '.join(failed)}"
     if stopped:
@@ -240,7 +254,8 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 - the lists are stored; the run says the pages weren't told
         refreshed = f"{NOT_REFRESHED}{type(e).__name__}"
     note += f"; {refreshed}"
-    bad = bool(failed or stopped) or refresh_refused(refreshed)
+    # A list that stays stopped was reported the day it stopped; it's news again only when many are unread.
+    bad = bool(failed) or read < 0.9 * len(boards) or refresh_refused(refreshed)
     record_run(db, SCRIPT, status="partial" if bad else "ok", rows_written=total, note=note, started_at=started)
     print(note, flush=True)
     return 1 if bad else 0
