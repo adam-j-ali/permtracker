@@ -30,7 +30,7 @@ export function mondayOf(day: string): string {
 const firstOfMonth = (day: string) => `${day.slice(0, 7)}-01`;
 
 /** Every day from `from` to `to`, both included. */
-export function daysFrom(from: string, to: string): string[] {
+export function daysThrough(from: string, to: string): string[] {
   const length = daysBetween(from, to) + 1;
   return Array.from({ length: Math.max(0, length) }, (_, i) => addDaysToISO(from, i));
 }
@@ -77,12 +77,12 @@ export function headline(growth: Growth, key: HourlyKey): HeadlineFigure {
   const yesterday = addDaysToISO(today, -1);
 
   const monday = mondayOf(today);
-  const week = daysFrom(monday, today);
-  const lastWeek = daysFrom(addDaysToISO(monday, -7), addDaysToISO(monday, -1));
+  const week = daysThrough(monday, today);
+  const lastWeek = daysThrough(addDaysToISO(monday, -7), addDaysToISO(monday, -1));
 
-  const thisMonth = daysFrom(firstOfMonth(today), today);
+  const thisMonth = daysThrough(firstOfMonth(today), today);
   const lastMonthEnd = addDaysToISO(firstOfMonth(today), -1);
-  const lastMonth = daysFrom(firstOfMonth(lastMonthEnd), lastMonthEnd);
+  const lastMonth = daysThrough(firstOfMonth(lastMonthEnd), lastMonthEnd);
 
   return {
     today: map.get(today)?.[key].all ?? 0,
@@ -158,4 +158,85 @@ export function buckets(growth: Growth, metric: ChartMetric, grain: Grain, range
   });
   const count = Math.min(columnsIn(range, grain), all.length);
   return all.slice(all.length - count).map((b, i) => ({ ...b, before: all[all.length - count + i - count]?.value ?? null }));
+}
+
+/** The days of this week, Monday to Sunday, each with its row and the row a week earlier. */
+export function weekDays(growth: Growth): Array<{ day: string; today: boolean; row: GrowthDay | null; last: GrowthDay | null }> {
+  const map = byDay(growth.days);
+  const today = easternDay(growth.now);
+  const monday = mondayOf(today);
+  return daysThrough(monday, addDaysToISO(monday, 6)).map((day) => ({
+    day,
+    today: day === today,
+    row: day > today ? null : (map.get(day) ?? null),
+    last: map.get(addDaysToISO(day, -7)) ?? null,
+  }));
+}
+
+/** The `length` days ending `ago` days before today, or null when the rows don't hold them all. */
+export function daysEnding(growth: Growth, length: number, ago: number): GrowthDay[] | null {
+  const map = byDay(growth.days);
+  const end = addDaysToISO(easternDay(growth.now), -ago);
+  const rows = daysThrough(addDaysToISO(end, 1 - length), end).map((d) => map.get(d));
+  return rows.every((r): r is GrowthDay => r !== undefined) ? (rows as GrowthDay[]) : null;
+}
+
+/** A sum over days; null when there are none or any of them couldn't be read, since a short sum reads as a fall. */
+export function sumOf(rows: readonly GrowthDay[] | null, of: (row: GrowthDay) => number | null): number | null {
+  if (!rows) return null;
+  let total = 0;
+  for (const row of rows) {
+    const value = of(row);
+    if (value === null) return null;
+    total += value;
+  }
+  return total;
+}
+
+export const FUNNEL: ReadonlyArray<{ key: string; label: string; of: (row: GrowthDay) => number | null }> = [
+  { key: "people", label: "Visitors, counted by day", of: (r) => r.visits?.people ?? null },
+  { key: "lookups", label: "Lookups, case and receipt", of: (r) => (r.visits ? r.visits.lookups + r.visits.receiptLookups : null) },
+  { key: "asked", label: "Alerts asked for", of: (r) => r.alerts.asked },
+  { key: "confirmed", label: "Alerts confirmed", of: (r) => r.alerts.all },
+  { key: "accounts", label: "Accounts made", of: (r) => r.accounts.all },
+  { key: "cases", label: "Cases added", of: (r) => r.cases.all },
+];
+
+/** The newest reading of who's active, and the one `ago` days before it. */
+export function peopleChange(growth: Growth, ago: number): { now: GrowthDay["people"]; before: GrowthDay["people"] } {
+  const newest = [...growth.days].reverse().find((d) => d.people !== null);
+  if (!newest) return { now: null, before: null };
+  return { now: newest.people, before: byDay(growth.days).get(addDaysToISO(newest.day, -ago))?.people ?? null };
+}
+
+/** One line a day, newest first. A figure nobody read is an empty cell. */
+export function dailyCsv(growth: Growth): string {
+  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Visitors", "Page views", "Case lookups", "Receipt lookups", "Google clicks", "Google showings", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
+  const lines = [...growth.days].reverse().map((d) =>
+    [
+      d.day,
+      d.accounts.all,
+      d.accounts.practice,
+      d.accounts.waiting,
+      d.accounts.other,
+      d.accounts.unsaid,
+      d.cases.all,
+      d.alerts.asked,
+      d.alerts.all,
+      d.alerts.stopped,
+      d.visits?.people,
+      d.visits?.views,
+      d.visits?.lookups,
+      d.visits?.receiptLookups,
+      d.visits?.googleClicks,
+      d.visits?.googleShown,
+      d.people?.active7,
+      d.people?.active30,
+      d.people?.quiet30,
+      d.people?.total,
+    ]
+      .map((v) => v ?? "")
+      .join(","),
+  );
+  return [head.join(","), ...lines].join("\n");
 }

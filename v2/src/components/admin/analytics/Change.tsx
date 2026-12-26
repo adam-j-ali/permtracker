@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from "@phosphor-icons/react/ssr";
 
 import { cn } from "@/lib/utils";
 import type { Direction } from "./words";

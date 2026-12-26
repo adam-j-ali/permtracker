@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, type ComponentProps } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Growth } from "@convex/lib/growthShape";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
-import { AdminStatsGrid } from "@/components/admin/AdminStatsGrid";
 import { AnalyticsPanel } from "@/components/admin/analytics/AnalyticsPanel";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { useListSize } from "@/components/ui/pagination";
@@ -35,6 +34,13 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
+/** Mounted only while its tab is open, so the daily rows are read only then. */
+function AnalyticsTab(props: Omit<ComponentProps<typeof AnalyticsPanel>, "growth">) {
+  // The daily rows (convex/lib/growthShape.ts). Undefined until a query fills it.
+  const growth: Growth | undefined = undefined;
+  return <AnalyticsPanel growth={growth} {...props} />;
+}
+
 export default function AdminDashboardClient({ dolMonth = null, uscisCalls = false }: { dolMonth?: string | null; uscisCalls?: boolean }) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
@@ -47,8 +53,6 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
   const skip = isSigningOut || authLoading || !isAdmin;
-  // The daily rows the Analytics tab draws (convex/lib/growthShape.ts). Undefined until a query fills it.
-  const growth: Growth | undefined = undefined;
   const signals = useQuery(api.adminSignals.getSignals, skip ? "skip" : {});
   const delivery = useQuery(api.adminDelivery.getDelivery, skip ? "skip" : {});
   const firmClaims = useQuery(api.firmClaims.listForAdmin, skip ? "skip" : {});
@@ -220,13 +224,17 @@ export default function AdminDashboardClient({ dolMonth = null, uscisCalls = fal
             label: "Analytics",
             aliases: ["overview"],
             content: (
-              <div className="space-y-8">
-                <AnalyticsPanel growth={growth} totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }} />
-                <AdminStatsGrid data={data} />
-                {signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
-                <QuizResultsPanel data={quizResults} />
-                <ChatToolsPanel data={chatTools} />
-              </div>
+              <AnalyticsTab
+                totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }}
+                account={data}
+                uses={
+                  <>
+                    <QuizResultsPanel data={quizResults} />
+                    <ChatToolsPanel data={chatTools} />
+                  </>
+                }
+                latest={signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
+              />
             ),
           },
           {
