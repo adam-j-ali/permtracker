@@ -1,4 +1,5 @@
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
+import { PhonePart } from "@/components/ui/phone-part";
 import { MoreText } from "@/components/data/MoreText";
 import { easternDay } from "@convex/lib/time";
 import { EarlierMonthFolds } from "@/components/bulletin/EarlierMonthFolds";
@@ -226,6 +227,8 @@ export default async function FamilyBulletinPage() {
     temporalCoverage: board ? `${board.firstMonth}/${board.lastMonth}` : undefined,
   };
 
+  const filing = board?.datesForFiling.find((c) => c.category === "F2A" && c.country === "worldwide");
+  const filingLine = filing ? `F2A, the rest of the world: ${cutoffLabel(filing.latest)}.` : "The chart USCIS sometimes takes for an I-485.";
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -279,50 +282,62 @@ export default async function FamilyBulletinPage() {
               dates for filing they qualify. */}
           <UscisChartNote charts={uscisCharts} only="family" className="mt-8" />
           <ConsularPauseNote className="mt-6" />{" "}
+          <PhonePart title={`Dates for filing, ${formatMonth(board.lastMonth)}`} line={filingLine} className="mt-10 sm:mt-0">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <Board
             cells={board.datesForFiling}
             lastMonth={board.lastMonth}
             title={`Dates for filing, ${formatMonth(board.lastMonth)}`}
             note="The chart USCIS sometimes lets applicants file an I-485 against, ahead of final action. USCIS decides each month whether it applies. The bulletin doesn't."
           />
+          </div>
+          </PhonePart>
         </>
       ) : null}
 
       {board ? (
-        <section className="mt-10">
-          <h2 className={SECTION_TITLE}>What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
-          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            Final action dates in every earlier {MONTH_NAMES[nextMonth - 1]} bulletin we hold, each measured against the month
-            before it. It&apos;s what happened, not a forecast.
-          </p>{" "}
-          <EarlierMonthFolds sections={earlier} month={MONTH_NAMES[nextMonth - 1]!} newest={formatMonth(board.lastMonth) ?? board.lastMonth} />
-        </section>
+        <PhonePart title={`What earlier ${MONTH_NAMES[nextMonth - 1]} bulletins did`} line={`${earlier.length} categories, each measured against the month before.`} row className="sm:mt-0">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-10">
+              <h2 className={SECTION_TITLE}>What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+                Final action dates in every earlier {MONTH_NAMES[nextMonth - 1]} bulletin we hold, each measured against the month
+                before it. It&apos;s what happened, not a forecast.
+              </p>{" "}
+              <EarlierMonthFolds sections={earlier} month={MONTH_NAMES[nextMonth - 1]!} newest={formatMonth(board.lastMonth) ?? board.lastMonth} />
+            </section>
+          </div>
+        </PhonePart>
       ) : null}{" "}
 
       {awaiting ? <FamilyAwaiting data={awaiting} names={CATEGORY} /> : null}
 
-      <section className="mt-10 max-w-3xl">
-        <h2 className={SECTION_TITLE}>What this page doesn&apos;t do</h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"It gives no queue position. USCIS publishes its I-485 inventory by priority date only for employment " +
-              "categories, so a family “queue position” from any source is a guess. When the date check says when a " +
-              "cutoff may reach your date, it's the cutoff's own past pace, with how far off that pace has been."}
-          </KeepWhole>
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          Each bulletin is read from the State Department&apos;s pages the day it appears. The employment cutoffs,
-          month by month, are on{" "}
-          <Link href="/tools/i485-queue-position#bulletin" className="link">
-            your place in the green card line
-          </Link>{" "}
-          and the coming month&apos;s pattern on{" "}
-          <Link href="/visa-bulletin" className="link">
-            the next bulletin
-          </Link>
-          .
-        </p>
-      </section>
+      <PhonePart title="What this page doesn't do" line={"No queue position: USCIS publishes none for family lines."} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-10 max-w-3xl">
+            <h2 className={SECTION_TITLE}>What this page doesn&apos;t do</h2>{" "}
+            <p className="mt-3 text-base leading-relaxed text-soft">
+              <KeepWhole>
+                {"It gives no queue position. USCIS publishes its I-485 inventory by priority date only for employment " +
+                  "categories, so a family “queue position” from any source is a guess. When the date check says when a " +
+                  "cutoff may reach your date, it's the cutoff's own past pace, with how far off that pace has been."}
+              </KeepWhole>
+            </p>{" "}
+            <p className="mt-3 text-base leading-relaxed text-soft">
+              Each bulletin is read from the State Department&apos;s pages the day it appears. The employment cutoffs,
+              month by month, are on{" "}
+              <Link href="/tools/i485-queue-position#bulletin" className="link">
+                your place in the green card line
+              </Link>{" "}
+              and the coming month&apos;s pattern on{" "}
+              <Link href="/visa-bulletin" className="link">
+                the next bulletin
+              </Link>
+              .
+            </p>
+          </section>
+        </div>
+      </PhonePart>
       <GuideNext slug="marrying-a-us-citizen">{"Marrying a US citizen or permanent resident"}</GuideNext>{" "}
       <GuidesFor page="/visa-bulletin/family" skip={["marrying-a-us-citizen"]} />{" "}
       {awaiting ? <DataProvenance datasets={["visa-bulletin", "uscis-family-awaiting-visa"]} /> : null}
