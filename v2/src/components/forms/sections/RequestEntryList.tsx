@@ -135,6 +135,7 @@ export function RequestEntryList({
   quietWhenEmpty = false,
 }: RequestEntryListProps) {
   const { label, name, agency } = requestCopy(kind, form);
+  const adds = `${label}${kind === "rfe" && LATER_DECISIONS_OPEN ? " or notice" : ""}`;
   const { entries, total, addEntry, removeEntry } = useRequestEntryArray(kind, form);
   const onForm = kind === "rfe" && form ? form : null;
 
@@ -192,7 +193,7 @@ export function RequestEntryList({
           className="gap-1.5"
         >
           <PlusIcon className="h-4 w-4" />
-          <KeepWhole>{`Add ${label}${kind === "rfe" && LATER_DECISIONS_OPEN ? " or notice" : ""}`}</KeepWhole>
+          <KeepWhole>{`Add ${adds}`}</KeepWhole>
         </Button>
 
         {hasActiveEntry && (
@@ -237,7 +238,7 @@ export function RequestEntryList({
       {entries.length === 0 && !quietWhenEmpty && (
         <div className="border-2 border-dashed border-border p-6 text-center">
           <p className="text-sm text-muted-foreground">
-            {keepWhole(`No ${label}s recorded. Click "Add ${label}" to track a ${name} from ${agency}.`)}
+            {keepWhole(`No ${label}s recorded. Click "Add ${adds}" to track a ${name} from ${agency}.`)}
           </p>
         </div>
       )}

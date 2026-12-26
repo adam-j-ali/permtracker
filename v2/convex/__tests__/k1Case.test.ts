@@ -81,7 +81,7 @@ describe("a K-1 case", () => {
     await finishScheduledFunctions(t);
   });
 
-  it("gives the assistant a request's dates and nothing that says it's a K-1, however the case is read", async () => {
+  it("gives the assistant no request on it and nothing that says it's a K-1, however the case is read", async () => {
     vi.stubEnv("K1_ROAD", "on");
     vi.stubEnv("FIRM_ROADS_OPEN", "on");
     const t = createTestContext();
@@ -98,7 +98,7 @@ describe("a K-1 case", () => {
     ];
     for (const read of reads) {
       expect(read.employerName).toBe("Road");
-      expect(read.rfeEntries).toEqual([{ id: "r1", receivedDate: "2025-09-01", responseDueDate: "2025-11-24", createdAt: 1 }]);
+      expect(read.rfeEntries).toEqual([]);
       expect(JSON.stringify(read)).not.toMatch(/k1|K-1|I-129F|IOE0000000004|met|fianc|wedding/);
     }
     await finishScheduledFunctions(t);

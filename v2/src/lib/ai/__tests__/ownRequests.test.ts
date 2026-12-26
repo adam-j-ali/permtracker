@@ -1,4 +1,4 @@
-/** A request for evidence the assistant isn't given is never answered "no", and nothing changes while the switch is off. */
+/** A request for evidence the assistant isn't given is never answered "no", and nothing changes while both switches are off. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ open: true }));
@@ -6,6 +6,12 @@ const answers: Record<string, unknown> = {};
 vi.mock("server-only", () => ({}));
 vi.mock("@convex/lib/ownFilingRfe", () => ({
   get OWN_FILING_RFE_OPEN() {
+    return state.open;
+  },
+}));
+vi.mock("@convex/lib/laterDecisions", async (original) => ({
+  ...(await original<object>()),
+  get LATER_DECISIONS_OPEN() {
     return state.open;
   },
 }));
@@ -73,7 +79,7 @@ describe("while a request can be kept on the person's own filing", () => {
   });
 });
 
-describe("while it's off", () => {
+describe("while both are off", () => {
   beforeEach(() => {
     state.open = false;
   });

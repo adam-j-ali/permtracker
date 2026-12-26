@@ -100,7 +100,7 @@ describe("a request its form's decision ended", () => {
     // An update sends the entries alone: the decision is on the case it's saved to.
     expect(requestEntryProblems({ rfeEntries: [asked("I-130"), next] } as never, approved as never)).toEqual([]);
     const h1bNext = { ...onH1b, h1bApprovalDate: "2026-12-20", h1bExtensionFilingDate: "2026-12-22" };
-    expect(stepSentChoices("I-129", h1bNext)).toEqual(["rfe"]);
+    expect(stepSentChoices("I-129", h1bNext)).toEqual(["rfe", "deny"]);
   });
 
   it("a notice of intent to revoke stays due after the approval it's about", () => {
