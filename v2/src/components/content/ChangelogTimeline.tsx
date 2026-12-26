@@ -1,7 +1,7 @@
 /**
  * ChangelogTimeline
  *
- * The changelog as one short dated list: the date, what kind of change it was,
+ * The changelog as one short dated list: the date, "Correction" on a correction,
  * the title (linking to the entry) and its one-line summary. Each entry's
  * picture and tags live on the entry's own page; on the list they made every
  * row a screen tall and the pictures meant little out of context (round 3,
@@ -10,7 +10,6 @@
 
 import Link from "next/link";
 import type { PostSummary } from "@/lib/content/types";
-import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 // Shared formatting for the entry's published/updated <time> elements. Module
@@ -24,12 +23,8 @@ const DATE_FMT: Intl.DateTimeFormatOptions = {
 const fmtDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-US", DATE_FMT);
 
-/** One soft fill per kind of change, with the ink edge every chip carries. */
-const KIND_FILL: Record<string, string> = {
-  Release: "bg-primary text-black",
-  Feature: "bg-soft-info",
-  Correction: "bg-soft-warn",
-};
+/** Only a correction is named: every other row is an update, on a page of updates. */
+const NAMED_KIND = "Correction";
 
 interface ChangelogTimelineProps {
   posts: PostSummary[];
@@ -80,22 +75,15 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
             className="relative scroll-mt-24 pb-6 pl-8 last:pb-0"
           >
             <span
-              className="absolute left-0 top-1.5 size-4 border-2 border-border bg-primary"
+              className="absolute left-0 top-1.5 size-4 border-2 border-foreground bg-card"
               aria-hidden="true"
             />
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <time dateTime={entry.date} className="font-heading font-semibold">
                 {fmtDate(entry.date)}
               </time>{" "}
-              {kind ? (
-                <span
-                  className={cn(
-                    "border-2 border-border px-2 py-0.5 font-heading text-sm font-semibold",
-                    KIND_FILL[kind] ?? "bg-card",
-                  )}
-                >
-                  {kind}
-                </span>
+              {kind === NAMED_KIND ? (
+                <span className="border-2 border-border bg-soft-warn px-2 py-0.5 font-heading text-sm font-semibold">{kind}</span>
               ) : null}{" "}
               {updated ? (
                 <span className="text-muted-foreground">

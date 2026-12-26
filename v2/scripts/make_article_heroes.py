@@ -13,6 +13,9 @@
   capture  a live page, captured by scripts/capture_article_heroes.mjs, whole,
            its bottom cut back to a blank band if the capture ran through a block
 
+  drawing  one of the site's colour pictures, for an update post: made by
+           scripts/draw_update_heroes.mjs, so this script passes over it
+
 Everything but a photograph of a place is shown whole on a plain ground, inside
 the band a 16:9 guide card shows (Oct 26 2026: 110 of 127 headers were 4:3
 crops that ended mid-chart or mid-sentence). Those are listed in
@@ -255,6 +258,8 @@ def main() -> int:
     whole: list[str] = []
     for key, s in spec.items():
         if a.only and key not in a.only:
+            continue
+        if "drawing" in s:
             continue
         kind, slug = key.split("/", 1)
         # Listed whether or not this run remakes the file, so a header whose source is missing

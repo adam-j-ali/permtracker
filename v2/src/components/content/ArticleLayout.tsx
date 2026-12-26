@@ -12,6 +12,7 @@ import { articleStage } from "@/lib/stageLinks";
 import { answerHoldsBox } from "./ArticleAnswer";
 import { ArticleCaseBox } from "./ArticleCaseBox";
 import ArticleHeader from "./ArticleHeader";
+import { UpdateHeader } from "./UpdateHeader";
 import ArticleBody from "./ArticleBody";
 import RelatedPosts from "./RelatedPosts";
 import ContentCTA from "./ContentCTA";
@@ -43,7 +44,7 @@ export default function ArticleLayout({
     <article>
       {/* A lime bar along the top of the screen that fills as the article is read. */}
       <ReadingProgress />
-      <ArticleHeader meta={meta} type={type} answer={answer} />
+      {meta.picture ? <UpdateHeader meta={meta} picture={meta.picture} /> : <ArticleHeader meta={meta} type={type} answer={answer} />}
       {/* Guides and posts open with the case box, like every other page. A release note is for a different reader. */}
       {type === "changelog" || answerHoldsBox(type, slug) ? null : <ArticleCaseBox stage={stage} />}
 
