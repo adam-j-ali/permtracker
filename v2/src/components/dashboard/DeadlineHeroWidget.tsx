@@ -17,11 +17,9 @@ import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
-import { usePrintSheet } from "@/components/ui/print-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readerToday } from "@/lib/readerToday";
 import AddCaseButton from "./AddCaseButton";
-import { DeadlinesPrintSheet } from "./DeadlinesPrintSheet";
+import { PrintWeek } from "./PrintWeek";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -164,20 +162,6 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
         </div>
       </div>
     </section>
-  );
-}
-
-/** What's late and what's due within seven days, on paper; nothing to press when there's neither. */
-function PrintWeek({ items }: { items: readonly DeadlineItem[] }): ReactNode {
-  const printer = usePrintSheet(() => <DeadlinesPrintSheet items={items} printedOn={formatDeadlineDate(readerToday())} />);
-  if (items.length === 0) return null;
-  return (
-    <>
-      <button type="button" onClick={printer.print} className="link inline-flex min-h-11 items-center text-sm">
-        Print this week
-      </button>
-      {printer.sheet}
-    </>
   );
 }
 

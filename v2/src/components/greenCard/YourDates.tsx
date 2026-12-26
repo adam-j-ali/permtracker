@@ -5,6 +5,7 @@ import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
 import { caseTitle } from "@convex/lib/caseLabel";
 
+import { PrintWeek } from "@/components/dashboard/PrintWeek";
 import { Fold } from "@/components/greenCard/LaneAnswer";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
@@ -12,6 +13,8 @@ import type { CaseName } from "@/lib/myCase/whose";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 
+/** The days ahead the printed sheet holds. */
+const WEEK_DAYS = 7;
 /** How many dates show before the rest wait behind their count. */
 const SHOWN = 3;
 /** A date this near, or late, is said before the figures (WaitingHome). */
@@ -57,7 +60,8 @@ export function YourDates({ dates, nameOf }: { dates: readonly DeadlineItem[]; n
         ) : null}{" "}
         <Link href="/calendar" className="link inline-flex min-h-11 items-center text-base font-semibold">
           Open your calendar
-        </Link>
+        </Link>{" "}
+        <PrintWeek items={dates.filter((d) => d.daysUntil <= WEEK_DAYS)} />
       </div>
     </section>
   );

@@ -85,7 +85,7 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     expect(container.textContent).toContain("Next: Asylum interview");
     unmount();
     state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted" }];
-    expect(render(<WaitingHome />).container.textContent).toContain("Next: The card");
+    expect(render(<WaitingHome />).container.textContent).toContain("Next: Green card");
   });
 
   it("leads with the case it answers for, its answer inside its card, and never says You're here on someone else's", () => {
