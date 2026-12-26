@@ -2,6 +2,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { Fragment } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { COUNTRY_LABEL, summariseMoves, type SameMonthMove } from "@/lib/bulletinNext";
 import type { CountryKey, Cutoff } from "@/lib/perm";
@@ -85,25 +86,20 @@ export function EarlierMonthFolds({
             </span>
           </summary>{" "}
           <ScrollBox cue label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-3 sm:p-4">
-            <table className="w-full min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
+            <table className="w-full border-t-2 border-[var(--object-border)] text-sm sm:min-w-[720px]">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>
                   <th className="p-3 text-left text-sm">Country{" "}</th>
                   <th className="p-3 text-left text-sm">Cutoff, {newest}{" "}</th>
-                  <th className="p-3 text-left text-sm">Earlier {month}s{" "}</th>
-                  <th className="p-3 text-left text-sm">Each one{" "}</th>
-                  {showAhead ? <th className="p-3 text-left text-sm">Ahead of the cutoff{" "}</th> : null}
+                  <th className="p-3 text-left text-sm max-sm:hidden">Earlier {month}s{" "}</th>
+                  <th className="p-3 text-left text-sm max-sm:hidden">Each one{" "}</th>
+                  {showAhead ? <th className="p-3 text-left text-sm max-sm:hidden">Ahead of the cutoff{" "}</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {s.rows.map((r) => {
                   const sum = summariseMoves(r.moves);
-                  return (
-                    <tr key={r.country} className="border-t-2 border-border align-top">
-                      <td className="p-3 font-semibold">{COUNTRY_LABEL[r.country]}{" "}</td>
-                      <td className="p-3 font-mono">{cutoffLabel(r.cutoff)}{" "}</td>
-                      <td className="p-3">
-                        {sum.count === 0 ? (
+                  const summary = sum.count === 0 ? (
                           <span className="text-muted-foreground">none held</span>
                         ) : (
                           <>
@@ -116,10 +112,8 @@ export function EarlierMonthFolds({
                               <span className="block text-sm text-muted-foreground">median {sum.medianDays > 0 ? "+" : ""}{sum.medianDays} days, range {sum.minDays} to {sum.maxDays}</span>
                             ) : null}
                           </>
-                        )}
-                      {" "}</td>
-                      <td className="move-list p-3 font-mono text-sm leading-relaxed">
-                        {r.moves.map((m, i) => (
+                        );
+                  const moves = r.moves.map((m, i) => (
                           // Mapped siblings arrive with nothing between them; the
                           // space is part of each iteration or it does not exist.
                           // `move-list` (globals.css) keeps each move on one line
@@ -128,15 +122,36 @@ export function EarlierMonthFolds({
                             {i > 0 ? ", " : null}
                             <span>{m.bulletinMonth.slice(0, 4)} {moveLabel(m)}</span>
                           </Fragment>
-                        ))}
-                      {" "}</td>
-                      {showAhead ? (
-                      <td className="p-3">
-                        {r.ahead ? (
+                        ));
+                  const ahead = r.ahead ? (
                           <span className="font-mono">{r.ahead.exact ? r.ahead.low.toLocaleString("en-US") : `${r.ahead.low.toLocaleString("en-US")} to ${r.ahead.high.toLocaleString("en-US")}`}</span>
                         ) : (
                           <span className="text-muted-foreground">{r.cutoff?.kind === "current" ? "no cutoff" : "not published"}</span>
-                        )}
+                        );
+                  return (
+                    <tr key={r.country} className="border-t-2 border-border align-top">
+                      <td className="p-3 font-semibold">
+                        {COUNTRY_LABEL[r.country]}{" "}
+                        <FoldedFigures
+                          wrap
+                          className="font-normal"
+                          items={[
+                            { key: "earlier", label: `Earlier ${month}s`, value: <span>{summary}</span> },
+                            { key: "moves", label: "Each one", value: <span className="move-list font-mono">{moves}</span> },
+                            { key: "ahead", label: "Ahead of the cutoff", value: showAhead ? ahead : null },
+                          ]}
+                        />
+                      </td>
+                      <td className="p-3 font-mono">{cutoffLabel(r.cutoff)}{" "}</td>
+                      <td className="p-3 max-sm:hidden">
+                        {summary}
+                      {" "}</td>
+                      <td className="move-list p-3 font-mono text-sm leading-relaxed max-sm:hidden">
+                        {moves}
+                      {" "}</td>
+                      {showAhead ? (
+                      <td className="p-3 max-sm:hidden">
+                        {ahead}
                       {" "}</td>
                       ) : null}
                     </tr>

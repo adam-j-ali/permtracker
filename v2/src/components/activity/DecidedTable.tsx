@@ -5,9 +5,10 @@ import { useRef, useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
 
-import { SortableHeader } from "@/components/tools/SortableHeader";
+import { SortableHeader, SortableSortBox } from "@/components/tools/SortableHeader";
 import type { SortState } from "@/lib/tableSort";
 import { DECIDED_COLUMNS } from "@/lib/lists/activityList";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { PROGRAM_LABEL } from "@/lib/changeProgram";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import
 // line on its own, so a type import wrapped over several lines reads as a
@@ -105,8 +106,9 @@ export function DecidedTable({
   return (
     <>
     <div ref={top} className="mt-4 scroll-mt-28">
+    {sortable ? <SortableSortBox columns={DECIDED_COLUMNS} sort={sort} onSort={onSort} className="mb-3" /> : null}{" "}
     <ScrollBox cue label={caption}>
-      <table className="w-full min-w-[1720px] border-collapse text-left text-base">
+      <table className="w-full border-collapse sm:min-w-[1720px] text-left text-base">
         <caption className="sr-only">{caption}</caption>
         <SortableHeader
           columns={DECIDED_COLUMNS}
@@ -124,7 +126,7 @@ export function DecidedTable({
               key={`${c.program}:${c.caseNumber}`}
               className="border-t-2 border-border/30 align-top"
             >
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-base">
+              <td className="px-3 py-3 font-mono text-base sm:whitespace-nowrap">
                 {/* PendingLink: the case page asks DOL live for a case it doesn't hold, seconds of a press that
                     looked ignored. The dot holds its place, so the column never widens under the press. */}
                 <PendingLink
@@ -133,14 +135,32 @@ export function DecidedTable({
                 >
                   {c.caseNumber}
                 </PendingLink>{" "}
+                <FoldedFigures
+                  wrap
+                  className="whitespace-normal font-sans"
+                  items={[
+                    { key: "program", label: "Program", value: PROGRAM_LABEL[c.program] },
+                    { key: "decided", label: "Decided", value: c.decidedOn },
+                    { key: "employer", label: "Employer", value: c.employerSlug ? <IntentLink href={entityHref("employer", c.employerSlug)} className="link inline-flex min-h-11 items-center">{c.employerName}</IntentLink> : c.employerName },
+                    { key: "title", label: "Job title", value: c.jobTitle },
+                    { key: "soc", label: "Occupation", value: c.socTitle ?? c.socCode },
+                    { key: "state", label: "State", value: c.state },
+                    { key: "city", label: "City", value: c.worksiteCity },
+                    { key: "wage", label: "Wage", value: c.wage === null ? null : <>{wageText(c)} <YearlyPayNote wage={c.wage} unit={c.wageUnit} short /></> },
+                    { key: "firm", label: "Law firm", value: c.attorneySlug ? <IntentLink href={entityHref("attorney", c.attorneySlug)} className="link inline-flex min-h-11 items-center">{c.attorneyName}</IntentLink> : c.attorneyName },
+                    { key: "citizenship", label: "Citizenship", value: c.citizenship },
+                    { key: "visa", label: "Visa", value: c.visaClass },
+                    { key: "education", label: "Education", value: c.education },
+                  ]}
+                />
               </td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft">
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft max-sm:hidden">
                 {PROGRAM_LABEL[c.program]}{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm">
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">
                 {c.decidedOn}{" "}
               </td>
-              <td className="px-3 py-3 font-bold">
+              <td className="px-3 py-3 font-bold max-sm:hidden">
                 {c.employerSlug ? (
                   <IntentLink
                     href={entityHref("employer", c.employerSlug)}
@@ -152,21 +172,21 @@ export function DecidedTable({
                   (c.employerName ?? "")
                 )}{" "}
               </td>
-              <td className="px-3 py-3 text-soft">{c.jobTitle ?? ""}{" "}</td>
-              <td className="px-3 py-3 text-sm text-soft">
+              <td className="px-3 py-3 text-soft max-sm:hidden">{c.jobTitle ?? ""}{" "}</td>
+              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">
                 {c.socTitle ?? c.socCode ?? ""}{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm">
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">
                 {c.state ?? ""}{" "}
               </td>
-              <td className="px-3 py-3 text-sm text-soft">
+              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">
                 {c.worksiteCity ?? ""}{" "}
               </td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm tabular-nums">
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm tabular-nums max-sm:hidden">
                 {wageText(c)}{" "}
                 <YearlyPayNote wage={c.wage} unit={c.wageUnit} short />
               </td>
-              <td className="px-3 py-3 text-sm text-soft">
+              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">
                 {c.attorneySlug ? (
                   <IntentLink
                     href={entityHref("attorney", c.attorneySlug)}
@@ -178,9 +198,9 @@ export function DecidedTable({
                   (c.attorneyName ?? "")
                 )}{" "}
               </td>
-              <td className="px-3 py-3 text-sm text-soft">{c.citizenship ?? ""}{" "}</td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm">{c.visaClass ?? ""}{" "}</td>
-              <td className="px-3 py-3 text-sm text-soft">{c.education ?? ""}{" "}</td>
+              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">{c.citizenship ?? ""}{" "}</td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">{c.visaClass ?? ""}{" "}</td>
+              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">{c.education ?? ""}{" "}</td>
               <td className="whitespace-nowrap px-3 py-3">
                 <CaseStatusChip status={c.status} />{" "}
               </td>

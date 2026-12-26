@@ -142,7 +142,7 @@ export async function OccupationReference({
         >
           <PayBands bands={bands} label={`${name}: market pay and DOL wage levels`} />
           <ScrollBox cue label="Market pay and DOL wage levels, by area" className="mt-6">
-            <table className="w-full min-w-[40rem] text-left text-base">
+            <table className="pin-first w-full min-w-[40rem] text-left text-base">
               <caption className="sr-only">Market pay and DOL wage levels, by area{" "}</caption>
               <thead>
                 <tr className="border-b-2 border-border text-sm text-muted-foreground">
@@ -198,7 +198,7 @@ export async function OccupationReference({
             const SHOWN = 4;
             const table = (rows: typeof years, head: boolean, label: string) => (
               <ScrollBox cue label={label} className="mt-3">
-                <table className="w-full min-w-[34rem] table-fixed text-left text-base">
+                <table className="pin-first w-full min-w-[34rem] table-fixed text-left text-base">
                   <caption className="sr-only">{label}, {busiest.name}{" "}</caption>
                   <colgroup>
                     <col className="w-[28%]" />

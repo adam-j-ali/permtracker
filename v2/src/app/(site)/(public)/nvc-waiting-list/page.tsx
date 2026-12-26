@@ -69,7 +69,7 @@ const rowId = (key: string) => `nvc-row-${key}`;
 function YearTable({ rows }: { rows: CategorySeries[] }) {
   return (
     <ScrollBox label="Every category, every November" className="mt-4 border-y-2 border-border">
-      <table className="w-full text-left text-base">
+      <table className="pin-first w-full text-left text-base">
         <caption className="sr-only">Applicants waiting at the National Visa Center, every category, every November</caption>
         <thead className="border-b-2 border-border bg-sage">
           <tr>
@@ -122,21 +122,21 @@ function CategoryTable({ rows, caption }: { rows: CategorySeries[]; caption: str
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b-2 border-border bg-sage">
           <tr>
-            <th scope="col" className="px-2 py-3 sm:px-4 font-bold">Category{" "}</th>
-            <th scope="col" className="px-2 py-3 sm:px-4 font-bold">Each November, oldest to newest{" "}</th>
-            <th scope="col" className="px-2 py-3 sm:px-4 text-right font-bold">Newest{" "}</th>
-            <th scope="col" className="px-2 py-3 sm:px-4 text-right font-bold">In a year{" "}</th>
+            <th scope="col" className="px-1.5 py-3 sm:px-4 font-bold">Category{" "}</th>
+            <th scope="col" className="px-1.5 py-3 sm:px-4 font-bold">Each November, oldest to newest{" "}</th>
+            <th scope="col" className="px-1.5 py-3 sm:px-4 text-right font-bold">Newest{" "}</th>
+            <th scope="col" className="px-1.5 py-3 sm:px-4 text-right font-bold">In a year{" "}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} className="border-b border-border last:border-b-0">
-              <th scope="row" className="px-2 py-3 sm:px-4 font-bold">{keepWhole(r.label)}{" "}</th>
-              <td className="px-1 py-2 sm:px-4">
+              <th scope="row" className="px-1.5 py-3 sm:px-4 font-bold">{keepWhole(r.label)}{" "}</th>
+              <td className="px-0.5 py-2 sm:px-4">
                 <Spark row={r} max={max} />{" "}
               </td>
-              <td className="px-2 py-3 sm:px-4 text-right font-bold tabular-nums">{r.latest.toLocaleString("en-US")}{" "}</td>
-              <td className="px-2 py-3 sm:px-4 text-right tabular-nums">{r.change === null ? "not measured" : changeLabel(r.change)}{" "}</td>
+              <td className="px-1.5 py-3 sm:px-4 text-right font-bold tabular-nums">{r.latest.toLocaleString("en-US")}{" "}</td>
+              <td className="px-1.5 py-3 sm:px-4 text-right tabular-nums">{r.change === null ? "not measured" : changeLabel(r.change)}{" "}</td>
             </tr>
           ))}
         </tbody>
