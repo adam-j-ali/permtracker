@@ -295,7 +295,7 @@ export default async function OpenDataPage() {
         </p>{" "}
         <p className="mt-4 text-base text-soft">On a web page, with the link:</p>{" "}
         <div className="mt-2 flex flex-wrap items-start gap-3">
-          <code className="block min-w-0 flex-1 break-all bg-tint px-4 py-3 font-mono text-sm border-2 border-border">
+          <code className="block min-w-0 basis-full sm:flex-1 sm:basis-0 break-all bg-tint px-4 py-3 font-mono text-sm border-2 border-border">
             {openDataCreditHtml(SITE_URL)}
           </code>{" "}
           <CopyButton text={openDataCreditHtml(SITE_URL)} />
