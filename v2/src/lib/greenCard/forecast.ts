@@ -47,7 +47,7 @@ import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 import type { HomeCaseInput } from "./build";
-import { compareLine, monthsInDays, monthWindow, windowFromToday, type HomeNextStep, type HomePlace, type UsualTime } from "./home";
+import { compareBrief, compareLine, monthsInDays, monthWindow, windowFromToday, type HomeNextStep, type HomeNumber, type HomePlace, type UsualTime } from "./home";
 import type { StepWindow } from "./window";
 
 /**
@@ -744,6 +744,13 @@ function ownDays(filed: [string, string] | null, decided: string | null, today: 
   return { days, decided: decided !== null };
 }
 
+/** A number's days against the usual, in its sentence and at a glance. */
+type Compared = Pick<HomeNumber, "compare" | "brief">;
+const compared = (own: { days: [number, number]; decided: boolean }, usual: UsualTime): Compared => ({
+  compare: compareLine(own, usual),
+  brief: compareBrief(own, usual),
+});
+
 export interface CompareContext {
   plan?: HomePlanFigures | null;
   stepFigures: StepFiguresPayload | null;
@@ -751,7 +758,7 @@ export interface CompareContext {
 }
 
 /** A DOL case number's line: a PERM or a wage request, from its case's dates (DOL's record of the number, then the number's own day, otherwise). */
-export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): string | null {
+export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): Compared | null {
   const usual = dolUsual(step, ctx.plan);
   if (!usual) return null;
   const filed = dolFiledDays(c as DolWaitCase)[step];
@@ -759,7 +766,7 @@ export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: Compare
   // DOL's final word with no decision day on the case: its days can't be counted.
   if (step === "perm" && !decided && c.liveStatus && /certified|denied|withdrawn/i.test(c.liveStatus)) return null;
   const own = ownDays(filed ? [filed, filed] : null, decided, ctx.today);
-  return own ? compareLine(own, usual) : null;
+  return own ? compared(own, usual) : null;
 }
 
 /**
@@ -771,7 +778,7 @@ export function receiptCompare(
   received: { from: string; to: string } | null,
   decidedNow: boolean,
   ctx: CompareContext,
-): string | null {
+): Compared | null {
   const c = r.caseCase ?? null;
   const dates = r.field ? RECEIPT_DATES[r.field] : undefined;
   const filedOnCase = c && dates ? firstDate(c, dates.filed) : null;
@@ -791,7 +798,7 @@ export function receiptCompare(
             : null;
   if (!usual) return null;
   const own = ownDays(filed, decidedOnCase, ctx.today);
-  return own ? compareLine(own, usual) : null;
+  return own ? compared(own, usual) : null;
 }
 
 /** The travel document: USCIS's quarterly medians over the last four quarters (the planner's own span), dated by quarter. */

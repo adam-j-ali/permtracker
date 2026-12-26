@@ -1,7 +1,7 @@
 "use client";
 
 import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "convex/react";
 
@@ -12,6 +12,7 @@ import { TodayCard } from "@/components/greenCard/TodayCard";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
+import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { missFrom } from "@/lib/bulletinCheck";
 import { useConsularScheduling } from "@/hooks/useConsularScheduling";
@@ -23,7 +24,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
-import type { GreenCardHomeData } from "@/lib/greenCard/home";
+import type { GreenCardHomeData, HomeNumber } from "@/lib/greenCard/home";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
@@ -172,6 +173,11 @@ export function YourGreenCardHome({
       roadKey={roadKey}
       todaySlot={todaySlot}
       answerSlot={answerSlot}
+      alertControl={(n) => {
+        // The receipts on the person's saved cases: one only followed is turned off in Settings.
+        const item = held.find((r) => r.receipt === n.number);
+        return item ? <ReceiptAlertControl item={item} canWatch={list?.canWatch ?? false} /> : null;
+      }}
     />
   );
 }
@@ -186,8 +192,10 @@ function Tracked({
   roadKey = null,
   todaySlot = null,
   answerSlot = null,
+  alertControl,
 }: {
   home: GreenCardHomeData | null;
+  alertControl?: (n: HomeNumber) => ReactNode;
   answerSlot?: HTMLElement | null;
   steps: StepTimesDoc | null;
   onTour?: () => void;
@@ -222,6 +230,7 @@ function Tracked({
         mapAbove={mapAbove}
         roadKey={roadKey}
         answerSlot={home.sample === true ? null : answerSlot}
+        alertControl={alertControl}
       />
     </section>
   );

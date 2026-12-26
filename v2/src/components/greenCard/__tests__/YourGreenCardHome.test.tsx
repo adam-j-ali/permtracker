@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -12,11 +12,11 @@ const restartTour = vi.fn();
 vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOptional: () => ({ restartTour }) }));
 
 const answers = new Map<unknown, unknown>();
-vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref) }));
+vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref), useMutation: () => vi.fn() }));
 vi.mock("@convex/_generated/api", () => ({
   api: {
     cases: { list: "cases.list" },
-    caseReceipts: { mine: "caseReceipts.mine" },
+    caseReceipts: { mine: "caseReceipts.mine", watch: "caseReceipts.watch", stop: "caseReceipts.stop" },
     emailPrefs: { mine: "emailPrefs.mine" },
     uscisAccountReads: { noticesMine: "uscisAccountReads.noticesMine" },
     users: { currentUserProfile: "users.currentUserProfile" },
@@ -129,12 +129,25 @@ describe("the green card home on the dashboard", () => {
     expect(screen.queryByRole("region", { name: "How you compare" })).not.toBeInTheDocument();
   });
 
+  it("holds each saved receipt's own email switch, and sends a receipt only followed to Settings", () => {
+    const off = { ...WATCH, state: "off" };
+    const held = { caseId: "case1", caseLabel: "x", field: "i140ReceiptNumber", form: "I-140", receipt: EXAMPLE_ONLINE_RECEIPT, watch: off };
+    answers.set("cases.list", [CASE]);
+    answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [held], followed: [{ receipt: "LIN3500000001", watch: WATCH }] });
+    answers.set("emailPrefs.mine", null);
+    render(<YourGreenCardHome />);
+    const numbers = within(screen.getByRole("region", { name: "Your numbers" }));
+    expect(numbers.getByRole("button", { name: `Email me changes to the I-140, worker petition receipt ${EXAMPLE_ONLINE_RECEIPT}` })).toBeInTheDocument();
+    expect(numbers.getAllByRole("button")).toHaveLength(1);
+    expect(numbers.getByText("LIN3500000001", { selector: "summary *" }).closest("li")).toHaveTextContent("You get an email when it changes.");
+  });
+
   it("names the section and the first part of the address of a link followed, never the case or receipt", () => {
     answers.set("cases.list", [CASE]);
     answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
     answers.set("emailPrefs.mine", null);
     render(<YourGreenCardHome />);
-    fireEvent.click(screen.getByRole("link", { name: "G-100-00000-000000" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Your numbers" })).getByRole("link", { name: /^Open its case/ }));
     expect(capture).toHaveBeenCalledWith("green_card_link_followed", { section: "your-numbers", to: "cases" });
   });
 });

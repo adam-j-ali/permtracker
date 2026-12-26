@@ -1,14 +1,12 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
   ArrowRightIcon,
-  BellIcon,
   CheckIcon,
   PencilSimpleIcon,
-  PlusIcon,
   SignpostIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -18,21 +16,14 @@ import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
-import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
-import { ApprovedBar } from "@/components/uscis/BlockMixBar";
-import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { WindowBar } from "@/components/data/WindowBar";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
-import { formatAsOf } from "@/lib/dolFormat";
-import { formatShareOf } from "@/lib/format";
 import { nextLine, openingLine, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
-import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
-import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
@@ -40,9 +31,10 @@ import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/Your
 import { ForCase } from "@/components/greenCard/ForCase";
 import { HowYouCompare } from "@/components/greenCard/HowYouCompare";
 import { dolPlace, Fold, LaneAnswer, MovedWords, movedTone } from "@/components/greenCard/LaneAnswer";
+import { YourNumbers } from "@/components/greenCard/YourNumbers";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { stepPicture } from "@/lib/dayPictures";
-import { onCase, type CaseName } from "@/lib/myCase/whose";
+import type { CaseName } from "@/lib/myCase/whose";
 import { CardPicture } from "@/components/ui/page-picture";
 import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
@@ -62,8 +54,11 @@ export function YourGreenCard({
   mapAbove = false,
   roadKey = null,
   answerSlot = null,
+  alertControl,
 }: {
   data: GreenCardHomeData;
+  /** The switch for one number's email, where the account can change it here (YourNumbers). */
+  alertControl?: (n: HomeNumber) => ReactNode;
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
   answerSlot?: HTMLElement | null;
   /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */
@@ -107,9 +102,6 @@ export function YourGreenCard({
   // A finished road asks for nothing: no number to add, no alert to start.
   const finished = data.road.length > 0 && data.road.every((s) => s.state === "done");
   const showNumbers = data.numbers.length > 0 || !finished;
-  // What holds for every number is said once for the list, never on each of them.
-  const allFollowed = data.numbers.length > 1 && data.numbers.every((n) => n.alert === "on");
-  const undecided = data.numbers.filter(isUndecided).length;
   const showAlerts = data.alerts.length > 0 || !finished;
   // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
   const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
@@ -183,55 +175,16 @@ export function YourGreenCard({
       {/* On a phone, what's next comes before the alerts; on a computer the alerts sit under the numbers. */}
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] [&>*]:min-w-0">
         {showNumbers ? (
-          <section aria-labelledby="your-numbers" data-tour="gc-numbers" className="lg:col-start-1 lg:row-start-1">
-            <Sub id="your-numbers" className="font-heading text-2xl font-bold">
-              Your numbers
-            </Sub>{" "}
-            {allFollowed ? (
-              <p className="mt-2 flex items-center gap-2 text-base text-muted-foreground">
-                <BellIcon aria-hidden="true" weight="fill" className="size-4 shrink-0 text-primary-text" /> You get an email when any of them changes.
-              </p>
-            ) : null}{" "}
-            {data.numbers.length > 0 ? (
-              <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 [&>*]:min-w-0 [&>li:only-child]:col-span-full">
-                {data.numbers.map((n) => (
-                  <NumberTile key={n.key} n={n} steps={steps} roadHeading={Inner} followSaid={allFollowed} readerSaid={undecided > 1} />
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-5 bg-tint p-5 text-base leading-relaxed">
-                <KeepWhole>
-                  {dolRoad
-                    ? "Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
-                      "shows here with its status and the day it was filed."
-                    : "Nothing of yours here yet. Add the receipt number on a USCIS notice, and it shows here with its status " +
-                      "and the day it was filed."}
-                </KeepWhole>
-              </p>
-            )}{" "}
-            {undecided > 1 ? (
-              <p className="mt-3">
-                <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
-                  Read their silent updates from your USCIS account
-                </Link>
-              </p>
-            ) : null}{" "}
-            {data.numbers.some((n) => n.kind !== "case") ? (
-              <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" offer={data.numbers.some((n) => n.kind !== "case" && n.alert === "off")} />
-            ) : null}{" "}
-            <p className="mt-4">
-              <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
-                <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
-              </Link>
-            </p>
-          </section>
+          <div className="lg:col-start-1 lg:row-start-1">
+            <YourNumbers numbers={data.numbers} steps={steps} roadKey={roadKey} dolRoad={dolRoad} alertControl={alertControl} headingAs={Sub} groupAs={Inner} />
+          </div>
         ) : null}{" "}
 
         {data.next.length > 0 || asks.length > 0 || data.employer ? (
         <div className="space-y-12 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {data.next.length > 0 || asks.length > 0 ? (
             <section aria-labelledby="whats-next" data-shared-note={sharedNote ?? undefined}>
-              <Sub id="whats-next" className="font-heading text-xl font-bold">
+              <Sub id="whats-next" className={SECTION_TITLE}>
                 What&apos;s next
               </Sub>{" "}
               <ForCase whose={data.whose} />{" "}
@@ -296,7 +249,7 @@ export function YourGreenCard({
 
         {showAlerts ? (
           <section aria-labelledby="your-alerts" data-tour="gc-alerts" className="lg:col-start-1 lg:row-start-2">
-            <Sub id="your-alerts" className="font-heading text-xl font-bold">
+            <Sub id="your-alerts" className={SECTION_TITLE}>
               Your alerts
             </Sub>{" "}
             {data.alerts.length > 0 ? (
@@ -601,100 +554,6 @@ function StepPanel({ step, word, window, inquiries }: { step: RoadViewStep; word
   );
 }
 
-/** A receipt USCIS hasn't decided: silent updates come before a decision, and a decided one has none left to read. */
-function isUndecided(n: HomeNumber): boolean {
-  return n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "");
-}
-
-/** One number as a tile: its form and number, its status and since when, the line that places it, the rest folded. */
-function NumberTile({
-  n,
-  steps,
-  roadHeading,
-  followSaid,
-  readerSaid,
-}: {
-  n: HomeNumber;
-  steps: StepTimesDoc | null;
-  roadHeading: "h3" | "h4";
-  /** The list already says every number is followed. */
-  followSaid: boolean;
-  /** The list already offers the silent updates. */
-  readerSaid: boolean;
-}) {
-  const since = n.since ? formatAsOf(n.since) ?? n.since : null;
-  const visits = n.road?.visits ?? [];
-  const approved = n.block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
-  return (
-    <li className="bg-tint p-4 sm:p-5">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
-          <KeepWhole>{n.form}</KeepWhole>
-        </span>{" "}
-        <Link href={n.href} className="link inline-flex min-h-11 items-center font-mono text-base" data-private>
-          {n.number}
-        </Link>
-      </p>{" "}
-      {/* With more than one case on the account, the case this number and its line are on. */}
-      {n.whose ? (
-        <p className="mt-1 text-base text-muted-foreground" data-private={n.whose.named ? true : undefined}>
-          <KeepWhole>{onCase(n.whose)}</KeepWhole>
-        </p>
-      ) : null}{" "}
-      <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug">
-        {n.grp ? <ReceiptStatusBadge grp={n.grp} /> : null}{" "}
-        {/* A status the badge already says in the same word ("Denied") is said once. */}
-        {n.grp && n.status && sentenceCase(n.status).toLowerCase() === (SAMPLE_GROUP_WORD[n.grp] ?? n.grp).toLowerCase() ? (
-          since ? <span className="text-base font-normal text-muted-foreground">{`since ${since}`}</span> : null
-        ) : (
-          <span>
-            {n.status ? sentenceCase(n.status) : n.kind === "case" ? "Checking with DOL" : "Checking with USCIS"}
-            {since ? <span className="text-base font-normal text-muted-foreground">{`, since ${since}`}</span> : null}
-          </span>
-        )}
-      </p>{" "}
-      {n.compare ? (
-        <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{n.compare}</KeepWhole>
-        </p>
-      ) : null}{" "}
-      {n.insight ? (
-        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-          <KeepWhole>{n.insight}</KeepWhole>
-        </p>
-      ) : null}{" "}
-      <div className="mt-1">
-        {visits.length > 1 ? (
-          <Fold name="road" summary={`Its timeline: ${visits.length} statuses`}>
-            <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its timeline" headingAs={roadHeading} />
-          </Fold>
-        ) : null}{" "}
-        {n.block ? (
-          <Fold name="block" summary={`${n.block.form}s received the same days: ${formatShareOf(approved, n.block.mix.total)} approved`}>
-            <div className="mt-2 max-w-md">
-              <ApprovedBar mix={n.block.mix} label={`The ${n.block.form} cases in ${n.block.id}`} />{" "}
-              <Link href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="mt-2 inline-flex min-h-11 items-center text-sm link">
-                Every case around it
-              </Link>
-            </div>
-          </Fold>
-        ) : null}
-      </div>{" "}
-      {isUndecided(n) && !readerSaid ? (
-        <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-sm font-semibold">
-          Read its silent updates from your USCIS account
-        </Link>
-      ) : null}{" "}
-      {followSaid ? null : (
-        <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-          <BellIcon aria-hidden="true" weight={n.alert === "on" ? "fill" : "regular"} className={cn("size-4 shrink-0", n.alert === "on" && "text-primary-text")} />{" "}
-          {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No alert on it yet."}
-        </p>
-      )}
-    </li>
-  );
-}
-
 /** The month's decided share as a whole percent, read off the sentence that says it ("62% of ..."); null without one. */
 function decidedOf(peers: GreenCardHomeData["peers"]): number | null {
   const m = peers ? /^(\d{1,3})%/.exec(peers.line) : null;
@@ -705,7 +564,7 @@ function decidedOf(peers: GreenCardHomeData["peers"]): number | null {
 function EmployerWeek({ employer, headingAs: Sub, whose = null }: { employer: NonNullable<GreenCardHomeData["employer"]>; headingAs: "h2" | "h3"; whose?: CaseName | null }) {
   return (
     <section aria-labelledby="your-employer">
-      <Sub id="your-employer" className="font-heading text-xl font-bold">
+      <Sub id="your-employer" className={SECTION_TITLE}>
         Your employer this week
       </Sub>{" "}
       <ForCase whose={whose} />{" "}
@@ -725,9 +584,4 @@ function EmployerWeek({ employer, headingAs: Sub, whose = null }: { employer: No
       ) : null}
     </section>
   );
-}
-
-/** DOL prints its statuses in capitals ("ANALYST REVIEW"): read as a sentence. USCIS's own words keep their case. */
-export function sentenceCase(status: string): string {
-  return status === status.toUpperCase() ? status.charAt(0) + status.slice(1).toLowerCase() : status;
 }
