@@ -42,6 +42,7 @@ describe("one closing box a page", () => {
     ["self-petition/page.tsx", "<StageClosingBox", "</header>", 'id="approved"'],
     ["nvc-processing-times/page.tsx", "<StageClosingBox", "</header>", "<ToolPageFooter"],
     ["nvc-waiting-list/page.tsx", 'source="nvc-waiting-list" className="mt-8', 'aria-labelledby="totals"', 'aria-labelledby="employment"'],
+    ["visa-refusals/page.tsx", "<StageClosingBox", "<FigureRow", "<ConsularPauseNote"],
     ["consular-posts/page.tsx", "<StageClosingBox", "<InterviewPostPicker", "<NewestMonthByPost"],
     ["visa-bulletin/[month]/page.tsx", "<BulletinAlertForm", 'title="Final action dates"', "{noFilingChart ? ("],
     ["visa-bulletin/categories/[line]/page.tsx", "<BulletinAlertForm", 'aria-labelledby="now"', 'aria-labelledby="once-current"'],
