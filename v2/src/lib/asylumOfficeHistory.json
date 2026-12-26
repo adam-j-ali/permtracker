@@ -1,0 +1,188 @@
+{
+  "page": "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data",
+  "workbook": "https://www.uscis.gov/sites/default/files/document/data/asylumfiscalyear2025todatestats_241231.xlsx",
+  "readOn": "2026-12-25",
+  "from": "2024-10-01",
+  "end": "2024-12-31",
+  "all": {
+    "waiting": {
+      "2022-09-30": 620089,
+      "2023-09-30": 1020522,
+      "2024-12-31": 1446908
+    },
+    "quarter": {
+      "filed": 124564,
+      "finished": 28460,
+      "granted": 2950,
+      "refused": 2766,
+      "closed": 22744
+    }
+  },
+  "offices": [
+    {
+      "id": "arlington",
+      "waiting": {
+        "2022-09-30": 68517,
+        "2023-09-30": 107181,
+        "2024-12-31": 161116
+      },
+      "quarter": {
+        "filed": 17050,
+        "finished": 2496,
+        "granted": 746,
+        "refused": 214,
+        "closed": 1536
+      }
+    },
+    {
+      "id": "boston",
+      "waiting": {
+        "2022-09-30": 24949,
+        "2023-09-30": 33614,
+        "2024-12-31": 46895
+      },
+      "quarter": {
+        "filed": 3343,
+        "finished": 722,
+        "granted": 73,
+        "refused": 162,
+        "closed": 487
+      }
+    },
+    {
+      "id": "chicago",
+      "waiting": {
+        "2022-09-30": 44140,
+        "2023-09-30": 90020,
+        "2024-12-31": 155642
+      },
+      "quarter": {
+        "filed": 17388,
+        "finished": 3415,
+        "granted": 354,
+        "refused": 319,
+        "closed": 2742
+      }
+    },
+    {
+      "id": "houston",
+      "waiting": {
+        "2022-09-30": 55419,
+        "2023-09-30": 110162,
+        "2024-12-31": 177847
+      },
+      "quarter": {
+        "filed": 19116,
+        "finished": 3251,
+        "granted": 271,
+        "refused": 192,
+        "closed": 2788
+      }
+    },
+    {
+      "id": "los-angeles",
+      "waiting": {
+        "2022-09-30": 57235,
+        "2023-09-30": 81767,
+        "2024-12-31": 120088
+      },
+      "quarter": {
+        "filed": 9044,
+        "finished": 1845,
+        "granted": 399,
+        "refused": 261,
+        "closed": 1185
+      }
+    },
+    {
+      "id": "miami",
+      "waiting": {
+        "2022-09-30": 192932,
+        "2023-09-30": 311453,
+        "2024-12-31": 359743
+      },
+      "quarter": {
+        "filed": 20930,
+        "finished": 4753,
+        "granted": 66,
+        "refused": 140,
+        "closed": 4547
+      }
+    },
+    {
+      "id": "new-orleans",
+      "waiting": {
+        "2022-09-30": 11097,
+        "2023-09-30": 19064,
+        "2024-12-31": 35069
+      },
+      "quarter": {
+        "filed": 4050,
+        "finished": 459,
+        "granted": 136,
+        "refused": 137,
+        "closed": 186
+      }
+    },
+    {
+      "id": "new-york",
+      "waiting": {
+        "2022-09-30": 53062,
+        "2023-09-30": 78534,
+        "2024-12-31": 111992
+      },
+      "quarter": {
+        "filed": 8449,
+        "finished": 4458,
+        "granted": 61,
+        "refused": 319,
+        "closed": 4078
+      }
+    },
+    {
+      "id": "newark",
+      "waiting": {
+        "2022-09-30": 35250,
+        "2023-09-30": 66965,
+        "2024-12-31": 116276
+      },
+      "quarter": {
+        "filed": 11444,
+        "finished": 2284,
+        "granted": 393,
+        "refused": 220,
+        "closed": 1671
+      }
+    },
+    {
+      "id": "san-francisco",
+      "waiting": {
+        "2022-09-30": 51028,
+        "2023-09-30": 74777,
+        "2024-12-31": 112231
+      },
+      "quarter": {
+        "filed": 9454,
+        "finished": 1184,
+        "granted": 396,
+        "refused": 256,
+        "closed": 532
+      }
+    },
+    {
+      "id": "tampa",
+      "waiting": {
+        "2022-09-30": 26460,
+        "2023-09-30": 46985,
+        "2024-12-31": 50009
+      },
+      "quarter": {
+        "filed": 4296,
+        "finished": 3593,
+        "granted": 55,
+        "refused": 546,
+        "closed": 2992
+      }
+    }
+  ]
+}

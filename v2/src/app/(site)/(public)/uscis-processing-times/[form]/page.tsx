@@ -172,6 +172,7 @@ import { K1ReportedWaits } from "@/components/consular/K1ReportedWaits";
 import { FamilyParoleEnded, FAMILY_PAROLE_ANSWER, FAMILY_PAROLE_ID, FAMILY_PAROLE_QUESTION } from "@/components/uscis/FamilyParoleEnded";
 import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
+import { ASYLUM_BY_OFFICE_ID, ASYLUM_BY_OFFICE_LABEL, AsylumByOffice } from "@/components/uscis/AsylumByOffice";
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
 import { ASYLUM_REPORTED_ID, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
@@ -1177,6 +1178,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: ASYLUM_REPORTED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
+    ...(page.form === "I-589" ? [{ id: ASYLUM_BY_OFFICE_ID, label: ASYLUM_BY_OFFICE_LABEL }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
@@ -2082,6 +2084,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}{" "}
       {asylumShared ? <AsylumReported figures={asylumFigures} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
+      {page.form === "I-589" ? <AsylumByOffice /> : null}{" "}
       {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
       {page.form === "I-130" ? (
