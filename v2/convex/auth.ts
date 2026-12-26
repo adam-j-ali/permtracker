@@ -333,7 +333,10 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
       if (!taken) throw new ConvexError(CODES_ASKED_OFTEN);
       return null;
     }
-    if (p.flow === "reset-verification" && typeof p.email === "string" && typeof p.code === "string") {
+    if (p.flow === "reset-verification") {
+      // The library reads this step without a code as a request for one, and would email it with no security check.
+      if (typeof p.code !== "string" || p.code === "") throw new Error("Could not verify code");
+      if (typeof p.email !== "string") throw new ConvexError(BAD_ADDRESS);
       await ctx.runMutation(internal.users.resetCodeComing, { email: p.email, codeHash: await hashPass(p.code) });
     }
     const codeTag = await codeTagOf(p.codeKey);

@@ -568,6 +568,27 @@ describe("a reset nobody else can block", () => {
     expect(mail.to).toEqual(["nia@example.com"]);
   });
 
+  it("asks for no code at its last step: one sent without a code emails nothing and makes nothing", async () => {
+    const t = createTestContext();
+    await signUp(t, "pat@example.com", "a-long-password");
+    await verify(t, "pat@example.com");
+    const rows = () =>
+      t.run(async (ctx) => ({
+        users: (await ctx.db.query("users").collect()).length,
+        accounts: (await ctx.db.query("authAccounts").collect()).length,
+        codes: (await ctx.db.query("authVerificationCodes").collect()).length,
+      }));
+    const [sent, before] = [mail.to.length, await rows()];
+    for (const email of ["pat@example.com", "nobody@example.com"]) {
+      for (const code of [undefined, ""]) {
+        await expect(flow(t, { flow: "reset-verification", email, code, newPassword: "another-long-one" })).rejects.toThrow("Could not verify code");
+      }
+    }
+    expect(mail.to).toHaveLength(sent);
+    expect(await rows()).toEqual(before);
+    expect(await signIn(t, "pat@example.com", "a-long-password")).toMatchObject({ userId: expect.any(String) });
+  });
+
   it("refuses the sixth request in an hour in the same words with an account and without one", async () => {
     const t = createTestContext();
     await signUp(t, "nia@example.com", PW);
