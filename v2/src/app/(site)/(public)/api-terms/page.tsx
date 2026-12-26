@@ -130,7 +130,8 @@ export default function ApiTermsPage() {
             Each plan also limits the rows one export may return, the live lookups of the Department of Labor&rsquo;s
             case status your account may make in a day, and its webhook endpoints and watches. Live lookups are further
             limited across all accounts together, and may be refused when that shared allowance is used, whatever your
-            plan allows.
+            plan allows. Each plan also limits how many USCIS receipt numbers your account may look up in a day, one in
+            each request.
           </p>
         </Section>
 
@@ -171,6 +172,10 @@ export default function ApiTermsPage() {
               up, in order to discover filings.
             </li>{" "}
             <li>
+              Look up a USCIS receipt number unless it is your own case, or its owner has asked you to check it, or use
+              receipt lookups to walk ranges of numbers or to build a list of cases.
+            </li>{" "}
+            <li>
               Register a webhook endpoint you do not control, or one whose purpose is to make us send requests to a
               third party&rsquo;s service.
             </li>{" "}
@@ -184,6 +189,10 @@ export default function ApiTermsPage() {
             United States Government they are not subject to copyright (17 U.S.C. §105), and nothing in these terms
             restricts them. Our selection, arrangement and presentation of them, and the estimates we compute, are
             covered by section 6 of the Terms of Service.
+          </p>{" "}
+          <p>
+            A receipt lookup returns the last status we saw on USCIS&rsquo;s public Case Status page. It may be out of
+            date, and USCIS&rsquo;s own page is the authority. Where you show it, you must show the day we checked it.
           </p>{" "}
           <p>
             Some answers carry text from the O*NET Database and O*NET OnLine by the U.S. Department of Labor,
