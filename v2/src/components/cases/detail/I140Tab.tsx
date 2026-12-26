@@ -165,7 +165,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
               </div>
             </Fact>
             <Fact caseData={caseData} field="i140ServiceCenter" label="Service center" kind={SERVICE_CENTER_CHOICES}>
-              <div className={`fc-val fc-val-text mono ${!caseData.i140ServiceCenter ? "dim" : ""}`} title={caseData.i140ServiceCenter || undefined}>
+              <div className={`fc-val mono ${!caseData.i140ServiceCenter ? "dim" : ""}`} title={caseData.i140ServiceCenter || undefined}>
                 {caseData.i140ServiceCenter || "-"}
               </div>
             </Fact>
@@ -177,7 +177,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
             ) : null}
             {form === "I-140" && caseData.i907ReceiptNumber ? (
               <Fact caseData={caseData} field="i907ReceiptNumber" label="I-907 receipt number" kind="number">
-                <div className="fc-val fc-val-text mono" data-private>{caseData.i907ReceiptNumber}</div>
+                <div className="fc-val mono num" data-private>{caseData.i907ReceiptNumber}</div>
               </Fact>
             ) : null}
           </div>
