@@ -1,21 +1,11 @@
 /** The rules behind the admin's daily growth figures (convex/growth.ts); no database here. */
 import { audienceOf } from "./audience";
 import type { AlertKind, GrowthDay, JoinWeek, VisitFrom } from "./growthShape";
-import { dayFromNumber, dayNumber, easternDay, easternHour, MS_PER_DAY, MS_PER_HOUR } from "./time";
+import { dayFromNumber, dayNumber, easternDay, easternHour, easternMidnight, MS_PER_DAY } from "./time";
 
 /** The first and the last instant of an Eastern day, [from, to): 23 or 25 hours apart when the clocks change. */
 export function easternDayBounds(day: string): { from: number; to: number } {
   return { from: easternMidnight(day), to: easternMidnight(dayFromNumber(dayNumber(day) + 1)) };
-}
-
-/** Midnight in New York is 4 or 5 hours past midnight UTC: the one that lands on the day's first hour. */
-function easternMidnight(day: string): number {
-  const utc = Date.parse(`${day}T00:00:00Z`);
-  for (const hours of [4, 5]) {
-    const at = utc + hours * MS_PER_HOUR;
-    if (easternDay(at) === day && easternHour(at) === 0) return at;
-  }
-  throw new Error(`no Eastern midnight for ${day}`);
 }
 
 /** How many of these instants fell in each Eastern hour, 24 counts. */

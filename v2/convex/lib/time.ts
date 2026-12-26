@@ -138,3 +138,21 @@ export function formatWeekdayDay(value: string | null | undefined): string | nul
 export function sameDayYearsOn(day: string, years: number): string {
   return `${Number(day.slice(0, 4)) + years}-${day.slice(5) === "02-29" ? "02-28" : day.slice(5)}`;
 }
+
+/** Midnight in New York is 4 or 5 hours past midnight UTC: the one that lands on the day's first hour. */
+export function easternMidnight(day: string): number {
+  const utc = Date.parse(`${day}T00:00:00Z`);
+  for (const hours of [4, 5]) {
+    const at = utc + hours * MS_PER_HOUR;
+    if (easternDay(at) === day && easternHour(at) === 0) return at;
+  }
+  throw new Error(`no Eastern midnight for ${day}`);
+}
+
+/**
+ * The first instant of the Eastern day `days` before the one `now` falls in. A window that opens here holds its oldest
+ * day whole, and every read of the day asks for the same rows, so a copy of the answer is shared all day.
+ */
+export function easternDaysBack(now: number, days: number): number {
+  return easternMidnight(dayFromNumber(dayNumber(easternDay(now)) - days));
+}

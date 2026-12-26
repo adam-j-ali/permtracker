@@ -15,7 +15,7 @@ import {
   type StatusMove,
 } from "@/lib/board";
 import { dolDayBounds, dolDayOf } from "@/lib/dolDay";
-import { MS_PER_DAY } from "@/lib/time";
+import { MS_PER_DAY, easternDaysBack } from "@/lib/time";
 
 import { exec, rows } from "./client";
 import { OBSERVED_SOURCE } from "./decisionPace";
@@ -175,7 +175,7 @@ async function pwdSpanOn(day: string): Promise<DecidedSpan | null> {
 }
 
 async function readPwdBoard(): Promise<PwdBoard | null> {
-  const since = Date.now() - 40 * MS_PER_DAY;
+  const since = easternDaysBack(Date.now(), 40);
   // One row per sweep stamp (a run writes one), folded into DOL's days.
   const stamps = await rows<{ t: number; n: number }>(
     // INDEXED BY: without statistics SQLite took the case-number range and

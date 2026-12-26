@@ -68,12 +68,13 @@
  */
 import "server-only";
 
-import { MS_PER_DAY } from "@/lib/time";
+import { MS_PER_DAY, MS_PER_HOUR } from "@/lib/time";
 import { dolDayBounds, dolDayOf } from "@/lib/dolDay";
 import { isDolWorkday } from "@/lib/pulseStats";
 
 import { rows } from "./client";
 import { keepLinkableSlugs } from "./entityLinks";
+import { heldReader } from "./heldRows";
 // The program list and its labels are a PLAIN module: this one is
 // `server-only`, and the browser needs the same labels for its column and
 // its filter. One definition, reachable from both sides.
@@ -242,6 +243,7 @@ async function rollUp(
   program: ChangeProgram,
   floor: number,
   ceiling?: number,
+  read: (sql: string, args: (string | number)[]) => Promise<Record<string, unknown>[]> = rows,
 ): Promise<StampRoll[]> {
   // ONE PASS PER PROGRAM, and it answers three questions at once. Grouping by
   // the indexed column means SQLite walks `case_events_recent` in order and
@@ -251,7 +253,7 @@ async function rollUp(
   // THE CEILING IS NOT OPTIONAL FOR A SINGLE DAY. Without it, asking about an
   // old day reads every timestamp from that day to the present, which is the
   // unbounded read this rewrite exists to remove.
-  const r = await rows<Record<string, unknown>>(
+  const r = await read(
     `SELECT changed_at AS ts, COUNT(*) AS n,
             SUM(CASE WHEN ${expiryClause()} THEN 1 ELSE 0 END) AS expiries
        FROM ${TABLES[program].events}
@@ -356,6 +358,39 @@ export async function getChangeCalendar(
     observedSince: earliest,
     programSince,
     truncated: all.length > days.length,
+  };
+}
+
+/** The newest finished days read afresh each time: a move from one of them can still arrive a day or two late. */
+const LIVE_DAYS = 3;
+const settledDays = heldReader({ ttlMs: 6 * MS_PER_HOUR, max: 4, deadlineMs: 20_000 });
+
+/** For tests: forget the settled days. */
+export const clearSettledDays = (): void => settledDays.clear();
+
+/**
+ * The days our record holds a PERM move for, newest first, over the calendar's window, and the day the record starts:
+ * what the daily page picks its day and its neighbours from. It read every program's moves for this, and every one of
+ * the 90 days again at each render (Dec 26 2026); the days before the newest LIVE_DAYS finished ones are held for six
+ * hours. The same two filters as the calendar's, so a day listed here is a day with something on it.
+ */
+export async function getPermMoveDays(now: number = Date.now()): Promise<{ days: string[]; since: string | null }> {
+  const start = (daysAgo: number) => {
+    const at = now - daysAgo * MS_PER_DAY;
+    return dayBounds(isoDay(at))?.lo ?? at;
+  };
+  const cut = start(LIVE_DAYS);
+  const [older, newer, first] = await Promise.all([
+    rollUp("perm", start(CALENDAR_WINDOW_DAYS), cut, settledDays.read),
+    rollUp("perm", cut),
+    rows<{ lo: number | string | null }>(`SELECT MIN(changed_at) AS lo FROM ${TABLES.perm.events}`),
+  ]);
+  const byDate = new Map<string, ChangeDay>();
+  foldDays("perm", [...older, ...newer], byDate);
+  const lo = Number(first[0]?.lo ?? 0);
+  return {
+    days: [...byDate.values()].filter((d) => d.total > 0).map((d) => d.date).sort((a, b) => b.localeCompare(a)),
+    since: Number.isFinite(lo) && lo > 0 ? isoDay(lo) : null,
   };
 }
 

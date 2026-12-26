@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { getFreshness } from "@/lib/db/publicData";
 import { lcaDayOf, lcaDays, type LcaMoveRow, type LcaWaitRow } from "@/lib/lcaBoard";
-import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "@/lib/time";
+import { MS_PER_DAY, MS_PER_HOUR, easternDay, easternDaysBack } from "@/lib/time";
 
 import { rows } from "./client";
 import { filedSinceRows } from "./heldRows";
@@ -27,9 +27,9 @@ import { filedSinceRows } from "./heldRows";
 
 /** Months of moves the decided bars read: a year back from the newest whole month, so it can be set against a year earlier. */
 export const DECIDED_MONTHS = 13;
-/** Days of certifications the wait reads: the four weeks the day charts show, and a week's room. */
+/** Whole Eastern days of certifications the wait reads before today: the four weeks the day charts show, and a week's room. */
 export const WAIT_DAYS = 35;
-/** Days of moves the newest finished day is found in: past the longest run of weekend and holidays, with room. */
+/** Whole Eastern days of moves the newest finished day is found in: past the longest run of weekend and holidays, with room. */
 export const NEWEST_DAYS = 10;
 
 export interface LcaBoardReads {
@@ -106,7 +106,7 @@ export const getLcaBoardReads = cache(async (from: string | null, now: number = 
       "SELECT filing_date AS d, COUNT(*) AS n FROM lca_case_status WHERE is_final = 0 GROUP BY filing_date ORDER BY filing_date",
     ),
     lcaMovesSince(decidedSince(now)),
-    lcaWaitsSince(now - WAIT_DAYS * MS_PER_DAY),
+    lcaWaitsSince(easternDaysBack(now, WAIT_DAYS)),
     getFreshness(),
   ]);
   // libSQL hands integers back as strings: one Number() for both.
@@ -128,7 +128,7 @@ export const getLcaBoardReads = cache(async (from: string | null, now: number = 
  */
 export const getLcaNewestReads = cache(
   async (now: number = Date.now()): Promise<Pick<LcaBoardReads, "moves" | "asOf" | "now">> => {
-    const [moves, freshness] = await Promise.all([lcaMovesSince(now - NEWEST_DAYS * MS_PER_DAY), getFreshness()]);
+    const [moves, freshness] = await Promise.all([lcaMovesSince(easternDaysBack(now, NEWEST_DAYS)), getFreshness()]);
     const fetched = Number(freshness["lca-status"]?.fetchedAt);
     return { moves, asOf: Number.isFinite(fetched) && fetched > 0 ? fetched : null, now };
   },

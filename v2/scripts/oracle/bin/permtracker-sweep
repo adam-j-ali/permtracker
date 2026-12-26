@@ -262,9 +262,15 @@ PASS_UNITS=(permtracker-sweep@case-status-full.service permtracker-sweep@case-st
   permtracker-sweep@case-status-active.service permtracker-sweep@case-status-docs.service
   permtracker-sweep@pwd-pending.service permtracker-sweep@pwd-full.service permtracker-sweep@pwd-active.service)
 PASS_WAIT_MIN=75  # ends by 7:15 AM, before the 7:30 AM report reads the result
+# A pass is a oneshot unit, which systemd calls "activating" for as long as it runs and never "active", and
+# `is-active --quiet` answers no to that: until Dec 26 2026 this never waited (that morning the dates were read at
+# 6:00 AM Eastern, beside a full pass that ran to 6:38). So it reads the words.
+pass_running(){ grep -qxE 'active|activating|reloading' <<< "$(systemctl is-active "${PASS_UNITS[@]}" 2>/dev/null)"; }
+# Only the health check calls this, it's in nobody's list, and it holds no lock a pass takes, so no two jobs can wait
+# for each other.
 wait_for_passes(){  # until no pass in PASS_UNITS is running, a minute at a time, PASS_WAIT_MIN minutes at most
   local left=$PASS_WAIT_MIN
-  while [ "$left" -gt 0 ] && systemctl is-active --quiet "${PASS_UNITS[@]}"; do
+  while [ "$left" -gt 0 ] && pass_running; do
     [ "$left" -eq "$PASS_WAIT_MIN" ] && echo "a sweep pass is still running; the page dates wait for it to end (up to $PASS_WAIT_MIN minutes)"
     sleep 60; left=$((left - 1))
   done
