@@ -37,6 +37,8 @@ describe("/daca, what recent approvals say", () => {
     expect(container.querySelector("#not-filed")?.textContent).toContain("46%");
     expect(container.querySelector("#not-filed")?.textContent).toContain("approved within 150 days");
     expect(container.querySelector("#not-filed")?.textContent).toMatch(/[0-9,]+ of [0-9,]+ requests we checked, received /);
+    // The first card's last date and the second card's share are two words.
+    expect(container.querySelector("#not-filed")?.textContent).toMatch(/ \d{4} \d+% ?approved within/);
     expect(container.querySelector("#approval-waits")?.textContent).toContain("had waited a median of 170 days, give or take 4");
     expect(container.querySelector("#filed")?.textContent).toContain("We don't predict your approval date.");
 

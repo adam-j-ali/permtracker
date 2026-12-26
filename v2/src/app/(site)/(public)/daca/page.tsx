@@ -196,7 +196,7 @@ export default async function DacaPage() {
                       <p className="mt-1 font-semibold">{`approved within ${w.days} days`}</p>{" "}
                       <p className="mt-1 text-sm leading-snug text-muted-foreground">
                         <KeepWhole>{`${formatInt(w.approved)} of ${formatInt(w.filed)} requests we checked, received ${day(w.from)} to ${day(w.to)}`}</KeepWhole>
-                      </p>
+                      </p>{" "}
                     </li>
                   ))}
                 </ul>
