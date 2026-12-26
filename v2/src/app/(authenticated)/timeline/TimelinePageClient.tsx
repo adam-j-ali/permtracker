@@ -341,6 +341,8 @@ function CaseManagerTimeline() {
   if (cases.length === 0) {
     return (
       <div className="space-y-6">
+        {/* No case at all: no range or picker, and the panel below holds the one button. */}
+        {totalCaseCount > 0 ? (
         <TimelineControls
             timeRange={timeRange}
             onTimeRangeChange={handleTimeRangeChange}
@@ -349,6 +351,9 @@ function CaseManagerTimeline() {
             totalCaseCount={totalCaseCount}
             hasActiveSelection={hasActiveSelection}
           />
+        ) : (
+          <PageHeading title="Timeline" />
+        )}
 
         {/* Empty: a title, one sentence, one action. With cases, all closed or taken off, the action is the picker. */}
         {totalCaseCount > 0 ? (

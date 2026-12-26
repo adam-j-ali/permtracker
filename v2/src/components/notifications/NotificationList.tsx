@@ -33,8 +33,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Pager } from "@/components/ui/pager";
 import { RowsPerPage, useListSize } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { handleOperationError } from "@/lib/errors";
+import { holdsNoCase } from "@/lib/holdsNoCase";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
 import { CheckIcon, CircleNotchIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
@@ -299,14 +301,21 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
     },
   };
 
-  const { title, description } = messages[activeTab];
+  // With no case at all nothing can land on any tab, so every one says what will and how to start.
+  const { isSigningOut } = useAuthContext();
+  const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  const noCases = holdsNoCase(summary);
+  const { title, description } = noCases
+    ? { title: "No notifications", description: "Add a case, and its deadline reminders and status changes land here." }
+    : messages[activeTab];
 
   return (
     <div className="bg-tint px-4 py-12 text-center">
       {/* A quiet desk bell, decorative beside the words that say there's nothing new. */}
       <BoldPicture name="bell" framed className="mx-auto mb-3 w-36" />{" "}
       <p className="font-heading text-lg font-bold text-foreground">{title}</p>{" "}
-      <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">{description}</p>
+      <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">{description}</p>{" "}
+      {noCases ? <AddCaseButton className="mt-5" /> : null}
     </div>
   );
 }
