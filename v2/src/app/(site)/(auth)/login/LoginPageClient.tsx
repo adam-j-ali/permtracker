@@ -459,12 +459,19 @@ export function LoginPageClient() {
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <div className="flex flex-wrap items-start justify-between gap-x-4">
             {KEEP_SIGNED_IN_OPEN && (
-              <Label htmlFor="keep" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium">
-                <Checkbox id="keep" checked={keep} onCheckedChange={(on) => setKeep(on === true)} disabled={isLoading} aria-describedby={keep ? "keep-about" : undefined} />
-                Keep me signed in on this device
-              </Label>
+              <div className="min-w-0 flex-1 basis-64">
+                <Label htmlFor="keep" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium">
+                  <Checkbox id="keep" checked={keep} onCheckedChange={(on) => setKeep(on === true)} disabled={isLoading} aria-describedby={keep ? "keep-about" : undefined} />
+                  Keep me signed in on this device
+                </Label>{" "}
+                {keep && (
+                  <p id="keep-about" role="status" className="text-sm text-muted-foreground">
+                    For up to 30 days, or until you sign out. Leave it off on a computer other people use.
+                  </p>
+                )}
+              </div>
             )}{" "}
             <NavLink
               href={resetHref}
@@ -472,12 +479,7 @@ export function LoginPageClient() {
               spinnerSize={12}
             >
               Forgot password?
-            </NavLink>{" "}
-            {keep && (
-              <p id="keep-about" role="status" className="w-full text-sm text-muted-foreground">
-                For up to 30 days, or until you sign out. Leave it off on a computer other people use.
-              </p>
-            )}
+            </NavLink>
           </div>
 
           <Button
