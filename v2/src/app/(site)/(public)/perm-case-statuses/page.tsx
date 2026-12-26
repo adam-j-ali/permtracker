@@ -592,7 +592,7 @@ export default async function PermCaseStatusesPage() {
                     <a href={`#${statusAnchor(r.status)}`} className="link inline-flex min-h-[44px] items-center">
                       {r.label}
                     </a>
-                    <FoldedFigures wrap className="pb-2 font-normal" items={[{ key: "range", label: "Middle 80%", value: `${formatInt(r.from)} to ${formatInt(r.to)} days` }]} />
+                    <FoldedFigures across wrap className="pb-2 font-normal" items={[{ key: "range", label: "Middle 80%", value: `${formatInt(r.from)} to ${formatInt(r.to)} days` }]} />
                   {" "}</th>
                   <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.cases)}{" "}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.median)}{" "}</td>

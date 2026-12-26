@@ -175,7 +175,7 @@ export function YearBars({
                 <tr key={y.fy} className="border-b border-border/30">
                   <td className="py-1 pr-4">
                     FY{y.fy}
-                    <FoldedFigures className="min-[360px]:hidden" items={[{ key: "withdrawn", label: "Withdrawn", value: formatInt(y.withdrawn) }]} />
+                    <FoldedFigures across className="min-[360px]:hidden" items={[{ key: "withdrawn", label: "Withdrawn", value: formatInt(y.withdrawn) }]} />
                   </td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.certified)}{" "}</td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.denied)}{" "}</td>

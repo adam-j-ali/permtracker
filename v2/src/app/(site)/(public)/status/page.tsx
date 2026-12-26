@@ -160,7 +160,7 @@ export default async function StatusPage() {
         <PageSection
           id="sources"
           title="Every source"
-          lede="When we last read each source, the newest data it holds, and whether that's as new as its own schedule says it should be."
+          lede="How current each source is: the newest data it holds, and whether that's as new as its own schedule says it should be."
         >
           <SourceStatusTable freshness={freshness} stamped={false} />
         </PageSection>
