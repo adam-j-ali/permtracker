@@ -8,6 +8,7 @@ import { InterviewEstimateAnswer } from "@/components/consular/InterviewEstimate
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useConsularScheduling, type ReportedSpan } from "@/hooks/useConsularScheduling";
+import { SavedFactAsk } from "./SavedFactAsk";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { formatInt } from "@/lib/format";
 import { type NvcOwnDay } from "@/lib/nvcOwnDay";
@@ -88,6 +89,7 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
             ) : nvc.readings ? null : (
               <p className="text-soft">Reading the National Visa Center&rsquo;s dates&hellip;</p>
             )}{" "}
+            <SavedFactAsk uses={["nvcDay"]} />{" "}
             {pause}
           </>
         ) : !complete ? (

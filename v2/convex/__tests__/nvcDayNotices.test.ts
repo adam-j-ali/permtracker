@@ -10,6 +10,7 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { addDaysToISO } from "../lib/dateValidation";
 import { isNvcDayType, nvcReadingsOf, nvcWeekLine } from "../lib/nvcDayNotice";
+import { NVC_SEASONAL_VERSION } from "../lib/policyConsent";
 import { copiesByCase } from "../lib/reminderRecipients";
 import { easternDay } from "../lib/time";
 
@@ -44,7 +45,7 @@ async function setup(extra: Record<string, unknown> = {}) {
   const t = createTestContext();
   const me = await createAuthenticatedContext(t, "Owner");
   await t.run(async (ctx) => {
-    await ctx.db.patch(me.userId, { email: "owner@example.com" });
+    await ctx.db.patch(me.userId, { email: "owner@example.com", signupPolicyVersion: NVC_SEASONAL_VERSION });
     await ctx.db.insert("authAccounts", { userId: me.userId, provider: "password", providerAccountId: "owner@example.com", emailVerified: "owner@example.com" });
   });
   await me.mutation(api.users.ensureUserProfile, {});
@@ -87,6 +88,34 @@ describe("the notice that NVC has reached a case's day", () => {
     await run(t);
     expect(await told(t)).toEqual([]);
     expect(await emails(t)).toHaveLength(1);
+  });
+
+  it("tells, on its first run, only the case NVC reached in the last two weeks, never the ones it reached before", async () => {
+    // Three pages: documents from 95 days ago a month back, from 90 days ago 17 days back, from 80 days ago this week.
+    mirror.json = JSON.stringify({ readings: [...READINGS, reading(ago(31), ago(95))] });
+    const { t, me, id } = await setup();
+    for (const sent of [ago(92), ago(200)]) {
+      const other = await me.mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+      await finishScheduledFunctions(t);
+      await t.run((ctx) => ctx.db.patch(other, { greenCardPath: "consular", caseStatus: "consular", ds260SubmittedDate: sent }));
+    }
+    await run(t);
+    expect((await told(t)).map((n) => n.caseId)).toEqual([id]);
+    expect(await emails(t)).toHaveLength(1);
+  });
+
+  it("goes to an account from before the text only once it says yes, and so does the summary's count", async () => {
+    const { t, me, id } = await setup();
+    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: "2026-12-26" }));
+    const count = () => t.query(internal.nvcDayNotices.waitingFor, { userId: me.userId });
+    await run(t);
+    expect(await told(t)).toEqual([]);
+    expect(await t.mutation(internal.nvcDayNotices.claim, { caseId: id, step: "documents" })).toBe(false);
+    expect(await count()).toEqual({ cases: 0, documents: 0 });
+    await me.mutation(api.savedFactUses.answer, { use: "nvcDay", yes: true });
+    expect(await count()).toEqual({ cases: 0, documents: 1 });
+    await run(t);
+    expect(await told(t)).toHaveLength(1);
   });
 
   it("tells the case's opening and its documents apart, each once", async () => {

@@ -9,7 +9,8 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, FILING_DAY_VERSION, INTERVIEWS_AGAIN_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "./policyConsent";
+import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, FILING_DAY_VERSION, INTERVIEWS_AGAIN_VERSION, NVC_SEASONAL_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "./policyConsent";
+import { SEASONAL_MATCHES_OPEN } from "../../src/lib/alertChannels";
 
 /** An OPT case's days and the first day to file the N-400, in reminders and on outside calendars; a pending step's
  * receipt date, for the inquiry reminder; on shared cases, the firm's name and the visa number's answer; and a DACA, TPS
@@ -19,8 +20,10 @@ import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, FILING_DAY_
  * decided on a case kept for someone else; in the Monday email, the week of the employers followed or on those cases; the filing day of an asylum case, for a
  * reminder before its annual fee falls due; the last day to file the I-140, in Telegram; the day an immigrant
  * visa was issued, for reminders of the fee and the travel after it; the country of citizenship or birth, for the notice
- * that a travel proclamation adds or removes it; and the consulate, for the notice that people report interviews there again. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee", "filingDayOutside", "visaIssued", "travelBan", "interviewsAgain"] as const;
+ * that a travel proclamation adds or removes it; the consulate, for the notice that people report interviews there again; the
+ * day NVC received the case or its DS-260 went in, for the notice that NVC has reached it; and a seasonal wage request's or
+ * job order's number, for the notice that an application may follow it. */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee", "filingDayOutside", "visaIssued", "travelBan", "interviewsAgain", "nvcDay", "seasonalNext"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -42,6 +45,8 @@ export const savedFactUseValidator = v.union(
   v.literal("visaIssued"),
   v.literal("travelBan"),
   v.literal("interviewsAgain"),
+  v.literal("nvcDay"),
+  v.literal("seasonalNext"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -66,6 +71,8 @@ export const savedFactAnswersValidator = v.object({
   visaIssued: v.optional(answerValidator),
   travelBan: v.optional(answerValidator),
   interviewsAgain: v.optional(answerValidator),
+  nvcDay: v.optional(answerValidator),
+  seasonalNext: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -73,8 +80,8 @@ export interface SavedFactAccount {
   savedFactUses?: Infer<typeof savedFactAnswersValidator>;
 }
 
-/** Each use's switch, off until the Privacy Policy names it on the live site. */
-const SWITCH: Readonly<Record<SavedFactUse, string>> = {
+/** Each use's switch, off until the Privacy Policy names it on the live site: a Convex setting, or a constant of the code. */
+const SWITCH: Readonly<Record<SavedFactUse, string | (() => boolean)>> = {
   opt: "OPT_REMINDERS_OPEN",
   n400: "N400_REMINDERS_OPEN",
   inquiry: "INQUIRY_REMINDER_EMAIL",
@@ -93,6 +100,8 @@ const SWITCH: Readonly<Record<SavedFactUse, string>> = {
   visaIssued: "VISA_ISSUED_REMINDER_OPEN",
   travelBan: "TRAVEL_BAN_NOTICE_OPEN",
   interviewsAgain: "INTERVIEWS_AGAIN_NOTICE_OPEN",
+  nvcDay: "NVC_DAY_NOTICE_OPEN",
+  seasonalNext: () => SEASONAL_MATCHES_OPEN,
 };
 
 /** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
@@ -115,6 +124,8 @@ const NAMED_IN: Readonly<Record<SavedFactUse, string>> = {
   visaIssued: VISA_ISSUED_VERSION,
   travelBan: TRAVEL_BAN_VERSION,
   interviewsAgain: INTERVIEWS_AGAIN_VERSION,
+  nvcDay: NVC_SEASONAL_VERSION,
+  seasonalNext: NVC_SEASONAL_VERSION,
 };
 
 export function namedIn(use: SavedFactUse): string {
@@ -122,7 +133,8 @@ export function namedIn(use: SavedFactUse): string {
 }
 
 export function savedFactUseOpen(use: SavedFactUse): boolean {
-  return process.env[SWITCH[use]] === "on";
+  const held = SWITCH[use];
+  return typeof held === "string" ? process.env[held] === "on" : held();
 }
 
 /**

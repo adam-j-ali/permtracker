@@ -96,6 +96,7 @@ import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator, nvcReadingsOf, nv
 import { caseNoticesDue, interviewsAgainValidator, noticeUsesFor, type NoticeUses } from "./lib/caseNotices";
 import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
+import { savedFactUseFor } from "./lib/savedFactUses";
 import { SHOWN_NOTICE } from "./lib/policyNoticeMark";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
@@ -204,7 +205,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses; nvcDay: boolean }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -223,7 +224,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user) };
+      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user), nvcDay: savedFactUseFor(user, "nvcDay") };
       accounts.set(userId, account);
       return account;
     };
@@ -241,7 +242,7 @@ export const getCasesNeedingReminders = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
-      const { email: userEmail, profile, switches, roadDays, asylumFee, notices } = await accountOf(caseDoc.userId);
+      const { email: userEmail, profile, switches, roadDays, asylumFee, notices, nvcDay } = await accountOf(caseDoc.userId);
       // Skip if no email address
       if (!userEmail) continue;
 
@@ -415,7 +416,7 @@ export const getCasesNeedingReminders = internalQuery({
       }
 
       // The National Visa Center has reached the case's own day (lib/nvcDayNotice.ts): once a step, for good.
-      if (nvcDayNoticeOpen() && nvc && !isLockedByAdmin(profile)) {
+      if (nvcDay && nvc && !isLockedByAdmin(profile)) {
         const today = getTodayInTimezone(userTz);
         const reached = nvcNewlyReached(caseDoc, nvc, today);
         if (reached && !caseDoc.nvcDaysTold?.includes(reached.key)) {

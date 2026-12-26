@@ -5,7 +5,8 @@
  * once. The same switch holds the weekly summary's line on a manager's cases waiting on NVC (nvcWeekLine).
  *
  * BEHIND A SWITCH. Convex's `NVC_DAY_NOTICE_OPEN` must be "on", and stays off until the Privacy Policy's line on it is
- * live: it's a new use of days people had already saved.
+ * live: it's a new use of days people had already saved, so an account from before that text gets it only after a yes
+ * (savedFactUses.ts, `nvcDay`), asked beside NVC's dates on its case.
  */
 import { v } from "convex/values";
 

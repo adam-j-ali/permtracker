@@ -17,6 +17,7 @@ import { collectWatchableCases } from "./appCaseWatch";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { dolNumberKey } from "./lib/dolCaseNumber";
 import { matchFacts, matchLead, matchTitle } from "./lib/matchWords";
+import { savedFactUseFor } from "./lib/savedFactUses";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { matchesToTell, REQUESTS_PER_RUN, wageRequests } from "./lib/pipelineMatchReads";
 
@@ -31,6 +32,8 @@ export const issuedSavedRequests = internalQuery({
     const out: { caseId: Id<"cases">; pwdCaseNumber: string; told: string[]; held: string[] }[] = [];
     for (const r of rows) {
       if (!r.liveStatus || !awaitsNextStep(r.caseNumber, r.liveStatus)) continue;
+      // A seasonal filing's: only for an account that allows it (convex/lib/savedFactUses.ts).
+      if (stepOf(r.caseNumber)!.id !== "perm" && !savedFactUseFor(await ctx.db.get("users", r.userId), "seasonalNext")) continue;
       const told = await ctx.db.query("savedCaseMatches").withIndex("by_case", (q) => q.eq("caseId", r.caseId)).take(MATCH_CAP * 4);
       const here = told.filter((m) => m.pwdCaseNumber === r.caseNumber).map((m) => m.permCaseNumber);
       if (here.length >= MATCH_CAP) continue;

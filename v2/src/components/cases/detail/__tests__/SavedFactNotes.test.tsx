@@ -101,6 +101,20 @@ describe("the email about interviews at the consulate again", () => {
   });
 });
 
+describe("the notice that NVC has reached the case's day", () => {
+  const AT_NVC = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", i140ApprovalDate: "2026-02-02", ds260SubmittedDate: "2026-04-01", consularPost: "london" };
+  const ASK = { name: "Tell me when NVC reaches this case's day?" };
+
+  it("is asked about beside NVC's dates, until the case is documentarily complete", () => {
+    account.mine = answers.ask("nvcDay");
+    const asked = show(AT_NVC);
+    expect(screen.getByRole("group", ASK)).toBeInTheDocument();
+    asked.unmount();
+    show({ ...AT_NVC, nvcDocumentarilyCompleteDate: "2026-06-01" });
+    expect(screen.queryByRole("group", ASK)).toBeNull();
+  });
+});
+
 describe("the email about a travel proclamation", () => {
   const ABROAD = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", countryOfBirth: "KE" };
   const ASK = { name: "Email me if a travel proclamation adds or removes my country?" };

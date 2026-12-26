@@ -8,15 +8,23 @@ import { api, internal } from "../_generated/api";
 import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { buildDefaultProfile } from "../lib/userDefaults";
 import { allowsUse, namedIn, SAVED_FACT_USES } from "../lib/savedFactUses";
-import { ASYLUM_USES_VERSION, INTERVIEWS_AGAIN_VERSION, LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
+import { ASYLUM_USES_VERSION, LATER_DATES_VERSION, NVC_SEASONAL_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
 
-const SWITCHES = ["OPT_REMINDERS_OPEN", "N400_REMINDERS_OPEN", "INQUIRY_REMINDER_EMAIL", "CLIENT_FIRM_NAME_OPEN", "SHARED_VISA_STEP_OPEN", "ROAD_DAYS_REMINDERS_OPEN", "CASE_CONSULATE_STEPS_OPEN", "PAUSE_COUNT_OPEN", "ASYLEE_RELATIVE_OPEN", "STEP_DETAILS_OPEN", "PRIORITY_DATE_OUTSIDE_OPEN", "FIRM_ROAD_ESTIMATES_OPEN", "EMPLOYER_WEEK_OPEN", "ASYLUM_FEE_REMINDER_OPEN", "FILING_DAY_OUTSIDE_OPEN", "VISA_ISSUED_REMINDER_OPEN", "TRAVEL_BAN_NOTICE_OPEN", "INTERVIEWS_AGAIN_NOTICE_OPEN"];
+const SWITCHES = ["OPT_REMINDERS_OPEN", "N400_REMINDERS_OPEN", "INQUIRY_REMINDER_EMAIL", "CLIENT_FIRM_NAME_OPEN", "SHARED_VISA_STEP_OPEN", "ROAD_DAYS_REMINDERS_OPEN", "CASE_CONSULATE_STEPS_OPEN", "PAUSE_COUNT_OPEN", "ASYLEE_RELATIVE_OPEN", "STEP_DETAILS_OPEN", "PRIORITY_DATE_OUTSIDE_OPEN", "FIRM_ROAD_ESTIMATES_OPEN", "EMPLOYER_WEEK_OPEN", "ASYLUM_FEE_REMINDER_OPEN", "FILING_DAY_OUTSIDE_OPEN", "VISA_ISSUED_REMINDER_OPEN", "TRAVEL_BAN_NOTICE_OPEN", "INTERVIEWS_AGAIN_NOTICE_OPEN", "NVC_DAY_NOTICE_OPEN"];
+/** The one use whose switch is a constant of the code. */
+const seasonal = vi.hoisted(() => ({ on: true }));
+vi.mock("../../src/lib/alertChannels", async (original) => ({
+  ...(await original<object>()),
+  get SEASONAL_MATCHES_OPEN() {
+    return seasonal.on;
+  },
+}));
 /** What an account with no firm's page sees. */
 const PERSON_USES = SAVED_FACT_USES.filter((use) => use !== "firmName");
-const allOpen = () => SWITCHES.forEach((s) => vi.stubEnv(s, "on"));
+const allOpen = () => ((seasonal.on = true), SWITCHES.forEach((s) => vi.stubEnv(s, "on")));
 
 describe("whether an account allows a new use of its saved facts", () => {
   it("is the person's own answer, else the policy they signed up under", () => {
@@ -33,7 +41,7 @@ describe("whether an account allows a new use of its saved facts", () => {
   it("counts a new account as agreeing only once the text naming the uses is on the site", () => {
     const allowed = () => SAVED_FACT_USES.filter((use) => allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use));
     const first = ["opt", "n400", "inquiry", "firmName", "sharedVisa"];
-    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE", "ASYLUM_FEE_TEXT_LIVE", "PUBLIC_FIGURES_TEXT_LIVE", "FILING_DAY_TEXT_LIVE", "VISA_ISSUED_TEXT_LIVE", "TRAVEL_BAN_TEXT_LIVE", "INTERVIEWS_AGAIN_TEXT_LIVE"];
+    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE", "ASYLUM_FEE_TEXT_LIVE", "PUBLIC_FIGURES_TEXT_LIVE", "FILING_DAY_TEXT_LIVE", "VISA_ISSUED_TEXT_LIVE", "TRAVEL_BAN_TEXT_LIVE", "INTERVIEWS_AGAIN_TEXT_LIVE", "NVC_SEASONAL_TEXT_LIVE"];
     for (const text of texts) vi.stubEnv(text, "");
     expect(allowed()).toEqual([]);
     // A later text's flag set before an earlier one names nothing: that page isn't the one on the site.
@@ -54,6 +62,7 @@ describe("whether an account allows a new use of its saved facts", () => {
       upTo("filingDayOutside"),
       upTo("visaIssued"),
       upTo("travelBan"),
+      upTo("interviewsAgain"),
       [...SAVED_FACT_USES],
     ]);
   });
@@ -84,7 +93,7 @@ describe("the question inside a feature", () => {
     allOpen();
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "New");
-    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: INTERVIEWS_AGAIN_VERSION }));
+    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: NVC_SEASONAL_VERSION }));
     expect(await me.query(api.savedFactUses.mine, {})).toEqual(PERSON_USES.map((use) => ({ use, on: true, ask: false })));
     await me.mutation(api.savedFactUses.answer, { use: "sharedVisa", yes: false });
     expect((await me.query(api.savedFactUses.mine, {})).find((s) => s.use === "sharedVisa")).toEqual({ use: "sharedVisa", on: false, ask: false });
@@ -105,6 +114,7 @@ describe("the question inside a feature", () => {
 
   it("says nothing about a use whose switch is off, signed out, and refuses an answer to one", async () => {
     for (const s of SWITCHES) vi.stubEnv(s, "");
+    seasonal.on = false;
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "Off");
     expect(await me.query(api.savedFactUses.mine, {})).toEqual([]);

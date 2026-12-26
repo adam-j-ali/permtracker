@@ -168,6 +168,16 @@ describe("the reminders after an immigrant visa is issued", () => {
     expect(await told(t)).toHaveLength(1);
   });
 
+  it("are, on the first run, the newest one a visa issued long ago has come to, never the ones before it", async () => {
+    vi.stubEnv("VISA_ISSUED_REMINDER_OPEN", "on");
+    const { t } = await setup({ ...ISSUED, visaIssuedDate: "2026-11-20" }, VISA_ISSUED_VERSION);
+    expect(await due(t)).toEqual(["visa:2026-11-20:90"]);
+    await run(t);
+    await run(t);
+    expect(await told(t)).toHaveLength(1);
+    expect(await emails(t)).toHaveLength(1);
+  });
+
   it("aren't claimed when the entry was saved after the run read the case", async () => {
     vi.stubEnv("VISA_ISSUED_REMINDER_OPEN", "on");
     const { t, id } = await setup({ ...ISSUED, usEntryDate: "2027-03-01" }, VISA_ISSUED_VERSION);

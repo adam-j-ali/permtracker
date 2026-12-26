@@ -9,6 +9,19 @@ import { WorkVisaOverview, whenInWords } from "../WorkVisaOverview";
 
 vi.mock("convex/react", async (original) => ({ ...(await original<typeof import("convex/react")>()), useMutation: () => vi.fn() }));
 
+vi.mock("@/lib/alertChannels", async (original) => ({ ...(await original<object>()), SEASONAL_MATCHES_OPEN: true }));
+vi.mock("../SavedFactAsk", () => ({ SavedFactAsk: ({ uses }: { uses: string[] }) => <p>asks {uses.join()}</p> }));
+
+describe("the application that may follow a saved wage request or job order", () => {
+  it("is asked about on a case that keeps one, and on no other", () => {
+    for (const [caseData, asks] of [[{ h2CaseNumber: "P-400-26240-000101" }, true], [{ h2CaseNumber: "JO-A-300-26300-000301" }, true], [{ h2CaseNumber: "H-400-26240-000101" }, false], [{}, false]] as const) {
+      const { unmount } = render(<WorkVisaOverview caseId="c1" kind="h2b" today="2027-01-15" caseData={caseData} />);
+      expect(screen.queryAllByText("asks seasonalNext"), JSON.stringify(caseData)).toHaveLength(asks ? 1 : 0);
+      unmount();
+    }
+  });
+});
+
 describe("an H-1B case's overview", () => {
   it("puts what's ahead first, soonest first, with the day and how far off it is", () => {
     render(

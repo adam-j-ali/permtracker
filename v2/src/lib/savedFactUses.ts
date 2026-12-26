@@ -95,4 +95,14 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd use the consulate you've saved. It rests on people's own reports, and comes by email and in your notifications.",
     setting: "News that people report interviews at your consulate again",
   },
+  nvcDay: {
+    question: "Tell me when NVC reaches this case's day?",
+    how: "We'd compare the day NVC received the case, or the day its DS-260 went in, with the dates the State Department posts each week. It comes once, by email and in your notifications. If you manage cases, your Monday summary also says how many are waiting there.",
+    setting: "News that NVC has reached a case's day",
+  },
+  seasonalNext: {
+    question: "Tell me when an application that may follow this filing shows up?",
+    how: "Once DOL acts on this wage request or job order, we'd look in its published records for the application that may follow it. It comes in your notifications.",
+    setting: "News of the application that may follow a wage request or job order",
+  },
 };

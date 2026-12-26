@@ -12,6 +12,7 @@ import { H1bWaitNote } from "./H1bWaitNote";
 import { H2WaitNote } from "./H2WaitNote";
 import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PremiumNote } from "./PremiumNote";
+import { SavedFactAsk } from "./SavedFactAsk";
 import { WorkVisaRfe } from "./WorkVisaRfe";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -34,6 +35,8 @@ import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
 import { LcaClosedNote } from "./LcaClosedNote";
 import { LATER_DECISION_LABELS, laterDecisionOffered, petitionRevokedOn, type LaterDecisionFacts } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
+import { stepAfter } from "@/lib/stepAfter";
+import { watchedNumberOf } from "@convex/lib/watchedNumber";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
 import { FactEditor, useFactEditing } from "./Fact";
@@ -200,6 +203,9 @@ export interface WorkVisaOverviewProps {
 export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, editing = 0, children }: WorkVisaOverviewProps) {
   const holds = useEditJump(editing);
   const visaCase = { ...caseData, caseType: kind };
+  // A saved wage request or job order an application may follow (convex/savedCaseMatches.ts tells of it).
+  const watched = watchedNumberOf(caseData as Record<string, unknown>);
+  const nextFollows = watched !== null && (stepAfter(watched)?.id ?? "perm") !== "perm";
   // USCIS's premium day has its own note under the list: it isn't among the days sent to a calendar and reminded ahead.
   const ahead = workVisaDeadlines(visaCase, today).filter((d) => d.type !== "premium_action_due");
   const name = CASE_TYPE_LABELS[kind];
@@ -226,6 +232,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
             <H2WaitNote caseId={caseId} today={today} caseData={visaCase as Record<string, unknown>} />
           </div>
         )}{" "}
+        {nextFollows ? <SavedFactAsk uses={["seasonalNext"]} className="mt-4" /> : null}{" "}
         {ahead.length === 0 ? (
           <p className="mt-3 text-soft">
             {keepWhole("Nothing ahead yet. Add the case's dates and each filing window, end date and limit shows here.")}{" "}
