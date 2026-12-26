@@ -32,16 +32,17 @@ export function buildReadLimit(env: Record<string, string | undefined> = process
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 4;
 }
 
-/** Reads a development server may have in flight at once: DEV_DB_READS, else 2. */
+/** Reads a development server may have in flight at once: DEV_DB_READS, else 1: several copies run at once. */
 export function devReadLimit(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.DEV_DB_READS);
-  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 2;
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
 }
 
 /**
  * How many reads this process may have in flight, or null for no limit (the live site). A development server reads the
  * live database through the tunnel: one rendering a heavy page over and over held 20 connections and took the server's
- * load from 5 to 40 (Dec 22 2026).
+ * load from 5 to 40 (Dec 22 2026), and four of them at 2 reads each helped hold the live site's reads past their deadline
+ * (Dec 26 2026).
  */
 export function readsAtOnce(env: Record<string, string | undefined> = process.env): number | null {
   if (env.NEXT_PHASE === "phase-production-build") return buildReadLimit(env);

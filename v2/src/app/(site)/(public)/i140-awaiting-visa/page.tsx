@@ -200,6 +200,7 @@ export default async function I140AwaitingVisaPage() {
       ) : (
         <>
           <RecordStrip record={ledger} label="USCIS's count, by country" />
+          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
 
           <section id="by-country" className="mt-12 scroll-mt-24">
             <FigurePlate
@@ -235,7 +236,6 @@ export default async function I140AwaitingVisaPage() {
               </div>
             </FigurePlate>
           </section>
-          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
 
           {awaiting.previous ? (
             <PhonePart
@@ -285,8 +285,8 @@ export default async function I140AwaitingVisaPage() {
           <section id="every-cell" className="mt-12 scroll-mt-24">
             <h2 className={SECTION_TITLE}>The whole table</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              USCIS&apos;s nine columns and six rows, as printed. The TOTAL row is USCIS&apos;s,
-              and this site refuses the file if the countries don&apos;t sum to it.
+              Every category by country of birth, as USCIS printed it. The bottom row and the last
+              column are its own totals.
             </p>{" "}
             <ScrollBox cue label="Approved petitions awaiting a visa, by country" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
               <table className="pin-first min-w-[880px] w-full text-sm">
