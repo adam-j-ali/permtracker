@@ -56,6 +56,7 @@ export function DacaHolders({ byCountry, byState }: { byCountry: DacaActive | nu
   return (
     <UscisFigurePart
       id="holders"
+      foldOnPhone
       title="How many people have DACA now?"
       answer={`${figureText(newest)} people had DACA on ${longDate(newest.period)}. USCIS rounds its counts to the nearest ten.`}
       chart={{
@@ -114,6 +115,7 @@ export function DacaRequestsByYear({ requests }: { requests: DacaRequests | null
   return (
     <UscisFigurePart
       id="requests"
+      foldOnPhone
       title="Are DACA renewals being approved?"
       answer={`In ${lead.label}, USCIS approved ${countWords(approved)} DACA renewals and denied ${countWords(denied)}. A fiscal year runs from October to September.`}
       chart={{ kind: "bars", label: "DACA requests decided each fiscal year", periodName: "Fiscal year", noun: "requests", series: SERIES, points }}

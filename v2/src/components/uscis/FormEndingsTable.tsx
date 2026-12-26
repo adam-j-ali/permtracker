@@ -20,7 +20,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
   if (!rows.length) return null;
   return (
     <section id="how-cases-ended" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="how-cases-ended-h">
-      <SectionFold headingId="how-cases-ended-h" title={"How each form\u2019s cases have ended"} line="Approved, denied and still open, counted for each form.">
+      <SectionFold headingId="how-cases-ended-h" title={"How each form\u2019s cases have ended"} foldOnWide line={`Approved, denied and still open for ${rows.length} forms, as of ${formatAsOf(doc.as_of)}.`}>
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>
           {`The online cases our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}

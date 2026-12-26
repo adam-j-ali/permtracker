@@ -112,7 +112,7 @@ export async function StepBothSources({
   gate?: boolean;
   /** On a phone the heading opens the part: for a page where these figures sit below its answer. */
   foldOnPhone?: boolean;
-  /** With `foldOnPhone`: on a computer too, for a long part low on a long page. */
+  /** With `foldOnPhone`: shut on a computer too, where it's detail under the page's answer. */
   foldOnWide?: boolean;
 }) {
   const [official, summary] = await Promise.all([

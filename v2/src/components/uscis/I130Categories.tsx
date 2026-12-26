@@ -50,7 +50,7 @@ export function IrOrF2a({
     return c && c.max !== null ? [{ key: side.subtype, label: side.label, value: c.max, text: postedCategoryWords(c) }] : [];
   });
   return (
-    <PageSection id={IR_F2A_ANCHOR} title="Does it matter if I'm an IR or F2A?" foldOnPhone foldLine="Yes. F2A also waits for its priority date to be current.">
+    <PageSection id={IR_F2A_ANCHOR} title="Does it matter if I'm an IR or F2A?" foldOnPhone foldOnWide foldLine="Yes. F2A also waits for its priority date to be current.">
       <p className="mt-3 max-w-3xl text-base leading-relaxed">
         <KeepWhole>
           {"Yes. An immediate relative (IR) always has a visa number available. F2A is a preference category, so it also waits for its priority date to be current in the "}

@@ -13,6 +13,8 @@
  */
 
 import type { Metadata } from "next";
+import { PhonePart } from "@/components/ui/phone-part";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
 
@@ -130,6 +132,7 @@ export default async function PermByStatePage() {
         </p>{" "}
         {answer ? <AnswerShare line={answer} path="/perm-by-state" /> : null}
       </header>
+      <StageClosingBox stage="employers" source="perm-by-state" className="mt-6 max-w-5xl" />{" "}
 
       {byState.length > 0 ? (
         <>
@@ -191,44 +194,52 @@ export default async function PermByStatePage() {
 
           {stateProfiles.length > 0 ? (
             <>
-              <section className="mt-12">
-                <h2 className={SECTION_TITLE}>
-                  What each state files
-                </h2>{" "}
-                <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-                  Shaded by volume, PERM looks like one national software
-                  program. It isn&apos;t.
-                  {mostConcentrated && mostConcentrated.topOccupations[0] ? (
-                    <>
-                      {" "}
-                      {stateName(mostConcentrated.state)} is the extreme:{" "}
-                      <strong>
-                        {mostConcentrated.topOccupationShare}% of its{" "}
-                        {formatInt(mostConcentrated.total)} filings are{" "}
-                        {mostConcentrated.topOccupations[0].label.toLowerCase()}
-                      </strong>
-                      .
-                    </>
-                  ) : null}
-                </p>
-                <StateConcentration states={stateProfiles} className="mt-6" />
-              </section>
-
-              <section className="mt-12">
-                <h2 className={SECTION_TITLE}>
-                  Every state&apos;s biggest occupation and biggest employer
-                </h2>{" "}
-                {/* How the names were grouped, and the worked example that
-                    shows it working: method, not a correction to any figure. */}
-                <FinePrint summary="How employers are grouped" className="mt-2">
-                  <p>
-                    DOL prints the same firm under several spellings, so these
-                    are grouped by the company behind each name. Washington&apos;s leader is one company written
-                    two ways, which ranked as two until they were merged.
+              <PhonePart title="What each state files" line="Each state’s filings by occupation, shaded by volume." className="mt-10 sm:mt-0">
+                <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <section className="mt-12">
+                  <h2 className={SECTION_TITLE}>
+                    What each state files
+                  </h2>{" "}
+                  <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+                    Shaded by volume, PERM looks like one national software
+                    program. It isn&apos;t.
+                    {mostConcentrated && mostConcentrated.topOccupations[0] ? (
+                      <>
+                        {" "}
+                        {stateName(mostConcentrated.state)} is the extreme:{" "}
+                        <strong>
+                          {mostConcentrated.topOccupationShare}% of its{" "}
+                          {formatInt(mostConcentrated.total)} filings are{" "}
+                          {mostConcentrated.topOccupations[0].label.toLowerCase()}
+                        </strong>
+                        .
+                      </>
+                    ) : null}
                   </p>
-                </FinePrint>{" "}
-                <StateLeaders states={stateProfiles} className="mt-6" />
-              </section>
+                  <StateConcentration states={stateProfiles} className="mt-6" />
+                </section>
+                </div>
+              </PhonePart>
+
+              <PhonePart row title="Every state’s biggest occupation and biggest employer" line="The two side by side, for every state." className="sm:mt-0">
+                <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <section className="mt-12">
+                  <h2 className={SECTION_TITLE}>
+                    Every state&apos;s biggest occupation and biggest employer
+                  </h2>{" "}
+                  {/* How the names were grouped, and the worked example that
+                      shows it working: method, not a correction to any figure. */}
+                  <FinePrint summary="How employers are grouped" className="mt-2">
+                    <p>
+                      DOL prints the same firm under several spellings, so these
+                      are grouped by the company behind each name. Washington&apos;s leader is one company written
+                      two ways, which ranked as two until they were merged.
+                    </p>
+                  </FinePrint>{" "}
+                  <StateLeaders states={stateProfiles} className="mt-6" />
+                </section>
+                </div>
+              </PhonePart>
             </>
           ) : null}
 

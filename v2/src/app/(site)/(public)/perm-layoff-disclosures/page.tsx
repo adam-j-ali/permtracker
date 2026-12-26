@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { BuildingsIcon, SealCheckIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
 import ScreenshotFigure from "@/components/content/ScreenshotFigure";
@@ -225,6 +226,7 @@ export default async function Page() {
               />
             </FigureRow>
           </section>{" "}
+          <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-8 max-w-5xl" />{" "}
           {top ? (
             <PageSection
               id="employers"
@@ -314,9 +316,12 @@ export default async function Page() {
           </PageSection>
         </>
       ) : (
+        <>
         <p className="mt-8 bg-tint p-5 text-base">
           The figures aren&apos;t built yet. They&apos;re made from DOL&apos;s PERM files after each load.
-        </p>
+        </p>{" "}
+        <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-6 max-w-5xl" />
+        </>
       )}{" "}
       <PageSection id="question" title="The question, as DOL asks it" lede="Form ETA-9089, Section G, question 12.">
         <div>

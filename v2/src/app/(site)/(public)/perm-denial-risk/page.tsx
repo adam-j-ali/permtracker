@@ -14,6 +14,8 @@
  */
 
 import { formatShareOf } from "@convex/lib/format";
+import { PhonePart } from "@/components/ui/phone-part";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { deniedShareOfDecisions } from "@convex/lib/approval";
 import { approvalRate, type CasesMeta } from "@/lib/approvalRate";
 import { getObservedDays } from "@/lib/db/pulse";
@@ -409,6 +411,7 @@ export default async function PermDenialRiskPage() {
           </p>
         </PhoneFold>
       </header>
+      <StageClosingBox stage="perm" source="perm-denial-risk" className="mt-6 max-w-5xl" />{" "}
 
       {risk && baseline ? (
         <>
@@ -667,73 +670,87 @@ export default async function PermDenialRiskPage() {
           </section>
 
           {occupationRows.length > 0 ? (
-            <section id="jobs" className="mt-12">
-              <h2 className={SECTION_TITLE}>By occupation</h2>{" "}
-              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                Denials cluster in a handful of job families and are close to
-                absent in others.
-              </p>
-              <div className="mt-6">
-                {years ? (
-                  <SearchParamsBoundary>
-                    <RankedByYear
-                      {...occupationViews}
-                      years={yearFacts}
-                      counts={slice("jobs")}
-                      keys={occupationKeys}
-                    />
-                  </SearchParamsBoundary>
-                ) : (
-                  <RankedRateViews {...occupationViews} />
-                )}
+            <PhonePart title="By occupation" line={`Denial rates for the ${occupationRows.length} occupations with the most cases.`} className="mt-10 sm:mt-0">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section id="jobs" className="mt-12">
+                <h2 className={SECTION_TITLE}>By occupation</h2>{" "}
+                <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                  Denials cluster in a handful of job families and are close to
+                  absent in others.
+                </p>
+                <div className="mt-6">
+                  {years ? (
+                    <SearchParamsBoundary>
+                      <RankedByYear
+                        {...occupationViews}
+                        years={yearFacts}
+                        counts={slice("jobs")}
+                        keys={occupationKeys}
+                      />
+                    </SearchParamsBoundary>
+                  ) : (
+                    <RankedRateViews {...occupationViews} />
+                  )}
+                </div>
+                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                  This shows only the occupations with the most cases, so a rare job isn’t here.
+                  Volume, median wage and processing days sit on the{" "}
+                  <Link
+                    href="/perm-wages"
+                    className="link"
+                  >
+                    occupation index
+                  </Link>
+                  .
+                </p>
+              </section>
               </div>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                This shows only the occupations with the most cases, so a rare job isn’t here.
-                Volume, median wage and processing days sit on the{" "}
-                <Link
-                  href="/perm-wages"
-                  className="link"
-                >
-                  occupation index
-                </Link>
-                .
-              </p>
-            </section>
+            </PhonePart>
           ) : null}
 
           {stateRows.length > 0 ? (
-            <section id="states" className="mt-12">
-              <h2 className={SECTION_TITLE}>By worksite state</h2>{" "}
-              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                DOL works one national queue, so this ranks where denials land.
-              </p>
-              <div className="mt-6">
-                {years ? (
-                  <SearchParamsBoundary>
-                    <RankedByYear
-                      {...stateViews}
-                      years={yearFacts}
-                      counts={slice("states")}
-                      keys={stateKeys}
-                    />
-                  </SearchParamsBoundary>
-                ) : (
-                  <RankedRateViews {...stateViews} />
-                )}
+            <PhonePart row title="By worksite state" line={`Denial rates for ${stateRows.length} states and territories.`} className="sm:mt-0">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section id="states" className="mt-12">
+                <h2 className={SECTION_TITLE}>By worksite state</h2>{" "}
+                <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                  DOL works one national queue, so this ranks where denials land.
+                </p>
+                <div className="mt-6">
+                  {years ? (
+                    <SearchParamsBoundary>
+                      <RankedByYear
+                        {...stateViews}
+                        years={yearFacts}
+                        counts={slice("states")}
+                        keys={stateKeys}
+                      />
+                    </SearchParamsBoundary>
+                  ) : (
+                    <RankedRateViews {...stateViews} />
+                  )}
+                </div>
+                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                  Volume, approval rate, median days and median wage sit on the{" "}
+                  <Link
+                    href="/perm-by-state"
+                    className="link"
+                  >
+                    state map
+                  </Link>
+                  .
+                </p>
+              </section>
               </div>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Volume, approval rate, median days and median wage sit on the{" "}
-                <Link
-                  href="/perm-by-state"
-                  className="link"
-                >
-                  state map
-                </Link>
-                .
-              </p>
-            </section>
+            </PhonePart>
           ) : null}{" "}
-          <OutcomeDaysSection rows={outcomeDays} />
+          {outcomeDays.length > 0 ? (
+            <PhonePart row title="How long those answers took" line="Days from filing to the answer, for certified and denied cases." className="sm:mt-0">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <OutcomeDaysSection rows={outcomeDays} />
+              </div>
+            </PhonePart>
+          ) : null}
         </>
       ) : (
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">

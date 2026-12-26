@@ -14,6 +14,7 @@ import { PendingCensus } from "@/components/queue/PendingCensus";
 import { AlphabetEffect } from "@/components/queue/AlphabetEffect";
 import { MonthBoard } from "@/components/queue/MonthBoard";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
+import { cn } from "@/lib/utils";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
@@ -288,11 +289,12 @@ export async function PermBoard({
   const pace = recentDecided.length > 0 ? `About ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d.n, 0) / recentDecided.length))} a working day lately` : null;
   const thisYear = bars.decided.fy.at(-1);
   const yearSaid = thisYear ? `${formatInt(thisYear.decided)} decided in ${thisYear.label}` : null;
-  const fold = (title: ReactNode, figure: ReactNode, children: ReactNode) =>
+  const fold = (title: ReactNode, figure: ReactNode, children: ReactNode, wide = false) =>
     folded ? (
       <PhoneFold
         phoneOnly
-        className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border"
+        shutOn={wide ? "both" : "phone"}
+        className={cn("max-sm:mt-3 max-sm:border-b-2 max-sm:border-border", wide && "sm:mt-6 sm:border-b-2 sm:border-border")}
         title={
           <span className="block py-2">
             <span className="block font-heading text-lg font-bold">{title}</span>{" "}
@@ -302,7 +304,7 @@ export async function PermBoard({
       >
         {/* On a phone the open fold's bar is the part's title, so its own heading is for screen readers and its card
             gives up its edges: one frame, never a box in a box. */}
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section]:border-0 max-sm:[&>section]:bg-transparent max-sm:[&>section]:p-0 max-sm:[&>section]:shadow-none max-sm:[&>section>h2]:sr-only">
+        <div className={cn("max-sm:[&>section]:mt-4 max-sm:[&>section]:border-0 max-sm:[&>section]:bg-transparent max-sm:[&>section]:p-0 max-sm:[&>section]:shadow-none max-sm:[&>section>h2]:sr-only", wide && "[&>section>h2]:sr-only")}>
           {children}
         </div>
       </PhoneFold>
@@ -425,8 +427,7 @@ export async function PermBoard({
                 `When DOL starts ${formatMonth(nextStart.est.month) ?? nextStart.est.month}`,
                 started ? "Started" : answerLine(nextStart.est),
                 // The group's own line is just above: a second one here left the group's heading alone between two.
-                <NextMonthStart est={nextStart.est} current={nextStart.current} started={startedText} className="mt-6 border-t-0 pt-0 sm:mt-8 sm:pt-0 [&>span]:hidden" />,
-              )
+                <NextMonthStart est={nextStart.est} current={nextStart.current} started={startedText} className="mt-6 border-t-0 pt-0 sm:mt-8 sm:pt-0 [&>span]:hidden" />, true)
             : null}{" "}
 
           {/* Someone reading where the queue stands is waiting on a month of their own, so the email box sits right
@@ -454,8 +455,7 @@ export async function PermBoard({
             <div className="mt-6">
               <PackedMonthBars packed={packBars(bars)} />
             </div>
-          </section>,
-          )}{" "}
+          </section>, true)}{" "}
 
           {longFold(
             "DOL\u2019s October 2025 shutdown",
@@ -486,11 +486,10 @@ export async function PermBoard({
                       { href: "/today", label: "Where every step stands today" },
                     ]}
                   />
-                </>,
-              )
+                </>, true)
             : null}{" "}
 
-          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
+          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />, true)}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
           {decisions ? longFold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
@@ -568,8 +567,7 @@ export async function PermBoard({
                 />
               </div>
             ) : null}
-          </section>,
-          )}{" "}
+          </section>, true)}{" "}
 
           {ebSplit && ebSplit.eb2 + ebSplit.eb3 > 0
             ? fold(

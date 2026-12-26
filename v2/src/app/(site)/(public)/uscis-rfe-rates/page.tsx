@@ -61,6 +61,8 @@ import { formatInt } from "@/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PhonePart } from "@/components/ui/phone-part";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -262,6 +264,7 @@ export default async function UscisRfeRatesPage() {
         </p>{" "}
         <AnswerShare line={answer} path="/uscis-rfe-rates" />{" "}
       </header>
+      <StageClosingBox stage="uscis" source="uscis-rfe-rates" className="mt-6 max-w-5xl" />{" "}
 
       <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title" data-answer="">
         <h2 id="h1b-now-title" className={SECTION_TITLE}>
@@ -365,89 +368,99 @@ export default async function UscisRfeRatesPage() {
         </FigurePlate>
       </section>
 
-      <section id="by-visa" className="mt-12 scroll-mt-24">
-        <h2 className={SECTION_TITLE}><KeepWhole>{"Every I-129 visa, by fiscal year"}</KeepWhole></h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          The share of each visa&apos;s decisions that had an RFE, FY{fys[0]} to FY{fys[fys.length - 1]}, every card on the
-          same scale.
-        </p>{" "}
-        <SearchParamsBoundary>
-          <RfeVisaPick
-            months={series.map((p) => p.key)}
-            visas={visas.map((v) => {
-              const by = new Map(monthSeries(months, v.key).map((p) => [p.key, p]));
-              return [v.label, series.flatMap((p) => [by.get(p.key)?.completions ?? 0, by.get(p.key)?.rfeCompletions ?? 0])];
+      <PhonePart title="Every I-129 visa, by fiscal year" line={`The share of decisions with an RFE for ${visas.length} visas, FY${fys[0]} to FY${fys[fys.length - 1]}.`} className="mt-10 sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+        <section id="by-visa" className="mt-12 scroll-mt-24">
+          <h2 className={SECTION_TITLE}><KeepWhole>{"Every I-129 visa, by fiscal year"}</KeepWhole></h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground max-sm:hidden">
+            The share of each visa&apos;s decisions that had an RFE, FY{fys[0]} to FY{fys[fys.length - 1]}, every card on the
+            same scale.
+          </p>{" "}
+          <SearchParamsBoundary>
+            <RfeVisaPick
+              months={series.map((p) => p.key)}
+              visas={visas.map((v) => {
+                const by = new Map(monthSeries(months, v.key).map((p) => [p.key, p]));
+                return [v.label, series.flatMap((p) => [by.get(p.key)?.completions ?? 0, by.get(p.key)?.rfeCompletions ?? 0])];
+              })}
+            />
+          </SearchParamsBoundary>{" "}
+          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+            {visas.map((v) => {
+              const latest = v.years[v.years.length - 1]!;
+              return (
+                <Fragment key={v.key}>
+                  {" "}
+                  <li className="border-2 border-border bg-card p-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h3 className="font-heading text-lg font-bold">{keepWhole(v.label)}</h3>{" "}
+                      <p className="font-mono text-sm text-muted-foreground">
+                        FY{latest.fy}
+                        {latest.complete ? "" : " so far"}
+                      </p>
+                    </div>{" "}
+                    <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{pct(latest.rfeShare)}</p>{" "}
+                    <p className="text-sm text-soft">
+                      of {formatInt(latest.completions)} decided had an RFE
+                      {latest.approvedAfterRfe !== null ? `, ${pct(latest.approvedAfterRfe)} of those approved` : ""}
+                    </p>{" "}
+                    <div className="mt-3">
+                      <YearBars label={v.label} visa={v.key} years={v.years} top={cardTop} />
+                    </div>{" "}
+                    {v.key === "l1" ? (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        FY{v.years[0]!.fy} to FY{latest.fy}<KeepWhole>{" only: the files that reach those years print L-1A and L-1B as one table."}</KeepWhole>
+                      </p>
+                    ) : null}
+                  </li>
+                </Fragment>
+              );
             })}
-          />
-        </SearchParamsBoundary>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-          {visas.map((v) => {
-            const latest = v.years[v.years.length - 1]!;
-            return (
-              <Fragment key={v.key}>
-                {" "}
-                <li className="border-2 border-border bg-card p-4">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="font-heading text-lg font-bold">{keepWhole(v.label)}</h3>{" "}
-                    <p className="font-mono text-sm text-muted-foreground">
-                      FY{latest.fy}
-                      {latest.complete ? "" : " so far"}
-                    </p>
-                  </div>{" "}
-                  <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{pct(latest.rfeShare)}</p>{" "}
-                  <p className="text-sm text-soft">
-                    of {formatInt(latest.completions)} decided had an RFE
-                    {latest.approvedAfterRfe !== null ? `, ${pct(latest.approvedAfterRfe)} of those approved` : ""}
-                  </p>{" "}
-                  <div className="mt-3">
-                    <YearBars label={v.label} visa={v.key} years={v.years} top={cardTop} />
-                  </div>{" "}
-                  {v.key === "l1" ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      FY{v.years[0]!.fy} to FY{latest.fy}<KeepWhole>{" only: the files that reach those years print L-1A and L-1B as one table."}</KeepWhole>
-                    </p>
-                  ) : null}
-                </li>
-              </Fragment>
-            );
-          })}
-        </ul>{" "}
-        <FinePrint summary="Every visa and year as a table" className="mt-4">
-          <ScrollBox cue label="RFE share by visa and fiscal year">
-            <table className="pin-first min-w-[900px] w-full text-sm">
-              <thead>
-                <tr className="border-b-2 border-border text-left">
-                  <th className="py-1.5 pr-3 font-bold">Visa{" "}</th>
-                  {fys.map((fy) => (
-                    <th key={fy} className="px-1.5 py-1.5 text-right font-bold">{`FY${String(fy).slice(2)}`}{" "}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visas.map((v) => (
-                  <tr key={v.key} className="border-b border-border/60">
-                    <td className="py-1.5 pr-3 font-bold">{keepWhole(v.label)}{" "}</td>
-                    {fys.map((fy) => {
-                      const yr = v.years.find((x) => x.fy === fy);
-                      return (
-                        <td key={fy} className="px-1.5 py-1.5 text-right font-mono tabular-nums">
-                          {yr ? pct(yr.rfeShare) : ""}{" "}
-                        </td>
-                      );
-                    })}
+          </ul>{" "}
+          <FinePrint summary="Every visa and year as a table" className="mt-4">
+            <ScrollBox cue label="RFE share by visa and fiscal year">
+              <table className="pin-first min-w-[900px] w-full text-sm">
+                <thead>
+                  <tr className="border-b-2 border-border text-left">
+                    <th className="py-1.5 pr-3 font-bold">Visa{" "}</th>
+                    {fys.map((fy) => (
+                      <th key={fy} className="px-1.5 py-1.5 text-right font-bold">{`FY${String(fy).slice(2)}`}{" "}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollBox>{" "}
-          <p className="mt-2">
-            FY{fys[fys.length - 1]} runs to {monthLabel(h1b.last.fy, h1b.last.month)}. A blank cell is a year USCIS&apos;s files
-            don&apos;t carry for that visa.
-          </p>
-        </FinePrint>
-      </section>
+                </thead>
+                <tbody>
+                  {visas.map((v) => (
+                    <tr key={v.key} className="border-b border-border/60">
+                      <td className="py-1.5 pr-3 font-bold">{keepWhole(v.label)}{" "}</td>
+                      {fys.map((fy) => {
+                        const yr = v.years.find((x) => x.fy === fy);
+                        return (
+                          <td key={fy} className="px-1.5 py-1.5 text-right font-mono tabular-nums">
+                            {yr ? pct(yr.rfeShare) : ""}{" "}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollBox>{" "}
+            <p className="mt-2">
+              FY{fys[fys.length - 1]} runs to {monthLabel(h1b.last.fy, h1b.last.month)}. A blank cell is a year USCIS&apos;s files
+              don&apos;t carry for that visa.
+            </p>
+          </FinePrint>
+        </section>
+        </div>
+      </PhonePart>{" "}
 
-      <SampleRfe doc={sampleRfe} steps={sampleSteps} />{" "}
+      {sampleRfe?.forms.length ? (
+        <PhonePart row title="I-140, I-485, I-765 and I-130, from our own sample" line="How often cases on each form got an RFE." className="sm:mt-0">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <SampleRfe doc={sampleRfe} steps={sampleSteps} />
+          </div>
+        </PhonePart>
+      ) : null}{" "}
       <section id="limits" className="mt-12 scroll-mt-24">
         {/* What the counts can't say sits one tap away, folded, between the figures and the next section. */}
         <CaveatFold title="What this can't tell you">
@@ -505,7 +518,7 @@ export default async function UscisRfeRatesPage() {
         </ul>
       </section>
 
-      <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} />{" "}
+      <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} foldOnPhone />{" "}
       <PageBasics page="uscis-rfe-rates" title="FAQs" figures={figures} />{" "}
       <GuideNext slug="uscis-request-for-evidence">{"What a USCIS request for evidence means"}</GuideNext>{" "}
       <DataProvenance datasets={sampleRfe?.forms.length ? [...DATASETS, "uscis-sample"] : DATASETS} />

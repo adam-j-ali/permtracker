@@ -8,6 +8,7 @@
  */
 
 import type { Metadata } from "next";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
 
 import { DecisionsSection } from "@/components/board/perm/DecisionsSection";
@@ -53,6 +54,7 @@ export default function DecisionActivityPage() {
           </Link>
         </p>
       </header>{" "}
+      <StageClosingBox stage="perm" source="perm-decision-activity" className="mt-6 max-w-5xl" />{" "}
       <DecisionsSection part="record" />{" "}
       <StepBothSources here="/perm-decision-activity" groups={["perm"]} />{" "}
       <GuideNext slug="dol-average-vs-your-wait">{"Why DOL's average wait isn't your wait"}</GuideNext>{" "}

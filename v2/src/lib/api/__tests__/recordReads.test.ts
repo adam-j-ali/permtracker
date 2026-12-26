@@ -11,7 +11,7 @@ import { makeRecords } from "@/lib/search/__tests__/recordsFixture";
 const db = new DatabaseSync(":memory:");
 makeRecords(db);
 db.exec(`
-  CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target TEXT);
+  CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target_slug TEXT);
   CREATE TABLE perm_live_recent (employer_slug TEXT);
   INSERT INTO perm_entities VALUES ('employer', 'jane-q-example', 'Jane Q Example', NULL, 9, 3, 3, 0, 300, 70000, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 `);

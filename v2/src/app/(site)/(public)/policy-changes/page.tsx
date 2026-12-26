@@ -5,6 +5,8 @@ import { ListPages } from "@/components/ui/list-pages";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
+import { shortDate } from "@convex/lib/months";
 import { FinePrint } from "@/components/data/FinePrint";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { DocRow } from "@/components/policy/DocRow";
@@ -78,6 +80,12 @@ export const metadata: Metadata = withSocialCard({
 // (/api/revalidate-policy); six hours keeps a "days left" figure honest on a
 // day nothing moved.
 export const revalidate = 21600;
+
+/** ", the newest Dec 23, 2026" for a closed list's line, or nothing where the list is empty. */
+const newestDay = (day: string | null | undefined) => {
+  const said = day ? shortDate(day) : null;
+  return said ? `, the newest ${said}` : "";
+};
 
 const LINK =
   "font-semibold link";
@@ -228,7 +236,7 @@ export default async function PolicyChangesPage() {
 
           <section className="mt-12" id="agencies">
             <span id="oflc" aria-hidden="true" />
-            <PhoneFold anchored title={<h2 className={SECTION_TITLE}>From the agencies</h2>}>
+            <SectionFold headingId="agencies-title" foldOnWide headingClass="" title="From the agencies" line={`${feed.announcements.length} ${feed.announcements.length === 1 ? "announcement" : "announcements"}${newestDay(feed.announcements[0]?.publicationDate)}.`}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {feed.announcements.length} announcements from USCIS&apos;s newsroom and
               Policy Manual, ICE&apos;s newsroom, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
@@ -237,45 +245,45 @@ export default async function PolicyChangesPage() {
               often appears here before it reaches the Federal Register.
             </p>{" "}
             <OflcArchive feed={feed} list="agencies" today={today} explainers={explainers} />
-            </PhoneFold>
+            </SectionFold>
           </section>{" "}
 
           {feed.decisions.length > 0 ? (
             <section className="mt-12" id="decisions">
-              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>From the courts and BALCA</h2>}>
+              <SectionFold headingId="decisions-title" foldOnWide headingClass="" title="From the courts and BALCA" line={`${feed.decisions.length} ${feed.decisions.length === 1 ? "decision" : "decisions"}${newestDay(feed.decisions[0]?.publicationDate)}.`}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.decisions.length} federal court opinions and decisions of DOL&apos;s Board of Alien Labor
                 Certification Appeals on these programs, newest first. A person named in a case is shown by initials.
               </p>{" "}
               <OflcArchive feed={feed} list="decisions" today={today} explainers={explainers} />
-              </PhoneFold>
+              </SectionFold>
             </section>
           ) : null}{" "}
 
           {courtCases.length > 0 ? (
             <section className="mt-12" id="supreme-court">
-              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>Immigration at the Supreme Court</h2>}>
+              <SectionFold headingId="supreme-court-title" foldOnWide headingClass="" title="Immigration at the Supreme Court" line={`${courtCases.length} ${courtCases.length === 1 ? "case" : "cases"} on immigration.`}>
               <SupremeCourtCases cases={courtCases} today={today} />
-              </PhoneFold>
+              </SectionFold>
             </section>
           ) : null}{" "}
 
           {feed.refugee.length > 0 ? (
             <section className="mt-12" id="refugee-asylum-rulings">
-              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>Refugee and asylum rulings</h2>}>
+              <SectionFold headingId="refugee-title" foldOnWide headingClass="" title="Refugee and asylum rulings" line={`${feed.refugee.length} ${feed.refugee.length === 1 ? "ruling" : "rulings"}${newestDay(feed.refugee[0]?.publicationDate)}.`}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.refugee.length} federal court rulings on refugee and asylum policy, newest first: suits that
                 challenge a rule or a practice for a whole group, kept apart from the work-visa decisions above. A
                 person named in a case is shown by initials.
               </p>{" "}
               <OflcArchive feed={feed} list="refugee" today={today} explainers={explainers} />
-              </PhoneFold>
+              </SectionFold>
             </section>
           ) : null}{" "}
 
           {feed.bills.length > 0 ? (
             <section className="mt-12" id="congress">
-              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>In Congress</h2>}>
+              <SectionFold headingId="congress-title" foldOnWide headingClass="" title="In Congress" line={`${feed.bills.length} ${feed.bills.length === 1 ? "bill" : "bills"} on work visas and employment green cards.`}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.bills.length} {feed.bills.length === 1 ? "bill" : "bills"} whose titles name a work visa
                 or an employment-based green card, newest action first. Each one&apos;s latest action
@@ -288,7 +296,7 @@ export default async function PolicyChangesPage() {
               </div>{" "}
               {/* Paged at every width; every row stays in the HTML. */}
               <ListPages listId="bills-list" total={feed.bills.length} perPage={6} phonePerPage={6} paramKey="congress" noun="bills" />
-              </PhoneFold>
+              </SectionFold>
             </section>
           ) : null}
           </PolicySearch>{" "}

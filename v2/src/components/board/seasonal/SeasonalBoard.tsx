@@ -33,7 +33,7 @@ import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { dolPwdQueue } from "@/lib/dolNow";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
-import { formatInt, formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf, formatDays } from "@/lib/format";
 import { h2bCapYears } from "@/lib/h2bCap";
 import { filingMonthDays } from "@/lib/pwdBoardMonths";
 import { lineFromDays, waitPhrase, type PwdLine } from "@/lib/pwdLine";
@@ -460,7 +460,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         ]}
       />{" "}
 
-      <PhonePart title="The last working day">
+      <PhonePart shutOn="both" title="The last working day" line={v.reading?.last ? `${formatInt(v.reading.last.total)} decided on ${monthDay(v.reading.last.date)}.` : undefined}>
         <SeasonalTodaySection
           reading={v.reading}
           days={v.days}
@@ -472,7 +472,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         />
       </PhonePart>{" "}
 
-      <PhonePart title="How long it takes">
+      <PhonePart shutOn="both" title="How long it takes" line={v.wageWaits.length ? `The typical wage request DOL decided ${monthDay(v.wageWaits.at(-1)!.date)} had waited ${formatDays(v.wageWaits.at(-1)!.days)}.` : undefined}>
         <SeasonalWaitSection
           wage={v.wageWaits}
           certified={v.appWaits}
@@ -483,7 +483,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         />
       </PhonePart>{" "}
 
-      <PhonePart title="By form">
+      <PhonePart shutOn="both" title="By form" line={`${formatInt(v.forms.reduce((n, f) => n + f.n, 0))} filings across ${v.forms.length} forms.`}>
         <SeasonalFormsSection
           forms={v.forms}
           since={firstDay}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -144,6 +145,7 @@ export default async function DacaPage() {
       <section className="mt-10" aria-label="Your renewal window">
         <DacaRenewalCalculator record={record} />
       </section>{" "}
+      <StageClosingBox stage="protected" source="daca" className="mt-8 max-w-5xl" />{" "}
       {record && waits ? (
         <>
           <section id="approvals" className="mt-12 scroll-mt-24" aria-labelledby="approvals-title">

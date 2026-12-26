@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FinePrint } from "@/components/data/FinePrint";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
@@ -166,6 +167,7 @@ export default async function SelfPetitionPage() {
           {keepWhole(lead)}
         </p>
       </header>
+      <StageClosingBox stage="road" source="self-petition" className="mt-6 max-w-5xl" />{" "}
 
       {paths.length ? (
         <section aria-labelledby="approved-h" className="mt-10" id="approved">
