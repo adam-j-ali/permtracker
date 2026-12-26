@@ -81,6 +81,7 @@ function MonthColumns({ doc }: { doc: CapExemptDoc }) {
             last={last}
             unit="tenths of a percent of the year"
             showMax={false}
+            format={(n) => `${n / 10}%`}
             scaleMax={scale}
             className="mt-4"
           />
@@ -94,6 +95,7 @@ function MonthColumns({ doc }: { doc: CapExemptDoc }) {
             last={last}
             unit="tenths of a percent of the year"
             showMax={false}
+            format={(n) => `${n / 10}%`}
             scaleMax={scale}
             className="mt-4"
           />

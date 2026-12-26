@@ -109,6 +109,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
           first={`Filed ${month(first.month)}`}
           last={month(last.month)}
           unit="% approved"
+          format={(n) => `${n}%`}
           showMax={false}
           className="mt-4"
         />{" "}
