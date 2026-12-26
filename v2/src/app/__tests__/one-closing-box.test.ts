@@ -47,6 +47,7 @@ describe("one closing box a page", () => {
     ["immigration-judges/page.tsx", "<StageClosingBox", "</header>", "<FigureRow"],
     ["immigration-courts/page.tsx", "<StageClosingBox", "</header>", "<FigureRow"],
     ["perm-decision-activity/page.tsx", "<StageClosingBox", "</header>", "<DecisionsSection"],
+    ["perm-layoff-disclosures/page.tsx", 'source="perm-layoff-disclosures" className="mt-8', 'aria-label="The year in figures"', "<FinePrint"],
     ["consular-posts/page.tsx", "<StageClosingBox", "<InterviewPostPicker", "<NewestMonthByPost"],
     ["visa-bulletin/[month]/page.tsx", "<BulletinAlertForm", 'title="Final action dates"', "{noFilingChart ? ("],
     ["visa-bulletin/categories/[line]/page.tsx", "<BulletinAlertForm", 'aria-labelledby="now"', 'aria-labelledby="once-current"'],
