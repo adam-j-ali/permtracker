@@ -99,7 +99,7 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string; Icon:
     href: "/uscis-receipt-blocks",
     Icon: IdentificationCardIcon,
     name: "Our sample of USCIS case statuses",
-    line: "The share of filings approved, from a sample of receipt numbers on USCIS's Case Status page. Online (IOE) filings go by receipt month and by block, and paper filings by blocks of their own.",
+    line: "The share of filings approved, from a large sample of USCIS receipts. Online (IOE) filings go by receipt month and by block, and paper filings by blocks of their own.",
     cite: "Call it PERM Tracker's sample, say whether a share covers online or paper filings, and give the margin and the date with each share.",
   },
   {
@@ -272,7 +272,7 @@ export default async function PressPage() {
         </h2>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           USCIS publishes how many cases it decides, not how far it has got through the cases filed in a given month.
-          The sample comes from USCIS&apos;s public Case Status page.
+          It comes from a large sample of USCIS receipts.
           {sample && sample.cases > 0 ? (
             <>
               {" "}

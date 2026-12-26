@@ -1251,7 +1251,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             <FinePrint summary="Where this comes from" className="mt-3">
               <p>
                 <KeepWhole>
-                  {"Our own sample of USCIS's Case Status page, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
+                  {"Our own large sample of USCIS receipts, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
                 </KeepWhole>
               </p>
             </FinePrint>

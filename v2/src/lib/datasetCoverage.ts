@@ -120,7 +120,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "visa-annual-limits":
     official("The State Department's annual numerical limits and the prior year's usage."),
   "uscis-sample":
-    measured("The share of cases in each status, estimated with a 95% margin from a sample of receipt numbers on USCIS's own Case Status page. It isn't a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count. A number typed into the lookup can join the sample, and it's counted apart."),
+    measured("The share of cases in each status, estimated with a 95% margin from a large sample of USCIS receipts. It isn't a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count. A number typed into the lookup can join the sample, and it's counted apart."),
   "uscis-case-status":
     official("USCIS's own case status text and dated history for a receipt number, read when it's looked up and kept twelve months after the last lookup. Nothing is estimated."),
   "i485-inventory":

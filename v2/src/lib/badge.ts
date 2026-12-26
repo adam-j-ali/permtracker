@@ -453,8 +453,8 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     "People's own green card timelines PERM Tracker has merged from every place it reads, each person counted once. Self-reported.",
     "people's reported timelines, each person once", "PERM Tracker, from people's own reports", "The record"),
   heldCount("uscis-sample-cases", "USCIS sample", "/uscis-receipt-blocks",
-    "USCIS cases in PERM Tracker's sample of USCIS receipt numbers.",
-    "USCIS cases in the receipt-number sample", "PERM Tracker, from USCIS's Case Status page", "USCIS"),
+    "USCIS cases in PERM Tracker's large sample of USCIS receipts.",
+    "USCIS cases in the receipt-number sample", "PERM Tracker, from a large sample of USCIS receipts", "USCIS"),
 ];
 
 export const BADGE_KINDS = BADGE_DEFS.map((d) => d.id);
