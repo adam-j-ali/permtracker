@@ -493,7 +493,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </div>
             </PhonePart>
           ) : null}{" "}
-          <PhonePart title="Where these come from" line={"A sample of receipts, so not every case."} row className="sm:mt-0">
+          <PhonePart title="Where these come from" line="A large sample of USCIS receipts, so not every case." row className="sm:mt-0">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
                 <h2 id="how-title" className={CARD_TITLE}>
