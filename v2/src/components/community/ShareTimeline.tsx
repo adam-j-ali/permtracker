@@ -10,6 +10,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import {
   PERM_CASE,
+  basisOf,
+  forItsGroup,
   isPermCategory,
   mergeIntoTimeline,
   updatesToAdd,
@@ -22,12 +24,14 @@ import {
 } from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
 import { shortDate } from "@convex/lib/months";
+import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 import { TimelineQuestions } from "./TimelineQuestions";
 import { TimelineStanding } from "./TimelineStanding";
 import {
   adoptKey,
+  asylumKey,
   canShare,
   caseKey,
   forgetKey,
@@ -70,6 +74,10 @@ import {
  * - `accountUpdates` are what our extension saved from the person's USCIS account. A box, unticked to start, copies each
  *   one's day, form and code into the form, and unticking takes them out; the save itself is the ordinary one.
  *
+ * - `asylum` offers an asylum timeline beside a job and family, once ASYLUM_TIMELINES_OPEN is on. It's kept under a key
+ *   of its own, so a person can have both kinds: picking the other kind opens the one this browser saved, and a save
+ *   never writes over it. An asylum timeline is never listed, so it has no link to copy, no standing and no picture.
+ *
  * Renders nothing when the build has no backend to post to.
  */
 
@@ -103,6 +111,7 @@ export function ShareTimeline({
   progress,
   prefill = null,
   road: givenRoad = null,
+  asylum: asylumAsked = false,
   caseNumber: fixedCase,
   onSaved,
   picture = true,
@@ -136,6 +145,8 @@ export function ShareTimeline({
    * basis's categories. Null on the public pages, where the person picks.
    */
   road?: TimelineRoad | null;
+  /** Offer an asylum timeline too: a page about every kind of timeline, never a case's page or the account reader. */
+  asylum?: boolean;
   /** Offer "Make a picture" once the timeline is saved. */
   picture?: boolean;
   /**
@@ -148,6 +159,7 @@ export function ShareTimeline({
   className?: string;
 }) {
   const uid = useId();
+  const offersAsylum = asylumAsked && ASYLUM_TIMELINES_OPEN;
   // A link's road (`?road=`), read once in the browser, stands in for a page that names none.
   const [linkRoad, setLinkRoad] = useState<TimelineRoad | null>(null);
   const road = givenRoad ?? linkRoad;
@@ -160,7 +172,12 @@ export function ShareTimeline({
   const [form, setForm] = useState<TimelineInput>(empty);
   const [caseNumber, setCaseNumber] = useState("");
   const [key, setKey] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  // Which kind of timeline `key` holds, once one is saved or opened.
+  const [savedAs, setSavedAs] = useState<"asylum" | "green-card" | null>(null);
+  const isAsylum = basisOf(form.category) === "asylum";
+  const kind = isAsylum ? "asylum" : "green-card";
+  // The form shows a saved timeline only while it's still on that one's kind.
+  const saved = savedAs === kind;
   const [status, setStatus] = useState<TimelineStatus | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -195,13 +212,18 @@ export function ShareTimeline({
       !fixedCase ||
       forThisCase ||
       (mine !== null && (mine.caseNumber == null || mine.caseNumber === fixedCase) && (!mine.input.category || isPermCategory(mine.input.category)));
+    const opensAsylum = basisOf(mine?.input.category) === "asylum";
+    if (mine && opensAsylum && !offersAsylum) {
+      if (fromCode) setCodeNote("That code opens an asylum timeline, and this form holds green card ones.");
+      return;
+    }
     if (!mine || !fits) {
       if (fromCode) setCodeNote(mine ? "That code opens a timeline for another case." : "That code doesn't open a timeline. Check that all of it was copied.");
       return;
     }
-    if (fromCode) adoptKey(k);
+    if (fromCode) adoptKey(k, opensAsylum);
     setKey(k);
-    setSaved(true);
+    setSavedAs(opensAsylum ? "asylum" : "green-card");
     setStatus(mine.status);
     setDol({ permFiledOn: mine.permFiledOn, permCertifiedOn: mine.permCertifiedOn });
     // A saved timeline loads after the form drew: what the reader found joins it rather than being lost.
@@ -218,19 +240,32 @@ export function ShareTimeline({
 
   useEffect(() => {
     if (window.location.hash === `#${opensOn ?? id}`) setOpen(true);
+    let asylumLink = false;
     if (!givenRoad) {
       const fromLink = roadFromParam(new URLSearchParams(window.location.search).get("road"));
-      if (fromLink) {
+      asylumLink = fromLink?.basis === "asylum";
+      if (fromLink && (!asylumLink || offersAsylum)) {
         setLinkRoad(fromLink);
         if (fromLink.route) setForm((f) => ({ ...f, route: fromLink.route }));
+        if (asylumLink) setForm((f) => ({ ...f, category: "asylum" }));
       }
     }
     const forThisCase = fixedCase ? caseKey(fixedCase) : null;
-    const k = forThisCase ?? ownKey();
+    // A link to the asylum form opens that kind's timeline alone; any other opens the green card one first.
+    const k = offersAsylum && asylumLink ? asylumKey() : (forThisCase ?? ownKey() ?? (offersAsylum ? asylumKey() : null));
     if (k) void adopt(k, false, forThisCase !== null);
     // Runs once: the key is this browser's, whatever page the form sits on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    // Changing kinds opens the one this browser saved of that kind, if any.
+    if (!offersAsylum || savedAs === null || savedAs === kind) return;
+    const other = kind === "asylum" ? asylumKey() : ownKey();
+    if (other && other !== key) void adopt(other, false);
+    // Runs when the kind changes only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
 
   useEffect(() => {
     if (!prefill) return;
@@ -242,7 +277,7 @@ export function ShareTimeline({
 
   const check = useMemo(() => validateTimeline(form), [form]);
   if (!usable) return null;
-  const offered = added !== null || updatesToAdd(form, accountUpdates).length > 0;
+  const offered = !isAsylum && (added !== null || updatesToAdd(form, accountUpdates).length > 0);
   const tickUpdates = (on: boolean) => {
     if (on) {
       const updates = updatesToAdd(form, accountUpdates);
@@ -272,18 +307,19 @@ export function ShareTimeline({
       setState({ kind: "refused", message: check.message });
       return;
     }
-    const typed = fixedCase ?? caseNumber.trim().toUpperCase();
+    const typed = isAsylum ? "" : (fixedCase ?? caseNumber.trim().toUpperCase());
     if (typed !== "" && !PERM_CASE.test(typed)) {
       setState({ kind: "refused", message: "That isn't a PERM case number. Leave the box empty if the case has none." });
       return;
     }
-    const k = key ?? newKey();
+    const k = (saved ? key : null) ?? newKey();
     setState({ kind: "sending" });
-    const reply = await saveTimeline(k, typed || null, form, asked !== null && tickedAt !== null ? tickedAt : added?.at);
+    const ticked = asked !== null && tickedAt !== null ? tickedAt : added?.at;
+    const reply = await saveTimeline(k, typed || null, forItsGroup(form), isAsylum ? undefined : ticked);
     if (reply.ok) {
-      rememberKey(k, typed || null);
+      rememberKey(k, typed || null, isAsylum);
       setKey(k);
-      setSaved(true);
+      setSavedAs(kind);
       setStatus(reply.status);
       setAdded(null);
       onSaved?.();
@@ -298,7 +334,7 @@ export function ShareTimeline({
     if (reply.ok) {
       forgetKey(key);
       setKey(null);
-      setSaved(false);
+      setSavedAs(null);
       setStatus(undefined);
       setDol(null);
       setForm(empty);
@@ -324,7 +360,7 @@ export function ShareTimeline({
     setCopied(what);
     window.setTimeout(() => setCopied(null), 2000);
   };
-  const note = saved ? statusNote(status) : null;
+  const note = saved ? statusNote(status, isAsylum) : null;
 
   return (
     <div id={id} className={className}>
@@ -360,8 +396,9 @@ export function ShareTimeline({
             caseNumber={caseNumber}
             onCaseNumber={fixedCase ? undefined : setCaseNumber}
             road={road}
+            asylum={offersAsylum}
             // A saved timeline, or one filled from a case or an account reading, opens on its answers.
-            review={saved ? "saved" : prefill}
+            review={savedAs ? `saved-${savedAs}` : prefill}
             beforeFinish={
               asked !== null ? (
                 <TickBox
@@ -403,9 +440,11 @@ export function ShareTimeline({
 
         {saved && key ? (
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-border pt-4">
-            <Button type="button" variant="outline" onClick={async () => flash("link", await copy(`${SITE_URL}${sharePath}`))}>
-              {copied === "link" ? "Link copied" : `Copy the link to ${shareLabel}`}
-            </Button>{" "}
+            {isAsylum ? null : (
+              <Button type="button" variant="outline" onClick={async () => flash("link", await copy(`${SITE_URL}${sharePath}`))}>
+                {copied === "link" ? "Link copied" : `Copy the link to ${shareLabel}`}
+              </Button>
+            )}{" "}
             <Button type="button" variant="outline" className="ph-no-capture" onClick={async () => flash("code", await copy(key))}>
               {copied === "code" ? "Edit code copied" : "Copy my edit code"}
             </Button>{" "}
@@ -442,8 +481,8 @@ export function ShareTimeline({
           </form>
         )}
       </details>
-      {saved ? <TimelineStanding form={form as unknown as Record<string, unknown>} /> : null}{" "}
-      {saved && picture ? (
+      {saved && !isAsylum ? <TimelineStanding form={form as unknown as Record<string, unknown>} /> : null}{" "}
+      {saved && picture && !isAsylum ? (
         <div className="mt-4">
           {pictureOpen ? (
             <TimelinePicturePanel form={form} />

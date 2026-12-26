@@ -177,6 +177,21 @@ export function withoutStrayDetails(form: TimelineInput): TimelineInput {
   return out;
 }
 
+/**
+ * The form as it's posted: an asylum one with its own fields alone, and any other without them. A person who changed the
+ * road halfway sends nothing from the one they left. The server's rules drop the same (`validateTimeline`).
+ */
+export function forItsGroup(form: TimelineInput): TimelineInput {
+  if (basisOf(form.category) !== "asylum") {
+    const out = { ...form };
+    for (const k of ASYLUM_FIELDS) delete out[k];
+    return out;
+  }
+  const out: TimelineInput = { category: ASYLUM_CATEGORY.id, public: false };
+  for (const k of ASYLUM_FIELDS) if (form[k]) out[k] = form[k];
+  return out;
+}
+
 export const I140_CENTERS = [
   { id: "nebraska", label: "Nebraska Service Center" },
   { id: "texas", label: "Texas Service Center" },

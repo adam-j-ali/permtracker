@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
+import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
@@ -276,11 +277,12 @@ export default async function GreenCardTimelinesPage() {
           </h2>{" "}
           <p className="text-base leading-relaxed text-soft">
             <KeepWhole>
-              {"Waiting on an I-140 or an I-485? Add your dates. It takes a minute, with no account and no case " +
+              {`Waiting on ${ASYLUM_TIMELINES_OPEN ? "an I-140, an I-485 or an asylum case (I-589)" : "an I-140 or an I-485"}? Add your dates. It takes a minute, with no account and no case ` +
                 "number, and we check each timeline before it counts."}
             </KeepWhole>
           </p>{" "}
           <ShareTimeline
+            asylum
             sharePath="/green-card-timelines"
             shareLabel="the green card timelines"
             progress={board && board.shared > 0 ? shareProgress(board.shared, board.opensAt, "the board's list") : undefined}
@@ -601,7 +603,7 @@ export default async function GreenCardTimelinesPage() {
           <h2 id="add-h" className={SECTION_TITLE}>
             Add yours
           </h2>{" "}
-          <ShareTimeline id="share-again" sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
+          <ShareTimeline id="share-again" asylum sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
         </section>
       )}
 
