@@ -207,7 +207,7 @@ export function FieldPosition({
         {placed ? (
           <span
             aria-hidden="true"
-            className="absolute bottom-0 top-[-6px] w-0.5 bg-data-good-ink"
+            className="pointer-events-none absolute bottom-0 top-[-6px] w-0.5 bg-data-good-ink"
             style={{ left: `${clampedPct}%` }}
           />
         ) : null}
