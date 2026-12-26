@@ -1,3 +1,4 @@
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { ROW_LINK } from "@/components/entities/caseRows";
@@ -114,8 +115,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
   return (
     <ScrollBox cue label={head ? `Cases decided in ${span}` : `The other cases decided in ${span}`} className="mt-4">
       {/* Fixed columns, so the folded rows line up under the shown ones. */}
-      <table className="w-full min-w-[44rem] table-fixed border-collapse text-left text-sm tabular-nums">
-        <colgroup>
+      <table className="w-full sm:min-w-[44rem] sm:table-fixed border-collapse text-left text-sm tabular-nums">
+        <colgroup className="max-sm:hidden">
           <col className="w-[9.5rem]" />
           <col className="w-[6.5rem]" />
           <col className="w-[7rem]" />
@@ -127,8 +128,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
             <tr className="border-b-2 border-border">
               <th className="py-1.5 pr-4 font-bold">Case </th>
               <th className="py-1.5 pr-4 font-bold">Outcome </th>
-              <th className="py-1.5 pr-4 font-bold">Decided </th>
-              <th className="py-1.5 pr-4 font-bold">Job </th>
+              <th className="py-1.5 pr-4 font-bold max-sm:hidden">Decided </th>
+              <th className="py-1.5 pr-4 font-bold max-sm:hidden">Job </th>
               <th className="py-1.5 text-right font-bold">Offered wage </th>
             </tr>
           </thead>
@@ -136,19 +137,27 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
         <tbody>
           {cases.map((c) => (
             <tr key={c.caseNumber} className="border-b border-border/30 align-top">
-              <td className="py-1.5 pr-4 font-mono">
+              <td className="py-1.5 pr-4 font-mono max-sm:pr-2">
                 <a
                   href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`}
                   className={ROW_LINK}
                 >
                   {c.caseNumber}
                 </a>{" "}
+                <FoldedFigures
+                  wrap
+                  className="font-sans"
+                  items={[
+                    { key: "decided", label: "Decided", value: shortDate(c.decisionDate) ?? "n/a" },
+                    { key: "job", label: "Job", value: `${c.jobTitle ?? "n/a"}${c.state ? `, ${c.state}` : ""}` },
+                  ]}
+                />
               </td>
               <td className="py-1.5 pr-4">
                 <span className={cn("px-1.5 py-0.5 font-semibold capitalize", CASE_STATUS_FILL[caseStatusTint(c.status)])}>{c.status}</span>{" "}
               </td>
-              <td className="py-1.5 pr-4">{shortDate(c.decisionDate) ?? "n/a"} </td>
-              <td className="py-1.5 pr-4">
+              <td className="py-1.5 pr-4 max-sm:hidden">{shortDate(c.decisionDate) ?? "n/a"} </td>
+              <td className="py-1.5 pr-4 max-sm:hidden">
                 {c.jobTitle ?? "n/a"}
                 {c.state ? `, ${c.state}` : ""}{" "}
               </td>

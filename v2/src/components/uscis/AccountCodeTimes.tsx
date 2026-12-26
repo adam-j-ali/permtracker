@@ -1,3 +1,4 @@
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { getAccountCodeTimes } from "@/lib/db/reportedSummary";
@@ -30,13 +31,13 @@ export async function AccountCodeTimes() {
         shows once {view.floor} people saw it, and days from the form&apos;s filing once {view.floor} dated both.
       </p>{" "}
       <ScrollBox cue label="When people saw each code" className="mt-5">
-        <table className="w-full min-w-[36rem] border-collapse text-left text-base">
+        <table className="w-full sm:min-w-[36rem] border-collapse text-left text-base">
           <thead>
             <tr className="border-b-2 border-foreground">
               <th scope="col" className="py-2 pr-4 font-semibold">Code{" "}</th>
-              <th scope="col" className="py-2 pr-4 font-semibold">Form{" "}</th>
+              <th scope="col" className="py-2 pr-4 font-semibold max-sm:hidden">Form{" "}</th>
               <th scope="col" className="py-2 pr-4 text-right font-semibold">People{" "}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-semibold">Last 30 days{" "}</th>
+              <th scope="col" className="py-2 pr-4 text-right font-semibold max-sm:hidden">Last 30 days{" "}</th>
               <th scope="col" className="py-2 font-semibold">Typical day after filing{" "}</th>
             </tr>
           </thead>
@@ -46,12 +47,19 @@ export async function AccountCodeTimes() {
                 <td className="py-2 pr-4">
                   <span className="font-mono font-semibold">{r.code}</span>{" "}
                   {short.get(r.code) ? <span className="block text-sm text-soft">{short.get(r.code)}</span> : null}{" "}
+                  <FoldedFigures
+                    wrap
+                    items={[
+                      { key: "form", label: "Form", value: r.form },
+                      { key: "last30", label: "Last 30 days", value: r.last30 !== null ? formatInt(r.last30) : `Under ${view.floor}` },
+                    ]}
+                  />
                 </td>
-                <td className="py-2 pr-4">
+                <td className="py-2 pr-4 max-sm:hidden">
                   <KeepWhole>{r.form}</KeepWhole>{" "}
                 </td>
                 <td className="py-2 pr-4 text-right font-mono tabular-nums">{formatInt(r.people)}{" "}</td>
-                <td className="py-2 pr-4 text-right font-mono tabular-nums">{r.last30 !== null ? formatInt(r.last30) : `Under ${view.floor}`}{" "}</td>
+                <td className="py-2 pr-4 text-right font-mono tabular-nums max-sm:hidden">{r.last30 !== null ? formatInt(r.last30) : `Under ${view.floor}`}{" "}</td>
                 <td className="py-2 font-mono tabular-nums">
                   {r.median !== null
                     ? `Day ${formatInt(r.median)}${r.p25 !== null && r.p75 !== null && r.p25 !== r.p75 ? `, middle half ${formatInt(r.p25)} to ${formatInt(r.p75)}` : ""}`
