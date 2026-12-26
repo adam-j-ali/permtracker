@@ -23,7 +23,9 @@
  */
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import { dolClosedName, dolClosedWords, federalOfficesOpen } from "@/lib/perm";
-import { daysBetween } from "@/lib/time";
+import { formatInt } from "@/lib/format";
+import { dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
+import { monthDay, weekdayName } from "@convex/lib/months";
 
 import {
   type ActivityDay,
@@ -60,6 +62,25 @@ function byDate(days: readonly ActivityDay[]): ActivityDay[] {
 /** A day DOL decides cases: Monday to Friday, not a federal holiday nor a day closed by executive order. */
 export function isDolWorkday(iso: string): boolean {
   return federalOfficesOpen(iso);
+}
+
+/**
+ * DOL's newest whole working day before `today` and the same weekday before it, in one sentence, or null with no such
+ * day. Both are days the check holds and DOL worked: a day it doesn't hold is never read as zero, and Christmas Day is
+ * never set against an ordinary Friday.
+ */
+export function newestDaySaid(days: readonly ActivityDay[], today: string): string | null {
+  const whole = days.filter((d) => d.date < today && isDolWorkday(d.date));
+  const newest = whole.at(-1);
+  if (!newest) return null;
+  const weekday = weekdayName(newest.date) ?? "";
+  const said = `By our check, DOL decided ${formatInt(newest.total)} PERM ${newest.total === 1 ? "case" : "cases"} on ${weekday}, ${monthDay(newest.date) ?? newest.date}`;
+  const before = whole.find((d) => d.date === dayFromNumber(dayNumber(newest.date) - 7));
+  if (!before) return `${said}.`;
+  const change = newest.total - before.total;
+  // A second sentence: the date and the difference side by side read as one number.
+  if (change === 0) return `${said}. That's the same as the ${weekday} before.`;
+  return `${said}. That's ${formatInt(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than the ${weekday} before.`;
 }
 
 /** The same weekday in the `weeks` before `date`, oldest first, the days DOL was closed left out. */

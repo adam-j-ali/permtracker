@@ -27,7 +27,7 @@ import type { FlowSpan } from "@/lib/pwdNow";
 import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Period } from "@/lib/search/periods";
 import { clockLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { isLcaWorkday } from "@/lib/perm";
-import { dayName, lastWorkdayBefore } from "@/lib/todaySoFar";
+import { closedLine, dayName, lastWorkdayBefore } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 
 export type LcaOutcome = "certified" | "denied" | "withdrawn";
@@ -178,6 +178,15 @@ export function lcaToday(days: readonly LcaDay[], asOf: number | null, now: numb
 /** The today figure in words: its label, the number, the note under it, and the last whole day to set beside it. */
 export function lcaTodayText(r: LcaToday): { label: string; value: string; note: string; last: string | null } {
   const last = r.last;
+  const closed = closedLine(r.day, r.today?.total ?? 0, r.now, isLcaWorkday);
+  if (closed && last) {
+    return {
+      label: `Decided ${monthDay(last.date) ?? last.date}`,
+      value: formatInt(last.total),
+      note: `${formatInt(last.certified)} certified, ${dayName(last.date)}. ${closed}`,
+      last: null,
+    };
+  }
   if (r.today) {
     const t = r.today;
     return {
