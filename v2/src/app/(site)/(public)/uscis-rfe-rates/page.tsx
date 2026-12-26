@@ -368,7 +368,7 @@ export default async function UscisRfeRatesPage() {
         </FigurePlate>
       </section>
 
-      <PhonePart shutOn="both" title="Every I-129 visa, by fiscal year" line={`The share of decisions with an RFE for ${visas.length} visas, FY${fys[0]} to FY${fys[fys.length - 1]}.`} className="mt-10">
+      <PhonePart shutOn="both" title="Every I-129 visa, by fiscal year" line={`${visas[0] ? `${visas[0].label}: ${pct(visas[0].years[visas[0].years.length - 1]!.rfeShare)} in FY${visas[0].years[visas[0].years.length - 1]!.fy}. ` : ""}${visas.length} visas, FY${fys[0]} to FY${fys[fys.length - 1]}.`} className="mt-10">
         <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section id="by-visa" className="mt-12 scroll-mt-24">
           <h2 className={SECTION_TITLE}><KeepWhole>{"Every I-129 visa, by fiscal year"}</KeepWhole></h2>{" "}
@@ -455,7 +455,7 @@ export default async function UscisRfeRatesPage() {
       </PhonePart>{" "}
 
       {sampleRfe?.forms.length ? (
-        <PhonePart row shutOn="both" title="I-140, I-485, I-765 and I-130, from our own sample" line="How often cases on each form got an RFE.">
+        <PhonePart row shutOn="both" title="I-140, I-485, I-765 and I-130, from our own sample" line={`Cases showing a request: ${sampleRfe.forms.map((f) => `${f.form} ${f.share.toFixed(1)}%`).join(", ")}.`}>
           <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
             <SampleRfe doc={sampleRfe} steps={sampleSteps} />
           </div>
