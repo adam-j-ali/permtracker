@@ -194,7 +194,7 @@ export default async function PermByStatePage() {
 
           {stateProfiles.length > 0 ? (
             <>
-              <PhonePart shutOn="both" title="What each state files" line={mostConcentrated?.topOccupations[0] ? `${mostConcentrated.topOccupationShare}% of ${stateName(mostConcentrated.state)}’s filings are one occupation.` : "Each state’s filings by occupation, shaded by volume."} className="mt-10">
+              <PhonePart shutOn="both" title="What each state files" line={mostConcentrated?.topOccupations[0] ? `One occupation makes up ${mostConcentrated.topOccupationShare}% of the filings in ${stateName(mostConcentrated.state)}.` : "Each state’s filings by occupation, shaded by volume."} className="mt-10">
                 <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <section className="mt-12">
                   <h2 className={SECTION_TITLE}>
