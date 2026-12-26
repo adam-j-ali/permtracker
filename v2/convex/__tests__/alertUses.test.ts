@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
   vi.stubEnv("ALERT_USES_TEXT_DAY", "2026-12-20");
-  vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "on");
+  vi.stubEnv("ALERT_USES_ASK_OPEN", "on");
   global.fetch = (async (_url: unknown, init?: { body?: string }) => {
     sends.push(JSON.parse(init?.body ?? "{}"));
     return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -116,7 +116,7 @@ describe("new dates, for a receipt followed before the text", () => {
   });
 
   it("aren't asked about or emailed while the asking is off", async () => {
-    vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "");
+    vi.stubEnv("ALERT_USES_ASK_OPEN", "");
     const t = createTestContext();
     await watch(t);
     await check(t, BIO, "2026-11-03");
@@ -174,6 +174,10 @@ describe("the application after a seasonal filing", () => {
     seasonal.on = true;
     expect(await ask(await follow(t, "P-100-26240-000101"))).toBe(false);
     expect(await ask(await follow(t, "G-100-26240-000101"))).toBe(false);
+    // The notice on and the asking off: no question, and none of the two used up.
+    vi.stubEnv("ALERT_USES_ASK_OPEN", "");
+    expect(await ask(order)).toBe(false);
+    vi.stubEnv("ALERT_USES_ASK_OPEN", "on");
     expect([await ask(order), await ask(order), await ask(order)]).toEqual([true, true, false]);
   });
 });
