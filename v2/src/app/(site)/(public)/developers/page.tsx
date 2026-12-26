@@ -23,6 +23,7 @@ import {
   SealCheckIcon,
   TerminalWindowIcon,
 } from "@phosphor-icons/react/ssr";
+import { Fragment } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -57,6 +58,15 @@ import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+
+/** A code name wraps at its own joints (`rate_limited`, `case.status_changed`), never mid-word. */
+const breakable = (name: string) =>
+  name.split(/(?<=[_.])/).map((part, i) => (
+    <Fragment key={i}>
+      {part}
+      <wbr />
+    </Fragment>
+  ));
 
 const TITLE = "Immigration Data API: PERM, H-1B, USCIS";
 const DESCRIPTION =
@@ -179,7 +189,7 @@ function Pairs({ label, heads, rows }: { label: string; heads: [string, string];
       <tbody className="divide-y divide-border">
         {rows.map(([name, what]) => (
           <tr key={name} className="align-top">
-            <th scope="row" className="px-3 py-2 font-mono font-bold"><span className="block min-w-[7rem] [overflow-wrap:anywhere]">{name}</span>{" "}</th>
+            <th scope="row" className="px-3 py-2 font-mono font-bold"><span className="block min-w-[7rem] [overflow-wrap:anywhere]">{breakable(name)}</span>{" "}</th>
             <td className="px-3 py-2 text-base leading-snug">{keepWhole(what)}{" "}</td>
           </tr>
         ))}
@@ -539,7 +549,7 @@ export default function DevelopersPage() {
               {API_ERRORS.map((e) => (
                 <tr key={e.code} id={errorAnchor(e.code)} className="scroll-mt-28 align-top max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:py-2">
                   <td className="px-4 py-3 font-mono font-bold max-sm:px-2 max-sm:py-1">{e.status}{" "}</td>
-                  <td className="px-4 py-3 font-mono max-sm:min-w-0 max-sm:px-2 max-sm:py-1"><span className="block min-w-[6rem] [overflow-wrap:anywhere]">{e.code}</span>{" "}</td>
+                  <td className="px-4 py-3 font-mono max-sm:min-w-0 max-sm:px-2 max-sm:py-1"><span className="block min-w-[6rem] [overflow-wrap:anywhere]">{breakable(e.code)}</span>{" "}</td>
                   <td className="px-4 py-3 leading-relaxed max-sm:w-full max-sm:px-2 max-sm:py-1">
                     <span className="block font-bold">{keepWhole(e.title)}</span>{" "}
                     <span className="mt-1 block">{e.meaning}</span>{" "}
