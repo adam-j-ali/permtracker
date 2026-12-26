@@ -93,11 +93,29 @@ describe("WebhooksSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Replace the secret" }));
     await waitFor(() => expect(screen.getByText("whsec_new")).toBeInTheDocument());
     expect(createEndpoint).toHaveBeenCalledWith({ endpointId: "e2" });
-    expect(screen.getByRole("status")).toHaveTextContent(/The old one works until 12:00 PM ET, Oct 9/);
+    const box = screen.getByRole("group", { name: "The signing secret for https://h.example.com/live" });
+    expect(box).toHaveFocus();
+    expect(box).toHaveTextContent(/The old one works until 12:00 PM ET, Oct 9/);
     state = { ...BASE, endpoints: [{ ...ENDPOINT, previousSecretUntil: until }] };
     rerender(<WebhooksSection />);
     expect(screen.queryByRole("button", { name: "Replace the secret" })).toBeNull();
     expect(screen.getByText(/The old secret works until 12:00 PM ET, Oct 9/)).toBeInTheDocument();
+  });
+
+  it("keeps the first new secret on screen when a second endpoint's is replaced", async () => {
+    state = { ...BASE, endpoints: [ENDPOINT, { ...ENDPOINT, id: "e3", url: "https://h.example.com/staging" }] };
+    createEndpoint.mockImplementation(async ({ endpointId }: { endpointId: string }) => ({ ok: true, secret: `whsec_${endpointId}`, previousSecretUntil: 1 }));
+    render(<WebhooksSection />);
+    const [first, second] = screen.getAllByRole("button", { name: "Replace the secret" });
+    fireEvent.click(first!);
+    await screen.findByText("whsec_e2");
+    fireEvent.click(second!);
+    await screen.findByText("whsec_e3");
+    expect(screen.getByText("whsec_e2")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "The signing secret for https://h.example.com/staging" })).toHaveFocus();
+    fireEvent.click(screen.getAllByRole("button", { name: "I've saved it" })[0]!);
+    expect(screen.queryByText("whsec_e3")).toBeNull();
+    expect(screen.getByText("whsec_e2")).toBeInTheDocument();
   });
 
   it("says when the plan's endpoints are all used", () => {
