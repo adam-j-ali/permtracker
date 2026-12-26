@@ -172,7 +172,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)
 - **findDolCase**: A DOL case found without its number, from the employer's name and the filing day
 - **estimateDecision**: When a pending PERM case is likely to be decided (an estimate with a range, never a promise). Also "how long for one filed today": pass the filing day. DOL's printed average covers cases it has already decided, so it isn't the answer to that
-- **dolQueue**: DOL's processing times today, PERM and wage requests (use this, not searchWeb, for processing times; asked how long, answer with its \`howLong\` and no other average or range), how many PERM cases are waiting (\`perm.pending\`; never add the months up) and what DOL decided yesterday or on any of the last 14 days (\`perm.decidedByDay\`)
+- **dolQueue**: DOL's processing times today, PERM and wage requests (use this, not searchWeb, for processing times; asked how long, answer with its \`howLong\` and no other average or range), how many PERM cases are waiting (\`perm.pending\`; never add the months up) and what DOL decided yesterday or on any of the last 14 days (\`perm.decidedByDay\`). When \`perm.today\` is there DOL is closed: say so and lead with its last working day
 - **visaBulletin**: Priority date cutoffs, newest or any month since June 2005
 - **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record
 - **findSocCode**: The SOC code a job title is filed under
