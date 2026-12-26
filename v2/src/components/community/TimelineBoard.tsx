@@ -19,7 +19,7 @@ import {
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { StepFigures } from "@/components/community/StepFigures";
-import type { SideFigure } from "@/lib/reportedSummary";
+import type { ReportedSummary, SideFigure } from "@/lib/reportedSummary";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
 import { cn } from "@/lib/utils";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
@@ -436,12 +436,34 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   );
 }
 
-/** "RFE on the I-140 day 120, answered day 160, approved after it". A row has no days while RFE_DAYS_OPEN is off, and a backend older than Dec 26 2026 sends none. */
-export function rfeText(e: { form: string; outcome: string | null; issuedDay?: number | null; answeredDay?: number | null }): string {
+/**
+ * How notices of intent to deny ended, from every source, under the requests for evidence and never among them. Counts, no
+ * share: the people who kept their case are likelier to say so.
+ */
+export function NoidLine({ r }: { r: ReportedSummary["noids"] }) {
+  if (!r) return null;
+  const n = (x: number) => x.toLocaleString("en-US");
+  return (
+    <div className="mt-6 max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
+      <p className="text-base font-semibold">A notice of intent to deny (NOID) is counted apart</p>{" "}
+      <p className="mt-1 text-base leading-relaxed">
+        <KeepWhole>
+          {`It means USCIS plans to deny the case unless your answer changes that. People have reported ${n(r.reported)} on an I-140 or an I-485.` +
+            (r.decided === null || r.approved === null
+              ? " Too few have a decision since to say how they end."
+              : ` Of the ${n(r.decided)} with a decision since, ${r.approved === r.decided ? "every one" : n(r.approved)} ${r.approved === 1 || r.approved === r.decided ? "was" : "were"} approved.`)}
+        </KeepWhole>
+      </p>
+    </div>
+  );
+}
+
+/** "RFE on the I-140 day 120, answered day 160, approved after it", or "Notice of intent to deny on the ..." where the person said so. A row has no days while RFE_DAYS_OPEN is off, and a backend older than Dec 26 2026 sends none. */
+export function rfeText(e: { notice?: string | null; form: string; outcome: string | null; issuedDay?: number | null; answeredDay?: number | null }): string {
   const day = (n: number | null | undefined) => (n === null || n === undefined ? "" : ` day ${n.toLocaleString("en-US")}`);
   const answered = day(e.answeredDay);
   const end = e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : "";
-  return `RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${day(e.issuedDay)}${answered ? `, answered${answered}` : ""}${end}`;
+  return `${e.notice === "noid" ? "Notice of intent to deny" : "RFE"} on the ${e.form === "i140" ? "I-140" : "I-485"}${day(e.issuedDay)}${answered ? `, answered${answered}` : ""}${end}`;
 }
 
 /**

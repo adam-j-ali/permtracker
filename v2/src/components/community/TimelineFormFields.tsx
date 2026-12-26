@@ -49,9 +49,11 @@ import {
   paperKindsFor,
   paperSlot,
   BIOMETRICS_OUTCOMES,
+  NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   RFE_DAYS_OPEN,
+  RFE_NOTICES,
   RFE_FORMS,
   RFE_OUTCOMES,
   RFE_REASONS,
@@ -396,7 +398,16 @@ export function Hints({ form }: { form: TimelineInput }) {
   );
 }
 
-type RfeRow = { form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null };
+type RfeRow = { notice?: string | null; form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null };
+
+/** Which it was, asked first on each while NOID_OPEN is on: its answer names the day under it. */
+function NoticePick({ id, value, onChange }: { id: string; value: string | null | undefined; onChange: (v: string | null) => void }) {
+  if (!NOID_OPEN) return null;
+  return <Pick id={id} label="What USCIS sent" value={value ?? ""} empty="Not saying" options={RFE_NOTICES} onChange={(v) => onChange(v || null)} className="sm:col-span-2" />;
+}
+const datedLabel = (notice: string | null | undefined) => (notice === "noid" ? "Notice dated" : "RFE dated");
+/** One more of either, on the button that adds it and the box it opens. */
+const ANOTHER = NOID_OPEN ? "RFE or notice" : "RFE";
 
 /** The RFEs after the first: an I-485 RFE after an I-140 one, say. Shown once the first RFE's form is picked. */
 function MoreRfes({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
@@ -417,12 +428,13 @@ function MoreRfes({ uid, form, set }: { uid: string; form: TimelineInput; set: S
         return (
           <Fragment key={id}>
             <fieldset className="border-2 border-border p-3">
-              <legend className="px-1 text-sm font-semibold">Another RFE {i + 1}</legend>
+              <legend className="px-1 text-sm font-semibold">{`Another ${ANOTHER} ${i + 1}`}</legend>
               <div className={gridCls}>
+                <NoticePick id={`${uid}-${id}-notice`} value={e?.notice} onChange={(v) => change(i, { notice: v })} />{" "}
                 <Pick id={`${uid}-${id}-form`} label="On which form" value={e?.form ?? ""} empty="Pick one" options={RFE_FORMS} onChange={(v) => change(i, { form: v || null })} />{" "}
                 <Pick id={`${uid}-${id}-reason`} label="What it asked about" value={e?.reason ?? ""} empty="Not saying" options={RFE_REASONS} onChange={(v) => change(i, { reason: v || null })} />{" "}
                 <div>
-                  <Label htmlFor={`${uid}-${id}-issued`}>RFE dated</Label>
+                  <Label htmlFor={`${uid}-${id}-issued`}>{datedLabel(e?.notice)}</Label>
                   <DateInput id={`${uid}-${id}-issued`} value={e?.issuedOn ?? ""} onChange={(ev) => change(i, { issuedOn: ev.target.value || null })} className="mt-1.5" />
                 </div>{" "}
                 <div>
@@ -439,7 +451,7 @@ function MoreRfes({ uid, form, set }: { uid: string; form: TimelineInput; set: S
                 }}
                 className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <XIcon className="size-4" weight="bold" aria-hidden="true" /> Remove another RFE {i + 1}
+                <XIcon className="size-4" weight="bold" aria-hidden="true" /> {`Remove another ${ANOTHER} ${i + 1}`}
               </button>
             </fieldset>{" "}
           </Fragment>
@@ -454,7 +466,7 @@ function MoreRfes({ uid, form, set }: { uid: string; form: TimelineInput; set: S
           }}
           className="inline-flex min-h-11 w-fit items-center gap-1.5 border-2 border-foreground bg-card px-4 text-base font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add another RFE
+          <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {`Add another ${ANOTHER}`}
         </button>
       ) : null}
     </div>
@@ -466,10 +478,11 @@ export function RfeFields({ uid, form, set, className }: { uid: string; form: Ti
   return (
     <>
       <div className={className ? `${className} ${gridCls}` : gridCls}>
-        <Pick id={`${uid}-rfe-form`} label="On which form" value={form.rfeForm ?? ""} empty="No RFE" options={RFE_FORMS} onChange={(v) => set("rfeForm", v || null)} />{" "}
+        <NoticePick id={`${uid}-rfe-notice`} value={form.rfeNotice} onChange={(v) => set("rfeNotice", v)} />{" "}
+        <Pick id={`${uid}-rfe-form`} label="On which form" value={form.rfeForm ?? ""} empty={NOID_OPEN ? "No RFE or notice" : "No RFE"} options={RFE_FORMS} onChange={(v) => set("rfeForm", v || null)} />{" "}
         <Pick id={`${uid}-rfe-reason`} label="What it asked about" value={form.rfeReason ?? ""} empty="Not saying" options={RFE_REASONS} onChange={(v) => set("rfeReason", v || null)} />{" "}
         <div>
-          <Label htmlFor={`${uid}-rfe-issued`}>RFE dated</Label>
+          <Label htmlFor={`${uid}-rfe-issued`}>{datedLabel(form.rfeNotice)}</Label>
           <DateInput id={`${uid}-rfe-issued`} value={form.rfeIssuedOn ?? ""} onChange={(e) => set("rfeIssuedOn", e.target.value || null)} className="mt-1.5" />
         </div>{" "}
         <div>
@@ -625,7 +638,9 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
   );
 }
 
-const RFE_HINT = "These count in the figures. If your timeline is in the public lists, its row shows the days too, as days from filing: never the dates.";
+const RFE_HINT = NOID_OPEN
+  ? "These count in the figures, requests and notices apart. If your timeline is in the public lists, its row says which it was and shows the days too, as days from filing: never the dates."
+  : "These count in the figures. If your timeline is in the public lists, its row shows the days too, as days from filing: never the dates.";
 const NOTICE_HINT = "Optional. It counts in how much notice people get. If your timeline is in the public lists, its row shows this day too, as days from filing: never the date.";
 export const NVC_HINT = "The National Visa Center's days count in the consular figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates.";
 const DENIAL_HINT = "A denial counts in the figures. If your timeline is in the public lists, its row shows the denial too, as days from filing: never the date.";

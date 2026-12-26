@@ -2064,6 +2064,8 @@ export default defineSchema({
      * save (EVENT_FORMS, ACCOUNT_CODES or a typed code matching TYPED_CODE), so they're stored as plain strings.
      */
     accountEvents: v.optional(v.array(v.object({ on: v.string(), form: v.optional(v.string()), code: v.optional(v.string()) }))),
+    /** Which it was, a request for evidence or a notice of intent to deny (lib RFE_NOTICES). Every save refuses it while NOID_OPEN is off. */
+    rfeNotice: v.optional(v.union(v.literal("rfe"), v.literal("noid"))),
     rfeForm: v.optional(v.union(v.literal("i140"), v.literal("i485"))),
     rfeReason: v.optional(
       v.union(
@@ -2085,7 +2087,7 @@ export default defineSchema({
     /** RFEs after the first (lib MAX_MORE_RFES), each checked against the lib's lists on save. */
     moreRfes: v.optional(
       v.array(
-        v.object({ form: v.string(), reason: v.optional(v.string()), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()), outcome: v.optional(v.string()) }),
+        v.object({ notice: v.optional(v.string()), form: v.string(), reason: v.optional(v.string()), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()), outcome: v.optional(v.string()) }),
       ),
     ),
     /**

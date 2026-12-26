@@ -211,6 +211,19 @@ def main() -> int:
         "consular-notice", "hold-visa", "hold-documents-visa", "visa-passport"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
+    # Notices of intent to deny: apart from the RFEs, no figure under five, and people who aren't listed join by fives.
+    noid = lambda end, n=1, **k: [{"category": "EB-2", "i140_rfe": "noid", "i140_decision": end, **k}] * n  # noqa: E731
+    check(rs.noid_outcomes(noid("approved", 4) + [{"i140_rfe": "rfe", "i140_decision": "approved"}] * 9, []) is None, "four are no figure, however many RFEs")
+    check(rs.noid_outcomes(noid("approved", 4), noid("denied", 4)) is None, "nor are four beside four nobody listed")
+    check(rs.noid_outcomes(noid("approved", 4) + noid(None, 2), []) == {"reported": 6, "decided": None, "approved": None}, "no outcome until five are decided")
+    check(rs.noid_outcomes(noid("approved", 4) + noid("denied", 2), noid("denied", 7)) == {"reported": 11, "decided": 11, "approved": 4},
+          f"five of seven more: {rs.noid_outcomes(noid('approved', 4) + noid('denied', 2), noid('denied', 7))}")
+    said = noid("approved", 5, i140_noid_end="denied", i485_noid_end="pending", i485_decision="approved")
+    check(rs.noid_outcomes([], said) == {"reported": 10, "decided": 10, "approved": 5}, "each form's own, by what its author said before the form's decision")
+    check(rs.noid_outcomes(said[:3], []) is None and rs.noid_outcomes(said[:4], said[:4]) is None, "three people with one on each form are three people, and so are four beside four")
+    check(rs.noid_outcomes(noid("approved", 5), said[:4]) == {"reported": 5, "decided": 5, "approved": 5}, "and four more people add nothing")
+    part = noid("approved", 3, i485_noid_end="denied") + noid(None, 3)
+    check(rs.noid_outcomes(part, []) == {"reported": 9, "decided": None, "approved": None}, "six decided by three people are no outcome")
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
             "i485_rfe_issued": ago(100), "i485_rfe_answered": ago(60), "i485_decided": ago(20), "i485_decision": "approved"}
     days = lambda sid, c=both: [d for _, d in rs.spans([c], side(sid))]  # noqa: E731

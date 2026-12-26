@@ -14,7 +14,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MORE_PAPERS_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
@@ -550,6 +550,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: I130_INTERVIEW_OPEN,
     heading: "Timelines You Share",
     says: passage("the day of an interview on your I-130", "its row shows it too, as days from filing, never the date", 400),
+  },
+  {
+    name: "NOID_OPEN (whether a notice on a shared timeline was a request for evidence or one of intent to deny)",
+    on: NOID_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "Whether a notice from USCIS was a request for evidence or a notice of intent to deny, if you say so. We count the two " +
+        "apart, and if you chose to show your timeline in the public lists, its row says which it was.",
+    ),
   },
   {
     name: "INTERVIEW_SCHEDULED_OPEN (the day someone was told their interview was scheduled, on a shared timeline)",

@@ -131,7 +131,10 @@ FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 # A day shared for one figure and nothing else, "YYYY-MM-DD": the day a timeline's author was told their interview was
 # scheduled (convex/lib/communityTimeline.ts INTERVIEW_SCHEDULED_OPEN), read only by how much notice people get. Never
 # compared, never stored with a case and on no list, unlike `interview_scheduled`, the same day from a public report.
-FIGURE_FIELDS = ("interview_told",)
+# The two after it: how a notice of intent to deny on the form ended, by its author's own word (NOID_ENDS), read only by
+# the count of those notices.
+FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end")
+NOID_ENDS = ("approved", "denied", "pending")
 
 DECISIONS = ("approved", "denied", "withdrawn", "pending")
 # A consulate's outcomes: a 221(g) is a hold for more documents, after which the visa is issued or refused.
@@ -219,12 +222,14 @@ def check_record(r: dict) -> None:
             raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")
         if isinstance(v, str) and DAY_RE.match(v):
             dt.date.fromisoformat(v)  # a 31st of February raises
-    for f in FIGURE_FIELDS:
-        v = r.get(f)
-        if v is not None and not (isinstance(v, str) and DAY_RE.match(v)):
-            raise ValueError(f"{f} must be YYYY-MM-DD, got {v!r}")
-        if v:
-            dt.date.fromisoformat(v)
+    told = r.get("interview_told")
+    if told is not None and not (isinstance(told, str) and DAY_RE.match(told)):
+        raise ValueError(f"interview_told must be YYYY-MM-DD, got {told!r}")
+    if told:
+        dt.date.fromisoformat(told)
+    for f in ("i140_noid_end", "i485_noid_end"):
+        if r.get(f) is not None and r[f] not in NOID_ENDS:
+            raise ValueError(f"{f} must be one of {NOID_ENDS}, got {r[f]!r}")
     for f in DECISION_FIELDS:
         if r.get(f) is not None and r[f] not in outcomes_for(f):
             raise ValueError(f"{f} must be one of {outcomes_for(f)}, got {r[f]!r}")

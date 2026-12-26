@@ -1746,6 +1746,29 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
     return {"builtOn": today.isoformat(), "all": everyone, "offices": offices, "outcomes": outcomes, "lastDecisions": last}
 
 
+def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
+    """Notices of intent to deny on an I-140 or an I-485, counted apart from requests for evidence: how many are
+    reported, how many have a decision since, and how many of those were approved. A person can report one on each form,
+    so the floors count people: None under FLOOR of them, no outcome until FLOOR have one decided, and `quiet` join each
+    count by whole groups of five people."""
+    def ends(c: dict) -> list[str]:
+        said = [(c.get("i140_noid_end") or ("pending" if c.get("i140_rfe") == "noid" else None), c.get("i140_decision")),
+                (c.get("i485_noid_end"), c.get("i485_decision"))]
+        return [end if end != "pending" else d if d in ("approved", "denied") else "pending" for end, d in said if end]
+
+    def people(known: bool) -> list[list[str]]:
+        """Each person's notices, or only the decided ones: the listed people's, and the rest's by fives."""
+        said = lambda cs: [es for c in cs if (es := [e for e in ends(c) if not known or e != "pending"])]  # noqa: E731
+        return said(cases) + fives(said(quiet))
+
+    reported, decided = people(False), people(True)
+    if len(reported) < FLOOR:
+        return None
+    known = [e for es in decided for e in es]
+    enough = len(decided) >= FLOOR
+    return {"reported": sum(map(len, reported)), "decided": len(known) if enough else None, "approved": known.count("approved") if enough else None}
+
+
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
                   events: list[dict] | None = None, silent: list[dict] | None = None,
                   details: list[dict] | None = None, quiet: list[dict] | None = None) -> dict[str, dict]:
@@ -1758,6 +1781,8 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     quiet = prepared(green_card_cases(quiet or []))
     out = {"all": summarize(listed, today, quiet=quiet), "family": summarize(listed, today, basis="family", quiet=quiet),
            "priority-dates": priority_date_view(listed, today, quiet)}
+    # Both forms and both kinds of case, as the page's section on requests for evidence covers them.
+    out["all"]["noids"] = noid_outcomes(listed, quiet)
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
     out["centers"] = center_summaries(listed, today, quiet)
     out[STEP_PLACES_KEY] = step_places(listed, today, quiet)

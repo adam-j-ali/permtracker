@@ -26,6 +26,7 @@ import {
   PERM_CASE,
   EVENT_FORMS,
   NVC_DATES,
+  NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   APPLICANTS,
@@ -241,6 +242,7 @@ const timelineInput = v.object({
       v.null(),
     ),
   ),
+  rfeNotice: v.optional(v.union(v.string(), v.null())),
   rfeForm: v.optional(v.union(v.string(), v.null())),
   rfeReason: v.optional(v.union(v.string(), v.null())),
   rfeIssuedOn: v.optional(v.union(v.string(), v.null())),
@@ -250,6 +252,7 @@ const timelineInput = v.object({
     v.union(
       v.array(
         v.object({
+          notice: v.optional(v.union(v.string(), v.null())),
           form: v.optional(v.union(v.string(), v.null())),
           reason: v.optional(v.union(v.string(), v.null())),
           issuedOn: v.optional(v.union(v.string(), v.null())),
@@ -320,7 +323,7 @@ const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -368,7 +371,7 @@ export const save = internalMutation({
     const caseNumber = readCase(a.caseNumber);
     if (caseNumber === null) return { ok: false, message: "That isn't a PERM case number. Leave the box empty if the case has none." };
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
-    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates());
+    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates(), NOID_OPEN);
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
@@ -533,6 +536,7 @@ export const mine = internalQuery({
     if (!row || (caseNumber !== undefined && row.caseNumber !== caseNumber)) return null;
     const input: Record<string, unknown> = { public: row.public };
     for (const k of fieldKeys()) if (row[k] !== undefined) input[k] = row[k];
+    if (!NOID_OPEN && row.moreRfes) input.moreRfes = row.moreRfes.map((e) => ({ ...e, notice: undefined }));
     return {
       input: input as Infer<typeof timelineInput>,
       caseNumber: row.caseNumber ?? null,
@@ -650,7 +654,8 @@ const h4V = v.union(
 );
 const codeTallyV = v.array(v.object({ code: v.string(), timelines: v.number(), listed: v.boolean() }));
 const rfeDaysV = { issuedDay: v.union(v.number(), v.null()), answeredDay: v.union(v.number(), v.null()) };
-const rowRfeV = v.object({ form: v.string(), reason: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()), ...rfeDaysV });
+const noticeV = v.optional(v.string());
+const rowRfeV = v.object({ notice: noticeV, form: v.string(), reason: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()), ...rfeDaysV });
 const boardRowV = v.object({
   filedMonth: v.union(v.string(), v.null()),
   category: v.union(v.string(), v.null()),
@@ -770,7 +775,7 @@ export const board = query({
     const perCenter = byPlace(ready, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
-    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), undefined, NVC_ROW_OPEN)));
+    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), undefined, NVC_ROW_OPEN, NOID_OPEN)));
     // What the counts read (countApart): the rows above one by one, every other timeline by fives.
     const said = onList.map((r) => asListed(asRecord(r)));
     const rest = all.filter((r) => !onList.includes(r)).map(asRecord);
@@ -814,7 +819,7 @@ const officeRowV = v.object({
   h4: h4V,
   stops: v.array(v.object({ id: v.string(), day: v.union(v.number(), v.null()), month: v.union(v.string(), v.null()) })),
   figures: v.array(v.object({ id: v.string(), day: v.number() })),
-  rfe: v.union(v.null(), v.object({ outcome: v.union(v.string(), v.null()), ...rfeDaysV })),
+  rfe: v.union(v.null(), v.object({ notice: noticeV, outcome: v.union(v.string(), v.null()), ...rfeDaysV })),
   updates: updatesV,
 });
 
@@ -860,7 +865,7 @@ export const office = query({
       open,
       capped: read.length >= PER_OFFICE_READ,
       codes: tallyCodes(onList.map((r) => asListed(asRecord(r))), all.filter((r) => !onList.includes(r)).map(asRecord)),
-      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r), undefined, openFigureDates()))),
+      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r), undefined, openFigureDates(), undefined, NOID_OPEN))),
     };
   },
 });
@@ -892,12 +897,15 @@ const mergeRowV = v.object({
   interviewOn: v.optional(v.string()),
   greenCardOn: v.optional(v.string()),
   cardArrivedOn: v.optional(v.string()),
+  /** Which it was, when the person said, and how a notice of intent to deny ended: those are counted apart (NOID_OPEN). */
+  rfeNotice: v.optional(v.string()),
+  rfeOutcome: v.optional(v.string()),
   rfeForm: v.optional(v.string()),
   rfeIssuedOn: v.optional(v.string()),
   rfeRespondedOn: v.optional(v.string()),
   /** RFEs after the first: each one's form and dates, never its reason (the summary times each RFE, D7). */
   moreRfes: v.optional(
-    v.array(v.object({ form: v.string(), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()) })),
+    v.array(v.object({ notice: v.optional(v.string()), outcome: v.optional(v.string()), form: v.string(), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()) })),
   ),
   /** A spouse's H-4 papers, and how the work permit went in as `h4EadRoute` resolves it (none when nothing says). */
   h4FiledOn: v.optional(v.string()),
@@ -939,6 +947,10 @@ const mergeRowV = v.object({
   accountEvents: v.optional(v.array(v.object({ on: v.string(), form: v.optional(v.string()), code: v.string() }))),
 });
 
+/** What the export says of a notice: which kind it was, and how it ended only for one of intent to deny. Nothing while NOID_OPEN is off. */
+const sentNotice = <T>(e: { notice?: string; outcome?: string }, as: (notice: string, outcome: string | undefined) => T): T | Record<string, never> =>
+  NOID_OPEN && e.notice ? as(e.notice, e.notice === "noid" ? e.outcome : undefined) : {};
+
 /**
  * Every shown timeline's dates, for scripts/build_reported_cases.py (GET /reported-export, the server's secret).
  * Internal, and narrower than any page's read: dates, categories, offices and coded account updates only. The server's summary
@@ -977,7 +989,8 @@ export const exportForMerge = internalQuery({
       rfeForm: r.rfeForm,
       rfeIssuedOn: r.rfeIssuedOn,
       rfeRespondedOn: r.rfeRespondedOn,
-      moreRfes: r.moreRfes?.map((e) => ({ form: e.form, issuedOn: e.issuedOn, respondedOn: e.respondedOn })),
+      ...sentNotice({ notice: r.rfeNotice, outcome: r.rfeOutcome }, (n, end) => ({ rfeNotice: n, rfeOutcome: end })),
+      moreRfes: r.moreRfes?.map((e) => ({ form: e.form, issuedOn: e.issuedOn, respondedOn: e.respondedOn, ...sentNotice(e, (notice, outcome) => ({ notice, outcome })) })),
       h4FiledOn: r.h4FiledOn,
       h4ApprovedOn: r.h4ApprovedOn,
       h4EadFiledOn: r.h4EadFiledOn,
@@ -1356,7 +1369,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
   const rfe = all.length
     ? all
         .map((e) =>
-          [`RFE on the ${e.form === "i140" ? "I-140" : "I-485"}`, e.issuedOn ? `dated ${e.issuedOn}` : null, e.respondedOn ? `answered ${e.respondedOn}` : null, e.outcome ?? null]
+          [`${NOID_OPEN && e.notice === "noid" ? "Notice of intent to deny" : "RFE"} on the ${e.form === "i140" ? "I-140" : "I-485"}`, e.issuedOn ? `dated ${e.issuedOn}` : null, e.respondedOn ? `answered ${e.respondedOn}` : null, e.outcome ?? null]
             .filter(Boolean)
             .join(", "),
         )

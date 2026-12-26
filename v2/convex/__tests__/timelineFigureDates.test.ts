@@ -25,6 +25,9 @@ vi.mock("../lib/communityTimeline", async (importOriginal) => {
     get INTERVIEW_SCHEDULED_OPEN() {
       return flag.open;
     },
+    get NOID_OPEN() {
+      return flag.open;
+    },
   };
 });
 
@@ -112,6 +115,22 @@ describe("the days with a rule of their own", () => {
     expect(JSON.stringify(lists)).not.toMatch(/2025-0[89]-\d\d/);
     flag.open = false;
     expect(JSON.stringify([await t.query(internal.communityTimelines.exportForMerge, {}), (await t.query(api.communityTimelines.board, {})).rows])).not.toContain("interviewScheduledOn");
+  });
+
+  it("tell the figures which notice came, and how it ended only for one of intent to deny", async () => {
+    const said = { category: "eb2", i140FiledOn: "2025-01-10", rfeForm: "i140", rfeNotice: "noid", rfeOutcome: "denied", moreRfes: [{ form: "i485", notice: "rfe", outcome: "approved" }, { form: "i485", outcome: "approved" }] };
+    const t = createTestContext();
+    expect((await t.mutation(internal.communityTimelines.save, args(1, said))).ok).toBe(false);
+    flag.open = true;
+    expect(await t.mutation(internal.communityTimelines.save, args(1, said))).toMatchObject({ ok: true });
+    await approveAll(t);
+    const sent = async () => (await t.query(internal.communityTimelines.exportForMerge, {}))[0]!;
+    expect(await sent()).toMatchObject({ rfeNotice: "noid", rfeOutcome: "denied", moreRfes: [{ form: "i485", notice: "rfe" }, { form: "i485" }] });
+    expect(JSON.stringify(await sent())).not.toContain("approved");
+    const mine = async () => JSON.stringify(await t.query(internal.communityTimelines.mine, { editKeyHash: args(1, said).editKeyHash }));
+    expect(await mine()).toContain('"rfeNotice":"noid"');
+    flag.open = false;
+    expect(`${JSON.stringify(await sent())}${await mine()}`).not.toMatch(/notice|noid/i);
   });
 
   it("send the consulate's steps to the figures and never a date of them to the board, and clear them on an edit", async () => {

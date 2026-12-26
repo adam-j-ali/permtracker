@@ -33,6 +33,7 @@ import {
   PAPERS_OPEN,
   PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
+  NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   PERM_CASE,
@@ -143,9 +144,9 @@ interface Item {
 const EXTRAS: readonly { key: string; label: string; picture: BoldPictureName; fields: readonly Field[]; employment?: true }[] = [
   {
     key: "rfe",
-    label: "A request for evidence (RFE)",
+    label: NOID_OPEN ? "A request for evidence (RFE) or a notice of intent to deny" : "A request for evidence (RFE)",
     picture: "email",
-    fields: ["rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome", "moreRfes"],
+    fields: ["rfeNotice", "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome", "moreRfes"],
   },
   { key: "updates", label: "Updates in your USCIS account", picture: "find", fields: ["accountEvents"] },
   { key: "contacts", label: "Something you did to move the case", picture: "bell", fields: ["contacts"] },
@@ -964,7 +965,7 @@ export function TimelineQuestions({
         return (
           <div role="group" aria-labelledby={qid("rfe")}>
             <p id={qid("rfe")} tabIndex={-1} data-q className={questionCls}>
-              Your request for evidence (RFE)
+              {NOID_OPEN ? "Your request for evidence, or notice of intent to deny" : "Your request for evidence (RFE)"}
             </p>{" "}
             <RfeFields uid={uid} form={form} set={set} className="mt-5" />
           </div>
@@ -1134,7 +1135,7 @@ export function TimelineQuestions({
       case "share":
         return [];
       case "rfe":
-        return row("RFE", [form.rfeForm ? `On the ${form.rfeForm === "i140" ? "I-140" : "I-485"}` : null, count("moreRfes", "more", "more")].filter(Boolean).join(", "));
+        return row(form.rfeNotice === "noid" ? "Notice of intent to deny" : "RFE", [form.rfeForm ? `On the ${form.rfeForm === "i140" ? "I-140" : "I-485"}` : null, count("moreRfes", "more", "more")].filter(Boolean).join(", "));
       case "updates":
         return row("Account updates", count("accountEvents", "update", "updates"));
       case "contacts":

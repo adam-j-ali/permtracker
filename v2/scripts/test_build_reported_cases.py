@@ -199,6 +199,16 @@ def main() -> int:
     check(rs.spans([c["figures"] for c in now_ if c["id"] == "timeline:a0"], next(s for s in rs.SIDE_STEPS if s["id"] == "consular-notice"))[0][1] == 30
           and "consular-notice" not in after_, "a consulate's notice is a figure of its own, unnamed under five")
     check(b.build_cases({"timelines": [{**told[0], "interviewScheduledOn": "2026-02"}]})[1]["left_out"] == 1, "only a whole day is one")
+    # A notice of intent to deny (NOID_OPEN) is counted apart: never an RFE, and none of its days in an RFE's wait.
+    noid = b.timeline_record({**tl, "rfeNotice": "noid", "rfeOutcome": "denied", "moreRfes": [{"form": "i485", "notice": "noid", "issuedOn": "2026-09-01"}]})
+    check([noid.get(k) for k in ("i140_rfe", "i140_noid_end", "i140_rfe_issued", "i140_rfe_answered", "i485_rfe_issued")] == ["noid", "denied", None, None, None],
+          f"its author's own word says how it ended: {noid}")
+    check(noid["i485_noid_end"] == "approved", "and the form's own decision does when they didn't say")
+    pair = b.timeline_record({**tl, "moreRfes": [{"form": "i140", "notice": "noid", "issuedOn": "2026-02-20"}]})
+    check((pair["i140_rfe"], pair["i140_rfe_issued"], pair["i140_rfe_answered"]) == ("noid", "2026-01-30", "2026-02-10"), "an RFE beside it keeps its own days")
+    check(b.timeline_record({**tl, "rfeNotice": "rfe"})["i140_rfe"] == "rfe" and b.timeline_record(tl).get("i140_noid_end") is None, "one that doesn't say is an RFE")
+    kept, _ = b.build_cases({"timelines": [{**tl, "rfeNotice": "noid", "rfeOutcome": "denied"}]})
+    check(kept[0]["figures"]["i140_noid_end"] == "denied" and "i140_noid_end" not in b.case_row(kept[0], 1), "how it ended is in no column")
     # After the consulate's interview: a 221(g), its reason, the documents sent, the passport back and the entry.
     after = {"consularAdminProcessingOn": "2026-08-01", "holdReason": "documents", "consularDocumentsSentOn": "2026-08-10",
              "passportReturnedOn": "2026-09-04", "usEntryOn": "2026-10-02", "nvcWelcomeLetterOn": "2026-02-03", "nvcFeesPaidOn": "2026-02-09"}

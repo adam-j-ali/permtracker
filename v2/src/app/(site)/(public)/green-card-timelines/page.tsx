@@ -25,6 +25,7 @@ import {
   FamilyInterviewLine,
   InterviewLine,
   RecentApprovals,
+  NoidLine,
   RfeBars,
   BesideTheCase,
   ThirdFta0Line,
@@ -582,7 +583,8 @@ export default async function GreenCardTimelinesPage() {
               </p>
               <div className="mt-5">
                 <RfeBars rfe={board.rfe} />
-              </div>
+              </div>{" "}
+              <NoidLine r={summary?.noids} />
             </SectionFold>
           </section>
 
