@@ -12,15 +12,17 @@
  * Plain module (no server imports), so the proxy and the tests share it.
  */
 
-export type AuthAttemptAction = "login" | "signup" | "otp_verify" | "password_reset";
+export type AuthAttemptAction = "login" | "signup" | "otp_verify";
 
-/** Each Password-provider flow the forms send, and the per-email limit it counts against. */
+/**
+ * Each Password-provider flow the forms send, and the per-email limit it counts against. Neither half of a reset is
+ * here: anybody who knows an address could use its limit up and shut its owner out. Convex counts a request once its
+ * security check passed (codeAsked in convex/users.ts), and the right code always works (resetCodeComing there).
+ */
 const FLOW_ACTION: Record<string, AuthAttemptAction> = {
   signIn: "login",
   signUp: "signup",
   "email-verification": "otp_verify",
-  reset: "password_reset",
-  "reset-verification": "otp_verify",
 };
 
 interface AuthBody {
@@ -34,7 +36,7 @@ export function isTokenRefresh(body: unknown): boolean {
   return !!b && b.action === "auth:signIn" && b.args?.refreshToken !== undefined && b.args?.refreshToken !== null;
 }
 
-/** The email and the limit a sign-in, sign-up, code or reset attempt counts against, or null. */
+/** The email and the limit a sign-in, sign-up or code attempt counts against, or null. */
 export function authAttemptFromBody(body: unknown): { email: string; action: AuthAttemptAction } | null {
   if (!body || typeof body !== "object" || isTokenRefresh(body)) return null;
   const b = body as AuthBody;

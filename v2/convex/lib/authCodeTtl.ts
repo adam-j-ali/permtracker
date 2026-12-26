@@ -8,3 +8,6 @@
  * holds the emails' wording to it.
  */
 export const AUTH_CODE_MAX_AGE_S = 10 * 60;
+
+/** What a reset's code is filed under (convex/ResendPasswordReset.ts), so no other code passes for one. */
+export const RESET_CODE_PROVIDER = "resend-password-reset";

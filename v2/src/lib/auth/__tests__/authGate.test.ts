@@ -50,8 +50,15 @@ describe("what a sign-in POST counts against", () => {
     expect(authAttemptFromBody(signIn())).toEqual({ email: "person@example.com", action: "login" });
     expect(authAttemptFromBody(signIn("a@b.co", "signUp"))?.action).toBe("signup");
     expect(authAttemptFromBody(signIn("a@b.co", "email-verification"))?.action).toBe("otp_verify");
-    expect(authAttemptFromBody(signIn("a@b.co", "reset"))?.action).toBe("password_reset");
-    expect(authAttemptFromBody(signIn("a@b.co", "reset-verification"))?.action).toBe("otp_verify");
+  });
+
+  it("counts neither half of a reset against its address, so nobody who only knows it can block its owner", async () => {
+    for (const flow of ["reset", "reset-verification"]) {
+      expect(authAttemptFromBody(signIn("a@b.co", flow))).toBeNull();
+      expect((await handler(post(signIn("a@b.co", flow)), event))?.status).toBe(200);
+    }
+    // The network's own limit still counts both.
+    expect(fetchMutation.mock.calls.map((c) => (c[1] as { action: string }).action)).toEqual(["ip_auth", "ip_auth"]);
   });
 
   it("counts nothing for a token refresh, a Google sign-in, a sign-out or junk", () => {

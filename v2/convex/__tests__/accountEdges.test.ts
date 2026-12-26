@@ -8,13 +8,15 @@
 import { ConvexError } from "convex/values";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { authRateLimitText } from "../../src/lib/auth/rateLimitText";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { passwordProvider } from "../auth";
+import { CODES_ASKED_OFTEN } from "../lib/authMailGate";
 import { subscriptionRows } from "../lib/mailKinds";
 import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
-import { hashPass, issuePass, newPass } from "../lib/turnstilePass";
+import { hashPass, issuePass, newPass, PASS_REFUSED } from "../lib/turnstilePass";
 
 const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0, down: false }));
 
@@ -364,9 +366,10 @@ describe("what a stranger learns about an address", () => {
 
   it("a reset past the address's hourly codes, or the site's daily ones, answers the same too", async () => {
     const t = await everyKind();
-    for (let i = 0; i < 7; i++) expect(await askReset(t, FULL)).toBeNull();
-    expect(mail.to.length).toBeLessThan(7);
-    expect(await askReset(t, NOBODY)).toBeNull();
+    // Its sign-up's code was the hour's first of five, so the fifth ask here finds none left.
+    for (let i = 0; i < 5; i++) expect(await askReset(t, FULL)).toBeNull();
+    expect(mail.to.length).toBeLessThan(5);
+    for (let i = 0; i < 5; i++) expect(await askReset(t, NOBODY)).toBeNull();
     expect(await errors(t)).toEqual([]);
   });
 
@@ -406,6 +409,79 @@ describe("what a stranger learns about an address", () => {
         .then(() => "", (e: Error) => e.message);
     expect(await said(PW2)).toMatch(/already exists/);
     expect(await said(PW)).toContain(ACCOUNT_LOCKED_TEXT);
+  });
+});
+
+describe("a reset nobody else can block", () => {
+  const WRONG = "WRNG22222222";
+  const wrong = (t: T, email: string) => expect(finishReset(t, email, PW2, WRONG)).rejects.toThrow(/verify code/);
+  const left = (t: T, email: string) =>
+    t.run(async (ctx) => (await ctx.db.query("authRateLimits").withIndex("identifier", (q) => q.eq("identifier", email)).unique())?.attemptsLeft);
+
+  it("takes the right code however many wrong ones came first, and wrong ones still run out", async () => {
+    const t = createTestContext();
+    for (const email of ["nia@example.com", "sam@example.com"]) {
+      await signUp(t, email, PW);
+      await verify(t, email);
+    }
+    await askReset(t, "sam@example.com");
+    const sams = lastCode();
+    await askReset(t, "nia@example.com");
+    const nias = lastCode();
+    for (let i = 0; i < 15; i++) await wrong(t, "nia@example.com");
+    // Run out, and nothing but this address's own live code brings a try back.
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    await expect(finishReset(t, "nia@example.com", PW2, sams)).rejects.toThrow(/verify code/);
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    expect((await finishReset(t, "nia@example.com", PW2, nias))?.sessionId).toBeTruthy();
+    expect((await signIn(t, "nia@example.com", PW2))?.userId).toBeTruthy();
+    // Used, it brings nothing back.
+    for (let i = 0; i < 12; i++) await wrong(t, "nia@example.com");
+    await expect(finishReset(t, "nia@example.com", PW, nias)).rejects.toThrow(/verify code/);
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+  });
+
+  it("an old code, or a sign-up's, brings no try back", async () => {
+    const t = createTestContext();
+    await signUp(t, "nia@example.com", PW);
+    const signUps = lastCode();
+    for (let i = 0; i < 12; i++) await wrong(t, "nia@example.com");
+    await expect(finishReset(t, "nia@example.com", PW2, signUps)).rejects.toThrow(/verify code/);
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    await askReset(t, "nia@example.com");
+    vi.useFakeTimers({ now: Date.now() + 601_000, toFake: ["Date"] });
+    try {
+      for (let i = 0; i < 3; i++) await wrong(t, "nia@example.com");
+      await expect(finishReset(t, "nia@example.com", PW2)).rejects.toThrow(/verify code/);
+      expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts a request once its security check passed, so a script without one uses up nobody's", async () => {
+    const t = createTestContext();
+    await signUp(t, "nia@example.com", PW);
+    await verify(t, "nia@example.com");
+    for (let i = 0; i < 12; i++) {
+      await expect(flow(t, { flow: "reset", email: "nia@example.com", turnstilePass: "0".repeat(64) })).rejects.toThrow(PASS_REFUSED);
+    }
+    mail.to.length = 0;
+    expect(await askReset(t, "nia@example.com")).toBeNull();
+    expect(mail.to).toEqual(["nia@example.com"]);
+  });
+
+  it("refuses the sixth request in an hour in the same words with an account and without one", async () => {
+    const t = createTestContext();
+    await signUp(t, "nia@example.com", PW);
+    await verify(t, "nia@example.com");
+    const said: string[] = [];
+    for (const email of ["nia@example.com", "nobody@example.com"]) {
+      for (let i = 0; i < 5; i++) expect(await askReset(t, email)).toBeNull();
+      said.push(await askReset(t, email).then(() => "", (e: ConvexError<string>) => e.data));
+    }
+    expect(said).toEqual([CODES_ASKED_OFTEN, CODES_ASKED_OFTEN]);
+    expect(authRateLimitText(`[Request ID: 1a2b3c] Server Error Uncaught ConvexError: ${CODES_ASKED_OFTEN} Called by client`)).toBe(CODES_ASKED_OFTEN);
   });
 });
 
