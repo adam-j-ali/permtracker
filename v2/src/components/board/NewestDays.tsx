@@ -13,7 +13,7 @@ const LINES: { key: keyof Days; name: string; good: string; bad: string; other: 
   { key: "pwd", name: "PERM wage requests", good: "wage set", bad: "denied", other: "withdrawn or returned", href: "/pwd-cases", link: "Wage requests" },
   { key: "lca", name: "H-1B LCAs", good: "certified", bad: "denied", other: "withdrawn", href: "/lca-cases", link: "H-1B LCAs" },
   { key: "seasonal", name: "H-2A, H-2B and CW-1", good: "certified or wage set", bad: "denied", other: "withdrawn or other", href: "/seasonal-cases", link: "H-2A, H-2B and CW-1 filings" },
-  { key: "uscis", name: "USCIS", good: "approved", bad: "denied, revoked or rejected", other: "withdrawn or closed", note: "Counted in our sample of receipt numbers, so USCIS's own total is higher. A day can grow for two days.", href: "/uscis-decisions", link: "USCIS decisions by day" },
+  { key: "uscis", name: "USCIS", good: "approved", bad: "denied, revoked or rejected", other: "withdrawn or closed", note: "Counted in our sample of receipt numbers, so USCIS's own total is higher. The newest day that's fully counted.", href: "/uscis-decisions", link: "USCIS decisions by day" },
 ];
 const FILL = { good: "bg-data-good-ink", bad: "bg-data-bad-ink", other: "bg-data-purple-ink" } as const;
 

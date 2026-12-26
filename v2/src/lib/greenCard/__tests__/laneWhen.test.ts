@@ -25,7 +25,7 @@ describe("when, on each road of the home", () => {
     const c = { caseBasis: "asylum", i589FilingDate: "2026-11-25" };
     expect(when(c)).toBe("You can apply for your work permit from April 24, 2027, if nothing stops the clock.");
     expect(when({ ...c, i589FilingDate: "2026-06-01" })).toBe("You can apply for your work permit now, on Form I-765 under (c)(8).");
-    expect(when({ ...c, eadFilingDate: "2026-12-20" })).toBeNull();
+    expect(when({ ...c, eadFilingDate: "2026-12-20" })).toMatch(/^Next is the asylum interview\./);
   });
 
   it("says the step's own estimate once there's nothing to do but wait, in the case page's words", () => {
@@ -51,13 +51,15 @@ describe("when, on each road of the home", () => {
 
   it("asks for the one date that would say when, only while it's missing and still matters", () => {
     expect(when({ caseBasis: "n400" })).toBe("Add the day you became a permanent resident to see when you can file.");
-    expect(when({ caseBasis: "n400", n400FilingDate: "2026-12-01" })).toBeNull();
+    expect(when({ caseBasis: "n400", n400FilingDate: "2026-12-01" })).toMatch(/^Add your field office/);
+    expect(when({ caseBasis: "n400", n400FilingDate: "2026-12-01", i485FieldOffice: "ATL" })).toBeNull();
     expect(when({ caseBasis: "i751" })).toBe("Add the day your conditional green card ends to see when you can file.");
     expect(when({ caseBasis: "i751" }, { household: true })).toBeNull();
   });
 
-  it("says nothing on a road with no day known and none to ask for", () => {
-    expect(when({ caseBasis: "eb2" })).toBeNull();
+  it("asks for the wage request's number on a road with nothing on it yet, and nothing of a relative's", () => {
+    expect(when({ caseBasis: "employment" })).toMatch(/^Once the employer's wage request is with DOL/);
+    expect(when({ caseBasis: "employment" }, { household: true })).toBeNull();
   });
 });
 
@@ -156,9 +158,9 @@ describe("when, on a green card road at the visa bulletin, the I-485 or the cons
     expect(when({ ...family, chargeabilityCountry: undefined })).toBe("Add your country of birth, and we'll check this step against the visa bulletin.");
   });
 
-  it("says nothing of it before the road is there, on an asylee's road or on a relative's", () => {
+  it("says nothing of the bulletin before the road is there, on an asylee's road or on a relative's", () => {
     expect(when({ ...family, i130ApprovalDate: undefined, visaCurrent: false, visaFinalAction: reading })).toBeNull();
-    expect(when({ caseBasis: "asylum", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted", eadApprovalDate: "2024-01-01" })).toBeNull();
+    expect(when({ caseBasis: "asylum", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted", eadApprovalDate: "2024-01-01" })).toMatch(/^The I-485 can be filed now\./);
     expect(when({ ...family, visaCurrent: false, visaFinalAction: reading }, { household: true })).toBeNull();
   });
 });

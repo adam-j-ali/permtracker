@@ -382,8 +382,8 @@ describe("the daily email of the blocks that moved", () => {
     await finishScheduledNow(t);
     const told = sends.filter((s) => !s.subject.startsWith("Confirm:"));
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatchObject({ to: "daily@example.com", subject: "What moved in USCIS receipt blocks on Monday, November 30" });
-    expect(told[0]!.text).toContain("The sample saw 60,931 cases change status that day, in 151 blocks.");
+    expect(told[0]).toMatchObject({ to: "daily@example.com", subject: "USCIS receipt blocks: new statuses found on Monday, November 30" });
+    expect(told[0]!.text).toContain("That day it found a new status on 60,931 cases, in 151 blocks.");
     expect(told[0]!.text).toContain("IOE09391: 17,650 changed, 1,050 approved, 20 denied");
     expect(told[0]!.text).toContain("EAC359021: 3 changed, 3 denied");
     expect(told[0]!.text).toContain("IOE09387: 2 changed\n");

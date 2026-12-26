@@ -667,6 +667,12 @@ case "$job" in
       # pages are expired below.
       timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py blocks /srv/permtracker/inbox/uscis-sample-blocks --after-load \
         || { rc=1; fail "ingest_uscis_sample.py:blocks" "the asked blocks' newer readings weren't put back after the sample load"; }
+      # Each change the load wrote takes the day on USCIS's own notice, and the days are counted again, before the pages
+      # are expired. In any hour, and whatever becomes of the history's step below: inside that step, a night it was cut
+      # off left a day's changes on the day they were seen (Dec 25 2026: 10,027 approvals on Dec 24, of which USCIS had
+      # dated 57). With nothing undated it ends at once.
+      timeout 25m nice -n 10 python3 scripts/ingest_uscis_sample.py dates "${2:-/srv/permtracker/inbox/uscis-sample}" \
+        || { rc=1; fail "ingest_uscis_sample.py:dates" "the changes just loaded weren't all dated; no daily count takes them until they are"; }
       refresh_pages revalidate-uscis-sample ingest_uscis_sample.py
       # Then Cloudflare drops its copies of those pages (purge_edge.py, by each page's tag), or it serves the last
       # load's figures for up to 10 more minutes. A refused purge only delays the pages.

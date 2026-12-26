@@ -95,6 +95,14 @@ export function openingDay(days: readonly string[], finished: string | null): st
   return whole.find(isBusinessDay) ?? whole[0] ?? days[0] ?? "";
 }
 
+/** The newest days a page lists. */
+export const DECISION_DAYS = 7;
+
+/** The days to pick from, newest first: DECISION_DAYS of them, or as many more as reach the day the page opens on. */
+export function listedDays(days: readonly string[], opens: string | null): string[] {
+  return days.slice(0, Math.max(DECISION_DAYS, opens ? days.indexOf(opens) + 1 : 0));
+}
+
 /** The page's address read: an unknown day, group, form or center is the default, never an error. */
 export function readDecisionsAsk(q: Readonly<Record<string, string | string[] | undefined>>, days: readonly string[], opens: string = days[0] ?? ""): DecisionsAsk {
   const day = days.includes(one(q.day)) ? one(q.day) : opens;

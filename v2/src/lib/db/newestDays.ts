@@ -5,7 +5,7 @@ import { cache } from "react";
 import { getLcaNewestReads } from "@/lib/db/lcaBoard";
 import { getPwdTodaySoFar } from "@/lib/db/pwdToday";
 import { getSeasonalNewestReads } from "@/lib/db/seasonalBoard";
-import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getWholeDecisionDay } from "@/lib/db/uscisDecisions";
 import { lcaDays, lcaReadAt, lcaToday } from "@/lib/lcaBoard";
 import { countOutcomes, type NewestDay } from "@/lib/newestDays";
 import { h2aShortFrom, seasonalDayOf, seasonalDays, seasonalReading } from "@/lib/seasonalBoard";
@@ -32,9 +32,9 @@ async function lcaDay(): Promise<NewestDay | null> {
   return { day: last.date, good: last.certified, bad: last.denied, other: last.total - last.certified - last.denied };
 }
 
-/** USCIS's decisions as our sample saw them. The sample loads overnight, so today's is never whole. */
-async function uscisDay(today: string): Promise<NewestDay | null> {
-  const day = (await getDecisionDays()).find((d) => d < today);
+/** USCIS's decisions as our sample saw them, on the newest working day that's fully counted. */
+async function uscisDay(): Promise<NewestDay | null> {
+  const day = await getWholeDecisionDay();
   if (!day) return null;
   const counts = countOutcomes(await getDayDecisions(day));
   return counts.good + counts.bad + counts.other > 0 ? { day, ...counts } : null;
@@ -55,12 +55,12 @@ export interface NewestDays {
 }
 
 /** The newest finished day of each agency line beside PERM's. A read that fails leaves its own tile out. */
-export const getNewestDays = cache(async (today: string = easternDay()): Promise<NewestDays> => {
+export const getNewestDays = cache(async (): Promise<NewestDays> => {
   const [pwd, lca, seasonal, uscis] = await Promise.all([
     pwdDay().catch(softFail("newestDays.pwd", null)),
     lcaDay().catch(softFail("newestDays.lca", null)),
     seasonalDay().catch(softFail("newestDays.seasonal", null)),
-    uscisDay(today).catch(softFail("newestDays.uscis", null)),
+    uscisDay().catch(softFail("newestDays.uscis", null)),
   ]);
   return { pwd, lca, seasonal, uscis };
 });

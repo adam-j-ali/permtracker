@@ -2,7 +2,7 @@ import "server-only";
 
 import { courtHref, shownCourts } from "@/lib/eoirCourts";
 import { judgeHref, shownJudges } from "@/lib/eoirJudges";
-import { courtDecisions, NAME_DIMS, NAMES_TABLE, type CourtAnswer, type CourtAsk, type CourtName, type NameDim } from "@/lib/search/courts";
+import { courtDecisions, markShared, NAME_DIMS, NAMES_TABLE, type CourtAnswer, type CourtAsk, type CourtName, type NameDim } from "@/lib/search/courts";
 
 import { rows } from "./client";
 import { heldReader } from "./heldRows";
@@ -53,7 +53,7 @@ async function readNames(): Promise<CourtNamesHeld> {
     const link = href[dim]?.get(code);
     names.push({ dim, code, name: r.name === null ? null : String(r.name), ...(link ? { href: link } : {}) });
   }
-  return { names, asOf: courts?.as_of ?? null, fy: courts?.fy ?? null };
+  return { names: markShared(names), asOf: courts?.as_of ?? null, fy: courts?.fy ?? null };
 }
 
 /** Every coded value's name and page, held for NAMES_TTL_MS. */

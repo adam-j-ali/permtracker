@@ -13,7 +13,7 @@ import { Fragment, type ReactNode } from "react";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, type ReportedStep } from "@/lib/caseStepEstimates";
+import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, visaPetitionLine, type ReportedStep } from "@/lib/caseStepEstimates";
 import { fmtISODate } from "./case-detail-utils";
 import { formatInt } from "@/lib/format";
 
@@ -28,6 +28,7 @@ export function H1bWaitNote({ caseData, today, premiumKept = false }: { caseData
   if (!lcaWaiting && !petitionWaiting && !window) return null;
   const own = petitionWaiting ? ownH1bPace(caseData, figures?.h1b, premiumKept) : null;
   const parts = petitionWaiting && !own ? [median(figures?.h1b?.premium, "with premium processing"), median(figures?.h1b?.regular, "without")].flatMap((x) => x ?? []) : [];
+  const posted = own ? null : visaPetitionLine(caseData, figures, today, fmtISODate);
   const passed = own !== null && own.by < today;
   return (
     <div className="space-y-2 text-base">
@@ -47,6 +48,11 @@ export function H1bWaitNote({ caseData, today, premiumKept = false }: { caseData
         <p>
           <KeepWhole>{h1bPaceLead(own, today)}</KeepWhole>{" "}
           <b className="whitespace-nowrap">{fmtISODate(own.by)}</b>.{passed ? " That day has passed." : ""}
+        </p>
+      ) : null}{" "}
+      {posted ? (
+        <p>
+          <KeepWhole>{posted}</KeepWhole>
         </p>
       ) : null}{" "}
       {parts.length > 0 ? (

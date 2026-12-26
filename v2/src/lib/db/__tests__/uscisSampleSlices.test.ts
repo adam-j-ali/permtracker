@@ -94,7 +94,8 @@ it("totals a block's approvals by the decision day, newest first, without a repe
   expect((await getBlockApprovalDays("IOE0000", 1, "2026-12-06"))).toEqual([
     { day: "2026-12-04", n: 4, held: 3, forms: [{ form: "I-485", n: 3 }, { form: "I-765", n: 1 }] },
   ]);
-  expect(calls()[0]?.sql).toContain("COALESCE(decided_on, on_day)");
+  // A change whose notice has not been read yet is on no day.
+  expect(calls()[0]?.sql).toContain("decided_on IS NOT NULL");
   expect(calls()[0]?.sql).toContain("from_grp IS NOT 'approved'");
   expect(calls()[0]?.args).toEqual(["2026-12-06", "IOE0000", "IOE0000~"]);
 });

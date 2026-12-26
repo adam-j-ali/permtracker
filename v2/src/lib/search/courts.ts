@@ -223,6 +223,8 @@ export interface CourtName {
   dim: NameDim;
   code: string;
   name: string | null;
+  /** Another code has the same name (two courts are "Annandale, Virginia"), so its label carries the code. */
+  shared?: boolean;
   /** The value's own page, where it has one (a court's, a judge's). */
   href?: string;
 }
@@ -237,6 +239,9 @@ export function countryTitle(name: string): string {
     .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
     .join("");
 }
+
+/** EOIR's entries that stand for no country, which read as words, never as a country's name. */
+const NO_COUNTRY = /^(UNKNOWN|NO|FORMER|IN ABSENTIA)\b/i;
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
@@ -267,12 +272,27 @@ export function courtValueLabel(dim: CourtDim, value: string, name?: string | nu
     default: {
       if (value === "" || value === "-") return NOT_RECORDED[dim];
       if (!name) return `Code ${value}`;
-      if (dim === "court") return courtTitle(name);
-      if (dim === "judge") return judgeName(name);
-      if (dim === "nationality") return countryTitle(name);
+      if (dim === "court") return /\bTEST\b/i.test(name) ? "EOIR's test court" : courtTitle(name);
+      // "<All Judges>", a decision EOIR files under no one judge.
+      if (dim === "judge") return name.startsWith("<") ? "No single judge" : judgeName(name);
+      if (dim === "nationality") return NO_COUNTRY.test(name) ? sentence(name).replace("/", " or ") : countryTitle(name);
       return sentence(name);
     }
   }
+}
+
+/** A held name in words, with its code where another value has the same name. */
+export function courtNameLabel(n: CourtName): string {
+  const label = courtValueLabel(n.dim, n.code, n.name);
+  return n.shared && n.name ? `${label} (${n.dim === "court" ? "court code" : "code"} ${n.code})` : label;
+}
+
+/** Each name marked where another code of its kind has the same one. */
+export function markShared(names: readonly CourtName[]): CourtName[] {
+  const key = (n: CourtName) => `${n.dim}\u0000${(n.name ?? "").trim().toUpperCase()}`;
+  const seen = new Map<string, number>();
+  for (const n of names) if (n.name) seen.set(key(n), (seen.get(key(n)) ?? 0) + 1);
+  return names.map((n) => (n.name && seen.get(key(n))! > 1 ? { ...n, shared: true } : n));
 }
 
 /** A filter value in words: a picked code by its name, "names with ..." for words. */
@@ -349,6 +369,9 @@ const MEASURE_ORDER: Record<CourtMeasure, string> = {
   in_absentia: shareSql("g.removed_absentia", "g.sorted"),
   represented_share: shareSql("g.rep_yes", "g.rep_base"),
 };
+
+/** A coded value EOIR left empty: after every named one, whichever way the column is sorted. */
+const unnamedLast = (dim: CourtDim): string[] => ((NAME_DIMS as readonly string[]).includes(dim) ? [`g.${dim} = ''`] : []);
 
 /** A group column's order: a coded value by its name (a judge by surname, as EOIR writes it), an outcome in EOIR's order. */
 function dimOrder(dim: CourtDim): string {
@@ -447,10 +470,11 @@ export function planCourts(ask: CourtAsk, text: string | null, names: readonly C
     : dimOrder(sortKey as CourtDim);
   // A share under the floor has none: last whichever way the column is sorted.
   const order = [
+    ...unnamedLast(sortKey as CourtDim),
     `${primary} IS NULL`,
     `${primary} ${ask.sort.dir.toUpperCase()}`,
     ...(sortKey === "decisions" ? [] : ["g.decisions DESC"]),
-    ...ask.group.map((d) => `${dimOrder(d)} ASC`),
+    ...ask.group.flatMap((d) => [...unnamedLast(d), `${dimOrder(d)} ASC`]),
     ...ask.group.map((d) => `g.${d} ASC`),
   ].join(", ");
   const offset = (Math.max(1, page) - 1) * per;

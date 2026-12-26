@@ -54,11 +54,11 @@ export interface DailyInputs {
   pwdQueue: string | null;
   /** DOL's own PERM line; kept for a site older than permFront, unused when permFront is read. */
   permQueue?: string | null;
-  /** The USCIS sample's decisions dated today, or dated `uscisDay` when today's haven't loaded. */
+  /** The USCIS sample's decisions dated `uscisDay`, the newest working day that's fully counted. */
   uscis: DecisionRow[] | null;
   /**
    * The day each once-a-day part's counts are for, when it isn't `day` (Dec 8 2026): DOL's LCA and H-2 decisions are
-   * checked once, before 7 AM, so they count to the DOL day before, and the sample's USCIS decisions load overnight.
+   * checked once, before 7 AM, so they count to the DOL day before, and a USCIS day is whole once its cases have been checked again.
    * The part names that day and says when today's come, never "none today" for a day that can't be read yet.
    */
   lcaDay?: string | null;
@@ -231,9 +231,9 @@ function uscisPart(i: DailyInputs): DailyPartText | null {
       lines.push(`Most approvals were received in ${named.join(" and ")}.`);
     }
   } else lines.push("No decisions dated today yet in our sample.");
-  if (otherDay(i.uscisDay, i.day)) lines.push(COMES_TOMORROW);
+  if (otherDay(i.uscisDay, i.day)) lines.push("Later days are still filling in.");
   return part("uscis", lines, [
-    { label: "Today's USCIS decisions", url: `${SITE_URL}/uscis-decisions` },
+    { label: "USCIS decisions by day", url: `${SITE_URL}/uscis-decisions` },
     { label: "Receipt blocks", url: `${SITE_URL}/uscis-receipt-blocks` },
   ], { empty: rows.length === 0 });
 }

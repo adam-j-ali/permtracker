@@ -860,5 +860,13 @@
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
   "alt": "DHS's estimate of one person's chance in the weighted H-1B lottery at each wage level, as bars that grow from Level I to Level IV, against a dashed line for everyone's chance under the old random draw"
+ },
+ "blog/uscis-palantir-marriage-cases/i130-decisions": {
+  "photo": {
+   "file": "uscis-i130-decisions-by-quarter-fy2026.png",
+   "fit": "contain"
+  },
+  "credit": "Chart: PERM Tracker, from USCIS's quarterly report on all forms",
+  "alt": "Stacked column chart of I-130 decisions for close relatives by quarter. July to September 2025: 232,609 approved and 16,679 denied, 93 of every 100 approved. October to December 2025: 167,401 and 15,913. January to March 2026: 132,960 and 17,243. April to June 2026: 82,636 and 16,661. July to September 2026: 74,626 and 15,238, 83 of every 100 approved"
  }
 }

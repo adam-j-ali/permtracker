@@ -41,7 +41,7 @@ describe("article topics", () => {
   it("titles every article in sentence case, like every other heading on the site", () => {
     // A capital after the first word is allowed only on a word that is always
     // capitalised: an acronym, a form number, a proper name.
-    const allowed = /^(Form|ETA-9089|PERM|PERMs|DOL|DOL's|USCIS|USCIS's|I-\d+J?|N-\d+K?|DS-\d+|NVC|EB-\d|F2A|NIW|RFI|RFIs|RFE|OPT|NORD|BALCA|LCA|LCAs|H-1B|H-4|U|T|VAWA|L-1A|H-2A|H-2B|CW-1|K-1|CR-1|IR-1|EAD|PWD|SOC|FLAG|OFLC|India|Emma|Supplement|J|Other|Workers|Tracker|Tracker's|API|US|I|FOIA|Telegram|Integrity|Unit|January|February|March|April|May|June|July|August|September|October|November|December|2\.0|\d.*)$/;
+    const allowed = /^(Form|ETA-9089|PERM|PERMs|DOL|DOL's|USCIS|USCIS's|I-\d+J?|N-\d+K?|DS-\d+|NVC|EB-\d|F2A|NIW|RFI|RFIs|RFE|OPT|NORD|BALCA|LCA|LCAs|H-1B|H-4|U|T|VAWA|L-1A|H-2A|H-2B|CW-1|K-1|CR-1|IR-1|EAD|PWD|SOC|FLAG|OFLC|India|Emma|Supplement|J|Other|Workers|Tracker|Tracker's|API|US|I|FOIA|Telegram|Integrity|Unit|Palantir|January|February|March|April|May|June|July|August|September|October|November|December|2\.0|\d.*)$/;
     const offenders: string[] = [];
     for (const p of getAllPosts()) {
       // A new sentence after "?" or "." starts with a capital.

@@ -13,6 +13,7 @@ import { linePath } from "@convex/lib/bulletinLineNames";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
+import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
 import { nvcOwnDay, type NvcOwnDay } from "@/lib/nvcOwnDay";
 import { percentBehind } from "@/lib/queueAhead";
 import {
@@ -350,6 +351,8 @@ export interface ForecastInput {
   consulate?: HomeConsulate | null;
   /** The National Visa Center's weekly dates, when the case is waiting on it (src/lib/nvcOwnDay.ts). */
   nvc?: readonly NvcReading[] | null;
+  /** The case came without its personal-only facts (the assistant's), so nothing may be said from one being absent. */
+  partial?: boolean;
   today: string;
 }
 
@@ -431,6 +434,8 @@ export function homeForecast(input: ForecastInput): Forecast {
   }
   // The visa step with nothing to read it by says what it needs (caseRoadView's note).
   if (!nowLine && now?.note) nowLine = now.note;
+  // Nothing dates the step: what it waits on or asks for, in the case page's own words, else the fact that would date it.
+  if (!nowLine && !input.partial) nowLine = stepWords(main as unknown as Record<string, unknown>, today, dayWords)?.text ?? stepAsk(main as unknown as Record<string, unknown>);
 
   // Every step ahead, the first three: a pending I-485's card comes on USCIS's posted time, the case page's rule.
   const next = road

@@ -1,6 +1,6 @@
-import { getDayDecisions, getDecisionDays, getDecisionSpans } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getDecisionDays, getDecisionSpans, getWholeDecisionDay } from "@/lib/db/uscisDecisions";
 import { softFail } from "@/lib/softRead";
-import { decisionsCsv, readDecisionsAsk } from "@/lib/uscisDecisions";
+import { decisionsCsv, listedDays, readDecisionsAsk } from "@/lib/uscisDecisions";
 
 /**
  * The /uscis-decisions list as a file, under the address's own filters and order (src/lib/uscisDecisions.ts): the same
@@ -10,8 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
   const q = Object.fromEntries(new URL(request.url).searchParams);
-  const days = await getDecisionDays();
-  const ask = readDecisionsAsk(q, days);
+  // With no day named, the day the page itself opens on.
+  const [read, opens] = await Promise.all([getDecisionDays(), getWholeDecisionDay().catch(softFail("uscis-decisions/csv.opens", null))]);
+  const ask = readDecisionsAsk(q, listedDays(read, opens), opens ?? undefined);
   const [rows, spans] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscis-decisions/csv.spans", {})),
