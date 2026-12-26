@@ -9,6 +9,7 @@
  */
 import { v } from "convex/values";
 
+import scripted from "../scripts/data/scripted_visits.json";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, query, type MutationCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
@@ -176,6 +177,7 @@ const POSTHOG_QUERY = (from: string) => `
     sum(coalesce(toInt(properties.sampled_one_in), 1)) AS n
   FROM events
   WHERE event IN ('$pageview', 'case_lookup_submitted') AND coalesce(properties.shape, '') != 'empty'
+    AND NOT (event = '$pageview' AND ${scripted.sql})
     AND toDate(toTimeZone(timestamp, 'America/New_York')) >= toDate('${from}')
   GROUP BY day, kind, domain ORDER BY day, n DESC LIMIT 50000`;
 
