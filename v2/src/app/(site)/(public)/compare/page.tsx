@@ -20,6 +20,7 @@ import Link from "next/link";
 
 import { TrackerFinder } from "@/components/compare/TrackerFinder";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -232,25 +233,20 @@ export default async function ComparePage() {
         </section>
       ) : null}{" "}
       <section aria-labelledby="each" className="mt-14">
-        <PhoneFold
-          row
-          title={
-            <h2 id="each" className={CARD_TITLE}>
-              Every site in one table
-            </h2>
-          }
-        >
+        {/* The same sites as above, row by row, so it waits behind its title. */}
+        <SectionFold foldOnWide headingClass={CARD_TITLE} headingId="each" title="Every site in one table" line={`${trackers.length} sites, each with who it's for, its data and its cost.`}>
           {GROUPS.map((g) => (
             <Fragment key={g.key}>
               <h3 className="mt-6 font-heading text-lg font-bold">{keepWhole(g.label)}</h3>{" "}
               <FitTable trackers={dolFirst(trackers).filter((t) => t.group === g.key)} />
             </Fragment>
           ))}
-        </PhoneFold>{" "}
-        <p className="mt-4 text-sm text-soft">
-          Each picture is the site&apos;s own homepage as it opened. Its page here gives the day.
-        </p>
+          <p className="mt-4 text-sm text-soft">
+            Each picture is the site&apos;s own homepage as it opened. Its page here gives the day.
+          </p>
+        </SectionFold>
       </section>{" "}
+
       <section aria-labelledby="faq" className="mt-14">
         <h2 id="faq" className={SECTION_TITLE}>
           Choosing a tracker

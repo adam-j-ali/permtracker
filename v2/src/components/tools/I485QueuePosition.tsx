@@ -298,7 +298,7 @@ export function I485QueuePosition({
         <h2 className={SECTION_TITLE}>
           <KeepWhole>{"I-485s pending ahead of you"}</KeepWhole>
         </h2>{" "}
-        <PlaceSelectionNote className="mt-3" />{" "}
+        <PlaceSelectionNote linkOnly className="mt-3" />{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           {`USCIS's pending inventory${asOfLabel ? ` of ${asOfLabel}` : ""} carries no applications in this line for this country, so there's nothing to count ahead of a date.`}
         </p>
@@ -358,7 +358,7 @@ export function I485QueuePosition({
           priority date earlier than yours
           {asOfLabel ? `, as of ${asOfLabel}` : ""}.
         </p>{" "}
-        <PlaceSelectionNote className="mt-2" />{" "}
+        <PlaceSelectionNote linkOnly className="mt-2" />{" "}
 
         {linked ? null : (
         <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-4">

@@ -811,7 +811,7 @@ export function PriorityDateEstimator({
           Checked against the newest bulletin, with which way the cutoff has
           been moving: cutoffs go backwards as well as forwards.
         </p>{" "}
-        <PlaceSelectionNote className="mt-2" />{" "}
+        <PlaceSelectionNote linkOnly className="mt-2" />{" "}
         {/* Signed in, the lines and dates on the person's own saved cases come first: a tap fills the boxes below.
             On the place-in-line page the page's own boxes offer them. */}
         {linked ? null : (

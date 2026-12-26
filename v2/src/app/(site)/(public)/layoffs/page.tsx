@@ -1,4 +1,5 @@
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
 import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
@@ -135,9 +136,20 @@ export default async function LayoffsPage() {
       ) : null}
 
       {industries.sectors.length > 0 ? (
-        <SearchParamsBoundary>
-          <WarnByIndustry totals={{ sectors: industries.sectors, unclassified: industries.unclassified, named: industries.named, states: industries.states }} byMonth={industries.byMonth} notices={totals.notices} asOf={asOf} />
-        </SearchParamsBoundary>
+        <PhonePart
+          shutOn="both"
+          title="Notices by industry"
+          line={(() => {
+            const top = industries.sectors.reduce((a, x) => (x.notices > a.notices ? x : a));
+            return `${top.name} leads, with ${formatInt(top.notices)} notices.`;
+          })()}
+        >
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
+          <SearchParamsBoundary>
+            <WarnByIndustry totals={{ sectors: industries.sectors, unclassified: industries.unclassified, named: industries.named, states: industries.states }} byMonth={industries.byMonth} notices={totals.notices} asOf={asOf} />
+          </SearchParamsBoundary>
+          </div>
+        </PhonePart>
       ) : null}{" "}
 
       <section className="mt-10 max-w-3xl">

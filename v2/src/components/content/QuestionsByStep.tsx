@@ -1,7 +1,7 @@
 /**
  * Every question the site answers, grouped by the step it belongs to, each linked to the place that answers it. The
- * list is the search boxes' own (src/lib/search/questions.ts), so a question added there shows here. On a phone each
- * step folds; every link is in the served page.
+ * list is the search boxes' own (src/lib/search/questions.ts), so a question added there shows here. Each step folds
+ * under its name and count (the first stands open on a computer); every link is in the served page.
  */
 import { Fragment } from "react";
 import Link from "next/link";
@@ -17,17 +17,21 @@ export function QuestionsByStep({ id = "by-step" }: { id?: string }) {
       <h2 id={`${id}-title`} className={SECTION_TITLE}>
         Find your question by step
       </h2>{" "}
-      <div className="mt-5 gap-10 sm:columns-2 lg:columns-3">
-        {questionsByStep().map(({ name, questions }) => (
+      <div className="mt-5">
+        {questionsByStep().map(({ name, questions }, i) => (
           <Fragment key={name}>
             {" "}
-            <div className="break-inside-avoid border-b border-border sm:mb-8 sm:border-b-0">
-              <PhoneFold title={<h3 className="font-heading text-lg font-bold">{keepWhole(name)}</h3>}>
-                <ul className="pb-4 text-base sm:pb-0 sm:pt-1">
+            <div className="border-b border-border">
+              {/* The first step stands open on a computer; a phone folds every one. */}
+              <PhoneFold
+                shutOn={i === 0 ? "phone" : "both"}
+                title={<h3 className="py-2 font-heading text-lg font-bold">{keepWhole(`${name}: ${questions.length} ${questions.length === 1 ? "question" : "questions"}`)}</h3>}
+              >
+                <ul className="gap-10 pb-4 text-base sm:columns-2 lg:columns-3">
                   {questions.map((q) => (
                     <Fragment key={q.id}>
                       {" "}
-                      <li>
+                      <li className="break-inside-avoid">
                         <Link href={q.page} className="link inline-flex min-h-11 items-center py-1.5 leading-snug">
                           <span>{keepWhole(q.question)}</span>
                         </Link>
