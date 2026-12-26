@@ -47,6 +47,13 @@ describe("ChartTips", () => {
     expect(screen.getByTestId("b").hasAttribute("data-tip-active")).toBe(false);
   });
 
+  it("keeps a tap's pop-up when a mouse resting on the chart is said to leave", () => {
+    linked();
+    fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
+    fireEvent.pointerLeave(group(), { pointerType: "mouse" });
+    expect(tip()).not.toBeNull();
+  });
+
   it("keeps the focus on the chart when a finger presses the pop-up's link, so the link is there for its click", () => {
     linked();
     fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
