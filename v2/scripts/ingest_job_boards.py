@@ -28,12 +28,11 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import purge_edge  # noqa: E402
 from lib_days import today_et  # noqa: E402
-from lib_db import Database, query_rows, record_run, run_stmts, stamp_freshness, stmt  # noqa: E402
+from lib_db import Database, query_rows, record_run, run_stmts, stmt  # noqa: E402
 from lib_dol_records import NOT_REFRESHED, refresh_pages, refresh_refused  # noqa: E402
 from lib_gov_data import robots_allowed  # noqa: E402
 
 SCRIPT = "ingest_job_boards.py"
-DATASET = "job-openings"
 BOARDS = pathlib.Path(__file__).resolve().parent / "data" / "job_boards.json"
 USER_AGENT = "permtracker-ingest/1.0 (+https://permtracker.app)"
 ET = ZoneInfo("America/New_York")
@@ -236,8 +235,6 @@ def main() -> int:
         note += f"; not read: {', '.join(failed)}"
     if stopped:
         note += f"; refused before and left alone until someone looks: {', '.join(stopped)}"
-    if read:
-        stamp_freshness(db, DATASET, as_of=today, source="Employers' own job lists", cadence="Daily", note=note, max_age_days=3)
     try:
         refreshed = refresh(db, sorted({s for b in boards for s in b["employers"]}))
     except Exception as e:  # noqa: BLE001 - the lists are stored; the run says the pages weren't told
