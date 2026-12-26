@@ -524,6 +524,17 @@ function quarterLine(totals: Parameters<typeof countMoved>[0], of: (t: Parameter
   return <Spark values={held.map((h) => h.v)} label={label} tips={held.map((h) => h.tip)} className={sparkInk(tone)} />;
 }
 
+/** A part a computer opens from its title; with `shut` off it stands open there. A phone reads it open either way. */
+function ShutOnWide({ shut, title, line, children }: { shut: boolean; title: string; line: string; children: React.ReactNode }) {
+  return shut ? (
+    <PhonePart shutOn="wide" title={title} line={line}>
+      {children}
+    </PhonePart>
+  ) : (
+    children
+  );
+}
+
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
   const { form, month: marked } = await params;
   const page = formPage(form);
@@ -1756,9 +1767,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 </PhonePart>
               ) : null}{" "}
           {/* One section for the quarters: the medians, then what came in, was decided and waited. Both anchors land in it. */}
+          {/* The page's one chart open on a computer: the median months, or for a form with none, its counts. */}
           <PageSection
             foldOnPhone
-            foldOnWide
             id={page.noTime ? "workload" : "median"}
             title="Each quarter"
             foldLine={quarterFigures}
@@ -1810,8 +1821,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </>
             )}{" "}
             <div id={page.noTime ? undefined : "workload"} className="scroll-mt-24">
-              <h3 className="mt-8 font-heading text-xl font-bold">Received, decided and waiting</h3>{" "}
-              <p className="mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(`Every ${page.form} line together, each quarter.`)}</p>{" "}
+              <ShutOnWide shut={!page.noTime} title="Received, decided and waiting" line={`Every ${page.form} line together, each quarter.`}>
+              <h3 className={page.noTime ? "mt-8 font-heading text-xl font-bold" : "mt-8 font-heading text-xl font-bold sm:sr-only"}>Received, decided and waiting</h3>{" "}
+              <p className={page.noTime ? "mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft" : "mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft sm:hidden"}>{keepWhole(`Every ${page.form} line together, each quarter.`)}</p>{" "}
               <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {(
                   [
@@ -1846,6 +1858,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   </Link>
                 </p>
               ) : null}{" "}
+              </ShutOnWide>{" "}
               <PhonePart shutOn="wide" title="Every quarter" line={tableLine}>
                 <h3 className="mt-8 font-heading text-xl font-bold sm:sr-only">Every quarter</h3>{" "}
                 <PagedTable
