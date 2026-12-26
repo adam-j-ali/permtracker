@@ -91,5 +91,9 @@ check("under two hours of readings gives none", health.disk_hours_to_full(fall[:
 check("old samples without a disk reading are skipped",
       health.disk_hours_to_full([{"t": T, "cpu": 1}] + fall, T + 18 * 600) == h)
 
+check("each hour's lowest free GB is kept, oldest first",
+      health.disk_hourly_lows([{"t": 7300, "disk": 80.0}, {"t": 10, "disk": 90.0}, {"t": 20, "disk": 70.0},
+                               {"t": 30, "cpu": 1}]) == [[0, 70.0], [7200, 80.0]])
+
 print(f"{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

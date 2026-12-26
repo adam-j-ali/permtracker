@@ -45,6 +45,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "oracle" / "lib"))
 import alert_routes  # noqa: E402 - the one routing list, shared with the server's scripts
+import lib_days  # noqa: E402 - Eastern days
 
 ET = ZoneInfo("America/New_York")
 # Where each finding goes (scripts/data/alert_routes.json): one the list keeps on the admin page is a plain line in
@@ -2015,6 +2016,7 @@ def busy_line(doc: dict, now_ms: int, warns: list, lines: list, switches: list[i
 # Disk filling: fail when it would be full within a day, warn within three.
 DISK_FULL_FAIL_H = 24
 DISK_FULL_WARN_H = 72
+DISK_FLOOR_WARN_DAYS = 4
 DISK_FREE_AT_CAP_GB = 25   # the alarm's DISK_LOW_GB (bin/permtracker-alarm)
 
 
@@ -2187,6 +2189,29 @@ def alarm_event_lines(doc: dict, warns: list[str], lines: list[str]) -> None:
         after = (f", and its next run passed by {dt.datetime.fromtimestamp(float(e['over']), ET).strftime('%-I:%M %p')}"
                  if e.get("over") else ", and it hasn't run cleanly since")
         routed("alarm.job-once", f"{unit} failed one run at {at}{after}", warns, lines)
+
+
+def disk_forecast(hourly: list | None, now_ms: int) -> tuple[float, float, float] | None:
+    """(lowest GB free in the last 24 hours, GB a day that daily low has fallen, days until it reaches the floor),
+    from the server's [hour's start, GB] lows. The fall is read over the last three whole Eastern days; None when
+    one of them has no reading or the low isn't falling."""
+    now = now_ms / 1000
+    today = lib_days.today_et(dt.datetime.fromtimestamp(now, dt.timezone.utc))
+    lows: dict[dt.date, float] = {}
+    last_day = []
+    for t, gb in hourly or []:
+        day = lib_days.today_et(dt.datetime.fromtimestamp(t, dt.timezone.utc))
+        lows[day] = min(gb, lows.get(day, gb))
+        if t >= now - 86_400:
+            last_day.append(gb)
+    days = [today - dt.timedelta(days=n) for n in (3, 2, 1)]
+    if not last_day or any(day not in lows for day in days):
+        return None
+    fall = (lows[days[0]] - lows[days[-1]]) / 2
+    if fall < 0.1:
+        return None
+    low = min(last_day)
+    return low, fall, max(0.0, low - DISK_FREE_AT_CAP_GB) / fall
 
 
 def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = None) -> dict:
@@ -2416,6 +2441,16 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
                          "page-cache cap keeps")
     elif disk is not None and disk > 80:
         warns.append(f"disk {disk:.0f}% full")
+
+    forecast = disk_forecast(n.get("diskHourlyLows"), now_ms)
+    if forecast:
+        low, fall, days_left = forecast
+        line = (f"Disk: lowest {low:.0f} GB free in the last 24 hours, its daily low down {fall:.1f} GB a day; about "
+                f"{days_left:.0f} days until it's down to {DISK_FREE_AT_CAP_GB} GB")
+        if days_left <= DISK_FLOOR_WARN_DAYS:
+            warns.append(f"{line}: add disk or shrink the receipt tables, plan M4839")
+        else:
+            lines.append(line)
 
     def pct(x):
         return "not measured yet" if x is None else f"{x}%"
