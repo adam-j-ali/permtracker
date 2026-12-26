@@ -169,7 +169,7 @@ export default async function StatusPage() {
         <ul className="flex flex-wrap gap-x-6 gap-y-1 text-base">
           <li>
             <Link href="/methodology#source-status" className="link inline-flex min-h-11 items-center">
-              How each source is read and counted
+              How each source is counted
             </Link>
           </li>{" "}
           <li>

@@ -273,7 +273,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
       <FinePrint summary="How we count the premium clocks" className="mt-3">
         <p>
           <KeepWhole>
-            {`Our sample reads a spread of USCIS receipt numbers on USCIS's case status page, since ${from}. A clock begins at “Case Was Changed To A Premium Processing Case” or “Request For Premium Processing Services Was Received” (the I-129 and I-140), at “Premium Processing Clock Started for My Case”, and at each restart after an answer. The clock for an I-539 or an I-765 waits for every prerequisite, so only “Clock Started” or a restart begins theirs.`}
+            {`These come from our large sample of USCIS receipts, since ${from}. A clock begins at “Case Was Changed To A Premium Processing Case” or “Request For Premium Processing Services Was Received” (the I-129 and I-140), at “Premium Processing Clock Started for My Case”, and at each restart after an answer. The clock for an I-539 or an I-765 waits for every prerequisite, so only “Clock Started” or a restart begins theirs.`}
           </KeepWhole>
         </p>{" "}
         <p className="mt-2">

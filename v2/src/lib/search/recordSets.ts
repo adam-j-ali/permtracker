@@ -1373,7 +1373,7 @@ const PREMIUM: RecordSet = {
   sort: { key: "business_days", dir: "asc" },
   lead: ["business_days", "fee", "met_share"],
   source:
-    "The periods are 8 CFR 106.4's and the fees USCIS's fee schedule's. The rest is our sample of USCIS's Case Status page: a request for evidence counts as acting in time, and USCIS's page can't tell a 45-day I-140 apart, so that row has no share. Both I-129 rows show every premium I-129 together.",
+    "The periods are 8 CFR 106.4's and the fees USCIS's fee schedule's. The rest is our large sample of USCIS receipts: a request for evidence counts as acting in time, and USCIS's page can't tell a 45-day I-140 apart, so that row has no share. Both I-129 rows show every premium I-129 together.",
 };
 
 /** The I-765 by eligibility category and kind of filing, each quarter from FY2025 (`uscis_i765_categories`). */

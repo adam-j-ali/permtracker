@@ -199,7 +199,7 @@ function partsReader(where: string) {
 /* ------------------------------------------------------------------ */
 
 const SAMPLE_SOURCE =
-  "PERM Tracker's sample of USCIS receipt numbers. Shares are estimates with a 95% margin.";
+  "PERM Tracker's large sample of USCIS receipts. Shares are estimates with a 95% margin.";
 const FORM_RE = /^[A-Z]{1,3}-?\d{1,4}[A-Z]{0,3}$/;
 /** What a block is, for a refusal: the one block rule's three runs (convex/lib/receiptBlocks.ts). Never echoes the input. */
 const BLOCK_WORDS =
@@ -404,7 +404,7 @@ export async function readReceiptBlock(blockInput: string): Promise<ReadResult<R
 }
 
 const STEPS_SOURCE =
-  "PERM Tracker's sample of USCIS receipt numbers: how long each step took for the cases the sample watched begin it. Each median carries a 95% range.";
+  "PERM Tracker's large sample of USCIS receipts: how long each step took for the cases the sample watched begin it. Each median carries a 95% range.";
 
 /**
  * How long each USCIS step takes, from the receipts the sample watched move (perm_docs 'uscis_sample_steps', worked out
@@ -1301,7 +1301,7 @@ export async function readUscisPremium(rawForm: string | null): Promise<ReadResu
         unreadable,
       },
       meta: {
-        source: `8 CFR 106.4 for the periods, the fee schedule from ${USCIS} for the fees, and PERM Tracker's sample of USCIS's Case Status page for how often the clock was met.`,
+        source: `8 CFR 106.4 for the periods, the fee schedule from ${USCIS} for the fees, and PERM Tracker's large sample of USCIS receipts for how often the clock was met.`,
         asOf: doc?.as_of ?? null,
         url: `${SITE_URL}/premium-processing`,
       },

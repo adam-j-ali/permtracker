@@ -141,7 +141,7 @@ function faqsFor(enabled: boolean) {
       q: "Does this page show my case status?",
       a: enabled
         ? "Yes. It asks USCIS's Case Status API for the receipt you type and shows USCIS's own status text and dates, with the time we last heard from USCIS printed beside them. A copy under six hours old is answered from our record, without asking USCIS again."
-        : RECEIPT_LAST_STATUS_SHOWN ? "Yes, from our sample. For a receipt our sample of USCIS's Case Status page has checked, it shows the last status we saw and the day we saw it. A number we haven't checked yet joins our checks, and its status usually shows here within about " + QUEUED_READ_MINUTES + " minutes. For today's answer, USCIS Case Status Online answers every receipt, and Emma, USCIS's virtual assistant, answers questions about a case. Both are linked on this page."
+        : RECEIPT_LAST_STATUS_SHOWN ? "Yes, from our sample. For a receipt our large sample of USCIS receipts has checked, it shows the last status we saw and the day we saw it. A number we haven't checked yet joins our checks, and its status usually shows here within about " + QUEUED_READ_MINUTES + " minutes. For today's answer, USCIS Case Status Online answers every receipt, and Emma, USCIS's virtual assistant, answers questions about a case. Both are linked on this page."
         : "No. It reads what the receipt number encodes. For the status itself, USCIS Case Status Online answers every receipt, and Emma, USCIS's virtual assistant, answers questions about a case. Both are linked on this page.",
     },
     {

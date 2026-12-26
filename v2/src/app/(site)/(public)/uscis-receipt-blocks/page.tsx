@@ -222,7 +222,7 @@ export default async function UscisReceiptBlocksPage() {
           </div>{" "}
           {/* Once the header's second line: the header holds the answer alone, as every step page's does. */}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Each figure comes from a sample of receipt numbers on USCIS&apos;s own Case Status page.{" "}
+            Each figure comes from a large sample of USCIS receipts.{" "}
             <Link href="/uscis-decisions" className="link">
               Every case it saw decided each day
             </Link>
@@ -497,7 +497,7 @@ export default async function UscisReceiptBlocksPage() {
               <FigurePlate
                 title="Of every 100 cases, how many are approved"
                 subject={`Sampled cases of one form, ${formatAsOf(meta.as_of)}`}
-                source="Our sample of receipt numbers on USCIS's Case Status page, each counted at its newest status."
+                source="Our large sample of USCIS receipts, each counted at its newest status."
               >
                 <BlockApprovalChart series={series} />
               </FigurePlate>
@@ -578,7 +578,7 @@ export default async function UscisReceiptBlocksPage() {
             </h3>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
-                Each figure is estimated from a random sample of receipt numbers on USCIS&apos;s public Case Status page. A
+                Each figure is estimated from a large random sample of USCIS receipts. A
                 number counts once, at its newest status. Shares are weighted to the size of each range, and each
                 comes with a 95% margin from the number of cases behind it. A receipt number typed into the lookup joins the sample, with the numbers around it, and is counted apart. We publish totals from this sample and, on each receipt block&apos;s page and in
                 our search, the receipt numbers we checked, with the last status we saw for each and the day we saw it.

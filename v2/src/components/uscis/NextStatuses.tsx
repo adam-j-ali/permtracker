@@ -42,7 +42,7 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
         {`The figures count the moves our sample saw in its last ${formatDays(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
       </p>{" "}
       <p className="mt-2">
-        Our sample checks a spread of USCIS receipt numbers on USCIS&apos;s case status page. When a
+        These come from our large sample of USCIS receipts. When a
         case&apos;s status changes, that&apos;s a move from the old status to the new one. Each case counts once for
         each status it leaves, and only moves made in the last {formatInt(doc.window)} days count, so the figures
         follow what USCIS does now.

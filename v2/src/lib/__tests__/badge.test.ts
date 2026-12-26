@@ -102,7 +102,7 @@ describe("badges", () => {
     expect(badgeSpec("uscis-awaiting-visa", data)?.value).toBe("1,240,000");
     expect(badgeSpec("visas-issued-employment", data)).toMatchObject({ asOf: "2026-08", source: "State Department" });
     expect(badgeSpec("timelines-reported", data)).toMatchObject({ value: "1,210", asOf: "2026-11-25" });
-    expect(badgeSpec("uscis-sample-cases", data)?.source).toContain("Case Status");
+    expect(badgeSpec("uscis-sample-cases", data)?.source).toContain("large sample of USCIS receipts");
   });
 
   it("never draws a figure without its date, and never an estimate or a rate the site works out", () => {
