@@ -11,6 +11,7 @@ import type { StepTimesDoc } from "@/lib/uscisSteps";
 
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { easternDay } from "@/lib/time";
+import { daysBetween } from "@convex/lib/time";
 import { offersPremium } from "@/lib/uscisPremium";
 import { monthYear } from "@convex/lib/months";
 import {
@@ -44,8 +45,8 @@ export interface ReceiptBlockView {
   received?: { from: string; to: string };
   /** The block's cases of every form, when every number was checked. */
   blockCases?: number;
-  /** The form whose cases the card shows; absent when the block holds too few of it and the card shows every form. */
-  form?: string;
+  /** The receipt's own form, whose cases the card shows. */
+  form: string;
   mix: BlockMix;
   /** The block in one line to paste into a chat, opening on the same form. */
   line: string;
@@ -66,7 +67,10 @@ export interface ReceiptFigures {
   /** The form the figures are for: the sample's reading of the number when it has one, else the case field's. */
   form: string;
   seen: ReceiptSeen | null;
+  /** Its block's card; null where the block says nothing about this receipt (`receiptBlockView`). */
   block: ReceiptBlockView | null;
+  /** What's known of its block whether or not its card shows: fully checked, and the days its cases were received. */
+  coverage?: { every: boolean; received?: { from: string; to: string } } | null;
   reached: ReceiptReachedView | null;
   /**
    * The cases filed online the same month as this receipt (its block's received days), and the share USCIS has decided:
@@ -147,9 +151,15 @@ export function formName(form: string): string {
   return words ? `${form}, ${words}` : form;
 }
 
+/** A block's share is said beside a receipt only with this many cases of the receipt's own form in it. */
+export const OWN_BLOCK_MIN = 100;
+/** And only while the block's last case was received within this many days of the count. */
+export const OWN_BLOCK_DAYS = 3 * 365;
+
 /**
- * A receipt's block card: the receipt's form when the block holds enough of it for a card of its own
- * (BLOCK_FORM_MIN, the block page's rule), every form together otherwise. Null when the block holds no case.
+ * A receipt's block card, or null when the block says nothing about this receipt: too few cases of its own form (a
+ * block holds hundreds of a form or a stray handful, so every form together would be other people's forms: a block of
+ * old visa fee receipts once told an I-485 "97% approved"), received too long ago, or on days nobody has on record.
  */
 export function receiptBlockView(
   block: string,
@@ -160,18 +170,18 @@ export function receiptBlockView(
 ): ReceiptBlockView | null {
   if (!asOf || !byForm) return null;
   const choices = blockFormChoices(byForm);
-  const chosen = choices.find((c) => c.key === form) ?? choices[0];
-  if (!chosen || chosen.mix.total === 0) return null;
+  const chosen = choices.find((c) => c.key === form);
+  if (!chosen || chosen.mix.total < OWN_BLOCK_MIN) return null;
   const coverage = blockCoverage(figures);
+  if (!coverage.received || daysBetween(coverage.received.to, asOf) > OWN_BLOCK_DAYS) return null;
   const all = choices[0]!;
-  const one = chosen.key !== "all";
   return {
     block,
     asOf,
     every: coverage.every,
-    ...(coverage.received ? { received: coverage.received } : {}),
+    received: coverage.received,
     ...(coverage.every ? { blockCases: all.mix.total } : {}),
-    ...(one ? { form: chosen.key } : {}),
+    form: chosen.key,
     mix: chosen.mix,
     line: blockShareLine(block, asOf, chosen.mix, coverage, chosen),
   };
@@ -220,10 +230,12 @@ export function receiptFigures(receipt: string, fieldForm: string, src: ReceiptS
   const seen = src.seen[receipt] ?? null;
   const form = seen?.form || fieldForm;
   const block = blockOfReceipt(receipt);
+  const known = block && src.blockFigures[block] ? blockCoverage(src.blockFigures[block]) : null;
   return {
     receipt,
     form,
     seen,
+    coverage: known ? { every: known.every, ...(known.received ? { received: known.received } : {}) } : null,
     block: block ? receiptBlockView(block, form, src.mixAsOf, src.mixes[block], src.blockFigures[block]) : null,
     reached: receiptReachedView(form, src.reached, src.spans),
     cohort: block ? receiptCohort(form, src.blockFigures[block], src.reached) : null,

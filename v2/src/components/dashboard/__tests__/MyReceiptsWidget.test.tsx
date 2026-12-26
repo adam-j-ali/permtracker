@@ -114,7 +114,7 @@ describe("MyReceiptsWidget", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/my-receipts", expect.anything());
     expect(await screen.findByText("Case Is Being Actively Reviewed By USCIS, checked November 28, 2026")).toBeInTheDocument();
     expect(screen.getByText("Waiting")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "IOE00000: 50% approved" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE00000#form=I-485");
+    expect(screen.getByRole("link", { name: "50% of the I-485s received the same days are approved" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE00000#form=I-485");
     // The alert's checker holds this one and hasn't read it: the next check, and the lookup to ask now.
     expect(screen.getByText("We’ll read it soon.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Check it now" })).toHaveAttribute("href", "/uscis-case-status?receipt=LIN5590000001");

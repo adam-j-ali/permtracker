@@ -221,7 +221,9 @@ export function YourGreenCard({
                 </Link>
               </p>
             ) : null}{" "}
-            {data.numbers.some((n) => n.kind !== "case") ? <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" /> : null}{" "}
+            {data.numbers.some((n) => n.kind !== "case") ? (
+              <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" offer={data.numbers.some((n) => n.kind !== "case" && n.alert === "off")} />
+            ) : null}{" "}
             <p className="mt-4">
               <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
                 <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
@@ -668,10 +670,10 @@ function NumberTile({
           </Fold>
         ) : null}{" "}
         {n.block ? (
-          <Fold name="block" summary={`Its block, ${n.block.id}: ${formatShareOf(approved, n.block.mix.total)} approved`}>
+          <Fold name="block" summary={`${n.block.form}s received the same days: ${formatShareOf(approved, n.block.mix.total)} approved`}>
             <div className="mt-2 max-w-md">
-              <ApprovedBar mix={n.block.mix} label={`The cases in ${n.block.id}`} />{" "}
-              <Link href={`/uscis-receipt-blocks/${n.block.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm link">
+              <ApprovedBar mix={n.block.mix} label={`The ${n.block.form} cases in ${n.block.id}`} />{" "}
+              <Link href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="mt-2 inline-flex min-h-11 items-center text-sm link">
                 Every case around it
               </Link>
             </div>

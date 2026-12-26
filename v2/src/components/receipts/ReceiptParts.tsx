@@ -200,21 +200,21 @@ export function ReceiptAlertControl({
 /** "62% of the 1,234 I-485 cases in IOE09351 are approved": the block in a sentence beside its bar. */
 export function blockSentence(b: ReceiptBlockView): string {
   const approved = b.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
-  const which = b.form ? `${b.form} cases` : "cases";
+  const which = `${b.form} cases`;
   const scope = b.every ? `the ${formatInt(b.mix.total)} ${which} in ${b.block}` : `the ${formatInt(b.mix.total)} ${which} checked so far in ${b.block}`;
   return `Of ${scope}, ${formatShareOf(approved, b.mix.total)} are approved.`;
 }
 
 /** The receipt's block: its bar and a sentence, the block's full card a tap away, and its page. */
 export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockView; receipt: string }) {
-  const href = `/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`;
+  const href = `/uscis-receipt-blocks/${block.block}#form=${block.form}`;
   return (
     <div>
       <p className="text-sm font-bold text-muted-foreground">
         {`Your block, ${block.block}, ${day(block.asOf)}`}
       </p>{" "}
       <div className="mt-2">
-        <ApprovedBar mix={block.mix} label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block}`} />
+        <ApprovedBar mix={block.mix} label={`The ${block.form} cases in ${block.block}`} />
       </div>{" "}
       <p className="mt-2 text-base">{keepWhole(blockSentence(block))}</p>{" "}
       <details className="group/fold group mt-2">

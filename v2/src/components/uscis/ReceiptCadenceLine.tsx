@@ -7,18 +7,23 @@ import Link from "next/link";
 export function ReceiptCadenceLine({
   followHref = "/uscis-case-status",
   followWords = "Follow a receipt",
+  offer = true,
   className,
 }: {
   followHref?: string;
   followWords?: string;
+  /** False where every receipt shown is already followed: the way to follow one is left out. */
+  offer?: boolean;
   className?: string;
 }) {
   return (
     <div className={className}>
       <p>The public Case Status page can lag your notice. A followed receipt&apos;s change is emailed, usually within the hour.</p>{" "}
-      <Link href={followHref} className="link inline-flex min-h-11 items-center font-bold">
-        {followWords}
-      </Link>
+      {offer ? (
+        <Link href={followHref} className="link inline-flex min-h-11 items-center font-bold">
+          {followWords}
+        </Link>
+      ) : null}
     </div>
   );
 }

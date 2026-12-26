@@ -64,7 +64,7 @@ const rows = (approved: number, waiting: number) => [
   { grp: "waiting", status: "Case Was Received", n: waiting },
 ];
 
-const BY_FORM = { "I-485": rows(40, 20), "I-765": rows(10, 5), "I-131": rows(30, 10) };
+const MIXED = { "I-485": rows(100, 60), "I-765": rows(10, 5), "I-131": rows(30, 10) };
 
 /** A form's figure in a month the sample read number by number, from counts by group. */
 const counted = (approved: number, waiting: number) => {
@@ -110,26 +110,34 @@ describe("formName", () => {
 });
 
 describe("receiptBlockView", () => {
+  // A block received in March 2026, with 160 I-485s, 40 I-131s and 15 I-765s.
+  const MARCH = { _walked_share: 1, _received_from: "2026-03-02", _received_to: "2026-03-09" };
+
   it("shows the receipt's own form when the block holds enough of it", () => {
-    const view = receiptBlockView("IOE00000", "I-485", "2026-11-29", BY_FORM, { _walked_share: 1 });
+    const view = receiptBlockView("IOE00000", "I-485", "2026-11-29", MIXED, MARCH);
     expect(view).toMatchObject({ block: "IOE00000", form: "I-485", every: true, asOf: "2026-11-29" });
-    expect(view!.mix.total).toBe(60);
+    expect(view!.mix.total).toBe(160);
     // Every number checked: the card names the block's cases of every form.
-    expect(view!.blockCases).toBe(115);
+    expect(view!.blockCases).toBe(215);
     expect(view!.line).toContain("I-485 (green card) cases");
     expect(view!.line).toContain("permtracker.app/uscis-receipt-blocks/IOE00000#form=I-485");
   });
 
-  it("falls back to every form when the block holds too few of the receipt's form", () => {
-    const view = receiptBlockView("IOE00000", "I-765", "2026-11-29", BY_FORM, { _walked_share: 0.2 });
-    expect(view!.form).toBeUndefined();
-    expect(view!.mix.total).toBe(115);
-    expect(view!.every).toBe(false);
-    expect(view!.blockCases).toBeUndefined();
+  it("says nothing with too few of the receipt's own form, never another form's share", () => {
+    expect(receiptBlockView("IOE00000", "I-765", "2026-11-29", MIXED, MARCH)).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-131", "2026-11-29", MIXED, MARCH)).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-140", "2026-11-29", MIXED, MARCH)).toBeNull();
+  });
+
+  it("says nothing for a block received over three years ago, or on no day on record", () => {
+    const at = (day: string) => receiptBlockView("IOE00000", "I-485", "2026-11-29", MIXED, { _walked_share: 1, _received_from: day, _received_to: day });
+    expect(at("2023-11-30")).not.toBeNull();
+    expect(at("2023-11-29")).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-485", "2026-11-29", MIXED, { _walked_share: 1 })).toBeNull();
   });
 
   it("carries the days the block's cases were received", () => {
-    const view = receiptBlockView("IOE00000", "I-485", "2026-11-29", BY_FORM, {
+    const view = receiptBlockView("IOE00000", "I-485", "2026-11-29", MIXED, {
       _walked_share: 1,
       _received_from: "2026-03-02",
       _received_to: "2026-03-09",
@@ -138,7 +146,7 @@ describe("receiptBlockView", () => {
   });
 
   it("is nothing before the first load, or for a block with no case", () => {
-    expect(receiptBlockView("IOE00000", "I-485", null, BY_FORM, undefined)).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-485", null, MIXED, undefined)).toBeNull();
     expect(receiptBlockView("IOE00000", "I-485", "2026-11-29", undefined, undefined)).toBeNull();
     expect(receiptBlockView("IOE00000", "I-485", "2026-11-29", {}, undefined)).toBeNull();
   });
@@ -173,8 +181,8 @@ describe("receiptFigures", () => {
       IOE0000000001: { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-11-02" },
     },
     mixAsOf: "2026-11-29",
-    mixes: { IOE00000: BY_FORM },
-    blockFigures: { IOE00000: { _walked_share: 1 } },
+    mixes: { IOE00000: MIXED },
+    blockFigures: { IOE00000: { _walked_share: 1, _received_from: "2026-06-29", _received_to: "2026-07-06" } },
     reached: MONTHS,
     spans: SPANS,
   };

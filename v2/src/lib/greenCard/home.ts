@@ -35,8 +35,8 @@ export interface HomeNumber {
   insight: string | null;
   /** Every status our sample saw it hold, for the fold. */
   road?: ReceiptVisits | null;
-  /** Its receipt block's mix, for the fold. */
-  block?: { id: string; mix: BlockMix } | null;
+  /** The cases of its own form received the same days, for the fold (its receipt block's, src/lib/myReceipts.ts). */
+  block?: { id: string; form: string; mix: BlockMix } | null;
   alert: "on" | "off" | "pending";
   /** Its own page: the case's or the receipt's. */
   href: string;
@@ -202,7 +202,8 @@ export function compareLine(own: { days: [number, number]; decided: boolean }, u
       : mid <= usual.high
         ? "within"
         : own.decided ? "longer than" : "past";
-  return `${lead}, ${where} the ${formatInt(usual.low)} to ${formatInt(usual.high)} days ${usual.of}.`;
+  // Whole days: an agency's median of medians carries decimals (176.552).
+  return `${lead}, ${where} the ${formatInt(Math.round(usual.low))} to ${formatInt(Math.round(usual.high))} days ${usual.of}.`;
 }
 
 /** The page's first sentence: where the person is, and for how long. A sample's road is the sample case's, never theirs. */
