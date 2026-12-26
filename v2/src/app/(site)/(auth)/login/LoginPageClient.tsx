@@ -2,7 +2,7 @@
 
 import { useAuthActions, useAuthToken } from "@convex-dev/auth/react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useMutation, useConvex } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
@@ -64,7 +64,6 @@ type LoginStep = "login" | "verification";
 
 export function LoginPageClient() {
   const { signIn } = useAuthActions();
-  const convex = useConvex();
   const recordMyLogin = useMutation(api.users.recordMyLogin);
   const clearRateLimitMut = useMutation(api.authRateLimit.clearAuthRateLimit);
   const router = useRouter();
@@ -168,26 +167,6 @@ export function LoginPageClient() {
     const startedAt = Date.now();
 
     try {
-      // An account the admin locked is told so here, before its password is sent.
-      try {
-        const suspension = await convex.query(
-          api.abuseDetection.checkEmailSuspension,
-          { email },
-        );
-        if (suspension.suspended) {
-          trackAbuseEvent("suspended_login_blocked", {
-            reason: suspension.reason ?? "unknown",
-          });
-          toast.error(ACCOUNT_LOCKED_TEXT);
-          setIsLoading(false);
-          return;
-        }
-      } catch (suspensionError) {
-        // Fail open — availability trumps strict enforcement here; the
-        // per-email rate limit still protects from brute force.
-        console.warn("[Login] suspension check failed:", suspensionError);
-      }
-
       // No Cloudflare check here (owner, Oct 23 2026): sign-in never waited for one, so a box that could be
       // skipped only confused people. The password and the per-address and per-email limits on /api/auth
       // (src/lib/auth/authGate.ts) guard sign-in; sign-up and password reset still require the check.
