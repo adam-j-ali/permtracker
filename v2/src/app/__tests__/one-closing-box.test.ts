@@ -38,6 +38,7 @@ describe("one closing box a page", () => {
     ["i140-awaiting-visa/page.tsx", "<StageClosingBox", "</header>", "<RecordStrip"],
     ["daca/page.tsx", "<StageClosingBox", "<DacaRenewalCalculator", 'id="approvals"'],
     ["perm-denial-risk/page.tsx", "<StageClosingBox", "</header>", "<AnswerPanel"],
+    ["perm-by-state/page.tsx", "<StageClosingBox", "</header>", "<StatePeriodExplorer"],
     ["consular-posts/page.tsx", "<StageClosingBox", "<InterviewPostPicker", "<NewestMonthByPost"],
     ["visa-bulletin/[month]/page.tsx", "<BulletinAlertForm", 'title="Final action dates"', "{noFilingChart ? ("],
     ["visa-bulletin/categories/[line]/page.tsx", "<BulletinAlertForm", 'aria-labelledby="now"', 'aria-labelledby="once-current"'],
