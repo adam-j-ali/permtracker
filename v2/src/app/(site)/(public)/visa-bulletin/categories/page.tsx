@@ -94,7 +94,7 @@ export default async function BulletinCategoriesPage() {
         <section id="cutoffs" className="mt-10 scroll-mt-28">
           <CountryColumns countries={LINE_PAGE_COUNTRIES.map((key) => ({ key, label: LINE_COUNTRY_SHORT[key] }))} initial="india">
           <ScrollBox cue label="Cutoffs by category and country" className="border-t-2 border-[var(--object-border)] bg-card max-sm:mt-4">
-            <table className="w-full sm:min-w-[760px] text-left text-base">
+            <table className="w-full xl:min-w-[760px] text-left text-base sm:max-xl:text-sm">
               <caption className="sr-only">
                 Final action and dates for filing cutoffs, {bulletinMonthLabel(board.lastMonth)}, by category and country
               </caption>
@@ -122,12 +122,12 @@ export default async function BulletinCategoriesPage() {
                           {fa ? (
                             <Link
                               href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
-                              className={`block min-h-[44px] px-2 py-2 ${STATE_FILL[fa.latest.kind] ?? "hover:bg-sage"}`}
+                              className={`block min-h-[44px] px-2 py-2 sm:max-xl:px-0.5 ${STATE_FILL[fa.latest.kind] ?? "hover:bg-sage"}`}
                             >
                               {/* The name starts with the row and column a screen reader can't see, then says what the
                                   cell shows: the visible words stay in the name (WCAG 2.5.3, label in name). */}
                               <span className="sr-only">{`${LINE_CATEGORY_SHORT[cat]} ${LINE_COUNTRY_SHORT[country]}, final action `}</span>{" "}
-                              <span className="block whitespace-nowrap font-bold tabular-nums underline underline-offset-2">{cutoffLabel(fa.latest)}</span>{" "}
+                              <span className="block max-sm:whitespace-nowrap xl:whitespace-nowrap font-bold tabular-nums underline underline-offset-2">{cutoffLabel(fa.latest)}</span>{" "}
                               <CutoffMove cell={fa} lastMonth={board.lastMonth} className="my-1" />{" "}
                               {dff ? (
                                 <span className="block text-sm text-muted-foreground tabular-nums">filing {cutoffLabel(dff.latest)}</span>

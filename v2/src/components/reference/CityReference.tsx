@@ -174,7 +174,7 @@ export async function CityReference({
         >
           <PayBands bands={bands} scale="auto" label={`Market pay and DOL wage levels in ${label}`} />
           <div className="mt-6 relative overflow-x-auto">
-            <table className="w-full text-left text-base sm:min-w-[40rem]">
+            <table className="w-full text-left text-base xl:min-w-[40rem] sm:max-xl:text-sm sm:max-xl:[&_th]:pr-2 sm:max-xl:[&_td]:pr-2">
               <caption className="sr-only">Market pay and DOL wage levels for the jobs filed most here{" "}</caption>
               <thead>
                 <tr className="border-b-2 border-border text-sm text-muted-foreground">

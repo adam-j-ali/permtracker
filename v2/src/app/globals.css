@@ -2196,9 +2196,10 @@ html.privacy-mask [data-private] ::placeholder {
   .figure-rows > tr > * { @apply max-[359px]:px-1.5; }
   .figure-rows > tr > td { @apply text-right tabular-nums; }
   .report-rows > tr { @apply border-b border-border; }
-  .report-rows > tr > * { @apply py-1.5 pr-3 tabular-nums max-sm:align-top sm:whitespace-nowrap; }
+  .report-rows > tr > * { @apply py-1.5 pr-3 tabular-nums align-top xl:whitespace-nowrap; }
   .report-rows > tr > th { @apply text-left font-semibold max-sm:w-full; }
-  .report-rows > tr > td { @apply whitespace-nowrap; }
+  /* One line a cell on a phone and on a wide screen; between them the columns wrap, so all six fit. */
+  .report-rows > tr > td { @apply max-sm:whitespace-nowrap; }
   .report-rows > tr > td:nth-child(n + 4) { @apply hidden sm:table-cell; }
   .report-rows > tr > td:last-child { @apply whitespace-normal pr-0; }
   .day-col { @apply relative flex h-full flex-1 items-end; }
