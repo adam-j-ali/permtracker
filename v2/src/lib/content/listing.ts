@@ -53,14 +53,16 @@ const lastChanged = (p: PostSummary) => p.meta.updated ?? p.meta.date;
 /** The posts in the order asked for; "topic" keeps the order given. Ties fall to the title. */
 export function sortPosts(posts: readonly PostSummary[], sort: SortId): PostSummary[] {
   const byTitle = (a: PostSummary, b: PostSummary) => a.meta.title.localeCompare(b.meta.title);
+  /** The day, then the hour an update went out (`time`), so six updates in a day still read newest first. */
+  const when = (p: PostSummary) => `${p.meta.date} ${p.meta.time ?? ""}`;
   const out = [...posts];
   switch (sort) {
     case "newest":
-      return out.sort((a, b) => b.meta.date.localeCompare(a.meta.date) || byTitle(a, b));
+      return out.sort((a, b) => when(b).localeCompare(when(a)) || byTitle(a, b));
     case "updated":
       return out.sort((a, b) => lastChanged(b).localeCompare(lastChanged(a)) || byTitle(a, b));
     case "oldest":
-      return out.sort((a, b) => a.meta.date.localeCompare(b.meta.date) || byTitle(a, b));
+      return out.sort((a, b) => when(a).localeCompare(when(b)) || byTitle(a, b));
     case "title":
       return out.sort(byTitle);
     case "shortest":

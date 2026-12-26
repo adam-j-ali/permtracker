@@ -22,6 +22,8 @@ export interface PostMeta {
   title: string;
   description: string;
   date: ContentDateString;
+  /** An update's hour, "15:51" Eastern: it orders the updates of one day, newest first, and is never printed. */
+  time?: string;
   updated?: ContentDateString;
   author: string;
   image?: string; // Featured image path (relative to /public)
