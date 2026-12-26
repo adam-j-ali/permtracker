@@ -72,6 +72,13 @@ describe("a typed receipt's note from the sample", () => {
     for (const a of container.querySelectorAll("a")) expect(a.getAttribute("href")).not.toContain("IOE0000000030");
   });
 
+  it("keeps the counts and drops the squares when under fifty of the 500 were checked", async () => {
+    around.rows = Array.from({ length: 30 }, (_, i) => row(40 + i, i % 3 ? "waiting" : "approved"));
+    const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
+    expect(container.textContent).toContain("our sample checked 30: 10 approved, 20 waiting.");
+    expect(container.textContent).not.toContain("A colored square is a number");
+  });
+
   it("says how many lower numbers of the same form in the block are still open, of those the sample checked", async () => {
     around.rows = [];
     ahead.checked = 8643;

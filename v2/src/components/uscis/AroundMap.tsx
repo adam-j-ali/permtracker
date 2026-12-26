@@ -91,6 +91,11 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
   const named = view.moved.filter((m) => MOVED_WORD[m.grp]);
   const others = movedAll - named.reduce((n, m) => n + m.n, 0);
   const movedParts = [...named.map((m) => `${formatInt(m.n)} ${MOVED_WORD[m.grp]}`), ...(others > 0 ? [`${formatInt(others)} to another step`] : [])];
+  const moves = (
+    <p className="mt-2 text-base leading-relaxed">
+      {`From ${monthDay(pack.from)} to ${monthDay(pack.to)} we saw ${formatInt(movedAll)} of them change: ${movedParts.join(", ")}.`}
+    </p>
+  );
   const draw = (list: [number, number][]) => (
     <div className="grid grid-cols-1 gap-x-3 [&>*]:min-w-0 lg:grid-cols-2">
       {list.map(([from]) => (
@@ -98,15 +103,17 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
       ))}
     </div>
   );
+  // Hardly any of the 500 checked: the counts and the bar say it all, and the squares would be nearly all empty.
   if (!drawsMap(pack)) {
     return (
-      <p className="text-base leading-relaxed">
-        {`Of the ${formatInt(MAP_SPAN * 2)} numbers around yours, ${formatInt(MAP_SPAN)} on each side, our sample checked ${formatInt(aroundView(pack, MAP_SPAN, null).checked)}, too few to draw. `}
-        <a href="#watch" className="link">
-          Follow this receipt
-        </a>{" "}
-        to get an email when it changes.
-      </p>
+      <div>
+        {view.of > 0 ? (
+          <AroundNumbers counts={view.counts} checked={view.of} span={span} />
+        ) : (
+          <p className="text-base">{`Our sample has checked none of the ${formatInt(MAP_SPAN * 2)} numbers nearest yours.`}</p>
+        )}{" "}
+        {movedAll > 0 ? moves : null}
+      </div>
     );
   }
   return (
@@ -148,11 +155,7 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
         ) : (
           <p className="text-base">Our sample checked none of these. A wider look may find some.</p>
         )}{" "}
-        {movedAll > 0 ? (
-          <p className="mt-2 text-base leading-relaxed">
-            {`From ${monthDay(pack.from)} to ${monthDay(pack.to)} we saw ${formatInt(movedAll)} of them change: ${movedParts.join(", ")}.`}
-          </p>
-        ) : null}
+        {movedAll > 0 ? moves : null}
       </div>{" "}
       <div className="mt-5" aria-hidden="true">
         <p className="mb-3 text-sm text-muted-foreground">A colored square is a number our sample checked. An empty one hasn&apos;t been checked.</p>{" "}
