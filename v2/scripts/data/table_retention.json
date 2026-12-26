@@ -450,11 +450,6 @@
    "by": "scripts/build_entity_detail.py",
    "fresh": "dataset:live-recent"
   },
-  "main:perm_month_stats": {
-   "kind": "retired",
-   "rule": "an old per-month queue count nothing writes or reads since Dec 24 2026; to be dropped",
-   "by": ""
-  },
   "main:perm_pwd_stats": {
    "kind": "mirror",
    "rule": "holds exactly what its source publishes, synced each load",
