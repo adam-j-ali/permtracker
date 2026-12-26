@@ -154,7 +154,8 @@ export default async function NvcWaitingListPage() {
   const before = series[series.length - 2];
   const employment = wl ? categorySeries(wl, EMPLOYMENT_ROWS) : [];
   const family = wl ? categorySeries(wl, FAMILY_ROWS) : [];
-  const topCountry = wl?.employmentByCountry.toSorted((a, z) => z.applicants - a.applicants)[0];
+  // A country by name: "All Others" is the rest of the world together, and the largest row.
+  const topCountry = wl?.employmentByCountry.filter((c) => !/^all others?$/i.test(c.country)).toSorted((a, z) => z.applicants - a.applicants)[0];
   const countryLine = topCountry ? `${topCountry.country} has the most, ${topCountry.applicants.toLocaleString("en-US")}.` : undefined;
 
   return (
