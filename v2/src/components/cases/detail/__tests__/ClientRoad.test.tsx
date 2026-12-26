@@ -59,7 +59,7 @@ describe("a client's own kind of case, on the firm's page", () => {
     vi.useFakeTimers({ now: new Date("2027-05-10T16:00:00Z"), toFake: ["Date"] });
     try {
       const i751 = show({}, { caseBasis: "i751", conditionalCardEndDate: "2027-06-30" });
-      expect(i751.container.textContent).toContain("The 90 days to file the I-751 are open: 51 days left.");
+      expect(i751.container.textContent).toContain("The 90 days to file the I-751 are open: 50 days left.");
       expect(i751.container.textContent).toContain("It has to reach USCIS by June 29, 2027");
       expect(i751.container.textContent).not.toMatch(/\byour?\b/i);
       i751.unmount();

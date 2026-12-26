@@ -13,6 +13,7 @@
  * Pure: the road (./road/caseRoadView.ts), the case page and the Monday email read the same rule.
  */
 import { isDerivative } from "./derivative";
+import { formatDays } from "./format";
 import { k1MarriageDeadline, type K1MarriageResult } from "./perm/calculators/k1Marriage";
 import { isValidISODate } from "./perm/dates";
 
@@ -55,7 +56,7 @@ export function k1MarryLines(c: K1Facts, today: string, day: (iso: string) => st
   if (!r) return [];
   if (r.stage === "open") {
     return [
-      `Marry by ${day(r.marryBy)}: ${r.daysLeft} ${r.daysLeft === 1 ? "day" : "days"} left, counting today.`,
+      `Marry by ${day(r.marryBy)}: ${r.daysLeft === 0 ? "that's today" : `${formatDays(r.daysLeft)} left`}.`,
       "That's 90 days with the day you entered as the first. If your I-94 ends sooner, go by that day.",
       "It has to be the citizen who filed the I-129F. The I-485 can be filed after the wedding.",
     ];
