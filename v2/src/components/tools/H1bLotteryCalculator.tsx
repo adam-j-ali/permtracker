@@ -437,7 +437,7 @@ function LevelOdds({ assigned }: { assigned?: string }) {
           {" "}
           <li
             data-tip={`Level ${l.level}${l.level === assigned ? ", the level the rule assigns" : ""}\n${l.percent.toFixed(1)}% estimated chance\nEntered in the draw ${timesWord(l.entries)}\n${WEIGHTED_ESTIMATE.randomPercent}% under the old random draw`}
-            className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3 [&>*]:min-w-0"
+            className="grid grid-cols-[4rem_minmax(0,1fr)_3.5rem] items-center gap-2 sm:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem] sm:gap-3 [&>*]:min-w-0"
           >
             <span className={l.level === assigned ? "font-heading text-lg font-bold" : "text-base font-bold text-muted-foreground"}>
               Level {l.level}
