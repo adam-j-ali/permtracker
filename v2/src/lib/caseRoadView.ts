@@ -32,13 +32,11 @@ export function roadStepLines(
     // A TPS or DACA road's pending work permit and its own form, each by USCIS's posted time (for a TPS road, the
     // case's country's; for DACA, its request's kind); a naturalization road's N-400 under the step it's on; an O-1
     // road's I-129 by premium processing's own clock when it was asked for.
-    const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
     const out: Partial<Record<CaseRoadStepId, string>> = {};
-    for (const { step, estimate, words, whileNow } of own) {
-      if (whileNow && states[step] !== "now") continue;
+    for (const { step, estimate, words } of saidNow(own, ownRoadStepStates(c as unknown as RoadCase) ?? {})) {
       const w = figures ? bestWindow(estimate, figures, c, today) : null;
       // USCIS posts one figure for most of these rows: one day, said as one day.
-      if (w && w.basis === "premium") out[step] = windowLine(w, day, today);
+      if (w && w.basis !== "posted") out[step] = windowLine(w, day, today);
       else if (w) out[step] = ownWindowLine(w, words, day, today);
     }
     return out;
@@ -75,8 +73,7 @@ export function roadStepWindow(
   if (!figures) return null;
   const own = ownEstimatesOf(c);
   if (own) {
-    const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
-    const mine = own.find((o) => o.step === step && !(o.whileNow && states[step] !== "now"));
+    const mine = saidNow(own, ownRoadStepStates(c as unknown as RoadCase) ?? {}).find((o) => o.step === step);
     const w = mine ? bestWindow(mine.estimate, figures, c, today) : null;
     return w ? { from: w.from, to: w.to, basis: w.basis } : null;
   }
@@ -100,11 +97,10 @@ export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCas
     const line = estimatePending("i130", c) ? i130QuarterLine(figures.i130Quarter, c.familyCategory) : null;
     return line ? { i130: line } : {};
   }
-  const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
   const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim().toUpperCase() : "";
   const out: Partial<Record<CaseRoadStepId, string>> = {};
-  for (const { step, estimate, whileNow } of own) {
-    if ((whileNow && states[step] !== "now") || !estimatePending(estimate, c)) continue;
+  for (const { step, estimate } of saidNow(own, ownRoadStepStates(c as unknown as RoadCase) ?? {})) {
+    if (!estimatePending(estimate, c)) continue;
     const n400 = figures.n400Quarter;
     const line =
       estimate === "n400" && n400 && n400.office === office
@@ -189,16 +185,19 @@ type OwnRoadEstimate = { step: CaseRoadStepId; estimate: EstimateStep; words: st
 
 /**
  * The steps of a road with no green card at its end that an estimate dates, in the road's order, and what each window
- * is in a sentence: TPS's and DACA's work permit and decision; and a naturalization road's decision, under the
+ * is in a sentence: TPS's and DACA's work permit and decision (the decision under the biometrics while the person is
+ * there); and a naturalization road's decision, under the
  * biometrics or the interview, whichever the person is at (its decision is never the step they're on: it's made at
  * the interview or within 120 days of it, 8 CFR 335.3(a)).
  */
 const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = {
   tps: [
+    { step: "tpsBiometrics", estimate: "i821", words: "the decision", whileNow: true },
     { step: "tpsWorkPermit", estimate: "tpsEad", words: "the work permit" },
     { step: "tpsDecision", estimate: "i821", words: "the decision" },
   ],
   daca: [
+    { step: "dacaBiometrics", estimate: "i821d", words: "the decision", whileNow: true },
     { step: "dacaWorkPermit", estimate: "dacaEad", words: "the work permit" },
     { step: "dacaDecision", estimate: "i821d", words: "the decision" },
   ],
@@ -208,7 +207,11 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
   ],
   o1: [{ step: "o1Decision", estimate: "o1", words: "the decision" }],
   opt: [{ step: "optDecision", estimate: "opt", words: "the decision" }],
-  k1: [{ step: "k1Decision", estimate: "k1", words: "the decision" }],
+  // The I-129F, then the I-485 after the wedding: USCIS's family-based time, as Form I-485's instructions file a K-1's.
+  k1: [
+    { step: "k1Decision", estimate: "k1", words: "the decision" },
+    { step: "k1GreenCard", estimate: "i485", words: "the decision" },
+  ],
   // An I-751 road's decision, under the step the person is at: the biometrics, or the interview USCIS may waive.
   h4: [{ step: "h4Decision", estimate: "h4", words: "the decision" }],
   i751: [
@@ -216,6 +219,15 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
     { step: "i751Interview", estimate: "i751", words: "the decision", whileNow: true },
   ],
 };
+
+/**
+ * The estimates a road says for where its steps stand: one tied to the step the person is at only while they're there,
+ * and then never again under its own step further on, so one window is said once.
+ */
+function saidNow(own: readonly OwnRoadEstimate[], states: Partial<Record<CaseRoadStepId, unknown>>): readonly OwnRoadEstimate[] {
+  const here = own.filter((o) => o.whileNow && states[o.step] === "now");
+  return own.filter((o) => (o.whileNow ? here.includes(o) : !here.some((h) => h.estimate === o.estimate)));
+}
 
 /** An H-4 status case's one estimate: the I-539's own (convex/lib/h4Status.ts). */
 const H4_STAY_ESTIMATES: readonly OwnRoadEstimate[] = [{ step: "h4StayDecision", estimate: "h4Stay", words: "the decision" }];
@@ -293,7 +305,7 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
     for (const { step, estimate } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return { step, from: w.from, to: w.to, source: "posted", basis: w.basis, postedOn: w.postedOn };
+      if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis, postedOn: w.postedOn };
     }
     return null;
   }
