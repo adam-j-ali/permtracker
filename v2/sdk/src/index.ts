@@ -843,8 +843,11 @@ export class PermTracker {
     return this.get("/webhooks");
   }
 
-  /** A new endpoint. Its signing secret is in the answer, once: keep it. */
-  createWebhook(endpoint: { url: string; events: readonly WebhookEvent[] }): Promise<Answer<{ id: string; secret: string; note?: string }>> {
+  /**
+   * A new endpoint. Its signing secret is in the answer, once: keep it. The same address and events again answer the
+   * endpoint that's there, with `existing: true` and no secret.
+   */
+  createWebhook(endpoint: { url: string; events: readonly WebhookEvent[] }): Promise<Answer<{ id: string; secret?: string; existing?: true; note?: string }>> {
     return this.request("/webhooks", { method: "POST", body: { url: endpoint.url, events: [...endpoint.events] } });
   }
 

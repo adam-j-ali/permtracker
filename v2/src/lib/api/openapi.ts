@@ -1274,7 +1274,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     method: "POST",
     summary: "Add a webhook endpoint",
     description:
-      "Add an endpoint: a public https address and the events it wants. The answer carries the signing secret, the only time it's shown; keep it to check each delivery's webhook-signature header. Plus has 5 endpoints. Needs the webhooks scope.",
+      "Add an endpoint: a public https address and the events it wants. The answer carries the signing secret, the only time it's shown; keep it to check each delivery's webhook-signature header. Sending the same request twice doesn't make a second one: the answer is a 200 with the endpoint's id and existing: true, without the secret. If you've lost the secret, delete the endpoint and add it again. Plus has 5 endpoints. Needs the webhooks scope.",
     example: "/webhooks",
     counted: true,
     scope: "webhooks",
@@ -1374,7 +1374,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     method: "POST",
     summary: "Watch a case, an employer, a receipt or a receipt block",
     description:
-      "Watch a case number (case.status_changed fires when DOL's status for it changes) or an employer's page (employer.moved fires when DOL moves its cases as a group). Plus watches 100. " +
+      "Watch a case number (case.status_changed fires when DOL's status for it changes) or an employer's page (employer.moved fires when DOL moves its cases as a group). Plus watches 100. Sending the same request twice doesn't make a second one: something already watched answers a 200 with already: true. " +
       "Or ask for a USCIS receipt alert (receipt) or a receipt block follow (block, and form for one form's cases): the site's own email alerts, sent to your account's confirmed address and no other. We first email that address a confirmation link, and nothing is sent or watched until it's clicked, so the answer's state is pending. Once it's on, your endpoints that ask for receipt.status_changed or receipt_block.updated hear of it too. One address watches up to 25 receipts and follows up to 50 blocks, apart from the plan's watches. Asking again for one already on sends nothing. Needs the webhooks scope.",
     example: "/watches",
     counted: true,

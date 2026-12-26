@@ -424,7 +424,8 @@ class PermTracker:
         return self.get("/webhooks")
 
     def create_webhook(self, url: str, events: "list[str]") -> Answer:
-        """A new endpoint. Its signing secret is in the answer, once: keep it."""
+        """A new endpoint. Its signing secret is in the answer, once: keep it. The same address and events again answer the
+        endpoint that's there, with existing true and no secret."""
         return self.request("/webhooks", method="POST", payload={"url": url, "events": list(events)})
 
     def delete_webhook(self, endpoint_id: str) -> Answer:

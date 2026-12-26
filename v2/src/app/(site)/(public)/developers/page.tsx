@@ -611,6 +611,10 @@ export default function DevelopersPage() {
             or employers with POST <code className="font-mono">/v1/watches</code>. The same call asks for a USCIS receipt
             alert or a receipt block follow, sent to your account&apos;s own address and confirmed by email.
           </p>{" "}
+          <p>
+            Sending the same request twice doesn&apos;t make a second one. An endpoint&apos;s signing secret is shown only
+            when it&apos;s made, so if you&apos;ve lost it, delete the endpoint and add it again.
+          </p>{" "}
           <p>Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.</p>{" "}
           <p>
             POST <code className="font-mono">/v1/webhooks/&#123;id&#125;/test</code> sends your endpoint a test event, and GET{" "}

@@ -116,6 +116,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `queueTest`), on the same 20 an hour per person (`MANUAL_SENDS_PER_HOUR`), charged before anything is queued.
 > Another account's endpoint or delivery is a 404. A sandbox key is answered `src/lib/api/webhookSamples.ts`.
 >
+> **A repeated create (1.26.0).** Sending the same request twice doesn't make a second one. `POST /v1/webhooks` with an
+> address and the same set of events the account has answers 200 with that endpoint's id and `existing: true`, never the
+> secret (`insertEndpoint`); other events are still refused. `POST /v1/watches` answers what's already watched with 200 and
+> `already: true`. Nothing is stored about a request. An endpoint's secret can't be rotated: delete it and add it again.
+>
 > **One receipt number's last status (1.26.0).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a

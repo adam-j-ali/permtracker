@@ -121,7 +121,7 @@ const ALERTS_NO_ADDRESS =
   "Receipt alerts and block follows go by email to your account's confirmed address, and this account has none confirmed. Sign out and back in with the code we send.";
 const ALERTS_UNREAD = "Receipt alerts and block follows can't be listed just now. Try again in a few minutes.";
 
-/** POST /v1/webhooks {url, events}: a new endpoint, its secret shown once. */
+/** POST /v1/webhooks {url, events}: a new endpoint, its secret shown once. The same ask again answers the one there, without it. */
 export async function createWebhook(request: Request): Promise<NextResponse> {
   const body = await readJsonBody(request);
   if (!body) return apiError(400, "bad_request", 'Send JSON like {"url": "https://example.com/hooks", "events": ["case.status_changed"]}.');
@@ -138,6 +138,7 @@ export async function createWebhook(request: Request): Promise<NextResponse> {
       events,
     });
     if (!r.ok) return refused(admitted, r.message, r.code);
+    if ("existing" in r) return answer(admitted, 200, { id: r.id, existing: true, note: EXISTING_NOTE });
     return answer(admitted, 201, {
       id: r.id,
       secret: r.secret,
@@ -145,6 +146,9 @@ export async function createWebhook(request: Request): Promise<NextResponse> {
     });
   });
 }
+
+const EXISTING_NOTE =
+  "This endpoint was already there with the same events. Its secret was shown when it was made. If you've lost it, delete the endpoint and add it again.";
 
 /** Deliveries a page holds when limit is left out. */
 const DELIVERIES_DEFAULT = 25;

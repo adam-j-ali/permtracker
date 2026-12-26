@@ -494,11 +494,12 @@ export const WebhookListSchema = z
 
 export const WebhookCreatedSchema = z
   .looseObject({
-    id: z.string().describe("The new endpoint's id."),
-    secret: z.string().describe("The signing secret. Shown this once: use it to check each delivery's webhook-signature header."),
-    note: z.string().describe("A reminder that the secret is shown only once."),
+    id: z.string().describe("The endpoint's id."),
+    secret: z.string().optional().describe("The signing secret of a new endpoint. Shown this once: use it to check each delivery's webhook-signature header."),
+    existing: z.literal(true).optional().describe("True when the same address and events were already an endpoint: this is that one, and its secret isn't sent again."),
+    note: z.string().describe("What to know about the secret."),
   })
-  .describe("A new webhook endpoint with its signing secret.");
+  .describe("A new webhook endpoint with its signing secret, or the one already there.");
 
 export const WebhookDeliveriesSchema = z
   .object({

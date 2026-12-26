@@ -671,6 +671,35 @@ describe("the API's door", () => {
     expect(await t.mutation(api.webhooks.apiDeleteEndpoint, { keyHash: kb, serverSecret: SERVER, endpointId: made.id })).toMatchObject({ ok: false });
     expect(await t.mutation(api.webhooks.apiDeleteEndpoint, { keyHash: ka, serverSecret: SERVER, endpointId: made.id })).toEqual({ ok: true });
   });
+
+  it("a repeated create answers the endpoint that's there, without its secret, on a full account too, and only for the same events and account", async () => {
+    const t = createTestContext();
+    const user = await makeUser(t, "a@example.com");
+    const keyHash = await keyFor(t, user);
+    const add = (url: string, events: string[], key = keyHash) => t.action(api.webhooks.apiCreateEndpoint, { keyHash: key, serverSecret: SERVER, url, events });
+    const first = await add("https://a.example.com/0", ["queue.moved", "bulletin.published"]);
+    if (!first.ok) throw new Error(first.message);
+    for (let i = 1; i < 5; i++) expect(await add(`https://a.example.com/${i}`, ["queue.moved"])).toMatchObject({ ok: true });
+    expect(await add("https://a.example.com/new", ["queue.moved"]), "the plan's room is used").toMatchObject({ ok: false, code: "plan_room" });
+
+    expect(await add("https://a.example.com/0", ["bulletin.published", "queue.moved", "queue.moved"])).toEqual({ ok: true, id: first.id, existing: true });
+    expect(await add("https://a.example.com/0", ["queue.moved"]), "other events aren't the same request").toMatchObject({ ok: false });
+    expect(await t.run((ctx) => ctx.db.query("webhookEndpoints").collect())).toHaveLength(5);
+
+    const other = await keyFor(t, await makeUser(t, "b@example.com"));
+    const theirs = await add("https://a.example.com/0", ["queue.moved", "bulletin.published"], other);
+    expect(theirs, "another account's endpoint is never named").not.toHaveProperty("existing");
+    expect(theirs).toMatchObject({ ok: true, secret: expect.stringMatching(/^whsec_/) });
+  });
+
+  it("a repeated watch answers the one that's there", async () => {
+    const t = createTestContext();
+    const keyHash = await keyFor(t, await makeUser(t, "a@example.com"));
+    const watch = () => t.action(api.webhooks.apiAddWatch, { keyHash, serverSecret: SERVER, kind: "case", target: "G-100-26045-123456" });
+    const first = await watch();
+    if (!first.ok) throw new Error(first.message);
+    expect(await watch()).toEqual({ ok: true, id: first.id, already: true });
+  });
 });
 
 describe("the delivery log, tests and resends by the API", () => {

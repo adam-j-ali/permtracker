@@ -92,6 +92,15 @@ describe("the webhook doors", () => {
     expect((await res.json()).data).toMatchObject({ id: "jd7abc", secret: "whsec_x" });
   });
 
+  it("answers a repeat with the endpoint that's there, as a 200 and with no secret", async () => {
+    fetchAction.mockResolvedValue({ ok: true, id: "jd7abc", existing: true });
+    const res = await createWebhook(post({ url: "https://example.com/h", events: ["queue.moved"] }));
+    expect(res.status).toBe(200);
+    const { data } = await res.json();
+    expect(data).toMatchObject({ id: "jd7abc", existing: true });
+    expect(data).not.toHaveProperty("secret");
+  });
+
   it("refuses a malformed body before checking the key, and counts nothing", async () => {
     expect((await createWebhook(post("not json"))).status).toBe(400);
     expect((await createWebhook(post({ url: "https://example.com/h" }))).status).toBe(400);

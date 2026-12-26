@@ -5,6 +5,7 @@
 - `webhookDeliveries(id)`, `resendDelivery(id, deliveryId)` and `testWebhook(id)`, and the commands `webhooks deliveries`, `webhooks resend` and `webhooks test`.
 - `cases(caseNumbers)` and the command `permtracker cases <number> ...`: up to 25 DOL cases in one request.
 - `receiptStatus(receipt)` and the command `permtracker receipt <number>`: The last status we saw for one USCIS receipt number. For your own case, or one whose owner asked you to check it.
+- `createWebhook()` with an address and events you already have answers that endpoint, with `existing` true and no secret, so `secret` can be undefined.
 
 ## 0.7.0
 

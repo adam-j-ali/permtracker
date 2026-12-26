@@ -264,21 +264,25 @@ export const mine = query({
   },
 });
 
+const ALREADY_AN_ENDPOINT = "That address is already an endpoint. Change its events in Settings instead.";
 const created = v.object({ ok: v.literal(true), id: v.string(), secret: v.string() });
 type Created = { ok: true; id: string; secret: string } | Failure;
+/** The same address and events asked for again by the API: the endpoint that's there, without its secret. */
+const existingEndpoint = v.object({ ok: v.literal(true), id: v.string(), existing: v.literal(true) });
+type Existing = { ok: true; id: string; existing: true };
 
 async function buildEndpoint(
   ctx: ActionCtx,
   owner: { userId: Id<"users"> } | { keyHash: string },
   url: string,
   events: string[],
-): Promise<Created> {
+): Promise<Created | Existing> {
   const checked = checkWebhookUrl(url);
   if (!checked.ok) return checked;
   const wanted = normaliseEvents(events);
   if (wanted.length === 0) return { ok: false, message: "Choose at least one event for the endpoint." };
   const secret = buildWebhookSecret(randomBytes);
-  const result: { ok: true; id: string } | Failure = await ctx.runMutation(internal.webhooks.insertEndpoint, {
+  const result: { ok: true; id: string } | Existing | Failure = await ctx.runMutation(internal.webhooks.insertEndpoint, {
     ...owner,
     url: checked.url,
     events: wanted,
@@ -286,7 +290,8 @@ async function buildEndpoint(
     secretHint: secretHint(secret),
     newAccount: `acct_${randomBase62(20, randomBytes)}`,
   });
-  if (!result.ok) return result;
+  // The secret made above belongs to no endpoint when one is there already, so it goes nowhere.
+  if (!result.ok || "existing" in result) return result;
   return { ok: true, id: result.id, secret };
 }
 
@@ -298,7 +303,9 @@ export const createEndpoint = action({
     const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to add a webhook." };
     if (args.events.length > 20) return { ok: false, message: "That's more events than exist." };
-    return await buildEndpoint(ctx, { userId: extractUserIdFromAction(identity.subject) }, args.url.slice(0, 4096), args.events);
+    const r = await buildEndpoint(ctx, { userId: extractUserIdFromAction(identity.subject) }, args.url.slice(0, 4096), args.events);
+    // Only the API's door is answered with the endpoint that's there.
+    return "existing" in r ? { ok: false, message: ALREADY_AN_ENDPOINT } : r;
   },
 });
 
@@ -312,8 +319,8 @@ export const insertEndpoint = internalMutation({
     secretHint: v.string(),
     newAccount: v.string(),
   },
-  returns: v.union(v.object({ ok: v.literal(true), id: v.string() }), failure),
-  handler: async (ctx, args): Promise<{ ok: true; id: string } | Failure> => {
+  returns: v.union(existingEndpoint, v.object({ ok: v.literal(true), id: v.string() }), failure),
+  handler: async (ctx, args): Promise<{ ok: true; id: string } | Existing | Failure> => {
     let userId: Id<"users">;
     let acct: Doc<"apiAccounts"> | null;
     if (args.keyHash !== undefined) {
@@ -336,10 +343,15 @@ export const insertEndpoint = internalMutation({
     if (plan.webhookEndpoints === 0) return { ok: false, message: NO_WEBHOOKS_MESSAGE, code: "plan_feature" };
     if (acct) {
       const have = await endpointsOf(ctx, acct.account);
+      const same = have.find((e) => e.url === args.url);
+      // Before the plan's room, so a repeat is harmless on a full account too. Settings is told it's there already.
+      if (same && args.keyHash !== undefined && normaliseEvents(same.events).join() === normaliseEvents(args.events).join()) {
+        return { ok: true, id: same._id, existing: true };
+      }
       if (have.length >= plan.webhookEndpoints) {
         return { ok: false, message: `The ${plan.label} plan has ${plan.webhookEndpoints} webhook endpoints. Delete one to add another.`, code: "plan_room" };
       }
-      if (have.some((e) => e.url === args.url)) return { ok: false, message: "That address is already an endpoint. Change its events instead." };
+      if (same) return { ok: false, message: ALREADY_AN_ENDPOINT };
     } else {
       const id = await ctx.db.insert("apiAccounts", { userId, account: args.newAccount, plan: "free", createdAt: Date.now() });
       acct = await ctx.db.get(id);
@@ -893,8 +905,8 @@ export const apiRemoveAlert = mutation({
 
 export const apiCreateEndpoint = action({
   args: { keyHash: v.string(), serverSecret: v.string(), url: v.string(), events: v.array(v.string()) },
-  returns: v.union(created, failure),
-  handler: async (ctx, args): Promise<Created> => {
+  returns: v.union(created, existingEndpoint, failure),
+  handler: async (ctx, args): Promise<Created | Existing> => {
     if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
     if (!API_KEY_HASH_RE.test(args.keyHash)) return { ok: false, message: "This key can't manage webhooks.", code: "refused" };
     if (args.events.length > 20) return { ok: false, message: "That's more events than exist." };
