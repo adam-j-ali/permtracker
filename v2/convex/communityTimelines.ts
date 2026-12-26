@@ -648,15 +648,8 @@ const recentV = v.object({
   steps: v.array(v.object({ id: v.string(), label: v.string(), count: v.union(v.number(), v.null()) })),
 });
 
-/** The day a week's count ends: the caller's when it is today or yesterday in Eastern time, today otherwise. */
-function recentDay(asked: string): string {
-  const now = Date.now();
-  const today = easternDay(now);
-  return asked === today || asked === easternDay(now - MS_PER_DAY) ? asked : today;
-}
-
 export const board = query({
-  /** `today`: the Eastern day the page draws for, "YYYY-MM-DD". A query never reads the clock, so the page passes it. */
+  /** `today` is ignored: the week ends on the server's Eastern day. It stays so a page's cache key changes each day. */
   args: { today: v.optional(v.string()) },
   returns: v.object({
     total: v.number(),
@@ -713,7 +706,7 @@ export const board = query({
     /** Approvals reported in the week through `today` (lib `recentApprovals`); null when no day was passed. */
     recent: v.union(v.null(), recentV),
   }),
-  handler: async (ctx, a) => {
+  handler: async (ctx) => {
     // NEWEST first. `take` in creation order keeps the OLDEST 5,000, so past
     // that every new timeline would vanish from the counts and the board.
     // Past the cap the page says the
@@ -759,9 +752,9 @@ export const board = query({
       ...((n) => (INTERVIEW_COVERED_OPEN && n >= METRIC_MIN_N ? { coveredInterviews: n } : {}))(coveredInterviews(records)),
       ...((x) => (BIOMETRICS_OUTCOME_OPEN && x.answered >= METRIC_MIN_N ? { biometrics: x } : {}))(biometricsShare(records)),
       waiting: whoIsWaiting(records),
-      // The week ends on the page's day only when that is today or yesterday in Eastern time; any other day gets
-      // today's week. A window the caller could slide over history would date each approval by its edges.
-      recent: a.today === undefined ? null : recentApprovals(records, recentDay(a.today)),
+      // One week, ending on one day this server works out: two weeks a day apart, asked for together, would date the
+      // approval between them by the difference.
+      recent: recentApprovals(records, easternDay(Date.now())),
     };
   },
 });

@@ -108,9 +108,8 @@ export const revalidate = 21600;
 type Board = Awaited<ReturnType<typeof fetchBoard>>;
 
 async function fetchBoard() {
-  // Today's Eastern day, so the week's approvals end today; the page redraws every few hours. That read's cache key
-  // changes each day, so a failed first read of a new day falls back to the plain board, whose key never changes:
-  // the page then loses only the week, never the whole board.
+  // The day is only the cache key, so a new day reads a new board (the server ends the week itself). A failed first
+  // read of a new day falls back to the plain board, whose key never changes and whose week names its own days.
   return queryStatic(api.communityTimelines.board, { today: easternDay(Date.now()) }, revalidate).catch((error: unknown) => {
     softFail("green-card-timelines/page.fetchBoard(today)", null)(error);
     return queryStatic(api.communityTimelines.board, {}, revalidate);
@@ -336,7 +335,7 @@ export default async function GreenCardTimelinesPage() {
           {summary?.week ? (
             <RecentApprovals recent={summary.week} month={month} links={monthLinks} />
           ) : board?.recent ? (
-            <RecentApprovals recent={board.recent} month={month} links={monthLinks} />
+            <RecentApprovals recent={board.recent} month={month} links={monthLinks} atLeast />
           ) : month ? (
             <ThirtyDayLine month={month} links={monthLinks} className="mt-8 max-w-3xl" />
           ) : null}{" "}

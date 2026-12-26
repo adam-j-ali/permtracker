@@ -167,11 +167,14 @@ export function RecentApprovals({
   recent,
   month,
   links,
+  atLeast = false,
 }: {
   recent: Pick<RecentApprovals, "from" | "through"> & { steps: readonly { id: string; label: string; count: number | null }[] };
   /** The last 30 days' decisions from every source, said under the week's (the summary's headline). */
   month?: ThirtyDays | null;
   links?: ThirtyDayLinks;
+  /** The counts are whole groups of five (the board's own week): "5 or more". */
+  atLeast?: boolean;
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
   const few = recent.steps.filter((s) => s.count === null);
@@ -188,7 +191,7 @@ export function RecentApprovals({
           {counted.map((s) => (
             <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
               <span>{keepWhole(s.label)}</span>{" "}
-              <span className="font-heading text-xl font-bold tabular-nums">{s.count!.toLocaleString("en-US")}</span>{" "}
+              <span className="font-heading text-xl font-bold tabular-nums">{`${s.count!.toLocaleString("en-US")}${atLeast ? " or more" : ""}`}</span>{" "}
             </li>
           ))}
         </ul>

@@ -1798,7 +1798,7 @@ export interface RecentApprovals {
   /** "YYYY-MM-DD", the window's first day and its last (today), both counted. */
   from: string;
   through: string;
-  /** In RECENT_STEPS order; `count` is null below RECENT_MIN (none, one or two). */
+  /** In RECENT_STEPS order; `count` in whole groups of RECENT_MIN ("5 or more"), null below it. */
   steps: { id: (typeof RECENT_STEPS)[number]["id"]; label: string; count: number | null }[];
 }
 
@@ -1816,7 +1816,7 @@ export function recentApprovals(records: readonly (TimelineRecord & { ipHash?: s
           .filter((x) => x.on !== undefined && x.on >= from && x.on <= today)
           .map((x) => x.who),
       ).size;
-      return { id: s.id, label: s.label, count: n >= RECENT_MIN ? n : null };
+      return { id: s.id, label: s.label, count: n >= RECENT_MIN ? n - (n % RECENT_MIN) : null };
     }),
   };
 }
