@@ -31,6 +31,7 @@ import {
 } from "@/lib/search/records";
 import { PAGE_MAX, type SearchQuery } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
+import { DidYouMean, nameSuggestionChips, useNameSuggestions } from "./DidYouMean";
 import { PageCapNote } from "./PageCapNote";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -221,7 +222,8 @@ export function RecordRows({
         ) : answer.groups === 0 ? (
           <div className="bg-tint p-4 sm:p-6">
             <p className="text-lg font-semibold">{`No ${set.one} matches this view.`}</p>{" "}
-            <p className="mt-1 text-base">Take a filter off, or look for fewer words.</p>
+            <p className="mt-1 text-base">Take a filter off, or look for fewer words.</p>{" "}
+            {set.family && query.text ? <CloseNames family={set.family} words={query.text} /> : null}
           </div>
         ) : (
           <>
@@ -245,6 +247,12 @@ export function RecordRows({
       <p className="mt-6 max-w-3xl text-sm text-soft">{keepWhole(set.source)}</p>
     </section>
   );
+}
+
+/** A list that holds nothing under the words typed: the closest employers or law firms by name, each opening its page. */
+function CloseNames({ family, words }: { family: "employer" | "firm"; words: string }) {
+  const { suggestions, loading } = useNameSuggestions(family === "firm" ? "attorney" : "employer", words, true);
+  return <DidYouMean className="mt-4" suggestions={nameSuggestionChips(suggestions.slice(0, 5))} loading={loading} />;
 }
 
 /** How many match and what they add up to, in one sentence, before anything to pick. */
