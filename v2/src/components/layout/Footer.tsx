@@ -76,7 +76,7 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
               </span>
             </IntentLink>{" "}
             <p className="mt-3 max-w-xs text-base text-soft">
-              DOL&apos;s live data and a daily USCIS sample for every step to a green card, and deadlines for the work. Free for applicants and attorneys.
+              Follow your PERM, USCIS and green card case in one place. Free for applicants and attorneys.
             </p>{" "}
             <div className="mt-4 flex gap-2">
               {SOCIAL_LINKS.map(({ href, label, icon }) => {

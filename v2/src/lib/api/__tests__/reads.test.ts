@@ -315,7 +315,7 @@ describe("readEstimate", () => {
       pwdDay.mockReset().mockResolvedValue(null);
     });
 
-    it("gives the month DOL's own table supports when our daily count is missing", async () => {
+    it("gives the month DOL's own table supports when our count is missing", async () => {
       const out = await readEstimate({ caseNumber: request.caseNumber });
       expect(out.ok && out.data).toMatchObject({ kind: "month", filingDate: "2026-02-14", estimatedMonth: expect.stringMatching(/^\d{4}-\d{2}$/) });
     });

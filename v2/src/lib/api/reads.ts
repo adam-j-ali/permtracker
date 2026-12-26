@@ -689,7 +689,7 @@ async function readWageRequestEstimate(caseNumber: string, today: string): Promi
   }
   const request = row!;
   if (isOtherVisaRequest(request)) return bad("Wage request estimates cover PERM jobs only. DOL works the other visas' requests in lines of their own.");
-  // DOL's table unread throws, never "no date"; our daily count unread leaves the table's month, as on the page.
+  // DOL's table unread throws, never "no date"; our count unread leaves the table's month, as on the page.
   const [est, dayData] = await Promise.all([getPwdEstimatorData(), getPwdDayData()]);
   const got = pwdCaseDetermination(request, { est, dayData, today });
   const filingDate = day(request.filingDate);

@@ -71,7 +71,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Estimate Scorecard";
 const DESCRIPTION =
-  "How close our PERM decision dates land: a backtest over thousands of real DOL decisions, and a daily sample recorded before the outcome.";
+  "How close our PERM decision dates land: a backtest over thousands of real DOL decisions, and predictions written down before the outcome.";
 const PATH = "/estimate-scorecard";
 /** The methods retired outright; an earlier version of one in use reads beside it instead. */
 const RETIRED_ONLY = Object.keys(RETIRED_METHODS).filter((m) => !(m in EARLIER_VERSION_OF));
