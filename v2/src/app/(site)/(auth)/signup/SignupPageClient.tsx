@@ -435,7 +435,7 @@ export function SignupPageClient() {
             </p>
           )}
 
-          <form onSubmit={handleVerificationSubmit} className="space-y-5">
+          <form method="post" onSubmit={handleVerificationSubmit} className="space-y-5">
             <input type="hidden" name="email" value={verificationEmail} />
             <input type="hidden" name="flow" value="email-verification" />
 
@@ -544,7 +544,7 @@ export function SignupPageClient() {
           </div>
         </div>
 
-        <form ref={credentialsFormRef} onSubmit={handleCredentialsSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={credentialsFormRef} onSubmit={handleCredentialsSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"

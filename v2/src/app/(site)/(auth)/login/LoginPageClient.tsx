@@ -372,7 +372,7 @@ export function LoginPageClient() {
             </p>
           )}
 
-          <form onSubmit={handleVerificationSubmit} className="space-y-5">
+          <form method="post" onSubmit={handleVerificationSubmit} className="space-y-5">
             <input type="hidden" name="email" value={email} />
             <input type="hidden" name="flow" value="email-verification" />
 
@@ -439,7 +439,7 @@ export function LoginPageClient() {
           </p>
         )}
         {signedOutWhy && !lockedOut && <SignedOutNote reason={signedOutWhy} />}
-        <form ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"

@@ -301,7 +301,7 @@ export function ResetPasswordPageClient() {
             </p>
           )}
 
-          <form ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
+          <form method="post" ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
             {codeFirst ? (
               <AuthField
                 id="resetEmail"
@@ -418,7 +418,7 @@ export function ResetPasswordPageClient() {
           password.
         </p>
 
-        <form ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"
