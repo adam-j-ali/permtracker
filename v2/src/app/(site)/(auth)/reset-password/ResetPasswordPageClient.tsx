@@ -2,7 +2,7 @@
 
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction } from "convex/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,6 +50,7 @@ import { authRateLimitText } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { dropOldAsk } from "@/lib/auth/keepSignedIn";
 
 type ResetStep = "email" | "reset";
 
@@ -71,6 +72,7 @@ function StillMissing({ text }: { text: string | null }) {
 }
 
 export function ResetPasswordPageClient() {
+  useEffect(() => dropOldAsk(), []);
   const { signIn } = useAuthActions();
   const router = useRouter();
   const verifyTurnstile = useAction(api.turnstile.verifyTurnstileToken);

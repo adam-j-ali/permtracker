@@ -54,6 +54,8 @@ import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
+import { askToKeep, dropOldAsk, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type LoginStep = "login" | "verification";
 
@@ -71,6 +73,9 @@ export function LoginPageClient() {
   const [emailTouched, setEmailTouched] = useState(false);
   // An autofilled email or password must enable the button: see useFormDomSync.
   const credentialsFormRef = useFormDomSync({ email: setEmail, password: setPassword });
+  // Never ticked from last time: the next person here may be someone else.
+  const [keep, setKeep] = useState(false);
+  useEffect(() => dropOldAsk(), []);
   const [isLoading, setIsLoading] = useState(false);
   const google = useGoogleSignIn("login");
   const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
@@ -171,6 +176,7 @@ export function LoginPageClient() {
       // No Cloudflare check here (owner, Oct 23 2026): sign-in never waited for one, so a box that could be
       // skipped only confused people. The password and the per-address and per-email limits on /api/auth
       // (src/lib/auth/authGate.ts) guard sign-in; sign-up and password reset still require the check.
+      askToKeep(keep);
       const formData = new FormData();
       formData.set("email", email);
       formData.set("password", password);
@@ -255,6 +261,7 @@ export function LoginPageClient() {
     setIsLoading(true);
 
     try {
+      askToKeep(keep);
       const formData = new FormData(e.currentTarget);
 
       await signIn("password", formData);
@@ -297,6 +304,7 @@ export function LoginPageClient() {
 
   const handleGoogleSignIn = async (here = false) => {
     authBreadcrumb("login_google_initiated");
+    askToKeep(keep);
     try {
       await google.start({ here });
     } catch (error) {
@@ -445,10 +453,23 @@ export function LoginPageClient() {
             ) : null}
           </div>
 
-          <div className="flex items-center justify-end">
+          <div className="flex flex-wrap items-start justify-between gap-x-4">
+            {KEEP_SIGNED_IN_OPEN && (
+              <div className="min-w-0 flex-1 basis-64">
+                <Label htmlFor="keep" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium">
+                  <Checkbox id="keep" checked={keep} onCheckedChange={(on) => setKeep(on === true)} disabled={isLoading} aria-describedby={keep ? "keep-about" : undefined} />
+                  Keep me signed in on this device
+                </Label>{" "}
+                {keep && (
+                  <p id="keep-about" role="status" className="text-sm text-muted-foreground">
+                    For up to 30 days, or until you sign out. Leave it off on a computer other people use.
+                  </p>
+                )}
+              </div>
+            )}{" "}
             <NavLink
               href={resetHref}
-              className="inline-flex min-h-11 items-center text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+              className="ml-auto inline-flex min-h-11 items-center text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
               spinnerSize={12}
             >
               Forgot password?

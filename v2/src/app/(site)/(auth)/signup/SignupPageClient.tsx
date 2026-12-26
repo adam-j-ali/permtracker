@@ -67,10 +67,12 @@ import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
+import { dropOldAsk } from "@/lib/auth/keepSignedIn";
 
 type SignupStep = "credentials" | "verification";
 
 export function SignupPageClient() {
+  useEffect(() => dropOldAsk(), []);
   const { signIn } = useAuthActions();
   const router = useRouter();
   const recordMyLogin = useMutation(api.users.recordMyLogin);

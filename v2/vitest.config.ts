@@ -215,6 +215,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/content/__tests__/sharedImage.test.ts",
   // Added 2026-11-04: replaces Convex Auth's middleware and convex/nextjs, like proxyCarried.test.ts.
   "src/lib/auth/__tests__/proxyReturnTo.test.ts",
+  "src/lib/auth/__tests__/proxyKeep.test.ts",
   // Added 2026-11-04 from the tests audit: each mocks a module other files in the shared pool use
   // for real (convex/nextjs and Convex Auth, @/lib/sentry, entityLinks, the database client and
   // three read modules, the AI providers). The config's own rule: a file that mocks a shared module

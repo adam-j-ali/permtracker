@@ -1,0 +1,75 @@
+/**
+ * "Keep me signed in on this device", ticked on the sign-in page: the 30 minutes without activity (idleClock.ts) don't
+ * sign this browser out. Unticked, and for every other way of signing in, nothing changes.
+ *
+ * - The choice belongs to one session. The page notes the ask as sign-in starts, and the first page of the app ties it to
+ *   the session that came of it, so the next person to sign in here starts with 30 minutes again.
+ * - It ends with the session: signing out, a password reset, a locked account, an email changed on another device or
+ *   changed back. A change of email made here keeps this session, so it stays.
+ * - It never outlasts the sign-in library's own session, 30 days from the sign-in, and it makes that session no longer.
+ * - The admin account is never kept (SessionKeeper).
+ * - Where storage is refused or cleared, the 30 minutes count.
+ *
+ * Two marks: which session, in this browser's storage, and a cookie with no detail in it that has the proxy
+ * (src/proxy.ts) write the session's cookies to last past closing the browser.
+ */
+import { browserStore, type KeyValueStore } from "@/lib/caseWatchMemory";
+import { MS_PER_MINUTE } from "@/lib/time";
+
+/** On in a build made with NEXT_PUBLIC_KEEP_SIGNED_IN=on, once its lines are in the Privacy Policy (sections 5 and 12). */
+export const KEEP_SIGNED_IN_OPEN = process.env.NEXT_PUBLIC_KEEP_SIGNED_IN === "on";
+
+/** The library's own limit on a session (DEFAULT_SESSION_TOTAL_DURATION_MS). */
+export const KEEP_SECONDS = 30 * 24 * 60 * 60;
+export const KEEP_COOKIE = "pt-keep";
+const KEY = "pt:keep-signed-in";
+/** An ask no sign-in followed in this long is forgotten. */
+const ASK_MS = 15 * MS_PER_MINUTE;
+
+type Kept = { asked: number } | { session: string };
+
+function read(store: KeyValueStore | null): Kept | null {
+  try {
+    const kept = JSON.parse(store?.getItem(KEY) ?? "null") as Partial<{ asked: number; session: string }> | null;
+    if (typeof kept?.session === "string") return { session: kept.session };
+    return typeof kept?.asked === "number" ? { asked: kept.asked } : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(kept: Kept | null, store: KeyValueStore | null): boolean {
+  let wrote = kept === null;
+  try {
+    if (kept) store?.setItem(KEY, JSON.stringify(kept));
+    else store?.removeItem(KEY);
+    wrote = wrote || store !== null;
+  } catch {
+    wrote = false;
+  }
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${KEEP_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${kept && wrote ? KEEP_SECONDS : 0}${secure}`;
+  return wrote;
+}
+
+/** Sign-in starts: with the box ticked or not. */
+export function askToKeep(want: boolean, now: number = Date.now(), store: KeyValueStore | null = browserStore()): void {
+  write(want && KEEP_SIGNED_IN_OPEN ? { asked: now } : null, store);
+}
+
+/** A sign-in, sign-up or reset page opened: an ask whose sign-in never finished isn't the next person's. */
+export function dropOldAsk(store: KeyValueStore | null = browserStore()): void {
+  const kept = read(store);
+  if (kept && "asked" in kept) write(null, store);
+}
+
+/** Whether this session is kept; the first time, it takes the ask that led to it. Anything else left here is cleared. */
+export function keepsSession(session: string | null, now: number = Date.now(), store: KeyValueStore | null = browserStore()): boolean {
+  const kept = read(store);
+  const mine =
+    KEEP_SIGNED_IN_OPEN && session !== null && kept !== null && ("session" in kept ? kept.session === session : now >= kept.asked && now - kept.asked < ASK_MS);
+  return write(mine ? { session } : null, store) && mine;
+}
+
+/** The session is over, or may not be kept. */
+export const stopKeeping = (store: KeyValueStore | null = browserStore()): void => void write(null, store);

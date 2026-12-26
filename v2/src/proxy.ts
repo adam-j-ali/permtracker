@@ -6,6 +6,7 @@ import {
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { refuseAuthPost } from "@/lib/auth/authGate";
 import { afterSignIn, loginHrefFor } from "@/lib/auth/returnTo";
+import { KEEP_COOKIE, KEEP_SECONDS, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
 import { isGoogleSignInCode } from "@/lib/auth/googleCode";
 import { googleWindowReturn } from "@/lib/auth/googleWindowReturn";
 import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
@@ -49,7 +50,7 @@ const isConvexAuthApiRoute = createRouteMatcher(["/api/auth", "/api/auth/"]);
  * path while `Collecting build traces` looks for `proxy.js.nft.json`, and a
  * clean build fails with ENOENT after compiling successfully.
  */
-const auth = convexAuthNextjsMiddleware(
+const authWith = (cookieConfig: { maxAge: number | null }) => convexAuthNextjsMiddleware(
   async (request, { convexAuth }) => {
     const needsAuth = isProtectedRoute(request);
     const isAuth = isAuthRoute(request);
@@ -92,8 +93,12 @@ const auth = convexAuthNextjsMiddleware(
       // Google sign-in's own code alone: any other `?code=` belongs to the page (src/lib/auth/googleCode.ts).
       return isGoogleSignInCode(request.nextUrl.searchParams.get("code"));
     },
+    cookieConfig,
   }
 );
+// The session's cookies end with the browser, or last as long as the session for a device that asked to be kept in.
+const auth = authWith({ maxAge: null });
+const keptAuth = authWith({ maxAge: KEEP_SECONDS });
 
 /**
  * Sign-in limits first: Convex Auth's middleware answers /api/auth itself
@@ -105,7 +110,8 @@ async function handler(request: NextRequest, event: NextFetchEvent) {
     const refused = await refuseAuthPost(request);
     if (refused) return refused;
   }
-  const answer = await auth(request, event);
+  const keep = KEEP_SIGNED_IN_OPEN && request.cookies.get(KEEP_COOKIE)?.value === "1";
+  const answer = await (keep ? keptAuth : auth)(request, event);
   const locked = await lockedGoogleAnswer(request, answer);
   return googleWindowReturn(request, locked ?? answer, locked !== null);
 }

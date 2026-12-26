@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IDLE_CLOCK_KEY } from "@/lib/auth/idleClock";
+import { askToKeep } from "@/lib/auth/keepSignedIn";
 import { leaveSignOutNote, signOutNote } from "@/lib/auth/signedOut";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
 
@@ -13,7 +14,14 @@ vi.mock("@convex-dev/auth/react", () => ({
   useAuthToken: () => auth.token,
   useAuthActions: () => ({ signOut: auth.signOut, signIn: vi.fn() }),
 }));
-vi.mock("convex/react", () => ({ useMutation: () => vi.fn(async () => {}) }));
+const server = vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_KEEP_SIGNED_IN = "on";
+  return { admin: false, beat: vi.fn(async () => {}) };
+});
+vi.mock("convex/react", () => ({
+  useMutation: () => server.beat,
+  useQuery: (_: unknown, args: unknown) => (args === "skip" ? undefined : { isAdmin: server.admin }),
+}));
 
 import { SessionKeeper } from "../SessionKeeper";
 
@@ -56,6 +64,43 @@ describe("a signed-in tab and its session", () => {
     await pass(2 * MIN);
     expect(auth.signOut).toHaveBeenCalledTimes(1);
     expect(went).toHaveBeenCalledExactlyOnceWith("/login?out=idle&next=%2Fcalendar");
+  });
+
+  describe("a device asked to stay signed in", () => {
+    beforeEach(() => {
+      server.admin = false;
+      server.beat.mockClear();
+      askToKeep(true);
+    });
+
+    it("never warns or signs out, and says the account is in use only while someone uses it", async () => {
+      render(page());
+      await pass(60 * MIN);
+      const beats = server.beat.mock.calls.length;
+      await pass(24 * 60 * MIN);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(auth.signOut).not.toHaveBeenCalled();
+      expect(server.beat).toHaveBeenCalledTimes(beats);
+      await act(async () => void fireEvent.pointerDown(window));
+      await pass(5 * MIN);
+      expect(server.beat).toHaveBeenCalledTimes(beats + 1);
+    });
+
+    it("counts the 30 minutes for the admin account all the same", async () => {
+      server.admin = true;
+      render(page());
+      await pass(30 * MIN);
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it("is one session's: the next person to sign in here has 30 minutes", async () => {
+      const { unmount } = render(page());
+      unmount();
+      auth.token = tokenFor("s2");
+      render(page());
+      await pass(30 * MIN);
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("closes the warning when another tab is in use, or Stay was pressed there", async () => {

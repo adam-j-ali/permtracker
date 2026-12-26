@@ -85,6 +85,8 @@ jobs:
       NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
       # Google Analytics 4's measurement ID (src/lib/ga4.ts): unset, nothing loads. Public, like the PostHog key.
       NEXT_PUBLIC_GA4_ID: ${{ vars.NEXT_PUBLIC_GA4_ID }}
+      # "on" shows "Keep me signed in on this device" (src/lib/auth/keepSignedIn.ts): unset, the box isn't there.
+      NEXT_PUBLIC_KEEP_SIGNED_IN: ${{ vars.NEXT_PUBLIC_KEEP_SIGNED_IN }}
       NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
