@@ -101,6 +101,7 @@
  *   USCIS receipt alerts           60/day   (convex/uscisAlerts.ts; a spent pool waits, never drops)
  *   day-7 emails                   60/day   (convex/daySevenEmail.ts, once per account, a week after sign-up)
  *   check-in notes                 80/day   (convex/checkInEmail.ts, every 60 days per active account; 40 a run, Tue-Thu)
+ *   what's-new emails              10/day   (convex/whatsNewEmail.ts, once per older account, run by hand; a spent pool waits)
  *   premium processing reminders   30/day   (convex/premiumReminders.ts, one per case per event: USCIS's day, a refund owed)
  *   inquiry reminders              40/day   (convex/inquiryReminders.ts, one per account a day; each step told once)
  *   filing month confirmations     30/day   (convex/monthAlerts.ts; a consulate's month too)

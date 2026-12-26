@@ -46,6 +46,7 @@ import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
 import { easternDay, MS_PER_DAY } from "./lib/time";
+import { WHATS_NEW_CLEAR_DAYS } from "./lib/whatsNew";
 import { DaySevenCheckIn } from "../src/emails/DaySevenCheckIn";
 
 const log = createLogger("daySevenEmail");
@@ -178,7 +179,7 @@ export const claimFor = internalMutation({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
     if (!profile || profile.deletedAt !== undefined) return "skipped";
-    if (catchUp && (sideOf(profile) !== "waiting" || profile.lastCheckInAt !== undefined)) return "skipped";
+    if (catchUp && (sideOf(profile) !== "waiting" || profile.lastCheckInAt !== undefined || whatsNewLately(profile))) return "skipped";
     if (profile.daySevenEmailSentAt !== undefined) return "skipped";
     if (profile.emailNotificationsEnabled !== true) return "skipped";
     if (isUserSuspended(profile)) return "skipped";
@@ -225,6 +226,9 @@ export function catchUpOwed(
   return profile.daySevenEmailSentAt === undefined && sideOf(profile) === "waiting";
 }
 
+/** The what's-new email (convex/whatsNewEmail.ts) went within the week: the catch-up waits for a later day. */
+const whatsNewLately = (p: { whatsNewSentAt?: number }): boolean => (p.whatsNewSentAt ?? 0) > Date.now() - WHATS_NEW_CLEAR_DAYS * MS_PER_DAY;
+
 export const catchUpCandidates = internalQuery({
   args: {},
   returns: v.array(v.id("users")),
@@ -239,7 +243,7 @@ export const catchUpCandidates = internalQuery({
         .query("userProfiles")
         .withIndex("by_user_id", (q) => q.eq("userId", u._id))
         .first();
-      if (!p || p.daySevenEmailSentAt !== undefined || p.lastCheckInAt !== undefined || sideOf(p) !== "waiting") continue;
+      if (!p || p.daySevenEmailSentAt !== undefined || p.lastCheckInAt !== undefined || whatsNewLately(p) || sideOf(p) !== "waiting") continue;
       out.push(u._id);
     }
     return out;

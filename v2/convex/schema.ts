@@ -367,6 +367,8 @@ export default defineSchema({
     // The check-in note about every 60 days (convex/checkInEmail.ts): when the last one was claimed, set in the
     // transaction that schedules it.
     lastCheckInAt: v.optional(v.number()),
+    // The one email on what's new since the account was made (convex/whatsNewEmail.ts): when it was claimed.
+    whatsNewSentAt: v.optional(v.number()),
     // The Monday ("YYYY-MM-DD", Eastern) whose weekly case summary carried news for this account
     // (convex/scheduledJobs.ts sendWeeklyDigest), so that week's check-in waits for the next.
     mondayNewsWeekOf: v.optional(v.string()),

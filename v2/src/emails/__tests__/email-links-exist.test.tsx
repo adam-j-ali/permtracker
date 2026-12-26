@@ -49,6 +49,7 @@ import { DaySevenCheckIn } from "../DaySevenCheckIn";
 import { InquiryReminder } from "../InquiryReminder";
 import { PremiumReminder } from "../PremiumReminder";
 import { DeadlineDigest } from "../DeadlineDigest";
+import { WhatsNew } from "../WhatsNew";
 import { DigestConfirm } from "../DigestConfirm";
 import { EmailPreferencesLink } from "../EmailPreferencesLink";
 import { EmailChanged } from "../EmailChanged";
@@ -260,6 +261,8 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ["DaySevenCheckIn.tsx", "no case, waiting", () => DaySevenCheckIn({ content: { side: "waiting", name: "Sam", body: { kind: "none" } } })],
   ["DaySevenCheckIn.tsx", "no case, managing", () => DaySevenCheckIn({ content: { side: "managing", name: "Sam", body: { kind: "none" } } })],
   ["DeadlineDigest.tsx", "preview", () => preview(DeadlineDigest)],
+  ["WhatsNew.tsx", "waiting", () => WhatsNew({ side: "waiting", name: "Sam", stopUrl: oneClickUnsubscribeUrl(TOKEN, "news") })],
+  ["WhatsNew.tsx", "managing", () => WhatsNew({ side: "managing", name: "Sam", stopUrl: oneClickUnsubscribeUrl(TOKEN, "news") })],
   ["DigestConfirm.tsx", "preview", () => preview(DigestConfirm)],
   ["EmailPreferencesLink.tsx", "a link", () => EmailPreferencesLink({ prefsUrl: actionUrl("/prefs", TOKEN) })],
   [
