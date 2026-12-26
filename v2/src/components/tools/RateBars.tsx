@@ -205,8 +205,8 @@ export function RateTable({
         }
       >
         <span className={"inline-flex items-center gap-1.5" + (numeric ? " flex-row-reverse" : "")}>
-          <SortMark dir={sortKey === key ? (desc ? "desc" : "asc") : null} />
           {label}
+          <SortMark dir={sortKey === key ? (desc ? "desc" : "asc") : null} />
         </span>
       </button>{" "}
     </th>

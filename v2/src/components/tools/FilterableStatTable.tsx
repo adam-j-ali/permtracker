@@ -840,8 +840,8 @@ export function FilterableStatTable<T>({
                         }
                       >
                         <span className={"inline-flex items-center gap-1.5" + (c.numeric ? " flex-row-reverse" : "")}>
-                          <SortMark dir={isSorted ? (sortDesc ? "desc" : "asc") : null} />
                           {keepWhole(c.label)}
+                          <SortMark dir={isSorted ? (sortDesc ? "desc" : "asc") : null} />
                         </span>
                         {/* Separator INSIDE the cell. Between two <th> it is
                             a whitespace text node whose parent is <tr>, which

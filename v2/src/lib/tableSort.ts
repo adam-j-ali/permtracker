@@ -17,6 +17,8 @@ export interface SortColumn<T> {
   get: (row: T) => string | number | null;
   /** Sort descending on the first click. True for dates and money. */
   descFirst?: boolean;
+  /** A column of figures: its heading stands at the right, over them. */
+  numeric?: boolean;
 }
 
 export interface SortState {

@@ -31,10 +31,10 @@ interface YearAnswer {
 
 const COLUMNS: SortColumn<RefusalRow>[] = [
   { key: "line", label: "Ground", get: (r) => r.line },
-  { key: "ivFound", label: "Immigrant, found", get: (r) => r.ivFound, descFirst: true },
-  { key: "ivOvercome", label: "Immigrant, overcome", get: (r) => r.ivOvercome, descFirst: true },
-  { key: "nivFound", label: "Nonimmigrant, found", get: (r) => r.nivFound, descFirst: true },
-  { key: "nivOvercome", label: "Nonimmigrant, overcome", get: (r) => r.nivOvercome, descFirst: true },
+  { key: "ivFound", label: "Immigrant, found", get: (r) => r.ivFound, descFirst: true, numeric: true },
+  { key: "ivOvercome", label: "Immigrant, overcome", get: (r) => r.ivOvercome, descFirst: true, numeric: true },
+  { key: "nivFound", label: "Nonimmigrant, found", get: (r) => r.nivFound, descFirst: true, numeric: true },
+  { key: "nivOvercome", label: "Nonimmigrant, overcome", get: (r) => r.nivOvercome, descFirst: true, numeric: true },
 ];
 
 const SHAPE: TableAddressShape = {
@@ -108,7 +108,7 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
       {shown ? (
         <div ref={top} aria-busy={loading} className={`scroll-mt-24 ${loading ? "opacity-60 transition-opacity" : "transition-opacity"}`}>
         <ScrollBox cue label={`Visa refusals by ground, ${fyLabel(shown.fy)}`} className="mt-4">
-          <table className="w-full min-w-[46rem] text-left text-base">
+          <table className="w-full text-left text-base sm:min-w-[46rem]">
             <caption className="sr-only">
               Visa refusals by ground of ineligibility, {fyLabel(shown.fy)}, worldwide, from the State Department{" "}
             </caption>
@@ -125,7 +125,7 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
                 <tr key={r.line} className={`border-b border-border ${paged.hide(i) ?? ""}`}>
                   <th scope="row" className="px-3 py-3 align-top font-normal">
                     <span className="block font-mono text-sm font-bold">{r.code}</span>{" "}
-                    <span className="block">{r.ground}</span>{" "}
+                    <span className="block max-sm:w-28 max-sm:break-words">{r.ground}</span>{" "}
                   </th>
                   <Cell value={r.ivFound} />
                   <Cell value={r.ivOvercome} />
