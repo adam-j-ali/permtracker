@@ -189,9 +189,9 @@ export default async function ConsularPostsPage() {
       </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
       {newestIssued.length ? (
-        <PhonePart shutOn="wide" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas.`}>
+        <PhonePart shutOn="wide" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas, ${formatInt(newestIssued.reduce((n, r) => n + r.employment, 0))} of them employment-based.`}>
           {/* The closed title names the part on a computer, so the table's own heading is for a phone. */}
-          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-10 sm:mt-4 sm:[&>h2]:sr-only" />
+          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-10 sm:mt-4 sm:[&>h2]:sr-only sm:[&>h2+p]:hidden" />
         </PhonePart>
       ) : null}{" "}
       <p className="mt-10 max-w-3xl text-base leading-relaxed text-muted-foreground">
