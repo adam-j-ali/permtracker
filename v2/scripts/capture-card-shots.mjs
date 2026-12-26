@@ -42,6 +42,8 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true }
 try {
   for (const card of spec) {
     if (only && !only.split(",").includes(card.slug)) continue;
+    // Drawn from a colour picture: there is nothing to capture.
+    if (card.picture) continue;
     // `viewport`: a wider page for one whose header squeezes at the narrowest desktop width.
     const viewW = card.viewport ?? VIEW_W;
     const ctx = await browser.newContext({ viewport: { width: viewW, height: 900 }, deviceScaleFactor: SCALE, colorScheme: "light", reducedMotion: "reduce" });

@@ -1332,15 +1332,9 @@
  {
   "slug": "changelog",
   "path": "/changelog",
-  "title": "Changelog",
-  "label": "What changed on the site, and when.",
-  "shot": "changelog.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1376
-  ]
+  "title": "What's new",
+  "label": "What you can now do on PERM Tracker, newest first.",
+  "picture": "news"
  },
  {
   "slug": "contact",

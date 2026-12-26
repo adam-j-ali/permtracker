@@ -1,5 +1,10 @@
 /**
- * Social cards for the site's PAGES, built from real screenshots.
+ * Social cards for the site's PAGES, built from real screenshots or one of the
+ * site's own colour pictures.
+ *
+ * A page whose screenshot would print a date or a figure that goes stale has
+ * `picture` in the spec (a name in src/lib/boldPictures.ts): its card is the
+ * page's name and one-line summary in large type beside that picture.
  *
  * One layout for every page, in the site's own language: the page's real
  * screenshot as the card's one object (ink edge, a hard lime offset), the
@@ -9,7 +14,7 @@
  * is the picture). Nothing on the card is a live figure in type: a static
  * image of a number that moves weekly is wrong by the second week. Each
  * card's `label` stays in the spec as the page's one-line summary; it isn't
- * drawn.
+ * drawn on a screenshot card.
  *
  *   node scripts/make-page-cards.mjs <spec.json> <shots-dir> [--only slug[,slug...]]
  *
@@ -17,7 +22,7 @@
  * depends on a scratch folder: capture the shots with capture-card-shots.mjs
  * (which fills each card's `shot` and `crop`), then render.
  *
- * spec: [{ slug, title, label, shot, crop: [x, y, w, h] }]
+ * spec: [{ slug, title, label, shot, crop: [x, y, w, h] } or { slug, path, title, label, picture }]
  * The shot is a 1440-wide capture at device scale 2; `crop` is the region to
  * inset, in capture pixels, at the frame's own ratio (capture-card-shots.mjs
  * measures it). Output: public/og/<slug>.jpg at 1200x630.
@@ -131,8 +136,19 @@ function secondHtml(second) {
 </script>`;
 }
 
+/** The site's colour pictures and the light ground the page puts behind each. */
+const PICTURES = Object.fromEntries(
+  [...readFileSync("src/lib/boldPictures.ts", "utf8").matchAll(/^ {2}(\w+): \{.*ground: \["(#[0-9A-F]{6})"/gim)].map((m) => [m[1], m[2]]),
+);
+
+function pictureFrame(card) {
+  if (!PICTURES[card.picture]) throw new Error(`${card.slug}: no picture called "${card.picture}"`);
+  const url = `data:image/svg+xml;base64,${readFileSync(join("public/images/bold", `${card.picture}.svg`)).toString("base64")}`;
+  return `<div class="frame drawn" style="background:${PICTURES[card.picture]}"><img src="${url}" alt=""></div>`;
+}
+
 function html(card, inset) {
-  const box = frameFor(card.crop);
+  const box = card.picture ? FRAME : frameFor(card.crop);
   const f = (p) => `url(data:font/woff2;base64,${readFileSync(p).toString("base64")}) format('woff2')`;
   const n = card.title.length;
   const titlePx = n <= 12 ? 64 : n <= 20 ? 58 : n <= 30 ? 50 : 44;
@@ -150,6 +166,9 @@ html,body{width:${W}px;height:${H}px;overflow:hidden}
 .frame{position:absolute;left:${FRAME.left}px;top:${FRAME.top}px;width:${FRAME.width}px;height:${FRAME.height}px;
   border:3px solid ${C.ink};background:#fff;box-shadow:${SHADOW}px ${SHADOW}px 0 0 ${C.lime};overflow:hidden}
 .frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.frame.drawn{left:${FRAME.left}px;top:${FRAME.top}px}
+.frame.drawn img{object-fit:contain;object-position:center;padding:24px}
+.label{font-family:IN;font-weight:500;font-size:${card.label.length > 110 ? 24 : 30}px;line-height:1.35;margin-top:22px;text-wrap:pretty}
 .foot{position:absolute;left:0;right:0;bottom:0;height:${FOOT}px;background:${C.footer};display:flex;align-items:center;
   justify-content:space-between;padding:0 ${M}px}
 .brand{font-family:SG;font-weight:700;font-size:30px;color:#fff;letter-spacing:-.01em}
@@ -157,8 +176,8 @@ html,body{width:${W}px;height:${H}px;overflow:hidden}
 .site{font-family:IN;font-weight:600;font-size:22px;color:${C.onFooter}}
 </style>
 <div class="card">
-  <div class="text${card.second ? " top" : ""}"><div class="title">${titleHtml(card.title)}</div></div>
-  <div class="frame" style="left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px"><img src="${inset}" alt=""></div>
+  <div class="text${card.second ? " top" : ""}"><div class="words"><div class="title">${titleHtml(card.title)}</div>${card.picture ? `<div class="label">${titleHtml(card.label)}</div>` : ""}</div></div>
+  ${card.picture ? pictureFrame(card) : `<div class="frame" style="left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px"><img src="${inset}" alt=""></div>`}
   ${secondHtml(card.second)}
   <div class="foot"><div class="brand"><b>PERM</b> Tracker</div><div class="site">permtracker.app</div></div>
 </div>`;
@@ -173,14 +192,15 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true }
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   for (const card of cards) {
-    if (!card.shot) throw new Error(`${card.slug}: no shot; capture it with capture-card-shots.mjs`);
-    const inset = await insetDataUrl(join(shotsDir, card.shot), card.crop);
+    if (!card.picture && !card.shot) throw new Error(`${card.slug}: no shot; capture it with capture-card-shots.mjs`);
+    const inset = card.picture ? null : await insetDataUrl(join(shotsDir, card.shot), card.crop);
     await page.setContent(html(card, inset), { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     if (card.second) await page.waitForFunction(() => document.body.dataset.second === "ready", null, { timeout: 30_000 });
     const fit = await page.evaluate(() => {
-      const t = document.querySelector(".title").getBoundingClientRect();
-      return { top: Math.round(t.top), bottom: Math.round(t.bottom), right: Math.round(t.right), lines: Math.round(t.height / (parseFloat(getComputedStyle(document.querySelector(".title")).fontSize) * 1.04)) };
+      const t = document.querySelector(".words").getBoundingClientRect();
+      const title = document.querySelector(".title");
+      return { top: Math.round(t.top), bottom: Math.round(t.bottom), right: Math.round(t.right), lines: Math.round(title.getBoundingClientRect().height / (parseFloat(getComputedStyle(title).fontSize) * 1.04)) };
     });
     // The title stays on the paper, clear of the footer and the frame.
     const floor = card.second ? card.second.top - 20 : H - 96 - 24;
