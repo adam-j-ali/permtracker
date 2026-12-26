@@ -37,11 +37,11 @@ export interface EmployerAlertConfirmProps {
 }
 
 /** What each kind of follow is called here: its name, its button, its picture, and how we say what was asked. */
-const KINDS: Record<FollowKind, { label: string; button: string; picture: EmailPicture; asked: string }> = {
+const KINDS: Record<FollowKind, { label: string; button: string; picture: EmailPicture; asked: string; line?: string }> = {
   employer: { label: "Employer to follow", button: "Follow this employer", picture: "employer", asked: "this employer’s PERM cases" },
-  firm: { label: "Law firm to follow", button: "Follow this law firm", picture: "practice", asked: "this law firm" },
-  h1b: { label: "Employer to follow", button: "Follow its H-1B filings", picture: "employer", asked: "this employer’s H-1B filings" },
-  court: { label: "Court to follow", button: "Follow this court", picture: "gavel", asked: "this court" },
+  firm: { label: "Law firm to follow", button: "Follow this law firm", picture: "practice", asked: "this law firm", line: "Its results, four times a year at most." },
+  h1b: { label: "Employer to follow", button: "Follow its H-1B filings", picture: "employer", asked: "this employer’s H-1B filings", line: "Once a week at most." },
+  court: { label: "Court to follow", button: "Follow this court", picture: "gavel", asked: "this court", line: "Its figures, once a month at most." },
 };
 
 function preview(kind: FollowKind, name: string, each: boolean): string {
@@ -69,7 +69,7 @@ export function EmployerAlertConfirm({
       previewText={preview(kind, employerName, each)}
       footerText={`This address was entered to follow ${kind === "court" ? "the " : ""}${employerName} on PERM Tracker. It isn’t confirmed yet.`}
       title="Confirm your follow"
-      line={kind === "employer" ? (each ? "Its PERM cases, case by case." : "Its PERM cases, when DOL moves them as a group.") : undefined}
+      line={kind === "employer" ? (each ? "Its PERM cases, case by case." : "Its PERM cases, when DOL moves them as a group.") : words.line}
       picture={words.picture}
       includesNews={includesNews}
       includesNewsletter={includesNewsletter}

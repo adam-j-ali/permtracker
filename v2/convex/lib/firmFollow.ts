@@ -62,12 +62,18 @@ export const firmQuarterKey = (end: string): string => `firm|${end}`;
 
 /** The email's one line for a quarter, or null when the file holds no case the firm filed. */
 export function firmQuarterSentence(q: FirmQuarter): string | null {
+  const told = firmQuarterTold(q);
+  return told ? `${told.head}: ${told.split.map((p) => p.label).join(", ")}` : null;
+}
+
+/** The same sentence in its parts, for the email: the count its heading gives, then how the cases ended, drawn as bars. */
+export function firmQuarterTold(q: FirmQuarter) {
   const total = q.certified + q.denied + q.withdrawn;
   if (total === 0) return null;
-  const parts = [
-    q.certified ? `${formatInt(q.certified)} certified` : "",
-    q.denied ? `${formatInt(q.denied)} denied` : "",
-    q.withdrawn ? `${formatInt(q.withdrawn)} withdrawn` : "",
-  ].filter(Boolean);
-  return `${formatInt(total)} of its PERM cases ${total === 1 ? "was" : "were"} decided in ${quarterWords(q.end)}: ${parts.join(", ")}`;
+  const split = [
+    { n: q.certified, label: `${formatInt(q.certified)} certified`, fill: "good" as const },
+    { n: q.denied, label: `${formatInt(q.denied)} denied`, fill: "bad" as const },
+    { n: q.withdrawn, label: `${formatInt(q.withdrawn)} withdrawn`, fill: "withdrawn" as const },
+  ].filter((p) => p.n > 0);
+  return { head: `${formatInt(total)} of its PERM cases ${total === 1 ? "was" : "were"} decided in ${quarterWords(q.end)}`, split };
 }

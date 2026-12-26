@@ -77,13 +77,19 @@ export const h1bTotal = (jobs: readonly JobCount[]): number => jobs.reduce((sum,
 
 /** The email's one line for a week, or null when the employer filed none. */
 export function h1bWeekSentence(jobs: readonly JobCount[]): string | null {
+  const told = h1bWeekTold(jobs);
+  if (!told) return null;
+  return told.split.length > 0 ? `${told.head}: ${told.split.map((p) => p.label).join(", ")}` : told.head;
+}
+
+/** The same sentence in its parts, for the email: the count its heading gives, then the jobs, drawn as bars. */
+export function h1bWeekTold(jobs: readonly JobCount[]) {
   const total = h1bTotal(jobs);
   if (total === 0) return null;
   const head = `${formatInt(total)} new H-1B ${total === 1 ? "LCA" : "LCAs"}`;
   const named = jobs.filter((j) => j.title.trim() !== "").sort((a, b) => b.n - a.n || a.title.localeCompare(b.title)).slice(0, TITLES_SHOWN);
-  if (named.length === 0) return head;
-  const parts = named.map((j) => `${formatInt(j.n)} for ${j.title.trim()}`);
+  const split = named.map((j) => ({ n: j.n, label: `${formatInt(j.n)} for ${j.title.trim()}`, fill: "count" as const }));
   const rest = total - h1bTotal(named);
-  if (rest > 0) parts.push(`${formatInt(rest)} for other jobs`);
-  return `${head}: ${parts.join(", ")}`;
+  if (named.length > 0 && rest > 0) split.push({ n: rest, label: `${formatInt(rest)} for other jobs`, fill: "count" });
+  return { head, split };
 }

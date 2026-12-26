@@ -123,8 +123,8 @@ import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import type { PushMessage } from "./lib/uscisPushWords";
-import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, type FollowKind } from "./lib/followKinds";
-import { courtFollowOpen, courtMonthKey, courtMoveSentence, courtOfFollow, courtSubject, lastToldCourt, type CourtFigures } from "./lib/courtFollow";
+import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, type FollowKind, type ToldInParts } from "./lib/followKinds";
+import { courtFollowOpen, courtMonthKey, courtMoveParts, courtMoveSentence, courtOfFollow, courtSubject, lastToldCourt, type CourtFigures } from "./lib/courtFollow";
 import { courtHeading, shownCourts, type EoirDoc } from "../src/lib/eoirCourts";
 import {
   filingWeek,
@@ -133,6 +133,7 @@ import {
   h1bTotal,
   h1bWeekKey,
   h1bWeekSentence,
+  h1bWeekTold,
   weekWords,
   type FilingWeek,
   type JobCount,
@@ -142,6 +143,7 @@ import {
   firmOfFollow,
   firmQuarterKey,
   firmQuarterSentence,
+  firmQuarterTold,
   quarterOf,
   type FirmQuarter,
 } from "./lib/firmFollow";
@@ -1040,6 +1042,8 @@ interface AlertRow {
   cases?: CaseLine[];
   /** Cases the line counts and doesn't list. */
   more?: number;
+  /** The line in its parts, for a follow told from a count: what the email's heading says, and what goes under it. */
+  told?: ToldInParts;
 }
 
 /**
@@ -1222,7 +1226,7 @@ export const sweep = internalAction({
           // The confirm click couldn't mark the file it already had: told now, silently, so an old quarter never goes out.
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [key], sent: false });
         } else if (sentence && !sub.toldMoves!.includes(key)) {
-          notices.push({ sub, rows: [{ dateLabel: `through ${longDate(file.asOf)}`, sentence, tone: "neutral" }], keys: [key] });
+          notices.push({ sub, rows: [{ dateLabel: `through ${longDate(file.asOf)}`, sentence, tone: "neutral", told: firmQuarterTold(quarter!) ?? undefined }], keys: [key] });
         }
         continue;
       }
@@ -1234,7 +1238,7 @@ export const sweep = internalAction({
         if (!(sub.toldMoves ?? []).some((k) => k.startsWith("h1b|"))) {
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [key], sent: false });
         } else if (sentence && !sub.toldMoves!.includes(key)) {
-          notices.push({ sub, rows: [{ dateLabel: weekWords(week), sentence, tone: "neutral" }], keys: [key] });
+          notices.push({ sub, rows: [{ dateLabel: weekWords(week), sentence, tone: "neutral", told: h1bWeekTold(jobs.get(h1b) ?? []) ?? undefined }], keys: [key] });
         }
         continue;
       }
@@ -1244,10 +1248,11 @@ export const sweep = internalAction({
         if (!newest) continue;
         const was = lastToldCourt(sub.toldMoves);
         const sentence = was ? courtMoveSentence(was, newest) : null;
+        const [head, rest] = (was && courtMoveParts(was, newest)) ?? [];
         if (!was) {
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [courtMonthKey(newest)], sent: false });
         } else if (sentence) {
-          notices.push({ sub, rows: [{ dateLabel: longDate(newest.asOf), sentence, tone: "neutral" }], keys: [courtMonthKey(newest)], subject: courtSubject(sub.employerName, was, newest) });
+          notices.push({ sub, rows: [{ dateLabel: longDate(newest.asOf), sentence, tone: "neutral", told: head ? { head, rest } : undefined }], keys: [courtMonthKey(newest)], subject: courtSubject(sub.employerName, was, newest) });
         }
         continue;
       }

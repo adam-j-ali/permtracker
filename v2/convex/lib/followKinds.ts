@@ -10,6 +10,13 @@ import { H1B_CLOSING, H1B_FOLLOW_PROMISE, h1bFollowFooter, h1bOfFollow } from ".
 
 export type FollowKind = "employer" | "firm" | "h1b" | "court";
 
+/** A firm's quarter, an H-1B week or a court's month in its parts: the heading's count, and its split as bars or the next figure under it. */
+export interface ToldInParts {
+  head: string;
+  split?: { n: number; label: string; fill: "good" | "bad" | "withdrawn" | "count" }[];
+  rest?: string;
+}
+
 export const followKind = (key: string): FollowKind => 
   firmOfFollow(key) !== null ? "firm" : h1bOfFollow(key) !== null ? "h1b" : courtOfFollow(key) !== null ? "court" : "employer";
 

@@ -23,7 +23,6 @@ export type EmailPicture =
   | "bars"
   | "bell"
   | "date"
-  | "email"
   | "employer"
   | "find"
   | "folder"

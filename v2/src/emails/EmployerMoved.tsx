@@ -13,9 +13,9 @@
  * @module
  */
 import * as React from "react";
-import { BAR_FILL, BarList, EmailLayout, ItemList, MainButton, Small, STATUS_BLOCK } from "./components";
+import { BAR_FILL, BarList, EmailLayout, ItemList, MainButton, Para, Small, STATUS_BLOCK } from "./components";
 import { formatInt } from "../../convex/lib/format";
-import { COUNT_CLOSING, footerOf, stopWords, type FollowKind } from "../../convex/lib/followKinds";
+import { COUNT_CLOSING, footerOf, stopWords, type FollowKind, type ToldInParts } from "../../convex/lib/followKinds";
 import { closingLine } from "../lib/employerCaseMoves";
 
 export interface EmployerMovedCase {
@@ -36,6 +36,8 @@ export interface EmployerMovedProps {
     cases?: EmployerMovedCase[];
     /** Cases the row counts and doesn't list. */
     more?: number;
+    /** The sentence in its parts, for a law firm, H-1B filings or a court. */
+    told?: ToldInParts;
   }[];
   /** Today's pending mix, or null when the employer isn't in the census (under five pending cases). */
   mix: { pending: number; queue: number; review: number; appeal: number; held: number } | null;
@@ -85,6 +87,12 @@ const KINDS: Record<FollowKind, { what: string; button: string }> = {
 const TINT = { good: "good", bad: "bad", neutral: "blue" } as const;
 const EDGE = { good: STATUS_BLOCK.good.fill, bad: STATUS_BLOCK.bad.fill, neutral: STATUS_BLOCK.wait.fill } as const;
 
+/** How the heading's count divides, each part a bar against the whole. */
+function Split({ parts }: { parts: NonNullable<ToldInParts["split"]> }) {
+  const whole = parts.reduce((sum, p) => sum + p.n, 0);
+  return <BarList rows={parts.map((p) => ({ label: p.label, share: (100 * p.n) / whole, fill: BAR_FILL[p.fill] }))} />;
+}
+
 export function EmployerMoved({
   employerName,
   employerUrl,
@@ -103,7 +111,7 @@ export function EmployerMoved({
     <EmailLayout
       previewText={`${employerName}: ${moves[0]?.sentence ?? "its PERM cases moved"}.`}
       hero={{
-        title: only ? only.sentence : `${moves.length} updates from ${KINDS[kind].what} you follow`,
+        title: only ? (only.told?.head ?? only.sentence) : `${moves.length} updates from ${KINDS[kind].what} you follow`,
         line: only ? (
           <>
             <strong>{employerName}</strong>
@@ -124,6 +132,8 @@ export function EmployerMoved({
       {moves.map((m, i) => (
         <React.Fragment key={`${m.sentence}-${i}`}>
           {only ? null : <ItemList items={[{ mark: EDGE[m.tone], over: when(m), title: m.sentence }]} />}
+          {only && m.told?.split?.length ? <Split parts={m.told.split} /> : null}
+          {only && m.told?.rest ? <Para>{`${m.told.rest}.`}</Para> : null}
           {m.cases?.length ? <ItemList items={m.cases.map((c) => ({ title: c.number, href: c.url, body: c.note || undefined }))} /> : null}
           {m.more && m.more > 0 ? <Small>{`and ${formatInt(m.more)} more, listed on its page`}</Small> : null}
         </React.Fragment>
