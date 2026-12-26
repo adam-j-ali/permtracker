@@ -100,6 +100,19 @@ describe("asking for a reset code", () => {
     expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("person@example.com");
     expect(screen.getByRole("button", { name: "Send reset code" })).toBeInTheDocument();
   });
+
+  it("comes back from the code step with the browser's Back, and Forward finds the code box for the same address", async () => {
+    window.history.replaceState({ __NA: true }, "", "/reset-password");
+    signIn.mockResolvedValueOnce({ signingIn: false });
+    await requestCode();
+    await screen.findByLabelText(/Reset Code/i);
+    window.history.back();
+    fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: "someone.else@example.com" } });
+    window.history.forward();
+    await screen.findByLabelText(/Reset Code/i);
+    expect(screen.getByText("person@example.com")).toBeInTheDocument();
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("back from the email with a code", () => {
@@ -166,6 +179,17 @@ describe("once the password is changed", () => {
     expect(push).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Go to your account" }));
     expect(push).toHaveBeenCalledWith("/login");
+  });
+
+  it("lets the browser's Back leave the page from there", async () => {
+    window.history.pushState({ __NA: true }, "", "/reset-password");
+    server.read = { status: "success", data: ["keys"] };
+    await reset();
+    const back = vi.spyOn(window.history, "back");
+    window.history.go(-1);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    back.mockRestore();
+    expect(screen.getByRole("heading", { name: "Your password is changed" })).toBeInTheDocument();
   });
 
   it("doesn't wait for ever on a sign-in that never shows", async () => {

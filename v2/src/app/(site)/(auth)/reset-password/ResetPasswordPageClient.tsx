@@ -2,7 +2,7 @@
 
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction } from "convex/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,6 +48,7 @@ import {
   authBreadcrumb,
 } from "@/lib/auth/auth-telemetry";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
+import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
@@ -130,15 +131,23 @@ export function ResetPasswordPageClient() {
   const codeAsked = () => {
     trackPasswordResetRequested();
     setTurnstileToken(null); // its widget goes with this step
+    codeWentTo.current = email;
+    setCodeFirst(false);
     setStep("reset");
     toast.success("If an account exists with this email, a reset code is on its way.");
   };
   /** Back through sign-in, which sends a signed-in visitor on to the page they first asked for. */
   const onward = () => pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
-  const backToEmail = () => {
-    setCodeFirst(false);
-    setStep("email");
-  };
+  const codeWentTo = useRef("");
+  const backToEmail = useCodeStepHistory(
+    step === "reset",
+    // The reset is done and its last screen is up: Back leaves the page, as from any other.
+    () => (finished ? window.history.back() : setStep("email")),
+    () => {
+      if (!codeFirst) setEmail(codeWentTo.current);
+      setStep("reset");
+    },
+  );
 
   const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

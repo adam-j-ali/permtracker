@@ -171,6 +171,25 @@ describe("a code its address refused", () => {
   });
 });
 
+describe("Back from the code step", () => {
+  it("returns to the form, and Forward to the code of the address it went to", async () => {
+    window.history.replaceState({ __NA: true }, "", "/login");
+    signIn.mockResolvedValue({ signingIn: false });
+    render(<LoginPageClient />);
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(document.querySelector("#password")!, { target: { value: "a-long-enough-pass-1" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
+    await screen.findByLabelText(/^Verification code/i);
+    window.history.back();
+    fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: "someone.else@example.com" } });
+    window.history.forward();
+    await screen.findByLabelText(/^Verification code/i);
+    expect(screen.getByText("person@example.com")).toBeInTheDocument();
+    expect(document.querySelector<HTMLInputElement>('input[type="hidden"][name="email"]')!.value).toBe("person@example.com");
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("coming from a public page", () => {
   it("ends on the page Sign in was pressed on, with the address an alert form used filled in", async () => {
     signIn.mockResolvedValue({ signingIn: true });
