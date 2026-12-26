@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { IDLE_CLOCK_KEY, IDLE_LIMIT_MS, idleTimeLeft, noteActivity, startIdleClock } from "../idleClock";
+import { IDLE_CLOCK_KEY, IDLE_LIMIT_MS, idleTimeLeft, noteActivity, openIdleClock, startIdleClock, timeIsUp } from "../idleClock";
 
 const NOW = 1_800_000_000_000;
 const MIN = 60_000;
@@ -37,6 +37,26 @@ describe("the idle clock every tab shares", () => {
     expect(idleTimeLeft(NOW - 31 * MIN)).toBe(1 * MIN);
     localStorage.setItem(IDLE_CLOCK_KEY, "soon");
     expect(idleTimeLeft(NOW - 60 * MIN)).toBe(IDLE_LIMIT_MS);
+  });
+
+  it("starts again for whoever opens the app, until the switch is on", () => {
+    openIdleClock("s1", NOW, false);
+    openIdleClock("s1", NOW + 5 * 60 * MIN, false);
+    expect(idleTimeLeft(NOW + 5 * 60 * MIN)).toBe(IDLE_LIMIT_MS);
+    expect(timeIsUp(NOW + 10 * 60 * MIN, false)).toBe(false);
+
+    openIdleClock("s1", NOW + 10 * 60 * MIN, true);
+    expect(idleTimeLeft(NOW + 10 * 60 * MIN)).toBeLessThanOrEqual(0);
+    expect(timeIsUp(NOW + 10 * 60 * MIN, true)).toBe(true);
+  });
+
+  it("isn't up for a browser asked to stay signed in, or one that never opened the app", () => {
+    expect(timeIsUp(NOW, true)).toBe(false);
+    startIdleClock(NOW);
+    localStorage.setItem("pt:keep-signed-in", JSON.stringify({ session: "s1" }));
+    expect(timeIsUp(NOW + 60 * MIN, true)).toBe(false);
+    localStorage.setItem("pt:keep-signed-in", JSON.stringify({ asked: NOW }));
+    expect(timeIsUp(NOW + 60 * MIN, true)).toBe(true);
   });
 
   it("counts in this tab alone where storage is refused", () => {

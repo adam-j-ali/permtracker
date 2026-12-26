@@ -43,6 +43,7 @@ import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
 import { SignedOutNote } from "@/components/auth/SignedOutNote";
+import { openIdleClock } from "@/lib/auth/idleClock";
 import { sessionOf, signedOutReason } from "@/lib/auth/signedOut";
 import { maySendOn, sendOn } from "@/lib/auth/sendOn";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
@@ -141,6 +142,12 @@ export function LoginPageClient() {
     if (signedInElsewhere && maySendOn(sessionOf(token))) sendOn(afterSignIn("login"));
   }, [signedInElsewhere, token]);
 
+  // Signed in here: the 30 minutes start with this session, also when the page to come back to is a public one.
+  const signingIn = useRef(false);
+  useEffect(() => {
+    if (token && signingIn.current) openIdleClock(sessionOf(token), Date.now(), false);
+  }, [token]);
+
   const refusalReported = useRef(false);
   // Refusals in a row for one address on this visit (REFUSED_BEFORE_WAIT).
   const refusals = useRef({ email: "", count: 0 });
@@ -191,6 +198,7 @@ export function LoginPageClient() {
       formData.set("flow", "signIn");
       formData.set("codeKey", sentCode.newKey());
 
+      signingIn.current = true;
       const result = await signIn("password", formData);
       authBreadcrumb("login_signin_completed");
 
@@ -280,6 +288,7 @@ export function LoginPageClient() {
       askToKeep(keep);
       const formData = new FormData(e.currentTarget);
 
+      signingIn.current = true;
       await signIn("password", formData);
 
       toast.success("Email verified. Signing you in.");
