@@ -340,7 +340,7 @@ function DenialRateLine({
   // Drawn twice, each to its own width, so every quarter fits a phone without a sideways scroll.
   const draw = (W: number, font: number, labelled: ReadonlySet<number>, box: string) => {
     // The wide drawing centres every name under its point, so its right edge leaves half a name of room.
-    const phone = W < 600;
+    const phone = W < 400;
     const PAD = { l: 52, r: phone ? 16 : 36, t: 16, b: 34 };
     const px = (i: number) =>
       PAD.l + (i / Math.max(1, points.length - 1)) * (W - PAD.l - PAD.r);
@@ -476,7 +476,7 @@ function DenialRateLine({
       </p>
       <div className="mt-4">
         {draw(300, 14, new Set([0, points.length - 1]), "sm:hidden")}{" "}
-        <div className="hidden overflow-x-auto sm:block">{draw(720, 12, everyNthFromLast(points.length, Math.ceil((Math.max(1, points.length - 1) * 72) / 632)), "min-w-[34rem]")}</div>
+        <div className="hidden overflow-x-auto sm:block">{draw(560, 14, everyNthFromLast(points.length, Math.ceil((Math.max(1, points.length - 1) * 80) / 472)), "min-w-[34rem]")}</div>
       </div>
     </section>
   );
