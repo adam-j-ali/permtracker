@@ -29,6 +29,7 @@ import {
   NVC_TIMELINE_OPEN,
   APPLICANTS,
   METRIC_MIN_N,
+  RFE_DAYS_OPEN,
   recentApprovals,
   CONTACT_KINDS,
   CONSULATE_STEPS_OPEN,
@@ -301,6 +302,8 @@ export const SAVED_AFTER_CARD_WAITING = "Your timeline is saved. It counts in th
  * live: TIMELINE_AUTO_COUNT=on.
  */
 const autoCountOpen = () => process.env.TIMELINE_AUTO_COUNT === "on";
+/** A listed row's RFE days wait for the page that prints their Privacy Policy sentence: the functions go live before it does. */
+const rfeDaysOpen = () => RFE_DAYS_OPEN && process.env.RFE_DAYS_ROWS_OPEN === "on";
 
 /** A typed case number as stored, `undefined` for none, `null` for one that isn't a PERM number. */
 function readCase(raw: string | undefined): string | undefined | null {
@@ -762,7 +765,7 @@ export const board = query({
     const perCenter = byPlace(ready, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
-    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates())));
+    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), rfeDaysOpen())));
     // What the counts read (countApart): the rows above one by one, every other timeline by fives.
     const said = onList.map((r) => asListed(asRecord(r)));
     const rest = all.filter((r) => !onList.includes(r)).map(asRecord);
@@ -852,7 +855,7 @@ export const office = query({
       open,
       capped: read.length >= PER_OFFICE_READ,
       codes: tallyCodes(onList.map((r) => asListed(asRecord(r))), all.filter((r) => !onList.includes(r)).map(asRecord)),
-      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r), undefined, openFigureDates()))),
+      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r), undefined, openFigureDates(), rfeDaysOpen()))),
     };
   },
 });

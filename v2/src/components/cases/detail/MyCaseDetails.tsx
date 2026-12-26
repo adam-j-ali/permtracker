@@ -47,6 +47,7 @@ import { CardMailNote, CardTracking } from "./CardMailNote";
 import { StepWordsNote } from "./StepWordsNote";
 import { PetitionKindTime } from "./PetitionKindTime";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
+import { PermReviewsAsk } from "./PermReviewsAsk";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { VisaStatusCard } from "./VisaStatusCard";
@@ -1590,10 +1591,12 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
           status={dolStepStatus(caseData)}
           since={denial === "at-balca" ? valueIn(caseData, "eta9089BalcaRequestDate") : denial === "reconsidering" ? valueIn(caseData, "eta9089ReconsiderationDate") : null}
           today={easternDay()}
-        />
+        />{" "}
+        <PermReviewsAsk caseData={caseData} className="mt-3" />
       </div>
     );
   }
+  if (step.key === "perm" && caseData) return <PermReviewsAsk caseData={caseData} className="mt-3" />;
   // An O-1 road's visa step, unless the status is changed inside the US: how long each consulate's interview wait is.
   if (step.key === "o1Visa" && step.state !== "done" && (valueOf("o1StatusPath") ?? "consular") === "consular") {
     return (
