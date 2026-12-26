@@ -1,6 +1,6 @@
 "use client";
 
-import { approvedShareOfDecisions } from "@convex/lib/approval";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { Fragment, useId, useMemo, useState } from "react";
 
 import { Label } from "@/components/ui/label";
@@ -22,8 +22,8 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  * USCIS's quarterly I-140 counts, by category.
  *
  * THREE DIFFERENT SHAPES FOR THREE DIFFERENT QUESTIONS, deliberately. Volume
- * over time is a bar per quarter; the split between approvals and denials is
- * one stacked track, because the comparison is within each quarter rather
+ * over time is a column per quarter; the split between approvals and denials
+ * is one stacked column, because the comparison is within each quarter rather
  * than across them; the denial rate is a line, because a rate is a trajectory
  * and drawing it as bars invites reading its height as a quantity. Three
  * copies of the same bar chart would be the lazy answer.
@@ -93,8 +93,6 @@ export function I140Trends({ rows }: I140TrendsProps) {
     };
   }, [rows, category]);
 
-  const maxReceived = Math.max(1, ...points.map((p) => p.received));
-  const maxDecided = Math.max(1, ...points.map((p) => p.approved + p.denied));
 
   return (
     <div className="border-border bg-card border">
@@ -191,77 +189,44 @@ export function I140Trends({ rows }: I140TrendsProps) {
               <p className="mt-2 text-base text-muted-foreground">
                 Only quarters USCIS has reported.
               </p>
-              <ChartTips label="I-140 receipts per quarter" className="mt-4">
-              <ol className="space-y-1">
-                {points.map((p) => (
-                  <Fragment key={p.label}>
-                    {" "}
-                    <li
-                      className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-2 [&>*]:min-w-0 sm:grid-cols-[7rem_1fr_5.5rem] sm:gap-3"
-                      aria-label={`${p.label}: ${formatInt(p.received)} received`}
-                      data-tip={`${p.label}\n${formatInt(p.received)} received\n${formatInt(p.approved)} approved, ${formatInt(p.denied)} denied\n${formatInt(p.pending)} pending at quarter end`}
-                    >
-                      <span className="text-sm tabular-nums text-muted-foreground">{keepWhole(p.label)}</span>{" "}
-                      <span className="block h-6 w-full border-input bg-sage border">
-                        <span
-                          className="block h-full bg-primary"
-                          style={{ width: `${Math.max((p.received / maxReceived) * 100, 1)}%` }}
-                        />
-                      </span>{" "}
-                      <span className="text-right text-sm tabular-nums text-muted-foreground">
-                        {formatInt(p.received)}
-                      </span>
-                    </li>
-                  </Fragment>
-                ))}
-              </ol>
-              </ChartTips>
+              <ColumnChart
+                columns={points.map((p, i) => ({
+                  key: p.label,
+                  value: p.received,
+                  label: p.label,
+                  now: i === points.length - 1,
+                  tip: `${p.label}\n${formatInt(p.received)} received\n${formatInt(p.approved)} approved, ${formatInt(p.denied)} denied\n${formatInt(p.pending)} pending at quarter end`,
+                }))}
+                tone="green"
+                label="I-140 receipts per quarter"
+                first={points[0]!.label}
+                last={points.at(-1)!.label}
+                unit="received"
+                className="mt-4"
+              />
             </section>
 
             <section className="mt-10">
               <h3 className="font-heading text-xl font-bold">
                 Approved against denied
               </h3>{" "}
-              <p className="mt-2 text-base text-muted-foreground">
-                Bars are scaled to the busiest quarter, so a shorter track
-                means fewer decisions rather than a different mix.
-              </p>
-              <ChartTips label="I-140s approved against denied, per quarter" className="mt-4">
-              <ol className="space-y-1">
-                {points.map((p) => {
-                  const decided = p.approved + p.denied;
-                  const width = (decided / maxDecided) * 100;
-                  const approvedShare = (approvedShareOfDecisions(p.approved, p.denied) ?? 0) * 100;
-                  return (
-                    <Fragment key={p.label}>
-                      {" "}
-                      <li
-                        className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-2 [&>*]:min-w-0 sm:grid-cols-[7rem_1fr_5.5rem] sm:gap-3"
-                        aria-label={`${p.label}: ${formatInt(p.approved)} approved, ${formatInt(p.denied)} denied`}
-                        data-tip={`${p.label}\n${formatInt(p.approved)} approved\n${formatInt(p.denied)} denied\n${formatInt(decided)} decided${p.denialRate !== null ? `\n${pct(p.denialRate)} denied` : ""}`}
-                      >
-                        <span className="text-sm tabular-nums text-muted-foreground">{keepWhole(p.label)}</span>{" "}
-                        <span className="block h-6 w-full border-input bg-sage border">
-                          <span className="flex h-full" style={{ width: `${Math.max(width, 1)}%` }}>
-                            <span
-                              className="block h-full bg-chart-green"
-                              style={{ width: `${approvedShare}%` }}
-                            />
-                            <span
-                              className="block h-full bg-chart-red"
-                              style={{ width: `${100 - approvedShare}%` }}
-                            />
-                          </span>
-                        </span>{" "}
-                        <span className="text-right text-sm tabular-nums text-muted-foreground">
-                          {formatInt(p.denied)}
-                        </span>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ol>
-              </ChartTips>
+              <ColumnChart
+                columns={points.map((p) => ({
+                  key: p.label,
+                  value: p.approved + p.denied,
+                  label: p.label,
+                  parts: [
+                    { value: p.approved, fill: "bg-chart-green", label: "Approved" },
+                    { value: p.denied, fill: "bg-chart-red", label: "Denied" },
+                  ],
+                  tip: `${p.label}\n${formatInt(p.approved)} approved\n${formatInt(p.denied)} denied\n${formatInt(p.approved + p.denied)} decided${p.denialRate !== null ? `\n${pct(p.denialRate)} denied` : ""}`,
+                }))}
+                label="I-140s approved against denied, per quarter"
+                first={points[0]!.label}
+                last={points.at(-1)!.label}
+                unit="decided"
+                className="mt-4"
+              />
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <span className="flex items-center gap-2">
                   <span className="h-3 w-3 border-input bg-chart-green border" aria-hidden="true" />
@@ -270,8 +235,7 @@ export function I140Trends({ rows }: I140TrendsProps) {
                 <span className="flex items-center gap-2">
                   <span className="h-3 w-3 border-input bg-chart-red border" aria-hidden="true" />
                   Denied
-                </span>{" "}
-                <span>The number on the right is denials.</span>
+                </span>
               </div>
             </section>
 
