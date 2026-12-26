@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { activeOf, byHour, easternDayBounds, joinWeeks, mondayOf, visitFrom } from "../growth";
-import { MS_PER_DAY, MS_PER_HOUR } from "../time";
+import { easternDaysBack, MS_PER_DAY, MS_PER_HOUR } from "../time";
 
 const at = (iso: string) => Date.parse(iso);
+
+describe("easternDaysBack", () => {
+  it("opens on the Eastern day's first instant, across both clock changes", () => {
+    // 11:30 PM on March 9 in New York is March 10 by UTC.
+    expect(easternDaysBack(Date.parse("2026-03-10T03:30:00Z"), 0)).toBe(Date.parse("2026-03-09T04:00:00Z"));
+    expect(easternDaysBack(Date.parse("2026-03-10T03:30:00Z"), 2)).toBe(Date.parse("2026-03-07T05:00:00Z"));
+    expect(easternDaysBack(Date.parse("2026-11-02T15:00:00Z"), 2)).toBe(Date.parse("2026-10-31T04:00:00Z"));
+  });
+});
 
 describe("the daily growth figures", () => {
   it("cuts days at midnight in New York, through both clock changes", () => {

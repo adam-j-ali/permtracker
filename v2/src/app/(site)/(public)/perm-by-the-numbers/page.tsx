@@ -16,7 +16,7 @@ import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage } from "@/components/queue/stages";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { buttonVariants } from "@/components/ui/button";
-import { bulletinCalendar, bulletinTally, FLOW_FROM, monthlyFlow, type WeekCount } from "@/lib/byTheNumbers";
+import { bulletinCalendar, bulletinTally, FLOW_FROM, monthlyFlow, flowTotals, type WeekCount } from "@/lib/byTheNumbers";
 import { MonthlyFlow } from "@/components/numbers/MonthlyFlow";
 import { easternDay } from "@convex/lib/time";
 import { SITE_URL } from "@/lib/constants/site";
@@ -243,6 +243,7 @@ export default async function PermByTheNumbersPage() {
     decided: decidedByMonth.rows,
     spans: decidedByMonth.spans,
   });
+  const flowSum = flowTotals(flow);
   const filesEnd = decidedByMonth.spans.find((x) => x.source === "dol-disclosure")?.last ?? null;
   const sweepStart = decidedByMonth.spans.find((x) => x.source === "sweep-observed")?.first ?? null;
   const gapReason =
@@ -350,6 +351,7 @@ export default async function PermByTheNumbersPage() {
         {pulse ? (
           <Tile
             id="decided"
+            foldOnPhone="Show the decisions day by day"
             className="lg:col-span-12"
             figure={formatInt(pulse.day.total)}
             claim={`decided on ${weekdayOf(pulse.day.date)}, ${monthDay(pulse.day.date)}`}
@@ -372,6 +374,7 @@ export default async function PermByTheNumbersPage() {
         {waitTrend && waitNewest ? (
           <Tile
             id="wait"
+            foldOnPhone="Show the median, month by month"
             className="lg:col-span-12"
             figure={`${formatInt(waitNewest.p50)} days`}
             claim={`from filing to decision, for the cases DOL decided in ${monthYear(waitNewest.m)}`}
@@ -419,6 +422,7 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="filed"
+          foldOnPhone="Show the filings week by week"
           className="lg:col-span-7"
           figure={formatInt(filings.cases30)}
           claim={`new PERM cases in ${RECENT_DAYS} days`}
@@ -438,6 +442,7 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="monthly"
+          foldOnPhone={`Show the months: ${formatInt(flowSum.decided)} decided, ${formatInt(flowSum.filedOnRecord)} filed`}
           className="md:col-span-2 lg:col-span-12"
           claim="Filed and decided, month by month"
           sub="Filed counts each case in the month it was filed. Decided counts each decision in the month DOL made it. Each month opens its filing month."
@@ -520,6 +525,7 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="rfi"
+          foldOnPhone="Show the RFIs DOL issued each week"
           className="lg:col-span-7"
           figure={formatInt(atRfi)}
           claim="cases at an RFI right now"

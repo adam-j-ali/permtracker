@@ -13,6 +13,7 @@ import { readTableView, tableViewPatch, type TableAddressShape, type TableView }
 import { LIST_SIZE_OPTIONS, Pagination, usePagedRows, useTableAddress, writeQuery } from "@/components/ui/pagination";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
 import { BarRows } from "@/components/data/BarRows";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -153,15 +154,19 @@ function EndYears({ list, label }: { list: DebarmentView[]; label: string }) {
     counts.set(year, (counts.get(year) ?? 0) + 1);
   }
   if (list.length < DRAWN_FROM || counts.size < 2) return null;
+  // The year most of them end, for the line a phone shows over the closed bars.
+  const [year, most] = [...counts].filter(([y]) => y !== PERMANENT_ROW).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]!;
   return (
-    <div className="mt-3 max-w-xl">
-      <p className="text-sm font-bold">The year they end</p>{" "}
-      <BarRows
-        className="mt-2"
-        label={`${label}: entries by the year the bar ends`}
-        rows={[...counts.keys()].sort().map((y) => ({ key: y, label: y, value: counts.get(y)!, text: formatInt(counts.get(y)!), tone: "blue" as const }))}
-      />
-    </div>
+    <PhonePart title="The year they end" line={`${formatInt(most)} end in ${year}, the most of any year.`} className="mt-3">
+      <div className="max-w-xl max-sm:pt-3">
+        <p className="text-sm font-bold max-sm:sr-only">The year they end</p>{" "}
+        <BarRows
+          className="mt-2"
+          label={`${label}: entries by the year the bar ends`}
+          rows={[...counts.keys()].sort().map((y) => ({ key: y, label: y, value: counts.get(y)!, text: formatInt(counts.get(y)!), tone: "blue" as const }))}
+        />
+      </div>
+    </PhonePart>
   );
 }
 

@@ -262,6 +262,10 @@ def table_ddl(cfg: dict) -> list[str]:
         # The board (/today) reads wage-request events by time, INDEXED BY this name: it was made
         # on production by hand and is written here so a rebuilt database has it too.
         *(["CREATE INDEX IF NOT EXISTS pwd_events_recent ON pwd_case_events (changed_at)"] if e == "pwd_case_events" else []),
+        # The decision activity page counts each program's moves by day over 90 days (rollUp, src/lib/db/changes.ts).
+        # Without this the seasonal one read every event on record.
+        *(["CREATE INDEX IF NOT EXISTS seasonal_events_recent ON seasonal_case_events (changed_at)"]
+          if e == "seasonal_case_events" else []),
     ]
 
 

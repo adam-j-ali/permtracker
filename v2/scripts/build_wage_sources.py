@@ -30,7 +30,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_kept_reads import kept_build, remember_build  # noqa: E402
+from lib_kept_reads import LCA_LOADERS, kept_rows  # noqa: E402
 from lib_db import Database, nothing_read, record_run, rows_of, write_doc  # noqa: E402
 
 DOC_KEY = "lca_wage_sources"
@@ -39,6 +39,8 @@ TOP_PUBLISHERS = 15
 TOP_SURVEYS = 25
 TOP_EMPLOYERS = 25
 MIN_EMPLOYER_LCAS = 20
+# How long the counts stand with no new file: only a write no loader recorded is waiting on it.
+KEEP_DAYS = 7
 
 # Spellings of one survey firm, grouped. Matched on the publisher's letters
 # with company words dropped; anything not listed stands as its own group.
@@ -100,11 +102,18 @@ def publisher_key(name: str) -> str:
     return label if any(label == g for g, _ in PUBLISHER_GROUPS) else f"~{_letters(name)}"
 
 
+def lca_rows(db: Database, name: str, sql: str) -> list:
+    """One count over the H-1B files, kept until one of them loads or its statement changes (lib_kept_reads.py). The
+    five of them read every row, 253 seconds of the rebuild after a release (Dec 26 2026), for the same counts; the
+    page itself is worked out again each run, so a change of rule or of an employer's page shows at the next one."""
+    return kept_rows(db, f"wage-sources-{name}", sql, lambda: rows_of(db.execute(sql)), hours=KEEP_DAYS * 24, loaders=LCA_LOADERS)
+
+
 def read(db: Database) -> dict:
     by_year: dict[int, Counter] = defaultdict(Counter)
-    for fy, oes, other, n in rows_of(db.execute(
-            "SELECT fiscal_year, pw_oes_year IS NOT NULL, pw_other_source, COUNT(*) FROM lca_cases "
-            "WHERE pw_wage IS NOT NULL GROUP BY 1, 2, 3")):
+    for fy, oes, other, n in lca_rows(
+            db, "kinds", "SELECT fiscal_year, pw_oes_year IS NOT NULL, pw_other_source, COUNT(*) FROM lca_cases "
+            "WHERE pw_wage IS NOT NULL GROUP BY 1, 2, 3"):
         if num(oes):
             kind = "OES"
         else:
@@ -114,24 +123,24 @@ def read(db: Database) -> dict:
     # Every LCA held, read or not, so the page can leave out a year the
     # detail backfill hasn't finished: a partial year reads as the whole one.
     all_by_year: dict[int, int] = {}
-    for fy, n in rows_of(db.execute("SELECT fiscal_year, COUNT(*) FROM lca_cases GROUP BY 1")):
+    for fy, n in lca_rows(db, "years", "SELECT fiscal_year, COUNT(*) FROM lca_cases GROUP BY 1"):
         all_by_year[num(fy)] = num(n)
     publishers = Counter()
-    for name, n in rows_of(db.execute(
-            "SELECT pw_survey_publisher, COUNT(*) FROM lca_cases WHERE pw_other_source = 'Survey' "
-            "AND pw_survey_publisher IS NOT NULL GROUP BY 1")):
+    for name, n in lca_rows(
+            db, "publishers", "SELECT pw_survey_publisher, COUNT(*) FROM lca_cases WHERE pw_other_source = 'Survey' "
+            "AND pw_survey_publisher IS NOT NULL GROUP BY 1"):
         publishers[str(name)] += num(n)
     surveys = Counter()
-    for name, n in rows_of(db.execute(
-            "SELECT pw_survey_name, COUNT(*) FROM lca_cases WHERE pw_other_source = 'Survey' "
-            "AND pw_survey_name IS NOT NULL GROUP BY 1")):
+    for name, n in lca_rows(
+            db, "surveys", "SELECT pw_survey_name, COUNT(*) FROM lca_cases WHERE pw_other_source = 'Survey' "
+            "AND pw_survey_name IS NOT NULL GROUP BY 1"):
         surveys[" ".join(str(name).split())] += num(n)
     emp_total = Counter()
     emp_survey = Counter()
     names: dict[str, str] = {}
-    for slug, name, n, s in rows_of(db.execute(
-            "SELECT employer_slug, MAX(employer_name), COUNT(*), SUM(pw_other_source = 'Survey') FROM lca_cases "
-            "WHERE pw_wage IS NOT NULL AND employer_slug IS NOT NULL GROUP BY employer_slug")):
+    for slug, name, n, s in lca_rows(
+            db, "employers", "SELECT employer_slug, MAX(employer_name), COUNT(*), SUM(pw_other_source = 'Survey') FROM lca_cases "
+            "WHERE pw_wage IS NOT NULL AND employer_slug IS NOT NULL GROUP BY employer_slug"):
         emp_total[str(slug)] += num(n)
         emp_survey[str(slug)] += num(s)
         names.setdefault(str(slug), str(name or slug))
@@ -189,10 +198,8 @@ def main() -> int:
     args = ap.parse_args()
     started = time.time()
     db = Database()
-    if not args.dry_run and kept_build(db, "wage-sources"):
-        log("no H-1B file has loaded since the last build, so it stands")
-        return 0
-    as_of = str(rows_of(db.execute("SELECT MAX(decision_date) FROM lca_cases WHERE pw_wage IS NOT NULL"))[0][0] or "")[:10]
+    newest = lca_rows(db, "newest", "SELECT MAX(decision_date) FROM lca_cases WHERE pw_wage IS NOT NULL")
+    as_of = str((newest[0][0] if newest else None) or "")[:10]
     doc = plan(read(db), as_of)
     log(f"LCAs with a prevailing wage on file {doc['rows']:,}; years {[y['fy'] for y in doc['years']]}; "
         f"top publisher {doc['publishers'][0]['name'] if doc['publishers'] else '-'}")
@@ -204,7 +211,6 @@ def main() -> int:
     write_doc(db, DOC_KEY, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     record_run(db, "build_wage_sources.py", status="ok", rows_written=1,
                note=f"{doc['rows']:,} LCAs with a prevailing wage source", started_at=started)
-    remember_build("wage-sources", started)
     log("  ok  written")
     return 0
 

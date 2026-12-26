@@ -100,7 +100,7 @@ export function MonthlyFlow({ months, gapReason, search = false }: { months: rea
           </Fragment>
         ))}
       </div>{" "}
-      <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3 [&>*]:min-w-0">
+      <dl className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(5.75rem,1fr))] gap-2 sm:gap-3 [&>*]:min-w-0">
         <div className="bg-soft-wait p-3 sm:p-4 border-2 border-border">
           <dt className="text-sm font-bold">Filed</dt>{" "}
           <dd className="mt-1 font-heading text-xl font-bold tabular-nums sm:text-3xl">{formatInt(totals.filed)}</dd>

@@ -274,16 +274,21 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       }
       pictures={
         <>
-          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} />{" "}
+          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} foldRest />{" "}
 
-          <PwdMonthsSection
-            bars={bars}
-            months={monthDays}
-            frontDay={line?.day ?? null}
-            frontMonth={frontMonth}
-            where={where}
-            filesThrough={nowDocs.trend?.filesThrough ?? null}
-          />{" "}
+          {/* A phone's month board above already answers for the reader's month, so the whole record opens from its line. */}
+          <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} are decided.` : "Every month decided and still waiting."} className="mt-12 sm:mt-0">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <PwdMonthsSection
+                bars={bars}
+                months={monthDays}
+                frontDay={line?.day ?? null}
+                frontMonth={frontMonth}
+                where={where}
+                filesThrough={nowDocs.trend?.filesThrough ?? null}
+              />
+            </div>
+          </PhonePart>{" "}
 
           {summary && summary.byMonth.length > 0 ? (
             <details className="group/fold mt-4">

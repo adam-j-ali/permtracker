@@ -55,7 +55,7 @@ import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
 import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
-import { howSoonFigure, stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
+import { howSoonFigure, stepTrend, windowText, type ReportedSummary, type SideFigure } from "@/lib/reportedSummary";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -248,6 +248,12 @@ export default async function GreenCardTimelinesPage() {
   const waitingLine = waitingLead ? `${waitingLead.label}: ${formatInt(waitingLead.count)} of the ${formatInt(summary!.waiting.heard)} people heard from.` : "By step, category and country.";
   const rfeLead = board?.rfe.total ? board.rfe.byReason[0] : undefined;
   const rfeLine = rfeLead ? `${formatInt(board!.rfe.total)} reported. The most common reason: ${rfeLead.label}.` : "What they asked about, and how they ended.";
+  const besideLine = (side: readonly SideFigure[] | undefined) => {
+    const first = side?.find((s) => s.median !== null);
+    return first ? `${first.label}: half within ${formatInt(first.median!)} days.` : undefined;
+  };
+  const caseSide = summary?.side?.filter((s) => !CONSULATE_SIDE.has(s.id));
+  const consulateSide = summary?.side?.filter((s) => CONSULATE_SIDE.has(s.id));
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
   const agencyNotes = agencyStepNotes(posted ? { published: posted.published, newest: posted.newest } : null);
   const papers = waitPapers(posted);
@@ -365,18 +371,32 @@ export default async function GreenCardTimelinesPage() {
                     case finished.
                   </p>
                 </FinePrint>{" "}
-                <BesideTheCase side={summary.side?.filter((s) => !CONSULATE_SIDE.has(s.id))} />{" "}
-                <BesideTheCase side={summary.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="After the consulate interview" />{" "}
+                {besideLine(caseSide) ? (
+                  <PhonePart title="RFEs, H-4 and student papers, and denials" line={besideLine(caseSide)} className="mt-8 sm:mt-0">
+                    <div className="max-sm:[&>div]:mt-4 max-sm:[&>div>h3]:sr-only">
+                      <BesideTheCase side={caseSide} />
+                    </div>
+                  </PhonePart>
+                ) : null}{" "}
+                {besideLine(consulateSide) ? (
+                  <PhonePart title="After the consulate interview" line={besideLine(consulateSide)} row className="sm:mt-0">
+                    <div className="max-sm:[&>div]:mt-4 max-sm:[&>div>h3]:sr-only">
+                      <BesideTheCase side={consulateSide} title="After the consulate interview" />
+                    </div>
+                  </PhonePart>
+                ) : null}{" "}
                 {soonStep && stepChoices ? (
-                  <div id="how-soon" className="mt-10 scroll-mt-24">
-                    <h3 className="font-heading text-xl font-bold sm:text-2xl">Pick any step and any time</h3>{" "}
-                    <p className="mt-2 mb-4 max-w-2xl text-base text-muted-foreground">
-                      How soon people got it: the last month, one month, or your own dates.
-                    </p>{" "}
-                    <SearchParamsBoundary>
-                      <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} />
-                    </SearchParamsBoundary>
-                  </div>
+                  <PhonePart title="Pick any step and any time" line={`${formatInt(stepChoices.steps.length)} steps: how soon people got each one.`} row className="sm:mt-0">
+                    <div id="how-soon" className="mt-10 scroll-mt-24 max-sm:mt-4">
+                      <h3 className="font-heading text-xl font-bold sm:text-2xl max-sm:sr-only">Pick any step and any time</h3>{" "}
+                      <p className="mt-2 mb-4 max-w-2xl text-base text-muted-foreground">
+                        How soon people got it: the last month, one month, or your own dates.
+                      </p>{" "}
+                      <SearchParamsBoundary>
+                        <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} />
+                      </SearchParamsBoundary>
+                    </div>
+                  </PhonePart>
                 ) : null}{" "}
                 <p className="mt-6 max-w-3xl text-base leading-relaxed">
                   What each step means, and what to do while you wait:{" "}
@@ -452,7 +472,15 @@ export default async function GreenCardTimelinesPage() {
             </PhonePart>
           ) : null}{" "}
           {/* People with your priority date (N27 Q.2): asked in the groups as "PD Nov 2024, has anyone got their EAD?" */}
-          <PriorityDateCohorts />{" "}
+          <PhonePart
+            title="People with your priority date"
+            line={summary?.waiting.open ? `${formatInt(summary.waiting.heard)} people heard from in the last year.` : "Pick your category, country and month."}
+            className="mt-12 sm:mt-0"
+          >
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <PriorityDateCohorts />
+            </div>
+          </PhonePart>{" "}
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="waiting-h">
             <SectionFold headingId="waiting-h" title="Who&apos;s waiting, and where" line={waitingLine}>

@@ -50,7 +50,7 @@ import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
 import { getStageStats, stageDurationFor } from "@/lib/db/stageStats";
-import { formatAsOf } from "@/lib/dolFormat";
+import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatShareOf, formatWholeShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
@@ -231,6 +231,11 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   const ended = cases === 0 ? monthly : 0;
 
   const asOfText = asOf ? formatAsOf(asOf) : null;
+  // What each part a phone keeps closed says under its heading.
+  const busiestWeek = Math.max(0, ...weeks.map((w) => w.total));
+  const topMonth = [...cohorts].sort((a, b) => (b.stages[status] ?? 0) - (a.stages[status] ?? 0))[0];
+  const topMonthName = topMonth ? formatMonth(topMonth.month) : null;
+  const topMove = moves?.rows[0];
   const lede = ended ? (
     <>
       {formatInt(ended)} PERM {ended === 1 ? "case has" : "cases have"} ended at {stageInSentence(status)}. It&apos;s a final status, so
@@ -497,6 +502,8 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         {listing === "list" && aged ? (
           <PageSection
             id="how-old"
+            foldOnPhone
+            foldLine={`Median age on leaving: ${formatDays(aged.median)}.`}
             title="How old cases were when they left"
             lede={
               <>
@@ -530,6 +537,8 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         {listing === "list" && weeks.some((w) => w.total > 0) ? (
           <PageSection
             id="each-week"
+            foldOnPhone
+            foldLine={`Busiest week: ${formatInt(busiestWeek)} left.`}
             title="Cases leaving this step each week"
             lede="How many left each week since our check began, and where they went."
           >
@@ -540,6 +549,8 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         {moves ? (
           <PageSection
             id="where-next"
+            foldOnPhone
+            foldLine={topMove ? `${topMove.label}: ${formatInt(topMove.n)} of ${formatInt(moves.total)} moves.` : undefined}
             title="Where cases go from here"
             lede={`All ${formatInt(moves.total)} moves out of this step our check has seen since August 30, 2026.`}
           >
@@ -562,6 +573,8 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         {monthly > 0 ? (
           <PageSection
             id="filing-months"
+            foldOnPhone
+            foldLine={topMonth && topMonthName ? `Most were filed in ${topMonthName}: ${formatInt(topMonth.stages[status] ?? 0)}.` : undefined}
             title="Which filing months these come from"
             lede={
               ended

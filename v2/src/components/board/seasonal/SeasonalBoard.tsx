@@ -27,7 +27,7 @@ import type { FlagSummary } from "@/lib/db/flagCases";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getDailyDecisions, type DailyDecisions } from "@/lib/db/publicData";
-import { filedSince, getSeasonalBoardReads, getSeasonalDecisionHours, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
+import { filedSince, getSeasonalBoardReads, getSeasonalDecisionHours, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
 import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -66,7 +66,7 @@ import type { SeasonalTiming } from "@/lib/seasonalTiming";
 import { softFail } from "@/lib/softRead";
 import { seasonalStep } from "@/lib/step/schemes";
 import { seasonalRecords } from "@/lib/step/seasonalRecords";
-import { easternDay, MS_PER_DAY } from "@/lib/time";
+import { easternDay } from "@/lib/time";
 import { longDate, monthDay } from "@convex/lib/months";
 import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
 import { isDolWorkday } from "@/lib/pulseStats";
@@ -330,7 +330,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
 
   // Each program's two records for the pick (src/lib/step/seasonalRecords.ts), from the reads above: the decisions from
   // the whole record by the hour, else the board's MOVE_DAYS read.
-  const movesFrom = decisionHours ? decisionHours.from : reads ? reads.now - MOVE_DAYS * MS_PER_DAY : null;
+  const movesFrom = decisionHours ? decisionHours.from : reads ? reads.movesFrom : null;
   const recordsOf = (program: SeasonalProgram) => {
     const r = seasonalRecords({
       program,

@@ -10,7 +10,7 @@ import { validateInputLengths, INPUT_LIMITS } from "./lib/validation";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
 import { buildDefaultProfile } from "./lib/userDefaults";
-import { asksFacts, countsFacts, EARLIER_DATES_COUNT, factsOpen } from "./lib/countedFacts";
+import { asksFacts, countsFacts, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { PUBLIC_FIGURES_VERSION } from "./lib/policyConsent";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
@@ -160,10 +160,13 @@ export const setCountCaseDates = mutation({
   },
 });
 
-/** What Settings' switch shows: whether this account's cases count, and whether its words name every counted fact yet. */
+/**
+ * What Settings' switch shows: whether this account's cases count (`on`), whether the policy names every counted fact yet
+ * (`facts`), and whether every fact of this account's counts (`all`) or only the dates it agreed to before that.
+ */
 export const caseCounting = query({
   args: {},
-  returns: v.union(v.null(), v.object({ on: v.boolean(), facts: v.boolean() })),
+  returns: v.union(v.null(), v.object({ on: v.boolean(), facts: v.boolean(), all: v.boolean() })),
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (userId === null) return null;
@@ -173,9 +176,10 @@ export const caseCounting = query({
     ]);
     if (!profile) return null;
     const facts = factsOpen();
-    // Until an older account answers, its switch reads off: nothing of its cases counts (lib/countedFacts.ts).
-    const on = facts && !EARLIER_DATES_COUNT ? countsFacts({ user, profile }) : profile.countCaseDates === true;
-    return { on, facts };
+    const all = countsFacts({ user, profile });
+    // While an older account's earlier dates don't count, its switch reads off until it answers (lib/countedFacts.ts).
+    const on = facts && !earlierDatesCount() ? all : profile.countCaseDates === true;
+    return { on, facts, all };
   },
 });
 

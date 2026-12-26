@@ -30,6 +30,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
+import { PhonePart } from "@/components/ui/phone-part";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
 import { SplitBar } from "@/components/data/FigureVisual";
@@ -192,69 +193,81 @@ export default async function ImmigrationJudgesPage() {
           <JudgesExplorer data={packed} newestFy={doc.fy} />
         </div>
       </section>{" "}
-      <section aria-labelledby="judges-by-title" className="mt-12">
-        <h2 id="judges-by-title" className={SECTION_TITLE}>
-          Judges by nationality and representation
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          Pick the cases to count: people from one country, people with or without a representative, or both. Each
-          judge&apos;s decisions in just those cases come back, with how they ended. A person counts as represented when a
-          representative&apos;s form (an EOIR-28) was on file by the decision, EOIR&apos;s own measure.
-        </p>{" "}
-        {nationalities.length > 0 ? (
-          <JudgesFilter nationalities={nationalities} years={fiscalYears(courtsDoc.national)} fy={courtsDoc.fy} className="mt-5" />
-        ) : null}{" "}
-        <p className="mt-4 max-w-3xl text-base leading-relaxed">
-          Count judges by court, custody or case type too.{" "}
-          <Link href={`${COURTS_PATH}/explore?group_by=judge`} className="link font-semibold">
-            Compare judges your way
-          </Link>
-        </p>
-      </section>{" "}
-      <section aria-labelledby="clock-title" className="mt-12">
-        <h2 id="clock-title" className={SECTION_TITLE}>
-          How long a court case has been open
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          {`Enter the day the court received a case and pick its court. The clock counts the days since, beside the middle wait of the cases that court decided in FY${courtsDoc.fy}.`}
-        </p>{" "}
-        <div className="mt-5 max-w-3xl">
-          <CourtClock courts={clockCourts} fy={courtsDoc.fy} />
+            <PhonePart title="Judges by nationality and representation" line={nationalities.length > 0 ? `${formatInt(nationalities.length)} countries, with or without a representative.` : "With or without a representative."} className="mt-12 sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section aria-labelledby="judges-by-title" className="mt-12">
+            <h2 id="judges-by-title" className={SECTION_TITLE}>
+              Judges by nationality and representation
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              Pick the cases to count: people from one country, people with or without a representative, or both. Each
+              judge&apos;s decisions in just those cases come back, with how they ended. A person counts as represented when a
+              representative&apos;s form (an EOIR-28) was on file by the decision, EOIR&apos;s own measure.
+            </p>{" "}
+            {nationalities.length > 0 ? (
+              <JudgesFilter nationalities={nationalities} years={fiscalYears(courtsDoc.national)} fy={courtsDoc.fy} className="mt-5" />
+            ) : null}{" "}
+            <p className="mt-4 max-w-3xl text-base leading-relaxed">
+              Count judges by court, custody or case type too.{" "}
+              <Link href={`${COURTS_PATH}/explore?group_by=judge`} className="link font-semibold">
+                Compare judges your way
+              </Link>
+            </p>
+          </section>
         </div>
-      </section>{" "}
-      <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
-        <h2 id="read-title" className={CARD_TITLE}>
-          What a judge&apos;s figures can tell you
-        </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          A judge&apos;s outcomes follow the cases the court assigns.
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          A judge who hears a detained docket, children&apos;s
-          cases or cases from one country decides a different mix than a judge with a general calendar, and a case
-          with a lawyer ends differently from one without.
-        </p>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          So a share here says what happened in that judge&apos;s
-          courtroom, not how a new case will go, and it isn&apos;t a ranking.
-        </p>{" "}
-        <p className="mt-3 text-base leading-relaxed">
-          <KeepWhole>{`Each figure is worked out here from the Justice Department's monthly immigration court case file, dated ${asOf}, read from`}</KeepWhole>{" "}
-          <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
-            EOIR&apos;s FOIA Library
-          </a>
-          . Judges are named as EOIR&apos;s own judge list names them. The court totals, with what&apos;s waiting and the
-          wait for a decision, are on{" "}
-          <Link href={COURTS_PATH} className="link">
-            the immigration court backlog
-          </Link>
-          . What happens when a decision is appealed is on{" "}
-          <Link href={APPEALS_PATH} className="link">
-            the BIA appeals page
-          </Link>
-          .
-        </p>
-      </section>{" "}
+      </PhonePart>{" "}
+            <PhonePart title="How long a court case has been open" line={courtsDoc.national.median_days ? `Half the cases courts decided in FY${courtsDoc.fy} took ${formatInt(courtsDoc.national.median_days)} days or less.` : "Count the days since a court received it."} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section aria-labelledby="clock-title" className="mt-12">
+            <h2 id="clock-title" className={SECTION_TITLE}>
+              How long a court case has been open
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              {`Enter the day the court received a case and pick its court. The clock counts the days since, beside the middle wait of the cases that court decided in FY${courtsDoc.fy}.`}
+            </p>{" "}
+            <div className="mt-5 max-w-3xl">
+              <CourtClock courts={clockCourts} fy={courtsDoc.fy} />
+            </div>
+          </section>
+        </div>
+      </PhonePart>{" "}
+            <PhonePart title="What a judge's figures can tell you" line={`Outcomes follow the cases a court assigns. File dated ${asOf}.`} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
+            <h2 id="read-title" className={CARD_TITLE}>
+              What a judge&apos;s figures can tell you
+            </h2>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              A judge&apos;s outcomes follow the cases the court assigns.
+            </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              A judge who hears a detained docket, children&apos;s
+              cases or cases from one country decides a different mix than a judge with a general calendar, and a case
+              with a lawyer ends differently from one without.
+            </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              So a share here says what happened in that judge&apos;s
+              courtroom, not how a new case will go, and it isn&apos;t a ranking.
+            </p>{" "}
+            <p className="mt-3 text-base leading-relaxed">
+              <KeepWhole>{`Each figure is worked out here from the Justice Department's monthly immigration court case file, dated ${asOf}, read from`}</KeepWhole>{" "}
+              <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
+                EOIR&apos;s FOIA Library
+              </a>
+              . Judges are named as EOIR&apos;s own judge list names them. The court totals, with what&apos;s waiting and the
+              wait for a decision, are on{" "}
+              <Link href={COURTS_PATH} className="link">
+                the immigration court backlog
+              </Link>
+              . What happens when a decision is appealed is on{" "}
+              <Link href={APPEALS_PATH} className="link">
+                the BIA appeals page
+              </Link>
+              .
+            </p>
+          </section>
+        </div>
+      </PhonePart>{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );

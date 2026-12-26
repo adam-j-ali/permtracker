@@ -3,8 +3,9 @@
 /**
  * Settings' switch: count this account's cases in the public figures. On, each saved case's counted facts
  * (convex/lib/countedFacts.ts) go toward the waits the public pages show, and no case is ever listed. Off, they leave at
- * the next build, within the hour. An account from before the policy named those facts reads off until it says yes. The
- * Privacy Policy says the same, under "Your Cases in the Public Figures".
+ * the next build, within the hour. An account from before the policy named those facts counts only the dates it agreed to
+ * then, says so here, and adds the rest with one button. The Privacy Policy says the same, under "Your Cases in the Public
+ * Figures".
  */
 
 import { useState } from "react";
@@ -12,6 +13,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { PUBLIC_FIGURES_VERSION } from "@convex/lib/policyConsent";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
@@ -46,6 +48,7 @@ export default function CountCasesToggle() {
     );
   }
 
+  const datesOnly = counting?.on === true && counting.all === false;
   return (
     <SettingsCard title="Public wait times">
       <div className="flex items-center justify-between gap-4">
@@ -55,14 +58,22 @@ export default function CountCasesToggle() {
           </Label>
           <p id="count-cases-description" className="mt-1 text-sm text-muted-foreground">
             <KeepWhole>
-              {"The steps, dates, country and office on your cases count toward the wait times on our public pages. No name, " +
-                "employer, job or case number is shared, and no case is ever shown on its own. Switch it off and they leave " +
-                "the figures within the hour."}
+              {(datesOnly
+                ? "The days your steps were filed and decided, the I-140's category and premium processing count toward the wait " +
+                  "times on our public pages. "
+                : "The steps, dates, country and office on your cases count toward the wait times on our public pages. ") +
+                "No name, employer, job or case number is shared, and no case is ever shown on its own. Switch it off and " +
+                "they leave the figures within the hour."}
             </KeepWhole>{" "}
             <Link href="/privacy#counted-cases" className="link">
               How it&apos;s handled
             </Link>
           </p>
+          {datesOnly ? (
+            <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => handleToggle(true)} disabled={isUpdating}>
+              Count the country and office too
+            </Button>
+          ) : null}
         </div>
         <Switch
           id="count-cases-toggle"

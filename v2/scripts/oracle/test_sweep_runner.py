@@ -21,6 +21,8 @@ git, flock, timeout, nice, systemctl, date), each writing what it was asked to o
   8. The morning's page-date check waits for a pass still running: a pass stamps today's dates as it writes and
      expires its pages only as it ends, so a page read in between is waiting on the pass, never a missed refresh
      (the 4:10 AM full pass ended at 6:01 AM on Dec 4 2026, a minute after the 6:00 AM check read its pages).
+  9. The rebuild after a deploy waits until the release is 15 minutes old, before it takes the lock or the checkout,
+     never past 20 minutes, and not at all when the release's time can't be read. No other job waits.
 
 Run: python3 scripts/oracle/test_sweep_runner.py
 """
@@ -75,15 +77,27 @@ FAKE_NICE = r"""#!/bin/bash
 shift 2; exec "$@"
 """
 # systemctl show <timer> -p NextElapseUSecRealtime --value: the same answer for every timer, from $SWEEP_NEXT.
-# systemctl is-active: active for as many calls as $SWEEP_ACTIVE_FILE holds, then inactive (exit 3, as systemd does).
+# systemctl is-active: one word a unit, the way systemd answers for a oneshot one. The last unit asked about is "activating"
+# for as many calls as $SWEEP_ACTIVE_FILE holds, then every one is inactive; systemd exits 3 for both.
 FAKE_SYSTEMCTL = r"""#!/bin/bash
 echo "systemctl $*" >> "$SWEEP_LOG"
 if [ "$1" = is-active ]; then
   n=$(cat "$SWEEP_ACTIVE_FILE" 2>/dev/null || echo 0)
-  if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$SWEEP_ACTIVE_FILE"; exit 0; fi
-  exit 3
+  shift; last=inactive
+  if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$SWEEP_ACTIVE_FILE"; last=activating; fi
+  while [ $# -gt 1 ]; do [ "$1" = --quiet ] || echo inactive; shift; done
+  echo "$last"; exit 3
 fi
 echo "$SWEEP_NEXT"
+"""
+# stat -c %Y <the live release>: made as many minutes ago as the next number in $SWEEP_AGES_FILE, whose last one stays;
+# no number, and it can't be read.
+FAKE_STAT = r"""#!/bin/bash
+echo "stat $*" >> "$SWEEP_LOG"
+read -r age rest < "$SWEEP_AGES_FILE"
+[ -n "$age" ] || exit 1
+[ -n "$rest" ] && echo "$rest" > "$SWEEP_AGES_FILE"
+echo $(( $(/bin/date +%s) - age * 60 ))
 """
 # date +%s, date -u +%u and date -d "<when>" +%s, the last one read by the real python (BSD date has no -d).
 FAKE_DATE = r"""#!/bin/bash
@@ -104,9 +118,10 @@ LAST_RECORD: dict[str, str | None] = {"code": None}
 
 
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
-        slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None) -> tuple[int, list[str], str]:
+        slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None,
+        ages: tuple[int, ...] = (600,)) -> tuple[int, list[str], str]:
     """The script's exit code, the calls it made, and what it printed. `record` is the builders' code the last
-    rebuild left (none by default)."""
+    rebuild left (none by default); `ages` the live release's age in minutes at each look."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
         (t / "bin").mkdir()
@@ -115,7 +130,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "env" / "uscis.env").write_text("DATABASE_URL=http://127.0.0.1:1\n")
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
         stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
-                     "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE}
+                     "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE, "stat": FAKE_STAT}
         for name in ("node", "git", "sleep"):
             stand_ins[name] = RECORD
         stand_ins["curl"] = FAKE_CURL
@@ -130,6 +145,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         if record is not None:
             docs_tree.write_text(record + "\n")
         (t / "active").write_text(str(active))
+        (t / "ages").write_text(" ".join(map(str, ages)) + "\n")
         now = int(subprocess.run(["/bin/date", "+%s"], capture_output=True, text=True).stdout)
         env = {
             "PATH": f"{t / 'bin'}:/usr/bin:/bin",
@@ -139,6 +155,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             # The stand-in date reads "@<epoch>"; the real one reads systemd's own wording.
             "SWEEP_NEXT": "" if next_sweep_min is None else f"@{now + next_sweep_min * 60}",
             "REAL_PYTHON": sys.executable, "HOME": tmp, "SWEEP_ACTIVE_FILE": str(t / "active"),
+            "SWEEP_AGES_FILE": str(t / "ages"),
             "PT_DOCS_TREE": str(docs_tree),
         }
         res = subprocess.run(["/bin/bash", str(SCRIPT), job], env=env, capture_output=True, text=True, timeout=120)
@@ -396,6 +413,37 @@ def main() -> int:
     waits = [c for c in calls if c == "sleep 60"]
     check("a pass that never ends holds it 75 minutes at most, before the 7:30 AM report, then the dates are read anyway",
           len(waits) == 75 and any("check_page_dates.py" in c for c in calls), str(len(waits)))
+
+    # No two jobs can wait for each other: the only one that waits is one no job waits for, and it takes its own lock.
+    text = SCRIPT.read_text()
+    waiting = re.findall(r"^  ([a-z-]+)\)(?:(?!;;).)*?\bwait_for_passes\b", text[text.index('case "$job" in'):], re.M | re.S)
+    units = re.search(r"PASS_UNITS=\((.*?)\)", text, re.S).group(1)
+    check("only the health check waits for a pass, and no pass is the health check",
+          waiting == ["ingest-health"] and "ingest-health" not in units, f"{waiting} {units}")
+    check("its lock is one no pass takes", "ingest" not in re.findall(r"permtracker-sweep@([a-z]+)-", units))
+
+    # 9. The rebuild after a deploy starts once the release has settled.
+    def waited(calls: list[str]) -> int:
+        return calls.count("sleep 60")
+
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(15,))
+    check("a release 15 minutes old is rebuilt at once", waited(calls) == 0 and len(scripts_run(calls)) == 10, str(calls[:4]))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(13, 14, 15))
+    check("a newer one is waited for, a minute at a time, and says so",
+          code == 0 and waited(calls) == 2 and len(scripts_run(calls)) == 10 and "the rebuild waits" in out, f"{waited(calls)} {out[:200]}")
+    lock = next(i for i, c in enumerate(calls) if c.startswith("flock -n 9"))
+    check("before the lock and the checkout, so the daytime passes run meanwhile and the newest release is what's rebuilt",
+          max((i for i, c in enumerate(calls) if c == "sleep 60"), default=len(calls)) < lock < next(i for i, c in enumerate(calls) if c.startswith("git")))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(14, 0, 14, 15))
+    check("a release made during the wait is waited for too", waited(calls) == 3, str(waited(calls)))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(0,))
+    check("never past 20 minutes, then it rebuilds anyway", code == 0 and waited(calls) == 20 and len(scripts_run(calls)) == 10, str(waited(calls)))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=())
+    check("a release whose time can't be read is never waited for", code == 0 and waited(calls) == 0 and len(scripts_run(calls)) == 10)
+    check("no other job waits for a release", all(waited(run(j, ages=(0,))[1]) == 0 for j in ("case-status-active", "case-status-pending", "pwd-active")))
+    settle, most = (int(re.search(rf"\b{n}=(\d+)", src).group(1)) for n in ("SETTLE_MIN", "SETTLE_MAX_MIN"))
+    check("the wait leaves the rebuild 50 minutes or more of its unit's time", limit - most >= 50, f"{limit} - {most}")
+    check("and after it the night's release is still far enough ahead of the 4:10 AM sweep", 100 - settle >= give_way, f"{settle} {give_way}")
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     return 1 if failures else 0
 
