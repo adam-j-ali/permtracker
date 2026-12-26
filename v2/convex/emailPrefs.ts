@@ -89,6 +89,7 @@ import { turnOffAlerts, turnOffNewsAndDigest } from "./lib/listMailOff";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { bulletinStopped } from "./lib/bulletinDate";
 import { deleteWatch, watchStateFor } from "./lib/uscisWatchStore";
+import { openMoveFrom, stopsReach } from "./lib/movedFrom";
 
 /**
  * Render the React template, or fall back to text only.
@@ -485,6 +486,8 @@ export const stateValidator = v.object({
       }),
     ),
   ),
+  /** The account that used this address moved to another one in the last week. The emailed link's page only. */
+  moved: v.optional(v.boolean()),
 });
 
 /** Does any alert, digest, news or account row exist for this address? */
@@ -626,7 +629,10 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
 
 /** What the emailed link's page shows: everything on, and every sign-up still waiting, with its confirm link. */
 async function linkStateFor(ctx: QueryCtx, email: string) {
-  return { ...(await stateForEmail(ctx, email)), waiting: await waitingSignups(ctx, email, unsubscribeSecret()) };
+  // For the week after an account moved off the address, its page says so and offers the stop. The new address and what
+  // it gets are never shown: this inbox may be someone else's now.
+  const moved = (await openMoveFrom(ctx, email)) !== null;
+  return { ...(await stateForEmail(ctx, email)), waiting: await waitingSignups(ctx, email, unsubscribeSecret()), ...(moved ? { moved } : {}) };
 }
 
 /**
@@ -792,7 +798,7 @@ export const disableByToken = internalMutation({
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "prefs");
     if (!email) return null;
-    await disableForEmail(ctx, email, args.kind, args.id);
+    for (const at of await stopsReach(ctx, email)) await disableForEmail(ctx, at, args.kind, args.id);
     return await linkStateFor(ctx, email);
   },
 });
@@ -863,17 +869,22 @@ export const unsubscribeAllByToken = internalMutation({
     if (!email) return null;
     const now = Date.now();
 
-    await turnOffAlerts(ctx, email, now);
-    await turnOffNewsAndDigest(ctx, email, now);
+    const reach = await stopsReach(ctx, email);
+    for (const at of reach) {
+      await turnOffAlerts(ctx, at, now);
+      await turnOffNewsAndDigest(ctx, at, now);
+    }
     await ctx.runMutation(internal.notifications.unsubscribeWeeklyByEmail, { email });
     // The stop goes on the address's contact at the mail provider (an action: external API). The contact is
     // kept, marked unsubscribed, and created that way for an account that has none: the list is filled
     // from the accounts before each product update, so a stop that left no contact was undone by it.
-    const account = await getUserByEmail(ctx, email);
-    await ctx.scheduler.runAfter(0, internal.marketingEmail.setContactUnsubscribed, {
-      email,
-      createIfMissing: account !== null && !account.deletedAt,
-    });
+    for (const at of reach) {
+      const account = await getUserByEmail(ctx, at);
+      await ctx.scheduler.runAfter(0, internal.marketingEmail.setContactUnsubscribed, {
+        email: at,
+        createIfMissing: account !== null && !account.deletedAt,
+      });
+    }
 
     return await linkStateFor(ctx, email);
   },

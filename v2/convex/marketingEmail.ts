@@ -270,6 +270,45 @@ export const setContactUnsubscribed = internalAction({
 });
 
 /**
+ * An account changed its email (convex/emailMove.ts): its contact follows with the same choice, and a stop at either
+ * address stays a stop. No contact means the address isn't on the list yet, and the next sync adds the account.
+ */
+export const moveContact = internalAction({
+  args: { from: v.string(), to: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { from, to }): Promise<null> => {
+    const failed = (step: string, status: number) =>
+      recordError(ctx, "action", "marketingEmail.moveContact", new Error(`Resend ${status} at ${step}`));
+    try {
+      const apiKey = getApiKey();
+      const old = await resendFetch(`/contacts/${encodeURIComponent(from)}`, apiKey);
+      if (old.status === 404) return null;
+      if (!old.ok) {
+        await failed("read", old.status);
+        return null;
+      }
+      const { unsubscribed, first_name }: ResendContactResponse & { first_name?: string | null } = await old.json();
+      // An existing contact is only ever stopped here, never started.
+      let res = unsubscribed
+        ? await resendFetch(`/contacts/${encodeURIComponent(to)}`, apiKey, { method: "PATCH", body: { unsubscribed: true } })
+        : await resendFetch(`/contacts/${encodeURIComponent(to)}`, apiKey);
+      if (res.status === 404) {
+        res = await resendFetch("/contacts", apiKey, {
+          method: "POST",
+          body: { email: to, unsubscribed, ...(first_name ? { first_name } : {}), segment_ids: [SEGMENT_ID] },
+        });
+      }
+      // The old contact goes only once the new one holds the choice.
+      if (!res.ok) await failed("write", res.status);
+      else await ctx.runAction(internal.marketingEmail.removeContactByEmail, { email: from });
+    } catch (error) {
+      await recordError(ctx, "action", "marketingEmail.moveContact", error);
+    }
+    return null;
+  },
+});
+
+/**
  * Remove a user's Resend marketing contact by email. Scheduled from the
  * account-deletion cleanup so a deleted user doesn't linger in Resend until the
  * next manual syncContacts run. Idempotent — a missing contact (404) is success.

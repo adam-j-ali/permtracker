@@ -35,6 +35,7 @@ import { rateLimiter } from "./rateLimitConfig";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { UNREAD_COUNT_CAP } from "./lib/notificationHelpers";
 import { givenNameOf } from "./lib/caseLabel";
+import { openMoveFrom } from "./lib/movedFrom";
 
 const log = createLogger("Notifications");
 
@@ -677,7 +678,9 @@ export const markEmailSent = internalMutation({
 export const unsubscribeWeeklyByEmail = internalMutation({
   args: { email: v.string() },
   handler: async (ctx, args): Promise<{ ok: boolean }> => {
-    const user = await getUserByEmail(ctx, args.email);
+    // An account that moved off this address in the last week is still the one this link is about.
+    const moved = await openMoveFrom(ctx, args.email.trim().toLowerCase());
+    const user = moved ? await ctx.db.get(moved.userId) : await getUserByEmail(ctx, args.email);
     if (!user || user.deletedAt) return { ok: false };
     const profile = await ctx.db
       .query("userProfiles")

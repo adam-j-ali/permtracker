@@ -51,6 +51,7 @@ import { PremiumReminder } from "../PremiumReminder";
 import { DeadlineDigest } from "../DeadlineDigest";
 import { DigestConfirm } from "../DigestConfirm";
 import { EmailPreferencesLink } from "../EmailPreferencesLink";
+import { EmailChanged } from "../EmailChanged";
 import { EmployerAlertConfirm } from "../EmployerAlertConfirm";
 import { EmployerMoved } from "../EmployerMoved";
 import { FirmClaimEmail } from "../FirmClaimEmail";
@@ -266,6 +267,7 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
     "Adobe",
     () => EmployerAlertConfirm({ employerName: "Adobe Inc.", confirmUrl: actionUrl("/employer-alert/confirm", TOKEN) }),
   ],
+  ["EmailChanged.tsx", "preview", () => preview(EmailChanged)],
   [
     "EmployerMoved.tsx",
     "a case-by-case follow",

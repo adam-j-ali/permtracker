@@ -1,12 +1,12 @@
 import Google from "@auth/core/providers/google";
 import { Password } from "@convex-dev/auth/providers/Password";
-import { convexAuth, type ConvexAuthConfig } from "@convex-dev/auth/server";
-import { ConvexError, GenericId } from "convex/values";
+import { convexAuth, retrieveAccount, type ConvexAuthConfig } from "@convex-dev/auth/server";
+import { ConvexError, GenericId, v } from "convex/values";
 import { ResendOTP } from "./ResendOTP";
 import { ResendPasswordReset } from "./ResendPasswordReset";
 import { DataModel } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { query, type ActionCtx, type MutationCtx } from "./_generated/server";
+import { internalAction, query, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { refuseLockedAccount } from "./lib/accountLock";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
@@ -17,6 +17,7 @@ import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
+import { heldForUndo } from "./lib/movedFrom";
 import { hashPassword, verifyPassword } from "./lib/passwordHash";
 import { codeAsSent } from "./lib/crypto";
 
@@ -153,6 +154,9 @@ export const authCallbacks = {
       }
     }
 
+    // An account that left this address in the last week may need it back (convex/emailMove.ts).
+    if (email && (await heldForUndo(ctx as unknown as MutationCtx, email))) throw new ConvexError(ADDRESS_HELD);
+
     // No existing user found, create a new one.
     // Insert the normalized email so the stored value matches the lookup key.
     // A new account agrees to the policy as it reads today (the sign-in page says so), so it's never asked to
@@ -181,6 +185,10 @@ export const authCallbacks = {
   // lines 58-63). All post-auth logic is now in onAuthEvent() called from
   // createOrUpdateUser above.
 } satisfies NonNullable<ConvexAuthConfig["callbacks"]>;
+
+/** What a sign-up is told with an address an account moved off this week. */
+export const ADDRESS_HELD =
+  "An account that used this address just changed its email, so the address can't open a new account for a few days. Try again next week, or use another address.";
 
 /** What a Google sign-in with an address Google hasn't verified is told. */
 export const UNVERIFIED_GOOGLE_EMAIL =
@@ -354,6 +362,30 @@ function upgradeLegacyPassword(
     return authorize(params, ctx);
   };
 }
+
+/**
+ * A signed-in person's password, asked again (convex/emailMove.ts): the sign-in's own check, older hashes and the
+ * account's limit on wrong tries included. Here, so only this file loads the sign-in library.
+ */
+export const checkPassword = internalAction({
+  args: { email: v.string(), password: v.string() },
+  returns: v.union(v.literal("right"), v.literal("wrong"), v.literal("often")),
+  handler: async (ctx, { email, password }): Promise<"right" | "wrong" | "often"> => {
+    const check = upgradeLegacyPassword(async (_params, c) => {
+      await retrieveAccount(c, { provider: "password", account: { id: email, secret: password } });
+      return null;
+    });
+    try {
+      await check({ flow: "signIn", email, password }, ctx as unknown as Parameters<typeof check>[1]);
+      return "right";
+    } catch (error) {
+      const said = error instanceof Error ? error.message : "";
+      if (said.includes("TooManyFailedAttempts")) return "often";
+      if (said.includes("InvalidSecret") || said.includes("InvalidAccountId")) return "wrong";
+      throw error;
+    }
+  },
+});
 
 /** The older hash's check: native in Node, or the slow one in this runtime if Node couldn't answer. */
 async function matchesOlderHash(ctx: Pick<ActionCtx, "runAction">, password: string, stored: string): Promise<boolean> {

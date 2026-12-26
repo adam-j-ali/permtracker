@@ -10,13 +10,13 @@
 /**
  * ProfileSection Component
  *
- * User profile settings section with editable name, read-only email,
+ * User profile settings section with editable name, the email (EmailField.tsx),
  * and timezone selector.
  *
  * Features:
  * - Profile photo/initials display
  * - Editable full name field
- * - Read-only email with Google badge (if applicable)
+ * - Email with Google badge (if applicable), changeable once that's open
  * - Timezone selector with common US timezones
  * - Dirty state tracking for save button
  * - Toast notifications for success/error
@@ -34,6 +34,7 @@ import { api } from "@convex/_generated/api";
 import { FormField } from "@/components/forms/FormField";
 import { Input } from "@/components/ui/input";
 import { SelectInput, type SelectOption } from "@/components/forms/SelectInput";
+import EmailField from "./EmailField";
 import { SettingsCard } from "./SettingsCard";
 import { Button } from "@/components/ui/button";
 import { UserIcon } from "@phosphor-icons/react/ssr";
@@ -251,10 +252,7 @@ export default function ProfileSection({
           </CharLimit>
         </FormField>
 
-        <FormField label="Email" name="email" hint="Email can’t be changed">
-          <Input id="email" type="email" value={userEmail} disabled data-private />
-          {isGoogleSignIn && <p className="mt-2 text-sm text-muted-foreground">Signed in with Google</p>}
-        </FormField>
+        <EmailField email={userEmail} googlePhoto={isGoogleSignIn} />
 
         <FormField
           label="What describes you"

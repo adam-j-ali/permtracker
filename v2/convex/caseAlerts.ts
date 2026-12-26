@@ -206,6 +206,7 @@ import {
   verifyUnsubscribeToken,
   type TokenPurpose,
 } from "./lib/unsubscribeToken";
+import { stopsReach } from "./lib/movedFrom";
 import {
   one,
   placeholders,
@@ -1260,10 +1261,12 @@ async function rowsForToken(
 ): Promise<Doc<"caseStatusAlerts">[]> {
   const email = await verifyUnsubscribeToken(token, unsubscribeSecret(), purpose);
   if (!email) return [];
-  return await ctx.db
-    .query("caseStatusAlerts")
-    .withIndex("by_email", (q) => q.eq("email", email))
-    .take(MAX_CASES_PER_ADDRESS);
+  const rows: Doc<"caseStatusAlerts">[] = [];
+  // A stop reaches where the account's mail went, for the week after its email changed. A confirm never does.
+  for (const at of purpose.endsWith("-unsubscribe") ? await stopsReach(ctx, email) : [email]) {
+    rows.push(...(await ctx.db.query("caseStatusAlerts").withIndex("by_email", (q) => q.eq("email", at)).take(MAX_CASES_PER_ADDRESS)));
+  }
+  return rows;
 }
 
 export const confirmByToken = internalMutation({
@@ -1369,9 +1372,9 @@ export const unsubscribeByToken = internalMutation({
         confirmationOwed: undefined,
       });
     }
-    await dropQueued(ctx, all[0]!.email, "case");
+    for (const email of new Set(all.map((r) => r.email))) await dropQueued(ctx, email, "case");
     // The PERMs a watched wage request may have led to go with its alerts.
-    await dropQueued(ctx, all[0]!.email, "match");
+    for (const email of new Set(all.map((r) => r.email))) await dropQueued(ctx, email, "match");
     return true;
   },
 });

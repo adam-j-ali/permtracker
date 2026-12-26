@@ -57,6 +57,8 @@ const APPROVED: readonly (readonly [line: number | string, heading: string, text
   ["clause", "Case Data", "The consulate on your case. We use it to email you when people report immigrant visa interviews there again. You can turn this off in Settings."],
   ["signed in", "id=\"data-storage-security\"", "Signing out: when you're signed in, the app signs you out after 30 minutes without activity, and warns you two minutes before. If you tick \"Keep me signed in on this device\" when you sign in, it doesn't: you stay signed in on that device until you sign out, for up to 30 days. Leave it unticked on a computer other people use"],
   ["signed in", "id=\"cookies-local-storage\"", "Session Cookies: Essential for authentication and maintaining your login session. They end when you close your browser, or last up to 30 days if you ticked \"Keep me signed in on this device\". That choice is kept in your browser, in a cookie and in local storage, and signing out removes it"],
+  ["email change", "Account Information", "One-time codes: to confirm your address, when you reset your password and when you change your email, we email you a one-time code. It works once and expires after 10 minutes"],
+  ["email change", "id=\"data-retention-deletion\"", "Changing your email: when you change your account's email in Settings, we keep the old address for 7 days so the change can be undone from a link we send there. Then we delete it from our record of the change, and keep only the day you changed it while a Google sign-in from before the change still opens your account."],
 ];
 
 describe("the privacy lines approved on December 26 2026", () => {

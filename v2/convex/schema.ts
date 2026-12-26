@@ -102,6 +102,30 @@ export default defineSchema({
   }).index("by_key_version", ["key", "version"]),
 
   /**
+   * An account's change of email that can still be undone (convex/emailMove.ts): one row a change. `from` is the old
+   * address and `moved` the rows that went with it; both are cleared 7 days on, when the undo ends. What stays is the
+   * time, which says whether a Google sign-in on the account is older than its email.
+   */
+  emailMoves: defineTable({
+    userId: v.id("users"),
+    movedAt: v.number(),
+    undoUntil: v.number(),
+    from: v.optional(v.string()),
+    moved: v.optional(v.array(v.string())),
+  })
+    .index("by_userId_and_movedAt", ["userId", "movedAt"])
+    .index("by_from", ["from"]),
+
+  /** The code sent to an address an account asked to move to: one a person, 10 minutes, its hash only. */
+  emailMoveCodes: defineTable({
+    userId: v.id("users"),
+    to: v.string(),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+    wrong: v.number(),
+  }).index("by_userId", ["userId"]),
+
+  /**
    * A new thing an email alert may tell about a follow made before the policy named it (convex/lib/alertUses.ts): one
    * row per address and use, keyed like `policyConsents`. `shown` counts the emails that asked; `agreedAt` is the yes.
    */

@@ -404,6 +404,18 @@ export async function purgeAllUserData(
     for (const row of rows) await ctx.db.delete(row._id);
   }
 
+  // A change of email that could still be undone, and a code waiting for one.
+  const emailMoves = await ctx.db
+    .query("emailMoves")
+    .withIndex("by_userId_and_movedAt", (q) => q.eq("userId", userId))
+    .collect();
+  for (const row of emailMoves) await ctx.db.delete(row._id);
+  const moveCodes = await ctx.db
+    .query("emailMoveCodes")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .collect();
+  for (const row of moveCodes) await ctx.db.delete(row._id);
+
   // Delete user profile (use collect to handle any duplicates)
   const profiles = await ctx.db
     .query("userProfiles")

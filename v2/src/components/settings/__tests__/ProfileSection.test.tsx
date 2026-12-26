@@ -30,6 +30,9 @@ vi.mock("convex/react", async () => {
   return {
     useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
       getFunctionName(ref) === "onboarding:saveOnboardingRole" ? mockSaveRole : mockUpdateProfile,
+    useAction: () => vi.fn(),
+    // Changing the email isn't open (EmailField.test.tsx has the rest).
+    useQuery: () => ({ open: false, hasPassword: true, oldGoogle: false }),
   };
 });
 

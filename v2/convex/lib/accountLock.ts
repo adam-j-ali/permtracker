@@ -44,13 +44,16 @@ export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): P
   return ended ? null : identity;
 }
 
-/** Ends every open session, the site's and the Chrome extension's. The refresh tokens go in batches behind it. */
-export async function endSessions(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
+/**
+ * Ends every open session, the site's and the Chrome extension's, but `keep`. The refresh tokens go in batches behind it.
+ */
+export async function endSessions(ctx: MutationCtx, userId: Id<"users">, keep?: Id<"authSessions"> | null): Promise<void> {
   const sessions = await ctx.db
     .query("authSessions")
     .withIndex("userId", (q) => q.eq("userId", userId))
     .collect();
   for (const session of sessions) {
+    if (session._id === keep) continue;
     await ctx.db.delete(session._id);
     await ctx.scheduler.runAfter(0, internal.accountLock.clearTokens, { sessionId: session._id });
   }
