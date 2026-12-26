@@ -22,7 +22,10 @@ vi.mock("@dnd-kit/sortable", () => ({
     isDragging: false,
   }),
 }));
-vi.mock("../CaseCard", () => ({ CaseCard: () => <div>the card</div> }));
+vi.mock("../CaseCard", () => ({
+  CaseCard: () => <h3 id="case-card-title-c1">Acme</h3>,
+  caseCardTitleId: () => "case-card-title-c1",
+}));
 
 const { SortableCaseCard } = await import("../SortableCaseCard");
 

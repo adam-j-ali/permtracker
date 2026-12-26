@@ -294,66 +294,98 @@ REACHED_MONTHS = 24
 OPEN_GROUPS = ("waiting", "rfe")
 
 
+def counted(cases, *counters) -> list:
+    """What each counter makes of the cases, all from one read of them (Dec 26 2026: 33 million rows read once a figure
+    left a load 5 minutes inside its limit)."""
+    adds = [c.add for c in counters]
+    for r, row in cases.items():
+        for add in adds:
+            add(r, row)
+    return [c.out() for c in counters]
+
+
 def reached_by_month(cases, as_of: str) -> dict[str, list[dict]]:
+    return counted(cases, ReachedByMonth(as_of))[0]
+
+
+class ReachedByMonth:
     """How far USCIS has got with each of a few forms, by the month its online (IOE) cases were received: per month,
     the cases the sample holds and the share decided (anything but waiting or an evidence request), with its 95%
     Wilson range. Shares, so a month the walk checked in full weighs no more than one it sampled. The month the sample
     is dated in is still filling and is left out; only the newest REACHED_MONTHS months are kept. The block list's
     "Which receipt month USCIS has reached" reads it (src/lib/uscisSample.ts decidedThrough)."""
-    from lib_wilson import wilson_interval
 
-    filling = as_of[:7]
-    tally: dict[tuple[str, str], list[int]] = {}  # cases, decided, approved
-    for r, row in cases.items():
-        form, month = row.get("form") or "", row.get("month") or ""
-        if form not in REACHED_FORMS or not month or month >= filling or not r.startswith("IOE"):
-            continue
-        t = tally.setdefault((form, month), [0, 0, 0])
+    def __init__(self, as_of: str):
+        self.filling = as_of[:7]
+        self.tally: dict[tuple[str, str], list[int]] = {}  # cases, decided, approved
+
+    def add(self, r: str, row) -> None:
+        form = row["form"]
+        if form not in REACHED_FORMS:
+            return
+        month = row["month"] or ""
+        if not month or month >= self.filling or not r.startswith("IOE"):
+            return
+        t = self.tally.setdefault((form, month), [0, 0, 0])
         t[0] += 1
         if row["grp"] not in OPEN_GROUPS:
             t[1] += 1
         if row["grp"] == "approved":
             t[2] += 1
-    out: dict[str, list[dict]] = {}
-    for form in REACHED_FORMS:
-        months = sorted(m for f, m in tally if f == form)[-REACHED_MONTHS:]
-        rows = []
-        for m in months:
-            n, k, a = tally[(form, m)]
-            lo, hi = wilson_interval(k, n) or (0.0, 100.0)
-            alo, ahi = wilson_interval(a, n) or (0.0, 100.0)
-            rows.append({"month": m, "counted": n, "decided": round(k / n, 4), "low": round(lo / 100, 4), "high": round(hi / 100, 4),
-                         "approved": round(a / n, 4), "approved_low": round(alo / 100, 4), "approved_high": round(ahi / 100, 4),
-                         "closed": round((k - a) / n, 4), "waiting": round((n - k) / n, 4)})
-        if rows:
-            out[form] = rows
-    return out
+
+    def out(self) -> dict[str, list[dict]]:
+        from lib_wilson import wilson_interval
+
+        out: dict[str, list[dict]] = {}
+        for form in REACHED_FORMS:
+            months = sorted(m for f, m in self.tally if f == form)[-REACHED_MONTHS:]
+            rows = []
+            for m in months:
+                n, k, a = self.tally[(form, m)]
+                lo, hi = wilson_interval(k, n) or (0.0, 100.0)
+                alo, ahi = wilson_interval(a, n) or (0.0, 100.0)
+                rows.append({"month": m, "counted": n, "decided": round(k / n, 4), "low": round(lo / 100, 4), "high": round(hi / 100, 4),
+                             "approved": round(a / n, 4), "approved_low": round(alo / 100, 4), "approved_high": round(ahi / 100, 4),
+                             "closed": round((k - a) / n, 4), "waiting": round((n - k) / n, 4)})
+            if rows:
+                out[form] = rows
+        return out
 
 
 def block_mix(cases) -> dict[str, dict[str, list[list]]]:
+    return counted(cases, BlockMix())[0]
+
+
+class BlockMix:
     """Each online block's cases counted for its page's card, form by form (Nov 26 2026: people pass around one form's
     picture, a block's work permits): {block: {form: [[group, status, count], ...]}}, an outcome counted by its group
     alone (status ""), a waiting case by USCIS's own words, so the card can name the steps. Counted here once a night,
     so a page reads one document instead of grouping some 100,000 rows a block. No receipt number goes in a row."""
-    counts: dict[str, dict[str, dict[tuple[str, str], int]]] = {}
-    for r, row in cases.items():
+
+    def __init__(self) -> None:
+        self.counts: dict[str, dict[str, dict[tuple[str, str], int]]] = {}
+
+    def add(self, r: str, row) -> None:
         block = block_of(r)
         if block is None:
-            continue
-        key = (row["grp"], row["status"] if row["grp"] == "waiting" else "")
-        f = counts.setdefault(block, {}).setdefault(row["form"] or "", {})
+            return
+        grp = row["grp"]
+        key = (grp, row["status"] if grp == "waiting" else "")
+        f = self.counts.setdefault(block, {}).setdefault(row["form"] or "", {})
         f[key] = f.get(key, 0) + 1
-    out: dict[str, dict[str, list[list]]] = {}
-    for block, forms in sorted(counts.items()):
-        out[block] = {}
-        for form, b in sorted(forms.items()):
-            rows = sorted(b.items(), key=lambda kv: (-kv[1], kv[0]))
-            named = [kv for kv in rows if kv[0][0] == "waiting" and kv[0][1]]
-            rest = sum(n for _, n in named[MIX_STEPS:])
-            keep = [kv for kv in rows if not (kv[0][0] == "waiting" and kv[0][1])] + named[:MIX_STEPS]
-            keep.sort(key=lambda kv: (-kv[1], kv[0]))
-            out[block][form] = [[g, st, n] for (g, st), n in keep] + ([["waiting", "", rest]] if rest else [])
-    return out
+
+    def out(self) -> dict[str, dict[str, list[list]]]:
+        out: dict[str, dict[str, list[list]]] = {}
+        for block, forms in sorted(self.counts.items()):
+            out[block] = {}
+            for form, b in sorted(forms.items()):
+                rows = sorted(b.items(), key=lambda kv: (-kv[1], kv[0]))
+                named = [kv for kv in rows if kv[0][0] == "waiting" and kv[0][1]]
+                rest = sum(n for _, n in named[MIX_STEPS:])
+                keep = [kv for kv in rows if not (kv[0][0] == "waiting" and kv[0][1])] + named[:MIX_STEPS]
+                keep.sort(key=lambda kv: (-kv[1], kv[0]))
+                out[block][form] = [[g, st, n] for (g, st), n in keep] + ([["waiting", "", rest]] if rest else [])
+        return out
 
 
 _AT = {f: i for i, f in enumerate(CASE_FIELDS)}
@@ -398,14 +430,19 @@ def read_cases(path: str) -> dict[str, Case]:
         return out
 
 
-def iter_cases(path: str | HeldFile):
+def iter_cases(path: str | HeldFile, checked: bool = False):
     """Each case in the file as (receipt, Case), checked as read_cases checks it, and in receipt order: the checker writes
-    the file sorted, which lets two nights' files be compared as streams (merge_diff)."""
+    the file sorted, which lets two nights' files be compared as streams (merge_diff). `checked`: this run has already
+    read the whole file and checked every row, so they're only read."""
     with open_csv(path) as f:
         reader = csv.reader(f)
         head = tuple(next(reader, ()))
         if head != CASE_FIELDS:
             raise SampleError(f"sample-cases.csv has the columns {list(head)}, not {list(CASE_FIELDS)}")
+        if checked:
+            for cells in reader:
+                yield cells[0], Case(cells)
+            return
         before = ""
         for i, cells in enumerate(reader, start=2):
             if len(cells) != len(CASE_FIELDS):
@@ -433,12 +470,36 @@ class CaseFile:
         self._n: int | None = None
 
     def items(self):
-        return iter_cases(self.path)
+        return iter_cases(self.path, checked=self._n is not None)
 
     def __len__(self) -> int:
         if self._n is None:
             self._n = sum(1 for _ in iter_cases(self.path))
         return self._n
+
+    def count(self, *counters) -> list:
+        """len()'s check of the whole file and every counter's figures, in the same read."""
+        n = 0
+
+        def rows():
+            nonlocal n
+            for item in iter_cases(self.path):
+                n += 1
+                yield item
+
+        made = counted(_Rows(rows()), *counters)
+        self._n = n
+        return made
+
+
+class _Rows:
+    """A stream of cases, read once, where a CaseFile or a dict is expected."""
+
+    def __init__(self, rows):
+        self._rows = rows
+
+    def items(self):
+        return self._rows
 
 
 def merge_diff(prev_items, new_items, part: str = "all"):
@@ -508,7 +569,7 @@ def rebase_cases(base_path: str | None, new_path: str | HeldFile, upto: str, mov
           else open(tmp, "w", newline="", encoding="utf-8")) as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(CASE_FIELDS)
-        rows = iter_cases(new_path)
+        rows = iter_cases(new_path, checked=True)
         first_after = None
         for receipt, row in rows:
             if receipt >= upto:
@@ -802,11 +863,17 @@ def diff_cases(prev: dict[str, dict], new: dict[str, dict]) -> tuple[list[dict],
     return upserts, deletes, events
 
 
-def eb_split_of(cases) -> dict[str, dict]:
+class EbSplit:
     """Each online block's I-485s filed with an I-485J, inferred from the receipt numbers (scripts/lib_eb_split.py)."""
-    from lib_eb_split import eb_split
 
-    return eb_split((r, row["form"], row["grp"]) for r, row in cases.items())
+    def __init__(self) -> None:
+        from lib_eb_split import BlockSplits
+
+        self._splits = BlockSplits()
+        self.out = self._splits.out
+
+    def add(self, r: str, row) -> None:
+        self._splits.add(r, row["form"], row["grp"])
 
 
 BLOCK_ROWS_DDL = ("CREATE TABLE IF NOT EXISTS uscis_sample_block_rows (kind TEXT NOT NULL, block TEXT NOT NULL, "
@@ -1285,11 +1352,11 @@ def write_day_figures(db, cases_path: str | None, settled: dt.date | None) -> st
             f"{write_open_odds(db, open_csv, cases_path, settled, today):,} approvals out of the cases waiting")
 
 
-def store_figures(db, folder: str, figures: dict, new: CaseFile) -> None:
+def store_figures(db, folder: str, figures: dict, new: CaseFile, made: list) -> None:
     """Every figure of this load, and then the figures file itself as the loaded one (loaded/sample-figures.json): what
     tells people about a load reads that copy, since a newer export may already hold the name in the inbox (Dec 26 2026:
-    the block emails waited for a day the pages couldn't show yet)."""
-    write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
+    the block emails waited for a day the pages couldn't show yet). `made`: what was counted from the cases (BlockMix, ReachedByMonth, EbSplit)."""
+    write_figures(db, figures, len(new), *made)
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     kept = os.path.join(folder, LOADED, "sample-figures.json")
     with open(kept + ".tmp", "w", encoding="utf-8") as f:
@@ -1309,6 +1376,8 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
     db = Database()
     figures = json.load(open(os.path.join(folder, "sample-figures.json"), encoding="utf-8"))
     new = CaseFile(cases)
+    # Counted in the same read that checks the file, before anything is written.
+    made = new.count(BlockMix(), ReachedByMonth(str(figures.get("as_of") or "")), EbSplit())
     last = read_doc(db, "uscis_sample" if figures_only else "uscis_sample_load")
     verdict = check_figures(figures, last=last, cases_read=len(new))
     if verdict == "repeat":
@@ -1317,7 +1386,7 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
     if figures_only:
         print(f"{figures['as_of']}: the figures for {len(new):,} cases" + (" (dry run)" if dry_run else ""))
         if not dry_run:
-            store_figures(db, folder, figures, new)
+            store_figures(db, folder, figures, new, made)
             record_run(db, SCRIPT, status="ok", rows_written=3, note=f"{figures['as_of']}: figures only", started_at=started)
         return 0
     prev_path = kept_copy(folder, "sample-cases.csv")
@@ -1358,7 +1427,7 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
             stopped = None if rest.done else stopped
         if stopped:
             # The figures go in (every page reads them); the table resumes the next night from where this one stopped.
-            store_figures(db, folder, figures, new)
+            store_figures(db, folder, figures, new, made)
             if drawn[0] is not None or moved:
                 os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
                 kept = rebase_cases(prev_path, cases, drawn[0] if drawn[0] is not None else "", moved,
@@ -1378,7 +1447,7 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
           f"{deletes:,} {'to delete' if dry_run else 'deleted'}, {events:,} moves")
     if dry_run:
         return 0
-    store_figures(db, folder, figures, new)
+    store_figures(db, folder, figures, new, made)
     write_doc(db, "uscis_sample_load", {"as_of": figures["as_of"], "cases": len(new), "loaded_at": int(time.time() * 1000)})
     keep_loaded(cases, folder, "sample-cases.csv")
     note = f"{figures['as_of']}: {len(new):,} cases, {upserts:,} written, {deletes:,} deleted, {events:,} moves"
