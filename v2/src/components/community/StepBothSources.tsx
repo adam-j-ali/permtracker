@@ -95,6 +95,7 @@ export async function StepBothSources({
   lede: ledeOverride,
   gate = false,
   foldOnPhone = false,
+  foldOnWide = false,
 }: {
   groups: readonly StepGroup[];
   /** The page's own path: a figure whose page this is links nowhere. */
@@ -109,6 +110,8 @@ export async function StepBothSources({
   gate?: boolean;
   /** On a phone the heading opens the part: for a page where these figures sit below its answer. */
   foldOnPhone?: boolean;
+  /** With `foldOnPhone`: shut on a computer too. */
+  foldOnWide?: boolean;
 }) {
   const [official, summary] = await Promise.all([
     getOfficialHeadlines(groups),
@@ -161,6 +164,7 @@ export async function StepBothSources({
       title={title}
       lede={lede}
       foldOnPhone={foldOnPhone}
+      foldOnWide={foldOnWide}
       foldLine={`${measuredAll.length} ${measuredAll.length === 1 ? "step" : "steps"} timed from people's cases, beside each agency's figure.`}
     >
       <SourceSwitch kinds={kinds}>

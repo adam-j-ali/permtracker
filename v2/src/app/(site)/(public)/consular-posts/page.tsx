@@ -20,7 +20,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons/react/ssr";
 
-import { NewestMonthByPost } from "@/components/consular/NewestMonthByPost";
+import { newestMonthRows, NewestMonthByPost } from "@/components/consular/NewestMonthByPost";
 import { NvcNow } from "@/components/consular/NvcNow";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
@@ -164,6 +164,8 @@ export default async function ConsularPostsPage() {
   const behind = behindIn("employment");
   const charts = IV_CATEGORIES.map((cat) => ({ cat, rows: cat === "employment" ? behind : behindIn(cat) }));
 
+  const newestIssued = issuedByMonth ? newestMonthRows(posts, issuedByMonth) : [];
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -186,7 +188,12 @@ export default async function ConsularPostsPage() {
         <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
       </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
-      <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-10" />{" "}
+      {newestIssued.length ? (
+        <PhonePart shutOn="wide" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas.`}>
+          {/* The closed title names the part on a computer, so the table's own heading is for a phone. */}
+          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-10 sm:mt-4 sm:[&>h2]:sr-only" />
+        </PhonePart>
+      ) : null}{" "}
       <p className="mt-10 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
         the State Department&apos;s own records. In fiscal 2024, about one employment green card in three ended with an
@@ -351,8 +358,8 @@ export default async function ConsularPostsPage() {
 
       {/* A second long list of links: behind its own handle on a phone, as the list above it is. */}
       {workPosts.length ? (
-        <PhonePart title="Work, student and visitor visa consulates" row>
-          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+        <PhonePart shutOn="both" title="Work, student and visitor visa consulates" line={`${formatInt(workPosts.length)} consulates, each with its own page.`} row>
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
             <WorkPostList posts={workPosts} className="mt-12" />
           </div>
         </PhonePart>

@@ -367,6 +367,8 @@ export default async function PermRfiAuditPage() {
           <Section
             id="step-by-step"
             foldOnPhone
+            foldOnWide
+            foldLine={`${reviewCases.toLocaleString()} cases are out of the ordinary queue: each step and where it leads.`}
             title="What happens next, step by step"
             lede={
               <>
@@ -398,7 +400,8 @@ export default async function PermRfiAuditPage() {
           <Section
             id="over-time"
             foldOnPhone
-            foldLine="Audit, deficiency and reconsideration counts, reading by reading."
+            foldOnWide
+            foldLine={`${HISTORY_STATUSES.reduce((n, s) => n + (stageCounts[s] ?? 0), 0).toLocaleString()} cases at these statuses now, and each day's count since ${longDate(firstCountedDay) ?? firstCountedDay}.`}
             title="Audit, deficiency and reconsideration counts over time"
             lede={`PERM cases at each of these statuses at the end of every day since ${longDate(firstCountedDay) ?? firstCountedDay}, counted by us from DOL's own case status. Each chart has its own scale.`}
           >
@@ -410,7 +413,8 @@ export default async function PermRfiAuditPage() {
         <Section
           id="cohorts"
           foldOnPhone
-          foldLine="Cases at each stage, by the month they were filed."
+          foldOnWide
+          foldLine={busiestRfiMonth ? `The most open RFIs sit in ${monthName(busiestRfiMonth)} filings.` : "Cases at each stage, by the month they were filed."}
           title="Which filing months hold which stage"
           lede={
             <>
@@ -457,6 +461,8 @@ export default async function PermRfiAuditPage() {
           <Section
             id="occupations"
             foldOnPhone
+            foldOnWide
+            foldLine={`${Math.max(...occupations.rows.map((r) => r.rate)).toFixed(1)}% at an RFI in the highest job group, ${occupations.baseline.toFixed(1)}% across them all.`}
             title="Which jobs are carrying the open RFIs"
             lede={
               <>
@@ -483,7 +489,8 @@ export default async function PermRfiAuditPage() {
         <Section
           id="concentration"
           foldOnPhone
-          foldLine="Whether each stage sits with a few employers or with many."
+          foldOnWide
+          foldLine={rfi ? `${rfi.cases.toLocaleString()} open RFIs sit with ${rfi.employerNames.toLocaleString()} employer names.` : "Whether each stage sits with a few employers or with many."}
           title="One of these stages is spread out, and the others aren&rsquo;t"
         >
           <Concentration stages={stages} smallMax={SMALL_STAGE_MAX} />
@@ -493,6 +500,8 @@ export default async function PermRfiAuditPage() {
         <Section
           id="glossary"
           foldOnPhone
+          foldOnWide
+          foldLine={`${Object.keys(stageCounts).length} statuses, each with its count today.`}
           title="What each status means"
           lede={
             <>
@@ -532,7 +541,7 @@ export default async function PermRfiAuditPage() {
           <Limits funnelTracked={funnel?.totalTracked ?? null} auditQueue={auditQueue} auditAsOf={dol?.permAsOf ?? null} />
         </Section>
 
-        <StepBothSources here="/perm-rfi-audit" groups={["perm"]} foldOnPhone />{" "}
+        <StepBothSources here="/perm-rfi-audit" groups={["perm"]} foldOnPhone foldOnWide />{" "}
         <PageBasics page="perm-rfi-audit" />{" "}
         <GuidesFor page="/perm-rfi-audit" skip={["perm-appeal-reconsideration-balca", "perm-rfi-response-time"]} />{" "}
         {/*
@@ -605,6 +614,7 @@ function Section({
   children,
   foldOnPhone = false,
   foldLine,
+  foldOnWide = false,
 }: {
   id: string;
   title: string;
@@ -616,6 +626,8 @@ function Section({
   foldOnPhone?: boolean;
   /** With `foldOnPhone`: what's inside, under the closed heading. */
   foldLine?: string;
+  /** With `foldOnPhone`: shut on a computer too, its line under the heading there as well. */
+  foldOnWide?: boolean;
 }) {
   const heading = (
     <h2 className={SECTION_TITLE}>{title}</h2>
@@ -636,15 +648,17 @@ function Section({
     </>
   );
   return (
-    <section id={id} className={cn("mt-14 scroll-mt-32 sm:mt-20", foldOnPhone && "max-sm:mt-3")}>
+    <section id={id} className={cn("mt-14 scroll-mt-32 sm:mt-20", foldOnPhone && "max-sm:mt-3", foldOnWide && "sm:mt-6")}>
       {foldOnPhone ? (
         <PhoneFold
           anchored
           row
+          shutOn={foldOnWide ? "both" : "phone"}
+          className={cn(foldOnWide && "sm:border-b-2 sm:border-border sm:[&>summary]:py-2")}
           title={
             <hgroup className="min-w-0 flex-1">
               {heading}{" "}
-              {foldLine ? <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine}</p> : null}
+              {foldLine ? <p className={cn("mt-1 text-base leading-snug text-soft", !foldOnWide && "sm:hidden")}>{foldLine}</p> : null}
             </hgroup>
           }
         >
