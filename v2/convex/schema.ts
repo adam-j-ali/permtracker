@@ -43,6 +43,7 @@
 
 import { alertUseValidator } from "./lib/alertUses";
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
+import { suggestedDateFieldValidator } from "./lib/suggestedDateFields";
 import { visaKindValidator, visaLookSource, visaLookValidator, visaStatusKeyValidator } from "./lib/visaLooks";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
@@ -115,6 +116,12 @@ export default defineSchema({
   })
     .index("by_userId_and_movedAt", ["userId", "movedAt"])
     .index("by_from", ["from"]),
+
+  /**
+   * Google's security events already handled, by their own number, and our own disconnects from Google
+   * (convex/googleSecurityEvents.ts): nothing about what the event said. Deleted after 30 days (convex/retention.ts).
+   */
+  googleSecuritySeen: defineTable({ key: v.string() }).index("by_key", ["key"]),
 
   /** The code sent to an address an account asked to move to: one a person, 10 minutes, its hash only. */
   emailMoveCodes: defineTable({
@@ -624,6 +631,13 @@ export default defineSchema({
      * it shows (convex/lib/accountBesideFirm.ts). Absent: nothing is shown. Only while FIRM_SEES_ACCOUNT_OPEN is on.
      */
     accountReceipts: v.optional(v.array(v.string())),
+    /**
+     * Dates the client suggested for steps the case has none for (convex/suggestedDates.ts), one a step. `refusedAt`:
+     * the firm didn't add it. Deleted when the firm adds it, the client takes it back, or the link ends.
+     */
+    suggestedDates: v.optional(v.array(v.object({ field: suggestedDateFieldValidator, date: v.string(), at: v.number(), refusedAt: v.optional(v.number()) }))),
+    /** The Eastern day the firm was last emailed about them: once a day at most. */
+    suggestionMailOn: v.optional(v.string()),
   })
     .index("by_caseId", ["caseId"])
     .index("by_ownerId", ["ownerId"])

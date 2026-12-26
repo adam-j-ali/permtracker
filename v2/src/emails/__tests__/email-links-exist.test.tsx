@@ -65,6 +65,7 @@ import { ReengagementNudge } from "../ReengagementNudge";
 import { ReminderCopy } from "../ReminderCopy";
 import { ReminderInvite } from "../ReminderInvite";
 import { StatusChange } from "../StatusChange";
+import { SuggestedDates } from "../SuggestedDates";
 import { TestEmail } from "../TestEmail";
 import { UscisAlertConfirm } from "../UscisAlertConfirm";
 import { BlockFollowConfirm } from "../BlockFollowConfirm";
@@ -344,6 +345,7 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ["TestEmail.tsx", "preview", () => preview(TestEmail)],
   ["UscisAlertConfirm.tsx", "preview", () => preview(UscisAlertConfirm)],
   ["BlockFollowConfirm.tsx", "preview", () => preview(BlockFollowConfirm)],
+  ["SuggestedDates.tsx", "preview", () => preview(SuggestedDates)],
   ["UscisStatusChanged.tsx", "preview", () => preview(UscisStatusChanged)],
   ["UscisWatchEnded.tsx", "preview", () => preview(UscisWatchEnded)],
   ...Object.entries(RECEIPTS).map(

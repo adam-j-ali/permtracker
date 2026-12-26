@@ -325,11 +325,12 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
     }
     const result = await authorize(p, ctx);
     // Only after the library accepted the code and set the password: it throws otherwise.
-    if (p.flow === "reset-verification" && result && typeof p.email === "string") {
+    if (p.flow === "reset-verification" && result?.sessionId && typeof p.email === "string") {
       try {
-        await ctx.runMutation(internal.users.clearPasswordAttempts, { email: p.email });
+        await ctx.runMutation(internal.users.afterPasswordReset, { email: p.email, keep: result.sessionId });
       } catch (error) {
-        console.warn("[auth] the sign-in attempts weren't cleared", error instanceof Error ? error.name : "unknown");
+        // The password is changed, so the person isn't told it failed. We are: the extension may still be signed in.
+        await recordError(ctx, "action", "auth.afterPasswordReset", error, { userId: result.userId });
       }
     }
     return result;
@@ -409,8 +410,8 @@ export const { auth, signIn, signOut, store } = convexAuth({
 });
 
 /**
- * The library's own question, asked by the site's proxy, with one more no: a token whose session ended when the admin
- * locked the account, so the person meets the sign-in page and never an app page that can't load.
+ * The library's own question, asked by the site's proxy and by an open page (SessionKeeper), with one more no: a token
+ * whose session has ended, so the person meets the sign-in page and never an app page that can't load.
  */
 export const isAuthenticated = query({
   args: {},

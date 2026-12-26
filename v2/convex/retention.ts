@@ -44,6 +44,8 @@ export const RETENTION_DAYS = {
   emailDays: 400,
   /** The chat's confirmation cards (convex/chatConfirmations.ts); each expires after a day. */
   chatConfirmations: 30,
+  /** Google's security events already handled; must outlast TOKEN_MAX_AGE_DAYS (convex/lib/googleSecurityToken.ts). */
+  googleSecuritySeen: 30,
 } as const;
 
 /** Rows one run deletes per table; a longer backlog reschedules itself. */
@@ -75,6 +77,7 @@ export const pruneOperationalLogs = internalMutation({
     apiUsage: v.number(),
     emailDays: v.number(),
     chatConfirmations: v.number(),
+    googleSecuritySeen: v.number(),
     unconfirmedCaseAlerts: v.number(),
     unconfirmedOtherAlerts: v.number(),
     stoppedPush: v.number(),
@@ -88,6 +91,7 @@ export const pruneOperationalLogs = internalMutation({
       apiUsage: 0,
       emailDays: 0,
       chatConfirmations: 0,
+      googleSecuritySeen: 0,
       unconfirmedCaseAlerts: 0,
       unconfirmedOtherAlerts: 0,
       stoppedPush: 0,

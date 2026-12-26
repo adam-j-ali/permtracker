@@ -11,7 +11,7 @@
  */
 
 import { getAuthUserId } from "./authUserId";
-import { endedByLock } from "./accountLock";
+import { sessionEnded } from "./accountLock";
 import { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 
@@ -29,15 +29,12 @@ export async function getCurrentUserId(ctx: AuthContext): Promise<Id<"users">> {
   return userId;
 }
 
-/**
- * Get the current authenticated user's ID, or null if not authenticated, or if the admin locked the account and ended
- * the session the token came from.
- */
+/** Get the current authenticated user's ID, or null if not authenticated, or if the token's session has ended. */
 export async function getCurrentUserIdOrNull(ctx: AuthContext): Promise<Id<"users"> | null> {
   const userId = await getAuthUserId(ctx);
   if (userId === null) return null;
   const identity = await ctx.auth.getUserIdentity();
-  return identity && (await endedByLock(ctx, identity.subject)) ? null : userId;
+  return identity && (await sessionEnded(ctx, identity.subject)) ? null : userId;
 }
 
 /**

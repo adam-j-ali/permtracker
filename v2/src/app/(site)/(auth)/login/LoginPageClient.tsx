@@ -30,6 +30,7 @@ import {
   isBlockedResponseError,
   isMaskedServerError,
   blockedResponseMessage,
+  serverSentence,
 } from "@/lib/auth/auth-errors";
 import {
   trackLoginSucceeded,
@@ -217,6 +218,13 @@ export function LoginPageClient() {
       if (isAccountLockedError(message)) {
         trackLoginFailed("account_locked");
         toast.error(ACCOUNT_LOCKED_TEXT);
+        return;
+      }
+
+      // The password was right and its code email didn't leave.
+      const said = serverSentence(message);
+      if (said) {
+        toast.error(said);
         return;
       }
 

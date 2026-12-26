@@ -26,9 +26,11 @@ export interface ClientCaseInviteProps {
   own?: boolean;
   /** The reader may choose to show more of their account later (whatInviterSees). */
   mayShow?: boolean;
+  /** The reader may suggest a missing date (whatInviterSees). */
+  maySuggest?: boolean;
 }
 
-export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false, mayShow = false }: ClientCaseInviteProps) {
+export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false, mayShow = false, maySuggest = false }: ClientCaseInviteProps) {
   const who = inviterAtStart(inviter);
   return (
     <EmailLayout
@@ -47,7 +49,7 @@ export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own
 
       <Text className="em-text-body" style={styles.body}>
         Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can
-        turn on email alerts for it. {whatInviterSees(who, mayShow)} Either of
+        turn on email alerts for it. {whatInviterSees(who, mayShow, maySuggest)} Either of
         you can end the link at any time.
       </Text>
 

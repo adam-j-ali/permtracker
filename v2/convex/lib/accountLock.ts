@@ -1,6 +1,6 @@
 /**
- * An account the admin locked (isUserSuspended in suspension.ts): no way of signing in opens it, and its open
- * sessions end. Its API keys, webhooks and calendar addresses stop answering too, each where it's read, and work again
+ * Sessions that ended, and an account the admin locked (isUserSuspended in suspension.ts): no way of signing in opens
+ * it, and its open sessions end. Its API keys, webhooks and calendar addresses stop answering too, each where it's read, and work again
  * once the lock is lifted: nothing is deleted or changed.
  */
 import { ConvexError } from "convex/values";
@@ -24,19 +24,17 @@ export async function refuseLockedAccount(ctx: Pick<QueryCtx, "db">, userId: Id<
 }
 
 /**
- * Whether a token outlived its session because the account was locked. A token stays good for up to an hour after its
- * session is deleted, so a missing session is looked at again; one that ended any other way answers as it always has.
+ * Whether a token outlived its session. A token stays good for up to an hour after its session is deleted, by a
+ * sign-out, a password reset, a change of email or the admin's lock, so every call looks its session up. A page still
+ * open on that session goes to sign-in (src/components/session/SessionKeeper.tsx).
  */
-export async function endedByLock(ctx: Pick<QueryCtx, "db">, subject: string): Promise<boolean> {
-  const [userId, sessionId] = subject.split("|");
-  if (!sessionId) return false;
-  const session = ctx.db.normalizeId("authSessions", sessionId);
-  if (session && (await ctx.db.get(session))) return false;
-  const user = ctx.db.normalizeId("users", userId ?? "");
-  return user !== null && (await lockedByAdmin(ctx, user));
+export async function sessionEnded(ctx: Pick<QueryCtx, "db">, subject: string): Promise<boolean> {
+  const [, sessionId] = subject.split("|");
+  const session = sessionId ? ctx.db.normalizeId("authSessions", sessionId) : null;
+  return session !== null && (await ctx.db.get(session)) === null;
 }
 
-/** An action's signed-in identity, or null when nobody is signed in or the admin locked the account. */
+/** An action's signed-in identity, or null when nobody is signed in or the session has ended. */
 export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): Promise<UserIdentity | null> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) return null;
@@ -45,15 +43,21 @@ export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): P
 }
 
 /**
- * Ends every open session, the site's and the Chrome extension's, but `keep`. The refresh tokens go in batches behind it.
+ * Ends every open session, the site's and the Chrome extension's, but `keep` and any begun after `madeBefore`. The
+ * refresh tokens go in batches behind it.
  */
-export async function endSessions(ctx: MutationCtx, userId: Id<"users">, keep?: Id<"authSessions"> | null): Promise<void> {
+export async function endSessions(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  keep?: Id<"authSessions"> | null,
+  madeBefore = Infinity,
+): Promise<void> {
   const sessions = await ctx.db
     .query("authSessions")
     .withIndex("userId", (q) => q.eq("userId", userId))
     .collect();
   for (const session of sessions) {
-    if (session._id === keep) continue;
+    if (session._id === keep || session._creationTime > madeBefore) continue;
     await ctx.db.delete(session._id);
     await ctx.scheduler.runAfter(0, internal.accountLock.clearTokens, { sessionId: session._id });
   }
@@ -61,7 +65,7 @@ export async function endSessions(ctx: MutationCtx, userId: Id<"users">, keep?: 
     .query("extensionSessions")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
-  for (const row of extension) await ctx.db.delete(row._id);
+  for (const row of extension) if (row._creationTime <= madeBefore) await ctx.db.delete(row._id);
 }
 
 /** Tells the site to ask about the account's API keys again now, not when its minute's copy runs out. */

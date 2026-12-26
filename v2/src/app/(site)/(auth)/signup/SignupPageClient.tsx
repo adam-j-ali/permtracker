@@ -45,6 +45,7 @@ import {
   isInvalidEmailError,
   nameRefusalText,
   SIGNUP_REFUSED_TEXT,
+  serverSentence,
 } from "@/lib/auth/auth-errors";
 import {
   trackTurnstileFail,
@@ -315,6 +316,11 @@ export function SignupPageClient() {
       }
       if (isNetworkError(message)) {
         toast.error("Network error. Please check your connection and try again.");
+        return;
+      }
+      const said = isAccountLockedError(message) ? ACCOUNT_LOCKED_TEXT : serverSentence(message);
+      if (said) {
+        toast.error(said);
         return;
       }
       // Checked after every answer above, which carry their own words. A masked server error and an existing

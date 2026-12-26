@@ -376,6 +376,7 @@ export const disconnectWithRevocation = action({
       }
 
       if (accessToken) {
+        await ctx.runMutation(internal.googleSecurityEvents.weDisconnected, { userId });
         // Revoke the token with Google
         // https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
         try {

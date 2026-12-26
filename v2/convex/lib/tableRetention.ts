@@ -116,6 +116,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   uscisReceipts: { kind: "bounded", rule: "one row per watched receipt (its newest status), deleted when its last watch goes" },
   uscisReceiptSteps: { kind: "bounded", rule: "each status a watched receipt held, written only while USCIS_RECEIPT_HISTORY is on, deleted with the receipt's row when its last watch goes" },
   emailMoves: { kind: "account", rule: "a change of email: the old address cleared 7 days on, the row deleted with the account" },
+  googleSecuritySeen: { kind: "pruned", rule: "the numbers of Google's security events already handled, deleted after 30 days (RETENTION_DAYS)" },
   emailMoveCodes: { kind: "pruned", rule: "one code a person, deleted when used, wrong five times or 10 minutes old" },
   uscisWatchMeta: { kind: "bounded", rule: "one row, the count of watched receipts held to the 2,000 cap" },
   firmClaims: { kind: "bounded", rule: "one row per address and firm" },

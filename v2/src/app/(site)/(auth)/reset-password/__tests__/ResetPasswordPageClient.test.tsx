@@ -35,6 +35,7 @@ vi.mock("@/components/auth/AuthTurnstile", () => ({
 }));
 
 import { ResetPasswordPageClient } from "../ResetPasswordPageClient";
+import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
 import { PASS_REFUSED } from "@convex/lib/turnstilePass";
 
 async function requestCode() {
@@ -65,6 +66,14 @@ describe("asking for a reset code", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(toastError.mock.calls[0]![0]).toMatch(/security check expired/i);
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("says a code that didn't leave, and never that one went out", async () => {
+    signIn.mockRejectedValueOnce(new Error(`[CONVEX A(auth:signIn)] [Request ID: 1] Server Error Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`));
+    await requestCode();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(AUTH_MAIL_NOT_SENT));
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Send reset code" })).toBeInTheDocument();
   });
 });
 

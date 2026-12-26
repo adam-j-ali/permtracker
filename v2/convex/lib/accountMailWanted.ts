@@ -14,6 +14,7 @@ const anyEmail: Rule = (prefs) => prefs.emailNotificationsEnabled;
 /** By the kind each send names. A kind not here is mail no Settings switch turns off (a deletion's confirmation). */
 export const ACCOUNT_MAIL_RULES: Readonly<Record<string, Rule>> = {
   "notification:status change": (prefs) => shouldSendEmail("status_change", "normal", prefs),
+  "notification:suggested dates": (prefs) => shouldSendEmail("status_change", "normal", prefs),
   "notification:auto-closure": (prefs) => shouldSendEmail("auto_closure", "urgent", prefs),
   "notification:sendDeadlineDigestEmail": (prefs) => shouldSendEmail("deadline_reminder", "normal", prefs),
   "notification:sendWeeklyDigestEmail": (prefs, profile) => anyEmail(prefs, profile) && profile.emailWeeklyDigest !== false,

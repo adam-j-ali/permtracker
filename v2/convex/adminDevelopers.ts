@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalQuery } from "./_generated/server";
 import { getAdminEmail } from "./lib/admin";
+import { openIdentity } from "./lib/accountLock";
 import { extractUserIdFromAction } from "./lib/auth";
 import { keyCounts, keyWorks, type KeyCounts } from "./lib/apiKeyStats";
 import { API_LIVE_DAILY_CAP, apiPlan } from "./lib/apiPlans";
@@ -145,7 +146,7 @@ export const summary = action({
     live: v.object({ today: v.number(), yesterday: v.number(), ceiling: v.number(), readable: v.boolean() }),
   }),
   handler: async (ctx): Promise<SummaryOut> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) throw new Error("Unauthorized: Not authenticated");
     const userId = extractUserIdFromAction(identity.subject);
     const me = await ctx.runQuery(internal.admin.getUserEmail, { userId });

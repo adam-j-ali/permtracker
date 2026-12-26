@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action } from "./_generated/server";
 import { getAdminEmail } from "./lib/admin";
+import { openIdentity } from "./lib/accountLock";
 import { extractUserIdFromAction } from "./lib/auth";
 import { one as mirrorOne } from "./lib/publicMirror";
 import { sourceNames } from "./lib/sourceNames";
@@ -24,7 +25,7 @@ export const get = action({
   args: {},
   returns: v.union(v.null(), v.object({ json: v.string(), computedAt: v.number(), names: v.record(v.string(), v.string()) })),
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) throw new Error("Unauthorized: Not authenticated");
     const userId = extractUserIdFromAction(identity.subject);
     const user = await ctx.runQuery(internal.admin.getUserEmail, { userId });
