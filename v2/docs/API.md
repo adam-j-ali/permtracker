@@ -52,6 +52,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > scopes, plans) and `convex/webhooks.ts` (endpoints and watches), and the paywall switch is `PAYWALL_ENFORCED`, read
 > in `convex/lib/apiPlans.ts`. Alerts, support mail and the morning report are in `v2/CLAUDE.md`.
 >
+> **Changes.** The change list is "What changed" on [`/developers`](https://permtracker.app/developers#what-changed).
+> When we change or retire an endpoint in a way that could break your code, we aim to say so in the change list at least 90 days before.
+>
 > **Request ids.** Every answer to a call, and every refusal, carries `X-Request-Id`, a random id that holds nothing about
 > the caller or the question; a refusal's body has it as `requestId` (and `error.requestId`). Quote it when you write to
 > support@permtracker.app: our error log line for a failure carries the same id. The description files (`/v1`,
