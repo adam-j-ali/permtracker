@@ -563,8 +563,8 @@ describe("the I-129 page, titled for the H-1B", () => {
     expect(c.querySelector("[data-answer]")!.textContent).toBe("USCIS posts 6 months for an H-1B change of status, 12 for an extension and 16 for a visa issued abroad. Posted October 19, 2026.");
     const card = c.querySelector("[data-h1b-answer]")!;
     expect([...card.querySelectorAll("li")].map((li) => li.textContent!.replace(/\s+/g, " ").trim())).toEqual([
-      "Change of status in the US 6 months",
-      expect.stringMatching(/^Extension of stay in the US 12 months .*4\.5 months slower than a year ago$/),
+      "Change of status 6 months",
+      expect.stringMatching(/^Extension of stay 12 months .*4\.5 months slower than a year ago$/),
       "Visa issued abroad 16 months",
     ]);
     expect(card.textContent).toContain("With premium processing 15 business days");
