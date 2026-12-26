@@ -160,7 +160,7 @@ export function ReceiptAlertControl({
         size="sm"
         className="min-h-11"
         loading={busy}
-        aria-label={`Email me when USCIS changes the ${label}`}
+        aria-label={`Email me changes to the ${label}`}
         data-ph-capture-attribute-cta="app-receipt-watch"
         onClick={() =>
           run(async () => {

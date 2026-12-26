@@ -92,6 +92,20 @@
   box-shadow: none;
 }
 
+/* "Skip", the first stop's second button: words alone, so Next stays the one action. */
+.driver-popover.neo-popover .driver-popover-navigation-btns .tour-skip {
+  background: transparent;
+  color: var(--foreground);
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* On a phone the card is at the foot of the screen, not beside its part: no arrow to point with. */
+.driver-popover.neo-popover[data-docked] .driver-popover-arrow {
+  display: none;
+}
+
 /* Previous / back button — outline variant. Named through the buttons' row, or the shared base above (one class more)
    paints it lime too, and lime is the one action. */
 .driver-popover.neo-popover .driver-popover-navigation-btns .driver-popover-prev-btn {
@@ -206,6 +220,13 @@
 
 .dark .driver-popover.neo-popover .driver-popover-navigation-btns button:active {
   box-shadow: none;
+}
+
+.dark .driver-popover.neo-popover .driver-popover-navigation-btns .tour-skip,
+.dark .driver-popover.neo-popover .driver-popover-navigation-btns .tour-skip:hover {
+  background: transparent;
+  color: var(--foreground);
+  border-color: transparent;
 }
 
 /* Back button — visible outline in dark mode */

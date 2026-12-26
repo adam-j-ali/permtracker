@@ -4,9 +4,9 @@ import { getFunctionName } from "convex/server";
 
 import { TOUR_PHASES } from "@/lib/onboarding/constants";
 
-const state = vi.hoisted(() => ({ profile: undefined as unknown, onboarding: null as unknown, updateStep: vi.fn() }));
+const state = vi.hoisted(() => ({ profile: undefined as unknown, onboarding: null as unknown, pathname: "/dashboard", updateStep: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("@/lib/toast", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContextOptional: () => null }));
@@ -59,6 +59,26 @@ describe("OnboardingProvider's tour, by side", () => {
     state.updateStep.mockReset();
     state.updateStep.mockResolvedValue(null);
     state.onboarding = MID_TOUR;
+    state.pathname = "/dashboard";
+  });
+
+  it("leaves an unfinished tour for later when another page is opened, such as a case from an email", () => {
+    state.profile = { _id: "p", jobTitle: "Immigration Attorney", createdAt: NEW, _creationTime: NEW };
+    state.pathname = "/cases/abc";
+    const tree = (
+      <OnboardingProvider>
+        <Probe />
+      </OnboardingProvider>
+    );
+    const { rerender } = render(tree);
+    expect(screen.getByTestId("phase")).toHaveTextContent("none");
+    state.pathname = "/dashboard";
+    rerender(
+      <OnboardingProvider>
+        <Probe />
+      </OnboardingProvider>,
+    );
+    expect(screen.getByTestId("phase")).toHaveTextContent("dashboard");
   });
 
   it("runs the green card home's tour for a new account that skipped the role question, and ends it after its one part", async () => {
@@ -78,7 +98,7 @@ describe("OnboardingProvider's tour, by side", () => {
     expect(screen.getByTestId("phase")).toHaveTextContent("none");
   });
 
-  it("keeps the case manager's tour for a role that files cases, and moves on to the case list", async () => {
+  it("runs the case manager's tour for a role that files cases, and ends it after its one page", async () => {
     state.profile = { _id: "p", jobTitle: "Immigration Attorney", createdAt: NEW, _creationTime: NEW };
     render(
       <OnboardingProvider>
@@ -90,8 +110,8 @@ describe("OnboardingProvider's tour, by side", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "advance" }));
     });
-    expect(screen.getByTestId("phase")).toHaveTextContent("cases");
-    expect(state.updateStep).not.toHaveBeenCalledWith({ step: "tour_completed" });
+    expect(state.updateStep).toHaveBeenCalledWith({ step: "tour_completed" });
+    expect(screen.getByTestId("phase")).toHaveTextContent("none");
   });
 
   it("holds the tour back until it knows the side, so nobody starts on the other side's", () => {
