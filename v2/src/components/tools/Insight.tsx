@@ -126,8 +126,8 @@ export function AnswerPanel({
 }
 
 /**
- * A rate expressed against the field, which is the form people can actually
- * read. "37.6%" is a number; "12.5x the field" is a finding. The multiple is
+ * A rate expressed against the average, which is the form people can actually
+ * read. "37.6%" is a number; "12.5 times the average" is a finding. The multiple is
  * computed here from the two rates so it can never drift from them.
  */
 export function BaselineMultiple({
@@ -145,7 +145,7 @@ export function BaselineMultiple({
   if (baseline <= 0) return null;
   const x = rate / baseline;
   // Below 10x, one decimal carries real information; above it, it is noise.
-  const label = x >= 10 ? `${Math.round(x)}x` : `${x.toFixed(1)}x`;
+  const label = x >= 10 ? `${Math.round(x)}` : x.toFixed(1);
   const direction: Direction = x >= 2 ? "bad" : x >= 1.2 ? "warn" : "good";
   return (
     <span
@@ -158,9 +158,9 @@ export function BaselineMultiple({
             : "border-primary text-foreground",
         className,
       )}
-      title={withTitle ? `${rate.toFixed(2)}% against a field baseline of ${baseline.toFixed(2)}%` : undefined}
+      title={withTitle ? `${rate.toFixed(2)}% against an average of ${baseline.toFixed(2)}%` : undefined}
     >
-      {label} the field
+      {label} times the average
     </span>
   );
 }

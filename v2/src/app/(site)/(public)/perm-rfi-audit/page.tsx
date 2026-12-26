@@ -467,13 +467,13 @@ export default async function PermRfiAuditPage() {
             lede={
               <>
                 Software roles draw few RFIs. Service jobs draw several times the
-                field rate. A group&rsquo;s rate isn&rsquo;t your case&rsquo;s
+                average rate. A group&rsquo;s rate isn&rsquo;t your case&rsquo;s
                 chance.
               </>
             }
             more={
               <>
-                Software roles draw an RFI at well under the field rate. The service
+                Software roles draw an RFI at well under the average rate. The service
                 occupations, a small share of PERM filings, carry rates several
                 times it. These are measured rates for named groups, with their
                 sizes shown. A rate for a group you belong to isn&rsquo;t a

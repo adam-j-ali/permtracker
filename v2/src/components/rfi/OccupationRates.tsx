@@ -42,7 +42,7 @@ export function OccupationRates({ cut }: { cut: RfiOccupationCut }) {
     <figure className="m-0">
       <div className="bg-tint p-4 sm:p-5 border-2 border-border">
         {/*
-          The field rate, stated before the ranking rather than under it. A
+          The average, stated before the ranking rather than under it. A
           list of percentages with no reference point invites the reader to
           treat the top row as normal, and 29% is not normal.
         */}
@@ -62,7 +62,7 @@ export function OccupationRates({ cut }: { cut: RfiOccupationCut }) {
             <li
               data-tip={[
                 titleCase(r.title),
-                `${r.rate.toFixed(1)}% at an RFI, ${(r.rate / cut.baseline).toFixed(1)}x the field's ${cut.baseline.toFixed(2)}%`,
+                `${r.rate.toFixed(1)}% at an RFI, ${(r.rate / cut.baseline).toFixed(1)} times the average of ${cut.baseline.toFixed(2)}%`,
                 `${r.rfi.toLocaleString()} of ${r.filed.toLocaleString()} reviewed`,
                 `${r.rfiEmployers.toLocaleString()} employers`,
                 r.ci ? `95% interval ${r.ci.lo.toFixed(1)} to ${r.ci.hi.toFixed(1)}%` : null,
