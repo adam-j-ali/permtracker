@@ -19,7 +19,7 @@ const summary: OshaSummary = {
 
 describe("the employer page's OSHA section", () => {
   it("leads with OSHA's sums and keeps its cautions", () => {
-    const html = renderToStaticMarkup(<SafetyInspections summary={summary} pageName="Northwind Traders Inc." />);
+    const html = renderToStaticMarkup(<SafetyInspections slug="example-co" summary={summary} pageName="Northwind Traders Inc." />);
     expect(html).toContain("OSHA inspections at Northwind Traders Inc.");
     expect(html).toContain("2 cited a violation");
     expect(html).toContain("$82,000");
@@ -48,6 +48,6 @@ describe("the employer page's OSHA section", () => {
   });
 
   it("draws nothing for a sponsor with no inspections", () => {
-    expect(renderToStaticMarkup(<SafetyInspections summary={null} pageName="X" />)).toBe("");
+    expect(renderToStaticMarkup(<SafetyInspections slug="example-co" summary={null} pageName="X" />)).toBe("");
   });
 });

@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule for permtracker-uscis@job-boards
+# Employers' own job lists, once a day; a list older than three days isn't shown.
+[Timer]
+OnCalendar=*-*-* 08:45:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@job-boards.service
+
+[Install]
+WantedBy=timers.target

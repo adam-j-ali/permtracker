@@ -5,6 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt } from "@/lib/format";
 import type { OshaInspection, OshaSummary } from "@/lib/db/osha";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
+import { neutralPageEntry } from "@/lib/privacy/withheld";
 
 /**
  * A PERM sponsor's OSHA inspections, on its own page: the totals first, the newest inspections folded under them.
@@ -47,16 +48,20 @@ export function citedLine(
 }
 
 export function SafetyInspections({
+  slug,
   summary,
   pageName,
   level = 2,
 }: {
+  /** The page's own slug (src/lib/privacy/withheld.ts). */
+  slug: string;
   summary: OshaSummary | null;
   pageName: string;
   /** 3 inside a page chapter (whose own title is an h2), 2 where the section stands alone. */
   level?: 2 | 3;
 }) {
   if (!summary) return null;
+  const linked = !neutralPageEntry("employer", slug);
   const Heading = level === 3 ? "h3" : "h2";
   const grave = summary.serious + summary.willful + summary.repeat;
   const notes = [
@@ -112,9 +117,11 @@ export function SafetyInspections({
                 {i.closeDate ? "" : ", still open"}. {citedLine({ ...i, open: !i.closeDate })}{" "}
                 <span className="block text-muted-foreground">
                   As inspected: {i.name}{i.scope ? `, in a ${i.scope} inspection` : ""}.{" "}
-                  <a href={inspectionUrl(i.activityNr)} rel="noopener noreferrer" target="_blank" className="link">
-                    OSHA&apos;s record of inspection {i.activityNr}
-                  </a>
+                  {linked ? (
+                    <a href={inspectionUrl(i.activityNr)} rel="noopener noreferrer" target="_blank" className="link">
+                      OSHA&apos;s record of inspection {i.activityNr}
+                    </a>
+                  ) : null}
                 </span>{" "}
               </li>
             </Fragment>

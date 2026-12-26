@@ -42,6 +42,7 @@ import io
 import json
 import pathlib
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -50,9 +51,11 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_job_order_timing  # noqa: E402
+import purge_edge  # noqa: E402
 from lib_address_names import printed_employer  # noqa: E402
+from lib_dol_records import NOT_REFRESHED, refresh_pages, refresh_refused  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
-from lib_db import Database, add_missing_columns, record_run, run_stmts, stamp_freshness, stmt  # noqa: E402
+from lib_db import Database, add_missing_columns, query_rows, read_doc, record_run, run_stmts, stamp_freshness, stmt, write_doc  # noqa: E402
 
 SCRIPT = "ingest_seasonal_jobs.py"
 DATASET = "seasonal-postings"
@@ -272,6 +275,88 @@ def write(db, rows: list[dict]) -> int:
     return len(rows)
 
 
+# --- the pages ------------------------------------------------------------------
+
+# An employer's page lists its H-2A and H-2B openings (src/lib/db/seasonalOpenings.ts) and holds for 30 days, so a run
+# that changes what the list prints asks the site to rebuild that employer's page, and no other.
+SHOWN = ("employer_slug", "visa", "job_title", "workers", "begin_date", "end_date", "wage", "wage_unit",
+         "worksite_city", "worksite_state", "accepted_date")
+CHUNK = 200  # case numbers or slugs a query, and pages a refresh call
+UNREFRESHED = "seasonal_openings_unrefreshed"  # perm_docs: pages a failed refresh left for the next run
+
+
+def shown_value(column: str, v):
+    """One form for both sides of the comparison: libSQL hands numbers back as strings."""
+    if v is None:
+        return None
+    return float(v) if column in ("workers", "wage") else str(v)
+
+
+def changed_employers(db, rows: list[dict]) -> set[str]:
+    """The employer spellings whose list `rows` would change. Read BEFORE the rows are written. A blank in a later
+    file changes nothing, as in UPSERT; job orders aren't listed."""
+    listed = [r for r in rows if r["case_number"].startswith(("H-300-", "H-400-"))]
+    out: set[str] = set()
+    for i in range(0, len(listed), CHUNK):
+        chunk = listed[i:i + CHUNK]
+        marks = ",".join("?" * len(chunk))
+        stored = {str(r[0]): r[1:] for r in query_rows(
+            db, f"SELECT case_number, {', '.join(SHOWN)} FROM {TABLE} WHERE case_number IN ({marks})",
+            [r["case_number"] for r in chunk])}
+        for row in chunk:
+            old = stored.get(row["case_number"])
+            if old is None:
+                out.add(row["employer_slug"])
+            elif any(row[c] is not None and shown_value(c, row[c]) != shown_value(c, old[n])
+                     for n, c in enumerate(SHOWN)):
+                out.update((row["employer_slug"], old[0]))
+    return {str(s) for s in out if s}
+
+
+def refresh_openings(db, slugs: set[str]) -> str:
+    """Rebuild the pages of the employers in `slugs` and drop Cloudflare's copies. Returns the note for the run's row,
+    starting NOT_REFRESHED when a page wasn't refreshed; it never raises, since the rows are already stored. Pages a
+    failed refresh leaves are saved and sent with the next run's."""
+    left: set[str] = set(slugs)
+    try:
+        held = (read_doc(db, UNREFRESHED) or {}).get("pages") or []
+        slugs = left = left | {str(s) for s in held}
+        if not slugs:
+            return "no employer pages changed"
+        spellings = sorted(slugs)
+        page_of: dict[str, str] = {}
+        for i in range(0, len(spellings), CHUNK):
+            chunk = spellings[i:i + CHUNK]
+            for source, page in query_rows(db, "SELECT source_slug, page_slug FROM employer_page_map WHERE source_slug "
+                                               f"IN ({','.join('?' * len(chunk))})", chunk):
+                page_of[str(source)] = str(page)
+        # A spelling the map doesn't hold yet has its own page.
+        pages = sorted({page_of.get(s, s) for s in spellings})
+        for i in range(0, len(pages), CHUNK):
+            batch = pages[i:i + CHUNK]
+            left = set(pages[i:])
+            note = refresh_pages(batch, SCRIPT)
+            if refresh_refused(note):
+                write_doc(db, UNREFRESHED, {"pages": sorted(left)})
+                return f"{note}, {len(left):,} of {len(pages):,} left"
+            with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+                json.dump({"paths": [f"/perm-employers/{s}" for s in batch]}, f)
+                f.flush()
+                if purge_edge.main([f.name]):
+                    write_doc(db, UNREFRESHED, {"pages": sorted(left)})
+                    return f"{NOT_REFRESHED}Cloudflare refused the purge"
+        if held:
+            write_doc(db, UNREFRESHED, {"pages": []})
+        return f"{len(pages):,} employer pages refreshed"
+    except Exception as e:  # noqa: BLE001
+        log(f"::warning::{NOT_REFRESHED}{type(e).__name__}: {str(e)[:200]}")
+        try:
+            write_doc(db, UNREFRESHED, {"pages": sorted(left)})
+        except Exception as again:  # noqa: BLE001 - the run is already red; say these pages wait their 30 days
+            log(f"::warning::{len(left):,} pages not saved for the next run: {type(again).__name__}")
+        return f"{NOT_REFRESHED}{type(e).__name__}"
+
+
 # --- main ---------------------------------------------------------------------
 
 def stepped_days(a: datetime.date, b: datetime.date, step: int) -> list[str]:
@@ -305,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         ensure_schema(db)
     totals = {f: 0 for f in FEEDS}
     newest: str | None = None
+    moved: set[str] = set()
     try:
         for d in days:
             got_day = False
@@ -322,6 +408,8 @@ def main(argv: list[str] | None = None) -> int:
                 totals[feed] += len(rows)
                 log(f"  {d} {feed}: {len(rows):,} cases")
                 if db is not None:
+                    if not (a.frm or a.to):   # a backfill is run by hand and leaves the pages to their window
+                        moved |= changed_employers(db, rows)
                     write(db, rows)
             if got_day:
                 newest = max(newest or d, d)
@@ -350,8 +438,14 @@ def main(argv: list[str] | None = None) -> int:
             status, timing = "partial", f"job order timing failed: {type(e).__name__}"
             log(f"::warning::{timing}: {str(e)[:200]}")
         note = f"{note}; {timing}"
+    refreshed = "" if a.frm or a.to else refresh_openings(db, moved)
+    if refreshed:
+        log(refreshed)
+        note = f"{note}; {refreshed}"
+    if refresh_refused(refreshed):
+        status = "partial"
     record_run(db, SCRIPT, status=status, rows_written=sum(totals.values()), note=note, started_at=started)
-    return 0
+    return 1 if refresh_refused(refreshed) else 0
 
 
 if __name__ == "__main__":

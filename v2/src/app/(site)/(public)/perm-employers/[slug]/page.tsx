@@ -109,6 +109,8 @@ import { searchPwdCases, searchPwdDeterminations } from "@/lib/db/pwdCases";
 import { searchLcaCases, searchLcaDisclosed } from "@/lib/db/lcaCases";
 import { searchSeasonalCases } from "@/lib/db/seasonalCases";
 import { SeasonalFilings } from "@/components/entities/SeasonalFilings";
+import { JobOpenings } from "@/components/entities/JobOpenings";
+import { SeasonalOpenings } from "@/components/entities/SeasonalOpenings";
 import { getLcaProfile } from "@/lib/db/lcaProfile";
 import { hasLcaDetail } from "@/lib/lcaProfile";
 import { LcaProfile } from "@/components/entities/LcaProfile";
@@ -428,7 +430,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
           <>
             <EnforcementNotice slug={slug} />{" "}
             <DebarmentNotice rows={debarments} pageName={record.name} today={easternDay()} />{" "}
-            <WarnNoticeBand rows={warn} pageName={record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+            <WarnNoticeBand slug={slug} rows={warn} pageName={record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
             <WageHourCases summary={whd} pageName={record.name} />{" "}
             <RelatedEmployers related={related} className="mt-6" />
           </>
@@ -473,6 +475,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
             <LcaYears years={lcaYearRows} className="mt-8" newestPartial={fileYearPartial(fresh["lca-disclosure"]?.asOf ?? null)} />
           </>
         }
+        openings={<><JobOpenings slug={slug} match={match} name={record.name} />{" "}<SeasonalOpenings slug={slug} match={match} readOn={fresh["seasonal-postings"]?.asOf ?? null} /></>}
         seasonalCases={seasonal.cases}
         seasonalMore={seasonal.more}
         seasonalAsOf={fresh["seasonal-status"]?.asOf ?? null}
@@ -755,7 +758,7 @@ export default async function EmployerPage({
             <>
               <EnforcementNotice slug={slug} />{" "}
               <DebarmentNotice rows={liveDebarments} pageName={live.record.name} today={easternDay()} />{" "}
-              <WarnNoticeBand rows={liveWarn} pageName={live.record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+              <WarnNoticeBand slug={slug} rows={liveWarn} pageName={live.record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
               <WageHourCases summary={liveWhd} pageName={live.record.name} />
             </>
           }
@@ -773,6 +776,8 @@ export default async function EmployerPage({
               <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
               <H1bLotteryHistory years={lottery} />{" "}
               {lcaLive.length + lcaDets.length > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
+              <JobOpenings slug={slug} match={liveMatch} name={live.record.name} />{" "}
+              <SeasonalOpenings slug={slug} match={liveMatch} readOn={fresh["seasonal-postings"]?.asOf ?? null} />{" "}
               <SeasonalFilings name={live.record.name} rows={liveSeasonal} className="mt-8" />{" "}
               <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} className="mt-8" />{" "}
               <HistoryMakeup makeup={liveMakeup} subject="employer" />
@@ -1394,6 +1399,8 @@ export default async function EmployerPage({
         {programs && programs.lca.published + (programs.lca.pending ?? 0) > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
         {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
             for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
+        <JobOpenings slug={canonicalSlug} match={match} name={row.name} />{" "}
+        <SeasonalOpenings slug={canonicalSlug} match={match} readOn={freshness["seasonal-postings"]?.asOf ?? null} />{" "}
         {hasNewest ? (
           <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
             <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Its newest wage requests and LCAs" className="" level={3} />{" "}
@@ -1541,9 +1548,9 @@ export default async function EmployerPage({
           {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className={hasMatched ? "mb-6" : ""} /> : null}{" "}
           {hasMatched ? (
             <PhonePart title="The records that match it">
-              <WarnNoticeBand rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+              <WarnNoticeBand slug={canonicalSlug} rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
               <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
-              <SafetyInspections summary={osha} pageName={row.name} level={3} />{" "}
+              <SafetyInspections slug={canonicalSlug} summary={osha} pageName={row.name} level={3} />{" "}
               <FederalExclusions rows={samRows} pageName={row.name} />{" "}
               <TradeAdjustment rows={taaRows} pageName={row.name} />{" "}
               <PaycheckProtection rows={pppRows} pageName={row.name} />

@@ -29,7 +29,7 @@ const n = (over: Partial<WarnNotice> = {}): WarnNotice => ({
 describe("WarnNoticeBand", () => {
   it("prints two same-day notices for different sites differently", () => {
     const { container } = render(
-      <WarnNoticeBand
+      <WarnNoticeBand slug="example-co"
         pageName="Morgan Stanley"
         rows={[n(), n({ id: "b", site: "One Penn Plaza, New York, NY, 10119" })]}
       />,
@@ -42,13 +42,13 @@ describe("WarnNoticeBand", () => {
   });
 
   it("keeps a space between the report link and the site, so extractors do not glue them", () => {
-    const { container } = render(<WarnNoticeBand pageName="Morgan Stanley" rows={[n()]} />);
+    const { container } = render(<WarnNoticeBand slug="example-co" pageName="Morgan Stanley" rows={[n()]} />);
     expect(container.querySelector("li")?.textContent).toContain("WARN report 100 Park Ave");
   });
 
   it("adds no site line when the state gives none", () => {
     const { container } = render(
-      <WarnNoticeBand
+      <WarnNoticeBand slug="example-co"
         pageName="Acme"
         rows={[n({ id: "w", state: "WA", county: "Seattle", site: null, sourceUrl: "https://fortress.wa.gov/x.pdf" })]}
       />,
@@ -60,10 +60,10 @@ describe("WarnNoticeBand", () => {
 
   it("counts filings from the notice's day, and says nothing for an employer it wasn't counted for", () => {
     const filed = { through: "2026-12-20", filed: { "morgan-stanley-co-llc": { "2026-03-05": ["2026-03-05", 0] as [string, number] } } };
-    const { container } = render(<WarnNoticeBand pageName="Morgan Stanley" rows={[n()]} filed={filed} />);
+    const { container } = render(<WarnNoticeBand slug="example-co" pageName="Morgan Stanley" rows={[n()]} filed={filed} />);
     expect(container.textContent).toContain("PERM cases filed: none since March 5, 2026.");
     expect(container.textContent).toContain("The count runs to December 20, 2026.");
-    const other = render(<WarnNoticeBand pageName="Acme" rows={[n({ employerSlug: "acme" })]} filed={filed} />);
+    const other = render(<WarnNoticeBand slug="example-co" pageName="Acme" rows={[n({ employerSlug: "acme" })]} filed={filed} />);
     expect(other.container.textContent).not.toContain("PERM cases filed");
     expect(other.container.textContent).not.toContain("timing, never a reason");
   });

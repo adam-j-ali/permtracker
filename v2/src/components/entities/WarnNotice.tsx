@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { WarnNotice as Notice } from "@/lib/db/warn";
+import { neutralPageEntry } from "@/lib/privacy/withheld";
 import { FILED_CAVEAT, filedLine, filedThroughLine, type WarnFiled } from "@/lib/warnFiled";
 import { warnDate, warnStateName } from "@/lib/warnStates";
 
@@ -19,12 +20,15 @@ import { warnDate, warnStateName } from "@/lib/warnStates";
 const long = (iso: string) => warnDate(iso, "long");
 
 export function WarnNoticeBand({
+  slug,
   rows,
   pageName,
   level = 2,
   className = "mt-8",
   filed,
 }: {
+  /** The page's own slug (src/lib/privacy/withheld.ts). */
+  slug: string;
   rows: Notice[];
   pageName: string;
   /** PERM cases filed since each notice; an employer it doesn't hold says nothing. */
@@ -53,14 +57,14 @@ export function WarnNoticeBand({
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">{`${FILED_CAVEAT} ${filedThroughLine(filed.through)}`}</p>
       ) : null}{" "}
       <ul className="mt-4 divide-y divide-border/40 border-t border-border/40">
-        <WarnNoticeItems rows={rows} counts={counts} />
+        <WarnNoticeItems rows={rows} counts={counts} linked={!neutralPageEntry("employer", slug)} />
       </ul>
     </section>
   );
 }
 
 /** One line per notice, as the state printed it: the employer's page and the case page's layoff check both list them so. */
-export function WarnNoticeItems({ rows, counts }: { rows: Notice[]; counts?: WarnFiled["filed"][string] }) {
+export function WarnNoticeItems({ rows, counts, linked = true }: { rows: Notice[]; counts?: WarnFiled["filed"][string]; linked?: boolean }) {
   return (
     <>
         {rows.map((r) => (
@@ -70,9 +74,11 @@ export function WarnNoticeItems({ rows, counts }: { rows: Notice[]; counts?: War
             {r.employees !== null ? `, ${r.employees.toLocaleString("en-US")} ${r.employees === 1 ? "employee" : "employees"}` : ""}
             {r.county ? `, ${r.county}` : ""}
             {r.effectiveDate ? `, effective ${long(r.effectiveDate)}` : ""}.{" "}
-            <a target="_blank" href={r.sourceUrl} rel="noopener noreferrer" className="link">
-              {warnStateName(r.state)} WARN report
-            </a>{" "}
+            {linked ? (
+              <a target="_blank" href={r.sourceUrl} rel="noopener noreferrer" className="link">
+                {warnStateName(r.state)} WARN report
+              </a>
+            ) : null}{" "}
             {counts?.[r.noticeDate] ? <span className="block">{filedLine(counts[r.noticeDate]!)}{" "}</span> : null}
             {r.site ? <span className="block text-muted-foreground">{r.site}</span> : null}
           {" "}</li>

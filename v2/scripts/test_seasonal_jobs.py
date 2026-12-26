@@ -111,5 +111,35 @@ check(len(got) == 1, f"one row per case however many files list it ({len(got)})"
 check(tuple(got[0][1:3]) == ("2026-09-28", "2026-10-03"), f"first and last seen span every file ({got[0][1:3]})")
 check(got[0][3] == "Danielsville", "a blank in a later file never erases a value")
 
+# ---- the daily run and the employer pages ----------------------------------
+import tempfile  # noqa: E402
+
+day_db = SqliteTurso()
+day_db.execute("CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT)", [])
+posted: list[list[str]] = []
+day_db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)", [])
+answer = ["1 pages refreshed"]
+sj.Database = lambda: day_db
+sj.build_job_order_timing.rebuild = lambda db: "timing skipped"
+sj.refresh_pages = lambda slugs, agent: (posted.append(list(slugs)), answer[0])[1]
+sj.purge_edge.main = lambda argv: 0
+folder = tempfile.mkdtemp()
+for feed, record in (("h2a", H2A), ("h2b", H2B), ("jo", JO)):
+    (pathlib.Path(folder) / f"{feed}.zip").write_bytes(zipped([record]))
+
+answer[0] = sj.NOT_REFRESHED + "the refresh answered 500"
+code = sj.main(["--local", folder])
+check(code == 1 and query_rows(day_db, f"SELECT COUNT(*) FROM {sj.TABLE}", [])[0][0] in (3, "3"),
+      "a refused refresh turns the run red and keeps its rows")
+
+failed = list(posted)
+answer[0] = "2 pages refreshed"
+posted.clear()
+code = sj.main(["--local", folder])
+check(code == 0 and posted == failed and failed != [], f"a failed day's pages go out the next day, nothing changed ({posted})")
+posted.clear()
+code = sj.main(["--local", folder])
+check(code == 0 and posted == [], f"a day that changes nothing posts nothing ({posted})")
+
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILURE(S)'}")
 raise SystemExit(1 if fails else 0)

@@ -114,6 +114,7 @@ export function OtherEmployer({
   pending,
   ledger,
   filings,
+  openings,
   seasonalCases,
   seasonalMore,
   seasonalAsOf,
@@ -136,6 +137,8 @@ export function OtherEmployer({
   ledger: ReactNode;
   /** Its newest wage requests and LCAs (WageAndLcaFilings). */
   filings: ReactNode;
+  /** Its seasonal jobs still taking applications, above its seasonal cases. */
+  openings?: ReactNode;
   seasonalCases: SeasonalEmployerCase[];
   seasonalMore: boolean;
   /** As-of date of the live seasonal record, ISO. */
@@ -202,6 +205,7 @@ export function OtherEmployer({
 
       {ledger}{" "}
       {filings}{" "}
+      {openings}{" "}
       {hasSeasonal(record) ? (
         <SeasonalCaseList record={record} cases={seasonalCases} more={seasonalMore} asOf={seasonalAsOf} />
       ) : null}{" "}

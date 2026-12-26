@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { makeMasker, neutralPath, parseWithheldEnv, shownLabel } from "@/lib/privacy/withheld";
 
@@ -120,6 +120,22 @@ describe("the wiring", () => {
     const employer = read("src/app/(site)/(public)/perm-employers/[slug]/page.tsx");
     expect(employer).toMatch(/\{neutral \? null : \(\s+<NameSpellings/);
     expect(employer).toMatch(/return neutralPageEntry\(KIND, slug\) \? undefined : caseSearchHref/);
+  });
+
+  it("lists no seasonal openings on a neutral page, whose links go to DOL's own job pages", async () => {
+    vi.resetModules();
+    vi.stubEnv("WITHHELD_EMPLOYERS", "acme-widgets|Acme Widgets Inc|Employer||4||ACME WIDGET CO");
+    vi.doMock("@/lib/db/seasonalOpenings", () => ({ seasonalOpenings: async () => [{ caseNumber: "H-300-26001-000001" }] }));
+    try {
+      const { SeasonalOpenings } = await import("@/components/entities/SeasonalOpenings");
+      const match = { where: "employer_slug = ?", args: ["x"] };
+      expect(await SeasonalOpenings({ slug: "other-co", match, readOn: null })).not.toBeNull();
+      expect(await SeasonalOpenings({ slug: "employer-4", match, readOn: null })).toBeNull();
+    } finally {
+      vi.doUnmock("@/lib/db/seasonalOpenings");
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it("refuses a search by a withheld name, and a claim of a withheld firm", () => {

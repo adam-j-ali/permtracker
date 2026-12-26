@@ -110,7 +110,8 @@ export function FilingRows({
                 {r.status ? (
                   <span
                     className={cn(
-                      "order-4 justify-self-end whitespace-nowrap px-2 py-0.5 text-sm font-semibold @[45rem]:order-5 @[45rem]:col-span-1",
+                      // In the columns a long status wraps inside its own: on one line it ran back over the day.
+                      "order-4 justify-self-end whitespace-nowrap px-2 py-0.5 text-sm font-semibold @[45rem]:order-5 @[45rem]:col-span-1 @[45rem]:whitespace-normal @[45rem]:text-right",
                       statusByJob ? "col-span-1" : "col-span-2 @[30rem]:col-span-1",
                       CASE_STATUS_FILL[tint],
                     )}

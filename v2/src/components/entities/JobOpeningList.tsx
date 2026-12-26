@@ -1,0 +1,73 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
+import type { JobOpening } from "@/lib/db/jobOpenings";
+import { formatInt } from "@/lib/format";
+import { CARD_TITLE } from "@/lib/pageTitle";
+import { longDate, shortDate } from "@convex/lib/months";
+import { dayNumber, easternDay } from "@convex/lib/time";
+
+const PAGE = 5;
+const noChange = () => () => {};
+const SPONSOR = { yes: "The posting says it sponsors visas.", no: "The posting says it doesn't sponsor visas." };
+
+/**
+ * The page is kept after it's drawn, so the reader's own day drops a list read
+ * more than three days before (OPEN_FOR_DAYS in src/lib/db/jobOpenings.ts).
+ */
+export function JobOpeningList({
+  openings,
+  total,
+  name,
+  drawnOn,
+  className,
+}: {
+  openings: JobOpening[];
+  total: number;
+  name: string;
+  drawnOn: string;
+  className?: string;
+}) {
+  const today = useSyncExternalStore(noChange, () => easternDay(), () => drawnOn);
+  const open = openings.filter((o) => dayNumber(today) - dayNumber(o.readDay) <= 3);
+  if (!open.length) return null;
+  const read = open.map((o) => o.readDay).sort()[0]!;
+  return (
+    <section aria-labelledby="jobs-h" className={className ?? "mt-8"}>
+      <h2 id="jobs-h" className={CARD_TITLE}>
+        Jobs open now
+      </h2>{" "}
+      <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
+        <KeepWhole>{`Read ${longDate(read)} from the job list ${name} publishes. A past green card filing doesn't mean a job comes with sponsorship.`}</KeepWhole>
+        {total > openings.length ? ` US jobs come first; these are ${formatInt(openings.length)} of ${formatInt(total)}.` : " US jobs come first."}
+      </p>{" "}
+      <ul id="job-openings" className="mt-3 divide-y divide-border border-y-2 border-border">
+        {open.map((o) => (
+          <li key={o.url + o.title} className="grid grid-cols-1 gap-x-6 py-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>*]:min-w-0">
+            <div className="break-words">
+              <p className="text-base font-bold">
+                <KeepWhole>{o.title}</KeepWhole>
+              </p>{" "}
+              <p className="text-base text-soft">
+                {[o.place, o.posted ? `Posted ${shortDate(o.posted)}` : null].filter(Boolean).join(" · ")}
+              </p>{" "}
+              {o.sponsor ? <p className="text-base text-soft">{SPONSOR[o.sponsor]}</p> : null}
+            </div>{" "}
+            <div className="sm:text-right">
+              <a href={o.url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+                See the posting
+                <span className="sr-only">{`: ${o.title} (opens in a new tab)`}</span>
+                <ArrowSquareOutIcon aria-hidden="true" weight="bold" className="size-4" />
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>{" "}
+      <ListPages listId="job-openings" total={open.length} perPage={PAGE} phonePerPage={PAGE} paramKey="jobs" noun="jobs" />
+    </section>
+  );
+}
