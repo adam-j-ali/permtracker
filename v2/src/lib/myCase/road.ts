@@ -284,8 +284,9 @@ export function myCaseRoad(
     ...(asylum && !val("countryOfBirth") ? [] : [one("countryOfBirth", "country", "Born in")]),
     // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
     ...(citizenship ? [one("citizenshipCountry", "country", "Citizen of")] : []),
-    // The country the case is charged to, when it isn't the country of birth (a spouse's, for example).
-    ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), one("greenCardPath", "path", "Path")]),
+    // The country the case is charged to, when it isn't the country of birth (a spouse's, for example). A path read from
+    // the dates and numbers already saved isn't asked for again.
+    ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), { ...one("greenCardPath", "path", "Path"), value: path }]),
   ];
 
   // An asylum applicant's work permit is filed on the I-589, so its receipt and days sit there until an I-485 is on
