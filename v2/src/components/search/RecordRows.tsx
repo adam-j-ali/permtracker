@@ -290,12 +290,17 @@ const TH = "px-2 py-2 text-left align-bottom text-sm font-semibold";
 const TD = "px-2 py-2 align-top";
 
 /**
- * A cell's words: a number by its unit, a choice by its name. An empty one says so to a screen reader only, unless it was
- * held back or it names a group's row.
+ * A cell's words: a number by its unit, a choice by its name. An empty one shows a quiet dash, and says so to a screen
+ * reader, unless it was held back or it names a group's row.
  */
 function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | undefined; grouped: boolean }) {
   if (!f.held && (v === null || v === undefined || (v === "" && !f.blank)) && !grouped) {
-    return <span className="sr-only">{f.kind === "text" ? "No name given" : "None recorded"}</span>;
+    return (
+      <>
+        <span aria-hidden="true" className="text-soft">–</span>
+        <span className="sr-only">{f.kind === "text" ? "No name given" : "None recorded"}</span>
+      </>
+    );
   }
   return <>{keepWhole(valueWords(f, v, grouped))}</>;
 }
@@ -319,7 +324,9 @@ function Rows({
   const grouped = group.length > 0;
   const has = (r: RecordRow, key: string) => r.values[key] !== null && r.values[key] !== undefined && r.values[key] !== "";
   const filled = (key: string) => rows.some((r) => has(r, key));
-  const keys = sortKeys(set, ask).filter((k) => grouped || !set.sparse || k === set.title || k === sort.key || filled(k));
+  // A column empty in every row shown isn't drawn, but for the name and the column the list is ordered by.
+  const drawn = (k: string) => grouped || k === set.title || k === sort.key || filled(k);
+  const keys = sortKeys(set, ask).filter(drawn);
   const figure = (key: string) => (grouped && !group.includes(key) ? measure(set, key) : null);
   const numeric = (key: string) => key === "n" || !!figure(key) || (fieldOf(set, key)?.kind === "number" && !group.includes(key));
   const display = (r: RecordRow, key: string) => {
@@ -379,7 +386,7 @@ function Rows({
               {grouped ? group.map((k, j) => <Fragment key={k}>{j > 0 ? ", " : null}{display(r, k)}</Fragment>) : display(r, set.title)}
             </p>{" "}
             <dl className="mt-1 grid grid-cols-1 gap-x-4 text-sm min-[360px]:grid-cols-2 [&>*]:min-w-0">
-              {cardKeys.filter((k) => grouped || !set.sparse || has(r, k)).map((k) => (
+              {cardKeys.filter((k) => drawn(k) && (!set.sparse || grouped || has(r, k))).map((k) => (
                 <div key={k} className="flex items-baseline justify-between gap-2">
                   <dt className="text-soft">{keepWhole(columnLabel(set, k, group))}</dt>{" "}
                   <dd>{display(r, k)}</dd>{" "}
