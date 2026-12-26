@@ -95,7 +95,8 @@ export function AppWindow({
 }) {
   const edge = onBand ? "border-[var(--band-ink)]" : "border-border";
   return (
-    <figure className={className}>
+    // A phone capture stops at phone size: stretched to a tablet's column it reads at twice the app's own type.
+    <figure className={cn(shots.narrowLight && !fluid && "max-lg:mx-auto max-lg:w-full max-lg:max-w-md", className)}>
       <div className="relative">
         {/* The lime block the window sits on, offset like a hard shadow. */}
         <div
