@@ -25,6 +25,7 @@ import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
 import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
+import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { caseCompare, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import type { FinalActionReading } from "./pictures";
@@ -191,10 +192,10 @@ function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["ca
   const onWage = holdsWageRequest(c);
   const wage = c.pwdCaseNumber || (onWage ? c.caseNumber : null);
   if (wage) {
-    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, status: onWage ? (c.liveStatus ?? null) : null, grp: onWage ? grp : null, since: onWage ? since : null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, status: onWage ? (c.liveStatus ?? null) : null, grp: onWage ? grp : null, since: onWage ? since : null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "pwd", ctx) });
   }
   if (c.caseNumber && !onWage) {
-    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "perm", ctx) });
+    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "perm", ctx) });
   }
   return out;
 }
@@ -232,10 +233,11 @@ function receiptNumber(
     block: f?.block ? { id: f.block.block, form: f.block.form, mix: f.block.mix } : null,
     road,
     alert: state === "on" ? "on" : state === "pending" ? "pending" : "off",
-    href: "/uscis-case-status",
-    compare: timed
+    href: receiptPageHref(r.receipt) ?? "/uscis-case-status",
+    caseId: r.caseId ?? null,
+    ...(timed
       ? receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: holder }, f?.coverage?.received ?? null, decided, ctx)
-      : null,
+      : null),
   };
 }
 

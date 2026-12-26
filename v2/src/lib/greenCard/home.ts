@@ -42,6 +42,10 @@ export interface HomeNumber {
   href: string;
   /** Where its own days sit against the usual for its form and step, in one sentence, the usual dated (`compareLine`). */
   compare?: string | null;
+  /** The same in a few words, for a list read at a glance (`compareBrief`). */
+  brief?: CompareBrief | null;
+  /** The id of the saved case it's on, for keeping a case's numbers together; absent for a receipt only followed. */
+  caseId?: string | null;
   /** The case it's on, named, when the account holds more than one (src/lib/myCase/whose.ts); absent otherwise. */
   whose?: CaseName | null;
 }
@@ -206,6 +210,23 @@ export function compareLine(own: { days: [number, number]; decided: boolean }, u
         : own.decided ? "longer than" : "past";
   // Whole days: an agency's median of medians carries decimals (176.552).
   return `${lead}, ${where} the ${formatInt(Math.round(usual.low))} to ${formatInt(Math.round(usual.high))} days ${usual.of}.`;
+}
+
+/** A number's days against the usual at a glance; `past` when it has waited longer than most. */
+export interface CompareBrief {
+  words: string;
+  past: boolean;
+}
+
+/** `compareLine`'s answer in a few words: "299 days in, within the usual time", or how long a decided one took. */
+export function compareBrief(own: { days: [number, number]; decided: boolean }, usual: UsualTime): CompareBrief {
+  const [a, b] = own.days;
+  const days = `${a === b ? formatInt(a) : `${formatInt(a)} to ${formatInt(b)}`} ${a === b && a === 1 ? "day" : "days"}`;
+  if (own.decided) return { words: `Decided in ${days}`, past: false };
+  const mid = (a + b) / 2;
+  const past = mid > (usual.kind === "within" ? usual.limitDays : usual.high);
+  const where = past ? "past" : usual.kind === "range" && mid < usual.low ? "short of" : "within";
+  return { words: `${days} in, ${where} the usual time`, past };
 }
 
 /** The page's first sentence: where the person is, and for how long. A sample's road is the sample case's, never theirs. */

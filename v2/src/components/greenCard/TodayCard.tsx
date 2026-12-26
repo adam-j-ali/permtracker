@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { sentenceCase } from "@/components/greenCard/YourGreenCard";
+import { sentenceCase } from "@/components/greenCard/sentenceCase";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { GreenCardHomeData, HomeNumber } from "@/lib/greenCard/home";
 import type { Seen } from "@/lib/greenCard/sinceLastLook";

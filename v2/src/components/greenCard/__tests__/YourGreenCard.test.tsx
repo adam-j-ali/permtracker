@@ -39,12 +39,27 @@ describe("Your green card", () => {
   it("lists each number with its status, since when, and the line that places it", () => {
     render(<I485AtFieldOffice />);
     const numbers = screen.getByRole("region", { name: "Your numbers" });
-    expect(within(numbers).getByRole("link", { name: EXAMPLE_ONLINE_RECEIPT })).toHaveAttribute("href", "/uscis-case-status");
+    const row = within(numbers).getByText(EXAMPLE_ONLINE_RECEIPT, { selector: "summary *" }).closest("details")!;
+    expect(within(row).getByRole("link", { name: /^Look it up/ })).toHaveAttribute("href", "/uscis-case-status");
+    // Several numbers are a list of shut rows; one number alone stands open.
+    expect(row).not.toHaveAttribute("open");
     expect(within(numbers).getAllByText(/Case Was Transferred And A New Office Has Jurisdiction/).length).toBeGreaterThan(0);
     expect(whole("USCIS has decided at least half the I-485s filed through March (52%). Yours was filed in May.", numbers)).toBeInTheDocument();
     // The receipt's road folds away, closed, with how many statuses it holds.
     const road = within(numbers).getByText("Its timeline: 3 statuses");
     expect(road.closest("details")).not.toHaveAttribute("open");
+  });
+
+  it("opens the only number a person holds, and heads each case's numbers when they hold more than one", () => {
+    const [first] = I485_FIELD_OFFICE.numbers;
+    const { rerender } = render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [first!] }} />);
+    const numbers = () => screen.getByRole("region", { name: "Your numbers" });
+    expect(numbers().querySelector("details[data-fold='number']")).toHaveAttribute("open");
+    expect(within(numbers()).queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    const on = (key: string, caseId: string, title: string) => ({ ...first!, key, caseId, whose: { title, named: false } });
+    rerender(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [on("a", "s", "Your spouse's case"), on("b", "m", "Your green card through a job")] }} roadKey="m" />);
+    const boxes = [...numbers().querySelectorAll("[data-numbers-of]")].map((b) => b.querySelector("h3, h4")!.textContent);
+    expect(boxes).toEqual(["Your green card through a job", "Your spouse's case"]);
   });
 
   it("says what's next in order, people like you with every source named, and what the person follows", () => {

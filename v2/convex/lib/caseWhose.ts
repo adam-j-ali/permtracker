@@ -98,11 +98,6 @@ export function forCase(n: CaseName): string {
   return `For ${n.named ? n.title : `y${n.title.slice(1)}`}`;
 }
 
-/** A number's case, said on its tile: "On your spouse's case". */
-export function onCase(n: CaseName): string {
-  return `On ${n.named ? n.title : `y${n.title.slice(1)}`}`;
-}
-
 /** A case as a server list holds it: whose it is, and what names it. */
 export interface ListedRow extends WhoseRow {
   employerName?: string | null;
