@@ -50,6 +50,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_job_order_timing  # noqa: E402
+from lib_address_names import printed_employer  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_db import Database, add_missing_columns, record_run, run_stmts, stamp_freshness, stmt  # noqa: E402
 
@@ -170,7 +171,7 @@ def parse(feed: str, rec: dict, file_day: str) -> dict | None:
     cn = text(rec.get("caseNumber"), 40)
     if not cn:
         return None
-    employer = text(rec.get("empBusinessName"))
+    employer = text(printed_employer(rec.get("empBusinessName")))
     row = {
         "case_number": cn.upper(), "feed": feed, "visa": "H-2B" if feed == "h2b" else "H-2A",
         "employer_name": employer, "employer_slug": slugify(employer) if employer else None,

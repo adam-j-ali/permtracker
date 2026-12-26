@@ -17,6 +17,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from entity_identity import entity_key  # noqa: E402
+from lib_address_names import holds_address  # noqa: E402
 from ingest_perm_disclosure import merge_state_months  # noqa: E402
 from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, insert_rows, missing_table, query_rows, stamp_freshness  # noqa: E402
 from lib_soc import canonical_soc, official_titles  # noqa: E402
@@ -146,6 +147,10 @@ def prior_maps(rows) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str
     prior_slug: dict[str, dict[str, str]] = {}
     prior_key: dict[str, dict[str, str]] = {}
     for kind, name, slug, key, code in rows:
+        # A page an email address named (lib_address_names.py) is no entity: it holds no slug, leaves no alias behind,
+        # and is never carried over from its old row.
+        if kind != "occupation" and holds_address(name):
+            continue
         ident = identity_key(kind, name, code)
         prior_slug.setdefault(kind, {}).setdefault(ident, slug)
         current = ident if kind == "occupation" else entity_key(name) if name else key

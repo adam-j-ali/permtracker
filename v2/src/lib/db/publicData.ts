@@ -36,6 +36,7 @@ import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
+import { holdsAddress } from "@/lib/privacy/addressNames";
 import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
@@ -300,7 +301,8 @@ export async function getEntityBySlug(
     `SELECT ${ENTITY_COLS} FROM perm_entities WHERE kind = ? AND slug = ?`,
     [kind, slug],
   );
-  return r ? toEntityRow(r) : null;
+  // The nightly build takes these pages out of the table; until it has, none of them renders.
+  return r && !(kind !== "occupation" && holdsAddress(r.name)) ? toEntityRow(r) : null;
 }
 
 /**

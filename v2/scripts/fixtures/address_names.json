@@ -1,0 +1,60 @@
+{
+ "cases": [
+  [
+   "Example Law LLP",
+   "Example Law LLP"
+  ],
+  [
+   "jane@example.com",
+   null
+  ],
+  [
+   "JANE.Q+visa@MAIL.EXAMPLE.COM",
+   null
+  ],
+  [
+   "  jane@example.com ",
+   null
+  ],
+  [
+   "Email: jane@example.com",
+   null
+  ],
+  [
+   "Attorney at Law, jane@example.com",
+   null
+  ],
+  [
+   "jane@example.com; sam@example.com",
+   null
+  ],
+  [
+   "Example Widgets Inc, jane@example.com",
+   "Example Widgets Inc"
+  ],
+  [
+   "jane@example.com Example Widgets of Ohio",
+   "Example Widgets of Ohio"
+  ],
+  [
+   "Example Widgets <jane@example.com>",
+   "Example Widgets"
+  ],
+  [
+   "Cafe @ The Example",
+   "Cafe @ The Example"
+  ],
+  [
+   "Grill@Example, Inc.",
+   "Grill@Example, Inc."
+  ],
+  [
+   "@Example Studio",
+   "@Example Studio"
+  ],
+  [
+   "EXAMPLE@HOME LLC",
+   "EXAMPLE@HOME LLC"
+  ]
+ ]
+}

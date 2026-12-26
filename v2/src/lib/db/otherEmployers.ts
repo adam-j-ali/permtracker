@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import type { OtherEmployerCounts } from "../otherEmployers";
+import { holdsAddress } from "@/lib/privacy/addressNames";
 import { one, rows } from "./client";
 
 /**
@@ -84,7 +85,7 @@ export const otherEmployerRecord = cache(async (slug: string): Promise<OtherEmpl
       ),
     null,
   );
-  return r ? shape(r) : null;
+  return r && !holdsAddress(String(r.name)) ? shape(r) : null;
 });
 
 /** The employers with no PERM page, for the `other-employer-N.xml` sitemap children. */
