@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { SectionName } from "@/hooks/useSectionState";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { ownTitleAlone } from "@convex/lib/caseWhose";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
@@ -147,14 +148,14 @@ export function EditCasePageClient() {
       <AppBreadcrumb
         steps={[
           { href: "/cases", label: "Cases" },
-          { href: `/cases/${caseData._id}`, label: caseTitle(caseData), isPrivate: true },
+          { href: `/cases/${caseData._id}`, label: ownTitleAlone(caseData) ?? caseTitle(caseData), isPrivate: true },
         ]}
         current="Edit"
       />
 
       {/* The case's names: the privacy mask blurs them. */}
       <PageHeading
-        title={<span data-private>{caseTitle(caseData)}</span>}
+        title={<span data-private>{ownTitleAlone(caseData) ?? caseTitle(caseData)}</span>}
         meta={<span data-private>{caseSubtitle(caseData)}</span>}
       />
 

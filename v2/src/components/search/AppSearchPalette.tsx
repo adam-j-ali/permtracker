@@ -19,6 +19,8 @@ import { ClockCounterClockwiseIcon, MagnifyingGlassIcon } from "@phosphor-icons/
 import { api } from "@convex/_generated/api";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fuzzyScore } from "@/lib/fuzzy";
+import { AUTHENTICATED_NAV_LINKS, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { progressChipText } from "@/components/status/progress-status-badge";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
@@ -33,15 +35,11 @@ const CASES_SHOWN = 8;
 const MIN_QUERY = 2;
 const PAGE_MATCH_MIN = 0.6;
 
-const APP_PAGES = [
-  { href: "/dashboard", name: "Dashboard" },
-  { href: "/cases", name: "Cases" },
-  { href: "/cases/new", name: "Add a case" },
-  { href: "/calendar", name: "Calendar" },
-  { href: "/timeline", name: "Timeline" },
-  { href: "/notifications", name: "Notifications" },
-  { href: "/settings", name: "Settings" },
-] as const;
+/** The app's pages, each by the name its menu gives it: a person's own home is "Your journey", a firm's is "Dashboard". */
+const appPages = (waiting: boolean) => {
+  const [home, cases, ...rest] = waiting ? WAITING_NAV_LINKS : AUTHENTICATED_NAV_LINKS;
+  return [home, cases, { href: "/cases/new", label: "Add a case" }, ...rest, { href: "/notifications", label: "Notifications" }, { href: "/settings", label: "Settings" }];
+};
 
 const ROW = "flex min-h-11 cursor-pointer items-baseline justify-between gap-3 px-3 py-2.5 text-base data-[selected=true]:bg-accent";
 const GROUP =
@@ -73,9 +71,8 @@ export function AppSearchPalette({
     open && searching ? { searchQuery: q, pageSize: CASES_SHOWN, page: 1 } : "skip",
   );
 
-  const pages = q
-    ? APP_PAGES.filter((p) => fuzzyScore(q, p.name) >= PAGE_MATCH_MIN)
-    : APP_PAGES;
+  const appLinks = appPages(useOnboardingOptional()?.side === "waiting");
+  const pages = q ? appLinks.filter((p) => fuzzyScore(q, p.label) >= PAGE_MATCH_MIN) : appLinks;
   const caseNumber = normaliseCaseNumber(q);
 
   // Every recent search, the app's own pages included; signing out clears them (AuthContext.beginSignOut). A move
@@ -152,9 +149,9 @@ export function AppSearchPalette({
                 ) : (
                   <>
                     {result.cases.map((c) => (
-                      <Command.Item key={c._id} value={`case-${c._id}`} onSelect={() => go(`/cases/${c._id}`, caseTitle(c))} className={ROW}>
+                      <Command.Item key={c._id} value={`case-${c._id}`} onSelect={() => go(`/cases/${c._id}`, c.ownTitle ?? caseTitle(c))} className={ROW}>
                         <span className="min-w-0">
-                          <span className="block truncate font-medium" data-private>{caseTitle(c)}</span>{" "}
+                          <span className="block truncate font-medium" data-private>{c.ownTitle ?? caseTitle(c)}</span>{" "}
                           <span className="block truncate text-sm text-muted-foreground" data-private>
                             {caseSubtitle(c)}
                           </span>
@@ -179,8 +176,8 @@ export function AppSearchPalette({
             {pages.length > 0 && (
               <Command.Group heading="Go to" className={GROUP}>
                 {pages.map((p) => (
-                  <Command.Item key={p.href} value={`page-${p.href}`} onSelect={() => go(p.href, q ? p.name : null)} className={ROW}>
-                    {p.name}
+                  <Command.Item key={p.href} value={`page-${p.href}`} onSelect={() => go(p.href, q ? p.label : null)} className={ROW}>
+                    {p.label}
                   </Command.Item>
                 ))}
               </Command.Group>

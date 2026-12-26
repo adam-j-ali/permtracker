@@ -17,7 +17,7 @@ export default function RecentActivityCard({ activity }: { activity: RecentActiv
   return (
     <WidgetRow
       href={`/cases/${activity.id}`}
-      title={caseTitle(activity)}
+      title={activity.ownTitle ?? caseTitle(activity)}
       detail={
         <>
           {activity.action ? <span className="block text-foreground">{keepWhole(activity.action)}</span> : null}{" "}

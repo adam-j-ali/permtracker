@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { ArrowRightIcon, BellIcon, DeviceMobileIcon, EnvelopeSimpleIcon, TelegramLogoIcon } from "@phosphor-icons/react";
@@ -8,7 +9,7 @@ import { api } from "@convex/_generated/api";
 import { hasNoGreenCard, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { BrandMark } from "@/components/ui/brand-mark";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { homeAlertsFrom } from "@/lib/greenCard/build";
 import { channelWords, type HomeAlert } from "@/lib/greenCard/home";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,19 @@ export function alertsLine(alerts: readonly HomeAlert[], numbers: readonly { num
   const named = others.slice(0, 2).map((a) => a.label);
   if (others.length > 2) named.push(`and ${word(others.length - 2).toLowerCase()} more`);
   return `${count}, ${others.length < alerts.length ? "also for" : "for"} ${named.join("; ")}`;
+}
+
+/** A line with each DOL case number in it kept on one line: a browser breaks one after any hyphen. */
+export function wholeNumbers(line: string): ReactNode {
+  return line.split(/((?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6})/).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      <Fragment key={i}>{keepWhole(part)}</Fragment>
+    ),
+  );
 }
 
 /** Everything the account follows, or how a follow starts when there's none: the list under "Your alerts". */

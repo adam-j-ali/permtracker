@@ -1019,39 +1019,42 @@ function StickyFooter({ where, mode, caseId, isDirty, isSubmitting, isDeleting, 
   return (
     // No entrance animation: it slid in 350ms after the form had appeared, a
     // late second arrival of the page's main controls.
-    // One row at every width, about 72px tall: on a phone Delete is its icon
+    // One row from a tablet up, the section's name included: on a phone held sideways two rows took a quarter of the
+    // screen. Upright, the name has its own line and the buttons one row: Delete is its icon
     // and "Unsaved changes" its mark, both still named for screen readers.
     <div ref={barRef} className="sticky bottom-0 left-0 right-0 z-10 border-t-2 border-[var(--object-border)] bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-2 shadow-hard-sm sm:shadow-hard">
-      {where ? (
-        <p className="mx-auto mb-2 max-w-5xl text-sm text-muted-foreground" data-testid="form-where">
-          {`Section ${where.at} of ${where.total}: `}
-          {keepWhole(where.name)}
-        </p>
-      ) : null}
-      <div className="mx-auto flex max-w-5xl items-center gap-2 md:gap-4">
-        {mode === "edit" && caseId && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onDeleteClick}
-            disabled={isSubmitting || isDeleting || isCancelNavigating}
-            className="text-destructive-text"
-            aria-label="Delete case"
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-            <span className="max-sm:hidden">Delete</span>
-          </Button>
-        )}
-        {isDirty && !isSubmitting && !isCancelNavigating && (
-          <p className="flex items-center gap-2 text-sm text-data-warn-ink" role="status">
-            <AlertTriangle className="size-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">Unsaved changes</span>
+      <div className="mx-auto max-w-5xl md:flex md:items-center md:gap-4">
+        {where ? (
+          <p className="min-w-0 text-sm max-md:mb-2 text-muted-foreground" data-testid="form-where">
+            {`Section ${where.at} of ${where.total}: `}
+            {keepWhole(where.name)}
           </p>
-        )}
-        <div className="ml-auto flex items-center gap-2 md:gap-3">
-          {/* Narrower padding on a phone: at 320px the two large buttons ran 23px past the screen. */}
-          <Button type="button" variant="outline" size="lg" className="max-sm:px-3" onClick={onCancel} disabled={isSubmitting || isDeleting || isCancelNavigating} loading={isCancelNavigating} loadingText="Cancelling...">Cancel</Button>
-          <Button type="submit" size="lg" className="max-sm:px-3" loading={isSubmitting} loadingText="Saving..." disabled={isSubmitting || isDeleting || isCancelNavigating}>Save case</Button>
+        ) : null}
+        <div className="flex items-center gap-2 md:min-w-0 md:flex-1 md:gap-4">
+          {mode === "edit" && caseId && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onDeleteClick}
+              disabled={isSubmitting || isDeleting || isCancelNavigating}
+              className="text-destructive-text"
+              aria-label="Delete case"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              <span className="max-sm:hidden">Delete</span>
+            </Button>
+          )}
+          {isDirty && !isSubmitting && !isCancelNavigating && (
+            <p className="flex items-center gap-2 text-sm text-data-warn-ink" role="status">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+              <span className="max-sm:sr-only">Unsaved changes</span>
+            </p>
+          )}
+          <div className="ml-auto flex items-center gap-2 md:gap-3">
+            {/* Narrower padding on a phone: at 320px the two large buttons ran 23px past the screen. */}
+            <Button type="button" variant="outline" size="lg" className="max-sm:px-3" onClick={onCancel} disabled={isSubmitting || isDeleting || isCancelNavigating} loading={isCancelNavigating} loadingText="Cancelling...">Cancel</Button>
+            <Button type="submit" size="lg" className="max-sm:px-3" loading={isSubmitting} loadingText="Saving..." disabled={isSubmitting || isDeleting || isCancelNavigating}>Save case</Button>
+          </div>
         </div>
       </div>
     </div>

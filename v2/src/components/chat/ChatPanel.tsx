@@ -297,6 +297,9 @@ export function ChatPanel({
         // its height took 7rem off the screen while the header and its gap need more; it stops 1rem below it.
         'md:w-[min(30rem,calc(100vw-2rem))] lg:w-[32rem]',
         'md:h-[min(52rem,calc(100dvh_-_var(--site-header-h,64px)_-_var(--bottom-bar-h,0px)_-_2.5rem_-_env(safe-area-inset-bottom,0px)))]',
+        // A phone on its side is wide enough for the corner box and too short for it: the conversation had about two
+        // lines. It fills the screen there, inside the notch.
+        '[@media(max-height:480px)]:inset-0! [@media(max-height:480px)]:z-[60]! [@media(max-height:480px)]:h-auto! [@media(max-height:480px)]:w-auto! [@media(max-height:480px)]:px-[env(safe-area-inset-left,0px)]',
         'flex flex-col',
         'bg-background border-2 border-black md:shadow-hard-lg',
         'overflow-hidden'

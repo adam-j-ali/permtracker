@@ -141,3 +141,11 @@ export function rowNameParts(c: ListedRow, cases: readonly ListedRow[]): { roadN
     ...(c.caseNumber ? { caseNumber: c.caseNumber } : {}),
   };
 }
+
+/**
+ * The person's own case with no employer, named by its kind, where the account's other cases can't be seen: the case's
+ * page and the recent changes, on a managing account too. Null for every other case, which has something to go by.
+ */
+export function ownTitleAlone(c: ListedRow): string | null {
+  return isOwnRow(c) && !c.employerName ? caseNameAlone(c).title : null;
+}

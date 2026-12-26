@@ -140,7 +140,7 @@ export const CaseCard = memo(function CaseCard({
             {c.socCode ? (
               <>
                 {" "}
-                <span className="font-mono">{c.socCode}</span>
+                <span className="whitespace-nowrap font-mono">{c.socCode}</span>
               </>
             ) : null}
           </p>

@@ -324,6 +324,8 @@ export interface RecentActivityItem {
   beneficiaryIdentifier: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
+  /** What the person's own case with no employer is called on its own page (lib/caseWhose.ts). */
+  ownTitle?: string;
   positionTitle: string;
   /** What happened, when it's known: "Added" for a case nothing has changed on since. */
   action?: string;
