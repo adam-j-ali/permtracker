@@ -209,7 +209,7 @@ function Question({
         {note}
       </p>{" "}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="submit" size="sm" loading={busy} className="min-h-11" aria-label={`Save: ${label}`}>
+        <Button type="submit" variant="outline" size="sm" loading={busy} className="min-h-11" aria-label={`Save: ${label}`}>
           Save
         </Button>{" "}
         {secondary ? (

@@ -36,8 +36,7 @@ import { O1PeriodNote, O1RfeNote } from "./O1Note";
 import { PremiumNote, premiumWords } from "./PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
-import { extractStepSpans, type CaseWithDates } from "@/lib/timeline";
-import { InlineCaseTimeline } from "./InlineCaseTimeline";
+import type { CaseWithDates } from "@/lib/timeline";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
@@ -72,13 +71,10 @@ import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { useEditJump } from "@/hooks/useEditJump";
 import {
   ArrowRightIcon,
-  BriefcaseIcon,
   HourglassMediumIcon,
   CheckIcon,
-  GlobeHemisphereWestIcon,
   PencilSimpleIcon,
   PlusIcon,
-  SignpostIcon,
   XIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react";
@@ -146,7 +142,9 @@ import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 import { StepRfe } from "./StepRfe";
+import { YourMonths, YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/greenCard/LaneAnswer";
 
@@ -416,7 +414,7 @@ function refocus(field: string) {
   requestAnimationFrame(() => document.getElementById(tileId(field))?.focus());
 }
 
-export function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void }) {
+export function FieldEditor({ caseId, f, onDone: close, inRow = false }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void; /** Inside a list that already has its box. */ inRow?: boolean }) {
   const onDone = () => {
     close();
     refocus(f.field);
@@ -438,7 +436,7 @@ export function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">;
   };
   return (
     <form
-      className="col-span-full border-2 border-foreground bg-card p-4"
+      className={cn("col-span-full bg-card p-4", inRow ? "sm:px-5" : "border-2 border-foreground")}
       onKeyDown={(e) => {
         if (e.key === "Escape") onDone();
       }}
@@ -561,8 +559,6 @@ export function MyCaseDetails({
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
   const roadView = caseRoadView(roadData as never);
   const journey = roadView.map((s) => s.name);
-  // Drawn once a step has a filing day: before that there's no span to draw.
-  const hasSpans = extractStepSpans(roadData as CaseWithDates, today).length > 0;
   const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), roadView);
   // Until a kind is picked the road has no steps of its own to show: only the question, and on the person's road the box
   // that starts it from a number (myRoad.add puts it on that road, never necessarily on a second case).
@@ -609,9 +605,9 @@ export function MyCaseDetails({
         ) : (
           <CaughtUp caseId={caseId} caseData={roadData} nowStep={road.steps.find((s) => s.key === at && s.state === "now") ?? nowStep} />
         )}{" "}
-        <div>
+        <section aria-labelledby="your-road">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h3 ref={roadHeading} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">
+            <h3 id="your-road" ref={roadHeading} tabIndex={-1} className={cn(SECTION_TITLE, "scroll-mt-4 outline-none")}>
               Your road
             </h3>{" "}
             {/* The question above says how many are in while there's one to ask. */}
@@ -647,23 +643,16 @@ export function MyCaseDetails({
               />
             ))}
           </ol>
-        </div>{" "}
-        {hasSpans ? (
-          <div>
-            <h3 className="font-heading text-xl font-bold">Your timeline</h3>{" "}
-            <InlineCaseTimeline caseData={roadData as CaseWithDates} className="mt-4" />
-          </div>
-        ) : null}{" "}
-        {/* Optional, and only on a PERM's road: the case page's own questions, never setup's. */}
-        {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseId={caseId} caseData={caseData} skip={skip} onSkip={addSkip} /> : null}{" "}
+        </section>{" "}
+        <YourTimeline caseData={roadData as CaseWithDates} today={today} />{" "}
         {/* What the road reads from the person: after the road itself, which is what they came for. */}
-        <div>
-          <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
-          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+        <section aria-labelledby="about-you">
+          <h3 id="about-you" className={SECTION_TITLE}>
+            {aboutHeading(caseData)}
+          </h3>{" "}
+          <ul className="object mt-5 divide-y-2 divide-border overflow-clip">
             {road.about.map((f) => (
-              <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
-                {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
-              </li>
+              <li key={f.field}>{open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} inRow /> : <AboutRow f={f} onOpen={() => toggle(f.field)} />}</li>
             ))}
           </ul>{" "}
           {/* Beside the countries it's read from: a case abroad whose country the travel proclamation lists. Closed
@@ -671,9 +660,14 @@ export function MyCaseDetails({
           <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />{" "}
           <TravelBanNoticeAsk caseData={caseData} />{" "}
           <SwitchedPausedCountNote caseData={caseData} />
+        </section>{" "}
+        {/* Optional, and only on a PERM's road: the case page's own questions, never setup's. */}
+        {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseId={caseId} caseData={caseData} skip={skip} onSkip={addSkip} /> : null}{" "}
+        <div className="empty:hidden">
+          <YourMonths caseData={roadData as CaseWithDates} today={today} />
+          <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />
+          <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />
         </div>{" "}
-        <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
-        <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
       {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own caseId={caseId} />}{" "}
@@ -723,15 +717,15 @@ function YourDocuments({
   });
   const kept = fields.some((f) => f.value) || fields.some((f) => f.field === open);
   return (
-    <details className="group" open={kept || undefined} data-fold="your-documents">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 fold-caret" />
-        <span className="font-heading text-xl font-bold">Your documents</span>
+    <details className="group fold-row fold-row-wide" open={kept || undefined} data-fold="your-documents">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground fold-caret" />
+        <h3 className="font-heading text-lg font-bold">Your documents</h3>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         <KeepWhole>{"Optional. Add the day each one ends and we'll remind you before it does. We never ask for a passport or I-94 number."}</KeepWhole>
       </p>{" "}
-      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+      <ul className="mt-3 grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3 [&>*]:min-w-0">
         {fields.map((f) => (
           <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
             {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} />}
@@ -781,12 +775,12 @@ function YourI539({
   const i94Ends = facts.i94ExpirationDate;
   const check = ((caseData.receiptChecks ?? {}) as ReceiptChecks)[I539_RECEIPT_FIELD];
   return (
-    <details className="group" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 fold-caret" />
-        <span className="font-heading text-xl font-bold">
+    <details className="group fold-row fold-row-wide" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground fold-caret" />
+        <h3 className="font-heading text-lg font-bold">
           <KeepWhole>Your I-539</KeepWhole>
-        </span>
+        </h3>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         <KeepWhole>
@@ -800,7 +794,7 @@ function YourI539({
           <KeepWhole>{`Your I-94 ends ${longDate(i94Ends) ?? i94Ends}. An I-539 has to be filed before your status ends.`}</KeepWhole>
         </p>
       ) : null}{" "}
-      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+      <ul className="mt-3 grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3 [&>*]:min-w-0">
         {fields.map((f) => (
           <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
             {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} mono={f.kind === "number"} />}
@@ -813,10 +807,14 @@ function YourI539({
   );
 }
 
-const ABOUT_ICON = { category: BriefcaseIcon, country: GlobeHemisphereWestIcon, path: SignpostIcon } as const;
+/** What two of them mean, said while they're empty: neither name explains itself. */
+const ABOUT_HINT: Partial<Record<string, string>> = {
+  chargeabilityCountry: "Only if it isn't the country you were born in",
+  greenCardPath: "In the US with an I-485, or at a consulate",
+};
 
-function AboutPill({ f, onOpen }: { f: MyCaseField; onOpen: () => void }) {
-  const Icon = ABOUT_ICON[f.kind as keyof typeof ABOUT_ICON] ?? SignpostIcon;
+/** One fact about the person on its own line: what it is, what's saved, and the whole line opens it. */
+function AboutRow({ f, onOpen }: { f: MyCaseField; onOpen: () => void }) {
   const full = shown(f);
   const value = f.kind === "category" && full ? (f.value === "EB-2-NIW" ? "EB-2 NIW" : full.split(",")[0]) : full;
   return (
@@ -825,24 +823,29 @@ function AboutPill({ f, onOpen }: { f: MyCaseField; onOpen: () => void }) {
       id={tileId(f.field)}
       onClick={onOpen}
       title={full ?? undefined}
-      className={cn(
-        "flex min-h-16 w-full items-center gap-3 border-2 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        value ? "border-input bg-card hover:border-foreground" : "border-dashed border-input bg-card hover:border-foreground",
-      )}
+      className="grid min-h-14 w-full grid-cols-[minmax(0,5fr)_minmax(0,7fr)_auto] items-center gap-x-4 px-4 py-3 text-left text-base transition-colors hover:bg-tint focus-visible:-outline-offset-4 motion-reduce:transition-none sm:grid-cols-[14rem_minmax(0,1fr)_auto] sm:px-5 [&>*]:min-w-0"
     >
-      <span className={cn("flex size-10 shrink-0 items-center justify-center bg-tint", value ? "text-foreground" : "text-muted-foreground")}>
-        <Icon className="size-5" weight="bold" aria-hidden="true" />
+      <span className="text-muted-foreground">
+        <span className="sr-only">{value ? "Change " : "Add "}</span>
+        {f.label}
       </span>{" "}
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm text-muted-foreground">
-          <span className="sr-only">{value ? "Change " : "Add "}</span>
-          {f.label}
-        </span>{" "}
-        {/* An empty tile's visible "Add" repeats the hidden one, so a screen reader hears "Add Citizen of" once. */}
-        <span className={cn("block break-words font-semibold", !value && "text-muted-foreground")} aria-hidden={value ? undefined : true}>
-          {value ?? "Add"}
+      {value ? (
+        <span className="break-words font-semibold">
+          <KeepWhole>{value}</KeepWhole>
         </span>
-      </span>{" "}
+      ) : (
+        <span>
+          {/* Hidden: a screen reader has heard "Add Citizen of" from the name. */}
+          <span className="font-semibold text-primary-text" aria-hidden="true">
+            Add
+          </span>{" "}
+          {ABOUT_HINT[f.field] ? (
+            <span className="block text-sm text-muted-foreground">
+              <KeepWhole>{ABOUT_HINT[f.field]!}</KeepWhole>
+            </span>
+          ) : null}
+        </span>
+      )}{" "}
       {value ? (
         <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" weight="bold" aria-hidden="true" />
       ) : (
