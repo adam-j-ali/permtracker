@@ -303,14 +303,15 @@ export function ResetPasswordPageClient() {
               Enter the email you asked with, the code from our email, and a new password.
             </p>
           ) : (
-            <p className="text-base leading-relaxed text-muted-foreground">
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
               Enter the code sent to{" "}
               <span className="font-semibold text-foreground">{email}</span> and
               choose a new password.
             </p>
           )}
 
-          <form method="post" ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
+          {/* Its own key: without one React keeps the first step's email box here, and autoFocus never runs. */}
+          <form key="code" method="post" ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
             {codeFirst ? (
               <AuthField
                 id="resetEmail"
@@ -324,6 +325,7 @@ export function ResetPasswordPageClient() {
                 state={emailValidation.state}
                 error={fieldMessage(emailValidation)}
                 disabled={isLoading}
+                autoFocus
                 required
               />
             ) : null}
@@ -338,6 +340,8 @@ export function ResetPasswordPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
+                autoFocus={!codeFirst}
+                aria-describedby={codeFirst ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
                 value={code}

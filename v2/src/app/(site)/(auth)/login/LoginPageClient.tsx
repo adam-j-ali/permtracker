@@ -355,7 +355,7 @@ export function LoginPageClient() {
           {sentCode.refused ? (
             <RefusedCode address={email} onChangeAddress={changeAddress} />
           ) : (
-            <p className="text-base leading-relaxed text-muted-foreground">
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
               Your email hasn&apos;t been verified yet. We&apos;ve sent a 12-character
               verification code to{" "}
               <span className="font-semibold text-foreground">{email}</span>
@@ -377,6 +377,8 @@ export function LoginPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
+                autoFocus
+                aria-describedby={sentCode.refused ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
                 className="mono text-lg text-center"

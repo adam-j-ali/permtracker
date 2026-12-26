@@ -179,7 +179,10 @@ describe("Back from the code step", () => {
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
     fireEvent.change(document.querySelector("#password")!, { target: { value: "a-long-enough-pass-1" } });
     fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
-    await screen.findByLabelText(/^Verification code/i);
+    const code = await screen.findByLabelText(/^Verification code/i);
+    expect(document.activeElement).toBe(code);
+    // Read out with the box, since the cursor goes past the sentence above it.
+    expect(code).toHaveAccessibleDescription(expect.stringContaining("person@example.com"));
     window.history.back();
     fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: "someone.else@example.com" } });
     window.history.forward();
