@@ -310,6 +310,8 @@ export default async function PermByTheNumbersPage() {
           <p className="mt-3 font-mono text-sm text-muted-foreground">Every waiting case read in full by {checkedLabel(coverage.checkedAt)}</p>
         ) : null}
       </header>{" "}
+      {/* The reader's own next step: these figures, for their own case. */}
+      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-6 max-w-2xl" />{" "}
 
       <div className="mt-10 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0" data-answer="">
         <Tile
@@ -610,8 +612,6 @@ export default async function PermByTheNumbersPage() {
         datasets={[...DATASETS, ...GLANCE_DATASETS]}
         className="mt-10 border-t-2 border-border pt-4"
       />{" "}
-      {/* The page ends on the reader's own next step: these figures, for their own case. */}
-      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-12 max-w-2xl" />
     </div>
   );
 }

@@ -8,6 +8,7 @@
  */
 
 import type { Metadata } from "next";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
 import { AirplaneTiltIcon, HouseIcon, IdentificationCardIcon } from "@phosphor-icons/react/ssr";
 
@@ -207,7 +208,8 @@ export default async function VisaRefusalsPage() {
           visual={yearLine(b214, "nivFound")}
           note="nonimmigrant findings, the most common ground of all"
         />
-      </FigureRow>
+      </FigureRow>{" "}
+      <StageClosingBox stage="consular" source="visa-refusals" className="mt-8 max-w-5xl" />{" "}
 
       <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
       <p className="mt-6 max-w-3xl text-base leading-relaxed">

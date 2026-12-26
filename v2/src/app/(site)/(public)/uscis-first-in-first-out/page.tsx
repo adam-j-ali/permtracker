@@ -5,6 +5,7 @@
  */
 
 import type { Metadata } from "next";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -134,6 +135,7 @@ export default async function FirstInFirstOutPage() {
               <OpenOdds span={{ from: doc.from, to: doc.to }} forms={forms.map((f) => ({ ...f, page: pageOf.get(f.form) }))} />
             </SearchParamsBoundary>
           </section>{" "}
+          <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-8 max-w-5xl" />{" "}
           <PageSection id="by-form" title="Every form" className="mt-12">
             <ul aria-label="Key" className="flex flex-col gap-1 text-base sm:flex-row sm:gap-6">
               <li className="flex items-center gap-2">
@@ -166,9 +168,12 @@ export default async function FirstInFirstOutPage() {
           </PageSection>{" "}
         </>
       ) : (
+        <>
         <p className="mt-6 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           We couldn&apos;t read this week&apos;s counts. <Link href="/uscis-processing-times" className="link">Every form&apos;s processing time</Link> has its own page meanwhile.
-        </p>
+        </p>{" "}
+        <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-6 max-w-5xl" />
+        </>
       )}{" "}
       <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2 [&>*]:min-w-0">
         <PageSection id="why" title="What can hold a case up" className="mt-12">
