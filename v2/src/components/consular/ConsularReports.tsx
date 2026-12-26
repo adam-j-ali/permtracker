@@ -230,10 +230,9 @@ export function ConsularReports({
                   kind="community"
                   icon={<CalendarCheckIcon weight="bold" />}
                   label="Newest open appointment slot reported"
-                  value={(view.slots.newest.length === 7 ? monthYear(view.slots.newest) : shortDate(view.slots.newest)) || view.slots.newest}
+                  value={monthYear(view.slots.newest.slice(0, 7)) ?? ""}
                   note={[
                     view.slots.count > 0 ? `${plural(view.slots.count, "report")} of an open slot ${lastDays(view.slots.days)}.` : null,
-                    view.slots.newest.length === 7 ? `The day shows once ${MIN_REPORTS} people report an open slot.` : null,
                     `${SELF_REPORTED}.`,
                   ]
                     .filter(Boolean)

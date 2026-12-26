@@ -325,9 +325,10 @@ def sheet_silent_events(rows: list[dict]) -> list[dict]:
 
 def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
     """Each event keyed by the merged case its record joined, so a person seen in a sheet and in a shared timeline
-    counts once (account_code_view keeps each person's first update per form and code)."""
-    owner = {f"{s['source']}:{s['key']}": str(c["id"]) for c in cases for s in c["sources"]}
-    return [{**e, "key": owner.get(e["key"], e["key"])} for e in events]
+    counts once (account_code_view keeps each person's first update per form and code), and marked `listed` when the
+    search lists that case."""
+    owner = {f"{s['source']}:{s['key']}": c for c in cases for s in c["sources"]}
+    return [{**e, "key": str(c["id"]), "listed": steps.listed(c)} if (c := owner.get(e["key"])) else e for e in events]
 
 
 APP_CATEGORIES = {"EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}

@@ -468,10 +468,15 @@ def main() -> int:
                                     {"source": "sheet-a", "row_no": 9, "fta1": None}])
     check(sheet == [{"key": "sheet-a:7", "form": "I-485", "code": "FTA1", "on": "2026-11-03", "filed": "2026-05-01"}],
           f"a sheet's dated FTA1 is an I-485 update with its filing day; yes-or-no without a day is left out: {sheet}")
-    cases = [{"id": "c1", "sources": [{"source": "timeline", "key": "t1"}, {"source": "sheet-a", "key": "7"}]}]
+    told = {"shows": True, "adds_nothing": False, "category": "EB-2"}
+    cases = [{"id": "c1", "sources": [{"source": "timeline", "key": "t1"}, {"source": "sheet-a", "key": "7"}], **told},
+             {"id": "c2", "sources": [{"source": "sheet-a", "key": "9"}], **told}]
     both = b.events_by_person(got + sheet + [{"key": "sheet-b:1", "form": "I-485", "code": "FTA1", "on": "2026-11-04"}], cases)
     check([e["key"] for e in both] == ["c1", "c1", "c1", "sheet-b:1"],
           f"events keyed by the merged case their record joined, others keep their own: {[e['key'] for e in both]}")
+    known = b.events_by_person([{"key": k} for k in ("sheet-a:7", "sheet-a:9", "sheet-b:1")], cases)
+    check([bool(e.get("listed")) for e in known] == [False, True, False],
+          f"only an event on a case the search lists is marked listed, never one a shared timeline joined: {known}")
     silent = b.sheet_silent_events([{"source": "sheet-a", "row_no": 7, "silent_updates": '["2026-11-03", "2026-11-10 09:12"]'},
                                     {"source": "sheet-a", "row_no": 8, "silent_updates": "[]"},
                                     {"source": "sheet-a", "row_no": 9, "silent_updates": "not json"}])

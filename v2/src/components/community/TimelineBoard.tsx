@@ -485,7 +485,7 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
       <ul className="mt-1 space-y-1 text-base leading-relaxed">
         {shown.map((o) => (
           <li key={o.kind}>
-            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "none with a green card yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
+            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "too few green cards to count yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
           </li>
         ))}
       </ul>{" "}
@@ -544,7 +544,7 @@ export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; 
   const n = (x: number, one: string, many: string) => `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;
   const card =
     r.withCard === 0
-      ? "none has a green card after it yet."
+      ? "too few have a green card after it to count yet."
       : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${days(r.medianToCard)} after it` : ""}.`;
   const wait =
     r.waiting === 0
@@ -566,7 +566,7 @@ export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; 
 
 export function RfeBars({ rfe }: { rfe: RfeSummary }) {
   if (rfe.total === 0) {
-    return <p className="text-base text-muted-foreground">Nobody has reported an RFE yet.</p>;
+    return <p className="text-base text-muted-foreground">Too few RFEs reported to count yet.</p>;
   }
   const most = Math.max(...rfe.byReason.map((r) => r.count), 1);
   return (
