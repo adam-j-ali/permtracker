@@ -226,7 +226,9 @@ export function ChartTips({
         step(by);
       }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) hide();
+        // A press on the pop-up's own link or button moves the focus there: the pop-up stays until its click lands.
+        const to = e.relatedTarget;
+        if (!e.currentTarget.contains(to) && !(to instanceof Element && to.closest(".chart-tip"))) hide();
       }}
     >
       {scroll === undefined ? (
