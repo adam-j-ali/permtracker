@@ -61,7 +61,7 @@ function Job({ job, newest, hideOnPhone }: { job: OpenJob; newest: string; hideO
   const note = stateNote(job);
   return (
     <li
-      className={`${hideOnPhone ? "hidden sm:grid" : "grid"} grid-cols-1 gap-x-6 gap-y-1 py-3 text-base sm:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)] [&>*]:min-w-0 [&>*]:break-words`}
+      className={`${hideOnPhone ? "hidden sm:grid" : "grid"} grid-cols-1 gap-x-6 gap-y-1 py-3 text-base transition-colors hover:bg-accent sm:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)] [&>*]:min-w-0 [&>*]:break-words`}
     >
       <div>
         <NewTabLink href={job.url} inline className="inline-block min-h-11 content-center font-bold sm:min-h-0">

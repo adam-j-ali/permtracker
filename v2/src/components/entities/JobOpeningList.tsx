@@ -47,7 +47,7 @@ export function JobOpeningList({
       </p>{" "}
       <ul id="job-openings" className="mt-3 divide-y divide-border border-y-2 border-border">
         {open.map((o) => (
-          <li key={o.url + o.title} className="grid grid-cols-1 gap-x-6 py-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>*]:min-w-0">
+          <li key={o.url + o.title} className="grid grid-cols-1 gap-x-6 py-3 transition-colors hover:bg-accent sm:grid-cols-[minmax(0,1fr)_auto] [&>*]:min-w-0">
             <div className="break-words">
               <p className="text-base font-bold">
                 <KeepWhole>{o.title}</KeepWhole>
