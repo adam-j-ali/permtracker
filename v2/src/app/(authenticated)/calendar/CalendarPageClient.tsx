@@ -5,14 +5,13 @@ import { calendarCaseWords, liveCases, type AccountCase, type CalendarCaseWords 
 import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarCheckIcon, CalendarIcon as CalendarIcon, CalendarPlusIcon, CalendarSlashIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
-import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
@@ -303,15 +302,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   // ad) sit on the calendar too but are not something still to meet.
   const openDeadlines = events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType)).length;
 
-  // Redirect to login if not authenticated (in useEffect to avoid setState during render)
-  // useQuery returns null when auth fails, undefined while loading
-  useEffect(() => {
-    if (calendarCases === null || preferences === null) {
-      pushWithProgress(router, loginHrefFor(currentPage()));
-    }
-  }, [calendarCases, preferences, router]);
-
-  // Don’t render while redirecting or checking auth
+  // Null once the session is over: SessionKeeper takes the page to sign-in and says why.
   if (calendarCases === null || preferences === null) {
     return null;
   }

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IDLE_CLOCK_KEY } from "@/lib/auth/idleClock";
@@ -16,11 +17,13 @@ vi.mock("@convex-dev/auth/react", () => ({
 }));
 const server = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_KEEP_SIGNED_IN = "on";
-  return { admin: false, beat: vi.fn(async () => {}) };
+  return { admin: false, open: true, taken: true, beat: vi.fn(async () => {}) };
 });
 vi.mock("convex/react", () => ({
   useMutation: () => server.beat,
-  useQuery: (_: unknown, args: unknown) => (args === "skip" ? undefined : { isAdmin: server.admin }),
+  useConvexAuth: () => ({ isAuthenticated: server.taken }),
+  useQuery: (query: Parameters<typeof getFunctionName>[0], args: unknown) =>
+    args === "skip" ? undefined : getFunctionName(query) === "auth:isAuthenticated" ? server.open : { isAdmin: server.admin },
 }));
 
 import { SessionKeeper } from "../SessionKeeper";
@@ -153,6 +156,77 @@ describe("a signed-in tab and its session", () => {
     await act(async () => rerender(page()));
     expect(auth.signOut).not.toHaveBeenCalled();
     expect(went).toHaveBeenCalledExactlyOnceWith("/login?out=elsewhere&next=%2Fcalendar");
+  });
+
+  describe("a session ended on another device", () => {
+    const reload = vi.fn();
+    const ask = vi.fn<(address: string, init: RequestInit) => Promise<Response>>();
+    const says = (body: unknown, status = 200) => ask.mockImplementationOnce(async () => new Response(JSON.stringify(body), { status }));
+    beforeEach(() => {
+      server.open = false;
+      sessionStorage.clear();
+      reload.mockReset();
+      ask.mockReset();
+      vi.stubGlobal("fetch", ask);
+      vi.stubGlobal("location", { pathname: "/cases/c1", search: "", hash: "", assign: went, reload });
+    });
+    afterEach(() => {
+      server.open = true;
+      server.taken = true;
+    });
+
+    it("goes to sign-in, saying so and coming back to the page, once our server says it's over", async () => {
+      says({ tokens: null });
+      render(page());
+      await pass(100);
+      expect(JSON.parse(String(ask.mock.calls[0]![1].body))).toEqual({ action: "auth:signIn", args: { refreshToken: "dummy" } });
+      expect(went).toHaveBeenCalledExactlyOnceWith("/login?out=ended&next=%2Fcases%2Fc1");
+      await pass(60_000);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(went).toHaveBeenCalledTimes(1);
+    });
+
+    it("signs nobody out on an answer that couldn't be had, and asks again", async () => {
+      says({ error: "down" }, 502);
+      ask.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      says({ tokens: null });
+      render(page());
+      await pass(9000);
+      expect(went).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+      await pass(2000);
+      expect(went).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a newer session alone: its token arrives, or the page loads again", async () => {
+      ask.mockImplementation(async () => new Response(JSON.stringify({ tokens: { token: "t", refreshToken: "dummy" } })));
+      const { rerender } = render(page());
+      await pass(1000);
+      server.open = true;
+      auth.token = tokenFor("s2");
+      await act(async () => rerender(page()));
+      await pass(10_000);
+      expect(reload).not.toHaveBeenCalled();
+      server.open = false;
+      await act(async () => rerender(page()));
+      await pass(6000);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(went).not.toHaveBeenCalled();
+    });
+
+    it("asks nothing before the database has taken the token, or while signing out here", async () => {
+      server.taken = false;
+      const { unmount } = render(page());
+      await pass(1000);
+      unmount();
+      server.taken = true;
+      expect(ask).not.toHaveBeenCalled();
+      says({ tokens: null });
+      leaveSignOutNote({ why: "chosen", at: Date.now(), session: "s1", tries: 1 });
+      render(page());
+      await pass(100);
+      expect(went).toHaveBeenCalledExactlyOnceWith("/login?out=chosen");
+    });
   });
 
   it("finishes a sign-out that had no connection, and never one of another session", async () => {

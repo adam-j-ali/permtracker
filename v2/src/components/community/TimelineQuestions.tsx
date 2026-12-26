@@ -625,6 +625,7 @@ export function TimelineQuestions({
       <DateInput
         id={`${uid}-${field}`}
         data-q={opts.first ? true : undefined}
+        data-private
         aria-describedby={opts.big ? `${uid}-${field}-hint` : undefined}
         value={(form[field] as string | null | undefined) ?? ""}
         onChange={(e) => {
@@ -1196,7 +1197,8 @@ function Answers({ rows, onChange }: { rows: readonly Answer[]; onChange: (key: 
             <span className="block text-sm text-muted-foreground">
               <KeepWhole>{r.name}</KeepWhole>
             </span>{" "}
-            <span className="block text-base font-semibold" translate="no">
+            {/* A case page in the app fills these from the case, so its screen-sharing mask covers them. */}
+            <span className="block text-base font-semibold" translate="no" data-private>
               <KeepWhole>{r.answer}</KeepWhole>
             </span>
           </span>{" "}

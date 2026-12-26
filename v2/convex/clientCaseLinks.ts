@@ -45,6 +45,7 @@
  * WHAT THE OWNER SEES. `forCase` gives each link's state: the address it typed, when it was sent, and whether and when
  * it was accepted or ended. Never the client's account, name or address. One thing more once the client chooses it, while
  * FIRM_SEES_ACCOUNT_OPEN is on: what their USCIS account shows for this case's own receipts (lib/accountBesideFirm.ts).
+ * And a date the client suggests for a step the case has none for, while CLIENT_SUGGESTS_OPEN is on (suggestedDates.ts).
  *
  * ENDING. The owner's `end` deletes the row. The client's `leave` (or `decline`) erases the address, the key and the
  * client from it, and the row stays ENDED_KEEP_DAYS so the owner's card says it ended. Either way the case leaves the
@@ -55,7 +56,7 @@
  * @module
  */
 import { ConvexError, v, type Infer } from "convex/values";
-import { openIdentity } from "./lib/accountLock";
+import { openIdentity, signedInNow } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -79,7 +80,7 @@ import { accountBesideFirm } from "./lib/accountBesideFirm";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROAD_NOT_SHARED } from "./lib/firmRoads";
 import { isCaseBasis, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
-import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
 import { receiptsOfCase } from "./lib/caseReceipts";
@@ -121,6 +122,7 @@ import { readWithMainFacts } from "./lib/derivativeRead";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { finalActionCurrent } from "./lib/road/visaFinalAction";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { clientSuggestsOpen } from "./lib/suggestedDates";
 import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
@@ -141,6 +143,8 @@ const EXPIRE_BATCH = 200;
 export const CANT_INVITE = "We can't send an invitation to that address.";
 const BAD_ADDRESS = "That email address doesn't look right.";
 const NO_CASE = "We couldn't find that case.";
+const SIGN_IN_TO_INVITE = "Sign in to invite someone.";
+const SIGN_IN_TO_RESEND = "Sign in to send it again.";
 const NOT_OPEN = "Sharing a case with a client isn't available yet.";
 const DAY_SPENT = `You've sent ${CLIENT_INVITES_PER_ACCOUNT.limit} invitations today. You can send more tomorrow.`;
 const POOL_FULL = "We've sent as many invitations as we can today. Please try again tomorrow.";
@@ -266,7 +270,7 @@ async function rowByKey(ctx: QueryCtx | MutationCtx, key: string): Promise<Doc<"
 }
 
 /** The accepted link `linkId` names, when the caller is its client and its case is still there. */
-async function myLink(
+export async function myLink(
   ctx: QueryCtx | MutationCtx,
   userId: Id<"users">,
   linkId: string,
@@ -376,6 +380,7 @@ export const admitInvite = internalMutation({
   returns: admittedV,
   handler: async (ctx, args): Promise<Admitted> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN_TO_INVITE };
     const email = normaliseRecipientEmail(args.email);
     if (!email) return { ok: false, message: BAD_ADDRESS };
 
@@ -469,6 +474,7 @@ export const admitResend = internalMutation({
   returns: admittedV,
   handler: async (ctx, args): Promise<Admitted> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN_TO_RESEND };
     const row = await ctx.db.get("clientCaseLinks", args.linkId);
     if (!row || row.ownerId !== args.userId || row.status !== "invited" || !row.email) {
       return { ok: false, message: "That invitation isn't waiting anymore." };
@@ -532,7 +538,7 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
       const { render } = await import("react-email");
       const { ClientCaseInvite } = await import("../src/emails/ClientCaseInvite");
       html = await render(
-        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen() }),
+        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen(), maySuggest: !admitted.own && clientSuggestsOpen() }),
       );
     } catch (error) {
       await recordError(ctx, "action", "clientCaseLinks.sendInvitation.render", error);
@@ -578,7 +584,7 @@ export const invite = action({
   handler: async (ctx, args): Promise<Answer> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
     const userId = await actionUser(ctx);
-    if (!userId) return { ok: false, message: "Sign in to invite someone." };
+    if (!userId) return { ok: false, message: SIGN_IN_TO_INVITE };
     // The cheap guard first: v.string() takes about a megabyte.
     if (args.email.length > RECIPIENT_EMAIL_MAX + 64) return { ok: false, message: BAD_ADDRESS };
     const { key, tokenHash } = await freshKey();
@@ -600,7 +606,7 @@ export const resend = action({
   handler: async (ctx, args): Promise<Answer> => {
     if (!CLIENT_LINK_OPEN) return { ok: false, message: NOT_OPEN };
     const userId = await actionUser(ctx);
-    if (!userId) return { ok: false, message: "Sign in to send it again." };
+    if (!userId) return { ok: false, message: SIGN_IN_TO_RESEND };
     const { key, tokenHash } = await freshKey();
     const admitted: Admitted = await ctx.runMutation(internal.clientCaseLinks.admitResend, {
       userId,
@@ -641,7 +647,7 @@ const invitationV = v.union(
   /** Another account accepted it. */
   v.object({ state: v.literal("used") }),
   /** Waiting for an answer. Past `expiresAt`, the page says it expired and `accept` refuses it. */
-  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean() }),
+  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean(), maySuggest: v.boolean() }),
 );
 
 /**
@@ -670,6 +676,7 @@ export const invitation = query({
       caseLine: sharedCaseLine(caseDoc, row.ownShare === true),
       expiresAt: row.expiresAt,
       mayShowAccount: row.ownShare !== true && firmSeesAccountOpen(),
+      maySuggest: row.ownShare !== true && clientSuggestsOpen(),
     };
   },
 });
@@ -715,7 +722,7 @@ export const accept = mutation({
   returns: acceptV,
   handler: async (ctx, { key }) => {
     if (!CLIENT_LINK_OPEN) return { ok: false as const, message: NOT_OPEN };
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getUserIdForLastingAccess(ctx);
     const row = await rowByKey(ctx, key);
     if (!row || !opens(row)) return { ok: false as const, message: NOT_VALID };
     if (!(await linkedCase(ctx, row))) return { ok: false as const, message: NOT_VALID };

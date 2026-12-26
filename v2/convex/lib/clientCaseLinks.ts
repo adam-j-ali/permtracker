@@ -9,6 +9,7 @@ import type { Doc } from "../_generated/dataModel";
 import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
+import { clientSuggestsOpen } from "./suggestedDates";
 import { MS_PER_DAY } from "./time";
 import { namedRfeForm, requestNoticeOf, type RequestNotice, type RfeEntryForm } from "./perm/rfeForms";
 import { hasNoGreenCard, isAsylum, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails, type GreenCardFields } from "./perm/greenCard";
@@ -58,11 +59,15 @@ export function sharedVisaStepOpen(): boolean {
   return process.env.SHARED_VISA_STEP_OPEN === "on";
 }
 
-/** What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show more. */
-export function whatInviterSees(who: string, mayShow: boolean): string {
+/**
+ * What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show
+ * more, `maySuggest` while they can suggest a missing date (./suggestedDates.ts).
+ */
+export function whatInviterSees(who: string, mayShow: boolean, maySuggest = false): string {
+  const only = `${who} sees only that you accepted${maySuggest ? " and any date you suggest for this case" : ""}`;
   return mayShow
-    ? `${who} sees only that you accepted. You can choose to show them what your USCIS account says about this case, and nothing else in your account is ever shown.`
-    : `${who} sees only that you accepted, never anything else in your account.`;
+    ? `${only}. You can choose to show them what your USCIS account says about this case, and nothing else in your account is ever shown.`
+    : `${only}, never anything else in your account.`;
 }
 
 /** What an invitation to share one's own case is told while the switch is off. */
@@ -223,7 +228,7 @@ export function inviteText(inviter: string, caseLine: string, link: string, work
     "",
     inviteOpening(who, own),
     "",
-    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${whatInviterSees(who, !own && firmSeesAccountOpen())} Either of you can end the link at any time.`,
+    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${whatInviterSees(who, !own && firmSeesAccountOpen(), !own && clientSuggestsOpen())} Either of you can end the link at any time.`,
     "",
     "See the invitation (the page has an Accept and a Decline button):",
     link,

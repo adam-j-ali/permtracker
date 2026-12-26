@@ -79,6 +79,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/tools/rfe-response-deadline": { exempt: "a deadline from the date on USCIS's notice" },
   "/tools/job-change-check": { exempt: "the rules for changing jobs or a layoff, not a wait" },
   "/tools/job-change-check#exact-days": { exempt: "a section of /tools/job-change-check: a rule about keeping a priority date, not a wait" },
+  "/premium-processing": { exempt: "the paid service's own page: its approvals in our sample beside USCIS's limit, and the days left on one case" },
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
   // Visa availability
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },
@@ -98,6 +99,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/consular-posts": { exempt: "shows State's figures and the reported consulate steps itself" },
   "/ceac-visa-status": { groups: ["consular"], reported: true },
   "/221g-administrative-processing": { exempt: "how long a 221(g) lasted as people report it, its own figures beside State's yearly count" },
+  "/tools/annual-asylum-fee": { exempt: "A fee and a due day from the reader's own filing date: it has no wait to show from either source" },
   "/tools/unlawful-presence": { exempt: "A count from the reader's own dates under the statute: it has no wait to show from either source" },
   "/visa-refusals": { exempt: "refusals by ground of the law, each year: not how long a step takes" },
   "/visa-wait-times": { exempt: "State's wait for a temporary visa's interview at each consulate, not a green card step" },

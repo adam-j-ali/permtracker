@@ -25,7 +25,7 @@ import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
 import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
-import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
+import { caseCompare, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import type { FinalActionReading } from "./pictures";
 import { doNowOf, type DoNowCase } from "./doNow";
@@ -214,7 +214,9 @@ function receiptNumber(
 ): HomeNumber {
   const shown = shownStatus(r.watch, f?.seen ?? null);
   const state = r.watch?.state;
-  const decided = !!shown && DECIDED_GROUPS.has(shown.grp);
+  // With no reading of the number yet, a decision the person's own case already holds is its status.
+  const said = shown ? null : decisionOnCase(holder, r.field);
+  const decided = (!!shown && DECIDED_GROUPS.has(shown.grp)) || said !== null;
   // A receipt on a case that isn't a green card road (a TPS or OPT work permit, an O-1's petition) is never set against
   // a green card step's usual time: a TPS work permit isn't one filed with an I-485.
   const timed = !holder || greenCardRoadCase(holder);
@@ -223,16 +225,16 @@ function receiptNumber(
     kind: "receipt",
     form: r.form,
     number: r.receipt,
-    status: shown?.status ?? null,
-    grp: shown?.grp ?? null,
-    since: shown?.sinceDay ?? null,
+    status: shown?.status ?? (said ? (said.grp === "approved" ? "Approved" : "Denied") : null),
+    grp: shown?.grp ?? said?.grp ?? null,
+    since: shown?.sinceDay ?? said?.day ?? null,
     insight: f?.reached ? reachedLine(f.reached) : null,
-    block: f?.block ? { id: f.block.block, mix: f.block.mix } : null,
+    block: f?.block ? { id: f.block.block, form: f.block.form, mix: f.block.mix } : null,
     road,
     alert: state === "on" ? "on" : state === "pending" ? "pending" : "off",
     href: "/uscis-case-status",
     compare: timed
-      ? receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: holder }, f?.block?.received ?? null, decided, ctx)
+      ? receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: holder }, f?.coverage?.received ?? null, decided, ctx)
       : null,
   };
 }

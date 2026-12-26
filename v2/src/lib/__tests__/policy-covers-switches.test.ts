@@ -16,7 +16,7 @@ import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/green
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
-import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
+import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -28,6 +28,7 @@ import { DOL_RECHECK_OPEN } from "@/lib/dolRecheck";
 import { ASK_DAYS_KEPT } from "@/lib/reviews/whenToAsk";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
+import { RETENTION_DAYS } from "@convex/retention";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
@@ -62,6 +63,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: AFTER_CARD_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
+  },
+  {
+    name: "GOOGLE_SECURITY_EVENTS (Google's word that it ended a person's sessions or our access)",
+    // A Convex setting (convex/googleSecurityEvents.ts), so the text stays whatever it says.
+    on: true,
+    heading: "4. Google OAuth Disclosure",
+    says: phrase(
+      "If you sign in with Google, Google can tell us when it has ended your Google sessions, found that your Google account was taken over, or been told to remove our access. " +
+        "We then sign you out of PERM Tracker, and you can sign in again. If our access was removed, we also delete the Google tokens for your calendar. " +
+        `We use these notices only to protect accounts, share them with nobody, and keep each notice's number for ${RETENTION_DAYS.googleSecuritySeen} days so we never act on it twice.`,
+    ),
   },
   {
     name: "ASYLUM_TIMELINES_OPEN (an asylum timeline: its days, what the office decided and which one has it)",
@@ -195,6 +207,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "Case Data",
     says: phrase("For an immigrant visa refused at a consulate, if you enter them"),
+  },
+  {
+    name: "CLIENT_SUGGESTS_OPEN (a date a client suggests on a case their firm shares)",
+    // A Convex setting (convex/lib/suggestedDates.ts clientSuggestsOpen), so the text stays whatever it says.
+    on: true,
+    heading: "A Case a Law Firm Shares With You",
+    says: passage("You can also suggest a date that's missing from that case.", "We delete a suggestion when the firm accepts it, when you take it back or when the link ends"),
   },
   {
     name: "PETITION_KIND_OPEN (which kind of petition an EB-4 or H-1B case is)",
@@ -712,6 +731,19 @@ describe("a switch is on only while the Privacy Policy describes it", () => {
     if (!LATER_DATES_COUNTED) return;
     expect(POLICY_CONSENT_VERSION >= LATER_DATES_VERSION, "POLICY_CONSENT_VERSION moves to LATER_DATES_VERSION").toBe(true);
     expect(POLICY_CHANGE_SUMMARIES[LATER_DATES_VERSION], "the version says what changed").toMatch(/I-485/);
+  });
+
+  it("a saved asylum case fills the share form under the approved sentence, on each of the three lines that hold its facts", () => {
+    expect(ASYLUM_FROM_CASE_LINE).toBe(
+      "If you choose to share an asylum timeline, we copy the ones you pick into its form for you to check, and nothing is shared until you press Save",
+    );
+    // Printed with the switch, so neither goes live without the other.
+    expect(POLICY).toContain('const SHARED_PICKS = ASYLUM_FROM_CASE_OPEN ? `. ${ASYLUM_FROM_CASE_LINE}` : "";');
+    const items = POLICY.split("<li>").filter((li) => li.includes("+ SHARED_PICKS}"));
+    expect(items).toHaveLength(3);
+    for (const [i, first] of ["For an asylum case, if you enter them: the day your I-589 was filed", "If you enter them: the day of your fingerprint appointment on an asylum case", "How a case was decided, if you enter it: for an asylum case"].entries()) {
+      expect(items[i]).toMatch(phrase(first));
+    }
   });
 
   it("the search words the policy names match the code's cap", async () => {

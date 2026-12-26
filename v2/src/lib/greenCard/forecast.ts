@@ -645,6 +645,17 @@ const RECEIPT_DATES: Record<string, { filed: readonly string[]; decided: readonl
   apReceiptNumber: { filed: ["apFilingDate"], decided: ["apApprovalDate", "apDenialDate"] },
 };
 
+/** What a receipt's own case says USCIS decided, and the day: null while the case holds no decision for it. */
+export function decisionOnCase(c: HomeCaseInput | null, field: string | undefined): { grp: "approved" | "denied"; day: string } | null {
+  const dates = c && field ? RECEIPT_DATES[field] : undefined;
+  if (!c || !dates) return null;
+  for (const name of dates.decided) {
+    const day = dateIn(c, name);
+    if (day) return { grp: /Denial/.test(name) ? "denied" : "approved", day };
+  }
+  return null;
+}
+
 /** The I-140's kind as USCIS posts its time, by the case's category: its subtype code and the category it sits in. */
 const I140_KIND: Record<string, { category: Exclude<I140Category, "">; code?: string }> = {
   "EB-1A": { category: "EB-1", code: "E11" },

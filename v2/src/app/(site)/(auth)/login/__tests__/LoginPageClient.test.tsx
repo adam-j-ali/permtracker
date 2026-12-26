@@ -7,7 +7,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
  * says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
  */
 
-const { signIn, lockOf, push, toastError, search, held, sendOn } = vi.hoisted(() => ({
+const { signIn, lockOf, push, toastError, search, held, sendOn, refusal } = vi.hoisted(() => ({
+  refusal: { refused: false, key: null as string | null },
   search: { value: "" },
   held: { token: null as string | null },
   sendOn: vi.fn(),
@@ -22,6 +23,10 @@ vi.mock("@/lib/auth/sendOn", async (real) => ({ ...(await real<typeof import("@/
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: lockOf }),
   useMutation: () => vi.fn().mockResolvedValue(null),
+  useQuery_experimental: ({ args }: { args: { key: string } | "skip" }) => {
+    refusal.key = args === "skip" ? null : args.key;
+    return refusal.key ? { status: "success", data: refusal.refused } : { status: "pending" };
+  },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
@@ -39,6 +44,7 @@ vi.mock("@/lib/ga4Counts", () => ({ countNewAccount: vi.fn() }));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(), addBreadcrumb: vi.fn() }));
 
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
+import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { LoginPageClient } from "../LoginPageClient";
@@ -61,6 +67,7 @@ beforeEach(() => {
   lockOf.mockResolvedValue({ suspended: false, reason: null });
   search.value = "";
   held.token = null;
+  refusal.refused = false;
   sessionStorage.clear();
 });
 
@@ -127,6 +134,36 @@ describe("refused again and again", () => {
     expect(lastSaid()).toBe(REPEATED_REFUSALS_TEXT);
     await trySignIn("someone.else@example.com");
     expect(lastSaid()).toMatch(/^Invalid email or password/);
+  });
+});
+
+describe("a code email that didn't leave", () => {
+  it("is said as that, never as a wrong password", async () => {
+    signIn.mockRejectedValue(new Error(`[CONVEX A(auth:signIn)] [Request ID: 1] Server Error Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`));
+    render(<LoginPageClient />);
+    await trySignIn("person@example.com");
+    expect(lastSaid()).toBe(AUTH_MAIL_NOT_SENT);
+  });
+});
+
+describe("a code its address refused", () => {
+  it("is said on the code step, with the way back to the email box and an empty password", async () => {
+    signIn.mockResolvedValue({ signingIn: false });
+    refusal.refused = true;
+    render(<LoginPageClient />);
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@exmaple.com" } });
+    fireEvent.change(document.querySelector("#password")!, { target: { value: "a-long-enough-pass-1" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "We couldn't deliver the code to person@exmaple.com. Check the spelling, or use another address.",
+    );
+    expect(refusal.key).toBe((signIn.mock.calls[0]![1] as FormData).get("codeKey"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Change the address" }));
+    expect(screen.getByLabelText<HTMLInputElement>(/^Email/).value).toBe("person@exmaple.com");
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Email/));
+    expect(document.querySelector<HTMLInputElement>("#password")!.value).toBe("");
+    expect(refusal.key).toBeNull();
   });
 });
 

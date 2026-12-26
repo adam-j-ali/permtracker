@@ -107,6 +107,17 @@ describe("following an employer's H-1B filings", () => {
     expect(after.sends).toHaveLength(0);
   });
 
+  it("waits for the day's one email when the person follows something else too, on the paid plan as well", async () => {
+    const t = createTestContext();
+    vi.stubEnv("EMAIL_DAILY_LIMIT", "1600");
+    await follow(t, { toldMoves: ["h1b|2026-12-20"] });
+    await t.run((ctx) => ctx.db.insert("employerAlerts", { email: "a@example.com", slug: "other-inc", employerName: "Other Inc", createdAt: 1, confirmedAt: Date.now() }));
+    const { sends } = stub("2026-12-29", { Engineer: 4 });
+    await t.action(internal.employerAlerts.sweep, {});
+    expect(sends).toHaveLength(0);
+    expect((await t.run((ctx) => ctx.db.query("alertOutbox").collect())).map((r) => [r.status, r.summary.title])).toEqual([["queued", "Acme Robotics Inc"]]);
+  });
+
   it("says nothing for a week with no filing, and asks again after a read that failed", async () => {
     const t = createTestContext();
     const id = await follow(t, { toldMoves: ["h1b|2026-12-20"] });

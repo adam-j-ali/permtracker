@@ -114,12 +114,14 @@ export type DataSection =
   | "immigration-judges"
   | "immigration-appeals"
   | "asylum-clock"
+  | "annual-asylum-fee"
   | "unlawful-presence"
   | "green-card-renewal"
   | "pwd-validity"
   | "deadlines"
   | "rfi-deadline"
   | "i140-wait"
+  | "premium"
   | "i140-trends"
   | "retention"
   | "eb2-vs-eb3"
@@ -238,6 +240,7 @@ export const SECTIONS: DataNavSection[] = [
   t("uscis-inquiry", "I-140", "When will USCIS decide my case?", "/tools/uscis-case-inquiry", "When USCIS decides cases like yours, and when you can ask."),
   // The queue calculator's own page until Dec 23 2026; its address answers 308 to the queue on the form's page.
   t("i140-wait", "I-140", "I-140 processing time", "/uscis-processing-times/i-140", "USCIS's times, the queue by category, and the premium clock."),
+  t("premium", "I-140", "Premium processing", "/premium-processing", "When a premium case should come back, and the last day USCIS has."),
   // The I-140 step's page for one category (Dec 9 2026): the NIW's own time, answered on its first screen.
   s("niw-time", "I-140", "NIW processing time", "/niw-processing-time"),
   // USCIS's quarterly series, asking nothing of the reader: a data page, listed on /calculators with the explorers.
@@ -249,13 +252,14 @@ export const SECTIONS: DataNavSection[] = [
   // Changing jobs turns on the I-140's clocks, so the check sits beside the retention calculator's exact days.
   t("job-change", "I-140", "Changing jobs or laid off?", "/tools/job-change-check", "What a new job or a layoff does to your case."),
   t("retention", "I-140", "Priority date retention", "/tools/job-change-check#exact-days", "When the date is kept, and when an I-485 can move."),
-  // The age-out rule subtracts the time the I-140 was pending, so it sits with the I-140 tools.
-  t("cspa-age", "I-140", "Will my child age out?", "/tools/cspa-age-calculator", "Whether a child still counts as under 21."),
 
   s("visa-bulletin", "Visa availability", "Visa bulletin", "/visa-bulletin"),
   // One page for "where am I in the line?" (Dec 13 2026): the priority date calculator, the green card line and the
   // I-485 queue position answer 308 to it, each to its own part, at the address readers used most.
   t("green-card-line", "Visa availability", "Your place in the green card line", "/tools/i485-queue-position", "Your date against both charts, and everyone ahead of it."),
+  // A child's age is fixed the month a visa number is available (moved Dec 26 2026, when the I-140 group took premium
+  // processing at its ten).
+  t("cspa-age", "Visa availability", "Will my child age out?", "/tools/cspa-age-calculator", "Whether a child still counts as under 21."),
   t("eb2-vs-eb3", "Visa availability", "EB-2 or EB-3", "/tools/eb2-vs-eb3", "Which line has fewer people ahead of your date."),
   // The EB-1 page sits with the line: the I-140 group is at its ten.
   s("eb1", "Visa availability", "EB-1 green card", "/eb-1-green-card"),
@@ -340,6 +344,7 @@ export const SECTIONS: DataNavSection[] = [
   s("ice-detention", "Asylum, TPS and DACA", "ICE detention", "/ice-detention"),
   s("border-encounters", "Asylum, TPS and DACA", "Border encounters", "/border-encounters"),
   t("asylum-clock", "Asylum, TPS and DACA", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
+  t("annual-asylum-fee", "Asylum, TPS and DACA", "Annual asylum fee", "/tools/annual-asylum-fee", "The day your fee falls due, and where to pay it."),
   s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),
   s("daca", "Asylum, TPS and DACA", "DACA renewal", "/daca"),
 
@@ -505,7 +510,6 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/perm-attorneys/browse", name: "Browse law firms A to Z" },
   { href: "/perm-wages/browse", name: "Browse occupations A to Z" },
   { href: "/soc-codes/browse", name: "Browse job titles A to Z" },
-  { href: "/premium-processing", name: "Premium processing" },
   { href: "/uscis-filing-fees", name: "USCIS filing fees" },
 ];
 

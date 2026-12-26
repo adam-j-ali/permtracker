@@ -2,10 +2,8 @@
 
 import { WaitingHome } from "@/components/greenCard/WaitingHome";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { captureError } from "@/lib/sentry";
 import { useQuery, useMutation } from "convex/react";
-import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import SummaryTilesGrid from "@/components/dashboard/SummaryTilesGrid";
 import DeadlineHeroWidget from "@/components/dashboard/DeadlineHeroWidget";
@@ -23,7 +21,6 @@ import { CarriedNumberCard } from "@/components/dashboard/CarriedNumberCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
-import { pushWithProgress } from "@/lib/navigationProgress";
 import { sideOf } from "@/lib/audience";
 import { holdsNoCase } from "@/lib/holdsNoCase";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -73,7 +70,6 @@ const PARTS: Record<DashboardPart, ReactNode> = {
 };
 
 export function DashboardPageClient() {
-  const router = useRouter();
   const currentUser = useQuery(api.users.currentUser);
   // The account's side decides which parts come first (sideOf, src/lib/dashboardOrder.ts). Nothing is placed until the
   // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.
@@ -108,13 +104,6 @@ export function DashboardPageClient() {
     }
   }, [currentUser, isEnforcementEnabled, checkDeadlines]);
 
-  // Redirect to login if not authenticated (in useEffect to avoid setState during render)
-  useEffect(() => {
-    if (currentUser === null) {
-      pushWithProgress(router, loginHrefFor(currentPage()));
-    }
-  }, [currentUser, router]);
-
   // Someone waiting on their own case: their home has its own heading (WaitingHome), and the tab follows it.
   const waitingSide = profile !== undefined && (setupSide ?? sideOf(profile)) === "waiting";
   // One name for the waiting side's home: the tab says what the heading and the menu say. The route's own title stays
@@ -123,7 +112,7 @@ export function DashboardPageClient() {
     if (waitingSide) document.title = `${WAITING_HOME_NAME} | PERM Tracker`;
   }, [waitingSide]);
 
-  // Don’t render while redirecting or checking auth
+  // The session is over: SessionKeeper takes the page to sign-in and says why.
   if (currentUser === null) {
     return null;
   }

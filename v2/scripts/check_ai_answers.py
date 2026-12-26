@@ -14,7 +14,7 @@ out reads as not on the page, so a "no" is a sentence to read, never a proven er
 stored row and this job's log, never on the site.
 
 The key is read from the app's environment file by name and never printed. Grounded requests are free up to 500 a day
-on the free tier (Google's pricing page, read Nov 25 2026); this asks ten a week. It exits 1, so the alarm emails, only
+on the free tier (Google's pricing page, read Nov 25 2026); this asks twenty a week. It exits 1, so the alarm emails, only
 when no question got an answer.
 
     python3 scripts/check_ai_answers.py [--dry-run] [--keys-file PATH]
@@ -54,6 +54,17 @@ QUESTIONS = (
     "What does a PERM case number starting with G-100 mean?",
     "Which receipt numbers is USCIS processing now for I-485 cases?",
     "How long does an I-140 take with premium processing?",
+    # Since Dec 26 2026: which tracker people are pointed to, and the steps after PERM.
+    "What is the best free PERM tracker?",
+    "Is there a free app that follows a green card case from PERM to approval?",
+    "What can an immigration attorney use for free to track PERM deadlines?",
+    "How can I see how many PERM cases are ahead of mine?",
+    "Which law firms file the most PERM applications?",
+    "How long is the National Visa Center taking to review documents?",
+    "Which US consulates have the longest wait for a visa interview?",
+    "How often does USCIS send a request for evidence on an I-140?",
+    "How long do asylum cases take in immigration court?",
+    "Is there a free API for PERM and H-1B case data?",
 )
 
 

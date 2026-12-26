@@ -15,7 +15,7 @@ import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
 import { recordError } from "./lib/errorRecording";
 import { isLiveContactEventType } from "./marketingWebhook";
-import { undeliverableFrom } from "./lib/resendEvents";
+import { refusedCodeFrom, undeliverableFrom } from "./lib/resendEvents";
 import { Webhook } from "svix";
 import { verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { ALERT_USE_PAGE, alertUsePurpose, isAlertUse } from "./lib/alertUses";
@@ -155,6 +155,9 @@ http.route({
       const undeliverable = undeliverableFrom(body);
       if (undeliverable) {
         try {
+          // A sign-up's own code: the page waiting for it hears first (convex/refusedCodes.ts).
+          const code = refusedCodeFrom(body);
+          if (code) await ctx.runMutation(internal.refusedCodes.note, { tag: code });
           await ctx.runMutation(internal.undeliverable.stopMailTo, undeliverable);
         } catch (error) {
           await recordError(ctx, "webhook", "http.resendInbound.undeliverable", error);

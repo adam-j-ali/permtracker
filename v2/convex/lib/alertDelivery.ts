@@ -24,7 +24,8 @@
  *   moved in the same check into one email.
  *
  * - On a paid email plan (EMAIL_DAILY_LIMIT above 100), an employer's move
- *   goes now too (owner's call, Nov 18 2026), and so do the queue reaching a
+ *   goes now too (owner's call, Nov 18 2026: its PERM moves alone, so a law
+ *   firm's quarter, H-1B filings and a court's month say `waits`), and so do the queue reaching a
  *   person's month and a visa bulletin's move (owner's call, Nov 20 2026: news
  *   people wait months for, at most once a month each). The free plan keeps
  *   them for the day's one email. A receipt block's move, a filing month
@@ -58,8 +59,8 @@ export const IMMEDIATE_KINDS: ReadonlySet<AlertKind> = new Set<AlertKind>(["case
 export const IMMEDIATE_ON_PAID_PLAN: ReadonlySet<AlertKind> = new Set<AlertKind>(["employer", "queue", "bulletin", "block", "month", "posted", "policy"]);
 
 /** True when an alert of this kind leaves now instead of waiting for the address's one email of the day. */
-export function sendsAtOnce(kind: AlertKind): boolean {
-  return IMMEDIATE_KINDS.has(kind) || (!savingEmail() && IMMEDIATE_ON_PAID_PLAN.has(kind));
+export function sendsAtOnce({ kind, waits }: Pick<AlertItem, "kind" | "waits">): boolean {
+  return IMMEDIATE_KINDS.has(kind) || (!waits && !savingEmail() && IMMEDIATE_ON_PAID_PLAN.has(kind));
 }
 
 /**
@@ -114,6 +115,8 @@ export interface AlertSummary {
 export interface AlertItem {
   email: string;
   kind: AlertKind;
+  /** News of a kind that can go at once, which this one doesn't: it waits for the address's one email of the day. */
+  waits?: boolean;
   /** `<kind>:<row id>`, so an opt-out drops anything still waiting for it. */
   ref: AlertRef;
   subject: string;
@@ -158,7 +161,7 @@ export async function deliverAlert(ctx: ActionCtx, item: AlertItem): Promise<Del
     day,
   });
 
-  if (!state.sendNow && !sendsAtOnce(item.kind)) {
+  if (!state.sendNow && !sendsAtOnce(item)) {
     await ctx.runMutation(internal.alertOutbox.enqueue, {
       email: item.email,
       kind: item.kind,

@@ -7,6 +7,7 @@
  */
 
 import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
@@ -34,6 +35,9 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
+
+/** On the three lines whose facts a person can pick for an asylum timeline, once they can (ASYLUM_FROM_CASE_OPEN). */
+const SHARED_PICKS = ASYLUM_FROM_CASE_OPEN ? `. ${ASYLUM_FROM_CASE_LINE}` : "";
 
 export const metadata: Metadata = withSocialCard({
   title: "Privacy policy",
@@ -316,7 +320,7 @@ export default function PrivacyPage() {
                     "to remind you before your interview, and, if you turn it on for that case, to check its status with USCIS " +
                     "every hour and email you when it changes, to show the last day to file a Form I-730 after a grant, and, " +
                     "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes. We " +
-                    "never ask for your A-number"}
+                    "never ask for your A-number" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -336,7 +340,7 @@ export default function PrivacyPage() {
                     "appointments or Interviews in Settings, the fingerprint appointment, your asylum interview and " +
                     "your I-130 interview go on that calendar too, until the case is decided. They’re never in " +
                     "a firm’s client page or the assistant, and we don’t check the I-907’s number " +
-                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes"}
+                    "with USCIS. These facts count in the public figures only as \"Your Cases in the Public Figures\" describes" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -353,7 +357,7 @@ export default function PrivacyPage() {
                     "your work permit, and to show the last day to ask the judge to reopen a case decided at a " +
                     "missed hearing. They’re never in a firm’s client page or the assistant. The asylum office’s decision counts in " +
                     "the public figures only as \"Your Cases in the Public Figures\" describes, and the Notice to Appear " +
-                    "and what a judge decided are never in them"}
+                    "and what a judge decided are never in them" + SHARED_PICKS}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -747,6 +751,14 @@ export default function PrivacyPage() {
                 USCIS received it, and each update and its day, new ones included. It never sees any other receipt,
                 notice or case in your account. We keep only your choice, never a copy for the firm, and the firm stops
                 seeing it as soon as you turn it off or the link ends. The invited address is deleted when an invitation ends, and the invitation&apos;s record 30 days after
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"You can also suggest a date that's missing from that case. The firm sees the step, the date and that it " +
+                    "came from the person at the address it invited, and decides whether to add it. We tell the firm in its " +
+                    "account, and by email unless it turns that off. We delete a suggestion when the firm accepts it, when " +
+                    "you take it back or when the link ends"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 <KeepWhole>
@@ -1556,6 +1568,13 @@ export default function PrivacyPage() {
                 We do <strong>not</strong> store your Google password
               </li>
             </ul>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              If you sign in with Google, Google can tell us when it has ended your Google sessions, found that your
+              Google account was taken over, or been told to remove our access. We then sign you out of PERM Tracker, and
+              you can sign in again. If our access was removed, we also delete the Google tokens for your calendar. We use
+              these notices only to protect accounts, share them with nobody, and keep each notice&apos;s number for 30
+              days so we never act on it twice.
+            </p>{" "}
             <p className="text-soft leading-relaxed mt-4">
               Our use of Google user data complies with the{" "}
               <a

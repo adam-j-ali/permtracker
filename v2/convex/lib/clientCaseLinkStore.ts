@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { disableForEmail } from "../emailPrefs";
 import { ENDED_KEEP_MS, LIVE_LINKS_PER_CASE } from "./clientCaseLinks";
+import { suggestionsWaiting } from "./suggestedDates";
 
 /**
  * Rows one case holds at most: its live links and the ended ones still on the owner's card. A new invitation makes
@@ -50,10 +51,34 @@ export async function stopLinkAlert(ctx: MutationCtx, row: Doc<"clientCaseLinks"
   if (alert && alert.unsubscribedAt === undefined) await disableForEmail(ctx, email, "case", alert._id);
 }
 
+/** Every accepted link of a case kept for a client. */
+export async function clientLinksOf(ctx: QueryCtx | MutationCtx, c: Doc<"cases">): Promise<Doc<"clientCaseLinks">[]> {
+  const rows = await ctx.db.query("clientCaseLinks").withIndex("by_caseId", (q) => q.eq("caseId", c._id)).take(ROWS_PER_CASE);
+  return rows.filter((r) => r.status === "accepted" && r.ownerId === c.userId && r.ownShare !== true);
+}
+
+export const SUGGESTION_NOTICE = "Your client suggested a date";
+
+/** The owner's unread notice that a client suggested a date for this case (convex/suggestedDates.ts). */
+export async function unreadSuggestionNotice(ctx: QueryCtx | MutationCtx, c: Doc<"cases">): Promise<Doc<"notifications"> | undefined> {
+  const recent = await ctx.db.query("notifications").withIndex("by_case_id", (q) => q.eq("caseId", c._id)).order("desc").take(50);
+  return recent.find((n) => n.userId === c.userId && !n.isRead && n.title === SUGGESTION_NOTICE);
+}
+
+/** That notice is read once no suggestion waits: answered, taken back, or gone with its link. */
+export async function settleSuggestionNotice(ctx: MutationCtx, caseId: Id<"cases">): Promise<void> {
+  const c = await ctx.db.get("cases", caseId);
+  const notice = c ? await unreadSuggestionNotice(ctx, c) : undefined;
+  if (!c || !notice || (await clientLinksOf(ctx, c)).some((r) => suggestionsWaiting(c, r).length > 0)) return;
+  const now = Date.now();
+  await ctx.db.patch("notifications", notice._id, { isRead: true, readAt: now, updatedAt: now });
+}
+
 /** The owner's end, a case's deletion or an account's: the link's alert stops and the row goes. */
 export async function deleteLink(ctx: MutationCtx, row: Doc<"clientCaseLinks">): Promise<void> {
   await stopLinkAlert(ctx, row);
   await ctx.db.delete("clientCaseLinks", row._id);
+  if (row.suggestedDates) await settleSuggestionNotice(ctx, row.caseId);
 }
 
 /**
@@ -74,7 +99,10 @@ export async function endLinkByClient(ctx: MutationCtx, row: Doc<"clientCaseLink
     clientId: undefined,
     alertNumber: undefined,
     accountReceipts: undefined,
+    suggestedDates: undefined,
+    suggestionMailOn: undefined,
   });
+  if (row.suggestedDates) await settleSuggestionNotice(ctx, row.caseId);
 }
 
 /** Every link of the given cases, deleted: run when a case is deleted, as the Privacy Policy says. */

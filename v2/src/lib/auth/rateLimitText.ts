@@ -3,7 +3,7 @@
  * many". The server states how long to wait, and the form says so: "wait a
  * moment" would send people back within seconds to a refusal lasting an hour.
  */
-import { AUTH_MAIL_REFUSED, AUTH_MAIL_SITE_BUSY } from "@convex/lib/authMailGate";
+import { AUTH_MAIL_REFUSED, AUTH_MAIL_SITE_BUSY, CODES_ASKED_OFTEN } from "@convex/lib/authMailGate";
 
 /** Convex Auth's failed-attempt limit: 10 an hour per account, one back every 6 minutes. */
 const FAILED_ATTEMPTS_TEXT =
@@ -30,7 +30,7 @@ export function authRateLimitText(message: string): string {
   // Our own refusal already says how long to wait.
   const own = message.indexOf(EMAIL_LIMIT_PREFIX);
   if (own >= 0) return message.slice(own);
-  for (const said of [AUTH_MAIL_REFUSED, AUTH_MAIL_SITE_BUSY]) {
+  for (const said of [AUTH_MAIL_REFUSED, AUTH_MAIL_SITE_BUSY, CODES_ASKED_OFTEN]) {
     if (message.includes(said)) return said;
   }
   if (/toomanyfailedattempts/i.test(message)) return FAILED_ATTEMPTS_TEXT;

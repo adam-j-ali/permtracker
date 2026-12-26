@@ -25,7 +25,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
-import { endSessions, lockedByAdmin } from "./lib/accountLock";
+import { endSessions, lockedByAdmin, signedInNow } from "./lib/accountLock";
 import { moveAddress } from "./lib/addressMove";
 import { getAdminEmail } from "./lib/admin";
 import { getCurrentUserIdOrNull, getUserByEmail, isEmailVerified } from "./lib/auth";
@@ -157,7 +157,7 @@ export const keepCode = internalMutation({
   returns: v.union(v.literal("kept"), v.literal("taken"), v.literal("often"), v.literal("closed")),
   handler: async (ctx, { to, code }) => {
     const user = await movable(ctx);
-    if (!user) return "closed" as const;
+    if (!user || (await signedInNow(ctx)) !== user._id) return "closed" as const;
     if (!(await checkAndRecordRateLimit(ctx, user._id, "email_move", ASKS_A_DAY)).allowed) return "often" as const;
     await dropCodes(ctx, user._id);
     if (!(await isFree(ctx, to, user._id))) return "taken" as const;
@@ -240,7 +240,7 @@ export const confirm = mutation({
   handler: async (ctx, { code }) => {
     const refuse = (message: string, again: boolean) => ({ ok: false as const, message, again });
     const user = await movable(ctx);
-    if (!user) return refuse(CLOSED, false);
+    if (!user || (await signedInNow(ctx)) !== user._id) return refuse(CLOSED, false);
     const row = await ctx.db.query("emailMoveCodes").withIndex("by_userId", (q) => q.eq("userId", user._id)).first();
     if (!row || row.expiresAt <= Date.now()) return refuse("That code has run out. Ask for a new one.", false);
     if ((await codeHash(user._id, code)) !== row.codeHash) {

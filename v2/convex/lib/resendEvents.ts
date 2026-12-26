@@ -13,6 +13,7 @@
  * Pure, so it's tested without a server. Every address is trimmed, lower-cased and shape-checked, and a body names at
  * most MAX_ADDRESSES of them.
  */
+import { CODE_TAG } from "./codeTag";
 import { isPlausibleEmail } from "./emailShape";
 
 export type UndeliverableReason = "bounce" | "complaint" | "suppressed";
@@ -70,4 +71,17 @@ export function undeliverableFrom(body: unknown): Undeliverable | null {
       return null;
   }
   return emails.length > 0 ? { emails, reason } : null;
+}
+
+/**
+ * The tag of a sign-up's or a sign-in's code that its address refused for good, or null (convex/lib/codeTag.ts). A code
+ * Resend held back because the address is on our list there says nothing: a spam report puts an address on it as well as
+ * a bounce, and telling a stranger so would say the address has had our mail.
+ */
+export function refusedCodeFrom(body: unknown): string | null {
+  if (undeliverableFrom(body)?.reason !== "bounce" || (body as { type?: unknown }).type !== "email.bounced") return null;
+  const data = (body as { data: { bounce?: { subType?: unknown }; tags?: Record<string, unknown> | null } }).data;
+  if (data.bounce?.subType === "OnAccountSuppressionList") return null;
+  const tag = data.tags?.[CODE_TAG];
+  return typeof tag === "string" && /^[0-9a-f]{64}$/.test(tag) ? tag : null;
 }

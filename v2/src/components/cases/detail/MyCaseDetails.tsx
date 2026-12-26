@@ -144,6 +144,7 @@ import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
 import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
+import { AsylumTimelineShare } from "@/components/cases/detail/AsylumTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
@@ -659,6 +660,7 @@ export function MyCaseDetails({
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
       {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own caseId={caseId} />}{" "}
+      {caseData.isSample === true ? null : <AsylumTimelineShare caseData={caseData} />}{" "}
       {after}
     </>
   );

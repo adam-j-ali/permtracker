@@ -60,6 +60,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/perm-queue": "queue backlog pending waiting in process how many cases ahead line processing time processing times how long perm takes",
   "/tools/green-card-renewal": "renew green card renewal i-90 i90 card expired expiring expires replace permanent resident card 10 year ten year six months early",
   "/tools/pwd-validity": "pwd expiry expiration expires expired expiring prevailing wage determination valid until how long is a pwd good for wage determination expiry date june 30",
+  "/tools/annual-asylum-fee": "annual asylum fee aaf asylum fee pay asylum fee $105 $102 $100 yearly asylum fee i-589 fee missed asylum fee eoir payment portal my.uscis.gov notice cuota anual de asilo pago asilo",
   "/tools/asylum-clock": "asylum clock ead work permit employment authorization c8 (c)(8) i-765 i-589 150 days 180 days asylum seeker when can i work",
   "/tools/unlawful-presence": "unlawful presence overstay overstayed 3 year bar 10 year bar three year ten year permanent bar 180 days i-94 expired 212(a)(9)(b) 212(a)(9)(c) d/s duration of status i-601 i-601a waiver",
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",

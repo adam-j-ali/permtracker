@@ -1,14 +1,14 @@
-/** The admin's lock on an account, where actions and the site's server ask about it (convex/lib/accountLock.ts). */
+/** An ended session and the admin's lock on an account, where actions and the site's server ask about it (convex/lib/accountLock.ts). */
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, query } from "./_generated/server";
-import { endedByLock, lockedByAdmin } from "./lib/accountLock";
+import { sessionEnded, lockedByAdmin } from "./lib/accountLock";
 import { hashApiKey } from "./lib/apiKeyFormat";
 
 export const ended = internalQuery({
   args: { subject: v.string() },
   returns: v.boolean(),
-  handler: (ctx, args) => endedByLock(ctx, args.subject),
+  handler: (ctx, args) => sessionEnded(ctx, args.subject),
 });
 
 const TOKENS_A_BATCH = 500;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /**
  * A reset code is sent only with the pass a passed security check returns: the server refuses a reset without
@@ -35,6 +35,7 @@ vi.mock("@/components/auth/AuthTurnstile", () => ({
 }));
 
 import { ResetPasswordPageClient } from "../ResetPasswordPageClient";
+import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
 import { PASS_REFUSED } from "@convex/lib/turnstilePass";
 
 async function requestCode() {
@@ -65,6 +66,33 @@ describe("asking for a reset code", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(toastError.mock.calls[0]![0]).toMatch(/security check expired/i);
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("reads word for word the same with an account and without one, and when the code couldn't leave", async () => {
+    const masked = "[CONVEX A(auth:signIn)] [Request ID: 51c34f59011c0f6b] Server Error";
+    const reads: string[] = [];
+    for (const answer of [
+      () => Promise.resolve({ signingIn: false }),
+      () => Promise.reject(new Error(`${masked} Called by client`)),
+      () => Promise.reject(new Error(`${masked} Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`)),
+    ]) {
+      vi.clearAllMocks();
+      signIn.mockImplementationOnce(answer);
+      await requestCode();
+      await screen.findByLabelText(/Reset Code/i);
+      reads.push(`${document.body.textContent} | ${JSON.stringify([toastSuccess.mock.calls, toastError.mock.calls])}`);
+      cleanup();
+    }
+    expect(new Set(reads).size).toBe(1);
+    expect(reads[0]).toContain("Nothing after five minutes? Ask for another code, or write to support@permtracker.app.");
+  });
+
+  it("goes back for another code from the code step, with the address still there", async () => {
+    signIn.mockResolvedValueOnce({ signingIn: false });
+    await requestCode();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for another code" }));
+    expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("person@example.com");
+    expect(screen.getByRole("button", { name: "Send reset code" })).toBeInTheDocument();
   });
 });
 

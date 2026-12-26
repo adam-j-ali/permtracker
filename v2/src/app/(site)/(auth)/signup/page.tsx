@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { openGraphBase } from "@/lib/openGraphBase";
-import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { getDolPosition } from "@/lib/db/dolPosition";
-import { longDate } from "@convex/lib/months";
+import { AuthSplit } from "@/components/auth/AuthSplit";
+import { dolFigures, dolFiguresTitle } from "@/components/auth/dolFigures";
 import { SignupPicture } from "@/components/auth/SignupPicture";
 import { SignupPageClient } from "./SignupPageClient";
-import { keepWhole } from "@/components/ui/keep-whole";
 
 // Daily, the same window every data page uses, AND force-static. The (auth)
 // layout's Convex provider reads cookies, and one cookie read makes a route
@@ -38,133 +36,23 @@ export const metadata: Metadata = {
 };
 
 /**
- * Sign up: the pitch on the left, the form on the right.
- *
- * THE SPLIT IS THE SITE OWNER'S CALL, made over an objection that is kept
- * because it is the thing to watch: `login-02` and `signup-02` in the shadcn
- * block library are, verbatim, "A two column login page with a cover image",
- * which makes this skeleton the one nearly every AI-assisted build reaches
- * for, while the established auth pages use a centred single column.
- *
- * SO THE SKELETON IS THE TEMPLATE'S AND NOTHING ELSE IS. The block's left half
- * is a stock cover image; ours is the live federal queue - the month DOL is
- * working, the average days to a determination, the wage requests outstanding -
- * dated, and the same three figures /tools publishes from the same snapshot.
- * That is the status-line idea ("All systems operational"): information at
- * the moment somebody wants it. Everyone creating an account
- * here is waiting on a PERM case, and where DOL has got to is the first thing
- * they want to know.
- *
- * What it is NOT is the thing the research names as the loudest template tell:
- * a fabricated testimonial with a name, a role and five stars. Nothing on this
- * page is invented, and the screenshot's caption says outright that its cases
- * are a demo account's.
- *
- * `flex-col-reverse` BELOW `lg` IS DOING REAL WORK. Source order is pitch then
- * form, which the grid renders left-then-right on a wide screen. On a phone the
- * reverse puts the FORM first - it is what someone came for, and burying it
- * under a screen of marketing would be the mistake. No `order` utilities, no
- * duplicated markup, and
- * one image element either way.
+ * Sign up: what an account shows on the left, the form on the right (AuthSplit). The left half is the app drawn from its
+ * own sample data and where DOL is today, dated, from the same reader /today prints. Nothing on it is invented: no
+ * testimonial, no count of users.
  */
 export default async function SignupPage() {
-  // The month and the wage requests by our own check, DOL's average by its date (lib/db/dolPosition.ts).
   const where = await getDolPosition();
-
-  // A figure DOL did not publish is dropped rather than rendered as a dash.
-  // The whole reason the panel is there is that the numbers are real.
-  const figures = [
-    {
-      label: "Deciding cases filed",
-      value: formatMonth(where.month),
-    },
-    {
-      label: where.dolAsOf ? `DOL's average to a determination, as of ${formatAsOf(where.dolAsOf)}` : "DOL's average to a determination",
-      value: where.averageDays !== null ? `${where.averageDays} days` : null,
-    },
-    {
-      label: "Wage requests pending",
-      value: where.pwdPending !== null ? where.pwdPending.toLocaleString("en-US") : null,
-    },
-  ].filter((f): f is { label: string; value: string } => Boolean(f.value));
-
   return (
-    // Full bleed: the auth layout centres a padded column, so this cancels its
-    // gutter the same way the data rail cancels the shell's.
-    // Full width and full height.
-    //
-    // The negative margins cancel the auth layout's own padding on all four
-    // sides - `px-4 sm:px-8` and `pb-8 sm:pb-12` on its `main`, `pt-6 sm:pt-10`
-    // on the wrapper inside it - so the split reaches every edge. The one thing
-    // NOT cancelled is that layout's top padding, which reserves the fixed
-    // header's 71px and is the number both route groups have to keep agreeing
-    // on. The min-height subtracts the same expression, so the split fills
-    // exactly what is left of the viewport, measured with a phone's toolbars
-    // showing (svh): dvh grew the page as the toolbars slid away mid-scroll.
-    //
-    // 13:12: the pitch keeps the larger share by a hair and the form column
-    // takes about 48%, with a 576px card. `minmax(28rem,12fr)` is the guard: a fixed fraction
-    // of a 1024px screen can fall under the card's own width, so the ratio
-    // holds wherever there is room and degrades to a usable measure before it
-    // starts crushing the form.
-    <div
-      className="-mx-4 -mb-8 flex flex-col-reverse sm:-mx-8 sm:-mb-12 lg:grid lg:grid-cols-[minmax(0,13fr)_minmax(28rem,12fr)] lg:items-stretch"
-      style={{
-        marginTop: "calc(-1 * var(--auth-pad-top, 1.5rem))",
-        minHeight:
-          "calc(100svh - var(--site-header-h))",
-      }}
-    >
-      {/* LEFT: what you are waiting on. A band, not a card - it runs the full
-          height of the row so it cannot end short of the form beside it, which
-          is exactly how the earlier two-card version left a void. */}
-      <section
-        aria-label="What an account shows"
-        // The page's one tinted panel. Centred when it fits; above `lg` it
-        // top-aligns and sticks, because the form beside it is taller than a
-        // laptop screen and centring would push it below the fold.
-        className="flex flex-col items-center justify-center border-t-2 border-foreground bg-tint px-6 py-12 text-foreground sm:px-10 lg:justify-start lg:border-r-2 lg:border-t-0 lg:py-16"
-        // A faint grid under the pictures, the squared paper the app's cards sit on.
-        style={{
-          backgroundImage:
-            "linear-gradient(rgb(20 20 20 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(20 20 20 / 0.06) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      >
-        <div className="w-full max-w-xl lg:sticky lg:top-24">
-          <SignupPicture />{" "}
-          {figures.length > 0 ? (
-            <div className="mt-10 border-t-2 border-border pt-6">
-              <p className="text-base font-semibold text-muted-foreground">
-                Where DOL is
-                {where.checkedOn ? `, by our check on ${longDate(where.checkedOn)}` : where.dolAsOf ? `, as of ${formatAsOf(where.dolAsOf)}` : null}
-              </p>{" "}
-              <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
-                {figures.map((f) => (
-                  <div key={f.label} className="flex flex-col-reverse justify-end">
-                    <dt className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(f.label)}</dt>{" "}
-                    <dd className="font-heading text-2xl font-bold leading-none">{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : null}{" "}
-          <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-            Looking up a case number needs no account.{" "}
-            <Link href="/perm-case-status" className="link">
-              Check a case
-            </Link>
-            .
-          </p>
-        </div>
-      </section>
-
-      {/* RIGHT: the form, from the top of its column so it lines up with the panel beside it (Oct 26 2026: centred, it left a band of empty page above the card). */}
-      <div className="flex items-start justify-center px-4 py-12 sm:px-6 lg:px-10 lg:py-16">
+    <AuthSplit
+      label="What an account shows"
+      picture={<SignupPicture />}
+      figures={dolFigures(where)}
+      figuresTitle={dolFiguresTitle(where)}
+      form={
         <div className="w-full max-w-xl">
           <SignupPageClient />
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }

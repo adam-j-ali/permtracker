@@ -278,13 +278,13 @@ describe("Your green card, for a new account holding only the sample case", () =
     expect(screen.queryByRole("button", { name: "Take a short tour" })).not.toBeInTheDocument();
   });
 
-  it("marks every part the waiting side's tour points at", () => {
+  it("marks the parts the waiting side's tour points at", () => {
     const { container } = render(<SampleOnly />);
-    const onHome = tourPhasesFor("waiting")
-      .flatMap((p) => p.steps.map((s) => s.element))
-      .filter((sel) => sel !== "[data-tour='add-receipt']");
-    // (People like you, shown only with its figures, isn't a stop on the tour.)
-    expect(onHome.length).toBeGreaterThanOrEqual(3);
-    for (const sel of onHome) expect(container.querySelector(sel), sel).not.toBeNull();
+    const onTour = tourPhasesFor("waiting").flatMap((p) => p.steps.map((s) => s.element));
+    // "Add a case" is the page's own button; people like you is drawn only with its figures, which a sample has none of.
+    for (const sel of ["[data-tour='gc-road']", "[data-tour='gc-numbers']"]) {
+      expect(onTour).toContain(sel);
+      expect(container.querySelector(sel), sel).not.toBeNull();
+    }
   });
 });

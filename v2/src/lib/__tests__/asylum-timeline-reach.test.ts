@@ -26,6 +26,7 @@ const MAY = {
   "src/components/uscis/AsylumReported.tsx": "draws the totals",
   "src/app/(site)/(public)/uscis-processing-times/[form]/page.tsx": "the page they're on",
   "src/components/community/TimelineQuestions.tsx": "asks for them",
+  "src/lib/asylumTimelinePrefill.ts": "copies the ones a person ticks on their own case into the form",
 } as const;
 
 function* files(dir: string): Generator<string> {

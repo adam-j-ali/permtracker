@@ -148,6 +148,7 @@
     "/timeline",
     "/today",
     "/tools/asylum-clock",
+    "/tools/annual-asylum-fee",
     "/tools/unlawful-presence",
     "/tools/cap-gap-calculator",
     "/tools/compare-my-offer",
@@ -292,7 +293,7 @@
     },
     "/premium-processing": {
       "day": "2026-12-22",
-      "reason": "How much is premium processing, how many days does it give, and which forms have it? Every form 8 CFR 106.4 gives a period (the I-129, the I-140 by class, the I-539, the I-765) side by side: its business days, the day the clock starts, the I-907 fee, DHS's refund count, and a calculator for any of the periods. The I-140 guide explains one form step by step, and each form's page shows our sample's premium figures for that form alone."
+      "reason": "How much is premium processing, how many days does it give, and which forms have it? Every form 8 CFR 106.4 gives a period (the I-129, the I-140 by class, the I-539, the I-765) side by side: its business days, the day the clock starts, the I-907 fee, DHS's refund count, and a calculator that turns the day USCIS received a petition into the likely approval days and the last day, with a link that keeps the date. The I-140 guide explains one form step by step, and each form's page shows our sample's premium figures for that form alone."
     },
     "/uscis-filing-fees": {
       "day": "2026-12-22",
@@ -325,6 +326,10 @@
     "/tools/unlawful-presence": {
       "day": "2026-12-26",
       "reason": "Does the 3 or 10-year unlawful presence bar apply to me, and until when? One plain stay past an I-94 or without inspection, counted under INA 212(a)(9)(B), with no date and an attorney instead for anything that stops or moves the count. The I-131 page says only what a trip on advance parole can cost."
+    },
+    "/tools/annual-asylum-fee": {
+      "day": "2026-12-26",
+      "reason": "How much is the annual asylum fee, when is mine due, and how do I pay it or fix a missed one? One fee, at USCIS and in immigration court: the amount, who owes it, the day it falls due from the filing date, the steps to pay each agency and what the courts have put on hold. /tools/asylum-clock counts the days to a work permit and only links here for the fee."
     },
     "/tools/asylum-clock": {
       "day": "2026-12-07",

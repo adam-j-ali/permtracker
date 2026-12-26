@@ -40,10 +40,10 @@ export const EMPLOYER_CHANNELS_ON = true;
 /**
  * The next-step alert for the seasonal programs (src/lib/stepAfter.ts): the H-2B or CW-1 application that may follow a
  * wage request someone follows, and the H-2A application filed on a job order. By email, browser, Telegram and in the
- * app, on the PERM match's own channels and limits. A new use of what someone follows, so it's off until the Privacy
- * Policy describes it, on the terms the switches above keep.
+ * app, on the PERM match's own channels and limits. A new use of what someone follows, so it's on only while the
+ * Privacy Policy describes it, on the terms the switches above keep.
  */
-export const SEASONAL_MATCHES_OPEN: boolean = false;
+export const SEASONAL_MATCHES_OPEN: boolean = true;
 
 /**
  * The five rating buttons under a Telegram decision message, and the taps on them kept beside the email ratings

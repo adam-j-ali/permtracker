@@ -160,7 +160,7 @@ describe("the asylum road", () => {
   it("is offered nowhere while it's off", () => {
     gate.open = false;
     form();
-    expect(text()).toContain("What is your green card based on?");
+    expect(text()).toContain("Question 1 of");
     expect(text()).not.toContain("Asylum");
     expect(roadFromParam("asylum")).toBeNull();
   });
