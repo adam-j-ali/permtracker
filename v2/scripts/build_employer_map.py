@@ -69,6 +69,8 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from entity_identity import program_key, spacing_aliases, typo_aliases  # noqa: E402
+from lib_address_names import (  # noqa: E402
+    StoredNames, address_rows, fix_cases, holds_address, remove_address_pages, stop_if_many)
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
 from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, nothing_read, record_run, rows_of, slug_window  # noqa: E402
 from lib_kept_reads import kept_rows  # noqa: E402
@@ -242,8 +244,10 @@ def in_windows(db: Database, ask: str, slug_col: str) -> list:
     return rows
 
 
-def read_sources(db: Database) -> dict[str, dict]:
-    """Every employer slug in every program table, with names and counts."""
+def read_sources(db: Database, stored: StoredNames | None = None) -> dict[str, dict]:
+    """Every employer slug in every program table, with names and counts. A name that's an email address is read as
+    the empty field it stands for (lib_address_names.py), and `stored` keeps which rows to put right."""
+    stored = stored or StoredNames(db)
     slugs: dict[str, dict] = {}
     for table, name_col, first_col, last_col, default, published in CASE_SOURCES:
         live = bool(published)
@@ -263,11 +267,12 @@ def read_sources(db: Database) -> dict[str, dict]:
                 continue
             raise
         for slug, name, prefix, n, first, last in rows:
+            slug, name = stored.row(table, name_col, "employer_slug", slug, name)
             program = "perm" if default == "perm" else PROGRAM_OF_PREFIX.get(str(prefix or ""), default)
             fold(slugs, slug, name, n, program, day(first),
                  (et_date(last) or day(last)) if live else day(last))
         log(f"  {table}: {len(rows):,} slug and name pairs")
-    read_history_spellings(db, slugs)
+    read_history_spellings(db, slugs, stored)
     for table, name_col in NAME_SOURCES:
         ask = f"SELECT employer_slug, {name_col}, COUNT(*) FROM {table} " + "WHERE {where}" + f" GROUP BY employer_slug, {name_col}"
         try:
@@ -277,12 +282,13 @@ def read_sources(db: Database) -> dict[str, dict]:
                 continue
             raise
         for slug, name, _n in rows:
+            slug, name = stored.row(table, name_col, "employer_slug", slug, name)
             fold(slugs, slug, name, 0, None, None, None)
         log(f"  {table}: {len(rows):,} slug and name pairs")
     return slugs
 
 
-def read_history_spellings(db: Database, slugs: dict[str, dict]) -> None:
+def read_history_spellings(db: Database, slugs: dict[str, dict], stored: StoredNames) -> None:
     """Fold the older H-1B files' spellings in, as LCAs: their counts, first received day and last decided day.
 
     Built at the older files' load, without the cases `lca_cases` also holds, so nothing here is counted twice.
@@ -301,6 +307,7 @@ def read_history_spellings(db: Database, slugs: dict[str, dict]) -> None:
             return
         raise
     for slug, name, n, first, last in rows:
+        slug, name = stored.row("lca_cases_history", "employer_name", "employer_slug", slug, name)
         fold(slugs, slug, name, n, "lca", day(first), day(last))
     log(f"  {HISTORY_SPELLINGS}: {len(rows):,} slug and name pairs (the FY2008 to FY2019 files)")
 
@@ -308,12 +315,12 @@ def read_history_spellings(db: Database, slugs: dict[str, dict]) -> None:
 def read_pages(db: Database) -> dict:
     """The pages that exist already: published, aliased and live-only PERM employers."""
     perm = {str(s): (str(n or ""), str(k or ""), int(t or 0)) for s, n, k, t in rows_of(db.execute(
-        "SELECT slug, name, merge_key, total FROM perm_entities WHERE kind = 'employer'"))}
+        "SELECT slug, name, merge_key, total FROM perm_entities WHERE kind = 'employer'")) if not holds_address(n)}
     alias = {str(s): str(t) for s, t in rows_of(db.execute(
         "SELECT slug, target_slug FROM perm_entity_alias WHERE kind = 'employer'"))}
     try:
         live = {str(s): (str(n or ""), int(c or 0)) for s, n, c in rows_of(db.execute(
-            "SELECT slug, name, cases FROM perm_live_only_index"))}
+            "SELECT slug, name, cases FROM perm_live_only_index")) if not holds_address(n)}
     except Exception as e:  # noqa: BLE001
         if not missing_table(e):
             raise
@@ -334,6 +341,91 @@ def read_pages(db: Database) -> dict:
             if not missing_table(e):
                 raise
     return {"perm": perm, "alias": alias, "live": live, "published": published, "ranks": ranks}
+
+
+# Rows whose addresses no slug read above can see: (table, name column, slug column or None). The PERM files' firms
+# have a page or an empty slug, and DOL's live PERM record holds no slug at all.
+ADDRESS_READS = (
+    ("perm_cases", "attorney_name", "attorney_slug"),
+    ("perm_cases_history", "attorney_name", "attorney_slug"),
+    ("perm_case_status", "employer_name", None),
+)
+CASE_WINDOW = 50_000
+FACET_TABLES = ("perm_entity_facets", "perm_history_entity_facets")
+
+
+def by_case_windows(db: Database, table: str, name_col: str) -> list:
+    """(case_number, name) of every row holding an at sign, CASE_WINDOW rows of the case-number index at a time: read
+    whole, DOL's live record took 1.45 s on the live database (Dec 26 2026), and a read past a second stalls pages."""
+    out: list = []
+    lo = ""
+    while True:
+        edge = rows_of(db.execute(f"SELECT case_number FROM {table} WHERE case_number > ? ORDER BY case_number LIMIT 1 OFFSET ?",
+                                  [lo, CASE_WINDOW - 1]))
+        hi = str(edge[0][0]) if edge else None
+        out += rows_of(db.execute(
+            f"SELECT case_number, {name_col} FROM {table} WHERE case_number > ?" + (" AND case_number <= ?" if hi else "")
+            + f" AND instr({name_col}, '@') > 0", [lo, hi] if hi else [lo]))
+        if hi is None:
+            return out
+        lo = hi
+
+
+def address_case_rows(db: Database) -> dict[tuple, list[tuple]]:
+    """The rows of ADDRESS_READS whose name is an address: (table, name column, slug column) -> (case number, name)."""
+    found: dict[tuple, list[tuple]] = {}
+    for table, name_col, slug_col in ADDRESS_READS:
+        ask = f"SELECT case_number, {name_col} FROM {table} WHERE instr({name_col}, '@') > 0" + (" AND {where}" if slug_col else "")
+        read = (lambda: in_windows(db, ask, "employer_slug")) if slug_col else (lambda: by_case_windows(db, table, name_col))  # noqa: B023
+        try:
+            # The first row is there so an answer of none is kept too, and the table isn't read again all day.
+            rows = kept_rows(db, f"addresses-{table}", ask, lambda: [["", None], *read()])  # noqa: B023
+        except Exception as e:  # noqa: BLE001
+            if missing_table(e) or "no such column" in str(e):
+                continue
+            raise
+        found[(table, name_col, slug_col)] = address_rows(rows)
+    return found
+
+
+def names_to_change(stored: StoredNames, found: dict[tuple, list[tuple]]) -> int:
+    """How many distinct stored names a run would change, the figure MAX_CHANGES holds."""
+    return len(stored.changes) + sum(len({name for _, name in rows}) for rows in found.values())
+
+
+def put_names_right(db: Database, stored: StoredNames) -> None:
+    """Write what the reads found: a row holding an email address for a name takes the firm it belongs to or no name.
+    Every change is counted before the first is written, and no row is ever deleted. Counts only in the log."""
+    found = address_case_rows(db)
+    stop_if_many(names_to_change(stored, found))
+    done = stored.write()
+    for (table, name_col, slug_col), rows in found.items():
+        done[table] += fix_cases(db, table, name_col, slug_col, rows, stored)
+    if any(done.values()):
+        log("  email addresses in a name's field, rows put right: " + ", ".join(f"{t} {n:,}" for t, n in sorted(done.items()) if n))
+
+
+def listed_addresses(db: Database) -> dict[str, list]:
+    """An address's lines in other pages' lists (an employer's law firms, a firm's clients), by table."""
+    out: dict[str, list] = {}
+    for table in FACET_TABLES:
+        ask = (f"SELECT kind, slug, facet, pos, label FROM {table} WHERE kind = '%s' AND {{where}} "
+               "AND facet IN ('attorney', 'employer') AND instr(label, '@') > 0")
+        try:
+            out[table] = [r for kind in ("employer", "attorney", "occupation") for r in in_windows(db, ask % kind, "slug")]
+        except Exception as e:  # noqa: BLE001
+            if not missing_table(e):
+                raise
+    return out
+
+
+def address_pages_command(db: Database, yes: bool) -> int:
+    """`--remove-address-pages`: the counts by table, and the rows gone only with `--yes`."""
+    counts = remove_address_pages(db, listed_addresses(db), yes)
+    log(("removed: " if yes else "would remove: ") + (", ".join(f"{t} {n:,}" for t, n in sorted(counts.items()) if n) or "no rows"))
+    if not yes:
+        log("nothing deleted; add --yes to delete these rows")
+    return 0
 
 
 def modal_name(names: Counter) -> str | None:
@@ -480,8 +572,10 @@ def plan(slugs: dict[str, dict], pages: dict) -> tuple[list[list], list[list], d
     return rows, index_rows, dict(stats)
 
 
-def read_firm_sources(db: Database) -> dict[str, Counter]:
-    """Every firm spelling in the program files: slug -> {printed name: filings}."""
+def read_firm_sources(db: Database, stored: StoredNames | None = None) -> dict[str, Counter]:
+    """Every firm spelling in the program files: slug -> {printed name: filings}, addresses read as `read_sources`
+    reads them."""
+    stored = stored or StoredNames(db)
     spellings: dict[str, Counter] = defaultdict(Counter)
     for table in FIRM_SOURCES:
         ask = f"SELECT attorney_slug, attorney_name, COUNT(*) FROM {table} " + "WHERE {where} GROUP BY attorney_slug, attorney_name"
@@ -493,6 +587,7 @@ def read_firm_sources(db: Database) -> dict[str, Counter]:
                 continue
             raise
         for slug, name, n in rows:
+            slug, name = stored.row(table, "attorney_name", "attorney_slug", slug, name)
             if slug and name:
                 spellings[str(slug)][str(name)] += int(n or 0)
         log(f"  {table}: {len(rows):,} firm slug and name pairs")
@@ -507,6 +602,7 @@ def read_firm_sources(db: Database) -> dict[str, Counter]:
             raise
         rows = []
     for slug, name, n in rows:
+        slug, name = stored.row("lca_cases_history", "attorney_name", "attorney_slug", slug, name)
         if slug and name:
             spellings[str(slug)][str(name)] += int(n or 0)
     log(f"  {LCA_HISTORY_FIRMS}: {len(rows):,} firm slug and name pairs")
@@ -516,7 +612,7 @@ def read_firm_sources(db: Database) -> dict[str, Counter]:
 def read_firm_pages(db: Database) -> dict[str, tuple[str, str, int]]:
     """Every law-firm page: slug -> (name, merge key, total)."""
     return {str(s): (str(n or ""), str(k or ""), int(t or 0)) for s, n, k, t in rows_of(db.execute(
-        "SELECT slug, name, merge_key, total FROM perm_entities WHERE kind = 'attorney'"))}
+        "SELECT slug, name, merge_key, total FROM perm_entities WHERE kind = 'attorney'")) if not holds_address(n)}
 
 
 def plan_firms(spellings: dict[str, Counter], pages: dict[str, tuple[str, str, int]],
@@ -662,18 +758,28 @@ def main() -> int:
     ap.add_argument("--max-writes", type=int, metavar="ROWS",
                     help="write and remove at most this many rows across the three tables, then stop; the next run "
                          "writes what's left. For a first build bigger than the sweep's time (the dry run says).")
+    ap.add_argument("--remove-address-pages", action="store_true",
+                    help="only count, by table, the stored pages and list lines whose name is an email address; with "
+                         "--yes, delete them. Run by a person, never by a sweep, a timer or a release")
+    ap.add_argument("--yes", action="store_true", help="with --remove-address-pages: delete the rows it counts")
     args = ap.parse_args()
+    if args.yes and not args.remove_address_pages:
+        ap.error("--yes goes with --remove-address-pages")
+    if args.remove_address_pages:
+        return address_pages_command(Database(), args.yes)
     WRITE_PAUSE_S = max(0.0, args.pause)
     started = time.time()
     db = Database()
-    slugs = read_sources(db)
+    stored = StoredNames(db)
+    slugs = read_sources(db, stored)
     pages = read_pages(db)
     rows, index_rows, stats = plan(slugs, pages)
     log(f"employer slugs {len(slugs):,}; map rows {len(rows):,}; {stats}")
     withheld = matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "firm", log=log)
-    firm_rows, firm_stats = plan_firms(read_firm_sources(db), read_firm_pages(db), withheld)
+    firm_rows, firm_stats = plan_firms(read_firm_sources(db, stored), read_firm_pages(db), withheld)
     log(f"firm spellings mapped {len(firm_rows):,}; {firm_stats}")
     if args.dry_run:
+        log(f"  stored names a run would put right (an email address): {names_to_change(stored, address_case_rows(db)):,}")
         for row in index_rows[:5]:
             log(f"  {row}")
         by_page: dict[str, list[list]] = defaultdict(list)
@@ -699,6 +805,7 @@ def main() -> int:
     if nothing_read(db, "build_employer_map.py", min(len(rows), len(index_rows)),
                     f"{len(rows):,} spellings and {len(index_rows):,} employers", started_at=started):
         return 1
+    put_names_right(db, stored)
     for ddl in DDL:
         db.execute(ddl)
     budget = args.max_writes

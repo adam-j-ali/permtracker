@@ -7,14 +7,16 @@ import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 const BOX = `w-full ${FIELD_BOX}`;
-const LABEL = "flex min-w-0 flex-[1_1_9.5rem] flex-col gap-1 text-sm font-semibold sm:max-w-64 sm:flex-[1_1_11rem]";
+const BASE = "flex min-w-0 flex-[1_1_9.5rem] flex-col gap-1 text-sm font-semibold";
+const LABEL = `${BASE} sm:max-w-64 sm:flex-[1_1_11rem]`;
+const ROOMY_LABEL = `${BASE} sm:max-w-80 sm:flex-[1_1_18rem]`;
 
 const WIDE_LABEL = "flex w-full min-w-0 flex-col items-start gap-1 text-sm font-semibold";
 
 /** One labelled choice in a row of them, the same size and look as the time frame's own. */
-export function ChoiceBox({ label, value, onChange, wide = false, children }: { label: string; value: string; onChange: (value: string) => void; /** As wide as its longest choice: for a box that stands alone. */ wide?: boolean; children: React.ReactNode }) {
+export function ChoiceBox({ label, value, onChange, wide = false, roomy = false, children }: { label: string; value: string; onChange: (value: string) => void; /** Room for a choice of about thirty letters ("The newest quarter, as above"). */ roomy?: boolean; /** As wide as its longest choice: for a box that stands alone. */ wide?: boolean; children: React.ReactNode }) {
   return (
-    <label className={wide ? WIDE_LABEL : LABEL}>
+    <label className={wide ? WIDE_LABEL : roomy ? ROOMY_LABEL : LABEL}>
       {label}{" "}
       <select value={value} onChange={(e) => onChange(e.target.value)} className={wide ? `w-full sm:w-auto ${FIELD_BOX}` : BOX}>
         {children}
@@ -71,6 +73,7 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
     <>
       <ChoiceBox
         label={label}
+        roomy={(usual?.length ?? 0) > 22}
         value={value === null ? "usual" : value.kind === "last" ? String(value.months) : value.kind}
         onChange={(v) =>
           change(v === "usual" ? null : v === "month" ? { kind: "month", month: span.to.slice(0, 7) } : v === "range" ? { kind: "range", ...span } : (parseTimeFrame(v) ?? value))

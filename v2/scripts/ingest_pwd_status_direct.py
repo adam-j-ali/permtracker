@@ -43,6 +43,7 @@ import time
 from typing import Callable, Iterable, NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib_address_names import printed_employer  # noqa: E402
 from lib_db import (  # noqa: E402
     ET, Database, add_missing_columns, missing_table, query_rows, read_doc, record_run, record_sweep,
     run_groups, run_independently, run_stmts, stamp_freshness, stmt, write_doc,
@@ -740,7 +741,7 @@ def sweep(db: Database, program: str, pending_only: bool, limit: int | None,
                     f"UPDATE {table} SET current_status=?, is_final=?, employer_name=?, "
                     f"job_title=?, visa_type=COALESCE(?, visa_type), last_checked_at=?, "
                     f"source=?, fetched_at=? WHERE case_number=? AND current_status IS ?",
-                    [new_status, fin, v.get("employerName") or old[1],
+                    [new_status, fin, v.get("employerName") or printed_employer(old[1]),
                      v.get("jobTitle") or old[2], visa, now_iso, SOURCE, stamp, cn, old[0]]), stmt(
                     f"INSERT OR IGNORE INTO {events} (case_number, changed_at, from_status, "
                     f"to_status, to_final, source) SELECT ?,?,?,?,?,? WHERE changes() > 0",

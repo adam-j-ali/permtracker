@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { PhonePart } from "@/components/ui/phone-part";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { nivClass, RANKED_CLASSES, rankPosts, type RankedClass } from "@/lib/consular/niv";
@@ -82,15 +83,21 @@ export async function NivByPost({ pages, className }: { pages: ReadonlyMap<strin
       ),
     };
   });
+  const top = rankPosts(got, "H1B")[0];
   return (
-    <FigurePlate
-      title="H-1B, L-1 and K-1 visas issued, by consulate"
-      subject={monthName(month)}
-      caption="Pick a visa. Each bar is one consulate's count in State's newest monthly table. The H-4 and L-2 visas of the families who come along are counted apart. A K-1 fiancé(e) visa is a nonimmigrant visa, so State's scheduling tool above doesn't list it, and this table does."
-      source="U.S. Department of State, monthly nonimmigrant visa issuances by post"
-      className={className}
-    >
-      <PanelTabs label="Visa" tabs={tabs} />
-    </FigurePlate>
+    <PhonePart shutOn="wide" title="H-1B, L-1 and K-1 visas issued, by consulate" line={top ? `${top.post} issued the most H-1B visas in ${monthName(month)}: ${formatInt(top.n)}.` : `Each consulate's count for ${monthName(month)}.`}>
+      {/* The closed title names the part on a computer, so the chart's own title band is for a phone. */}
+      <div className="sm:mt-4 sm:[&>figure>div:first-of-type]:sr-only">
+        <FigurePlate
+          title="H-1B, L-1 and K-1 visas issued, by consulate"
+          subject={monthName(month)}
+          caption="Pick a visa. Each bar is one consulate's count in State's newest monthly table. The H-4 and L-2 visas of the families who come along are counted apart. A K-1 fiancé(e) visa is a nonimmigrant visa, so State's scheduling tool above doesn't list it, and this table does."
+          source="U.S. Department of State, monthly nonimmigrant visa issuances by post"
+          className={className}
+        >
+          <PanelTabs label="Visa" tabs={tabs} />
+        </FigurePlate>
+      </div>
+    </PhonePart>
   );
 }

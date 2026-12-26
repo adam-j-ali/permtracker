@@ -38,9 +38,9 @@ describe("the I-751 filing window, 8 CFR 216.4(a)(1)", () => {
     expect(r.daysLeft).toBeNull();
   });
 
-  it("says open on its first and last days, with the days left counting today", () => {
-    expect(i751FilingWindow({ cardExpires: "2023-06-30", today: "2023-04-01" })).toMatchObject({ stage: "open", daysLeft: 90, daysToOpen: null });
-    expect(i751FilingWindow({ cardExpires: "2023-06-30", today: "2023-06-29" })).toMatchObject({ stage: "open", daysLeft: 1 });
+  it("says open on its first and last days, with the days from today to the last one", () => {
+    expect(i751FilingWindow({ cardExpires: "2023-06-30", today: "2023-04-01" })).toMatchObject({ stage: "open", daysLeft: 89, daysToOpen: null });
+    expect(i751FilingWindow({ cardExpires: "2023-06-30", today: "2023-06-29" })).toMatchObject({ stage: "open", daysLeft: 0 });
   });
 
   it("says late from the day the card expires", () => {

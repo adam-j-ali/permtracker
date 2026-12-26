@@ -54,7 +54,7 @@ const counted: Record<string, [(d: string) => unknown, (d: string) => unknown]> 
   denial: [calculateDenialReviewDeadline, (d) => plus(d, 30)],
   ead: [eadRenewalOpens, (d) => plus(d, -180)],
   i751: [i751WindowDays, (d) => ({ opens: plus(d, -90), lastDay: plus(d, -1), expires: d })],
-  k1: [(d) => k1MarriageDeadline({ entered: d, today: plus(d, 30) }), (d) => ({ marryBy: plus(d, 89), daysLeft: 60, stage: "open" })],
+  k1: [(d) => k1MarriageDeadline({ entered: d, today: plus(d, 30) }), (d) => ({ marryBy: plus(d, 89), daysLeft: 59, stage: "open" })],
   pendingExtension: [(d) => calculatePendingExtension({ i94Ends: d, extensionFiled: plus(d, -3) }).lastDay, (d) => plus(d, 239)],
   certification: [
     (d) => applyCascade({ eta9089_certification_date: d } as never, { field: "eta9089_certification_date", value: d }),

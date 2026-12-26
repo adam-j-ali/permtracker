@@ -33,7 +33,7 @@ export interface I751WindowResult {
   stage: "early" | "open" | "late";
   /** Days until the window opens, while it hasn't. */
   daysToOpen: number | null;
-  /** Days left in the window, today counted, while it's open. */
+  /** Days from today to the last day while it's open: 0 on the last day. */
   daysLeft: number | null;
 }
 
@@ -62,6 +62,6 @@ export function i751FilingWindow(input: I751WindowInput): I751WindowResult {
     ...days,
     stage,
     daysToOpen: stage === "early" ? differenceInCalendarDays(opens, today) : null,
-    daysLeft: stage === "open" ? differenceInCalendarDays(lastDay, today) + 1 : null,
+    daysLeft: stage === "open" ? differenceInCalendarDays(lastDay, today) : null,
   };
 }

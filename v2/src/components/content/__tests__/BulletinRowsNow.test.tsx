@@ -44,10 +44,15 @@ describe("BulletinRowsNow", () => {
     // Assert
     const table = screen.getByRole("table");
     expect(within(table).getByText(/November 2026 visa bulletin/)).toBeInTheDocument();
-    const other = within(table).getByRole("row", { name: /EB-3 other workers/ });
-    expect(within(other).getByText(cutoffLabel({ kind: "date", iso: "2022-04-01" }))).toBeInTheDocument();
-    expect(within(other).getByText("Unavailable")).toBeInTheDocument();
-    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual([
+      "Country of birth",
+      "EB-3 skilled and professional",
+      "EB-3 other workers",
+    ]);
+    const world = within(table).getByRole("row", { name: /All other countries/ });
+    expect(within(world).getByText(cutoffLabel({ kind: "date", iso: "2022-04-01" }))).toBeInTheDocument();
+    expect(within(within(table).getByRole("row", { name: /China/ })).getByText("Unavailable")).toBeInTheDocument();
+    expect(within(table).getAllByRole("row")).toHaveLength(6);
   });
 
   it("says the dates can't be shown, and links the bulletin page, when the archive can't be read", async () => {

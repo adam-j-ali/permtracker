@@ -91,8 +91,8 @@ describe("the wiring", () => {
 
   it("masks DOL's live answers and never records a withheld one", () => {
     const discovery = read("src/lib/db/caseDiscovery.ts");
-    expect(discovery).toMatch(/employerName: shownName\(hit\.employerName, caseNumber\)/);
-    expect(discovery).toMatch(/withheld: shownName\(hit\.employerName, caseNumber\) !== \(hit\.employerName \?\? null\)/);
+    expect(discovery).toMatch(/employerName: shownName\(employerName, caseNumber\)/);
+    expect(discovery).toMatch(/withheld: shownName\(employerName, caseNumber\) !== employerName/);
     expect(discovery.match(/if \(!rec\.withheld\) try \{\s+await exec\(\s+`INSERT/g)?.length).toBe(2);
     const flag = read("src/lib/db/flagCases.ts");
     expect(flag).toMatch(/if \(!rec\.withheld\) try \{\s+await exec\(\s+`INSERT/);

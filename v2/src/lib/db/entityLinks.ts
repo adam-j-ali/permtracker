@@ -41,13 +41,14 @@ export async function linkTargets(
   for (let i = 0; i < want.length; i += BATCH) {
     const batch = want.slice(i, i + BATCH);
     const marks = batch.map(() => "?").join(", ");
+    // Each page's name comes too, so a page the reader leaves out by its name (convex/lib/withheldNames.ts) has no link.
     const reads = [
       rows<{ slug: string }>(
-        `SELECT slug FROM perm_entities WHERE kind = ? AND slug IN (${marks})`,
+        `SELECT slug, name FROM perm_entities WHERE kind = ? AND slug IN (${marks})`,
         [kind, ...batch],
       ),
       rows<{ slug: string }>(
-        `SELECT slug FROM perm_entity_alias WHERE kind = ? AND slug IN (${marks})`,
+        `SELECT a.slug, e.name FROM perm_entity_alias a LEFT JOIN perm_entities e ON e.kind = a.kind AND e.slug = a.target_slug WHERE a.kind = ? AND a.slug IN (${marks})`,
         [kind, ...batch],
       ),
     ];
@@ -59,10 +60,10 @@ export async function linkTargets(
           batch,
         ),
         // Built nightly; before the first build the Oct 3 seasonal table stands in.
-        rows<{ slug: string }>(`SELECT slug FROM employer_other_index WHERE slug IN (${marks})`, batch).catch(
+        rows<{ slug: string }>(`SELECT slug, name FROM employer_other_index WHERE slug IN (${marks})`, batch).catch(
           (e: unknown) => {
             tolerateMissing(e);
-            return rows<{ slug: string }>(`SELECT slug FROM seasonal_employer_index WHERE slug IN (${marks})`, batch).catch(
+            return rows<{ slug: string }>(`SELECT slug, name FROM seasonal_employer_index WHERE slug IN (${marks})`, batch).catch(
               tolerateMissing,
             );
           },

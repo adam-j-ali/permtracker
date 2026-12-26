@@ -377,6 +377,7 @@ export default async function PermByTheNumbersPage() {
         {sizeWaits ? (
           <Tile
             id="by-size"
+            foldOnWide
             foldOnPhone="Show the wait for each employer size"
             className="lg:col-span-12"
             figure={`${formatInt(Math.min(...sizeWaits.bands.map((b) => b.p50)))} to ${formatInt(Math.max(...sizeWaits.bands.map((b) => b.p50)))} days`}
@@ -439,7 +440,8 @@ export default async function PermByTheNumbersPage() {
         {jobRows.length > 0 ? (
           <Tile
             id="jobs"
-            foldOnPhone="Show the jobs filed most"
+            foldOnWide
+            foldOnPhone={`Show the jobs, led by ${jobRows[0]!.key} at ${formatInt(filings.jobs[0]!.cases)}`}
             className="lg:col-span-6"
             claim="The jobs filed most"
             sub={`In the last ${RECENT_DAYS} days, as DOL prints the job title.`}
@@ -451,7 +453,8 @@ export default async function PermByTheNumbersPage() {
         {employerRows.length > 0 ? (
           <Tile
             id="employers"
-            foldOnPhone="Show the employers filing most"
+            foldOnWide
+            foldOnPhone={`Show the employers, led by ${filings.employers[0]!.label} at ${formatInt(filings.employers[0]!.cases)}`}
             className="lg:col-span-6"
             claim="The employers filing most"
             sub={`In the last ${RECENT_DAYS} days. Each name opens the employer's record.`}
@@ -463,6 +466,7 @@ export default async function PermByTheNumbersPage() {
         {newEmployers.employers > 0 ? (
           <Tile
             id="new-employers"
+            foldOnWide
             foldOnPhone="Show the newest employers"
             className="lg:col-span-7"
             figure={formatInt(newEmployers.employers)}
@@ -499,7 +503,7 @@ export default async function PermByTheNumbersPage() {
         ) : null}{" "}
 
         {filingMonths.length ? (
-          <div className="lg:col-span-12">
+          <div className="lg:col-span-5 lg:px-5">
             <SearchParamsBoundary>
               <FilingMonthsPick data={packFilingMonths(filingMonths)} />
             </SearchParamsBoundary>
@@ -508,7 +512,7 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="rfi"
-          className="lg:col-span-5"
+          className="lg:col-span-7"
           figure={formatInt(atRfi)}
           claim="cases at an RFI right now"
           sub={rfiWeeks.weeks[0] ? `DOL has issued ${formatInt(rfiWeeks.total)} since ${longDate(rfiWeeks.weeks[0].week)}.` : undefined}
@@ -535,7 +539,7 @@ export default async function PermByTheNumbersPage() {
           <Tile
             id="wage-requests"
             foldOnPhone="Show the requests by filing month"
-            className="lg:col-span-4"
+            className="lg:col-span-5"
             figure={formatInt(pwd.pending)}
             claim="PERM wage requests waiting"
             sub={pwdSub}
@@ -554,7 +558,7 @@ export default async function PermByTheNumbersPage() {
         {lastStep && steps.length >= 2 ? (
           <Tile
             id="dol-page"
-            className="lg:col-span-4"
+            className="lg:col-span-6"
             figure={monthYear(lastStep.month)}
             claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
             sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${longDate(firstStep!.asOf)}. DOL took the month off its page on October 31, 2026. The month it works now is in the first card, from its case statuses.`}
@@ -565,7 +569,7 @@ export default async function PermByTheNumbersPage() {
         {calendar.length > 0 ? (
           <Tile
             id="bulletins"
-            className="md:col-span-2 lg:col-span-4"
+            className="md:col-span-2 lg:col-span-6"
             figure={formatInt(tally.held)}
             claim="visa bulletins in one table"
             sub={
@@ -591,7 +595,7 @@ export default async function PermByTheNumbersPage() {
 
       {sorter ? (
         <section aria-labelledby="count-h" className="mt-16 max-sm:mt-0">
-          <SectionFold headingId="count-h" title="How we count it" line="Every waiting case, filed under the status DOL gives it.">
+          <SectionFold foldOnWide headingId="count-h" title="How we count it" line="Every waiting case, filed under the status DOL gives it.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             Each waiting case is filed under the status DOL gives it, and every count on this page adds those up.
           </p>{" "}

@@ -39,7 +39,9 @@ ROWS. type "Justice Department action", agencies ["Justice Department"], source 
 posted day (Eastern), the settlement's finalized day, or the newest order's day.
 
 HEALTH. Freshness ("policy-notices-doj") is the newest kept item's day, never past today. A refusal or an
-outage writes nothing and warns; a page that doesn't look like itself exits 1 and writes nothing.
+outage writes nothing and warns. A list that doesn't look like itself (blank for hours on Dec 26 2026) is left as it was
+last read and the releases are still written; after LIST_UNREAD_DAYS the run fails. The API without its results exits 1
+and writes nothing.
 """
 from __future__ import annotations
 
@@ -76,6 +78,7 @@ UA = "permtracker.app policy feed (support@permtracker.app)"
 CRAWL_DELAY_S = 10
 TIMEOUT_S = 60
 LIST_EVERY_HOURS = 6
+LIST_UNREAD_DAYS = 3  # a list blank or unrecognised for longer than this turns the run red
 LISTS_DOC = "doj_lists_read"
 MEDIA_DOC = "doj_release_media"  # agreement media ids DOJ's kept releases link; IER's list skips those
 SINCE = "2025-01-01"
@@ -331,12 +334,10 @@ def ocaho_rows(cases: list[dict], companies: set[str]) -> list[dict]:
 
 # --- the run ---------------------------------------------------------------------------
 
-def lists_due(db, now: dt.datetime) -> bool:
-    if db is None:
-        return True
-    doc = read_doc(db, LISTS_DOC) or {}
-    at = doc.get("at")
-    return not isinstance(at, (int, float)) or (now.timestamp() * 1000 - at) >= LIST_EVERY_HOURS * 3_600_000
+def hours_since_lists(db, now: dt.datetime) -> float:
+    """Hours since both lists were last read whole; endless when they never were."""
+    at = (read_doc(db, LISTS_DOC) or {}).get("at") if db is not None else None
+    return (now.timestamp() * 1000 - at) / 3_600_000 if isinstance(at, (int, float)) else float("inf")
 
 
 def run(db=None, *, fetch=fetch_url, sleep=time.sleep, robots=robots_allowed, dry_run=False,
@@ -345,6 +346,7 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, robots=robots_allowed, dr
     now = now or dt.datetime.now(dt.timezone.utc)
     rows: list[dict] = []
     notes: list[str] = []
+    unread: str | None = None
     asked = 0
     if db is not None and not dry_run:
         db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
@@ -374,13 +376,19 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, robots=robots_allowed, dr
                     days = [posted_day(r) for r in payload.get("results") or []]
                     if not payload.get("results") or min(d for d in days if d) < SINCE:
                         break
-        read_lists = lists if lists is not None else (backfill or lists_due(None if dry_run else db, now))
+        read_lists = lists if lists is not None else (backfill or hours_since_lists(None if dry_run else db, now) >= LIST_EVERY_HOURS)
         if read_lists:
-            entries = ier_entries(ask(IER_LIST))
-            rows.extend(ier_rows(entries, released=released))
-            companies = {company_key(e["name"]) for e in entries if e["day"] and e["day"] >= SINCE and WORK.search(e["summary"])}
-            rows.extend(ocaho_rows(ocaho_cases(ask(OCAHO_LIST)), companies))
-            notes.append(f"lists read ({len(entries)} IER entries)")
+            # A list that comes back blank holds up itself alone: the releases above are still written.
+            try:
+                entries = ier_entries(ask(IER_LIST))
+                rows.extend(ier_rows(entries, released=released))
+                companies = {company_key(e["name"]) for e in entries if e["day"] and e["day"] >= SINCE and WORK.search(e["summary"])}
+                rows.extend(ocaho_rows(ocaho_cases(ask(OCAHO_LIST)), companies))
+                notes.append(f"lists read ({len(entries)} IER entries)")
+            except LostStructure as e:
+                unread = str(e)
+                notes.append(f"a list left unread: {unread}")
+                log(f"::warning::DOJ: {unread}; the last read stays, and the next run asks again")
     except LostStructure as e:
         print(f"::error::DOJ: {e}. Nothing was written.", flush=True)
         if db is not None and not dry_run:
@@ -411,9 +419,14 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, robots=robots_allowed, dr
         stamp_freshness(db, DATASET, as_of=min(newest, et_today()), source=LABEL, cadence=CADENCE,
                         note=f"{len(rows)} kept, {res.written} written", max_age_days=MAX_AGE_DAYS)
     note = f"{asked} requests, {len(rows)} kept, {res.written} written ({len(res.new)} new)" + ("; " + "; ".join(notes) if notes else "")
+    overdue = unread is not None and hours_since_lists(db, now) > LIST_UNREAD_DAYS * 24
     if res.written and expire_policy_page(log) is False:
         note += "; the page refresh call failed"
     log(note)
+    if overdue:
+        print(f"::error::DOJ: {unread}, for over {LIST_UNREAD_DAYS} days", flush=True)
+        record_run(db, SCRIPT, status="failed", rows_written=res.written, note=note, started_at=started)
+        return 1
     if res.written:
         record_run(db, SCRIPT, status="ok", rows_written=res.written, note=note, started_at=started)
     else:

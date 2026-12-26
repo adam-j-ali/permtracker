@@ -19,6 +19,7 @@
 import { MoreText } from "@/components/data/MoreText";
 import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -241,6 +242,15 @@ export default async function UscisProcessingTimesPage() {
       }).filter((s): s is { label: string; months: number[] } => s !== null)
     : [];
   const i485ebHistory = i485History.filter((p) => p.title.includes("(Employment)"));
+  // What two parts shut on a phone say under their titles: the figure people open them for.
+  const niw = postedSeries.find((s) => s.code === "NIW") ?? postedSeries[0];
+  const niwNow = niw?.points.at(-1)?.[1];
+  const postedLine = niw && niwNow !== undefined ? `${niw.name}: ${niwNow} months now, ${niw.points[0]![1]} on ${formatAsOf(niw.points[0]![0])}.` : undefined;
+  const historyLead = factsheetSeries[0];
+  const historyLine =
+    historyLead && quarter && i485eb?.medianMonths != null
+      ? `${historyLead.label}: ${historyLead.months[0]} months in FY2016, ${monthsLabel(i485eb.medianMonths)} in ${quarterLabel(quarter.fy, quarter.quarter)}.`
+      : undefined;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
@@ -313,7 +323,7 @@ export default async function UscisProcessingTimesPage() {
 
           {i140 && i140.medianMonths !== null ? (
             <section id="median-or-80" className="mt-12 scroll-mt-24">
-              <PhonePart title="Median or the posted time">
+              <PhonePart title="Median or the posted time" line={`The I-140: half take less than ${monthsPhrase(i140.medianMonths)}, and its posted times run from ${Math.min(...egovSubtypes.map((s) => s.months80))} to ${Math.max(...egovSubtypes.map((s) => s.months80))} months.`}>
                 <FigurePlate
                   title="Two USCIS numbers for one form"
                   subject="The I-140: the quarterly median beside the processing-times page"
@@ -365,8 +375,8 @@ export default async function UscisProcessingTimesPage() {
           ) : null}
 
           {postedSeries.length > 0 && posted ? (
-            <section id="posted-history" className="mt-12 scroll-mt-24">
-              <PhonePart title="How the posted I-140 times moved">
+            <section id="posted-history" className="mt-12 scroll-mt-24 max-sm:mt-0">
+              <PhonePart title="How the posted I-140 times moved" line={postedLine} row>
                 <FigurePlate
                   title="How the posted I-140 times moved"
                   subject={`Every posting since ${formatAsOf(postedSeries[0]?.points[0]?.[0] ?? posted.published)}, by petition subtype`}
@@ -393,8 +403,8 @@ export default async function UscisProcessingTimesPage() {
           ) : null}
 
           {factsheetSeries.length > 0 && historical ? (
-            <section id="history" className="mt-12 scroll-mt-24">
-              <PhonePart title="Median months since FY2016">
+            <section id="history" className="mt-12 scroll-mt-24 max-sm:mt-0">
+              <PhonePart title="Median months since FY2016" line={historyLine} row>
                 <FigurePlate
                   title="Median months, FY2016 to FY2024"
                   subject="USCIS's historical factsheet, then its quarterly reports"
@@ -426,8 +436,14 @@ export default async function UscisProcessingTimesPage() {
                     ))}
                   </ul>
                   {i140History.length > 0 || i485ebHistory.length > 0 ? (
-                    <div className="mt-6 border-t border-border/60 pt-4">
-                      <p className="text-sm font-bold text-muted-foreground">Since the factsheet, by quarter</p>{" "}
+                    <PhonePart
+                      title="Since the factsheet, by quarter"
+                      line={`${quarterLabel(quarter.fy, quarter.quarter)}: ${[
+                        i140History.at(-1)?.medianMonths != null ? `I-140 ${monthsPhrase(i140History.at(-1)!.medianMonths!)}` : null,
+                        i485ebHistory.at(-1)?.medianMonths != null ? `employment-based I-485 ${monthsPhrase(i485ebHistory.at(-1)!.medianMonths!)}` : null,
+                      ].filter(Boolean).join(", ")}.`}
+                      shutOn="both"
+                    >
                       <ScrollBox label="Medians by quarter since the factsheet" className="mt-2">
                         <table className="w-full max-w-lg text-sm">
                           <thead>
@@ -453,7 +469,7 @@ export default async function UscisProcessingTimesPage() {
                           </tbody>
                         </table>
                       </ScrollBox>
-                    </div>
+                    </PhonePart>
                   ) : null}
                 </FigurePlate>
               </PhonePart>
@@ -461,8 +477,8 @@ export default async function UscisProcessingTimesPage() {
           ) : null}
 
           {owed && owed.total !== null ? (
-            <section id="backlog" className="mt-12 scroll-mt-24">
-              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>How big is USCIS&apos;s backlog?</h2>}>
+            <section id="backlog" className="mt-12 scroll-mt-24 max-sm:mt-0">
+              <SectionFold headingId="backlog-h" title="How big is USCIS&apos;s backlog?" line={`${formatInt(owed.total)} cases past USCIS\u2019s own target time, every form together.`}>
                 <p className="mt-2 max-w-3xl text-lg leading-relaxed">
                   {`USCIS's net backlog was ${formatInt(owed.total)} cases on ${longDate(owed.end)}, every form together.`}
                 </p>{" "}
@@ -476,11 +492,11 @@ export default async function UscisProcessingTimesPage() {
                     <NetBacklog series={backlog} pages={Object.fromEntries(FORM_PAGES.map((f) => [f.form, `/uscis-processing-times/${f.slug}`]))} search={searchOn()} />
                   </SearchParamsBoundary>
                 </div>
-              </PhoneFold>
+              </SectionFold>
             </section>
           ) : null}{" "}
-          <section id="every-form" className="mt-12 scroll-mt-24">
-            <PhoneFold anchored title={<h2 className={SECTION_TITLE}>Every form USCIS reports</h2>}>
+          <section id="every-form" className="mt-12 scroll-mt-24 max-sm:mt-0">
+            <SectionFold headingId="every-form-h" title="Every form USCIS reports" line={`${forms.length} lines, each with its median and how many are pending.`}>
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                 {forms.length} form lines in {categories.length} categories, as USCIS
                 groups them. Open a category for its table. The figures are the
@@ -592,7 +608,7 @@ export default async function UscisProcessingTimesPage() {
                   re-queried.
                 </p>
               </FinePrint>
-            </PhoneFold>
+            </SectionFold>
           </section>
         </>
       )}
@@ -651,9 +667,7 @@ export default async function UscisProcessingTimesPage() {
         </ul>
       </section>
 
-      <PhonePart title="Both sides, step by step" className="mt-12">
-        <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} />
-      </PhonePart>{" "}
+      <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} foldOnPhone foldOnWide />{" "}
       <PageBasics page="uscis-processing-times" title="More questions" />{" "}
       <DataProvenance datasets={[...DATASETS, ...(owed ? (["uscis-net-backlog"] as const) : [])]} />
     </div>

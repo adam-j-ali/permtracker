@@ -99,11 +99,10 @@ describe("approvals reported this week", () => {
     expect(by.apOn).toBeNull();
   });
 
-  it("is null without a day, and any day but today or yesterday gets today's week", async () => {
+  it("ends on today whatever day is asked for, yesterday too, so no two weeks can be compared", async () => {
     const t = createTestContext();
-    expect((await t.query(api.communityTimelines.board, {})).recent).toBeNull();
-    expect((await t.query(api.communityTimelines.board, { today: "yesterday" })).recent).toMatchObject({ through: today });
-    expect((await t.query(api.communityTimelines.board, { today: "2026-03-05" })).recent).toMatchObject({ through: today });
+    const asked = [{}, { today }, { today: back(1) }, { today: "yesterday" }, { today: "2026-03-05" }];
+    for (const args of asked) expect((await t.query(api.communityTimelines.board, args)).recent).toMatchObject({ from: back(6), through: today });
   });
 });
 

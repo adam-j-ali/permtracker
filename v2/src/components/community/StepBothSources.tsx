@@ -20,6 +20,8 @@ import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSum
 import { kindsOf, type SourceKind } from "@/lib/sourceKind";
 import { STEP_GROUP_NAMES, figuresLinkText, sourcesLede } from "@/lib/stepSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
+import { shortDate } from "@convex/lib/months";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 import reportedSteps from "../../../scripts/data/reported_steps.json";
 
@@ -110,7 +112,7 @@ export async function StepBothSources({
   gate?: boolean;
   /** On a phone the heading opens the part: for a page where these figures sit below its answer. */
   foldOnPhone?: boolean;
-  /** With `foldOnPhone`: shut on a computer too, where it's detail under the page's answer. */
+  /** With `foldOnPhone`: on a computer too, for a long part low on a long page. */
   foldOnWide?: boolean;
 }) {
   const [official, summary] = await Promise.all([
@@ -238,7 +240,16 @@ export async function StepBothSources({
           {newest.length ? (
             <div data-source-kind="community">
               <Days gate={gate} ask={!keyed}>
-                <ReportedStepRows rows={newest.slice(0, SHOWN_ROWS)} name={groups.map((g) => STEP_GROUP_NAMES[g]).join(", ")} all={forms.length === 1 && forms[0] ? { form: forms[0] } : {}} />
+                {/* The figures above are the part's answer, so on a computer the cases behind them wait behind their title. */}
+                <PhonePart
+                  shutOn="wide"
+                  title="The newest reports, case by case"
+                  line={`The newest ${Math.min(newest.length, SHOWN_ROWS)} reported steps, the latest finished ${shortDate(newest[0]!.finished)}.`}
+                >
+                  <div className="sm:[&>div]:mt-4 sm:[&>div>h3]:sr-only">
+                    <ReportedStepRows rows={newest.slice(0, SHOWN_ROWS)} name={groups.map((g) => STEP_GROUP_NAMES[g]).join(", ")} all={forms.length === 1 && forms[0] ? { form: forms[0] } : {}} />
+                  </div>
+                </PhonePart>
               </Days>
             </div>
           ) : null}{" "}

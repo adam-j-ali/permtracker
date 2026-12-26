@@ -8,6 +8,7 @@ import { MonthFrameBoxes } from "@/components/data/MonthFrame";
 import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { useQuarterPick } from "@/components/uscis/useQuarterPick";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
 import { formatInt } from "@/lib/format";
 import { searchRows } from "@/lib/search/rowsHref";
 import type { BacklogSeries } from "@/lib/uscisLoads";
@@ -59,6 +60,12 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
               href: search && q.total !== null ? searchRows("uscis-net-backlog", { measure: "net_backlog", as_of: q.month }) : undefined,
             }))}
           />{" "}
+          {/* The chart's own figures as a table, with the applications not yet opened, for whoever wants a quarter's exact number. */}
+          <PhonePart
+            title="Every quarter's figures"
+            line={`Newest, FY${last.fy} Q${last.quarter}: ${shown(last.total)} in the net backlog, ${shown(last.frontlog)} not yet opened.`}
+            shutOn="both"
+          >
           <QuarterTable label="Net backlog and applications not yet opened, each quarter" head={["Quarter", "Net backlog", "Not yet opened"]}>
             {[...picked].reverse().map((q) => (
               <tr key={q.month} className="border-t border-border">
@@ -67,7 +74,8 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
                 <td className={CELL}>{shown(q.frontlog)}{" "}</td>
               </tr>
             ))}
-          </QuarterTable>{" "}
+          </QuarterTable>
+          </PhonePart>{" "}
           <details className="group/fold mt-4">
             <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 gap-1.5">
               {`By form on ${longDate(last.end)}`}

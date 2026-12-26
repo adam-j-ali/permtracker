@@ -339,8 +339,8 @@ export default async function I485ByFieldOfficePage() {
           {/* Their own case, once they've found the office: before the charts, and the page's one box. */}
           <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />{" "}
           {posted && fieldRows.length > 0 ? (
-            <PhonePart title="All field offices together" className="max-sm:mt-3">
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart shutOn="both" title="All field offices together" line={`${formatInt(fieldRows.length)} posted waits that cover every field office at once.`} className="max-sm:mt-3">
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <section id="all-field-offices" className="mt-12 scroll-mt-24" aria-labelledby="all-field-offices-h">
                   <h2 id="all-field-offices-h" className={SECTION_TITLE}>
                     All field offices together
@@ -358,7 +358,12 @@ export default async function I485ByFieldOfficePage() {
               </div>
             </PhonePart>
           ) : null}
-          <PhonePart title="Charts: the busiest offices and the service centers" row>
+          <PhonePart
+            shutOn="both"
+            title="Charts: the busiest offices and the service centers"
+            line={busiest[0]?.empPending != null ? `${busiest[0].office}, ${busiest[0].state} holds the most of any field office: ${formatInt(busiest[0].empPending)} employment-based I-485s pending.` : "Pending cases and years of work, office by office."}
+            row
+          >
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="Employment-based I-485 pending"
@@ -502,9 +507,9 @@ export default async function I485ByFieldOfficePage() {
 
 
 
-      <StepBothSources here="/i485-by-field-office" groups={["i485"]} foldOnPhone />{" "}
-      <PhonePart title="FAQs" row>
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+      <StepBothSources here="/i485-by-field-office" groups={["i485"]} foldOnPhone foldOnWide />{" "}
+      <PhonePart shutOn="both" title="FAQs" line={`${formatInt(FAQS.length)} questions about the field offices, answered.`} row>
+        <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
           <section className="mt-12">
             <h2 className={SECTION_TITLE}>FAQs</h2>
             <FaqList items={FAQS} openFirst={false} />

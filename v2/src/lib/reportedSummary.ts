@@ -243,12 +243,12 @@ export interface SincePausePost {
   /** The consulate's slug. */
   post: string;
   count: number;
-  /** The first and the newest interview day, "2026-12-10"; the month alone ("2026-12") below three reports. */
+  /** The first and the newest interview day, "2026-12-10"; the month alone ("2026-12") when that day isn't public already. */
   first: string;
   newest: string;
 }
 
-/** Every consulate with one or more, newest first; one with none isn't listed. People's reports, never State's word. */
+/** Every consulate with three reports or more, newest first. People's reports, never State's word. */
 export interface SincePause {
   today: string;
   /** The pause's first day, from the hand-kept record. */

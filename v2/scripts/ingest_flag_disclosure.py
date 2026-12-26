@@ -90,6 +90,7 @@ from ingest_perm_disclosure import (  # noqa: E402
     fiscal_year,
     to_iso,
 )
+from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_load_guard import Fingerprint, drift_findings, sanity_findings  # noqa: E402
 import lca_history_totals  # noqa: E402
 import lca_history_rollups  # noqa: E402
@@ -946,13 +947,13 @@ def normalise_row(rec: dict[str, str], events: list[str | None], source_file: st
     dates.extend(to_iso((d or "").strip()) for d in events)
     dated = [d for d in dates if d]
     decided = max(dated) if dated else None
-    employer = clean_text(rec.get("employer"), NAME_LEN)
+    employer = clean_text(printed_employer(rec.get("employer")), NAME_LEN)
     status = clean_text(rec.get("status"), NAME_LEN)
     unit = clean_text(rec.get("wage_unit"), 20)
     # A fiscal year the filename did not declare (a local probe file) falls
     # back to the decision date's; a row with neither carries NULL.
     year: int | None = fy or (int(fiscal_year(decided)) if decided else None)
-    firm = clean_text(rec.get("attorney"), NAME_LEN)
+    firm = clean_text(printed_firm(rec.get("attorney")), NAME_LEN)
     return {
         "case_number": case_no,
         "case_status": status.upper() if status else None,

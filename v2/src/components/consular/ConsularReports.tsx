@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhonePart } from "@/components/ui/phone-part";
 import { CalendarCheckIcon, ChatsCircleIcon, ClockCountdownIcon, FastForwardIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -9,8 +10,9 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { NoteBanner } from "@/components/ui/note";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { MIN_REPORTS, REPORT_WEEKS, SELF_REPORTED } from "@/lib/consularReport";
-import type { ExpediteView, ReportCategoryCell, ReportCount, ReportView } from "@/lib/consularReportView";
+import type { ExpediteView, ReportCategoryCell, ReportCount, ReportView, ReportWindow } from "@/lib/consularReportView";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { monthYear, shortDate } from "@convex/lib/months";
 
 import { ConsularReportForm } from "./ConsularReportForm";
@@ -21,13 +23,13 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
  * "What people report": interviews at one consulate, as the people who went report them (sent through
  * convex/consularReports.ts), with the form to add one.
  *
- * SELF-REPORTED, AND SAID SO AT EVERY FIGURE. State publishes its scheduling month and, months late, its
- * issuances; nothing about last week's interviews. These figures fill that gap from visitors, so every one
- * is labelled as theirs and never set as State's.
+ * SELF-REPORTED, AND SAID SO ONCE, BEFORE THE FIRST FIGURE. State publishes its scheduling month and, months late,
+ * its issuances; nothing about last week's interviews. These figures fill that gap from visitors, so the section
+ * opens by naming them as theirs, never set as State's; a chart's own tip says it again.
  *
  * THE FLOOR IS THE BUILD'S. The hourly build (scripts/lib_reported_summary.py report_view) stores every figure
- * under three reports already empty or null, so this component only says "too few reports yet" where it got
- * nothing; it can't print a cell by mistake.
+ * under three reports already empty or null, and a box that got nothing isn't drawn, so this component can't
+ * print a cell by mistake.
  */
 
 const TOO_FEW = "Too few reports yet";
@@ -146,6 +148,7 @@ export function ConsularReports({
   petitionOpen = false,
   immigrant = true,
   className,
+  foldOnWide = false,
 }: {
   name: string;
   /** The consulate page's slug: what the form saves under. */
@@ -161,6 +164,8 @@ export function ConsularReports({
   /** Whether the consulate issues immigrant visas: one that doesn't has no NVC wait and no green card in its form. */
   immigrant?: boolean;
   className?: string;
+  /** Shut on a computer under the count of reports; a link to it, or to its form, opens it. */
+  foldOnWide?: boolean;
 }) {
   const w30 = view?.windows.find((w) => w.days === 30);
   const w90 = view?.windows.find((w) => w.days === 90);
@@ -171,45 +176,72 @@ export function ConsularReports({
   // A breakdown lists the kinds of visa past the floor, and says in one line that the rest have too few.
   const openKinds = view?.categories.filter((c) => c.open) ?? [];
   const afterKinds = view?.categories.filter((c) => c.after.finished !== null) ?? [];
+  const openWindows = [w30, w90].filter((w) => w?.open) as ReportWindow[];
+  const floor = view?.floor ?? MIN_REPORTS;
+  // What a consulate with too few to show says, in the section and on its closed line.
+  const sparse =
+    view && w90 && w90.total < floor
+      ? w90.total === 0
+        ? `Nobody has reported an interview in ${name} in the last 90 days yet.`
+        : `Fewer than ${floor} people have reported an interview in ${name} in the last 90 days, too few to show.`
+      : null;
+  // Nothing here holds anything, so no box is drawn at all.
+  const nothing =
+    sparse !== null &&
+    view !== null &&
+    !anyWeek &&
+    !openKinds.length &&
+    !afterKinds.length &&
+    !openWindows.length &&
+    share === null &&
+    view.wait.median === null &&
+    !view.months.length &&
+    !view.slots &&
+    !view.expedites &&
+    !view.results.holdReasons.length;
+  // On a computer a folded section's closed line carries the sentence, so it isn't printed again under it.
+  const sparseLine = sparse ? <p className={cn("mt-2 max-w-3xl text-base leading-relaxed", foldOnWide && "sm:hidden")}>{sparse}</p> : null;
+  const search = (
+    <Link href="/case-search?programs=consulate-reports" className="link mt-3 inline-flex min-h-11 items-center font-semibold">
+      Search the interviews people posted in public, at every consulate
+    </Link>
+  );
 
-  return (
+  const reports = (
     <section id="reports" aria-labelledby="reports-h" className={className}>
       <h2 id="reports-h" className={`flex items-center gap-2 ${SECTION_TITLE}`}>
         <ChatsCircleIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> What people report
       </h2>{" "}
-      <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-        What people who had an appointment in {name} report, for any visa. {SELF_REPORTED}. A figure shows once{" "}
-        {MIN_REPORTS} people have reported.
-      </p>
+      {nothing ? null : (
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+          What people who had an appointment in {name} report, for any visa. {SELF_REPORTED}. A figure shows once{" "}
+          {MIN_REPORTS} people have reported.
+        </p>
+      )}{" "}
+      {sparseLine}
 
-      {view && w30 && w90 ? (
+      {nothing ? (
+        search
+      ) : view && w30 && w90 ? (
         <>
           <FigureRow className="mt-6">
-            <Figure kind="community"
+            {sparse ? null : <Figure kind="community"
               icon={<ChatsCircleIcon weight="bold" />}
               label="Reports, last 30 days"
               value={formatInt(w30.total)}
-              note={`${formatInt(w90.total)} in the last 90 days, every kind of visa. ${SELF_REPORTED}.`}
-            />{" "}
-            <Figure kind="community"
+              note={`${formatInt(w90.total)} in the last 90 days, every kind of visa.`}
+            />}{" "}
+            {share !== null ? <Figure kind="community"
               icon={<HourglassMediumIcon weight="bold" />}
               label="Ended in 221(g)"
-              value={share ?? "Not yet"}
-              note={
-                share !== null
-                  ? `${formatInt(view.results.g221!)} of ${plural(view.results.n!, "interview")} with a result, last ${view.results.days} days${allShare ? `. Every consulate: ${allShare}` : ""}. ${SELF_REPORTED}.`
-                  : `${TOO_FEW}: it shows once ${MIN_REPORTS} people report a result. ${SELF_REPORTED}.`
-              }
-            />{" "}
-            {immigrant ? <Figure kind="community"
+              value={share}
+              note={`${formatInt(view.results.g221!)} of ${plural(view.results.n!, "interview")} with a result, last ${view.results.days} days${allShare ? `. Every consulate: ${allShare}` : ""}.`}
+            /> : null}{" "}
+            {immigrant && view.wait.median !== null ? <Figure kind="community"
               icon={<ClockCountdownIcon weight="bold" />}
               label="NVC complete to interview, in reports here"
-              value={view.wait.median !== null ? `${formatInt(view.wait.median)} days` : "Not yet"}
-              note={
-                view.wait.median !== null
-                  ? `Median of ${plural(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}. ${SELF_REPORTED}.`
-                  : `${TOO_FEW}: it shows once ${MIN_REPORTS} people give both dates. ${SELF_REPORTED}.`
-              }
+              value={`${formatInt(view.wait.median)} days`}
+              note={`Median of ${plural(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
             /> : null}
           </FigureRow>
 
@@ -226,14 +258,8 @@ export function ConsularReports({
                   kind="community"
                   icon={<CalendarCheckIcon weight="bold" />}
                   label="Newest open appointment slot reported"
-                  value={(view.slots.newest.length === 7 ? monthYear(view.slots.newest) : shortDate(view.slots.newest)) || view.slots.newest}
-                  note={[
-                    view.slots.count > 0 ? `${plural(view.slots.count, "report")} of an open slot ${lastDays(view.slots.days)}.` : null,
-                    view.slots.newest.length === 7 ? `The day shows once ${MIN_REPORTS} people report an open slot.` : null,
-                    `${SELF_REPORTED}.`,
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
+                  value={monthYear(view.slots.newest.slice(0, 7)) ?? ""}
+                  note={view.slots.count > 0 ? `${plural(view.slots.count, "report")} of an open slot ${lastDays(view.slots.days)}.` : ""}
                 />
               ) : null}{" "}
               {view.expedites ? (
@@ -247,21 +273,19 @@ export function ConsularReports({
                     expediteShare(view.expedites) !== null
                       ? `The share is over the ${formatInt(view.expedites.answered)} answered.${expediteShare(all?.expedites) ? ` Every consulate: ${expediteShare(all?.expedites)}.` : ""}`
                       : `The share shows once ${MIN_REPORTS} requests have an answer.`,
-                    `${SELF_REPORTED}.`,
                   ].join(" ")}
                 />
               ) : null}
             </FigureRow>
           ) : null}
 
-          <FigurePlate
-            title="Interviews held, week by week"
-            subject={`The last ${REPORT_WEEKS} weeks, every kind of visa`}
-            caption={`Each column is a week of interviews people reported held. Cancelled and moved interviews and drop boxes are left out. The newest is lime and hatched while it's still filling. A dashed outline is a week with fewer than ${MIN_REPORTS} reports.`}
-            source={`${SELF_REPORTED}.`}
-            className="mt-10"
-          >
-            {anyWeek ? (
+          {anyWeek ? (
+            <FigurePlate
+              title="Interviews held, week by week"
+              subject={`The last ${REPORT_WEEKS} weeks, every kind of visa`}
+              caption={`Each column is a week of interviews people reported held. Cancelled and moved interviews and drop boxes are left out. The newest is lime and hatched while it's still filling. A dashed outline is a week with fewer than ${MIN_REPORTS} reports.`}
+              className="mt-10"
+            >
               <ColumnChart
                 columns={weeks}
                 label={`Interviews people reported held in ${name}, week by week`}
@@ -269,41 +293,31 @@ export function ConsularReports({
                 last={shortDate(view.weeks.at(-1)!.start) ?? ""}
                 unit="interviews"
                 gapKey={TOO_FEW}
-              />
-            ) : (
-              <p className="text-base text-muted-foreground">
-                {TOO_FEW}: no week in the last {REPORT_WEEKS} has {MIN_REPORTS} interviews reported.
-              </p>
-            )}{" "}
-            {/* Never a week's own list: a report made here is counted in its column and never shown alone. */}
-            <Link href="/case-search?programs=consulate-reports" className="link mt-3 inline-flex min-h-11 items-center font-semibold">
-              Search the interviews people posted in public, at every consulate
-            </Link>
-          </FigurePlate>
+              />{" "}
+              {/* Never a week's own list: a report made here is counted in its column and never shown alone. */}
+              {search}
+            </FigurePlate>
+          ) : (
+            <p className="mt-4">{search}</p>
+          )}{" "}
 
+          {openWindows.length || view.moved.n !== null ? (
           <FigurePlate
             title="How reports ended"
             subject="The last 30 and 90 days, every kind of visa"
             caption="Each report counts on the day of its newest step: the visa, the approval, the interview or the letter. A 221(g) that later cleared still counts as a 221(g)."
-            source={`${SELF_REPORTED}.`}
             className="mt-10"
           >
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
-              {[w30, w90].map((w) => (
+              {openWindows.map((w) => (
                 <div key={w.days}>
                   {" "}
                   <p className="font-heading text-lg font-bold">Last {w.days} days</p>{" "}
-                  {w.open ? (
-                    <BarRows
-                      className="mt-3"
-                      rows={outcomeRows(w.byOutcome, w.total)}
-                      label={`How reports from ${name} ended in the last ${w.days} days`}
-                    />
-                  ) : (
-                    <p className="mt-3 text-base text-muted-foreground">
-                      {TOO_FEW}: {plural(w.total, "report")} so far. This shows once {MIN_REPORTS} people have reported.
-                    </p>
-                  )}
+                  <BarRows
+                    className="mt-3"
+                    rows={outcomeRows(w.byOutcome, w.total)}
+                    label={`How reports from ${name} ended in the last ${w.days} days`}
+                  />
                 </div>
               ))}
             </div>
@@ -315,13 +329,13 @@ export function ConsularReports({
               </p>
             ) : null}
           </FigurePlate>
+          ) : null}
 
           {view.results.holdReasons.length ? (
             <FigurePlate
               title="Why the 221(g)"
               subject={`Interviews that ended in 221(g), last ${view.results.days} days`}
               caption={`What the officer said, as the people who got a 221(g) report it. It shows once ${MIN_REPORTS} people report a 221(g); a report that didn't say isn't counted.`}
-              source={`${SELF_REPORTED}.`}
               className="mt-10"
             >
               <BarRows
@@ -339,14 +353,13 @@ export function ConsularReports({
             </FigurePlate>
           ) : null}
 
-          <FigurePlate
-            title="By kind of visa"
-            subject="The last 90 days"
-            caption={`Employment and the work visas first. A kind of visa shows once ${MIN_REPORTS} people have reported one, so no row is one person's outcome.`}
-            source={`${SELF_REPORTED}.`}
-            className="mt-10"
-          >
-            {openKinds.length ? (
+          {openKinds.length ? (
+            <FigurePlate
+              title="By kind of visa"
+              subject="The last 90 days"
+              caption={`Employment and the work visas first. A kind of visa shows once ${MIN_REPORTS} people have reported one, so no row is one person's outcome.`}
+              className="mt-10"
+            >
               <BarRows
                 inline
                 rows={openKinds.map((c) => ({
@@ -365,38 +378,29 @@ export function ConsularReports({
                 }))}
                 label={`Reports from ${name} by kind of visa, last 90 days`}
               />
-            ) : null}
-            {openKinds.length < view.categories.length ? (
-              <p className={openKinds.length ? "mt-4 text-base text-muted-foreground" : "text-base text-muted-foreground"}>
-                {openKinds.length
-                  ? `${TOO_FEW} for every other kind of visa.`
-                  : `${TOO_FEW} for any kind of visa: each shows once ${MIN_REPORTS} people have reported one.`}
-              </p>
-            ) : null}
-          </FigurePlate>
+              {openKinds.length < view.categories.length ? (
+                <p className="mt-4 text-base text-muted-foreground">{`${TOO_FEW} for every other kind of visa.`}</p>
+              ) : null}
+            </FigurePlate>
+          ) : null}
 
-          <FigurePlate
-            title="From the interview to the visa"
-            subject="Appointments in the last six months"
-            caption={`Days from the interview or the drop box to the approval or the visa, the median of the reports that finished, always beside the count still waiting: a median of the finished alone looks quicker than the wait is. A row shows once ${MIN_REPORTS} people have reported an appointment, and its median once ${MIN_REPORTS} have finished.`}
-            source={`${SELF_REPORTED}.`}
-            className="mt-10"
-          >
-            {afterKinds.length ? (
+          {afterKinds.length ? (
+            <FigurePlate
+              title="From the interview to the visa"
+              subject="Appointments in the last six months"
+              caption={`Days from the interview or the drop box to the approval or the visa, the median of the reports that finished, always beside the count still waiting: a median of the finished alone looks quicker than the wait is. A row shows once ${MIN_REPORTS} people have reported an appointment, and its median once ${MIN_REPORTS} have finished.`}
+              className="mt-10"
+            >
               <BarRows
                 inline
                 rows={afterKinds.map((c) => afterRow(c))}
                 label={`Days from the interview to the visa in ${name}, by kind of visa`}
               />
-            ) : null}
-            {afterKinds.length < view.categories.length ? (
-              <p className={afterKinds.length ? "mt-4 text-base text-muted-foreground" : "text-base text-muted-foreground"}>
-                {afterKinds.length
-                  ? `${TOO_FEW} for every other kind of visa.`
-                  : `${TOO_FEW} for any kind of visa: each shows once ${MIN_REPORTS} people have reported an appointment.`}
-              </p>
-            ) : null}
-          </FigurePlate>
+              {afterKinds.length < view.categories.length ? (
+                <p className="mt-4 text-base text-muted-foreground">{`${TOO_FEW} for every other kind of visa.`}</p>
+              ) : null}
+            </FigurePlate>
+          ) : null}
         </>
       ) : (
         <NoteBanner alert className="mt-6 max-w-2xl">
@@ -404,7 +408,7 @@ export function ConsularReports({
         </NoteBanner>
       )}
 
-      <ConsularReportForm post={post} name={name} extrasOpen={extrasOpen} petitionOpen={petitionOpen} immigrant={immigrant} className="mt-10" />
+      <ConsularReportForm startOpen={nothing} post={post} name={name} extrasOpen={extrasOpen} petitionOpen={petitionOpen} immigrant={immigrant} className="mt-10" />
 
       <FinePrint summary="What these reports can't tell you" className="mt-8">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
@@ -420,5 +424,15 @@ export function ConsularReports({
         </div>
       </FinePrint>
     </section>
+  );
+  if (!foldOnWide) return reports;
+  return (
+    <PhonePart
+      shutOn="wide"
+      title="What people report"
+      line={sparse ?? (w30 && w90 ? `${formatInt(w30.total)} reports in the last 30 days, ${formatInt(w90.total)} in the last 90.` : "Appointments people had here, and the box to add yours.")}
+    >
+      <div className="sm:[&>section]:mt-4 sm:[&>section]:border-t-0 sm:[&>section]:pt-0 sm:[&>section>h2]:sr-only">{reports}</div>
+    </PhonePart>
   );
 }

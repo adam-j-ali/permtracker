@@ -205,11 +205,16 @@ describe("roadStepLines", () => {
     expect(roadStepLines(null, filed, day)).toEqual(waits);
     expect(roadStepWindow(figures, filed, "i485")).toBeNull();
     expect(roadEstimateWindow({ step: null }, figures, filed)).toBeNull();
-    // Current, unread, or decided: as before.
+    // Current: dated.
     expect(roadStepWindow(figures, { ...filed, visaCurrent: true }, "i485")).not.toBeNull();
-    expect(roadStepWindow(figures, { ...filed, visaCurrent: null }, "i485")).not.toBeNull();
     // Asked for and not read, still out or failed: no day, since the bulletin may rule it out.
     expect(roadStepWindow(figures, { i485FilingDate: "2026-07-15", visaUnread: true }, "i485")).toBeNull();
+    // Null is a page that asked and wasn't told (a shared case's): not read either, so no day and no line.
+    expect(roadStepWindow(figures, { ...filed, visaCurrent: null }, "i485")).toBeNull();
+    expect(roadStepLines(figures, { ...filed, visaCurrent: null }, day)).toEqual({});
+    expect(roadStepWindow(figures, { ...filed, visaCurrent: null, caseBasis: "family", familyCategory: "F2A" }, "i485")).toBeNull();
+    // An immediate relative takes no visa number, so no bulletin is ever read for them.
+    expect(roadStepWindow(figures, { ...filed, visaCurrent: null, caseBasis: "family", familyCategory: "IR" }, "i485")).not.toBeNull();
     expect(roadStepLines(figures, { ...filed, i485ApprovalDate: "2027-01-02" }, day)).toEqual({});
   });
 

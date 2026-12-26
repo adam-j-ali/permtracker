@@ -38,7 +38,8 @@ import {
 import type { OfficeOutcome } from "./caseOutcomes";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
-import { MS_PER_DAY, daysBetweenOrNull } from "./time";
+import { boundEnd } from "./months";
+import { MS_PER_DAY, dayNumber, daysBetweenOrNull, easternDay } from "./time";
 
 /**
  * `perm` is false for a category that has no labor certification, so no PERM case number. `basis` keeps family-based
@@ -1403,6 +1404,8 @@ export interface TimelineRecord extends TimelineFields {
   /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
   status?: TimelineStatus;
   hiddenAt?: number;
+  /** Set while a list has shown it without a break (`waitsForMonth`). Never on a row, an export or a person's own copy. */
+  listedAt?: number;
   updatedAt: number;
 }
 
@@ -1438,15 +1441,40 @@ export interface RfeSummary {
   byOutcome: { id: RfeOutcomeId; label: string; count: number }[];
 }
 
-export function summarizeRfes(records: readonly TimelineRecord[]): RfeSummary {
-  const rfes = records.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r));
+/**
+ * THE COUNTS THE BOARD SENDS read two sets: the rows its list shows, as those rows say them (`asListed`), one by one,
+ * and `rest`, every other shown timeline, five at a time (as scripts/lib_reported_summary.py counts a case nobody
+ * lists). A total less the listed rows would otherwise be the private ones: their category, country and step.
+ */
+const wholeFives = (n: number): number => n - (n % METRIC_MIN_N);
+/**
+ * The middle of the days the list's own rows hold, from METRIC_MIN_N of them. The other timelines join the counts and
+ * no median: a private one shared or edited would move it that day, and by how much would say what its days were. Never
+ * of days that run to today: today less the figure is somebody's exact day.
+ */
+const listedMedian = (days: readonly number[]): number | null => (days.length >= METRIC_MIN_N ? nearestRank([...days].sort((a, b) => a - b), 0.5) : null);
+
+/** A count over both sets, for an answer that is only counts. */
+export function countApart<T extends Record<string, number>>(
+  count: (records: readonly TimelineRecord[]) => T,
+  records: readonly TimelineRecord[],
+  rest: readonly TimelineRecord[],
+): T {
+  const more = count(rest);
+  return Object.fromEntries(Object.entries(count(records)).map(([k, n]) => [k, n + wholeFives(more[k]!)])) as T;
+}
+
+export function summarizeRfes(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): RfeSummary {
+  const entries = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r));
+  const rfes = entries(records);
+  const more = entries(rest);
   const count = <T extends { id: string; label: string }>(list: readonly T[], key: keyof RfeEntry) =>
     list
-      .map((x) => ({ id: x.id as T["id"], label: x.label, count: rfes.filter((e) => e[key] === x.id).length }))
+      .map((x) => ({ id: x.id as T["id"], label: x.label, count: rfes.filter((e) => e[key] === x.id).length + wholeFives(more.filter((e) => e[key] === x.id).length) }))
       .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count);
   return {
-    total: rfes.length,
+    total: rfes.length + wholeFives(more.length),
     byForm: count(RFE_FORMS, "form"),
     byReason: count(RFE_REASONS, "reason"),
     byOutcome: count(RFE_OUTCOMES, "outcome"),
@@ -1474,14 +1502,19 @@ function updatesOf(r: TimelineRecord, origin: string | null): UpdatesSummary | n
  * How many shown timelines report each account code, the most reported first. A code is printed once METRIC_MIN_N
  * timelines report it, typed codes too, so one person's code is never a line of its own.
  */
-export function tallyCodes(records: readonly TimelineRecord[]): { code: string; timelines: number; listed: boolean }[] {
-  const by = new Map<string, number>();
-  for (const r of records) {
-    if (r.hiddenAt !== undefined) continue;
-    for (const c of new Set((r.accountEvents ?? []).map((e) => e.code).filter((x): x is string => typeof x === "string"))) {
-      by.set(c, (by.get(c) ?? 0) + 1);
+export function tallyCodes(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): { code: string; timelines: number; listed: boolean }[] {
+  const tally = (rows: readonly TimelineRecord[]) => {
+    const by = new Map<string, number>();
+    for (const r of rows) {
+      if (r.hiddenAt !== undefined) continue;
+      for (const c of new Set((r.accountEvents ?? []).map((e) => e.code).filter((x): x is string => typeof x === "string"))) {
+        by.set(c, (by.get(c) ?? 0) + 1);
+      }
     }
-  }
+    return by;
+  };
+  const by = tally(records);
+  for (const [code, n] of tally(rest)) by.set(code, (by.get(code) ?? 0) + wholeFives(n));
   return [...by.entries()]
     .filter(([, n]) => n >= METRIC_MIN_N)
     .map(([code, timelines]) => ({ code, timelines, listed: isListedCode(code) }))
@@ -1497,36 +1530,44 @@ export interface ThirdFta0 {
   /** Of those, with a green card dated on or after it, and the median days from the third FTA0 to the card. */
   withCard: number;
   medianToCard: number | null;
-  /** Of those, with no green card and updated within STILL_WAITING_DAYS, and the median days waited since. */
+  /** Of those, with no green card and updated within STILL_WAITING_DAYS. */
   waiting: number;
-  medianWaiting: number | null;
 }
 
 /**
  * "A third FTA0 means approval is close" is the group's most repeated reading, and the only count online holds
  * approved cases alone. This counts both halves from shown timelines: who got a card after it, and who is still
- * waiting. A median prints from METRIC_MIN_N timelines; the counts always print. What people saw, never a forecast.
+ * waiting. A median prints from METRIC_MIN_N listed timelines; the counts always print. What people saw, never a forecast.
  */
-export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday()): ThirdFta0 {
-  const toCard: number[] = [];
-  const waited: number[] = [];
-  let reported = 0;
-  for (const r of records) {
-    if (r.hiddenAt !== undefined) continue;
-    const third = (r.accountEvents ?? []).filter((e) => e.form === "i485" && e.code === "FTA0").map((e) => e.on).sort()[2];
-    if (!third) continue;
-    reported += 1;
-    const card = daysBetweenOrNull(third, r.greenCardOn);
-    if (card !== null && card >= 0) {
-      toCard.push(card);
-      continue;
+export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ThirdFta0 {
+  const read = (rows: readonly TimelineRecord[]) => {
+    const toCard: number[] = [];
+    let reported = 0;
+    let waiting = 0;
+    for (const r of rows) {
+      if (r.hiddenAt !== undefined) continue;
+      const third = (r.accountEvents ?? []).filter((e) => e.form === "i485" && e.code === "FTA0").map((e) => e.on).sort()[2];
+      if (!third) continue;
+      reported += 1;
+      const card = daysBetweenOrNull(third, r.greenCardOn);
+      if (card !== null && card >= 0) {
+        toCard.push(card);
+        continue;
+      }
+      const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
+      if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS && third <= today) waiting += 1;
     }
-    const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
-    const since = daysBetweenOrNull(third, today);
-    if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS && since !== null && since >= 0) waited.push(since);
-  }
-  const median = (xs: number[]) => (xs.length >= METRIC_MIN_N ? nearestRank([...xs].sort((a, b) => a - b), 0.5) : null);
-  return { reported, withCard: toCard.length, medianToCard: median(toCard), waiting: waited.length, medianWaiting: median(waited) };
+    return { reported, toCard, waiting };
+  };
+  const a = read(records);
+  const b = read(rest);
+  return {
+    reported: a.reported + wholeFives(b.reported),
+    withCard: a.toCard.length + wholeFives(b.toCard.length),
+    medianToCard: listedMedian(a.toCard),
+    // Who still waits goes by the day a timeline was last edited, which no row says: by fives, the listed ones too.
+    waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
+  };
 }
 
 export interface ContactsSummary {
@@ -1549,19 +1590,19 @@ export interface ContactOutcome {
   reported: number;
   /** Of those, how many have a green card dated after the first such contact. */
   withCard: number;
-  /** Days from the first contact of the kind to the card, at METRIC_MIN_N cards or more; null below. */
+  /** Days from the first contact of the kind to the card, at METRIC_MIN_N listed cards or more; null below. */
   medianToCard: number | null;
   /** Still waiting, edited within STILL_WAITING_DAYS, with no card. */
   waiting: number;
 }
 
 /** After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it does. */
-export function contactOutcomes(records: readonly TimelineRecord[], today: string = isoToday()): ContactOutcome[] {
-  return CONTACT_KINDS.map((k) => {
+export function contactOutcomes(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ContactOutcome[] {
+  const read = (k: (typeof CONTACT_KINDS)[number], rows: readonly TimelineRecord[]) => {
     const toCard: number[] = [];
     let reported = 0;
     let waiting = 0;
-    for (const r of records) {
+    for (const r of rows) {
       if (r.hiddenAt !== undefined) continue;
       const first = (r.contacts ?? []).filter((c) => c.kind === k.id).map((c) => c.on).sort()[0];
       if (!first) continue;
@@ -1575,8 +1616,20 @@ export function contactOutcomes(records: readonly TimelineRecord[], today: strin
       const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
       if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS) waiting += 1;
     }
-    const median = toCard.length >= METRIC_MIN_N ? nearestRank([...toCard].sort((a, b) => a - b), 0.5) : null;
-    return { kind: k.id, label: k.short, reported, withCard: toCard.length, medianToCard: median, waiting };
+    return { toCard, reported, waiting };
+  };
+  return CONTACT_KINDS.map((k) => {
+    const a = read(k, records);
+    const b = read(k, rest);
+    return {
+      kind: k.id,
+      label: k.short,
+      reported: a.reported + wholeFives(b.reported),
+      withCard: a.toCard.length + wholeFives(b.toCard.length),
+      medianToCard: listedMedian(a.toCard),
+      // By fives, the listed ones too, as thirdFta0's.
+      waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
+    };
   });
 }
 
@@ -1617,11 +1670,9 @@ export interface H4Summary {
   together: boolean;
 }
 
-function h4Of(r: TimelineRecord): H4Summary | null {
-  const span = (a?: string, b?: string) => {
-    const d = daysBetweenOrNull(a, b);
-    return d !== null && d >= 0 ? d : null;
-  };
+/** Each paper's days show once they'd be past counted from its filing month's last day, as a step's do (`countable`). */
+function h4Of(r: TimelineRecord, today: string): H4Summary | null {
+  const span = (a?: string, b?: string) => (a && b && countable(a, b, today) ? daysOnward(a, b) : null);
   const extensionDays = span(r.h4FiledOn, r.h4ApprovedOn);
   const workPermitDays = span(r.h4EadFiledOn, r.h4EadApprovedOn);
   if (extensionDays === null && workPermitDays === null) return null;
@@ -1632,7 +1683,7 @@ export type BoardStartId = DateFieldId | "permFiledOn" | "permCertifiedOn";
 
 /** One row of the public board: no case number, no employer, no exact PERM date. */
 export interface BoardRow {
-  /** "YYYY-MM": the PERM filing month, the priority-date month. */
+  /** "YYYY-MM": the PERM filing month, the priority-date month; null where the row gives the I-485's month instead, and until that month is over. */
   filedMonth: string | null;
   category: CategoryId | null;
   country: CountryId | null;
@@ -1648,10 +1699,14 @@ export interface BoardRow {
   premium: boolean | null;
   /**
    * The step the row's days count from: the PERM filing, or for a case with none the earliest date the person gave.
-   * Null when they gave no date. Optional: a backend older than Dec 26 2026 sends none, and `day` alone.
+   * Null when they gave no date that shows yet. Its month is null where the row gives the I-485's instead (toBoardRow). Optional: a
+   * backend older than Dec 26 2026 sends none, and `day` alone.
    */
-  start?: { id: BoardStartId; month: string } | null;
-  /** `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported. */
+  start?: { id: BoardStartId; month: string | null } | null;
+  /**
+   * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported,
+   * earlier than it, or too new to show (`settled`). `month` only on the I-485, where it stands for the start's.
+   */
   stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
@@ -1663,49 +1718,144 @@ export interface BoardRow {
   /** The service center's code, only when enough shared timelines name it; null otherwise. */
   center: string | null;
   updates: UpdatesSummary | null;
-  updatedMonth: string;
 }
 
-/** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
-export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = false): BoardRow {
-  const origin = r.permFiledOn ?? null;
-  const dateOf = (id: DateFieldId | "permCertifiedOn") => (r as unknown as Record<string, string | undefined>)[id];
-  const ids = ["permCertifiedOn", ...DATE_FIELDS.map((f) => f.id)] as const;
-  // Most people here never had a PERM: their days count from the first date they gave (a tie goes to the road's order).
-  const first = ids.reduce<{ id: BoardStartId; on: string } | null>((a, id) => {
-    const on = dateOf(id);
-    return on && (!a || on < a.on) ? { id, on } : a;
-  }, null);
-  const start = origin ? { id: "permFiledOn" as const, on: origin } : first;
-  const stop = (id: DateFieldId | "permCertifiedOn") => {
-    const iso = dateOf(id);
-    return {
-      id,
-      day: origin && iso ? daysBetweenOrNull(origin, iso) : null,
-      fromStart: start && iso ? daysBetweenOrNull(start.on, iso) : null,
-      month: iso ? iso.slice(0, 7) : null,
-    };
+/** Days from one date to a later one; null when either is missing or the second comes first. */
+const daysOnward = (from: string | undefined, to: string | undefined): number | null => {
+  const n = from && to ? daysBetweenOrNull(from, to) : null;
+  return n !== null && n >= 0 ? n : null;
+};
+
+/** The dates a row draws or counts from, in the road's order. */
+const ROW_DATES = ["permFiledOn", "permCertifiedOn", ...DATE_FIELDS.map((f) => f.id)] as const;
+type RowDate = (typeof ROW_DATES)[number];
+type RowDates = Partial<Record<RowDate, string>>;
+
+/**
+ * The date a row's one month belongs to: the I-485's, else the PERM's, else the earliest given (a tie goes to the
+ * road's order). Never the start's where there is an I-485, because an office's list gives the I-485's month, and one
+ * person's two rows are read together.
+ */
+function monthOf(d: RowDates): RowDate | null {
+  if (d.i485FiledOn) return "i485FiledOn";
+  if (d.permFiledOn) return "permFiledOn";
+  return ROW_DATES.reduce<RowDate | null>((a, id) => (d[id] && (!a || d[id]! < d[a]!) ? id : a), null);
+}
+
+/** Whether `iso` can be counted from `month`'s date by `today`: it would be past even had that date been its month's last day. */
+const countable = (monthDate: string, iso: string, today: string): boolean =>
+  dayNumber(boundEnd(monthDate.slice(0, 7))) - 1 + dayNumber(iso) - dayNumber(monthDate) <= dayNumber(today);
+
+/**
+ * A timeline as a public row may draw it on `today` (an Eastern day). Every reader of a list may work the row back to a
+ * date, so (Privacy Policy: a list never shows an exact one):
+ * - A row gives one month and the days between its steps, and every day of that month has to fit. A step can't be later
+ *   than today, so a step shows once it would be past had the month's date been its last day (`countable`).
+ * - A date held back is left out with nothing in its place. A mark ("recent") would say the step was known the day it
+ *   appeared, and its days, shown later, would then count back from that day. What a held date implies goes with it: the
+ *   interview's result, an RFE's end, an account update.
+ * - THE ONE CASE LEFT: a timeline already listed when its I-485 is added. The row's month changes once, from the
+ *   start's to the I-485's, and someone who kept both has two months and the days between them. One shared in its own
+ *   I-485's month would do the same on the 1st, so it isn't listed until then (`waitsForMonth`). The listed one keeps
+ *   its row: one that vanished the day the I-485 was added would date the edit.
+ */
+function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates: RowDates; month: RowDate | null } {
+  const given = r as unknown as RowDates;
+  const dates: RowDates = Object.fromEntries(ROW_DATES.flatMap((id) => (given[id] ? [[id, given[id]]] : [])));
+  let month = monthOf(dates);
+  while (month && !countable(dates[month]!, dates[month]!, today)) {
+    delete dates[month];
+    month = monthOf(dates);
+  }
+  const from = month ? dates[month]! : null;
+  const shows = (iso: string) => countable(from ?? iso, iso, today);
+  for (const id of ROW_DATES) if (dates[id] && !shows(dates[id]!)) delete dates[id];
+  const held = (id: RowDate) => given[id] !== undefined && dates[id] === undefined;
+  const ended = (form: RfeFormId, outcome: RfeOutcomeId | undefined) => (held(form === "i140" ? "i140ApprovedOn" : "greenCardOn") ? undefined : outcome);
+  const row: TimelineRecord = {
+    ...r,
+    ...Object.fromEntries(ROW_DATES.map((id) => [id, dates[id]])),
+    interview: held("interviewOn") ? undefined : r.interview,
+    rfeOutcome: r.rfeForm ? ended(r.rfeForm, r.rfeOutcome) : r.rfeOutcome,
+    moreRfes: r.moreRfes?.map((e) => ({ ...e, outcome: ended(e.form, e.outcome) })),
+    accountEvents: r.accountEvents?.filter((e) => shows(e.on)),
   };
+  return { row, dates, month };
+}
+
+/**
+ * Whether a timeline stays off the lists for now: the month its row would give (the I-485's, else the start's) is still
+ * running. Listed at once it would read "no month yet" and then the month, which says the date came on or before the
+ * day the row was first seen, or give the start's month and then the I-485's. Every such row joins together when the
+ * month ends, whenever it was shared, made public or approved. One a list was already showing (`listedAt`) never waits:
+ * its row would vanish the day a date from this month was added.
+ */
+export function waitsForMonth(r: TimelineRecord, today: string = easternDay()): boolean {
+  if (r.listedAt !== undefined) return false;
+  const given = r as unknown as RowDates;
+  const id = monthOf(given);
+  const on = id ? given[id]! : null;
+  return on !== null && !countable(on, on, today);
+}
+
+/** A listed timeline as its row says it, for the counts that read it one by one: nothing held back, nor a day no row draws. */
+export function asListed(r: TimelineRecord, today: string = easternDay()): TimelineRecord {
+  const { row } = settled(r, today);
   return {
-    filedMonth: origin ? origin.slice(0, 7) : null,
+    ...row,
+    officeMovedOn: undefined,
+    cardArrivedOn: undefined,
+    interviewCovered: r.interviewOn && !row.interviewOn ? undefined : r.interviewCovered,
+    biometrics: r.biometricsOn && !row.biometricsOn ? undefined : r.biometrics,
+  };
+}
+
+/** Why a timeline or a step someone just added isn't on a list yet, said wherever a list is. */
+export const TIMELINE_LAG =
+  "A timeline whose I-485 or first step is from this month joins the list next month, and a step shows up to a month after its day, so no row gives a date away.";
+
+/** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay()): BoardRow {
+  const { row: r, dates, month } = settled(raw, today);
+  const origin = dates.permFiledOn ?? null;
+  // Most people here never had a PERM: their days count from the first date they gave.
+  const first = origin ? "permFiledOn" : monthOf({ ...dates, i485FiledOn: undefined });
+  const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
+  const monthFor = (id: RowDate) => (id === month ? dates[id]!.slice(0, 7) : null);
+  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }));
+  return {
+    filedMonth: origin ? monthFor("permFiledOn") : null,
     category: r.category ?? null,
     country: r.country ?? null,
     route: r.route ?? null,
     applicant: r.applicant ?? null,
     interview: r.interview ?? null,
     contacts: contactsOf(r),
-    h4: h4Of(r),
+    h4: h4Of(r, today),
     premium: r.premium ?? null,
-    start: start ? { id: start.id, month: start.on.slice(0, 7) } : null,
-    stops: ids.map(stop),
-    permVerified: Boolean(r.permFiledOn && r.permCertifiedOn),
-    rfe: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }))[0] ?? null,
-    rfes: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null })),
+    start: startId ? { id: startId, month: monthFor(startId) } : null,
+    stops: ROW_DATES.filter((id) => id !== "permFiledOn").map((id) => {
+      const fromStart = daysOnward(startId ? dates[startId] : undefined, dates[id]);
+      return { id, day: origin ? fromStart : null, fromStart, month: id === startId ? null : monthFor(id) };
+    }),
+    permVerified: Boolean(dates.permFiledOn && dates.permCertifiedOn),
+    rfe: rfes[0] ?? null,
+    rfes,
     office: showOffice ? (r.fieldOffice ?? null) : null,
     center: showCenter ? (r.i485Center ?? null) : null,
     updates: updatesOf(r, origin),
-    updatedMonth: new Date(r.updatedAt).toISOString().slice(0, 7),
   };
+}
+
+/** The month a row gives, its start's or the I-485's; "" for none. */
+const givenMonth = (r: BoardRow | OfficeRow): string => r.filedMonth ?? ("start" in r ? (r.start?.month ?? r.stops.find((s) => s.month)?.month) : null) ?? "";
+
+/** The rows as a list sends them: the newest month first, then by what they say, never by when a person saved. A row that rose the day it changed would date the change. */
+export function inListOrder<T extends BoardRow | OfficeRow>(rows: readonly T[]): T[] {
+  return rows
+    .map((row) => ({ row, month: givenMonth(row), text: JSON.stringify(row) }))
+    .sort((a, b) => b.month.localeCompare(a.month) || a.text.localeCompare(b.text))
+    .map((x) => x.row);
 }
 
 /** The approvals a week's count looks for, each a date a timeline carries. */
@@ -1729,7 +1879,7 @@ export interface RecentApprovals {
   /** "YYYY-MM-DD", the window's first day and its last (today), both counted. */
   from: string;
   through: string;
-  /** In RECENT_STEPS order; `count` is null below RECENT_MIN (none, one or two). */
+  /** In RECENT_STEPS order; `count` in whole groups of RECENT_MIN ("5 or more"), null below it. */
   steps: { id: (typeof RECENT_STEPS)[number]["id"]; label: string; count: number | null }[];
 }
 
@@ -1747,7 +1897,7 @@ export function recentApprovals(records: readonly (TimelineRecord & { ipHash?: s
           .filter((x) => x.on !== undefined && x.on >= from && x.on <= today)
           .map((x) => x.who),
       ).size;
-      return { id: s.id, label: s.label, count: n >= RECENT_MIN ? n : null };
+      return { id: s.id, label: s.label, count: n >= RECENT_MIN ? n - (n % RECENT_MIN) : null };
     }),
   };
 }
@@ -1758,7 +1908,7 @@ export type OfficeStopId = (typeof OFFICE_STOPS)[number];
 
 /** One row of a USCIS office's list: no case number, no employer, no exact date. */
 export interface OfficeRow {
-  /** "YYYY-MM": the month the I-485 was filed; null when the person didn't give it. */
+  /** "YYYY-MM": the month the I-485 was filed; null when the person didn't give it, and until that month is over. */
   filedMonth: string | null;
   category: CategoryId | null;
   country: CountryId | null;
@@ -1766,16 +1916,19 @@ export interface OfficeRow {
   interview: InterviewOutcomeId | null;
   contacts: ContactsSummary | null;
   h4: H4Summary | null;
-  /** Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported or not countable. */
-  stops: { id: OfficeStopId; day: number | null; month: string | null }[];
+  /**
+   * Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported, too new to show (`settled`),
+   * or with no I-485 to count from. `month` is always null: months here beside the board's days would date the person.
+   */
+  stops: { id: OfficeStopId; day: number | null; month: null }[];
   /** An RFE on the I-485, and how it ended; null when none was reported. */
   rfe: { outcome: RfeOutcomeId | null } | null;
   updates: UpdatesSummary | null;
-  updatedMonth: string;
 }
 
-export function toOfficeRow(r: TimelineRecord): OfficeRow {
-  const origin = r.i485FiledOn ?? null;
+export function toOfficeRow(raw: TimelineRecord, today: string = easternDay()): OfficeRow {
+  const { row: r, dates } = settled(raw, today);
+  const origin = dates.i485FiledOn ?? null;
   return {
     filedMonth: origin ? origin.slice(0, 7) : null,
     category: r.category ?? null,
@@ -1783,15 +1936,10 @@ export function toOfficeRow(r: TimelineRecord): OfficeRow {
     applicant: r.applicant ?? null,
     interview: r.interview ?? null,
     contacts: contactsOf(r),
-    h4: h4Of(r),
-    stops: OFFICE_STOPS.map((id) => {
-      const iso = r[id];
-      const day = origin && iso ? daysBetweenOrNull(origin, iso) : null;
-      return { id, day: day !== null && day >= 0 ? day : null, month: iso ? iso.slice(0, 7) : null };
-    }),
+    h4: h4Of(r, today),
+    stops: OFFICE_STOPS.map((id) => ({ id, day: daysOnward(origin ?? undefined, dates[id]), month: null })),
     rfe: ((e) => (e ? { outcome: e.outcome ?? null } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
-    updatedMonth: new Date(r.updatedAt).toISOString().slice(0, 7),
   };
 }
 
@@ -1957,28 +2105,43 @@ export interface WaitingView {
   unlisted: number;
 }
 
-export function whoIsWaiting(records: readonly TimelineRecord[]): WaitingView {
+export function whoIsWaiting(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): WaitingView {
   // Its stages are an employment case's (PERM, the I-140): family-based timelines count in their own figures only.
-  const live = records.filter((r) => r.hiddenAt === undefined && !deniedIn(r) && basisOf(r.category) === "employment");
-  const open = live.length >= BOARD_OPENS_AT;
+  const liveOf = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined && !deniedIn(r) && basisOf(r.category) === "employment");
+  const open = liveOf(records).length + liveOf(rest).length >= BOARD_OPENS_AT;
   const stageIndex = new Map(WAITING_STAGES.map((s, i) => [s.id, i] as const));
-  const byStage = WAITING_STAGES.map((s) => ({ id: s.id, label: s.label, count: 0 }));
-  const lines = new Map<string, { category: string; country: string; counts: number[] }>();
-  let unlisted = 0;
-  for (const r of live) {
-    const i = stageIndex.get(waitingStage(r)) ?? 0;
-    byStage[i]!.count += 1;
-    const cat = CATEGORIES.find((c) => c.id === r.category)?.label;
-    const ctry = COUNTRIES.find((c) => c.id === r.country)?.label;
-    if (!cat || !ctry) {
-      unlisted += 1;
-      continue;
+  // Per category and country, how many are at each step; the ones who gave neither, at `placeless`.
+  const place = (rows: readonly TimelineRecord[]) => {
+    const lines = new Map<string, { category: string; country: string; counts: number[] }>();
+    const placeless = WAITING_STAGES.map(() => 0);
+    for (const r of liveOf(rows)) {
+      const i = stageIndex.get(waitingStage(r)) ?? 0;
+      const cat = CATEGORIES.find((c) => c.id === r.category)?.label;
+      const ctry = COUNTRIES.find((c) => c.id === r.country)?.label;
+      if (!cat || !ctry) {
+        placeless[i]! += 1;
+        continue;
+      }
+      const key = `${cat}|${ctry}`;
+      const line = lines.get(key) ?? { category: cat, country: ctry, counts: WAITING_STAGES.map(() => 0) };
+      line.counts[i]! += 1;
+      lines.set(key, line);
     }
-    const key = `${cat}|${ctry}`;
-    const line = lines.get(key) ?? { category: cat, country: ctry, counts: WAITING_STAGES.map(() => 0) };
-    line.counts[i]! += 1;
-    lines.set(key, line);
+    return { lines, placeless };
+  };
+  const { lines, placeless } = place(records);
+  const more = place(rest);
+  // The rest join each line's step by fives; what's left over joins the ones no line names, by fives again.
+  for (const [key, l] of more.lines) {
+    const joins = l.counts.map(wholeFives);
+    l.counts.forEach((n, i) => (more.placeless[i]! += n - joins[i]!));
+    if (joins.every((n) => n === 0)) continue;
+    const line = lines.get(key) ?? { ...l, counts: WAITING_STAGES.map(() => 0) };
+    lines.set(key, { ...line, counts: line.counts.map((n, i) => n + joins[i]!) });
   }
+  more.placeless.forEach((n, i) => (placeless[i]! += wholeFives(n)));
+  const byStage = WAITING_STAGES.map((s, i) => ({ id: s.id, label: s.label, count: placeless[i]! + [...lines.values()].reduce((n, l) => n + l.counts[i]!, 0) }));
+  let unlisted = placeless.reduce((x, y) => x + y, 0);
   const shown: WaitingLine[] = [];
   for (const l of lines.values()) {
     const total = l.counts.reduce((a, b) => a + b, 0);

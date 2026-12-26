@@ -25,6 +25,7 @@
  * (./perm/deadlines/i751Deadlines.ts) and the Monday email read the same rules.
  */
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
+import { formatDays } from "./format";
 import { i751FilingWindow, type I751WindowResult } from "./perm/calculators/conditionalResidence";
 import { i751Filed, i751WindowOf } from "./perm/deadlines/i751Deadlines";
 import { dayNumber } from "./time";
@@ -62,8 +63,6 @@ export function i751WindowEvents(c: I751Facts): { label: string; date: string }[
     : [];
 }
 
-const daysWord = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
-
 /**
  * What an I-751 case's page says under its first step until it's filed, in sentences: when the 90 days open, or how
  * many are left, or that they've passed, and the day the I-751 has to reach USCIS by. Empty without the card's date.
@@ -79,7 +78,7 @@ export function i751WindowLines(c: I751Facts, today: string, day: (iso: string) 
   if (w.stage === "early") {
     return [`${client ? "The I-751 can be filed" : "You can file your I-751"} from ${day(w.opens)}.`, `That's 90 days before ${whose} card ends. ${reach}`];
   }
-  if (w.stage === "open") return [`${the90} are open: ${daysWord(w.daysLeft ?? 0)} left.`, reach];
+  if (w.stage === "open") return [`${the90} are open: ${w.daysLeft ? `${formatDays(w.daysLeft)} left` : "today is the last day"}.`, reach];
   return [
     `${the90} ended on ${day(w.lastDay)}.`,
     "USCIS takes a late I-751 only with a written explanation it accepts as good cause for filing late.",

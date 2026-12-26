@@ -21,6 +21,7 @@ import {
   summarizeRfes,
   tallyCodes,
   thirdFta0,
+  inListOrder,
   toBoardRow,
   toOfficeRow,
   typedCodes,
@@ -142,8 +143,9 @@ describe("toBoardRow", () => {
     expect(perm.stops.find((s) => s.id === "i140FiledOn")!.fromStart).toBe(337);
 
     const none = toBoardRow(rec({ i485FiledOn: "2026-02-03", i140FiledOn: "2026-02-03", eadOn: "2026-05-04", i140ApprovedOn: "2026-06-01" }));
-    // The I-140 and the I-485 went in on one day: the road's order names the first.
-    expect(none.start).toEqual({ id: "i140FiledOn", month: "2026-02" });
+    // The I-140 and the I-485 went in on one day: the road's order names the first, and the month is the I-485's.
+    expect(none.start).toEqual({ id: "i140FiledOn", month: null });
+    expect(none.stops.filter((s) => s.month !== null).map((s) => [s.id, s.month])).toEqual([["i485FiledOn", "2026-02"]]);
     expect(none.stops.filter((s) => s.fromStart !== null).map((s) => [s.id, s.fromStart])).toEqual([
       ["i140FiledOn", 0],
       ["i140ApprovedOn", 118],
@@ -153,6 +155,81 @@ describe("toBoardRow", () => {
     expect(none.stops.every((s) => s.day === null)).toBe(true);
     expect(JSON.stringify(none)).not.toMatch(/2026-\d\d-\d\d/);
     expect(toBoardRow(rec({})).start).toBeNull();
+  });
+
+  const months = (x: unknown) => [...new Set(JSON.stringify(x).match(/20\d\d-\d\d/g) ?? [])];
+  const NOW = "2026-09-26";
+
+  it("gives one month over both lists, the I-485's, whether the office's list is open or not", () => {
+    const r = rec({ i485FiledOn: "2026-01-30", biometricsOn: "2026-03-01", eadOn: "2026-04-30", interviewOn: "2026-07-31", greenCardOn: "2026-08-01", fieldOffice: "SFV" });
+    const cases = [
+      r,
+      rec({ ...r, i140FiledOn: "2025-12-20" }),
+      rec({ ...r, permFiledOn: "2024-06-28", permCertifiedOn: "2025-11-03" }),
+      // Dates in an odd order: a step before the I-485, a PERM after it.
+      rec({ ...r, biometricsOn: "2026-01-02" }),
+      rec({ ...r, permFiledOn: "2026-05-15" }),
+    ];
+    for (const one of cases) {
+      expect(months([toBoardRow(one, true, false, NOW), toBoardRow(one, false, false, NOW), toOfficeRow(one, NOW)])).toEqual(["2026-01"]);
+    }
+    expect(toBoardRow(r, false, false, NOW).stops).toEqual(toBoardRow(r, true, false, NOW).stops);
+  });
+
+  it("counts days on one list alone where there's no I-485, and gives no step a month on either", () => {
+    const none = rec({ i140FiledOn: "2025-02-11", biometricsOn: "2026-03-01", greenCardOn: "2026-08-01", fieldOffice: "SFV", accountEvents: [{ on: "2026-03-01", code: "IAF" }] });
+    const office = toOfficeRow(none, NOW);
+    expect(months([toBoardRow(none, true, false, NOW), office])).toEqual(["2025-02"]);
+    expect([office.filedMonth, office.updates?.lastDay, ...office.stops.map((s) => s.day)]).toEqual([null, null, null, null, null, null, null, null]);
+  });
+
+  it("shows a step only once every day of the row's month could be its first", () => {
+    // Filed July 3, the work permit 176 days later, on December 26: July 31 and 176 days is January 23.
+    const r = rec({
+      i485FiledOn: "2026-07-03", eadOn: "2026-12-26", fieldOffice: "SFV", accountEvents: [{ on: "2026-12-26", code: "LDA" }],
+      rfeForm: "i485", rfeOutcome: "approved", interview: "held", interviewOn: "2026-12-26", greenCardOn: "2026-12-26",
+    });
+    const without = rec({ i485FiledOn: "2026-07-03", fieldOffice: "SFV", rfeForm: "i485", accountEvents: [] });
+    for (const day of ["2026-12-26", "2027-01-22"]) {
+      // Nothing marks the step as held: the row reads as it did before the step was added.
+      expect(toBoardRow(r, true, false, day)).toEqual(toBoardRow(without, true, false, day));
+      expect(toOfficeRow(r, day)).toEqual(toOfficeRow(without, day));
+    }
+    expect(toOfficeRow(r, "2027-01-23").stops.find((s) => s.id === "eadOn")!.day).toBe(176);
+    expect(toBoardRow(r, true, false, "2027-01-23")).toMatchObject({ interview: "held", rfe: { outcome: "approved" } });
+  });
+
+  it("gives no month until it's over, and says nothing of an I-485 filed in it", () => {
+    const before = rec({ i140FiledOn: "2025-03-12", i140ApprovedOn: "2025-09-20", fieldOffice: "SFV" });
+    const added = rec({ ...before, i485FiledOn: "2026-07-03" });
+    expect(toBoardRow(added, true, false, "2026-07-30")).toEqual(toBoardRow(before, true, false, "2026-07-30"));
+    expect(toOfficeRow(added, "2026-07-30")).toEqual(toOfficeRow(before, "2026-07-30"));
+    expect(months(toBoardRow(added, true, false, "2026-07-31"))).toEqual(["2026-07"]);
+    expect(toBoardRow(rec({ i140FiledOn: "2026-07-03" }), false, false, "2026-07-30").start).toBeNull();
+  });
+
+  it("leaves a reader every day of the month, for every day a row can be read on", () => {
+    const day = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86_400_000).toISOString().slice(0, 10);
+    for (const filed of ["2026-07-01", "2026-07-03", "2026-07-31", "2026-02-28"]) {
+      const last = day(`${filed.slice(0, 7)}-01`, filed.startsWith("2026-07") ? 30 : 27);
+      const r = rec({ i140FiledOn: day(filed, -200), i485FiledOn: filed, biometricsOn: day(filed, 35), eadOn: day(filed, 90), greenCardOn: day(filed, 176), fieldOffice: "SFV" });
+      for (let n = 0; n <= 220; n += 1) {
+        const read = day(filed, n);
+        for (const s of toOfficeRow(r, read).stops) if (s.day !== null) expect(day(last, s.day) <= read).toBe(true);
+        const board = toBoardRow(r, true, false, read);
+        const at = board.stops.find((s) => s.id === "i485FiledOn")!.fromStart;
+        if (at == null) continue;
+        for (const s of board.stops) if (s.fromStart != null) expect(day(last, s.fromStart - at) <= read).toBe(true);
+      }
+    }
+  });
+
+  it("lists rows by month and by what they say, never by when they were saved", () => {
+    const rows = ["2026-01-05", "2026-03-05", "2025-12-05"].map((on, i) => toBoardRow(rec({ i485FiledOn: on, updatedAt: i }), false, false, NOW));
+    const order = inListOrder(rows).map((r) => r.start!.month);
+    expect(order).toEqual(["2026-03", "2026-01", "2025-12"]);
+    expect(inListOrder([...rows].reverse())).toEqual(inListOrder(rows));
+    expect(JSON.stringify(rows)).not.toContain("updated");
   });
 
   it("marks the PERM half unverified when DOL's record was not found", () => {
@@ -262,13 +339,12 @@ describe("an office's row and its medians", () => {
     const text = JSON.stringify(row);
     expect(text).not.toContain("2025-05-01");
     expect(text).not.toContain("2023-01");
-    expect(row.updatedMonth).toBe("2026-09");
   });
 
-  it("gives a step its month and no day count when the I-485 date is missing or later", () => {
+  it("gives a step no day count when the I-485 date is missing or later", () => {
     const none = toOfficeRow(rec({ biometricsOn: "2025-06-10" }));
     expect(none.filedMonth).toBeNull();
-    expect(none.stops[0]).toEqual({ id: "biometricsOn", day: null, month: "2025-06" });
+    expect(none.stops[0]).toEqual({ id: "biometricsOn", day: null, month: null });
     const before = toOfficeRow(rec({ i485FiledOn: "2025-07-01", biometricsOn: "2025-06-10" }));
     expect(before.stops[0]!.day).toBeNull();
   });
@@ -519,23 +595,23 @@ describe("after a third FTA0", () => {
   const fta = (...days: string[]) => days.map((on) => ({ on, form: "i485" as const, code: "FTA0" }));
   const rec = (over: Partial<TimelineRecord>): TimelineRecord => ({ public: true, updatedAt: at("2026-11-10"), ...over });
 
-  it("counts both halves: a card after it, and still waiting, with medians from five", () => {
+  it("counts both halves: a card after it, and still waiting, with a median from five", () => {
     const cards = Array.from({ length: 5 }, (_, i) =>
       rec({ accountEvents: fta("2026-01-01", "2026-02-01", "2026-03-01"), greenCardOn: `2026-03-${String(11 + i * 2).padStart(2, "0")}` }),
     );
     const waiting = [
-      rec({ accountEvents: fta("2026-05-01", "2026-06-01", "2026-07-01") }),
+      ...Array.from({ length: 6 }, () => rec({ accountEvents: fta("2026-05-01", "2026-06-01", "2026-07-01") })),
       // Quiet for over 60 days: not known to be waiting.
       rec({ accountEvents: fta("2026-05-01", "2026-06-01", "2026-07-01"), updatedAt: at("2026-08-01") }),
       // Only two FTA0s, and an FTA0 on another form: no third on the I-485.
       rec({ accountEvents: [...fta("2026-05-01", "2026-06-01"), { on: "2026-07-01", form: "i765", code: "FTA0" }] }),
     ];
     const r = thirdFta0([...cards, ...waiting], TODAY_ISO);
-    expect(r).toEqual({ reported: 7, withCard: 5, medianToCard: 14, waiting: 1, medianWaiting: null });
+    expect(r).toEqual({ reported: 12, withCard: 5, medianToCard: 14, waiting: 5 });
   });
 
   it("is all zeros with nothing reported", () => {
-    expect(thirdFta0([], TODAY_ISO)).toEqual({ reported: 0, withCard: 0, medianToCard: null, waiting: 0, medianWaiting: null });
+    expect(thirdFta0([], TODAY_ISO)).toEqual({ reported: 0, withCard: 0, medianToCard: null, waiting: 0 });
   });
 });
 

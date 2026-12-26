@@ -46,9 +46,9 @@ const MEDIAN_PY = /statistics\.(median|quantiles)\b|\bdef\s+_?median\b|\bnp\.(me
  */
 const ALLOWED: Readonly<Record<string, { count: number; why: string }>> = {
   "convex/lib/communityTimeline.ts": {
-    count: 5,
+    count: 2,
     why:
-      "nearestRank, and the median of each of two figures (two matches each): after a third FTA0 and after each kind of " +
+      "nearestRank, and the one median of the listed timelines (listedMedian): after a third FTA0 and after each kind of " +
       "contact (thirdFta0, contactOutcomes), " +
       "from the account updates and contacts only this site's timeline form asks for, which the export doesn't carry",
   },

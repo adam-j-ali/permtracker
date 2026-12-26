@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import { citationRuns } from "@/lib/content/citationRuns";
 import { buttonVariants } from "@/components/ui/button";
 import { NavLink } from "@/components/ui/nav-link";
-import VideoPlayer from "@/components/content/VideoPlayer";
+import { ExplainerFilm } from "@/components/home/ExplainerFilm";
+import { FILM_ATTORNEYS, FILM_WAITING } from "@/lib/constants/films";
 import ScreenshotFigure from "@/components/content/ScreenshotFigure";
 import VideoFigure from "@/components/content/VideoFigure";
 import PrintableChecklist from "@/components/content/PrintableChecklist";
@@ -220,7 +221,10 @@ export const mdxComponents: MDXComponents = {
   ComparisonTable,
   I485ReleasesNow,
   I485LineNow,
-  VideoPlayer,
+  // One of the site's two films, by whose it is: its thumbnail, then the browser's own player and the transcript.
+  ExplainerFilm: ({ side }: { side: "waiting" | "attorneys" }) => (
+    <ExplainerFilm film={side === "waiting" ? FILM_WAITING : FILM_ATTORNEYS} className="not-prose my-6" />
+  ),
   ScreenshotFigure,
   VideoFigure,
   PrintableChecklist,

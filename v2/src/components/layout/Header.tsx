@@ -235,7 +235,9 @@ export default function Header(): React.ReactElement {
                     data-tour={tourId}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-11 items-center border-b-2 px-2 text-base transition-colors xl:px-3",
+                      "flex h-11 items-center whitespace-nowrap border-b-2 text-base transition-colors",
+                      // A sixth link has to fit the same row, so its links sit a little closer.
+                      isAdmin ? "px-1.5 xl:px-2" : "px-2 xl:px-3",
                       isActive ? "border-primary-text text-foreground" : "border-transparent text-soft hover:text-foreground",
                     )}
                   >

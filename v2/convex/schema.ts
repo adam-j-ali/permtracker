@@ -2031,6 +2031,11 @@ export default defineSchema({
     /** When its author last changed a timeline the owner had approved; cleared once the owner has looked. */
     editedAt: v.optional(v.number()),
     /**
+     * Set by the first change to a timeline that a list was showing, so no date added later takes its row away, and
+     * cleared when it leaves the lists (lib `waitsForMonth`). Read on the server alone: no page, export or copy a person gets carries it.
+     */
+    listedAt: v.optional(v.number()),
+    /**
      * The yes given before a save carried what the USCIS account reader found: when the box was ticked and the
      * Privacy Policy's consent version then (convex/lib/policyConsent.ts). Written only by a save with the box
      * ticked, the newest tick kept; deleted with the timeline. The policy's timelines part says so.

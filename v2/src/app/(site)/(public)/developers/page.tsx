@@ -57,6 +57,7 @@ import { agencyNames } from "@/lib/sourceAgencies";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /** A code name wraps at its own joints (`rate_limited`, `case.status_changed`), never mid-word. */
@@ -501,9 +502,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="errors">
-        <h2 id="errors" className={SECTION_TITLE}>
-          Errors
-        </h2>{" "}
+        <SectionFold foldOnWide headingClass="" headingId="errors" title="Errors" line={`${API_ERRORS.length} error codes, each with its status and what it means.`}>
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           Every refusal is JSON with a stable code and a sentence saying what happened and what to do.
         </p>{" "}
@@ -561,14 +560,13 @@ export default function DevelopersPage() {
           </table>
         </ScrollBox>{" "}
         <ListPages listId="api-error-rows" total={API_ERRORS.length} perPage={50} phonePerPage={8} paramKey="errors" noun="error codes" />
+        </SectionFold>
       </section>
 
       <section className="mt-12" aria-labelledby="keys">
+        <SectionFold foldOnWide headingClass="" headingId="keys" title="Scopes, lifetimes and rotation" line="A key does only what you allow, and lasts 30, 90 or 365 days.">
         <div className="flex items-start justify-between gap-6">
           <div className="min-w-0">
-            <h2 id="keys" className={SECTION_TITLE}>
-              Scopes, lifetimes and rotation
-            </h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
               Each key says what it may do. Give a script only what it needs. A call outside its scopes answers 403 and
               isn&rsquo;t counted. Writing to your cases is reserved for the firm tools and can&rsquo;t be granted yet.
@@ -586,6 +584,7 @@ export default function DevelopersPage() {
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
           GET <code className="font-mono">/v1/me</code> shows the key&rsquo;s scopes, its end and what&rsquo;s left today.
         </p>
+        </SectionFold>
       </section>
 
       <section className="mt-12" aria-labelledby="sandbox">
@@ -642,9 +641,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="webhooks">
-        <h2 id="webhooks" className={SECTION_TITLE}>
-          How webhooks work
-        </h2>{" "}
+        <SectionFold foldOnWide headingClass="" headingId="webhooks" title="How webhooks work" line={`${WEBHOOK_EVENTS.length} events, each sent to your endpoint as a signed POST.`}>
         <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
           <Stat icon={PaperPlaneTiltIcon} figure="1. Register" words="an https endpoint, in Settings or by the API" />{" "}
           <Stat icon={EyeIcon} figure="2. Watch" words="case numbers, employers, receipts or receipt blocks" />{" "}
@@ -700,6 +697,7 @@ export default function DevelopersPage() {
             it. The delivery log in Settings keeps 30 days, with a button to send any one again.
           </p>
         </More>
+        </SectionFold>
       </section>
 
       <section className="mt-12" aria-labelledby="assistants">
@@ -716,9 +714,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="what-changed">
-        <h2 id="what-changed" className={SECTION_TITLE}>
-          What changed
-        </h2>{" "}
+        <SectionFold foldOnWide headingClass="" headingId="what-changed" title="What changed" line={`Version ${API_VERSION} is the newest; inside version 1 things are only added.`}>
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           The API is at version {API_VERSION}. Inside version 1 things are added and never taken away: an endpoint, a
           field or an error code that shipped keeps its name and its meaning.
@@ -737,13 +733,13 @@ export default function DevelopersPage() {
             ))}
           </ol>
         </ChapterFold>
+        </SectionFold>
       </section>
 
       <section className="mt-12" aria-labelledby="questions">
-        <h2 id="questions" className={SECTION_TITLE}>
-          Questions
-        </h2>{" "}
+        <SectionFold foldOnWide headingClass="" headingId="questions" title="Questions" line={`${faqs.length} questions about the API, answered.`}>
         <FaqList items={faqs} />
+        </SectionFold>
       </section>
 
       <section className="mt-12 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">

@@ -581,6 +581,9 @@ export default async function AttorneyPage({
         <Chapter
           id="where"
           title="Where the jobs are"
+          foldOnPhone
+          foldOnWide
+          foldLine={facets.state?.[0]?.key ? `${stateName(facets.state[0].key) ?? facets.state[0].label} has the most: ${formatInt(facets.state[0].n)} cases.` : "The worksite states on its applications."}
           dek={`The worksite state on the applications it filed ${CURRENT_PERIOD}: where its clients' jobs are, which isn't where the firm is.`}
         >
           {/* The map is the picture; the busiest states sit beside it on a wide screen and under it on a phone. */}
@@ -600,19 +603,28 @@ export default async function AttorneyPage({
       ) : null}
 
       {hasPrograms ? (
-        <Chapter id="programs" title="Every program">
+        <Chapter
+          id="programs"
+          title="Every program"
+          foldOnPhone
+          foldOnWide
+          foldLine={programs?.lca ? `${formatInt(programs.lca.filings)} H-1B labor condition applications in DOL's files.` : "Its other filings with DOL, program by program."}
+        >
           <FirmPrograms name={row.name} data={programs} className="mt-0" />
         </Chapter>
       ) : null}
 
       {makeup ? (
-        <Chapter id="history" title="History">
+        <Chapter id="history" title="History" foldOnPhone foldOnWide foldLine={`${formatInt(makeup.total)} cases DOL decided in ${historyYears(makeup)}.`}>
           <HistoryMakeup makeup={makeup} subject="firm" className="mt-0" />
         </Chapter>
       ) : null}
 
       <Chapter
         id="compare"
+        foldOnPhone
+        foldOnWide
+        foldLine={`Ranked ${formatInt(row.rank)} of ${formatInt(kindTotal)} firms by cases.`}
         title="Against other firms"
         dek={
           <>
@@ -707,7 +719,7 @@ export default async function AttorneyPage({
         </Chapter>
       )}
 
-      <Chapter id="notes" title="Notes on these numbers" foldOnPhone>
+      <Chapter id="notes" title="Notes on these numbers" foldOnPhone foldOnWide foldLine={`What a rank over ${formatInt(row.total)} decided cases counts, and what it doesn't.`}>
         {neutral ? null : (
           <NameSpellings
             variants={variants}

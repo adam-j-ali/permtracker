@@ -167,11 +167,14 @@ export function RecentApprovals({
   recent,
   month,
   links,
+  atLeast = false,
 }: {
   recent: Pick<RecentApprovals, "from" | "through"> & { steps: readonly { id: string; label: string; count: number | null }[] };
   /** The last 30 days' decisions from every source, said under the week's (the summary's headline). */
   month?: ThirtyDays | null;
   links?: ThirtyDayLinks;
+  /** The counts are whole groups of five (the board's own week): "5 or more". */
+  atLeast?: boolean;
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
   const few = recent.steps.filter((s) => s.count === null);
@@ -188,7 +191,7 @@ export function RecentApprovals({
           {counted.map((s) => (
             <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
               <span>{keepWhole(s.label)}</span>{" "}
-              <span className="font-heading text-xl font-bold tabular-nums">{s.count!.toLocaleString("en-US")}</span>{" "}
+              <span className="font-heading text-xl font-bold tabular-nums">{`${s.count!.toLocaleString("en-US")}${atLeast ? " or more" : ""}`}</span>{" "}
             </li>
           ))}
         </ul>
@@ -249,21 +252,32 @@ const stopName = (id: string): string => STOPS.find((s) => s.id === id)?.short ?
 const rowStart = (r: BoardRow) => r.start ?? (r.filedMonth ? { id: "permFiledOn" as const, month: r.filedMonth } : null);
 
 /** A row's dated steps in the order they happened, each with its days from the row's first one. */
-function rowMarks(r: BoardRow): { id: string; day: number; month: string | null }[] {
+function rowMarks(r: BoardRow): { id: string; day: number }[] {
   const start = rowStart(r);
   if (!start) return [];
   const dated = r.stops.flatMap((s) => {
     const day = s.fromStart === undefined ? s.day : s.fromStart;
-    return day !== null && day >= 0 ? [{ id: s.id as string, day, month: s.month }] : [];
+    return day !== null && day >= 0 ? [{ id: s.id as string, day }] : [];
   });
   // The PERM filing is a row's start and never one of its stops.
-  return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0, month: start.month }] : []), ...dated].sort((a, b) => a.day - b.day);
+  return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0 }] : []), ...dated].sort((a, b) => a.day - b.day);
 }
 
-/** "I-485 filed, Jul 2026". */
+/** The row's one month: the I-485's where it has one that shows, else its start's (convex/lib/communityTimeline.ts settled). */
+const rowMonth = (r: BoardRow) => {
+  const start = rowStart(r);
+  if (start?.month) return { id: start.id as string, month: start.month };
+  const stands = start ? r.stops.find((s) => s.month && (s.fromStart ?? null) !== null) : undefined;
+  return stands ? { id: stands.id as string, month: stands.month! } : null;
+};
+
+/** "I-485 filed, Jul 2026", or "I-140 filed (I-485 filed Jul 2026)". */
 const startText = (r: BoardRow) => {
   const start = rowStart(r);
-  return start ? `${stopName(start.id)}, ${monthName(start.month)}` : "No date given";
+  const at = rowMonth(r);
+  if (!start) return "No month yet";
+  if (!at) return stopName(start.id);
+  return at.id === start.id ? `${stopName(start.id)}, ${monthName(at.month)}` : `${stopName(start.id)} (${stopName(at.id)} ${monthName(at.month)})`;
 };
 
 export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
@@ -278,7 +292,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   const columns: PagedColumn[] = [
     { label: "Case", className: "px-3 py-2 max-sm:px-2 font-bold", keys: rows.map((r) => label(CATEGORIES, r.category)) },
     { label: "Country", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(COUNTRIES, r.country)), fold: true },
-    { label: "Started with", className: "px-3 py-2 font-bold", keys: rows.map((r) => rowStart(r)?.month ?? null), descending: true, date: true, fold: true },
+    { label: "Started with", className: "px-3 py-2 font-bold", keys: rows.map((r) => rowMonth(r)?.month ?? null), descending: true, date: true, fold: true },
     {
       label: `Days since, 0 to ${span.toLocaleString("en-US")}`,
       sortLabel: "Days since the first step",
@@ -341,7 +355,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                     {shown.map((s) => (
                       <span
                         key={s.id}
-                        data-tip={`${stopName(s.id)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}${s.month ? `\n${monthName(s.month)}` : ""}`}
+                        data-tip={`${stopName(s.id)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`}
                         className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", DOT[s.id], shape(s.id))}
                         style={{ left: at(s.day) }}
                       />
@@ -471,7 +485,7 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
       <ul className="mt-1 space-y-1 text-base leading-relaxed">
         {shown.map((o) => (
           <li key={o.kind}>
-            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "none with a green card yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
+            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "too few green cards to count yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
           </li>
         ))}
       </ul>{" "}
@@ -525,17 +539,14 @@ export function InterviewLine({ r }: { r: { answered: number; waived: number } |
   );
 }
 
-export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; waiting: number; medianWaiting: number | null } }) {
+export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; waiting: number } }) {
   if (r.reported === 0) return null;
   const n = (x: number, one: string, many: string) => `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;
   const card =
     r.withCard === 0
-      ? "none has a green card after it yet."
+      ? "too few have a green card after it to count yet."
       : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${days(r.medianToCard)} after it` : ""}.`;
-  const wait =
-    r.waiting === 0
-      ? ""
-      : ` ${n(r.waiting, "is", "are")} still waiting${r.medianWaiting !== null ? `, a median of ${days(r.medianWaiting)} so far` : ""}.`;
+  const wait = r.waiting === 0 ? "" : ` ${n(r.waiting, "is", "are")} still waiting.`;
   return (
     <div className="max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
       <p className="text-base font-semibold">After a third FTA0</p>{" "}
@@ -552,7 +563,7 @@ export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; 
 
 export function RfeBars({ rfe }: { rfe: RfeSummary }) {
   if (rfe.total === 0) {
-    return <p className="text-base text-muted-foreground">Nobody has reported an RFE yet.</p>;
+    return <p className="text-base text-muted-foreground">Too few RFEs reported to count yet.</p>;
   }
   const most = Math.max(...rfe.byReason.map((r) => r.count), 1);
   return (

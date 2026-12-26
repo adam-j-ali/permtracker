@@ -1862,8 +1862,11 @@ html > body[data-scroll-locked] {
 /* A table of sentences on a phone: each row a short block, its first cell the heading, every other cell after its
    column's name (src/lib/content/stackedTable.ts decides which tables). */
 @media (max-width: 639px) {
-  .prose-article tbody td { padding: 0.6em 0.7em; }
-  .prose-article thead th { padding: 0.6em 0.7em; }
+  /* Narrow sides, so five columns of figures fit a phone. */
+  .prose-article table { font-size: 0.875rem; }
+  .prose-article tbody :is(th, td) { padding: 0.6em 0.4em; }
+  .prose-article thead th { padding: 0.6em 0.4em; }
+  .prose-article table:not([data-stack]):has(th:nth-child(6)) :is(th, td) { padding-inline: 0.25em; }
   table[data-stack] { display: block; border: 0; border-top: 2px solid var(--foreground); font-size: 1rem; }
   table[data-stack] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   table[data-stack] tbody { display: block; }

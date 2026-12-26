@@ -9,14 +9,14 @@ import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { longDate, monthYear, shortDate } from "@convex/lib/months";
 
-/** A day, or its month alone where the list keeps only the month (fewer than three reports). */
+/** A day, or its month alone where the day isn't public already. */
 const whenLong = (v: string) => (v.length === 7 ? monthYear(v) : longDate(v));
 const whenShort = (v: string) => (v.length === 7 ? monthYear(v) : shortDate(v));
 
 /**
  * "Has my consulate resumed?", from what people report: the regular immigrant visa interviews held since the pause
  * began, each consulate's newest day and how many (scripts/lib_reported_summary.py since_pause has the rule). People's
- * reports, never State's word, and every surface says so. A consulate with none isn't listed, and with no consulate
+ * reports, never State's word, and every surface says so. One with fewer than three isn't listed, and with no consulate
  * at all nothing renders.
  */
 
@@ -62,7 +62,7 @@ export function InterviewsSincePause({
     <FigurePlate
       title="Interviews people report since the pause"
       subject={`Since ${longDate(data.since)}`}
-      caption="Each consulate where people report a regular immigrant visa interview since the pause began, with its newest day and how many reports. Only an interview that was held counts. A 221(g) re-review, a cancelled or moved appointment and a nonimmigrant visa don't. Neither does a possible second interview for a case refused under the 75-country pause. A consulate missing here may still be interviewing: nobody has reported one there yet."
+      caption="Each consulate where people report a regular immigrant visa interview since the pause began, with its newest day and how many reports. Only an interview that was held counts. A 221(g) re-review, a cancelled or moved appointment and a nonimmigrant visa don't. Neither does a possible second interview for a case refused under the 75-country pause. A consulate missing here may still be interviewing: it's listed once three people report one there."
       source={SOURCE}
       className={className}
     >

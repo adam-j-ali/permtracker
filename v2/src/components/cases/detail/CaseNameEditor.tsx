@@ -7,6 +7,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { ROAD_NAME_MAX } from "@/lib/caseRoadView";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export function CaseNameEditor({ caseId, name }: { caseId: Id<"cases">; name: st
   const [draft, setDraft] = useState(name ?? "");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  useUnsavedEdit(editing && draft !== (name ?? ""));
 
   if (!editing) {
     return (

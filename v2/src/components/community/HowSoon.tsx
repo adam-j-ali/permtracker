@@ -100,7 +100,7 @@ export function HowSoon({
             </select>
           </label>{" "}
           {choice && choice.bases.length > 1 ? (
-            <ChoiceBox label="Category" value={pick.basis} onChange={(b) => set({ basis: b as StepBasis })}>
+            <ChoiceBox wide label="Category" value={pick.basis} onChange={(b) => set({ basis: b as StepBasis })}>
               {choice.bases.map((b) => (
                 <option key={b} value={b}>{`${BASIS_LABEL[b]} `}</option>
               ))}

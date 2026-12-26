@@ -95,6 +95,12 @@ describe("the H-4 work permit on the board and in the week's count", () => {
       together: false,
     });
     expect(toBoardRow(rec({ ...base, h4FiledOn: "2026-01-01" })).h4).toBeNull();
+    // Filed January 5 and approved 100 days later: every filing day in January fits only from May 11.
+    const recent = rec({ ...base, i485FiledOn: "2025-02-01", h4FiledOn: "2026-01-05", h4ApprovedOn: "2026-04-15" });
+    for (const row of [toBoardRow, (r: TimelineRecord, _o: boolean, _c: boolean, day: string) => toOfficeRow(r, day)]) {
+      expect(row(recent, false, false, "2026-05-10").h4).toBeNull();
+      expect(row(recent, false, false, "2026-05-11").h4?.extensionDays).toBe(100);
+    }
     expect(JSON.stringify(toBoardRow(r))).not.toContain("2026-06-12");
   });
 

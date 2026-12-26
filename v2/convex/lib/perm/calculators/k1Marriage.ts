@@ -20,7 +20,7 @@ export const K1_MARRIAGE_DAYS = 90;
 export interface K1MarriageResult {
   /** The last day to marry, the entry's day counted as day one. */
   marryBy: string;
-  /** Days left, today counted; 0 once the day has passed. */
+  /** Days from today to that day: 0 on the day itself, negative once it has passed. */
   daysLeft: number;
   stage: "open" | "late";
 }
@@ -35,6 +35,6 @@ function day(name: string, v: string): Date {
 
 export function k1MarriageDeadline({ entered, today }: { entered: string; today: string }): K1MarriageResult {
   const by = addDays(day("entered", entered), K1_MARRIAGE_DAYS - 1);
-  const left = differenceInCalendarDays(by, day("today", today)) + 1;
-  return { marryBy: format(by, "yyyy-MM-dd"), daysLeft: Math.max(0, left), stage: left > 0 ? "open" : "late" };
+  const left = differenceInCalendarDays(by, day("today", today));
+  return { marryBy: format(by, "yyyy-MM-dd"), daysLeft: left, stage: left >= 0 ? "open" : "late" };
 }

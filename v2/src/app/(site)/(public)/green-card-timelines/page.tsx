@@ -1,5 +1,6 @@
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PhonePart } from "@/components/ui/phone-part";
+import { SectionFold } from "@/components/ui/section-fold";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
@@ -33,7 +34,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
-import { BOARD_OPENS_AT, METRIC_MIN_N, OFFICE_LIST_OPENS_AT, shareProgress } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, METRIC_MIN_N, OFFICE_LIST_OPENS_AT, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
 import { officeByCode, officeHref } from "@/lib/uscisOffices";
 import { ReportedOverview } from "@/components/community/ReportedOverview";
 import { getReportedOverview } from "@/lib/db/communityReports";
@@ -107,9 +108,8 @@ export const revalidate = 21600;
 type Board = Awaited<ReturnType<typeof fetchBoard>>;
 
 async function fetchBoard() {
-  // Today's Eastern day, so the week's approvals end today; the page redraws every few hours. That read's cache key
-  // changes each day, so a failed first read of a new day falls back to the plain board, whose key never changes:
-  // the page then loses only the week, never the whole board.
+  // The day is only the cache key, so a new day reads a new board (the server ends the week itself). A failed first
+  // read of a new day falls back to the plain board, whose key never changes and whose week names its own days.
   return queryStatic(api.communityTimelines.board, { today: easternDay(Date.now()) }, revalidate).catch((error: unknown) => {
     softFail("green-card-timelines/page.fetchBoard(today)", null)(error);
     return queryStatic(api.communityTimelines.board, {}, revalidate);
@@ -241,6 +241,13 @@ export default async function GreenCardTimelinesPage() {
     perm: pickable.has("perm") ? howSoonHref("perm", 1) : undefined,
   };
   const familySteps = family ? family.steps.filter((s) => s.median !== null) : [];
+  // What each part shut on a phone says under its title: the figure people open it for.
+  const familyLead = familySteps.find((s) => s.id === "i485-gc") ?? familySteps[0];
+  const familyLine = familyLead ? `${familyLead.label}: half within ${formatInt(familyLead.median!)} days.` : "Counted on their own.";
+  const waitingLead = summary?.waiting.open ? summary.waiting.byStage.filter((s) => !/received/i.test(s.label)).sort((a, b) => b.count - a.count)[0] : undefined;
+  const waitingLine = waitingLead ? `${waitingLead.label}: ${formatInt(waitingLead.count)} of the ${formatInt(summary!.waiting.heard)} people heard from.` : "By step, category and country.";
+  const rfeLead = board?.rfe.total ? board.rfe.byReason[0] : undefined;
+  const rfeLine = rfeLead ? `${formatInt(board!.rfe.total)} reported. The most common reason: ${rfeLead.label}.` : "What they asked about, and how they ended.";
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
   const agencyNotes = agencyStepNotes(posted ? { published: posted.published, newest: posted.newest } : null);
   const papers = waitPapers(posted);
@@ -328,7 +335,7 @@ export default async function GreenCardTimelinesPage() {
           {summary?.week ? (
             <RecentApprovals recent={summary.week} month={month} links={monthLinks} />
           ) : board?.recent ? (
-            <RecentApprovals recent={board.recent} month={month} links={monthLinks} />
+            <RecentApprovals recent={board.recent} month={month} links={monthLinks} atLeast />
           ) : month ? (
             <ThirtyDayLine month={month} links={monthLinks} className="mt-8 max-w-3xl" />
           ) : null}{" "}
@@ -414,9 +421,7 @@ export default async function GreenCardTimelinesPage() {
 
           {familySteps.length ? (
             <section className="mt-10 max-sm:mt-0" aria-labelledby="family-h">
-              <PhoneFold anchored row title={<h2 id="family-h" className={SECTION_TITLE}>
-                Family-based cases
-              </h2>}>
+              <SectionFold headingId="family-h" title="Family-based cases" line={familyLine}>
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                   The same steps for people whose green card comes through a relative, counted on their own and never in
                   the employment-based figures above.
@@ -434,11 +439,11 @@ export default async function GreenCardTimelinesPage() {
                   <BesideTheCase side={family?.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="After the consulate interview, family-based" />{" "}
                   {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
                 </div>
-              </PhoneFold>
+              </SectionFold>
             </section>
           ) : null}
 
-          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
+          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone foldOnWide />{" "}
           {hasStepTimes(stepTimes) ? (
             <PhonePart title="Step times from the receipts we watch" line={stepTimesLine(stepTimes)} row shutOn="both">
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
@@ -450,9 +455,7 @@ export default async function GreenCardTimelinesPage() {
           <PriorityDateCohorts />{" "}
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="waiting-h">
-            <PhoneFold anchored row title={<h2 id="waiting-h" className={SECTION_TITLE}>
-              Who&apos;s waiting, and where
-            </h2>}>
+            <SectionFold headingId="waiting-h" title="Who&apos;s waiting, and where" line={waitingLine}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 {summary?.waiting.open
                   ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country.`
@@ -476,10 +479,10 @@ export default async function GreenCardTimelinesPage() {
                   </p>
                 ) : null}
               </div>
-            </PhoneFold>
+            </SectionFold>
           </section>
 
-          <PhonePart title="Every case people reported, from every source" row>
+          <PhonePart title="Every case people reported, from every source" line={reported ? `${formatInt(reported.people)} people\u2019s cases, each counted once.` : undefined} row>
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <ReportedOverview overview={reported} counted={summary?.headline.cases ?? null} />
             </div>
@@ -488,19 +491,17 @@ export default async function GreenCardTimelinesPage() {
           {board ? (
           <>
           <section className="mt-12 max-sm:mt-0" aria-labelledby="board-h">
-            <PhoneFold anchored row title={<h2 id="board-h" className={SECTION_TITLE}>
-              Timelines shared here
-            </h2>}>
+            <SectionFold headingId="board-h" title="Timelines shared here" line={`${formatInt(board.total)} shared on this site, ${formatInt(board.shared)} of them listed.`}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. Every one counts in the figures above. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
+                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. They join the figures above five at a time, so no figure gives one person away. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
               </p>{" "}
               {board.open ? (
                 <>
                   <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                     {board.shared > board.rows.length
-                      ? `The newest ${board.rows.length.toLocaleString("en-US")} of ${board.shared.toLocaleString("en-US")} shared timelines, one row each. `
-                      : "One row per shared timeline, newest first. "}
-                    Days are counted from the first step the person gave. No case number or employer is shown.
+                      ? `${board.rows.length.toLocaleString("en-US")} of the ${board.shared.toLocaleString("en-US")} shared timelines, one row each, by month, newest first. `
+                      : "One row per shared timeline, by month, newest first. "}
+                    Days are counted from the first step the person gave. No case number or employer is shown. {TIMELINE_LAG}
                   </p>
                   <div className="mt-4">
                     <BoardKey rows={board.rows} />
@@ -516,7 +517,7 @@ export default async function GreenCardTimelinesPage() {
                   </p>{" "}
                   <p className="mt-2">
                     A list with a handful of rows lets anyone pick one person out, so it stays shut until there are
-                    enough to read as a crowd. The figures above already count every case, these included.
+                    enough to read as a crowd. They already join the figures above, five at a time.
                   </p>
                 </NoteBanner>
               )}
@@ -541,13 +542,11 @@ export default async function GreenCardTimelinesPage() {
                 </Link>{" "}
                 has its own list, which opens at {OFFICE_LIST_OPENS_AT} shared timelines from that office.
               </p>
-            </PhoneFold>
+            </SectionFold>
           </section>
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
-            <PhoneFold anchored row title={<h2 id="rfe-h" className={SECTION_TITLE}>
-              Requests for evidence
-            </h2>}>
+            <SectionFold headingId="rfe-h" title="Requests for evidence" line={rfeLine}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 What the RFEs on the timelines shared here asked about, and how they ended. It&apos;s self-reported, and people who got one
                 are likelier to say so than people who didn&apos;t. So read it as a list of reasons. It isn&apos;t a rate.
@@ -555,7 +554,7 @@ export default async function GreenCardTimelinesPage() {
               <div className="mt-5">
                 <RfeBars rfe={board.rfe} />
               </div>
-            </PhoneFold>
+            </SectionFold>
           </section>
 
           {/* Optional: a backend older than Nov 17 2026 sends no codes and no third-FTA0 count. */}

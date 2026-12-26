@@ -10,9 +10,9 @@ import { softFail } from "@/lib/softRead";
 const COUNTRIES: readonly CountryKey[] = ["worldwide", "mexico", "philippines", "china", "india"];
 
 /**
- * A few rows of the newest visa bulletin, for an article: one row per category, one column per country, read from the
- * archive the bulletin pages read, so the article never types a month's cutoffs that the next bulletin replaces.
- * Says so, and links the bulletin page, when the archive can't be read.
+ * A few rows of the newest visa bulletin, for an article: one row per country and one column per category, so two or
+ * three categories fit a phone. Read from the archive the bulletin pages read, so the article never types a month's
+ * cutoffs that the next bulletin replaces. Says so, and links the bulletin page, when the archive can't be read.
  */
 export async function BulletinRowsNow({
   categories,
@@ -53,23 +53,23 @@ export async function BulletinRowsNow({
         <thead>
           <tr className="bg-muted">
             <th scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
-              Category{" "}
+              Country of birth{" "}
             </th>
-            {COUNTRIES.map((country) => (
-              <th key={country} scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
-                {COUNTRY_LABEL[country]}{" "}
+            {rows.map((cat) => (
+              <th key={cat} scope="col" className="border border-border px-4 py-2 text-left font-heading font-bold">
+                {CATEGORY_LABEL[cat] ?? cat}{" "}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((cat) => (
-            <tr key={cat}>
+          {COUNTRIES.map((country) => (
+            <tr key={country}>
               <th scope="row" className="border border-border px-4 py-2 text-left font-medium">
-                {CATEGORY_LABEL[cat] ?? cat}{" "}
+                {COUNTRY_LABEL[country]}{" "}
               </th>
-              {COUNTRIES.map((country) => (
-                <td key={country} className="border border-border px-4 py-2 font-mono tabular-nums">
+              {rows.map((cat) => (
+                <td key={cat} className="border border-border whitespace-nowrap px-4 py-2 font-mono tabular-nums">
                   {cutoffLabel(cell(cat, country))}{" "}
                 </td>
               ))}

@@ -456,14 +456,18 @@ def fives(more: list) -> list:
     """What cases nobody listed add to one published count: whole groups of FLOOR, the first ones first, or nothing. Asked
     for each count on its own (a window, a month, a step), so no count shown, and no difference between two of them, is
     ever fewer than FLOOR of these people."""
-    return more[:len(more) // FLOOR * FLOOR]
+    return more[:whole_fives(len(more))]
 
 
-def step_figure(cases: list[dict], step: dict, today: dt.date, listed: list[dict] | None = None,
-                quiet: list[dict] | None = None) -> dict:
+def whole_fives(n: int) -> int:
+    """A count of cases the search doesn't list, as it joins a published one: 0, 5, 10 and so on."""
+    return n // FLOOR * FLOOR
+
+
+def step_figure(cases: list[dict], step: dict, today: dt.date, quiet: list[dict] | None = None) -> dict:
     """One step's figure: its window, count, quartiles, the 6 months before for a direction, and the line by month.
-    `quiet` are cases nobody listed, joined by fives in each window and each month. With `listed` (the publicly listed
-    cases of the same kind), a count under FLOOR is theirs alone: no count that small ever holds a private or a saved case."""
+    `quiet` are cases the search doesn't list, joined by fives in each window and each month, so a count under FLOOR is
+    the listed cases' alone."""
     shown = [(e, d) for e, d in spans(cases, step) if e <= today]
     more = sorted((e, d) for e, d in spans(quiet or [], step) if e <= today)
 
@@ -496,30 +500,24 @@ def step_figure(cases: list[dict], step: dict, today: dt.date, listed: list[dict
         {"month": k, "n": len(days), "median": round(statistics.median(days)) if len(days) >= FLOOR else None}
         for k, days in by_month.items()
     ]
-    if listed is not None and (fig["allTime"] < FLOOR or fig["n"] < FLOOR or any(0 < m["n"] < FLOOR for m in fig["months"])):
-        seen = step_figure(listed, step, today)
-        fig.update({k: seen[k] for k in ("n", "allTime") if fig[k] < FLOOR})
-        fig["months"] = [mine if mine["n"] == 0 or mine["n"] >= FLOOR else theirs for mine, theirs in zip(fig["months"], seen["months"])]
     return fig
 
 
-def most_at(cases: list[dict], step: dict, today: dt.date, window: int | None) -> dict | None:
+def most_at(cases: list[dict], step: dict, today: dt.date, window: int | None, quiet: list[dict] = ()) -> dict | None:
     """The one consulate holding more than half of a figure's cases, and how many: {"post": slug, "n": count}, or None.
     A figure over every consulate that is mostly one consulate's says so, because one consulate's wait is its own (Dec
     14 2026: 55 of the 57 cases behind every consulate's NVC-to-interview median of 425 days were at Ciudad Juarez,
     spouses of US citizens from one community sheet; the other consulates' reports put that step near 83 days)."""
     if not window:
         return None
-    def counted(group: list[dict]) -> int:
-        return sum(1 for e, _ in spans(group, step) if e <= today and (today - e).days < window)
-    by_post: dict[str, list[dict]] = {}
-    for c in cases:
-        if c.get("post"):
-            by_post.setdefault(c["post"], []).append(c)
-    if not by_post:
+    def counted(group: list[dict], more: list[dict]) -> int:
+        inside = lambda rows: sum(1 for e, _ in spans(rows, step) if e <= today and (today - e).days < window)  # noqa: E731
+        return inside(group) + whole_fives(inside(more))
+    here, hidden = by_place(cases, "post"), by_place(quiet, "post")
+    if not here and not hidden:
         return None
-    total = counted(cases)
-    post, n = max(((p, counted(g)) for p, g in sorted(by_post.items())), key=lambda x: x[1])
+    total = counted(cases, list(quiet))
+    post, n = max(((p, counted(here.get(p, []), hidden.get(p, []))) for p in sorted(set(here) | set(hidden))), key=lambda x: x[1])
     return {"post": post, "n": n} if total and n * 2 > total else None
 
 
@@ -606,48 +604,72 @@ def _waiting_view(cells: dict[tuple[str, str] | None, list[int]]) -> dict:
             "unlistedCounts": [n if n >= MIN_CELL or n == 0 else None for n in unlisted_by]}
 
 
-def waiting(cases: list[dict], today: dt.date) -> dict:
+def waiting(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
     """The people heard from within HEARD_DAYS, at their furthest step, then by category and country. A denial at
-    the last step leaves the count: that person isn't waiting on it."""
-    return _waiting_view(_waiting_cells(cases, today))
+    the last step leaves the count: that person isn't waiting on it. `quiet` join each step of each line by fives; the
+    ones left over join the people no line shows, by fives again."""
+    cells = _waiting_cells(cases, today)
+    left = [0] * len(STAGES)
+    for line, counts in _waiting_cells(list(quiet), today).items():
+        for i, n in enumerate(counts):
+            joins = whole_fives(n) if line else 0
+            if joins:
+                cells.setdefault(line, [0] * len(STAGES))[i] += joins
+            left[i] += n - joins
+    for i, n in enumerate(left):
+        if whole_fives(n):
+            cells.setdefault(None, [0] * len(STAGES))[i] += whole_fives(n)
+    return _waiting_view(cells)
 
 
-def i140_figures(cases: list[dict], today: dt.date, listed: list[dict] | None = None) -> list[dict]:
+def i140_figures(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> list[dict]:
     """The I-140s by category and kind of premium: decided in the window, the share approved, the median days and the
-    share with an RFE. The window is the steps' rule, by the day of the decision. With `listed`, a row whose counts would
-    be under FLOOR is the publicly listed cases' alone, as step_figure's are."""
-    if listed is not None:
-        public = {(r["category"], r["premium"]): r for r in i140_figures(listed, today)}
-        rows = [(r, public.get((r["category"], r["premium"]))) for r in i140_figures(cases, today)]
-        return [r if min(r["reported"], r["decidedAllTime"] or FLOOR, r["decided"] or FLOOR) >= FLOOR else p for r, p in rows
-                if p or min(r["reported"], r["decidedAllTime"] or FLOOR, r["decided"] or FLOOR) >= FLOOR]
+    share with an RFE. The window is the steps' rule, by the day of the decision. `quiet` join each count by fives."""
+    def grouped(rows: list[dict]) -> dict[tuple[str, str], list[dict]]:
+        by: dict[tuple[str, str], list[dict]] = {}
+        for c in rows:
+            if c.get("i140_receipt") or c.get("i140_decided") or c.get("i140_decision"):
+                by.setdefault((c.get("category") or "", c.get("premium") or "not given"), []).append(c)
+        return by
+
+    def decided_on(c: dict) -> dt.date | None:
+        day = _day(c.get("i140_decided"))
+        return day if day and day <= today and c.get("i140_decision") in ("approved", "denied") else None
+
+    def waits_of(rows: list[dict]) -> list[int]:
+        took = [(_day(c["i140_decided"]) - _day(c["i140_receipt"])).days for c in rows if _day(c.get("i140_receipt"))]
+        return [w for w in took if 0 <= w <= MAX_DAYS]
+
     out = []
-    groups: dict[tuple[str, str], list[dict]] = {}
-    for c in cases:
-        if c.get("i140_receipt") or c.get("i140_decided") or c.get("i140_decision"):
-            groups.setdefault((c.get("category") or "", c.get("premium") or "not given"), []).append(c)
+    groups, more = grouped(cases), grouped(list(quiet))
     # A kind with fewer cases than a figure needs never has a row of its own, which could be one person's case: they
     # count with the category that names no kind (THIN_KINDS).
     for premium in I140_PREMIUMS:
         for kind, whole in THIN_KINDS.items():
-            if 0 < len(groups.get((kind, premium), [])) < FLOOR:
-                groups.setdefault((whole, premium), []).extend(groups.pop((kind, premium)))
+            if len(groups.get((kind, premium), [])) + whole_fives(len(more.get((kind, premium), []))) < FLOOR:
+                for by in (groups, more):
+                    if (kind, premium) in by:
+                        by.setdefault((whole, premium), []).extend(by.pop((kind, premium)))
     for category in I140_CATEGORIES:
         for premium in I140_PREMIUMS:
-            group = groups.get((category, premium), [])
-            if not group:
+            group, hidden = groups.get((category, premium), []), more.get((category, premium), [])
+            reported = len(group) + whole_fives(len(hidden))
+            if not reported:
                 continue
-            decided = [c for c in group if c.get("i140_decision") in ("approved", "denied") and _day(c.get("i140_decided"))]
-            decided = [c for c in decided if _day(c["i140_decided"]) <= today]
-            recent = [c for c in decided if (today - _day(c["i140_decided"])).days < RECENT_DAYS]
-            wide = [c for c in decided if (today - _day(c["i140_decided"])).days < WIDE_DAYS]
-            window, pool = (RECENT_DAYS, recent) if len(recent) >= PREFER else (WIDE_DAYS, wide)
-            waits = [(_day(c["i140_decided"]) - _day(c["i140_receipt"])).days for c in pool if _day(c.get("i140_receipt"))]
-            waits = [w for w in waits if 0 <= w <= MAX_DAYS]
+            by_day = sorted((c for c in hidden if decided_on(c)), key=lambda c: (c["i140_decided"], c["i140_decision"], c.get("i140_receipt") or ""))
+
+            def within_days(most: int | None) -> tuple[list[dict], list[dict]]:
+                inside = lambda c: decided_on(c) and (most is None or (today - decided_on(c)).days < most)  # noqa: E731
+                return [c for c in group if inside(c)], [c for c in by_day if inside(c)]  # noqa: B023
+            total = lambda pair: len(pair[0]) + whole_fives(len(pair[1]))  # noqa: E731
+            recent, wide = within_days(RECENT_DAYS), within_days(WIDE_DAYS)
+            window, (seen, unseen) = (RECENT_DAYS, recent) if total(recent) >= PREFER else (WIDE_DAYS, wide)
+            pool = seen + fives(unseen)
+            waits = waits_of(seen) + fives(waits_of(unseen))
+            told = [c for c in group if c.get("i140_rfe") in ("rfe", "noid", "none")] + fives([c for c in hidden if c.get("i140_rfe") in ("rfe", "noid", "none")])
             approved = sum(1 for c in pool if c["i140_decision"] == "approved")
-            told = [c for c in group if c.get("i140_rfe") in ("rfe", "noid", "none")]
             out.append({
-                "category": category, "premium": premium, "reported": len(group), "decidedAllTime": len(decided),
+                "category": category, "premium": premium, "reported": reported, "decidedAllTime": total(within_days(None)),
                 "windowDays": window, "decided": len(pool),
                 "approvedShare": approved / len(pool) if len(pool) >= FLOOR else None,
                 "medianDays": round(statistics.median(waits)) if len(waits) >= FLOOR else None,
@@ -658,21 +680,22 @@ def i140_figures(cases: list[dict], today: dt.date, listed: list[dict] | None = 
     return out
 
 
-def headline(cases: list[dict], today: dt.date) -> dict:
+def headline(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
     """The figures at the top: cases, people heard from within a year, and green cards reported in the last 30 days.
-    A person who gave only papers beside a case (an OPT work permit, a visitor's I-539) isn't one of the cases."""
-    cases = [c for c in cases if on_the_road(c)]
-    def recent(field: str, days: int) -> int:
-        n = 0
-        for c in cases:
-            d = _day(c.get(field))
-            if d and 0 <= (today - d).days < days and _approved(c, field):
-                n += 1
-        return n
-    heard = sum(1 for c in cases if _day(c.get("as_of")) and 0 <= (today - _day(c["as_of"])).days < HEARD_DAYS)
-    return {"cases": len(cases), "heard": heard, "heardDays": HEARD_DAYS,
-            "greenCards30": recent("i485_decided", 30) + recent("visa_issued", 30),
-            "i140s30": recent("i140_decided", 30), "perm30": recent("perm_decided", 30)}
+    A person who gave only papers beside a case (an OPT work permit, a visitor's I-539) isn't one of the cases. `quiet`
+    join each count by fives."""
+    own, hidden = ([c for c in rows if on_the_road(c)] for rows in (cases, quiet))
+
+    def count(keep) -> int:
+        return sum(1 for c in own if keep(c)) + whole_fives(sum(1 for c in hidden if keep(c)))
+
+    def recent(*fields: str) -> int:
+        inside = lambda c, f: (d := _day(c.get(f))) and 0 <= (today - d).days < 30 and _approved(c, f)  # noqa: E731
+        return count(lambda c: any(inside(c, f) for f in fields))
+    return {"cases": count(lambda c: True),
+            "heard": count(lambda c: _day(c.get("as_of")) and 0 <= (today - _day(c["as_of"])).days < HEARD_DAYS),
+            "heardDays": HEARD_DAYS, "greenCards30": recent("i485_decided", "visa_issued"),
+            "i140s30": recent("i140_decided"), "perm30": recent("perm_decided")}
 
 
 # The week's approvals, as the board's (convex/lib/communityTimeline.ts RECENT_STEPS, RECENT_DAYS, RECENT_MIN): each
@@ -686,14 +709,12 @@ WEEK_STEPS = (
 )
 
 
-def week(cases: list[dict], today: dt.date) -> dict:
+def week(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
     start = today - dt.timedelta(days=WEEK_DAYS - 1)
     steps = []
     for sid, label, fields in WEEK_STEPS:
-        n = 0
-        for c in cases:
-            if any((d := _day(c.get(f))) and start <= d <= today and _approved(c, f) for f in fields):
-                n += 1
+        reported = lambda rows: sum(1 for c in rows if any((d := _day(c.get(f))) and start <= d <= today and _approved(c, f) for f in fields))  # noqa: E731,B023
+        n = reported(cases) + whole_fives(reported(quiet))
         steps.append({"id": sid, "label": label, "count": n if n >= FLOOR else None})
     return {"from": start.isoformat(), "through": today.isoformat(), "steps": steps}
 
@@ -723,23 +744,32 @@ def case_basis(c: dict) -> str | None:
 I130_MONTHS = 12  # the filing months the I-130 split goes back
 
 
-def i130_months(cases: list[dict], today: dt.date) -> list[dict]:
+def i130_months(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> list[dict]:
     """The reported I-130s by the month they were filed, which is the priority date's month: how many people, how many
     approved so far, and the days by which half of all of them were approved. An open petition counts as longer than
     any approved one, so a month where fewer than half are approved has no such day: a median over the approved alone
-    would describe only the quick ones. A month shows from MIN_CELL people, oldest first; a denied petition is out."""
+    would describe only the quick ones. A month shows from MIN_CELL people, oldest first; a denied petition is out. `quiet`
+    join the approved and the open each by fives."""
     held = set(months_back(today, I130_MONTHS))
-    by: dict[str, list[int | None]] = {}
-    for c in cases:
-        start, rough_start = _when(c.get("i130_receipt"))
-        if not start or start > today or _month_key(start) not in held or c.get("i130_decision") == "denied":
-            continue
-        end, rough_end = _when(c.get("i130_decided"))
-        days = (end - start).days if end and end <= today else None
-        # A length no figure could use: a typo, or a short wait with a month for a day (spans' rule).
-        if days is not None and (not 0 <= days <= MAX_DAYS or ((rough_start or rough_end) and days < MONTH_SPAN_MIN)):
-            continue
-        by.setdefault(_month_key(start), []).append(days)
+    def by_month(rows: list[dict]) -> dict[str, list[int | None]]:
+        by: dict[str, list[int | None]] = {}
+        for c in rows:
+            start, rough_start = _when(c.get("i130_receipt"))
+            if not start or start > today or _month_key(start) not in held or c.get("i130_decision") == "denied":
+                continue
+            end, rough_end = _when(c.get("i130_decided"))
+            days = (end - start).days if end and end <= today else None
+            # A length no figure could use: a typo, or a short wait with a month for a day (spans' rule).
+            if days is not None and (not 0 <= days <= MAX_DAYS or ((rough_start or rough_end) and days < MONTH_SPAN_MIN)):
+                continue
+            by.setdefault(_month_key(start), []).append(days)
+        return by
+
+    by, hidden = by_month(cases), by_month(list(quiet))
+    for month, all_ in hidden.items():
+        joins = fives(sorted(d for d in all_ if d is not None)) + fives([None for d in all_ if d is None])
+        if joins:
+            by.setdefault(month, []).extend(joins)
     out = []
     for month, all_ in sorted(by.items()):
         if len(all_) < MIN_CELL:
@@ -751,27 +781,29 @@ def i130_months(cases: list[dict], today: dt.date) -> list[dict]:
     return out
 
 
-def summarize(cases: list[dict], today: dt.date, basis: str = "employment", listed: list[dict] | None = None) -> dict:
+def summarize(cases: list[dict], today: dt.date, basis: str = "employment", quiet: list[dict] = ()) -> dict:
     """The figures over people's timelines. Employment-based figures never count a family-based case, nor family ones an
     employment case (the owner's rule, Nov 26 2026), except the consulate's steps in the employment summary: they cover
-    every visa category, as the consulate pages do (their employment-only step is "nvc-interview-eb")."""
+    every visa category, as the consulate pages do (their employment-only step is "nvc-interview-eb"). `cases` are the
+    ones the search lists, each counted singly; `quiet`, the rest, join every count by fives. A window moves a day at a
+    time and the search gives the listed cases' dates, so the one less the other would else date a single person."""
     family = basis == "family"
-    own = [c for c in cases if case_basis(c) == basis]
-    shown = None if listed is None else [c for c in listed if case_basis(c) == basis]
+    of = lambda rows: [c for c in rows if case_basis(c) == basis]  # noqa: E731
+    own, hidden = of(cases), of(quiet)
     every = lambda s: (s["group"] == "consular" and not family) or s.get("every")  # noqa: E731
-    pick = lambda s: cases if every(s) else own  # noqa: E731
 
     def figure(s: dict) -> dict:
-        fig = step_figure(pick(s), s, today, listed if every(s) else shown)
+        rows, more = (cases, quiet) if every(s) else (own, hidden)
+        fig = step_figure(rows, s, today, more)
         if s["group"] == "consular":  # every consulate together: name the one that holds most of the cases
-            fig["mostAt"] = most_at(pick(s), s, today, fig["windowDays"])
+            fig["mostAt"] = most_at(rows, s, today, fig["windowDays"], more)
         return fig
-    return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
+    return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today, hidden), "week": week(own, today, hidden),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
             # Under the floor, a work permit from asylum, TPS or parole, an I-130's interview or a consulate's step after its own, isn't named at all, not even as "too few".
             "side": [f for s in SIDE_STEPS if (f := figure(s))["median"] is not None or s not in QUIET_SIDE],
-            "waiting": waiting(own, today), "i140": i140_figures(own, today, shown),
-            **({"i130Months": i130_months(own, today)} if family else {})}
+            "waiting": waiting(own, today, hidden), "i140": i140_figures(own, today, hidden),
+            **({"i130Months": i130_months(own, today, hidden)} if family else {})}
 
 
 #: Where a step's finishing days are counted from in its stored list, so each is a short number.
@@ -784,9 +816,8 @@ READER_CATEGORIES = {"eb1": ("EB-1", *EB1_KINDS), "eb2": ("EB-2",), "eb2-niw": (
 def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
     """Every step's own finished cases, for a reader's own time frame (src/lib/stepTimes.ts): "days:<basis>:<step>",
     each case as [the day it finished, counted from DAYS_FROM, and the days it took], oldest first. `cases` are the ones
-    this site lists in public, by the dates it lists (build_reported_cases.py public_cases): a reader picks any first and
-    last day, and two frames a day apart would tell one private timeline from the rest. The standing figures count the
-    private ones too, over windows nobody picks. The route answers with counts and shares alone. "days:index" names every step that has one, in the
+    the search lists, by the dates it lists (build_reported_cases.py public_cases): a reader picks any first and last
+    day, so a timeline shared on this site here would be the one case the search's own rows don't account for. The route answers with counts and shares alone. "days:index" names every step that has one, in the
     journey's order, for the picker. An employment step has a list for each category too ("days:eb3:<step>"), from
     FLOOR cases and where the step isn't one category's already; a consulate's step counts every visa, so it has none."""
     out, index = {}, {}
@@ -828,8 +859,8 @@ def by_place(cases: list[dict], field: str) -> dict[str, list[dict]]:
     return out
 
 
-# Every summary below about one place is made from the publicly listed cases. A private timeline or a saved case counts in
-# the figures over everyone; beside a place, where a total, an average or a chart's bar less the listed cases would give
+# Every summary below about one place is made from the publicly listed cases. Any other case counts in
+# the figures over everyone by fives; beside a place, where a total, an average or a chart's bar less the listed cases would give
 # its dates away, they join only five at a time (`by_fives`).
 
 
@@ -855,7 +886,7 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False, qu
     steps = [s for s in STEPS if s["id"] in OFFICE_STEPS]
     out = {}
     for code, (group, more, n) in joined(own(cases), own(quiet)).items():
-        figure = lambda s: step_figure(group, s, today, group, more)  # noqa: E731,B023
+        figure = lambda s: step_figure(group, s, today, more)  # noqa: E731,B023
         out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today)}
         if not family:
             out[code]["i140Steps"] = [figure(s) for s in CENTER_STEPS]
@@ -868,7 +899,7 @@ def center_summaries(cases: list[dict], today: dt.date, quiet: list[dict] = ()) 
     out = {}
     for code, (group, more, n) in joined(own(cases), own(quiet)).items():
         if code in CENTERS:
-            out[code] = {"cases": n, "steps": [step_figure(group, s, today, group, more) for s in CENTER_STEPS]}
+            out[code] = {"cases": n, "steps": [step_figure(group, s, today, more) for s in CENTER_STEPS]}
     return {"today": today.isoformat(), "centers": out}
 
 
@@ -932,7 +963,7 @@ def step_places(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> di
                 if not takes(s):
                     continue
                 for code, (group, more, _n) in groups[kind].items():
-                    fig = step_figure(group, s, today, group, more)
+                    fig = step_figure(group, s, today, more)
                     if fig["n"]:
                         places.append({"kind": kind, "code": code, "n": fig["n"], "median": fig["median"],
                                        "p90": fig.get("p90"), "windowDays": fig["windowDays"]})
@@ -952,7 +983,7 @@ def post_summaries(cases: list[dict], today: dt.date, quiet: list[dict] = ()) ->
     """Each consulate with OFFICE_FLOOR cases or more: its two steps."""
     steps = [s for s in STEPS if s["id"] in POST_STEPS]
     return {post: {"today": today.isoformat(), "cases": n,
-                   "steps": [step_figure(group, s, today, group, more) for s in steps]}
+                   "steps": [step_figure(group, s, today, more) for s in steps]}
             for post, (group, more, n) in joined(by_place(cases, "post"), by_place(quiet, "post")).items()}
 
 
@@ -1087,6 +1118,8 @@ def report_months(reports: list[dict], today: dt.date) -> list[dict]:
 def report_view(reports: list[dict], today: dt.date) -> dict:
     """The figures for one set of reports (one consulate's, or every one's). Only what a page may print: every
     breakdown, cell, week and median under REPORT_FLOOR comes back empty or None, so no page can print one by mistake.
+    The counts are exact from REPORT_FLOOR up, not by fives: the Privacy Policy sets that floor and says so, and fives
+    would leave a small consulate's page empty.
     Counts by answer are keyed by the form's ids; the page puts the form's words and order on them."""
     shown = lambda n: n >= REPORT_FLOOR  # noqa: E731
     since = lambda days: _plus(today, -(days - 1))  # noqa: E731
@@ -1169,16 +1202,14 @@ def k1_view(reports: list[dict], today: dt.date) -> dict:
 
 
 def slot_view(reports: list[dict], today: dt.date) -> dict:
-    """Open appointment slots people saw: how many reports saw one in the last SLOT_WINDOW days (a number of reports
-    says nothing about anyone), and the newest day one was seen in the last SLOT_NEWEST_DAYS, as its month alone below
-    REPORT_FLOOR such reports (as since_pause does: one person's day at a named consulate is theirs). None for the
-    newest when nobody saw one in that time, so a page has nothing to print."""
+    """Open appointment slots people saw: the month of the newest one seen in the last SLOT_NEWEST_DAYS, and how many
+    reports saw one in the last SLOT_WINDOW days. Nothing from fewer than REPORT_FLOOR reports (None, and a count of 0),
+    and never the day: every report here was sent on this site, and a day at a named consulate is one person's."""
     seen = [r["slot_seen"] for r in reports if r.get("slot_seen") and r["slot_seen"] >= _plus(today, -(SLOT_NEWEST_DAYS - 1))]
     recent = _plus(today, -(SLOT_WINDOW - 1))
-    newest = max(seen) if seen else None
-    if newest and len(seen) < REPORT_FLOOR:
-        newest = newest[:7]
-    return {"days": SLOT_WINDOW, "count": sum(1 for d in seen if d >= recent), "newest": newest}
+    count = sum(1 for d in seen if d >= recent)
+    return {"days": SLOT_WINDOW, "count": count if count >= REPORT_FLOOR else 0,
+            "newest": max(seen)[:7] if len(seen) >= REPORT_FLOOR else None}
 
 
 def expedite_view(reports: list[dict], today: dt.date) -> dict:
@@ -1354,21 +1385,25 @@ def _from_case(c: dict) -> dict | None:
 
 
 def since_pause(cases: list[dict], reports: list[dict], today: dt.date, facts: dict | None = None) -> dict:
-    """Each consulate with a regular interview reported since the pause began: how many, the first and the newest
-    day (the month alone below REPORT_FLOOR reports), newest first. A consulate with none isn't listed."""
+    """Each consulate with REPORT_FLOOR regular interviews or more reported since the pause began: how many, the first
+    and the newest, newest first. Under that nothing says so, the count included. The first and the newest print as a day
+    only when that day is a case's the search lists (`cases`), so public already; one from a report sent on this site is
+    one person's day at a named consulate, and prints as its month."""
     facts = facts or pause_facts()
     days: dict[str, list[str]] = {}
-    for x in [_from_report(r) for r in reports] + [x for x in map(_from_case, cases) if x]:
+    listed: set[tuple[str, str]] = set()
+    for x in map(_from_report, reports):
         if regular_interview(x, today, facts):
             days.setdefault(x["post"], []).append(x["interview"])
-    # Below REPORT_FLOOR the days show as their month only, as the priority date lines do: one person's interview day
-    # at a named consulate is theirs, a month among everyone's isn't.
-    posts = sorted(({"post": p, "count": len(d), "first": min(d), "newest": max(d)} for p, d in days.items()),
-                   key=lambda p: p["post"])
-    posts.sort(key=lambda p: (p["newest"], p["count"]), reverse=True)
-    for p in posts:
-        if p["count"] < REPORT_FLOOR:
-            p["first"], p["newest"] = p["first"][:7], p["newest"][:7]
+    for x in filter(None, map(_from_case, cases)):
+        if regular_interview(x, today, facts):
+            days.setdefault(x["post"], []).append(x["interview"])
+            listed.add((x["post"], x["interview"]))
+    as_shown = lambda post, day: day if (post, day) in listed else day[:7]  # noqa: E731
+    posts = sorted(({"post": p, "count": len(d), "first": as_shown(p, min(d)), "newest": as_shown(p, max(d))}
+                    for p, d in days.items() if len(d) >= REPORT_FLOOR), key=lambda p: p["post"])
+    # By month, then by how many: an order by the day would place a day that isn't shown.
+    posts.sort(key=lambda p: (p["newest"][:7], p["count"]), reverse=True)
     return {"today": today.isoformat(), "since": facts["since"], "posts": posts}
 
 
@@ -1494,29 +1529,35 @@ def account_code_view(events: list[dict], today: dt.date) -> dict:
     days (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for
     each form and code, how many people saw it, how many in the last 30 days, and the days from the form's filing to the
     update (median and middle half) once FLOOR people date both. Each person counts once per form and code, at their
-    first such update. Nothing names a person or a case."""
+    first such update. One the search lists (`listed`) counts singly, every other by fives, since the last 30 days move
+    a day at a time; a listed one stands over an earlier unlisted one of the same person, which would otherwise take a
+    public update off the count the day it was added. Nothing names a person or a case."""
     since = today - dt.timedelta(days=29)
-    first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None]] = {}
+    first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None, bool]] = {}
     for e in events:
         on, form, code, key = _day(e.get("on")), str(e.get("form") or ""), str(e.get("code") or ""), str(e.get("key") or "")
         if not (on and form and code and key) or on > today:
             continue
-        held = first.get((form, code, key))
-        if held is None or on < held[0]:
-            first[(form, code, key)] = (on, _day(e.get("filed")))
-    groups: dict[tuple[str, str], list[tuple[dt.date, dt.date | None]]] = {}
+        held, known = first.get((form, code, key)), bool(e.get("listed"))
+        if held is None or (not known, on) < (not held[2], held[0]):
+            first[(form, code, key)] = (on, _day(e.get("filed")), known)
+    groups: dict[tuple[str, str], list[tuple[dt.date, dt.date | None, bool]]] = {}
     for (form, code, _key), v in first.items():
         groups.setdefault((form, code), []).append(v)
     rows = []
     for (form, code), seen in groups.items():
         # Under FLOOR people a code stays off the table: one person's code (maybe typed by hand, maybe on a private
         # timeline) would point at them. The same floor holds the recent count.
-        if len(seen) < FLOOR:
+        shown = [(on, filed) for on, filed, known in seen if known]
+        rest = sorted(((on, filed) for on, filed, known in seen if not known), key=lambda v: (v[0], v[1] or v[0]))
+        people = len(shown) + whole_fives(len(rest))
+        if people < FLOOR:
             continue
-        days = [(on - filed).days for on, filed in seen if filed and 0 <= (on - filed).days <= ACCOUNT_DAYS_MAX]
+        took = lambda vs: [(on - filed).days for on, filed in vs if filed and 0 <= (on - filed).days <= ACCOUNT_DAYS_MAX]  # noqa: E731
+        days = took(shown) + fives(took(rest))
         q = _quartiles(days) if len(days) >= FLOOR else None
-        recent = sum(on >= since for on, _ in seen)
-        rows.append({"form": form, "code": code, "people": len(seen), "last30": recent if recent >= FLOOR else None,
+        recent = sum(on >= since for on, _ in shown) + whole_fives(sum(on >= since for on, _ in rest))
+        rows.append({"form": form, "code": code, "people": people, "last30": recent if recent >= FLOOR else None,
                      "dated": len(days), "median": q[1] if q else None, "p25": q[0] if q else None,
                      "p75": q[2] if q else None})
     rows.sort(key=lambda r: (-r["people"], r["form"], r["code"]))
@@ -1633,18 +1674,15 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
 
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
                   events: list[dict] | None = None, silent: list[dict] | None = None,
-                  listed: list[dict] | None = None,
                   details: list[dict] | None = None, quiet: list[dict] | None = None) -> dict[str, dict]:
     """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
     they were read ("reports:..." and "since-pause"; None when the export didn't send them), the account updates'
     ("account-codes", when the export sent the timelines' updates), and the NIW and EB-1 details' (DETAILS_KEY, when
-    the export sent them)."""
-    cases = prepared(green_card_cases(cases))
-    # The publicly listed cases, the only ones a place's figures count; without them no place has any.
-    listed = prepared(green_card_cases(listed or []))
-    # And the ones nobody listed: private timelines and saved cases that count (build_reported_cases.py quiet_cases).
+    the export sent them). `cases` are the ones the search lists (build_reported_cases.py public_cases); `quiet`, the
+    rest: timelines shared on this site, listed on the board or not, and saved cases that count (quiet_cases)."""
+    listed = prepared(green_card_cases(cases))
     quiet = prepared(green_card_cases(quiet or []))
-    out = {"all": summarize(cases, today, listed=listed), "family": summarize(cases, today, basis="family", listed=listed),
+    out = {"all": summarize(listed, today, quiet=quiet), "family": summarize(listed, today, basis="family", quiet=quiet),
            "priority-dates": priority_date_view(listed, today, quiet)}
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
     out["centers"] = center_summaries(listed, today, quiet)

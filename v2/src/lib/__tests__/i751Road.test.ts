@@ -42,9 +42,10 @@ describe("the 90 days to file (8 CFR 216.4(a)(1))", () => {
       "You can file your I-751 from 2027-04-01.",
       "That's 90 days before your card ends. It has to reach USCIS by 2027-06-29, the day before your conditional green card ends on 2027-06-30.",
     ]);
-    // Python: (date(2027, 6, 29) - date(2027, 5, 10)).days + 1 == 51, today counted.
-    expect(i751WindowLines(card, "2027-05-10", day)[0]).toBe("Your 90 days to file your I-751 are open: 51 days left.");
-    expect(i751WindowLines(card, "2027-06-29", day)[0]).toBe("Your 90 days to file your I-751 are open: 1 day left.");
+    // Python: (date(2027, 6, 29) - date(2027, 5, 10)).days == 50.
+    expect(i751WindowLines(card, "2027-05-10", day)[0]).toBe("Your 90 days to file your I-751 are open: 50 days left.");
+    expect(i751WindowLines(card, "2027-06-28", day)[0]).toBe("Your 90 days to file your I-751 are open: 1 day left.");
+    expect(i751WindowLines(card, "2027-06-29", day)[0]).toBe("Your 90 days to file your I-751 are open: today is the last day.");
     expect(i751WindowLines(card, "2027-06-30", day)[0]).toBe("Your 90 days to file your I-751 ended on 2027-06-29.");
     expect(i751WindowLines({ ...card, i751FilingDate: "2027-04-02" }, "2027-05-10", day)).toEqual([]);
     expect(i751WindowLines({}, "2027-05-10", day)).toEqual([]);
@@ -55,7 +56,7 @@ describe("the 90 days to file (8 CFR 216.4(a)(1))", () => {
       "The I-751 can be filed from 2027-04-01.",
       "That's 90 days before the client's card ends. It has to reach USCIS by 2027-06-29, the day before the client's conditional green card ends on 2027-06-30.",
     ]);
-    expect(i751WindowLines(card, "2027-05-10", day, true)[0]).toBe("The 90 days to file the I-751 are open: 51 days left.");
+    expect(i751WindowLines(card, "2027-05-10", day, true)[0]).toBe("The 90 days to file the I-751 are open: 50 days left.");
     expect(i751WindowLines(card, "2027-06-30", day, true)[0]).toBe("The 90 days to file the I-751 ended on 2027-06-29.");
     for (const today of ["2027-03-01", "2027-05-10", "2027-06-30"]) expect(i751WindowLines(card, today, day, true).join(" ")).not.toMatch(/\byou/i);
   });

@@ -62,8 +62,13 @@ export function EmbedGallery({ origin }: { origin: string }) {
         <Fragment key={g}>
           {" "}
           <PhoneFold
-            className="mt-6 sm:mt-10"
-            title={<h3 className="font-heading text-xl font-bold">{EMBED_GROUP_LABEL[g]}</h3>}
+            shutOn="both"
+            className="mt-4 border-b-2 border-border [&>summary]:py-2"
+            title={
+              <h3 className="min-w-0 flex-1 font-heading text-xl font-bold">
+                {`${EMBED_GROUP_LABEL[g]}: ${EMBEDS.filter((e) => e.group === g && e.slug !== lookup.slug).length} to embed`}
+              </h3>
+            }
           >
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
             {EMBEDS.filter((e) => e.group === g && e.slug !== lookup.slug).map((e) => (

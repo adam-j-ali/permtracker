@@ -49,22 +49,22 @@ export function I751WindowCalculator() {
       <DateRuler
         className="mt-6"
         from={r ? r.opens : null}
-        to={r ? r.expires : null}
+        to={r ? r.lastDay : null}
         fromLabel="Window opens"
-        toLabel="Card expires"
+        toLabel="Last day to file"
         today={today}
         leftWord="left to file"
-        marks={r ? [{ at: r.lastDay, label: "Last day to file", tone: "warn" as const }] : []}
+        inclusive
         emptyHint="Enter the date the card expires"
       />{" "}
       <div aria-live="polite">
         {r ? (
           <p className="mt-4 text-base leading-relaxed">
             <KeepWhole>{"File the I-751 from "}</KeepWhole>
-            <b className="font-bold">{dated(r.opens)}</b> to <b className="font-bold">{dated(r.lastDay)}</b>
+            <b className="font-bold">{dated(r.opens)}</b> to <b className="font-bold">{dated(r.lastDay)}</b>, the day before the card expires
             <KeepWhole>
               {r.stage === "early"
-                ? `. It hasn't opened yet. A joint petition has to arrive inside these ${I751_FILING_WINDOW_DAYS} days.`
+                ? `. The window hasn't opened yet. A joint petition has to arrive inside these ${I751_FILING_WINDOW_DAYS} days.`
                 : r.stage === "open"
                   ? `. The window is open now.`
                   : `. The window has closed. A late petition needs a written explanation, and USCIS excuses it only for good cause.`}
