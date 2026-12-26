@@ -14,6 +14,8 @@ export function Chapter({
   children,
   className,
   foldOnPhone = false,
+  foldLine,
+  foldOnWide = false,
 }: {
   id: string;
   title: string;
@@ -21,10 +23,14 @@ export function Chapter({
   children: ReactNode;
   className?: string;
   foldOnPhone?: boolean;
+  /** With `foldOnPhone`: what's inside, under the closed heading. */
+  foldLine?: string;
+  /** With `foldLine`: shut on a computer too. */
+  foldOnWide?: boolean;
 }) {
   return (
     // html already pads anchors by the header; this adds the sticky part bar (about 52px).
-    <PageSection id={id} title={title} lede={dek} className={cn("scroll-mt-14", className)} foldOnPhone={foldOnPhone}>
+    <PageSection id={id} title={title} lede={dek} className={cn("scroll-mt-14", className)} foldOnPhone={foldOnPhone} foldLine={foldLine} foldOnWide={foldOnWide}>
       {children}
     </PageSection>
   );
