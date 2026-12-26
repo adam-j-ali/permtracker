@@ -52,7 +52,7 @@ export function MovesChart({ days, kinds, what }: { days: readonly MovesChartDay
         first={days[0]!.words}
         last={days[days.length - 1]!.words}
         unit={kind.name.toLowerCase()}
-        topsFrom="sm"
+        fitTops
         partialKey="Still filling"
       />
     </>

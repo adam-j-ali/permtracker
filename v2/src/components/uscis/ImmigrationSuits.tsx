@@ -35,7 +35,7 @@ export function ImmigrationSuits() {
             top: formatInt(r.suits),
             tip: `Year to September ${r.year}\n${formatInt(r.suits)} lawsuits`,
           }))}
-          topsFrom="sm"
+          fitTops
         />
       </div>{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">

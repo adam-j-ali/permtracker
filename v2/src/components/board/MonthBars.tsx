@@ -198,7 +198,7 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
             first={shown[0]!.label}
             last={shown.at(-1)!.label}
             height="h-40 sm:h-52"
-            topsFrom="sm"
+            fitTops
             columns={columns}
             markKey={compare === "previous" ? `The ${GRAIN_WORD[grain]} before` : "A year earlier"}
             partialKey={lens === "filed" ? "Still taking filings" : "So far"}

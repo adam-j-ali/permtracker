@@ -53,7 +53,7 @@ export function OtherJobsTile({ jobs, dol, asOf }: {
           first={formatMonthShort(jobs.months[0]!.month) ?? ""}
           last={formatMonthShort(jobs.months.at(-1)!.month) ?? ""}
           height="h-36 sm:h-44"
-          topsFrom="sm"
+          fitTops
           columns={columns}
         />
       ) : null}
