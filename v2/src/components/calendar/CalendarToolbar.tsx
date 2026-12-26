@@ -215,7 +215,7 @@ export function CalendarToolbar(props: ToolbarProps<CalendarEvent, object>) {
               className={cn(
                 "min-h-11 px-4 text-sm transition-colors",
                 index > 0 && "border-l border-input",
-                view === v ? "bg-tint font-semibold" : "text-soft hover:bg-accent hover:text-foreground",
+                view === v ? "bg-primary font-semibold text-black" : "text-soft hover:bg-accent hover:text-foreground",
               )}
               aria-pressed={view === v}
             >
