@@ -136,7 +136,7 @@ describe("a search that finds nothing", () => {
   it("isn't recorded when the name lookup failed, since nothing was really asked", async () => {
     vi.stubGlobal("fetch", answering({ entitiesFail: true }));
     await typeAndSettle("zzqxv");
-    await screen.findByText(/corpus lookup didn/);
+    await screen.findByText(/name lookup didn/);
     await new Promise((r) => setTimeout(r, 400));
     expect(capture.mock.calls.filter(([name]) => name === "search_miss")).toEqual([]);
   });

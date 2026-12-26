@@ -136,4 +136,24 @@ describe("MasterSearch with the immigration courts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Decisions, year by year for Maria Garcia" }));
     expect(window.location.search).toBe("?programs=courts&group_by=fy&judge=J1&court_sort=fy-desc");
   });
+
+  it("lists the names under the box while they're typed, and picking one shows its decisions", async () => {
+    window.history.replaceState(null, "", "/case-search?programs=courts");
+    render(<MasterSearch />);
+    const box = screen.getByRole("combobox", { name: /Search by/ });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "garc" } });
+    const list = await screen.findByRole("group", { name: "Immigration judges" });
+    expect(screen.getByRole("option", { name: "Search for “garc”" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(list).getByRole("option", { name: "Maria Garcia" }));
+    expect(window.location.search).toBe("?programs=courts&group_by=fy&judge=J1&court_sort=fy-desc");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(box).toHaveValue("");
+  });
+
+  it("offers no such list on a search of DOL's cases", () => {
+    window.history.replaceState(null, "", "/case-search");
+    render(<MasterSearch />);
+    expect(screen.queryByRole("combobox", { name: /Search by/ })).toBeNull();
+  });
 });

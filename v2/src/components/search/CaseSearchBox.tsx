@@ -1,13 +1,16 @@
 "use client";
 
 import { MoreText } from "@/components/data/MoreText";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCyclingExample } from "@/hooks/useCyclingExample";
 import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
+import { SuggestPanel, useSuggestKeys, type SuggestOption } from "@/components/search/SuggestList";
+import { courtNameOf, useCourtNameOptions } from "@/components/search/useCourtNameOptions";
+import type { NameDim } from "@/lib/search/courts";
 import { SEARCH_PATH, targetFor } from "@/lib/search/address";
 import { namesHref, namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
@@ -44,6 +47,7 @@ export function CaseSearchBox({
   noteMore,
   action = SEARCH_PATH,
   examples = FIND_EXAMPLES,
+  onCourtName,
 }: {
   /** The words the search holds now. */
   value: string;
@@ -58,8 +62,15 @@ export function CaseSearchBox({
   action?: string;
   /** The examples the empty box goes through, where the page searches other things than the homepage's box. */
   examples?: readonly string[];
+  /**
+   * On a search of the immigration court decisions: the courts, judges and nationalities holding what's typed are listed
+   * under the box, and this narrows the search to the one picked.
+   */
+  onCourtName?: (dim: NameDim, code: string) => void;
 }) {
   const id = useId();
+  const listId = `${id}-names`;
+  const form = useRef<HTMLFormElement>(null);
   const [text, setText] = useState(value);
   const [focused, setFocused] = useState(false);
   // The same examples as the homepage's box, held while the box is in use.
@@ -67,8 +78,30 @@ export function CaseSearchBox({
   // A new search from elsewhere (a chip removed, Back) shows its words.
   useEffect(() => setText(value), [value]);
 
+  const typed = text.replace(/\s+/g, " ").trim();
+  const [dismissed, setDismissed] = useState(false);
+  const courtNames = useCourtNameOptions(text, onCourtName !== undefined && focused);
+  const options = useMemo(
+    (): SuggestOption[] => [{ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true }, ...courtNames.options],
+    [typed, courtNames.options],
+  );
+  // Never over a search already made: only while its words are being typed.
+  const open = onCourtName !== undefined && focused && !dismissed && typed.length >= 2 && typed !== value;
+  const take = (o: SuggestOption) => {
+    setDismissed(true);
+    const name = courtNameOf(o.id);
+    if (!name) {
+      form.current?.requestSubmit();
+      return;
+    }
+    setText("");
+    onCourtName?.(name.dim, name.code);
+  };
+  const keys = useSuggestKeys({ options, open, listId, onPick: take, setDismissed, canReopen: typed.length >= 2 });
+
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setDismissed(true);
     const line = formText(e.currentTarget, "q", text).trim();
     // A list goes whole to the search, which reads it as one (parseSearch); its chip stands for it, so the box empties.
     const listed = batchOf(line) !== null;
@@ -91,7 +124,7 @@ export function CaseSearchBox({
   };
 
   return (
-    <form role="search" method="get" action={action} onSubmit={submit} className={cn("group/form object p-4 sm:p-6", className)}>
+    <form ref={form} role="search" method="get" action={action} onSubmit={submit} className={cn("group/form object p-4 sm:p-6", className)}>
       <label htmlFor={id} className="font-heading text-xl font-bold leading-tight">
         {keepWhole(label)}
       </label>{" "}
@@ -120,7 +153,11 @@ export function CaseSearchBox({
             name="q"
             type="search"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setDismissed(false);
+            }}
+            {...(onCourtName ? { ...keys.input, onKeyDown: keys.onKeyDown } : {})}
             onPaste={(e) => onPasteLines(e, setText)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
@@ -130,14 +167,29 @@ export function CaseSearchBox({
             aria-describedby={`${id}-note`}
             placeholder={example}
             className={BOX_INPUT}
-          />
+          />{" "}
+          {open ? (
+            <SuggestPanel
+              listId={listId}
+              options={options}
+              active={keys.active}
+              onHover={keys.setActive}
+              onPick={take}
+              foot={courtNames.looking ? "Looking up names…" : courtNames.failed ? "Names couldn't be looked up just now. Search still reads them." : null}
+            />
+          ) : null}
         </RecentSearchesField>{" "}
         <button type="submit" className={cn(BOX_BUTTON, "max-sm:w-14 max-sm:px-0")}>
           <MagnifyingGlassIcon aria-hidden="true" className="size-6 group-data-[submitting]/form:hidden" weight="bold" />{" "}
           <SubmitSpinner size={24} />{" "}
           <span className="max-sm:sr-only">Search</span>
         </button>
-      </div>
+      </div>{" "}
+      {onCourtName ? (
+        <span aria-live="polite" aria-atomic="true" className="sr-only">
+          {open ? `${options.length} ${options.length === 1 ? "suggestion" : "suggestions"}.` : ""}
+        </span>
+      ) : null}
     </form>
   );
 }

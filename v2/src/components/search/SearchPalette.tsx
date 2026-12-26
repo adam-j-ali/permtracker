@@ -703,14 +703,13 @@ export function SearchPalette({
                 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
                 weight="bold"
               />{" "}
-              <span>Searching employers, firms and occupations…</span>
+              <span>Searching employers, law firms and jobs…</span>
             </p>
           ) : null}
           {entityError ? (
             <p role="status" className="px-3 py-2.5 text-sm text-soft">
-              The corpus lookup didn&apos;t load, so employers, firms and
-              occupations are missing from this list. The pages below still
-              work.
+              The name lookup didn&apos;t load, so employers, law firms and jobs are missing from this list. The pages
+              below still work.
             </p>
           ) : null}
           {/* The rows that act on exactly what was typed come first, whatever else matches: a number typed without

@@ -26,12 +26,12 @@ import {
   FileTextIcon,
   MagnifyingGlassIcon,
   QuestionIcon,
-  type Icon,
 } from "@phosphor-icons/react";
 
 import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
 import { RecentSearchesField, useRecentSearches } from "@/components/search/RecentSearches";
 import { useNameSuggestions } from "@/components/search/DidYouMean";
+import { SuggestPanel, useSuggestKeys, type SuggestOption } from "@/components/search/SuggestList";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useCyclingExample } from "@/hooks/useCyclingExample";
@@ -84,19 +84,6 @@ const SHOWN = {
 } as const;
 const DEBOUNCE_MS = 200;
 
-interface Option {
-  id: string;
-  group: string;
-  label: string;
-  note?: string;
-  /** The page it opens; none for the row that sends the form. */
-  href?: string;
-  /** A mark for the rows that act or come from this browser; the names are told apart by their headings. */
-  icon?: Icon;
-  /** The row Enter takes with nothing picked: sending the form. */
-  action?: boolean;
-}
-
 /** The headings of the names the lookup finds, as the list writes them. */
 const NAME_GROUPS: ReadonlySet<string> = new Set(["Employers", "Law firms", "Jobs"]);
 
@@ -110,15 +97,6 @@ function nameLike(text: string): boolean {
   const letters = (text.match(/[A-Za-z]/g) ?? []).length;
   return letters >= 2 && letters > (text.match(/\d/g) ?? []).length;
 }
-
-const PANEL =
-  "@container absolute -inset-x-0.5 top-full z-50 mt-1.5 border-2 border-foreground bg-popover text-left text-base text-popover-foreground shadow-hard animate-in fade-in-0 duration-150 motion-reduce:animate-none";
-const HEADING = "px-3 pb-1 pt-3 text-sm font-semibold text-muted-foreground";
-const ROW = "flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-foreground";
-/** The row the arrows are on: the box's own focus ring, drawn inside the row, on the hover grey. */
-const ACTIVE = "bg-accent ring-2 ring-inset ring-ring";
-/** The row Enter takes: the action, set apart the way the palette sets apart its own (a tinted row, a lime edge). */
-const ACTION_ROW = "border-l-4 border-primary bg-tint font-semibold dark:bg-muted";
 
 export interface FindBoxProps {
   className?: string;
@@ -145,7 +123,6 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const [value, setValue] = React.useState("");
   const [focused, setFocused] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
-  const [active, setActive] = React.useState(0);
   const [picked, setPicked] = React.useState<(typeof KINDS)[number] | null>(null);
   // Held while the box is in use, so the example never changes under the reader's eyes.
   const example = useCyclingExample(examples ?? NO_EXAMPLES, focused || value !== "");
@@ -214,9 +191,9 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const recents = useRecentSearches("public");
   const shown = SHOWN[useIsMobile() ? "phone" : "wide"];
 
-  const options = React.useMemo((): Option[] => {
+  const options = React.useMemo((): SuggestOption[] => {
     if (typed.length < 2) return [];
-    const out: Option[] = [];
+    const out: SuggestOption[] = [];
     if (record && recordHref) {
       out.push(
         record.kind === "receipt"
@@ -263,7 +240,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
     }
     // Named with "court" or "judge", they come before the employers; else after every other name.
     const courts = asking
-      ? courtPagesFor(typed, courtPages, shown).map((p): Option => ({
+      ? courtPagesFor(typed, courtPages, shown).map((p): SuggestOption => ({
           id: `court ${p.href}`,
           group: p.kind === "court" ? "Immigration courts" : "Immigration judges",
           label: p.name,
@@ -280,20 +257,6 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, courtPages, asking, guess.suggestions, shown, filedOn, dayHref]);
 
   const open = focused && !dismissed && options.length > 0;
-  // A new set of rows starts on the first, the row Enter takes anyway.
-  const optionKey = options.map((o) => o.id).join("|");
-  const [keyed, setKeyed] = React.useState(optionKey);
-  if (keyed !== optionKey) {
-    setKeyed(optionKey);
-    setActive(0);
-  }
-  const optionId = (i: number) => `${listId}-${i}`;
-
-  // The row the arrows are on stays in sight in a list that scrolls.
-  React.useEffect(() => {
-    if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" });
-  }, [active, open, listId]);
-
   const send = () => {
     const form = formRef.current;
     if (!form) return;
@@ -305,7 +268,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const [openingPending, startOpening] = React.useTransition();
   const openingNow = openingPending ? opening : null;
 
-  const pick = (o: Option, at: number) => {
+  const pick = (o: SuggestOption, at: number) => {
     if (o.action) {
       send();
       return;
@@ -322,39 +285,8 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
     startOpening(() => pushWithProgress(router, href));
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!open) {
-      if (e.key === "ArrowDown" && typed.length >= 2 && options.length > 0) {
-        e.preventDefault();
-        setDismissed(false);
-      }
-      return;
-    }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const step = e.key === "ArrowDown" ? 1 : -1;
-      setActive((i) => (i + step + options.length) % options.length);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      setDismissed(true);
-    } else if (e.key === "Enter") {
-      const o = options[active];
-      // The first row is what the form does on its own: let it.
-      if (!o || o.action) return;
-      e.preventDefault();
-      pick(o, active);
-    } else if (e.key === "Tab") {
-      setDismissed(true);
-    }
-  };
+  const keys = useSuggestKeys({ options, open, listId, onPick: pick, setDismissed, canReopen: typed.length >= 2 });
 
-  // Rows by group, in order, each row keeping its place in the whole list for the arrows.
-  const grouped: { heading: string; rows: { o: Option; i: number }[] }[] = [];
-  options.forEach((o, i) => {
-    const last = grouped[grouped.length - 1];
-    if (last && last.heading === o.group) last.rows.push({ o, i });
-    else grouped.push({ heading: o.group, rows: [{ o, i }] });
-  });
   const looking = asking && kinds === null;
   const said = openingNow
     ? `Opening ${openingNow}.`
@@ -395,11 +327,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             id={inputId}
             name="q"
             type="text"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={open}
-            aria-controls={open ? listId : undefined}
-            aria-activedescendant={open ? optionId(active) : undefined}
+            {...keys.input}
             aria-describedby={line ? lineId : undefined}
             value={value}
             required
@@ -420,7 +348,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             }
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            onKeyDown={onKeyDown}
+            onKeyDown={keys.onKeyDown}
             placeholder={picked ? picked.example : examples?.length ? example : placeholder}
             autoComplete="off"
             autoCapitalize="none"
@@ -432,36 +360,14 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             className={BOX_INPUT}
           />{" "}
           {open ? (
-            // A press on the list keeps focus in the box, so the list doesn't close before the press lands.
-            <div className={PANEL} onMouseDown={(e) => e.preventDefault()}>
-              <ul id={listId} role="listbox" aria-label="Suggestions">
-                {grouped.map((g) =>
-                  g.heading ? (
-                    <li key={g.heading} role="group" aria-label={g.heading}>
-                      <p aria-hidden="true" className={HEADING}>
-                        {g.heading}
-                      </p>{" "}
-                      <ul role="presentation">
-                        {g.rows.map(({ o, i }) => (
-                          <OptionRow key={o.id} o={o} i={i} id={optionId(i)} active={i === active} onPick={pick} onHover={setActive} />
-                        ))}
-                      </ul>
-                    </li>
-                  ) : (
-                    g.rows.map(({ o, i }) => (
-                      <OptionRow key={o.id} o={o} i={i} id={optionId(i)} active={i === active} onPick={pick} onHover={setActive} />
-                    ))
-                  ),
-                )}
-              </ul>{" "}
-              {looking ? (
-                <p className="border-t-2 border-border px-3 py-2 text-sm text-muted-foreground">Looking up names…</p>
-              ) : allFailed ? (
-                <p className="border-t-2 border-border px-3 py-2 text-sm text-muted-foreground">
-                  Names couldn&apos;t be looked up just now. Search still reads them.
-                </p>
-              ) : null}
-            </div>
+            <SuggestPanel
+              listId={listId}
+              options={options}
+              active={keys.active}
+              onHover={keys.setActive}
+              onPick={pick}
+              foot={looking ? "Looking up names…" : allFailed ? "Names couldn't be looked up just now. Search still reads them." : null}
+            />
           ) : null}
         </RecentSearchesField>{" "}
         <button
@@ -506,53 +412,5 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
         {said}
       </span>
     </form>
-  );
-}
-
-function OptionRow({
-  o,
-  i,
-  id,
-  active,
-  onPick,
-  onHover,
-}: {
-  o: Option;
-  i: number;
-  id: string;
-  active: boolean;
-  onPick: (o: Option, at: number) => void;
-  onHover: (i: number) => void;
-}) {
-  const Glyph = o.icon;
-  return (
-    <li
-      id={id}
-      role="option"
-      aria-selected={active}
-      onClick={() => onPick(o, i)}
-      onMouseMove={() => {
-        if (!active) onHover(i);
-      }}
-      className={cn(ROW, o.action && ACTION_ROW, active && ACTIVE)}
-    >
-      {Glyph ? (
-        <>
-          <Glyph aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />{" "}
-        </>
-      ) : null}
-      {/* In a wide list the note sits at the row's end; in a narrow one, under the name, every row alike. */}
-      <span className="flex min-w-0 flex-1 flex-col @xs:flex-row @xs:items-baseline @xs:justify-between @xs:gap-x-3">
-        <span className="min-w-0 break-words" translate="no">
-          {o.label}
-        </span>
-        {o.note ? (
-          <>
-            {" "}
-            <span className="shrink-0 text-sm font-normal text-muted-foreground">{o.note}</span>
-          </>
-        ) : null}
-      </span>
-    </li>
   );
 }

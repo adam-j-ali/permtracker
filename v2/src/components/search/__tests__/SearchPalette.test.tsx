@@ -47,7 +47,7 @@ describe("SearchPalette feedback", () => {
     await user.type(screen.getByRole("combobox"), "data");
 
     expect(
-      await screen.findByText(/Searching employers, firms and occupations/i),
+      await screen.findByText(/Searching employers, law firms and jobs/i),
     ).toBeInTheDocument();
   });
 
@@ -58,7 +58,7 @@ describe("SearchPalette feedback", () => {
     const input = screen.getByRole("combobox");
     await user.type(input, "microsoft");
     expect(
-      await screen.findByText(/Searching employers, firms and occupations/i),
+      await screen.findByText(/Searching employers, law firms and jobs/i),
     ).toBeInTheDocument();
 
     // Down to one character: nothing is in flight any more, and the box has to
@@ -68,7 +68,7 @@ describe("SearchPalette feedback", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText(/Searching employers, firms and occupations/i),
+        screen.queryByText(/Searching employers, law firms and jobs/i),
       ).not.toBeInTheDocument(),
     );
   });
@@ -83,7 +83,7 @@ describe("SearchPalette feedback", () => {
 
     await user.type(screen.getByRole("combobox"), "microsoft");
 
-    expect(await screen.findByText(/corpus lookup didn/i)).toBeInTheDocument();
+    expect(await screen.findByText(/name lookup didn/i)).toBeInTheDocument();
   });
 
   it("keeps the whole list of what it accepts in a hint that cannot truncate", () => {

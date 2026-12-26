@@ -302,6 +302,13 @@ export function MasterSearch({
     );
   }
 
+  // One court's, judge's or nationality's decisions, year by year.
+  const decisionsOf = (dim: NameDim, code: string): SearchQuery => ({
+    ...query,
+    text: null,
+    page: 1,
+    court: { ...EMPTY_COURT, on: true, group: ["fy"], sort: { key: "fy", dir: "desc" }, filters: { ...EMPTY_COURT.filters, [dim]: [code] } },
+  });
   const box = (
     <CaseSearchBox
       value={query.text ?? ""}
@@ -316,6 +323,7 @@ export function MasterSearch({
       noteMore={noteMore}
       examples={examples}
       action={path}
+      onCourtName={courts && !dol ? (dim, code) => show(decisionsOf(dim, code)) : undefined}
     />
   );
   // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with
@@ -430,14 +438,7 @@ export function MasterSearch({
             <CourtNameMatches
               words={words}
               nationalities={courts}
-              onPick={(dim, code) =>
-                show({
-                  ...query,
-                  text: null,
-                  page: 1,
-                  court: { ...EMPTY_COURT, on: true, group: ["fy"], sort: { key: "fy", dir: "desc" }, filters: { ...EMPTY_COURT.filters, [dim]: [code] } },
-                })
-              }
+              onPick={(dim, code) => show(decisionsOf(dim, code))}
             />
           ) : null}{" "}
           {/* Words that name an employer or a law firm: its page, its DOL cases (one press narrows to it, which is what
