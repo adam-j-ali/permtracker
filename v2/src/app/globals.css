@@ -392,6 +392,16 @@ html:has(.chapter-ground) {
 .fold-live[open] > summary * {
   color: inherit;
 }
+/* Over the "On this page" bar it reaches the page's edges, or that bar's chips show on both sides of it. A fold inside a
+   bordered card keeps to its card. */
+html:has(.chapter-ground) .fold-live[open]:not(.border-2 *) > summary {
+  box-shadow: -1rem 0 0 var(--foreground), 1rem 0 0 var(--foreground);
+}
+@media (min-width: 640px) {
+  html:has(.chapter-ground) .fold-live[open]:not(.border-2 *) > summary {
+    box-shadow: -1.5rem 0 0 var(--foreground), 1.5rem 0 0 var(--foreground);
+  }
+}
 /* An ink band inside a title keeps its own light text: the inherited colour is the page's ink in the dark theme. */
 .fold-live[open] > summary .dark {
   color: var(--foreground);
