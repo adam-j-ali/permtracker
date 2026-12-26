@@ -43,6 +43,18 @@ describe("the O-1 road's steps", () => {
     expect(states({ ...approved, o1StatusPath: "change" })).toEqual(["done", "done", "done", "now"]);
   });
 
+  it("is in the period from its first day on, whether or not the visa's day was typed", () => {
+    const at = (today: string, fields: Record<string, unknown>) =>
+      O1_ROAD.map((s) => o1StepStates(o1({ o1ApprovalDate: "2026-08-01", ...fields }), () => today)[s.id]);
+    const period = { o1ValidFromDate: "2026-08-15", o1ValidUntilDate: "2027-08-14" };
+    expect(at("2026-08-14", period)).toEqual(["done", "done", "now", "ahead"]);
+    expect(at("2026-08-15", period)).toEqual(["done", "done", "now", "now"]);
+    expect(at("2027-08-15", period)).toEqual(["done", "done", "now", "now"]);
+    // Only the last day typed: the page already says the person can work through it.
+    expect(at("2026-08-15", { o1ValidUntilDate: "2027-08-14" })).toEqual(["done", "done", "now", "now"]);
+    expect(at("2026-09-01", { ...period, o1DenialDate: "2026-08-20" })).toEqual(["done", "stopped", "ahead", "ahead"]);
+  });
+
   it("stops at the decision on a denial, unless a later approval came", () => {
     const denied = { o1FilingDate: "2026-06-01", o1DenialDate: "2026-08-01" };
     expect(states(denied)).toEqual(["done", "stopped", "ahead", "ahead"]);
