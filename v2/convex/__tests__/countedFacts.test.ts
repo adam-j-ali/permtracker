@@ -180,6 +180,22 @@ describe("whose cases count", () => {
     expect(JSON.stringify(got)).not.toContain("2026-06-06");
   });
 
+  it("a saved asylum case and the timeline its owner shared count as one person, and a stranger's as another", async () => {
+    const saved = { caseBasis: "asylum", i589FilingDate: "2025-01-01", asylumInterviewDate: "2025-01-31", asylumDecisionDate: "2025-02-10", asylumOfficeOutcome: "referred" };
+    const w = await world({ me: { ...NEW, cases: [saved] } });
+    const share = (n: number, over: Record<string, unknown>) =>
+      w.t.run((ctx) => ctx.db.insert("communityTimelines", {
+        editKeyHash: `key-${n}`, ipHash: `ip-${n}`, createdAt: n, updatedAt: n, public: false, status: "approved", category: "asylum", route: "adjustment", ...over,
+      } as never));
+    await share(1, { i589FiledOn: "2025-01-01", asylumInterviewOn: "2025-01-31" });
+    await share(2, { i589FiledOn: "2025-01-01", asylumInterviewOn: "2025-03-02" });
+    const { asylum } = await w.read();
+    expect(asylum).toHaveLength(2);
+    expect(new Set(asylum.map((r) => r.person)).size).toBe(2);
+    expect(asylum).toContainEqual(expect.objectContaining({ outcome: "referred", filedToInterview: 30, interviewToDecision: 10 }));
+    expect(asylum).toContainEqual(expect.objectContaining({ filedToInterview: 60 }));
+  });
+
   it("a case a firm and its client both keep counts once, from the copy holding more of it", async () => {
     const number = "G-100-26100-111111";
     const w = await world({

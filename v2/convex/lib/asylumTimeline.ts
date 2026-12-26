@@ -19,6 +19,15 @@ import { daysBetweenOrNull } from "./time";
 export const ASYLUM_TIMELINES_OPEN = true as boolean;
 
 /**
+ * Whether a person's own saved asylum case can fill the form with what they tick (src/lib/asylumTimelinePrefill.ts). On
+ * only while the policy's three "Case Data" lines that hold those facts carry ASYLUM_FROM_CASE_LINE, which the page prints
+ * from here once this is on.
+ */
+export const ASYLUM_FROM_CASE_OPEN = false as boolean;
+export const ASYLUM_FROM_CASE_LINE =
+  "If you choose to share an asylum timeline, we copy the ones you pick into its form for you to check, and nothing is shared until you press Save";
+
+/**
  * An asylum case's days at the asylum office, in the order it meets them. `after` names the days each can't come before:
  * the case form's own rules for the interview and the decision (V-GC-24, V-GC-25), and fingerprints between the filing
  * and the decision. Fingerprints can be taken again after an interview, so those two aren't held to an order.
@@ -57,6 +66,42 @@ export function asylumOrderProblem(t: Partial<Record<AsylumDateId, string>>): { 
   return null;
 }
 
+/** An asylum timeline's own answers, and who it counts as in the totals: a connection, or an account. */
+export type AsylumSource = Partial<Record<AsylumDateId, string>> & { asylumOutcome?: OfficeOutcome; asylumOffice?: string; ipHash: string };
+
+/**
+ * Whether a shared timeline and a saved case are one case: two days the same, or one the same and nothing they both hold
+ * that differs. Two people filed on one day read as one until something tells them apart, on purpose: counting too few
+ * keeps "from at least five people" true, and counting one person twice wouldn't.
+ */
+export function sameAsylumCase(a: AsylumSource, b: AsylumSource): boolean {
+  const both = ASYLUM_FIELDS.filter((f) => a[f] && b[f]);
+  const days = ASYLUM_DATES.filter(({ id }) => both.includes(id) && a[id] === b[id]).length;
+  return days >= 2 || (days === 1 && both.every((f) => a[f] === b[f]));
+}
+
+/**
+ * Shared timelines and counted saved cases with each case once. A person can do both, and filling the form from the case
+ * makes that the usual way: the two become one row, what they shared first, and everything that connection shared counts
+ * as the account's, so one person never adds two to a figure's people.
+ */
+export function asylumCasesOnce(shared: readonly AsylumSource[], saved: readonly AsylumSource[]): AsylumSource[] {
+  const used = new Set<AsylumSource>();
+  const account = new Map<string, string>();
+  const rows = shared.map((t) => {
+    const own = saved.filter((c) => sameAsylumCase(t, c));
+    for (const c of own) used.add(c);
+    if (own[0] && !account.has(t.ipHash)) account.set(t.ipHash, own[0].ipHash);
+    const row: Record<string, string> = {};
+    for (const f of ASYLUM_FIELDS) {
+      const v = t[f] || own.find((c) => c[f])?.[f];
+      if (v) row[f] = v;
+    }
+    return { row, ipHash: t.ipHash };
+  });
+  return [...rows.map(({ row, ipHash }) => ({ ...row, ipHash: account.get(ipHash) ?? ipHash }) as AsylumSource), ...saved.filter((c) => !used.has(c))];
+}
+
 /** The four waits the totals print, each between two of the days. */
 export const ASYLUM_WAITS = [
   { id: "filedToFingerprints", from: "i589FiledOn", to: "asylumBiometricsOn" },
@@ -74,7 +119,7 @@ export type AsylumTotalsRow = { person: number; office?: string; outcome?: Offic
  * id or case. `person` numbers the connections 1, 2, 3 in this list alone, so the totals can count people without
  * being handed anything about them. The rows are sorted by what they hold, so their order says nothing either.
  */
-export function asylumTotalsRows(timelines: readonly (Partial<Record<AsylumDateId, string>> & { asylumOutcome?: OfficeOutcome; asylumOffice?: string; ipHash: string })[]): AsylumTotalsRow[] {
+export function asylumTotalsRows(timelines: readonly AsylumSource[]): AsylumTotalsRow[] {
   const rows = timelines.map((t) => {
     const row: Omit<AsylumTotalsRow, "person"> = {};
     if (t.asylumOffice) row.office = t.asylumOffice;

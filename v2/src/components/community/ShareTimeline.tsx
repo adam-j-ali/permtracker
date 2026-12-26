@@ -80,7 +80,7 @@ import {
  *   of its own, so a person can have both kinds: picking the other kind opens the one this browser saved, and a save
  *   never writes over it. An asylum timeline is never listed, so it has no link to copy, no standing and no picture.
  * - The same choice offers an I-751 or an N-400 shared on its own, once AFTER_CARD_TIMELINES_OPEN is on, each under its own
- *   key. A `road` whose basis is one of them (that form's own page) holds that kind alone.
+ *   key. A `road` whose basis is one of the three (that form's own page, a person's own asylum case) holds that kind alone.
  *
  * Renders nothing when the build has no backend to post to.
  */
@@ -110,6 +110,13 @@ const ownPageOf = (k: TimelineKind) => AFTER_CARD_FORMS.find((f) => f.id === k)?
 const NO_UPDATES: readonly AccountEvent[] = [];
 
 const fullDay = (iso: string) => shortDate(iso) ?? iso;
+
+/**
+ * A form with `prefill` in it. A reading or a case fills only what the person hasn't answered; an asylum case's answers are
+ * ones they ticked one by one, so those take the place of an older answer.
+ */
+const filledWith = (form: TimelineInput, prefill: TimelineInput): TimelineInput =>
+  kindOf(prefill.category) === "asylum" ? { ...form, ...prefill } : mergeIntoTimeline(form, prefill);
 
 export function ShareTimeline({
   id = "share",
@@ -169,8 +176,9 @@ export function ShareTimeline({
 }) {
   const uid = useId();
   const offersAsylum = asylumAsked && ASYLUM_TIMELINES_OPEN;
-  // A form page's own kind, the only one its form holds.
-  const onlyKind = AFTER_CARD_TIMELINES_OPEN && isAfterCard(givenRoad?.basis) ? givenRoad.basis : null;
+  // The one kind a form holds when its page names it: that form's own page, or a person's own asylum case.
+  const onlyKind =
+    AFTER_CARD_TIMELINES_OPEN && isAfterCard(givenRoad?.basis) ? givenRoad.basis : ASYLUM_TIMELINES_OPEN && givenRoad?.basis === "asylum" ? "asylum" : null;
   const offersAfterCard = asylumAsked && AFTER_CARD_TIMELINES_OPEN;
   const offers = (k: TimelineKind): boolean =>
     onlyKind ? k === onlyKind : k === "green-card" || (k === "asylum" ? offersAsylum : offersAfterCard);
@@ -243,7 +251,7 @@ export function ShareTimeline({
     setDol({ permFiledOn: mine.permFiledOn, permCertifiedOn: mine.permCertifiedOn });
     // A saved timeline loads after the form drew: what the reader found joins it rather than being lost.
     const loaded = { ...empty, ...mine.input };
-    setForm(prefill ? mergeIntoTimeline(loaded, prefill) : loaded);
+    setForm(prefill ? filledWith(loaded, prefill) : loaded);
     setAdded(null);
     setCaseNumber(mine.caseNumber ?? "");
     // A returning author's form stays folded, so the page's own figures stay in view; a pasted code opens it, and so
@@ -289,7 +297,7 @@ export function ShareTimeline({
   useEffect(() => {
     if (!prefill) return;
     // A new reading arrives as a prop and fills the form once, and its yes is asked afresh.
-    setForm((f) => mergeIntoTimeline(f, prefill));
+    setForm((f) => filledWith(f, prefill));
     setTickedAt(null);
     setOpen(true);
   }, [prefill]);
