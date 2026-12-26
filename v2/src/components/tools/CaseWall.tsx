@@ -116,7 +116,7 @@ export function CaseWall({
                     // Neighbours soft yellow, still waiting (round 3, Oct 15
                     // 2026: no grey in charts); yours stays the dark green.
                     s.isSubject
-                      ? "border-foreground bg-data-good-ink"
+                      ? "border-foreground bg-primary"
                       : "border-foreground/40 bg-chart-yellow",
                   )}
                   style={{
@@ -151,7 +151,7 @@ export function CaseWall({
               </span>{" "}
               <span aria-hidden="true" className="block">
                 <span
-                  className={cn("block h-5 border", s.isSubject ? "border-foreground bg-data-good-ink" : "border-foreground/40 bg-chart-yellow")}
+                  className={cn("block h-5 border", s.isSubject ? "border-foreground bg-primary" : "border-foreground/40 bg-chart-yellow")}
                   style={{ width: `${Math.max(3, (s.pending / peak) * 100)}%` }}
                 />
               </span>{" "}
