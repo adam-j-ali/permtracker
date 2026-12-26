@@ -2085,5 +2085,10 @@
     "drawing": "wait",
     "credit": "Drawing: PERM Tracker",
     "alt": "A stopwatch"
+  },
+  "changelog/add-your-asylum-dates": {
+    "drawing": "interview",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two people talking across a desk"
   }
 }
