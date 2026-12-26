@@ -56,7 +56,8 @@ def probe_rules() -> None:
         (there / "data").symlink_to(HERE / "data")
 
         def rules() -> str:
-            out = subprocess.run([sys.executable, "-c", "import build_lca_cities as b\nprint(b.rules_of(b.read, b.plan, b.write_diff))"],
+            # No compiled copies: an edit of the same length in the same second would run the old one.
+            out = subprocess.run([sys.executable, "-B", "-c", "import build_lca_cities as b\nprint(b.rules_of(b.read, b.plan, b.write_diff))"],
                                  cwd=there, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": d})
             return out.stdout.strip() or out.stderr[-300:]
 
