@@ -17,6 +17,7 @@ export const API_CHANGES: readonly ApiChange[] = [
       "A new endpoint, POST /uscis/receipt-status: the last status we saw for one USCIS receipt number, with the day we checked it and a link to USCIS's own page. Send the number in the body, one a request. It has its own daily count: 25 on Free, 200 on Plus. Assistants connected with a key have it as get_receipt_status.",
       "POST /webhooks with an address and events you already have answers a 200 with that endpoint's id and existing: true, where it was a refusal. It never sends the secret again.",
       "POST /webhooks/{id}/rotate-secret is new: a new signing secret for an endpoint, shown once. Deliveries are signed with the old secret too for 24 hours, so nothing is refused while you change it. GET /webhooks gives each endpoint's previousSecretUntil.",
+      "Every GET that reads public records now carries an ETag. Send it back in If-None-Match, and if the answer hasn't changed you get a 304 with no body. It counts against the minute, never the day or the month. A case asked with live=1 has no ETag.",
     ],
   },
   {

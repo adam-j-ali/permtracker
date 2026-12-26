@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALL_API_ERRORS, API_ERRORS, errorAnchor } from "../errors";
 import { ASSISTANT_TOOLS, toolFor } from "../mcpTools";
-import { ALL_ENDPOINTS, ENDPOINTS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, openApiDocument, toolName } from "../openapi";
+import { ALL_ENDPOINTS, ENDPOINTS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, isTagged, openApiDocument, toolName } from "../openapi";
 import { sandboxAnswer } from "../sandbox";
 import { MetaSchema, ProblemSchema } from "../schemas";
 import { WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION } from "@convex/lib/webhookSign";
@@ -63,6 +63,16 @@ describe("the API description matches the API", () => {
     }
   });
 
+  it("documents an ETag on exactly the GETs that send one", () => {
+    const paths = (openApiDocument() as { paths: Record<string, Record<string, { responses: object } | undefined>> }).paths;
+    for (const e of ALL_ENDPOINTS.filter((x) => !x.method)) {
+      const src = readFileSync(join(V1, ...e.path.split("/").filter(Boolean).map((seg) => seg.replace(/^\{(.+)\}$/, "[$1]")), "route.ts"), "utf8");
+      const sends = /export const GET = (apiGet|entitySearchRoute|entityBySlugRoute)\b/.test(src);
+      expect(isTagged(e), e.path).toBe(sends);
+      const op = paths[e.path]?.get;
+      if (op) expect("304" in op.responses, e.path).toBe(sends);
+    }
+  });
 });
 
 type Doc = {

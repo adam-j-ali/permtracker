@@ -47,6 +47,15 @@ function errorText(e: unknown, fallback: string): string {
   return typeof data === "string" ? data : fallback;
 }
 
+interface ShownSecret {
+  url: string;
+  secret: string;
+  oldUntil?: number;
+}
+
+/** The button that made a secret goes away with it, so focus moves to the box, which also brings it into view. */
+const focusBox = (el: HTMLDivElement | null) => el?.focus();
+
 export default function WebhooksSection() {
   const mine = useQuery(api.webhooks.mine);
   const createEndpoint = useAction(api.webhooks.createEndpoint);
@@ -61,7 +70,8 @@ export default function WebhooksSection() {
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>(["case.status_changed"]);
   const [making, setMaking] = useState(false);
-  const [secret, setSecret] = useState<{ url: string; secret: string; oldUntil?: number } | null>(null);
+  // Newest first. A second one never takes the place of one still being copied: neither can be shown again.
+  const [secrets, setSecrets] = useState<readonly ShownSecret[]>([]);
   const [watchKind, setWatchKind] = useState<"case" | "employer">("case");
   const [watchTarget, setWatchTarget] = useState("");
   const [watching, setWatching] = useState(false);
@@ -96,7 +106,7 @@ export default function WebhooksSection() {
         toast.error(r.message);
         return;
       }
-      setSecret({ url, secret: r.secret });
+      setSecrets((all) => [{ url, secret: r.secret }, ...all]);
       setUrl("");
     } catch {
       toast.error("The endpoint wasn't added. Try again in a moment.");
@@ -111,8 +121,7 @@ export default function WebhooksSection() {
       toast.error(r.message);
       return;
     }
-    setSecret({ url: e.url, secret: r.secret, oldUntil: r.previousSecretUntil });
-    toast.success("The new secret is at the top of this section.");
+    setSecrets((all) => [{ url: e.url, secret: r.secret, oldUntil: r.previousSecretUntil }, ...all]);
   };
 
   const watch = async () => {
@@ -151,8 +160,15 @@ export default function WebhooksSection() {
             : `Signed calls to your server when something changes. ${mine.planLabel} plan: ${mine.endpointsAllowed} endpoints.`
         }
       >
-        {secret && (
-          <div className="object mb-6 p-4" role="status">
+        {secrets.map((secret, i) => (
+          <div
+            key={secret.secret}
+            ref={i === 0 ? focusBox : undefined}
+            tabIndex={-1}
+            role="group"
+            aria-label={`The signing secret for ${secret.url}`}
+            className="object mb-6 scroll-mt-24 p-4"
+          >
             <p className="mb-2 text-sm font-bold">
               The signing secret for {secret.url}. Copy it now: it isn&apos;t shown again.
               {secret.oldUntil ? ` The old one works until ${checkedLabel(secret.oldUntil)}, so change it on your server before then.` : ""}
@@ -165,11 +181,11 @@ export default function WebhooksSection() {
                 <CopyIcon aria-hidden="true" className="size-4" /> Copy
               </Button>
             </div>
-            <Button variant="ghost" size="sm" className="mt-3 min-h-[44px]" onClick={() => setSecret(null)}>
+            <Button variant="ghost" size="sm" className="mt-3 min-h-[44px]" onClick={() => setSecrets((all) => all.filter((s) => s !== secret))}>
               I&apos;ve saved it
             </Button>
           </div>
-        )}
+        ))}
 
         {mine.endpoints.length > 0 && (
           <ul className="mb-6 divide-y divide-border border-y-2 border-border">

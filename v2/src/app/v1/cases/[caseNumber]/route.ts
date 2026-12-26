@@ -26,4 +26,4 @@ export const GET = apiGet<{ caseNumber: string }>(async ({ url, caller }, { case
     };
   }
   return readCaseLive(caseNumber, { account: caller.account, plan: caller.plan });
-});
+}, { tagged: (url) => url.searchParams.get("live") !== "1" });

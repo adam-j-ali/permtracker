@@ -8,7 +8,8 @@
  * the read.
  *
  * A call is counted when it did its work: an answer or a "no such record".
- * A malformed request, a refusal and our own failure are not counted.
+ * A malformed request, a refusal and our own failure are not counted, and
+ * neither is a 304: the caller already holds that answer.
  *
  * A SANDBOX KEY (pt_test_) gets the same checks up to the minute limit, then
  * an answer from fixed sample data (./sandbox.ts): no read of the live records
@@ -18,6 +19,8 @@
  * Retry-After, the site's rule that no limit is silent.
  */
 import "server-only";
+
+import { createHash } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
@@ -188,6 +191,8 @@ export function settle(admitted: Admitted, counted: boolean, foundNothing = fals
 export interface ApiGetOptions<P extends Record<string, string>> {
   /** The scope the call needs; `read` by default, which every key holds. */
   scope?: ApiScope;
+  /** Whether an answer carries an ETag; every one does by default. A live lookup asks DOL each time, so it's always counted. */
+  tagged?: (url: URL) => boolean;
   /** A sandbox key's answer, when the shared sample answers by path don't fit. */
   sandbox?: (ctx: ApiContext, params: P) => Promise<ReadResult<unknown>> | ReadResult<unknown>;
 }
@@ -202,6 +207,23 @@ export function readResponse(result: ReadResult<unknown>, headers: Record<string
   }
   return NextResponse.json({ data: result.data, meta: result.meta }, { headers: { ...BASE_HEADERS, ...headers } });
 }
+
+/**
+ * The answer's ETag: a hash of the whole body, so a 304 can only mean the caller holds this exact answer. Weak, because
+ * the front door compresses on the way out and turns a strong one into this anyway.
+ */
+function etagOf(body: string): string {
+  return `W/"${createHash("sha256").update(body).digest("base64url").slice(0, 27)}"`;
+}
+
+/** Whether the caller holds this answer. `*` names no answer: a 304 to it would say a record exists without counting. */
+function holds(request: Request, etag: string): boolean {
+  const sent = request.headers.get("if-none-match");
+  return !!sent && sent.split(",").some((t) => t.trim().replace(/^(?!W\/)/, "W/") === etag);
+}
+
+/** An answer a caller may keep and ask about again. Kept by its own client alone, and never used unasked. */
+const TAGGED_HEADERS = { "Cache-Control": "private, no-cache", Vary: "Authorization, X-API-Key" } as const;
 
 /** Wrap a read as a GET handler for a /v1 route. */
 export function apiGet<P extends Record<string, string>>(
@@ -224,7 +246,16 @@ export function apiGet<P extends Record<string, string>>(
       console.error("[api] read failed", admitted.rateHeaders["X-Request-Id"], url.pathname, err instanceof Error ? err.message : err);
       return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.", { headers: admitted.rateHeaders });
     }
-    return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
+    if (!result.ok || opts.tagged?.(url) === false) {
+      return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
+    }
+    const body = JSON.stringify({ data: result.data, meta: result.meta });
+    const etag = etagOf(body);
+    const unchanged = holds(request, etag);
+    const headers = { ...BASE_HEADERS, ...TAGGED_HEADERS, ...settle(admitted, !unchanged), ETag: etag };
+    return unchanged
+      ? new NextResponse(null, { status: 304, headers })
+      : new NextResponse(body, { headers: { ...headers, "Content-Type": "application/json" } });
   };
 }
 
