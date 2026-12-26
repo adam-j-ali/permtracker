@@ -17,6 +17,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { bulletinKindSearchHref, bulletinSearchHref } from "@/lib/bulletinSearch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { COUNTRY_LABEL, cutoffLabel, gapLabel, sameMonthMoves } from "@/lib/bulletinNext";
+import { PhonePart } from "@/components/ui/phone-part";
 import { FAMILY_WHO, LINE_CATEGORY_SHORT } from "@/lib/bulletinLines";
 import { formatMonth } from "@/lib/dolFormat";
 import { FAMILY_ALERT_CATEGORIES, linePath } from "@convex/lib/bulletinLineNames";
@@ -279,16 +280,22 @@ export default async function FamilyBulletinPage() {
               dates for filing they qualify. */}
           <UscisChartNote charts={uscisCharts} only="family" className="mt-8" />
           <ConsularPauseNote className="mt-6" />{" "}
+          <PhonePart shutOn="both" title={`Dates for filing, ${formatMonth(board.lastMonth)}`} line={`F2A, rest of world: ${cutoffLabel(board.datesForFiling.find((c) => c.category === "F2A" && c.country === "worldwide")?.latest ?? null)}.`} className="mt-10">
+            <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
           <Board
             cells={board.datesForFiling}
             lastMonth={board.lastMonth}
             title={`Dates for filing, ${formatMonth(board.lastMonth)}`}
             note="The chart USCIS sometimes lets applicants file an I-485 against, ahead of final action. USCIS decides each month whether it applies. The bulletin doesn't."
           />
+            </div>
+          </PhonePart>
         </>
       ) : null}
 
       {board ? (
+        <PhonePart shutOn="both" title={`What earlier ${MONTH_NAMES[nextMonth - 1]} bulletins did`} line={`${series.filter((b) => Number(b.bulletinMonth.slice(5, 7)) === nextMonth).length} earlier ${MONTH_NAMES[nextMonth - 1]} bulletins, category by category.`} className="mt-10">
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section className="mt-10">
           <h2 className={SECTION_TITLE}>What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -297,6 +304,8 @@ export default async function FamilyBulletinPage() {
           </p>{" "}
           <EarlierMonthFolds sections={earlier} month={MONTH_NAMES[nextMonth - 1]!} newest={formatMonth(board.lastMonth) ?? board.lastMonth} />
         </section>
+          </div>
+        </PhonePart>
       ) : null}{" "}
 
       {awaiting ? <FamilyAwaiting data={awaiting} names={CATEGORY} /> : null}
