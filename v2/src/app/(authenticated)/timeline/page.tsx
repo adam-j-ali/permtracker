@@ -18,6 +18,7 @@
  */
 
 import type { Metadata } from "next";
+import { CaseCorpus } from "@/components/app/CaseCorpus";
 import { TimelinePageClient } from "./TimelinePageClient";
 
 export const metadata: Metadata = {
@@ -26,5 +27,9 @@ export const metadata: Metadata = {
 };
 
 export default function TimelinePage() {
-  return <TimelinePageClient />;
+  return (
+    <CaseCorpus page="timeline">
+      <TimelinePageClient />
+    </CaseCorpus>
+  );
 }

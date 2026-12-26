@@ -282,8 +282,9 @@ export type H4DateId = (typeof H4_DATES)[number]["id"];
  * The National Visa Center's steps on a case finishing abroad, before its interview, in State's order: the case form's
  * own steps (CONSULAR_DATE_FIELDS, `caseField`) under the names the case form gives them. A consular timeline's
  * interview and visa are its `interviewOn` and `greenCardOn`, as they always were. Kept apart from DATE_FIELDS, so no
- * board, office, case or weekly count draws them: they count only in the consular figures the server works out
- * (scripts/lib_reported_summary.py, the documentarily complete day as `nvc_complete`).
+ * office, case or weekly count draws them: they count in the consular figures the server works out
+ * (scripts/lib_reported_summary.py, the documentarily complete day as `nvc_complete`), and a listed row gives them as
+ * days only where its author's save was told so (NVC_ROW_OPEN).
  */
 export const NVC_DATES = [
   { id: "nvcReceivedOn", caseField: "nvcReceivedDate", label: GREEN_CARD_FIELD_LABELS.nvcReceivedDate },
@@ -305,6 +306,19 @@ export type NvcDateId = (typeof NVC_DATES)[number]["id"];
  * refuses them (validateTimeline), and no read hands one back.
  */
 export const NVC_TIMELINE_OPEN = true;
+
+/**
+ * Whether a listed row may give these steps, as days from filing. Opens with the Privacy Policy's sentence that says so
+ * (policy-covers-switches.test.ts). A timeline saved before that sentence was shared for the figures alone, so the
+ * switch isn't enough: the row needs `nvcOnRow` too, which only a save from a form that carries the sentence writes
+ * (`tellsNvcRow`, sent by the browser) and any later save without it takes away. A copy of the page opened before the
+ * release sends none, and no approval or other write sets it.
+ */
+export const NVC_ROW_OPEN = true as boolean;
+
+/** Whether a save from this form was told its National Visa Center steps join the row. `open` is NVC_ROW_OPEN as the caller imported it. */
+export const tellsNvcRow = (form: Pick<TimelineInput, "route" | NvcDateId>, open: boolean = NVC_ROW_OPEN): boolean =>
+  open && form.route === "consular" && NVC_DATES.some((f) => Boolean(form[f.id]));
 
 /** How the H-4 work permit went in: with the I-539 extension, or on its own. Asked beside its dates. */
 export const H4_EAD_ROUTES = [
@@ -333,8 +347,9 @@ export const INTERVIEW_OUTCOMES = [
 export type InterviewOutcomeId = (typeof INTERVIEW_OUTCOMES)[number]["id"];
 
 /**
- * Days with a rule of their own: a denied I-140 or I-485, the interview some relatives get on the I-130, and the
- * consulate's steps after its interview (abroad, the visa is `greenCardOn`). They count in the figures, and a listed
+ * Days with a rule of their own: a denied I-140 or I-485, the interview some relatives get on the I-130, the day the
+ * person was told their interview was scheduled (`notice`, which counts in how much notice people get and in no other
+ * figure), and the consulate's steps after its interview (abroad, the visa is `greenCardOn`). They count in the figures, and a listed
  * timeline's row shows them as days too (`ROW_STEPS`). Kept apart from DATE_FIELDS, so no office or case count draws one.
  * `filing` is the day each is counted from, and `approval` the one a denial can't sit beside and any other can't come
  * after. Each kind is taken only while its own switch is on.
@@ -343,6 +358,7 @@ export const FIGURE_DATES = [
   { id: "i140DeniedOn", label: "I-140 denied", kind: "denial", basis: "employment", routes: ["adjustment", "consular"], filing: "i140FiledOn", approval: "i140ApprovedOn" },
   { id: "i485DeniedOn", label: "I-485 denied", kind: "denial", basis: null, routes: ["adjustment"], filing: "i485FiledOn", approval: "greenCardOn" },
   { id: "i130InterviewOn", label: "Interview on the I-130", kind: "interview", basis: "family", routes: ["adjustment", "consular"], filing: "i130FiledOn", approval: "i130ApprovedOn" },
+  { id: "interviewScheduledOn", label: "Interview scheduled", kind: "notice", basis: null, routes: ["adjustment", "consular"], filing: "i485FiledOn", approval: "interviewOn" },
   { id: "consularAdminProcessingOn", label: GREEN_CARD_FIELD_LABELS.consularAdminProcessingDate, kind: "consulate", basis: null, routes: ["consular"], filing: "interviewOn", approval: "greenCardOn" },
   { id: "consularDocumentsSentOn", label: "Documents the 221(g) asked for sent", kind: "consulate", basis: null, routes: ["consular"], filing: "consularAdminProcessingOn", approval: "greenCardOn" },
   { id: "passportReturnedOn", label: "Passport back with the visa", kind: "consulate", basis: null, routes: ["consular"], filing: "greenCardOn", approval: "usEntryOn" },
@@ -352,7 +368,8 @@ export type FigureDate = (typeof FIGURE_DATES)[number];
 export type FigureDateId = FigureDate["id"];
 
 /**
- * Whether a shared timeline may keep a denial, an I-130's interview, and the consulate's steps after its interview (the
+ * Whether a shared timeline may keep a denial, an I-130's interview, the day its author was told their interview was
+ * scheduled, and the consulate's steps after its interview (the
  * 221(g) and its reason, the documents sent, the passport back and the entry to the US). Each is off until the Privacy Policy's
  * "Timelines You Share" names it (policy-covers-switches.test.ts holds them to that text). While one is off, the form
  * doesn't ask, the HTTP layer drops it (timelineTextFields), every save refuses it (validateTimeline), and no read hands
@@ -361,10 +378,11 @@ export type FigureDateId = FigureDate["id"];
 export const DENIED_DATES_OPEN = true as boolean;
 export const I130_INTERVIEW_OPEN = true as boolean;
 export const CONSULATE_STEPS_OPEN = true as boolean;
+export const INTERVIEW_SCHEDULED_OPEN = true as boolean;
 
 /** The figure dates a save takes. The caller passes the switches it imported, so a test can turn them. */
-export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN, consulate: boolean = CONSULATE_STEPS_OPEN): readonly FigureDate[] =>
-  FIGURE_DATES.filter((f) => ({ denial: denied, interview, consulate })[f.kind]);
+export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN, consulate: boolean = CONSULATE_STEPS_OPEN, notice: boolean = INTERVIEW_SCHEDULED_OPEN): readonly FigureDate[] =>
+  FIGURE_DATES.filter((f) => ({ denial: denied, interview, consulate, notice })[f.kind]);
 
 /** Whether these figure dates hold the consulate's steps, and so the 221(g)'s reason, which shares their switch. */
 export const takesHoldReason = (figures: readonly FigureDate[]): boolean => figures.some((f) => f.kind === "consulate");
@@ -544,8 +562,23 @@ export const RFE_OUTCOMES = [
 ] as const;
 export type RfeOutcomeId = (typeof RFE_OUTCOMES)[number]["id"];
 
-/** One RFE: the form it was on, what it asked, its dates and how it ended. */
+/** What USCIS sent, if the person says. An entry that doesn't say is a request for evidence, as the form has always called it. */
+export const RFE_NOTICES = [
+  { id: "rfe", label: "A request for evidence (RFE)" },
+  { id: "noid", label: "A notice of intent to deny (NOID)" },
+] as const;
+export type RfeNoticeId = (typeof RFE_NOTICES)[number]["id"];
+
+/**
+ * Whether a timeline may say a notice was one of intent to deny. On only while the Privacy Policy's "Timelines You Share"
+ * prints the sentence that names it, which this same switch prints (policy-covers-switches.test.ts). While off, the form
+ * doesn't ask, the HTTP layer drops the answer, every save refuses it, and no read hands one back.
+ */
+export const NOID_OPEN = true as boolean;
+
+/** One RFE, or a notice of intent to deny: which it was, the form it was on, what it asked, its dates and how it ended. */
 export interface RfeEntry {
+  notice?: RfeNoticeId;
   form: RfeFormId;
   reason?: RfeReasonId;
   issuedOn?: string;
@@ -690,6 +723,7 @@ export interface TimelineInput {
   i140DeniedOn?: string | null;
   i485DeniedOn?: string | null;
   i130InterviewOn?: string | null;
+  interviewScheduledOn?: string | null;
   consularAdminProcessingOn?: string | null;
   consularDocumentsSentOn?: string | null;
   passportReturnedOn?: string | null;
@@ -706,13 +740,14 @@ export interface TimelineInput {
   contacts?: readonly { on?: string | null; kind?: string | null }[] | null;
   /** Updates in the person's USCIS account, as the form sends them. */
   accountEvents?: readonly { on?: string | null; form?: string | null; code?: string | null }[] | null;
+  rfeNotice?: string | null;
   rfeForm?: string | null;
   rfeReason?: string | null;
   rfeIssuedOn?: string | null;
   rfeRespondedOn?: string | null;
   rfeOutcome?: string | null;
   /** RFEs after the first, as the form sends them. */
-  moreRfes?: readonly { form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null }[] | null;
+  moreRfes?: readonly { notice?: string | null; form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null }[] | null;
   /** Papers beside the case (PAPER_KINDS), taken only while PAPERS_OPEN is on. */
   papers?: readonly { kind?: string | null; filedOn?: string | null; decidedOn?: string | null; cardOn?: string | null; premium?: boolean | null }[] | null;
   /** An asylum timeline's fields (./asylumTimeline.ts), kept only on one, and only while ASYLUM_TIMELINES_OPEN is on. */
@@ -773,6 +808,7 @@ export interface TimelineFields {
   i140DeniedOn?: string;
   i485DeniedOn?: string;
   i130InterviewOn?: string;
+  interviewScheduledOn?: string;
   consularAdminProcessingOn?: string;
   consularDocumentsSentOn?: string;
   passportReturnedOn?: string;
@@ -786,6 +822,7 @@ export interface TimelineFields {
   contacts?: Contact[];
   /** Sorted by day, exact repeats dropped. */
   accountEvents?: AccountEvent[];
+  rfeNotice?: RfeNoticeId;
   rfeForm?: RfeFormId;
   rfeReason?: RfeReasonId;
   rfeIssuedOn?: string;
@@ -827,16 +864,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | "rfeNotice" | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
  * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details, the figure dates and an asylum timeline's fields, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN): readonly TimelineTextField[] {
-  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN): readonly TimelineTextField[] {
+  if (!noidOpen && !open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(noidOpen ? (["rfeNotice"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -855,6 +892,7 @@ export type TimelineChoiceField =
   | "i140Center"
   | "fieldOffice"
   | "i485Center"
+  | "rfeNotice"
   | "rfeForm"
   | "rfeReason"
   | "rfeOutcome"
@@ -878,6 +916,7 @@ export type TimelineProblem =
   | { code: "office-consular" }
   | { code: "adjustment-only"; field: DateFieldId | DetailDateId | FigureDateId }
   | { code: "figure-date-held"; field: FigureDateId }
+  | { code: "notice-held" }
   | { code: "figure-date-order"; field: FigureDateId }
   | { code: "figure-date-alone"; field: FigureDateId }
   | { code: "hold-reason-held" }
@@ -955,7 +994,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN): ValidationResult {
   if (afterCardOpen && isAfterCard(input.category)) return validateAfterCard(input, input.category, today);
   if (asylumOpen && input.category === ASYLUM_CATEGORY.id) return validateAsylum(input, today);
   const out: TimelineFields = { public: input.public === true };
@@ -977,6 +1016,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     ["i140Center", I140_CENTERS, input.i140Center, "I-140 office"],
     ["fieldOffice", OFFICE_CHOICES, input.fieldOffice, "USCIS office"],
     ["i485Center", I485_CENTERS, input.i485Center, "service center"],
+    ["rfeNotice", RFE_NOTICES, input.rfeNotice, "kind of notice"],
     ["rfeForm", RFE_FORMS, input.rfeForm, "RFE form"],
     ["rfeReason", RFE_REASONS, input.rfeReason, "RFE reason"],
     ["rfeOutcome", RFE_OUTCOMES, input.rfeOutcome, "RFE outcome"],
@@ -996,6 +1036,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   }
   if (out.interviewCovered !== undefined && !coveredOpen) {
     return { ok: false, code: "interview-covered-held", message: "A timeline can't keep what the interview covered yet." };
+  }
+  if (!noidOpen && (out.rfeNotice !== undefined || (Array.isArray(input.moreRfes) && input.moreRfes.some((e) => e?.notice)))) {
+    return { ok: false, code: "notice-held", message: "A timeline can't keep which kind of notice it was yet." };
   }
   // The tick is hidden once the road or the interview's answer changes, so one left from before is dropped, not refused.
   if (!takesInterviewCovered(out)) delete out.interviewCovered;
@@ -1042,11 +1085,12 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     // With no first RFE, the earliest of the rest becomes it, so every reader finds the first in its own fields.
     const list = [...more.value];
     if (out.rfeForm === undefined) {
-      if (out.rfeReason || out.rfeIssuedOn || out.rfeRespondedOn || out.rfeOutcome) {
-        return { ok: false, code: "rfe-form", message: "Say which form the RFE was on." };
+      if (out.rfeNotice || out.rfeReason || out.rfeIssuedOn || out.rfeRespondedOn || out.rfeOutcome) {
+        return { ok: false, code: "rfe-form", message: "Say which form the RFE or notice was on." };
       }
       const head = list.shift()!;
       out.rfeForm = head.form;
+      if (head.notice) out.rfeNotice = head.notice;
       if (head.reason) out.rfeReason = head.reason;
       if (head.issuedOn) out.rfeIssuedOn = head.issuedOn;
       if (head.respondedOn) out.rfeRespondedOn = head.respondedOn;
@@ -1103,6 +1147,8 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   if (!DATE_FIELDS.some((f) => out[f.id] !== undefined)) {
     return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
   }
+  // The day is hidden once the interview was waived, so one left from before is dropped, not refused.
+  if (out.interview === "waived") delete out.interviewScheduledOn;
   // A figure date from the other kind of case is dropped with that kind's own dates.
   for (const f of figures) {
     if (f.basis !== null && f.basis !== basisOf(out.category)) delete out[f.id];
@@ -1114,8 +1160,13 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
       if (problem) return problem;
       continue;
     }
-    if (before(out[f.filing], on)) {
+    // Abroad there's no I-485: a consulate's interview comes after the petition.
+    const filed = f.kind === "notice" && out.route === "consular" ? (out.i140FiledOn ?? out.i130FiledOn) : out[f.filing];
+    if (before(filed, on)) {
       return { ok: false, code: "figure-date-order", field: f.id, message: `This day is before its filing: ${f.label}.` };
+    }
+    if (f.kind === "notice" && before(on, out[f.approval])) {
+      return { ok: false, code: "figure-date-order", field: f.id, message: "The interview is dated before the day you were told it was scheduled." };
     }
     if (f.kind === "denial" && out[f.approval] !== undefined) {
       return { ok: false, code: "figure-date-order", field: f.id, message: "The same filing is dated both approved and denied. Keep the one that stands." };
@@ -1163,11 +1214,11 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     return { ok: false, code: "biometrics-no-date", message: "Waived or reused biometrics have no appointment date. Remove the date, or say you attended." };
   }
   if (before(out.rfeIssuedOn, out.rfeRespondedOn)) {
-    return { ok: false, code: "rfe-order", message: "The RFE response is dated before the RFE." };
+    return { ok: false, code: "rfe-order", message: "The response is dated before the RFE or notice it answers." };
   }
-  const rfeAny = out.rfeForm || out.rfeReason || out.rfeIssuedOn || out.rfeRespondedOn || out.rfeOutcome;
+  const rfeAny = out.rfeForm || out.rfeNotice || out.rfeReason || out.rfeIssuedOn || out.rfeRespondedOn || out.rfeOutcome;
   if (rfeAny && !out.rfeForm) {
-    return { ok: false, code: "rfe-form", message: "Say which form the RFE was on." };
+    return { ok: false, code: "rfe-form", message: "Say which form the RFE or notice was on." };
   }
   if (out.route === "consular") {
     if (out.fieldOffice !== undefined || out.i485Center !== undefined) {
@@ -1345,14 +1396,16 @@ function readMoreRfes(
   today: string,
 ): { ok: true; value: RfeEntry[] | undefined } | ({ ok: false; message: string } & TimelineProblem) {
   if (raw === undefined || raw === null) return { ok: true, value: undefined };
-  if (!Array.isArray(raw)) return { ok: false, code: "rfe-form", message: "Say which form each RFE was on." };
+  if (!Array.isArray(raw)) return { ok: false, code: "rfe-form", message: "Say which form each RFE or notice was on." };
   if (raw.length > MAX_MORE_RFES) {
-    return { ok: false, code: "rfe-many", message: `A timeline keeps ${MAX_MORE_RFES + 1} RFEs at most. Keep the ones that matter most to you.` };
+    return { ok: false, code: "rfe-many", message: `A timeline keeps ${MAX_MORE_RFES + 1} RFEs and notices at most. Keep the ones that matter most to you.` };
   }
   const out: RfeEntry[] = [];
   for (const e of raw) {
     const form = pick(RFE_FORMS, e?.form);
-    if (form === undefined || form === null) return { ok: false, code: "rfe-form", message: "Say which form each RFE was on." };
+    if (form === undefined || form === null) return { ok: false, code: "rfe-form", message: "Say which form each RFE or notice was on." };
+    const notice = pick(RFE_NOTICES, e?.notice);
+    if (notice === null) return { ok: false, code: "choice", field: "rfeNotice", message: "That kind of notice isn't one this form records." };
     const reason = pick(RFE_REASONS, e?.reason);
     if (reason === null) return { ok: false, code: "choice", field: "rfeReason", message: "That RFE reason isn't one this form records." };
     const outcome = pick(RFE_OUTCOMES, e?.outcome);
@@ -1360,8 +1413,8 @@ function readMoreRfes(
     const issuedOn = isoOrUndefined(e?.issuedOn, today);
     const respondedOn = isoOrUndefined(e?.respondedOn, today);
     if (issuedOn === null || respondedOn === null) return { ok: false, code: "date", message: "Enter each date as YYYY-MM-DD, from 2005 on and not in the future." };
-    if (issuedOn && respondedOn && respondedOn < issuedOn) return { ok: false, code: "rfe-order", message: "The RFE response is dated before the RFE." };
-    out.push({ form, ...(reason ? { reason } : {}), ...(issuedOn ? { issuedOn } : {}), ...(respondedOn ? { respondedOn } : {}), ...(outcome ? { outcome } : {}) });
+    if (issuedOn && respondedOn && respondedOn < issuedOn) return { ok: false, code: "rfe-order", message: "The response is dated before the RFE or notice it answers." };
+    out.push({ ...(notice ? { notice } : {}), form, ...(reason ? { reason } : {}), ...(issuedOn ? { issuedOn } : {}), ...(respondedOn ? { respondedOn } : {}), ...(outcome ? { outcome } : {}) });
   }
   out.sort((a, b) => (a.issuedOn ?? "").localeCompare(b.issuedOn ?? ""));
   return { ok: true, value: out.length > 0 ? out : undefined };
@@ -1405,9 +1458,9 @@ function readPapers(
 }
 
 /** Every RFE a timeline reports: the first, kept in its own fields, then the rest. */
-export function rfesOf(r: Pick<TimelineFields, "rfeForm" | "rfeReason" | "rfeIssuedOn" | "rfeRespondedOn" | "rfeOutcome" | "moreRfes">): RfeEntry[] {
+export function rfesOf(r: Pick<TimelineFields, "rfeNotice" | "rfeForm" | "rfeReason" | "rfeIssuedOn" | "rfeRespondedOn" | "rfeOutcome" | "moreRfes">): RfeEntry[] {
   const first: RfeEntry[] = r.rfeForm
-    ? [{ form: r.rfeForm, reason: r.rfeReason, issuedOn: r.rfeIssuedOn, respondedOn: r.rfeRespondedOn, outcome: r.rfeOutcome }]
+    ? [{ ...(r.rfeNotice ? { notice: r.rfeNotice } : {}), form: r.rfeForm, reason: r.rfeReason, issuedOn: r.rfeIssuedOn, respondedOn: r.rfeRespondedOn, outcome: r.rfeOutcome }]
     : [];
   return [...first, ...(r.moreRfes ?? [])];
 }
@@ -1480,6 +1533,8 @@ export interface TimelineRecord extends TimelineFields {
   /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
   status?: TimelineStatus;
   hiddenAt?: number;
+  /** Its author's last save came from a form that says the National Visa Center's steps join the row (NVC_ROW_OPEN). Absent on every timeline saved before. */
+  nvcOnRow?: boolean;
   /** Set while a list has shown it without a break (`waitsForMonth`). Never on a row, an export or a person's own copy. */
   listedAt?: number;
   updatedAt: number;
@@ -1540,8 +1595,9 @@ export function countApart<T extends Record<string, number>>(
   return Object.fromEntries(Object.entries(count(records)).map(([k, n]) => [k, n + wholeFives(more[k]!)])) as T;
 }
 
+/** The requests for evidence the timelines report. A notice of intent to deny isn't one: the summary counts those apart, from every source (scripts/lib_reported_summary.py noid_outcomes). */
 export function summarizeRfes(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): RfeSummary {
-  const entries = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r));
+  const entries = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r)).filter((e) => e.notice !== "noid");
   const rfes = entries(records);
   const more = entries(rest);
   const having = (list: readonly RfeEntry[], key: keyof RfeEntry, id: string) => list.filter((e) => e[key] === id).length;
@@ -1764,6 +1820,8 @@ function h4Of(r: TimelineRecord, today: string): H4Summary | null {
 
 /** An RFE as a row says it: its days are counted from the row's start, null when not given, too new to show, or while RFE_DAYS_OPEN is off. */
 export interface RowRfe {
+  /** Which it was, when the person said. Absent when they didn't, and while NOID_OPEN is off. */
+  notice?: RfeNoticeId;
   form: RfeFormId;
   outcome: RfeOutcomeId | null;
   issuedDay: number | null;
@@ -1800,7 +1858,7 @@ export interface BoardRow {
    * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported,
    * earlier than it, or too new to show (`settled`). `month` only on the I-485, where it stands for the start's.
    */
-  stops: { id: DateFieldId | "permCertifiedOn" | DetailDateId | FigureDateId; day: number | null; fromStart?: number | null; month: string | null }[];
+  stops: { id: DateFieldId | "permCertifiedOn" | DetailDateId | FigureDateId | NvcDateId; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
   /** The first RFE; `rfes` holds every one, but one whose day is too new to show (`settled`). */
@@ -1825,11 +1883,11 @@ type RowDate = (typeof ROW_DATES)[number];
 
 /**
  * Every day a board row draws: the road's, then the days that refine a step (DETAIL_DATES), a denial, an I-130's
- * interview and the consulate's steps, under the same rule as the rest (`settled`). Those are never a row's start or its
- * month: each follows a filing, an interview or a visa.
+ * interview, the consulate's steps and the National Visa Center's, under the same rule as the rest (`settled`). Those
+ * are never a row's start or its month: each follows a filing, an interview or a visa.
  * The 221(g)'s reason and what a request for evidence asked for are on no row: both are only counted.
  */
-const ROW_STEPS: readonly (RowDate | DetailDateId | FigureDateId)[] = [...ROW_DATES, ...DETAIL_DATES.map((f) => f.id), ...FIGURE_DATES.map((f) => f.id)];
+const ROW_STEPS: readonly (RowDate | DetailDateId | FigureDateId | NvcDateId)[] = [...ROW_DATES, ...DETAIL_DATES.map((f) => f.id), ...FIGURE_DATES.map((f) => f.id), ...NVC_DATES.map((f) => f.id)];
 type RowStep = (typeof ROW_STEPS)[number];
 type RowDates = Partial<Record<RowStep, string>>;
 
@@ -1887,6 +1945,7 @@ function settled(raw: TimelineRecord, today: string): { row: TimelineRecord; dat
     interview: held("interviewOn") ? undefined : r.interview,
     interviewCovered: held("interviewOn") ? undefined : r.interviewCovered,
     premium: held("premiumOn") ? undefined : r.premium,
+    rfeNotice: rfes[0]?.notice,
     rfeForm: rfes[0]?.form,
     rfeReason: rfes[0]?.reason,
     rfeIssuedOn: rfes[0]?.issuedOn,
@@ -1928,9 +1987,10 @@ export const TIMELINE_LAG =
 
 /**
  * `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center.
- * `figures`: the days with a rule of their own that join the row, each while its switch is on.
+ * `figures`: the days with a rule of their own that join the row, each while its switch is on. `nvcRowOpen` is
+ * NVC_ROW_OPEN; it opens the National Visa Center's steps only on a timeline whose last save was told (`nvcOnRow`).
  */
-export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): BoardRow {
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN, nvcRowOpen: boolean = NVC_ROW_OPEN, noidOpen: boolean = NOID_OPEN): BoardRow {
   const { row: r, dates, month } = settled(raw, today);
   const origin = dates.permFiledOn ?? null;
   // Most people here never had a PERM: their days count from the first date they gave.
@@ -1938,7 +1998,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
   const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
   const monthFor = (id: RowStep) => (id === month ? dates[id]!.slice(0, 7) : null);
   const from = startId ? dates[startId] : undefined;
-  const rfes = rfesOf(r).map((e) => ({ form: e.form, outcome: e.outcome ?? null, ...rfeDays(e, from, rfeDaysOpen) }));
+  const rfes = rfesOf(r).map((e) => ({ ...noticeOf(e, noidOpen), form: e.form, outcome: e.outcome ?? null, ...rfeDays(e, from, rfeDaysOpen) }));
   return {
     filedMonth: origin ? monthFor("permFiledOn") : null,
     category: r.category ?? null,
@@ -1951,7 +2011,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
     h4: h4Of(r, today),
     premium: r.premium ?? null,
     start: startId ? { id: startId, month: monthFor(startId) } : null,
-    stops: [...ROW_DATES, ...rowExtras(r, dates, figures)].filter((id) => id !== "permFiledOn").map((id) => {
+    stops: [...ROW_DATES, ...rowExtras(r, dates, figures), ...(nvcRowOpen && r.nvcOnRow === true && r.route === "consular" ? NVC_DATES.map((f) => f.id).filter((id) => dates[id] !== undefined) : [])].filter((id) => id !== "permFiledOn").map((id) => {
       const fromStart = daysOnward(from, dates[id]);
       return { id, day: origin ? fromStart : null, fromStart, month: id === startId ? null : monthFor(id) };
     }),
@@ -1963,6 +2023,8 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
     updates: updatesOf(r, origin),
   };
 }
+
+const noticeOf = (e: RfeEntry, open: boolean) => (open && e.notice ? { notice: e.notice } : {});
 
 const rfeDays = (e: RfeEntry, from: string | undefined, open: boolean) => ({
   issuedDay: open ? daysOnward(from, e.issuedOn) : null,
@@ -2052,12 +2114,12 @@ export interface OfficeRow {
   stops: { id: OfficeStopId; day: number | null; month: null }[];
   /** The other days the row has (premium asked for, the move to an office, the card's arrival, a denial, an I-130's interview), from the I-485 filing. Their own list, as the table's columns are `stops`. */
   figures: { id: DetailDateId | FigureDateId; day: number }[];
-  /** An RFE on the I-485, how it ended and, while RFE_DAYS_OPEN is on, its days from the I-485 filing; null when none was reported or its day is too new. */
-  rfe: Pick<RowRfe, "outcome" | "issuedDay" | "answeredDay"> | null;
+  /** An RFE or a notice of intent to deny on the I-485, which it was, how it ended and, while RFE_DAYS_OPEN is on, its days from the I-485 filing; null when none was reported or its day is too new. */
+  rfe: Pick<RowRfe, "notice" | "outcome" | "issuedDay" | "answeredDay"> | null;
   updates: UpdatesSummary | null;
 }
 
-export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): OfficeRow {
+export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN, noidOpen: boolean = NOID_OPEN): OfficeRow {
   const { row: r, dates } = settled(raw, today);
   const origin = dates.i485FiledOn ?? null;
   return {
@@ -2074,7 +2136,7 @@ export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), f
       const day = daysOnward(origin ?? undefined, dates[id]);
       return day === null ? [] : [{ id, day }];
     }),
-    rfe: ((e) => (e ? { outcome: e.outcome ?? null, ...rfeDays(e, origin ?? undefined, rfeDaysOpen) } : null))(rfesOf(r).find((e) => e.form === "i485")),
+    rfe: ((e) => (e ? { ...noticeOf(e, noidOpen), outcome: e.outcome ?? null, ...rfeDays(e, origin ?? undefined, rfeDaysOpen) } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
   };
 }

@@ -26,9 +26,9 @@ export interface DolWaitCase extends Omit<FiledInput, "caseBasis"> {
   dolFiledOn?: string | null;
 }
 
-/** A step after DOL's, held on the case: an I-140 or I-485 filed, by its day, its number or a decision, or NVC's case made. */
-export const pastDol = (c: DolWaitCase & { nvcReceivedDate?: string | null; nvcCaseNumber?: string | null }): boolean =>
-  i140Filed(c) || i485Filed(c) || !!c.nvcReceivedDate || !!c.nvcCaseNumber;
+/** A step after DOL's, held on the case: an I-140 or I-485 filed, by its day, its number or a decision, or NVC's case sent or made. */
+export const pastDol = (c: DolWaitCase & { nvcSentDate?: string | null; nvcReceivedDate?: string | null; nvcCaseNumber?: string | null }): boolean =>
+  i140Filed(c) || i485Filed(c) || !!c.nvcSentDate || !!c.nvcReceivedDate || !!c.nvcCaseNumber;
 
 /** Decode a FLAG number's filing day, or null for an empty or malformed one. */
 function decodeDay(num: string | null | undefined): string | null {

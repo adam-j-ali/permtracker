@@ -247,6 +247,11 @@ export function datedByEstimate(c: object, step: CaseRoadStepId): string | null 
   return e.words === "the work permit" ? "Work permit" : `${FORM_DATED[e.estimate] ?? "USCIS's"} decision`;
 }
 
+/** The filing an estimate's window is about: the I-751 under its biometrics. Any step of a green card road is its own. */
+export function estimateOfStep(c: object, step: CaseRoadStepId): EstimateStep | CaseRoadStepId {
+  return ownEstimatesOf(c)?.find((o) => o.step === step)?.estimate ?? step;
+}
+
 /** Every step an estimate dates on a road with no green card at its end: the case page shows the window under it. */
 export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set([...Object.values(OWN_ROAD_ESTIMATES), H4_STAY_ESTIMATES].flatMap((list) => (list ?? []).map((e) => e.step)));
 
@@ -290,6 +295,8 @@ export interface RoadWindow {
   basis?: "line" | WindowBasis;
   /** On a window from USCIS's posted time, the day USCIS posted it. */
   postedOn?: string;
+  /** The likeliest day in it, where the estimate names one (DOL's line). */
+  likely?: string;
 }
 
 /**
@@ -308,9 +315,9 @@ export function windowSourceWords(w: RoadWindow, day: (iso: string) => string): 
 export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload | null, c: EstimateCaseDates): RoadWindow | null {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
     const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
-    return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate", basis: "line" };
+    return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate", basis: "line", likely: estimatedDate };
   }
-  if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate", basis: "line" };
+  if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate", basis: "line", likely: e.pwd.date };
   const own = ownEstimatesOf(c);
   if (own) {
     // The first pending step the road dates, in its order: the work permit, then the decision.

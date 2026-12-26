@@ -138,6 +138,8 @@ export interface ReportedSummary {
   side?: SideFigure[];
   waiting: WaitingSummary;
   i140: I140Summary[];
+  /** Notices of intent to deny on an I-140 or I-485, never among the RFEs: null under 5, its outcomes null under 5 decided. Absent before Dec 26 2026, and on the family summary. */
+  noids?: { reported: number; decided: number | null; approved: number | null } | null;
   /** The family summary's I-130s by filing month (the priority date's month), oldest first. Absent before Dec 22 2026. */
   i130Months?: I130Month[];
 }

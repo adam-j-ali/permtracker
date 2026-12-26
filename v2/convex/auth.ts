@@ -13,6 +13,7 @@ import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
 import { codeFlowV, guardCodeFlows, hashPass, needsCodePass, requireSignupPass } from "./lib/turnstilePass";
 import { CODES_ASKED_OFTEN, countedFirst } from "./lib/authMailGate";
+import { CODE_PASSWORD_WRONG } from "./lib/codeLink";
 import { codeTagOf } from "./lib/codeTag";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
@@ -338,6 +339,14 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
       if (typeof p.code !== "string" || p.code === "") throw new Error("Could not verify code");
       if (typeof p.email !== "string") throw new ConvexError(BAD_ADDRESS);
       await ctx.runMutation(internal.users.resetCodeComing, { email: p.email, codeHash: await hashPass(p.code) });
+    }
+    // The button in a code's email opens on a page that can't tell who asked for the code. Whoever signs up with someone
+    // else's address chose the password, and the mailbox's owner would prove it for them, so that page sends the
+    // password too, and a wrong one is refused with the code unused.
+    if (p.flow === "email-verification" && typeof p.password === "string") {
+      if (typeof p.email !== "string") throw new ConvexError(BAD_ADDRESS);
+      const right = await retrieveAccount(ctx, { provider: "password", account: { id: p.email, secret: p.password } }).then(() => true, () => false);
+      if (!right) throw new ConvexError(CODE_PASSWORD_WRONG);
     }
     const codeTag = await codeTagOf(p.codeKey);
     const sending: typeof ctx & { codeTag?: string } = countedFirst(codeTag ? { ...ctx, codeTag } : ctx);

@@ -13,7 +13,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
  * refusal is one PostHog event and a breadcrumb, never a Sentry issue per press.
  */
 
-const { signIn, push, toastSuccess, capture, captureError, toastError, verifyCheck, widget, refusal } = vi.hoisted(() => ({
+const { signIn, push, toastSuccess, capture, captureError, toastError, verifyCheck, widget, refusal, session, sendOn } = vi.hoisted(() => ({
+  session: { token: null as string | null },
+  sendOn: vi.fn(),
   refusal: { answer: { status: "success", data: false } as { status: string; data?: boolean }, asked: [] as unknown[] },
   signIn: vi.fn(),
   push: vi.fn(),
@@ -25,7 +27,8 @@ const { signIn, push, toastSuccess, capture, captureError, toastError, verifyChe
   toastSuccess: vi.fn(),
 }));
 
-vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) }));
+vi.mock("@/lib/auth/sendOn", async (real) => ({ ...(await real<typeof import("@/lib/auth/sendOn")>()), sendOn }));
+vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => session.token }));
 vi.mock("convex/react", () => ({
   useAction: () => verifyCheck,
   useMutation: () => vi.fn().mockResolvedValue(null),
@@ -60,6 +63,7 @@ vi.mock("@/components/auth/AuthTurnstile", () => ({
 }));
 
 import { AUTH_MAIL_NOT_SENT, AUTH_MAIL_REFUSED } from "@convex/lib/authMailGate";
+import { askWaitingTab } from "@/lib/auth/codeTabs";
 import { SignupPageClient } from "../SignupPageClient";
 
 const MASKED = "[CONVEX A(auth:signIn)] [Request ID: 51c34f59011c0f6b] Server Error";
@@ -252,6 +256,21 @@ describe("a code its address refused", () => {
     expect(screen.getByRole<HTMLInputElement>("radio", { name: /Waiting on my own case/ })).toBeChecked();
     expect(screen.getByLabelText<HTMLInputElement>(/^Password/, { selector: "input" }).value).toBe("");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tells the tab its email opened the address, and moves on once that tab has signed in", async () => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/signup");
+    const heard = vi.fn();
+    const page = await toCodeStep();
+    const stop = askWaitingTab("code", heard);
+    await waitFor(() => expect(heard).toHaveBeenCalledWith({ email: "person@exmaple.com", page: "signup", onward: "/dashboard" }));
+    stop();
+    expect(sendOn).not.toHaveBeenCalled();
+    session.token = `h.${btoa(JSON.stringify({ sub: "user|other-tab" }))}.s`;
+    page.rerender(<SignupPageClient />);
+    expect(sendOn).toHaveBeenCalledWith("/dashboard");
+    session.token = null;
   });
 
   it("asks with the key this sign-up sent, a new one each time, and only on the code step", async () => {

@@ -64,12 +64,16 @@ const SHARE_KEY = /((?:\/|%2F)share(?:\/|%2F)recruitment(?:\/|%2F))[A-Za-z0-9_-]
  */
 const CLIENT_LINK_KEY = /pcl_[A-Za-z0-9]{40}/g;
 
+/** A one-time code in the button of its email (convex/lib/codeLink.ts). The page takes it out of the address first thing
+ * (src/lib/auth/emailedCode.ts), so this is for a browser where that didn't run. */
+const EMAILED_CODE = /((?:#|%23)(?:code|reset-code|email-code)(?:=|%3D))[A-Za-z0-9]{6,}/gi;
+
 /**
- * A string with every share link's key and every client invitation's key replaced by "redacted", the path before it
- * kept. PostHog's scrub below and the one for error reports (redactNumbers) both use it.
+ * A string with every share link's key, client invitation's key and emailed code replaced by "redacted", the path before
+ * it kept. PostHog's scrub below and the one for error reports (redactNumbers) both use it.
  */
 export function redactShareKey(s: string): string {
-  return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted");
+  return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted").replace(EMAILED_CODE, "$1redacted");
 }
 
 /**
@@ -78,6 +82,11 @@ export function redactShareKey(s: string): string {
  */
 export function carriesClientLinkKey(address: string): boolean {
   return /pcl_[A-Za-z0-9]{40}/.test(address);
+}
+
+/** Whether a page address still carries an emailed one-time code: PostHog never starts there, for the same reason. */
+export function carriesEmailedCode(address: string): boolean {
+  return address.search(EMAILED_CODE) !== -1;
 }
 
 /** A string with every identifier replaced. */

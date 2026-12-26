@@ -238,4 +238,28 @@ describe("more than one RFE", () => {
     expect(row.rfe).toMatchObject({ form: "i140" });
     expect(toOfficeRow(one, undefined, undefined, true).rfe).toEqual({ outcome: "approved", issuedDay: 294, answeredDay: 298 });
   });
+
+  it("says a notice of intent to deny on its row, and never counts it as an RFE", async () => {
+    const { summarizeRfes } = await import("./communityTimeline");
+    const noid = { ...first, rfeNotice: "noid", moreRfes: [{ ...second, notice: "rfe" }] };
+    const kept = validateTimeline({ ...base, ...noid }, TODAY);
+    expect(kept).toMatchObject({ ok: true, value: { rfeNotice: "noid", moreRfes: [{ notice: "rfe", form: "i485" }] } });
+    const r = rec({ ...(kept as { value: Partial<TimelineRecord> }).value });
+    const s = summarizeRfes([r], Array.from({ length: 7 }, () => r));
+    expect([s.total, s.byForm.map((f) => [f.id, f.count])]).toEqual([6, [["i485", 6]]]);
+    expect(toBoardRow(r).rfes.map((e) => e.notice)).toEqual(["noid", "rfe"]);
+    expect(toBoardRow(r, false, false, undefined, undefined, undefined, undefined, false).rfes.map((e) => e.notice)).toEqual([undefined, undefined]);
+    expect(toOfficeRow(rec({ ...base, moreRfes: undefined, rfeForm: "i485", rfeNotice: "noid" })).rfe).toMatchObject({ notice: "noid" });
+    expect(toOfficeRow(rec({ ...base, rfeForm: "i485", rfeNotice: "noid" }), undefined, undefined, true, false).rfe).not.toHaveProperty("notice");
+  });
+
+  it("refuses a kind of notice it doesn't record, one with no form, and any while the switch is off", () => {
+    const check = (over: object, open = true) => validateTimeline({ ...base, ...over }, TODAY, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, open);
+    expect(check({ ...first, rfeNotice: "warning" })).toMatchObject({ ok: false, code: "choice", field: "rfeNotice" });
+    expect(check({ rfeNotice: "noid" })).toMatchObject({ ok: false, code: "rfe-form" });
+    // The first of the rest becomes the first, with its kind.
+    expect(check({ moreRfes: [{ ...second, notice: "noid" }] })).toMatchObject({ ok: true, value: { rfeForm: "i485", rfeNotice: "noid" } });
+    for (const said of [{ ...first, rfeNotice: "rfe" }, { ...first, moreRfes: [{ ...second, notice: "noid" }] }]) expect(check(said, false)).toMatchObject({ ok: false, code: "notice-held" });
+    expect(check({ ...first, moreRfes: [{ ...second, notice: null }] }, false).ok).toBe(true);
+  });
 });

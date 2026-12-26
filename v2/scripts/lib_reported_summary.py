@@ -101,7 +101,7 @@ STEPS = (
     _s("i485-office", "I-485 filed to the move to a field office", "i485_receipt", "transfer", "i485"),
     _s("i485-notice", "I-485 filed to the interview notice", "i485_receipt", "interview_scheduled", "i485"),
     _s("i485-interview", "I-485 filed to interview", "i485_receipt", "interview", "i485"),
-    _s("notice-interview", "Interview notice to the interview", "interview_scheduled", "interview", "i485"),
+    _s("notice-interview", "Interview notice to the interview", "interview_scheduled", "interview", "i485", told=True),
     _s("i485-gc", "I-485 filed to green card", "i485_receipt", "i485_decided", "i485"),
     _s("office-gc", "Move to a field office to green card", "transfer", "i485_decided", "i485"),
     _s("interview-gc", "Interview to green card", "interview", "i485_decided", "i485"),
@@ -218,8 +218,11 @@ SIDE_STEPS = (
 )
 # The interview some relatives get on the I-130 itself, from timelines shared here (I130_INTERVIEW_OPEN).
 I130_INTERVIEW = _s("i130-interview", "I-130 filed to its interview", "i130_receipt", "i130_interview", "side")
-# After the consulate's interview, from timelines shared here (CONSULATE_STEPS_OPEN).
+# How much notice a consulate gives of its interview, from every source that gives the letter's day, then what comes after
+# the interview, from timelines shared here (CONSULATE_STEPS_OPEN).
 CONSULATE_STEPS = (
+    _s("consular-notice", "Consulate interview letter to the interview", "consular_scheduled", "consular_interview", "side",
+       told=True),
     _s("hold-visa", "221(g) to visa issued", "consular_admin_processing", "visa_issued", "side"),
     _s("hold-documents-visa", "Documents sent for a 221(g) to visa issued", "consular_documents_sent", "visa_issued", "side"),
     _s("visa-passport", "Visa issued to passport back", "visa_issued", "passport_returned", "side"),
@@ -395,7 +398,9 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         # Reused or waived biometrics are no appointment: a day another source typed for them is not a wait.
         if b == "biometrics" and c.get("biometrics_how"):
             continue
-        (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
+        # How much notice people get (`told`) also reads the day a timeline's author gave, which no other figure may.
+        began = c.get(a) or (c.get("interview_told") if step.get("told") else None)
+        (start, rough_start), (end, rough_end) = _when(began), _when(c.get(b))
         if not start or not end or not (c.get(APPROVAL[b]) == "denied" if step.get("denied") else _approved(c, b)):
             continue
         later = _day(c.get(first)) if first else None
@@ -1741,6 +1746,29 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
     return {"builtOn": today.isoformat(), "all": everyone, "offices": offices, "outcomes": outcomes, "lastDecisions": last}
 
 
+def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
+    """Notices of intent to deny on an I-140 or an I-485, counted apart from requests for evidence: how many are
+    reported, how many have a decision since, and how many of those were approved. A person can report one on each form,
+    so the floors count people: None under FLOOR of them, no outcome until FLOOR have one decided, and `quiet` join each
+    count by whole groups of five people."""
+    def ends(c: dict) -> list[str]:
+        said = [(c.get("i140_noid_end") or ("pending" if c.get("i140_rfe") == "noid" else None), c.get("i140_decision")),
+                (c.get("i485_noid_end"), c.get("i485_decision"))]
+        return [end if end != "pending" else d if d in ("approved", "denied") else "pending" for end, d in said if end]
+
+    def people(known: bool) -> list[list[str]]:
+        """Each person's notices, or only the decided ones: the listed people's, and the rest's by fives."""
+        said = lambda cs: [es for c in cs if (es := [e for e in ends(c) if not known or e != "pending"])]  # noqa: E731
+        return said(cases) + fives(said(quiet))
+
+    reported, decided = people(False), people(True)
+    if len(reported) < FLOOR:
+        return None
+    known = [e for es in decided for e in es]
+    enough = len(decided) >= FLOOR
+    return {"reported": sum(map(len, reported)), "decided": len(known) if enough else None, "approved": known.count("approved") if enough else None}
+
+
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
                   events: list[dict] | None = None, silent: list[dict] | None = None,
                   details: list[dict] | None = None, quiet: list[dict] | None = None) -> dict[str, dict]:
@@ -1753,6 +1781,8 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     quiet = prepared(green_card_cases(quiet or []))
     out = {"all": summarize(listed, today, quiet=quiet), "family": summarize(listed, today, basis="family", quiet=quiet),
            "priority-dates": priority_date_view(listed, today, quiet)}
+    # Both forms and both kinds of case, as the page's section on requests for evidence covers them.
+    out["all"]["noids"] = noid_outcomes(listed, quiet)
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
     out["centers"] = center_summaries(listed, today, quiet)
     out[STEP_PLACES_KEY] = step_places(listed, today, quiet)

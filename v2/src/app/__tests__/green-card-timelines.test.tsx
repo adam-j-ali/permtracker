@@ -278,7 +278,7 @@ describe("/green-card-timelines", () => {
       // The consulate's steps have a heading of their own, never under the case's.
       vi.mocked(getReportedSummary).mockResolvedValue({ ...summary, side: [side("hold-visa", "221(g) to visa issued", 31)] });
       const consulate = htmlText(await html());
-      expect(consulate).toContain("After the consulate interview");
+      expect(consulate).toContain("The consulate interview and after");
       expect(consulate).toContain("221(g) to visa issued");
       expect(consulate).not.toContain("Beside the case");
     });

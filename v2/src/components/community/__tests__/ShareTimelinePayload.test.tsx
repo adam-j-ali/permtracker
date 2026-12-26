@@ -107,7 +107,7 @@ describe("the share form posts the same body however it asks", () => {
     tap("India");
     tap("The main applicant");
     expect(asked().textContent).toBe("Anything else to add?");
-    tap("A request for evidence (RFE)");
+    tap("A request for evidence (RFE) or a notice of intent to deny");
     tap("Updates in your USCIS account");
     tap("Something you did to move the case");
     tap(/^A spouse.s/);
@@ -117,10 +117,11 @@ describe("the share form posts the same body however it asks", () => {
     date("RFE dated", "2024-04-05");
     date("Response sent", "2024-04-15");
     pick("What happened", "approved");
-    tap("Add another RFE");
+    tap("Add another RFE or notice");
+    pick("What USCIS sent", "noid", 1);
     pick("On which form", "i485", 1);
     pick("What it asked about", "medical", 1);
-    date("RFE dated", "2025-04-20", 1);
+    date("Notice dated", "2025-04-20");
     next();
     tap("Add an account update");
     date("Date it showed", "2024-11-04");
@@ -180,6 +181,7 @@ describe("the share form posts the same body however it asks", () => {
           {
             "form": "i485",
             "issuedOn": "2025-04-20",
+            "notice": "noid",
             "outcome": null,
             "reason": "medical",
             "respondedOn": null,
@@ -235,6 +237,7 @@ describe("the share form posts the same body however it asks", () => {
         "interviewOn": "2025-09-10",
         "nvcDocumentarilyCompleteOn": "2024-10-05",
         "nvcFeesPaidOn": "2024-10-03",
+        "nvcOnRow": true,
         "nvcReceivedOn": "2024-10-01",
         "nvcWelcomeLetterOn": "2024-10-02",
         "public": false,

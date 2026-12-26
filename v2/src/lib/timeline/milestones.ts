@@ -302,14 +302,20 @@ const STEPS: readonly {
 }[] = [
   { stage: "pwd", name: "Wage request", from: ["pwdFilingDate"], to: ["pwdDeterminationDate"], after: [], passed: eta9089Filed },
   { stage: "eta9089", name: "PERM", from: ["eta9089FilingDate"], to: ["eta9089CertificationDate", "eta9089DenialDate"], after: [], passed: i140Filed },
-  { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
-  { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
+  { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
+  { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
   { stage: "i485", name: "I-485", from: ["i485FilingDate", "i485ReceiptDate"], to: ["i485ApprovalDate", "i485DenialDate"], after: ["cardProducedDate", "cardReceivedDate"] },
 ];
 
 export interface StepSpan extends RangeBar {
   /** "142 days" once decided, "Day 142" while pending. */
   days: string;
+  /** The step alone, as its label starts: "Wage request", "I-140". */
+  name: string;
+  /** The same days as a number. */
+  count: number;
+  /** Whether it's still at the agency, and how it ended when a denial's day was entered. */
+  outcome: "waiting" | "decided" | "denied";
 }
 
 /**
@@ -318,12 +324,10 @@ export interface StepSpan extends RangeBar {
  * wasn't entered.
  */
 export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string | null }, today: string): StepSpan[] {
+  const held = (f: keyof CaseWithDates) => typeof caseData[f] === "string" && !!caseData[f];
   const first = (fields: readonly (keyof CaseWithDates)[]) => {
-    for (const f of fields) {
-      const d = caseData[f];
-      if (typeof d === "string" && d) return d;
-    }
-    return null;
+    const f = fields.find(held);
+    return f ? (caseData[f] as string) : null;
   };
   const spans: StepSpan[] = [];
   for (const s of STEPS) {
@@ -335,14 +339,18 @@ export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string
     const n = daysBetween(start, end);
     if (n < 0) continue;
     const days = `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
+    const name = s.stage === "i140" ? petitionFormOf(caseData) : s.name;
     spans.push({
       field: `${s.stage}Step`,
-      label: `${s.stage === "i140" ? petitionFormOf(caseData) : s.name}, ${days}${decided ? "" : " so far"}`,
+      label: `${name}, ${days}${decided ? "" : " so far"}`,
       startDate: start,
       endDate: end,
       stage: s.stage,
       color: STAGE_COLORS[s.stage],
       days: decided ? days : `Day ${n.toLocaleString("en-US")}`,
+      name,
+      count: n,
+      outcome: !decided ? "waiting" : s.to.find(held)!.endsWith("DenialDate") ? "denied" : "decided",
     });
   }
   return shownOnRoad(caseData, spans);

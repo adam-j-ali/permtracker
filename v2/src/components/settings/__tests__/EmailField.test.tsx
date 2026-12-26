@@ -45,6 +45,17 @@ describe("EmailField", () => {
     expect(await screen.findByRole("button", { name: "Change email" })).toBeInTheDocument();
   });
 
+  it("opens on the code the email's button brought, and changes nothing until it's pressed", async () => {
+    calls["emailMove:confirm"]!.mockResolvedValue({ ok: true, email: "new@example.com" });
+    (window as unknown as Record<string, unknown>).__ptEmailedCode = { use: "email-code", code: "ABCD2345EFGH" };
+    const user = show();
+    expect(await screen.findByLabelText(/Code/)).toHaveValue("ABCD2345EFGH");
+    expect(calls["emailMove:confirm"]).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Change my email" }));
+    expect(calls["emailMove:confirm"]).toHaveBeenCalledWith({ code: "ABCD2345EFGH" });
+    expect(await screen.findByRole("button", { name: "Change email" })).toBeInTheDocument();
+  });
+
   it("sends an account with no password back through Google", async () => {
     mine = { open: true, hasPassword: false, oldGoogle: false };
     calls["emailMove:request"]!.mockResolvedValue({ ok: false, why: "signin", message: "Sign in with Google again first, so we know it's you." });

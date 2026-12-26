@@ -16,7 +16,7 @@ import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
 import { LEGAL_DBA, LEGAL_FORM, LEGAL_NAME, POSTAL_ADDRESS, TRADE_NAME } from "@/lib/constants/about";
 // The floors the policy states are the ones the code holds, read from the same constants.
-import { BOARD_OPENS_AT, METRIC_MIN_N, MIN_CASE_REPORTERS, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, MIN_CASE_REPORTERS, NOID_OPEN, NVC_ROW_OPEN, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
 // How long a deleted case can be restored, the same constant the restore and the retention run read.
 import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
 // The invitations an account can send a day, the same constant the invitation's cap reads.
@@ -566,7 +566,8 @@ export default function PrivacyPage() {
                     "I-751, an H-4 or a K-1, they’re for you alone: never someone else you’ve added, a calendar you " +
                     "connect, a firm’s client page or the assistant. They’re never in our public figures, except that a " +
                     "notice on an employer’s or a family petition counts the case apart in the totals that show how " +
-                    "accurate our estimates are, as a request for evidence does."}
+                    "accurate our estimates are, as a request for evidence does, and the day the appeals board decided " +
+                    "counts as \"Your Cases in the Public Figures\" describes."}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -1128,9 +1129,13 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"For a case finishing abroad: the day the National Visa Center created the case, the welcome " +
-                    "letter, the fees paid, the DS-260 submitted and the day the case was documentarily complete. We " +
-                    "use them only for the consular figures on the site, and they never show with your name or a " +
-                    "case number"}
+                    "letter, the fees paid, the DS-260 submitted and the day the case was documentarily complete. " +
+                    (NVC_ROW_OPEN
+                      ? "We use them for the consular figures on the site. If you chose to show your timeline in the " +
+                        "public lists, its row shows these days too, as days from filing, never the dates, and never " +
+                        "with your name or a case number."
+                      : "We use them only for the consular figures on the site, and they never show with your name or a " +
+                        "case number")}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -1168,6 +1173,23 @@ export default function PrivacyPage() {
                     "days from filing, never the date."}
                 </KeepWhole>
               </li>{" "}
+              {NOID_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"Whether a notice from USCIS was a request for evidence or a notice of intent to deny, if you say so. We " +
+                      "count the two apart, and if you chose to show your timeline in the public lists, its row says which it was."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
+              {INTERVIEW_SCHEDULED_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"The day USCIS or the consulate told you your interview was scheduled, if you give it. We use it for " +
+                      "a figure of how much notice people get. If you chose to show your timeline in the public lists, its " +
+                      "row shows it too, as days from filing, never the date."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
               <li>
                 <KeepWhole>
                   {"For a shared timeline, whether your biometrics appointment was attended, waived, or reused from " +

@@ -30,10 +30,10 @@ describe("BesideTheCase", () => {
   });
 
   it("says where the consulate's steps come from, with no word of RFEs", () => {
-    const { container } = render(<BesideTheCase side={[f("visa-passport", "Visa issued to passport back", 6)]} title="After the consulate interview" />);
-    expect(screen.getByRole("heading", { name: "After the consulate interview" })).toBeTruthy();
+    const { container } = render(<BesideTheCase side={[f("visa-passport", "Visa issued to passport back", 6)]} title="The consulate interview and after" />);
+    expect(screen.getByRole("heading", { name: "The consulate interview and after" })).toBeTruthy();
     expect(container.textContent).toContain("Visa issued to passport back");
-    expect(container.textContent).toContain("These dates come only from the timelines people saved here.");
+    expect(container.textContent).toContain("What comes after the interview is counted only from the timelines people saved here.");
     expect(container.textContent).not.toContain("RFE");
   });
 

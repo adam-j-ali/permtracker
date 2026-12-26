@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountCalendar } from "../accountCalendar";
+import { accountCalendar, byDay } from "../accountCalendar";
 import { ownVisaTimeline, seasonalTimeline } from "../timeline";
 
 const TODAY = "2026-12-22";
@@ -46,6 +46,20 @@ describe("every live case of the account on one calendar", () => {
     const { ahead } = accountCalendar([CHILD, { ...CHILD, ...at(6), _id: "child2" }], [], TODAY);
     expect(ahead.map((r) => r.caseId)).toEqual(["child", "child2"]);
     expect(new Set(ahead.map((r) => r.key)).size).toBe(2);
+  });
+
+  it("puts a case's dates on one day together, each still in its own words, and never two cases' or a deadline's", () => {
+    const filed = { ...at(1), _id: "own", caseBasis: "employment", caseStatus: "i485", i485FilingDate: "2026-03-02", eadFilingDate: "2026-03-02", apFilingDate: "2026-03-02" };
+    const spouse = { ...at(2), _id: "sp", householdRole: "spouse", caseBasis: "employment", caseStatus: "i485", i485FilingDate: "2026-03-02" };
+    const past = byDay(accountCalendar([filed, spouse], [], TODAY).past);
+    expect(seen(past)).toEqual([
+      ["own", "2026-03-02", "I-485: filed, work permit filed, travel document filed"],
+      ["sp", "2026-03-02", "I-485: filed"],
+    ]);
+    expect(past[0]!.all).toEqual(["I-485: filed", "I-485: work permit filed", "I-485: travel document filed"]);
+    const day = { caseId: "a", date: "2027-01-05", exportable: true, of: null };
+    const due = byDay([{ ...day, key: "1", words: "Answer it", due: true }, { ...day, key: "2", words: "I-485: interview", due: false }]);
+    expect(due.map((d) => [d.words, d.due])).toEqual([["Answer it", true], ["I-485: interview", false]]);
   });
 
   it("says a day the road and the calendar both hold once", () => {

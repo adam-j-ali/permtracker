@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
+import { easternDay } from "@convex/lib/time";
 
 const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
 // What the account's queries answer, by name; nothing until a test says so.
@@ -210,6 +211,13 @@ describe("whether a pending USCIS step can be asked about yet, on the step it be
     );
     expect(within(line).getByRole("link", { name: "When and how to ask USCIS" })).toHaveAttribute("href", "/tools/uscis-case-inquiry?form=I-485");
     expect(within(screen.getByRole("heading", { name: "I-140" }).closest("li")!).queryByTestId(/^inquiry-/)).toBeNull();
+    // A day that has come is never folded away.
+    expect(line.closest("details")).toBeNull();
+  });
+
+  it("keeps a day still ahead behind its own line", async () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ...I485, i485FilingDate: easternDay() }} />);
+    expect((await screen.findByTestId("inquiry-i485")).closest("details")).toHaveTextContent(/^When you can ask USCIS about it/);
   });
 
   it("shows nothing and asks nothing once the I-485 is approved", () => {

@@ -119,7 +119,7 @@ describe("the notice that NVC has reached a case's day", () => {
   });
 
   it("tells the case's opening and its documents apart, each once", async () => {
-    const { t, id } = await setup({ ds260SubmittedDate: undefined, nvcReceivedDate: ago(12) });
+    const { t, id } = await setup({ ds260SubmittedDate: undefined, nvcSentDate: ago(12) });
     // The page before this week's hadn't reached 12 days ago.
     mirror.json = JSON.stringify({ readings: [READINGS[0], { ...READINGS[1]!, createdThrough: ago(20) }] });
     await run(t);

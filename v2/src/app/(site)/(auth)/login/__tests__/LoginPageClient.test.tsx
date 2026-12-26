@@ -47,6 +47,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(),
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { AUTH_MAIL_NOT_SENT, AUTH_MAIL_REFUSED } from "@convex/lib/authMailGate";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+import { answerCodeTab } from "@/lib/auth/codeTabs";
 import { idleTimeLeft, startIdleClock } from "@/lib/auth/idleClock";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { LoginPageClient } from "../LoginPageClient";
@@ -239,5 +240,48 @@ describe("coming from a public page", () => {
     await trySignIn("follower@example.com");
     expect(push).toHaveBeenCalledWith(expect.anything(), "/visa-bulletin");
     window.history.replaceState({}, "", "/");
+  });
+});
+
+describe("the button in a code's email", () => {
+  const openWithCode = () => {
+    (window as unknown as Record<string, unknown>).__ptEmailedCode = { use: "code", code: "K7MP4XWQ9RTH" };
+    render(<LoginPageClient />);
+    return screen.findByLabelText("Verification code");
+  };
+
+  it("fills the code in, asks for the address and the password with it, and sends nothing until it's pressed", async () => {
+    signIn.mockResolvedValue({ signingIn: true });
+    expect(await openWithCode()).toHaveValue("K7MP4XWQ9RTH");
+    const email = await screen.findByLabelText("Email");
+    expect(email).toHaveValue("");
+    expect(signIn).not.toHaveBeenCalled();
+    fireEvent.change(email, { target: { value: "person@example.com" } });
+    const password = document.querySelector<HTMLInputElement>("#linkPassword")!;
+    expect(password.required).toBe(true);
+    fireEvent.change(password, { target: { value: "the-sign-ups-own" } });
+    fireEvent.submit(email.closest("form")!);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const sent = signIn.mock.calls[0]![1] as FormData;
+    expect(Object.fromEntries(sent)).toEqual({ flow: "email-verification", code: "K7MP4XWQ9RTH", email: "person@example.com", password: "the-sign-ups-own" });
+  });
+
+  it("takes the address, and the page to go on to, from the tab that asked for the code", async () => {
+    signIn.mockResolvedValue({ signingIn: true });
+    const stop = answerCodeTab("code", () => ({ email: "waiting@example.com", page: "signup", onward: "/cases" }), () => {});
+    const code = await openWithCode();
+    await screen.findByText("waiting@example.com");
+    expect(document.querySelector("#linkPassword")).toBeNull();
+    fireEvent.submit(code.closest("form")!);
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.anything(), "/cases"));
+    expect((signIn.mock.calls[0]![1] as FormData).get("email")).toBe("waiting@example.com");
+    stop();
+  });
+
+  it("goes back to the form for another code, since that takes the password", async () => {
+    await openWithCode();
+    fireEvent.click(screen.getByRole("button", { name: "Ask for another code" }));
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
   });
 });

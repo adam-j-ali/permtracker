@@ -16,7 +16,7 @@ const { signIn, toastError, toastSuccess, push, server } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
-vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) }));
+vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => null }));
 vi.mock("convex/react", () => ({
   useAction: () => vi.fn().mockResolvedValue({ success: true, pass: "one-time-pass" }),
   useMutation: () => vi.fn().mockResolvedValue(null),
@@ -207,5 +207,23 @@ describe("once the password is changed", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the button in the code's email", () => {
+  it("fills the code in and asks for the address and the new password", async () => {
+    signIn.mockResolvedValue({ signingIn: false });
+    (window as unknown as Record<string, unknown>).__ptEmailedCode = { use: "reset-code", code: "H3NB8VYC5DKW" };
+    render(<ResetPasswordPageClient />);
+    expect(await screen.findByLabelText("Reset code")).toHaveValue("H3NB8VYC5DKW");
+    expect(signIn).not.toHaveBeenCalled();
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    type("Email", "person@example.com");
+    type("New password", "a-long-enough-pass-1");
+    type("Confirm password", "a-long-enough-pass-1");
+    fireEvent.submit(screen.getByLabelText("Reset code").closest("form")!);
+    await waitFor(() => expect(signIn).toHaveBeenCalled());
+    const sent = signIn.mock.calls[0]![1] as FormData;
+    expect([sent.get("flow"), sent.get("code"), sent.get("email")]).toEqual(["reset-verification", "H3NB8VYC5DKW", "person@example.com"]);
   });
 });
