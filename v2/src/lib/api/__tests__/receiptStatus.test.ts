@@ -264,6 +264,9 @@ describe("who may ask", () => {
 describe("the assistants' tool", () => {
   it("is listed, reads only, and answers what the endpoint answers", async () => {
     const { tools } = await tool({}, "tools/list");
+    // The list as it's served once the lookup is open, held to the ceiling mcp.test.ts holds without it.
+    expect(JSON.stringify(tools).length).toBeLessThan(28_000);
+    expect(tools.length).toBeLessThanOrEqual(17);
     const listed = tools.find((t: { name: string }) => t.name === "get_receipt_status");
     expect(listed).toMatchObject({ annotations: { readOnlyHint: true }, inputSchema: { required: ["receipt"] } });
     expect(tools.find((t: { name: string }) => t.name === "get_case").description).toContain("get_receipt_status");

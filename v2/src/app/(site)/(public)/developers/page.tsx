@@ -358,7 +358,8 @@ export default function DevelopersPage() {
           </table>
         </ScrollBox>{" "}
         <p className="mt-3 text-base text-soft">
-          Calls are counted per account and reset at midnight UTC. Need more?{" "}
+          Calls are counted per account and reset at midnight UTC.
+          {receiptLookupOpen() ? " All accounts together share a daily limit on receipt lookups too." : ""} Need more?{" "}
           <a href="mailto:support@permtracker.app?subject=API%20limits" className="font-bold link">
             Write to us
           </a>

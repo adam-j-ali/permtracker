@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.26.0",
+    date: "2026-12-26",
+    changes: [
+      "A new endpoint, POST /uscis/receipt-status: the last status we saw for one USCIS receipt number, with the day we checked it and a link to USCIS's own page. Send the number in the body, one a request. It has its own daily count: 25 on Free, 200 on Plus. Assistants connected with a key have it as get_receipt_status.",
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-12-25",
     changes: [

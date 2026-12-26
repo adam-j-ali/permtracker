@@ -619,6 +619,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /After the I-140, the day an I-485/,
   },
   {
+    name: "RECEIPT_LOOKUP_API_OPEN (one receipt number's last status, by the API and an assistant with a key)",
+    // Set in the site's environment (src/lib/api/receiptLookupOpen.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Our sample of USCIS cases",
+    says: passage(
+      "Someone with a key to our API, or an AI assistant connected with one, can ask the same about one receipt number at a time.",
+      "We don't keep the number asked about, and asking doesn't add it to our sample.",
+      400,
+    ),
+  },
+  {
     name: "RECEIPT_LAST_STATUS_SHOWN",
     on: RECEIPT_LAST_STATUS_SHOWN,
     heading: "Our sample of USCIS cases",
