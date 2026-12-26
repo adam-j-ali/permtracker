@@ -43,6 +43,7 @@ import {
 } from "@/lib/visaRefusals";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { PhonePart } from "@/components/ui/phone-part";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
 
@@ -292,64 +293,72 @@ export default async function VisaRefusalsPage() {
         </div>
       </section>
 
-      <section className="mt-12" aria-labelledby="every-ground">
-        <h2 id="every-ground" className={SECTION_TITLE}>
-          Every ground, every year
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-          Pick a fiscal year. Sort by any column. N/A is State&apos;s dash: the ground can&apos;t apply to that kind of visa.
-        </p>
-        <div className="mt-5">
-          <RefusalYearTable
-            years={years}
-            initial={{ fy: newest, grounds: year, totals, knownGaps: summary.knownGaps[String(newest)] ?? [] }}
-          />
-        </div>
-      </section>
-
-      <section className="mt-12" aria-labelledby="g221-b214">
-        <h2 id="g221-b214" className={SECTION_TITLE}>
-          221(g) and 214(b), year by year
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-          221(g): {keepWhole(TRACKED_WORDS[MISSING_DOCUMENTS].what)}. 214(b): {keepWhole(TRACKED_WORDS[INTENT_TO_RETURN].what)}.
-          {g221Now && g221Now.ivFound !== null ? ` In ${fyLabel(newest)}, 221(g) also held up ${formatInt(g221Now.ivFound)} immigrant visa applications.` : ""}
-        </p>
-        <FigurePlate
-          title="Nonimmigrant visa applications found ineligible under 214(b) and 221(g)"
-          subject={`${fyLabel(years[0]!)} to ${fyLabel(newest)}, worldwide`}
-          caption="Each column is one fiscal year, and the newest is lime. Fiscal 2020 and 2021 fall in the months State's own note on those tables describes, when posts had suspended routine visa services for COVID-19."
-          source="U.S. Department of State, Report of the Visa Office, ineligibilities by ground"
-          className="mt-6"
-        >
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-            <div>
-              <p className="font-heading text-lg font-bold">214(b)</p>{" "}
-              <ColumnChart
-                columns={yearColumns(b214, years, "nivFound", "found ineligible under 214(b)", year)}
-                label="214(b) findings on nonimmigrant visa applications, by fiscal year"
-                first={fyLabel(years[0]!)}
-                last={fyLabel(newest)}
-                unit="findings"
-                className="mt-3"
-                gapKey="Not in State's table"
-              />
-            </div>{" "}
-            <div>
-              <p className="font-heading text-lg font-bold">221(g)</p>{" "}
-              <ColumnChart
-                columns={yearColumns(g221, years, "nivFound", "found ineligible under 221(g)", year)}
-                label="221(g) findings on nonimmigrant visa applications, by fiscal year"
-                first={fyLabel(years[0]!)}
-                last={fyLabel(newest)}
-                unit="findings"
-                className="mt-3"
-                gapKey="Not in State's table"
+      <PhonePart title="Every ground, every year" line={`All ${year.length} grounds in ${fyLabel(newest)}, sortable, back to ${fyLabel(years[0]!)}.`} className="mt-12 sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12" aria-labelledby="every-ground">
+            <h2 id="every-ground" className={SECTION_TITLE}>
+              Every ground, every year
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+              Pick a fiscal year. Sort by any column. N/A is State&apos;s dash: the ground can&apos;t apply to that kind of visa.
+            </p>
+            <div className="mt-5">
+              <RefusalYearTable
+                years={years}
+                initial={{ fy: newest, grounds: year, totals, knownGaps: summary.knownGaps[String(newest)] ?? [] }}
               />
             </div>
-          </div>
-        </FigurePlate>
-      </section>
+          </section>
+        </div>
+      </PhonePart>
+
+      <PhonePart title="221(g) and 214(b), year by year" line={g221Now && g221Now.nivFound !== null ? `221(g): ${formatInt(g221Now.nivFound)} nonimmigrant findings in ${fyLabel(newest)}.` : "Nonimmigrant findings under each, by year."} row className="sm:mt-0">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12" aria-labelledby="g221-b214">
+            <h2 id="g221-b214" className={SECTION_TITLE}>
+              221(g) and 214(b), year by year
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+              221(g): {keepWhole(TRACKED_WORDS[MISSING_DOCUMENTS].what)}. 214(b): {keepWhole(TRACKED_WORDS[INTENT_TO_RETURN].what)}.
+              {g221Now && g221Now.ivFound !== null ? ` In ${fyLabel(newest)}, 221(g) also held up ${formatInt(g221Now.ivFound)} immigrant visa applications.` : ""}
+            </p>
+            <FigurePlate
+              title="Nonimmigrant visa applications found ineligible under 214(b) and 221(g)"
+              subject={`${fyLabel(years[0]!)} to ${fyLabel(newest)}, worldwide`}
+              caption="Each column is one fiscal year, and the newest is lime. Fiscal 2020 and 2021 fall in the months State's own note on those tables describes, when posts had suspended routine visa services for COVID-19."
+              source="U.S. Department of State, Report of the Visa Office, ineligibilities by ground"
+              className="mt-6"
+            >
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+                <div>
+                  <p className="font-heading text-lg font-bold">214(b)</p>{" "}
+                  <ColumnChart
+                    columns={yearColumns(b214, years, "nivFound", "found ineligible under 214(b)", year)}
+                    label="214(b) findings on nonimmigrant visa applications, by fiscal year"
+                    first={fyLabel(years[0]!)}
+                    last={fyLabel(newest)}
+                    unit="findings"
+                    className="mt-3"
+                    gapKey="Not in State's table"
+                  />
+                </div>{" "}
+                <div>
+                  <p className="font-heading text-lg font-bold">221(g)</p>{" "}
+                  <ColumnChart
+                    columns={yearColumns(g221, years, "nivFound", "found ineligible under 221(g)", year)}
+                    label="221(g) findings on nonimmigrant visa applications, by fiscal year"
+                    first={fyLabel(years[0]!)}
+                    last={fyLabel(newest)}
+                    unit="findings"
+                    className="mt-3"
+                    gapKey="Not in State's table"
+                  />
+                </div>
+              </div>
+            </FigurePlate>
+          </section>
+        </div>
+      </PhonePart>
 
       <FinePrint summary="How to read State's table" className="mt-10">
         <ul className="max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed">
