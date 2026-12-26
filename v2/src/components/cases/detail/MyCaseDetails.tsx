@@ -148,6 +148,7 @@ import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
 import { StepRfe } from "./StepRfe";
 import { FoldCaret } from "@/components/data/Fold";
+import { Fold } from "@/components/greenCard/LaneAnswer";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -1057,7 +1058,7 @@ function Progress({ filled, total }: { filled: number; total: number }) {
 const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = {
   done: { words: "Done", cls: "bg-tint text-foreground" },
   now: { words: "You're here", cls: "bg-foreground text-background" },
-  ahead: { words: "Ahead", cls: "border-2 border-input text-muted-foreground" },
+  ahead: { words: "Ahead", cls: "text-muted-foreground" },
   stopped: { words: "Denied", cls: "bg-data-bad text-black" },
 };
 
@@ -1171,6 +1172,9 @@ function RoadStep({
   // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
   const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
   const nvc = numbers.find((n) => n.field === "nvcCaseNumber")?.value ?? null;
+  // A step USCIS can be asked about today says so; one whose day is still ahead waits behind its own line.
+  const askNow = inquiries.filter((q) => !waitsToAsk(q));
+  const askLater = inquiries.filter(waitsToAsk);
   const tiles = (
     <>
       {numbers.length > 0 ? (
@@ -1198,15 +1202,18 @@ function RoadStep({
         if (fields.length === 0) return null;
         // Open when it holds anything, or its editor is open: a saved fact is never hidden behind a fold.
         const form = FOLD_RFE[fold.key];
+        // As on the step itself, two or more empty dates wait behind one button.
+        const blank = fields.filter((f) => f.kind === "date" && !f.value);
+        const hidden = blank.length > 1 ? blank : [];
         const opened = fields.some((f) => f.value) || fields.some((f) => f.field === open) || (!!form && !!stepRfeOf(caseData?.rfeEntries, form));
         return (
-          <details key={fold.key} open={opened} className="group mt-3 border-2 border-border">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
+          <details key={fold.key} open={opened} className="group mt-4 border-t-2 border-border pt-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
               <CaretDownIcon className="size-4 fold-caret" weight="bold" aria-hidden="true" />{" "}
               <KeepWhole>{fold.title}</KeepWhole>
             </summary>
-            <div className="grid grid-cols-1 gap-2 p-3 pt-0 min-[440px]:grid-cols-2 [&>*]:min-w-0">
-              {fields.map((f) =>
+            <div className="mt-1 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 [&>*]:min-w-0">
+              {fields.filter((f) => !hidden.includes(f)).map((f) =>
                 open === f.field ? (
                   <FieldEditor key={f.field} caseId={caseId} f={f} onDone={onClose} />
                 ) : (
@@ -1214,14 +1221,19 @@ function RoadStep({
                 ),
               )}
             </div>{" "}
+            {hidden.length > 0 ? (
+              <div>
+                <AddDates caseId={caseId} step={fold.title} fields={hidden} open={open} onToggle={onToggle} onClose={onClose} />
+              </div>
+            ) : null}{" "}
             {form && caseData ? (
-              <div className="px-3 pb-3 [&>*]:mt-0">
+              <div>
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
             ) : null}{" "}
-            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}{" "}
-            {fold.key === "ead" && caseData ? <FilingDeniedNote caseData={caseData} of="ead" className="m-3 mt-0" /> : null}{" "}
-            {fold.key === "ap" && caseData ? <FilingDeniedNote caseData={caseData} of="ap" className="m-3 mt-0" /> : null}
+            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="mt-3" /> : null}{" "}
+            {fold.key === "ead" && caseData ? <FilingDeniedNote caseData={caseData} of="ead" className="mt-3" /> : null}{" "}
+            {fold.key === "ap" && caseData ? <FilingDeniedNote caseData={caseData} of="ap" className="mt-3" /> : null}
           </details>
         );
       })}
@@ -1244,23 +1256,29 @@ function RoadStep({
         {step.state === "now" ? <span className="size-3 bg-foreground" /> : null}
         {stopped ? <XIcon className="size-5" weight="bold" /> : null}
       </span>{" "}
-      <div className={cn("min-w-0", step.state === "now" ? "object object-mine p-4 sm:p-5" : stopped ? "object p-4 sm:p-5" : "pt-2")}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h4 className={cn("font-heading text-xl font-bold", step.state === "ahead" && "text-muted-foreground")}>
-            <KeepWhole>{step.title}</KeepWhole>
-          </h4>{" "}
-          <span className={cn("px-2 py-0.5 text-sm font-semibold", chip.cls)}>{beside ? "In progress" : chip.words}</span>{" "}
-          {step.state === "done" && closing?.value ? (
-            <span className="text-sm text-muted-foreground">
-              <KeepWhole>{`${closing.label} `}</KeepWhole>
-              <span className="font-mono">{shortDate(closing.value) ?? closing.value}</span>
+      <div className={cn("min-w-0", step.state === "now" ? "object object-mine p-4 sm:p-5" : stopped ? "object p-4 sm:p-5" : "")}>
+        {/* The step's name with its link beside it; the days it closed go under the name on a phone, whole, and beside it on a computer. */}
+        <div className="grid grid-cols-1 items-center gap-x-3 min-[360px]:grid-cols-[minmax(0,1fr)_auto] sm:flex sm:min-h-11 [&>*]:min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1">
+            <h4 className={cn("font-heading text-xl font-bold", step.state === "ahead" && "text-muted-foreground")}>
+              <KeepWhole>{step.title}</KeepWhole>
+            </h4>{" "}
+            {/* "Done" is for a screen reader alone once the closing day says it beside the tick. */}
+            <span className={step.state === "done" && closing?.value ? "sr-only" : cn("py-0.5 text-sm font-semibold", step.state !== "ahead" && "px-2", chip.cls)}>
+              {beside ? "In progress" : chip.words}
             </span>
-          ) : null}{" "}
-          {step.state === "done" && validUntil?.value ? (
-            <span className="text-sm text-muted-foreground">
-              {`${validUntil.label} `}
-              <span className="font-mono">{shortDate(validUntil.value) ?? validUntil.value}</span>
-            </span>
+          </div>{" "}
+          {step.state === "done" && (closing?.value || validUntil?.value) ? (
+            <p className="flex flex-wrap gap-x-3 text-base min-[360px]:order-last min-[360px]:col-span-2 text-muted-foreground sm:order-none">
+              {[closing, validUntil].map((d) =>
+                d?.value ? (
+                  <span key={d.field}>
+                    <KeepWhole>{d.label}</KeepWhole>{" "}
+                    <span className="whitespace-nowrap font-mono">{shortDate(d.value) ?? d.value}</span>
+                  </span>
+                ) : null,
+              )}
+            </p>
           ) : null}{" "}
           {!shown && (numbers.length > 0 || dates.length > 0) ? (
             <button
@@ -1268,23 +1286,23 @@ function RoadStep({
               aria-expanded={expanded}
               aria-controls={panelId}
               onClick={() => setExpanded((x) => !x)}
-              className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}
+              className="link inline-flex min-h-11 shrink-0 items-center gap-1.5 text-base font-semibold sm:ml-auto"
             >
-              {step.state === "done" ? <PencilSimpleIcon weight="bold" aria-hidden="true" /> : <PlusIcon weight="bold" aria-hidden="true" />}
-              {step.state === "done" ? "See or change" : "Already started? Add it"}
-              <CaretDownIcon className={"fold-caret size-4"} weight="bold" aria-hidden="true" />
+              {step.state === "done" ? "See or change" : "Add it"}
+              <span className="sr-only">{`: ${step.title}`}</span>
+              <CaretDownIcon className="fold-caret size-4" weight="bold" aria-hidden="true" />
             </button>
           ) : null}
         </div>{" "}
         {lineCard && caseData ? (
           // Where the person is in line: their category and country, their priority date and where it came from, both
           // charts against it, the chart USCIS takes I-485s by this month, and the alert (the attorney side's own card).
-          <div className="mt-3">
+          <LineHere folded={step.state === "done"}>
             <BulletinLineCard caseData={caseData as unknown as CaseDetailData} where="under About you" />{" "}
             <Link href={casePlaceHref(caseData as unknown as CaseDetailData)} className="link mt-2 inline-flex min-h-11 items-center gap-1 font-semibold">
               How many people are ahead of you <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
             </Link>
-          </div>
+          </LineHere>
         ) : null}{" "}
         {shown || expanded ? (
           <div id={panelId}>
@@ -1303,7 +1321,13 @@ function RoadStep({
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}
-        <StepInquiryLines inquiries={inquiries} asks={asksInquiry} className="mt-3" />
+        <StepInquiryLines inquiries={askNow} className="mt-3" />{" "}
+        {askLater.length > 0 ? (
+          <Fold name="inquiry" summary="When you can ask USCIS about it">
+            <StepInquiryLines inquiries={askLater} className="mt-1 pb-2" />
+          </Fold>
+        ) : null}{" "}
+        {asksInquiry ? <SavedFactAsk uses={["inquiry"]} className="mt-3" /> : null}
       </div>
     </li>
   );
@@ -1667,6 +1691,16 @@ function StepFacts({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
 
 // Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).
 const DATE_GRID = "mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0";
+
+/** The person's line in the visa bulletin: open while they wait on it, and behind its own name once it's current. */
+function LineHere({ folded, children }: { folded: boolean; children: ReactNode }) {
+  if (!folded) return <div className="mt-3">{children}</div>;
+  return (
+    <Fold name="line" summary="Your line in the visa bulletin">
+      <div className="pb-2 pt-1">{children}</div>
+    </Fold>
+  );
+}
 
 /** A step's empty dates behind one button: it lists them, each opening its own input, and takes focus back after. */
 function AddDates({ caseId, step, fields, open, onToggle, onClose }: { caseId: Id<"cases">; step: string; fields: MyRoadStep["dates"]; open: string | null; onToggle: (field: string) => void; onClose: () => void }) {

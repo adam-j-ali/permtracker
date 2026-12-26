@@ -192,10 +192,14 @@ export function StepRfe({
       type="button"
       id={tileId(RFE_ADD)}
       onClick={() => begin("new")}
-      className="mt-4 flex min-h-11 w-full items-center gap-2 border-2 border-dashed border-input px-3 py-2 text-left text-base font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="link mt-2 flex min-h-11 items-center gap-2 text-left text-base font-semibold"
     >
       <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />{" "}
-      {choices[0] === "revoke" ? "USCIS sent a notice about this approval" : choices.length > 1 ? "USCIS sent a request or a notice" : "USCIS asked for more evidence"}
+      <span>
+        {choices[0] === "revoke" ? "USCIS sent a notice about this approval" : choices.length > 1 ? "USCIS sent a request or a notice" : "USCIS asked for more evidence"}
+        {/* A road step can hold three forms, each with its own button. */}
+        {Heading === "h5" && choices[0] !== "revoke" ? <KeepWhole>{` about the ${form}`}</KeepWhole> : null}
+      </span>
     </button>
   );
   if (!entry && !open) return adds;
