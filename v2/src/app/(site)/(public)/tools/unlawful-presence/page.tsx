@@ -111,10 +111,10 @@ export default function UnlawfulPresencePage() {
       </section>{" "}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">
         <Fold title="Where this comes from" hint={`The law and USCIS's own pages, read ${longDate(PRESENCE_READ)}`}>
-          <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed">
+          <ul className="list-disc pl-5 text-base leading-relaxed">
             {SOURCES.map((s) => (
               <li key={s.href}>
-                <NewTabLink href={s.href} className="link">
+                <NewTabLink href={s.href} className="link inline-block py-2.5">
                   {s.label}
                 </NewTabLink>
                 {`: ${s.says}. `}
