@@ -209,10 +209,25 @@ def pick_model(question: str, key: str) -> tuple[str | None, tuple[str, dict]]:
     return None, got
 
 
-def make_doc(rows: list[dict], *, day: str, model: str) -> dict:
+def names_us(resp: dict) -> bool:
+    """Whether the answer's own words name the site, linked or not. Capitals count: "a PERM tracker" is any tracker."""
+    return re.search(r"PERM ?Tracker|[Pp]ermtracker", answer_start(resp, limit=100_000)) is not None
+
+
+#: How many weeks' counts the doc keeps, this one last.
+KEEP_WEEKS = 26
+
+
+def make_doc(rows: list[dict], *, day: str, model: str, held: dict | None = None) -> dict:
+    """The week's answers with its counts, and every week's counts so far. `named` is missing from a week checked before
+    it was counted."""
     answered = [r for r in rows if r["status"] == "ok"]
-    return {"day": day, "model": model, "asked": len(answered), "cited": sum(1 for r in answered if r["cited"]),
-            "failed": len(rows) - len(answered), "results": rows}
+    now = {"day": day, "asked": len(answered), "cited": sum(1 for r in answered if r["cited"]),
+           "named": sum(1 for r in answered if r.get("named"))}
+    held = held or {}
+    weeks = held.get("weeks") or ([{k: held[k] for k in ("day", "asked", "cited")}] if held.get("day") else [])
+    return {**now, "model": model, "failed": len(rows) - len(answered), "results": rows,
+            "weeks": [*(w for w in weeks if w["day"] != day), now][-KEEP_WEEKS:]}
 
 
 def all_failed(rows: list[dict]) -> bool:
@@ -241,7 +256,7 @@ def main() -> int:
     for i, q in enumerate(QUESTIONS):
         status, resp = first if i == 0 else ask(q, key, model)
         domains = sources_of(resp) if status == "ok" else []
-        rows.append({"q": q, "status": status, "cited": cited(domains), "sources": domains[:8],
+        rows.append({"q": q, "status": status, "cited": cited(domains), "named": names_us(resp), "sources": domains[:8],
                      "others": others(domains)[:8], "figure": figure_check(site_claims(resp)),
                      "pages": cited_paths(resp)[:8], "answer": answer_start(resp)})
         time.sleep(2)
@@ -259,11 +274,12 @@ def _finish(doc: dict | None, status: str, note: str, started: float, dry_run: b
         if doc:
             print(json.dumps(doc, indent=1))
         return 0 if status == "ok" else 1
-    from lib_db import Database, record_run, write_doc  # noqa: PLC0415
+    from lib_db import Database, read_doc, record_run, write_doc  # noqa: PLC0415
 
     db = Database()
     if doc:
-        write_doc(db, DOC_KEY, doc)
+        rows = doc["results"]
+        write_doc(db, DOC_KEY, make_doc(rows, day=doc["day"], model=doc["model"], held=read_doc(db, DOC_KEY)))
     record_run(db, SCRIPT, status=status, note=note, started_at=started)
     return 0 if status == "ok" else 1
 

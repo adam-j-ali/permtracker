@@ -7,6 +7,7 @@ import { api } from "@convex/_generated/api";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { AnalyticsPanel } from "@/components/admin/analytics/AnalyticsPanel";
+import type { GoogleSearch } from "@/lib/admin/googleSearch";
 import type { GoogleDay } from "@/lib/db/googleDays";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { useListSize } from "@/components/ui/pagination";
@@ -44,10 +45,13 @@ export default function AdminDashboardClient({
   dolMonth = null,
   uscisCalls = false,
   google = [],
+  googleSearch = null,
 }: {
   dolMonth?: string | null;
   uscisCalls?: boolean;
   google?: GoogleDay[];
+  /** Google's searches by our name, with the AI answers check and the linking sites. */
+  googleSearch?: GoogleSearch | null;
 }) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
@@ -234,6 +238,7 @@ export default function AdminDashboardClient({
               <AnalyticsTab
                 skip={skip}
                 google={google}
+                googleSearch={googleSearch}
                 totals={{ accounts: data.totalUsers, cases: data.totalCasesInSystem }}
                 account={data}
                 uses={

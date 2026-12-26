@@ -155,6 +155,48 @@ def intents() -> None:
     check(got == [1, 2], f"counts the searches ranked third or better, each seen enough to say: {got}")
 
 
+def our_name() -> None:
+    ours = ["perm tracker", "PermTracker", "permtracker.app", "perm tracker app", "perm-tracker", "prem tracker", "perm traker",
+            "perm tracker uscis"]
+    rest = ["perm track", "perm tracking", "perm timeline tracker", "i140 tracker", "perm case tracker", "track perm status", "permanent tracker"]
+    check([q for q in ours if not g.is_ours(q)] == [] and [q for q in rest if g.is_ours(q)] == [],
+          "our name in the spellings people type, and no search that only sounds like it")
+    check(g.intent_of("prem tracker") == "our name", "the morning report's groups use the same rule")
+
+
+def search_part() -> None:
+    def row(day: str, query: str, clicks: int, impressions: int, position: float) -> dict:
+        return {"day": day, "query": query, "clicks": clicks, "impressions": impressions, "position": position}
+    rows = [row("2026-12-11", "perm tracker", 4, 10, 1.0), row("2026-12-12", "perm tracker", 6, 20, 1.0),
+            row("2026-12-11", "climbs", 0, 10, 9.0), row("2026-12-18", "climbs", 1, 10, 3.0),
+            row("2026-12-11", "falls", 0, 10, 4.0), row("2026-12-18", "falls", 0, 10, 10.0),
+            row("2026-12-11", "thin before", 0, 9, 9.0), row("2026-12-18", "thin before", 2, 10, 3.1),
+            row("2026-12-18", "thin now", 0, 9, 1.0), row("2026-12-18", "far", 0, 50, 10.1),
+            row("2026-12-04", "too old", 9, 90, 1.0)]
+    w = g.search_week(rows, "2026-12-18")
+    check(w["ours"] == {"clicks": [4, 6], "impressions": [10, 20]} and w["rest"] == {"clicks": [0, 3], "impressions": [29, 89]},
+          f"splits both weeks, the 7 days to the end and the 7 before: {w['ours']} {w['rest']}")
+    check(w["topThree"] == [1, 2] and w["restOfPageOne"] == [2, 2],
+          f"counts places 1 to 3 and past 3 to 10, each shown ten times that week: {w['topThree']} {w['restOfPageOne']}")
+    check([m["query"] for m in w["up"]] == ["climbs"] and [m["query"] for m in w["down"]] == ["falls"],
+          f"names a move only when both weeks had a place: {w['up']} {w['down']}")
+    check(w["daysRead"] == [1, 2], f"says how many days of each week were read: {w['daysRead']}")
+
+    db = Held()
+    was = g.query_dicts
+    g.query_dicts = lambda db, sql, args=(): [dict(r) for r in db.execute(sql, list(args)).fetchall()]
+    for day, query in (("2026-12-17", "perm tracker"), ("2026-12-17", "perm times"), ("2026-12-18", "perm times")):
+        db.execute("INSERT INTO gsc_queries VALUES (?, ?, 1, 5, 2.0)", [day, query])
+    first = g.split_days(db, None, ["2026-12-18"])
+    held = {"rule": g.OUR_NAME, "days": [["2026-12-17", 7, 7, 7, 7], ["2026-12-18", 7, 7, 7, 7]]}
+    kept = g.split_days(db, held, ["2026-12-18"])
+    changed = g.split_days(db, {**held, "rule": "older"}, ["2026-12-18"])
+    g.query_dicts = was
+    check(first == [["2026-12-17", 1, 5, 1, 5], ["2026-12-18", 0, 0, 1, 5]], f"a day we never read is left out, never a zero: {first}")
+    check(kept == [["2026-12-17", 7, 7, 7, 7], first[1]], "a held day is kept and a day just pulled is read again")
+    check(changed == first, "a changed rule reads every day again")
+
+
 def main() -> int:
     check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")
     rows = g.as_rows("2026-12-18", [{"keys": ["https://permtracker.app/"], "clicks": 7.0, "impressions": 90, "position": 2.345}])
@@ -164,6 +206,8 @@ def main() -> int:
     totals()
     week()
     intents()
+    our_name()
+    search_part()
     print(f"{len(FAILS)} failed")
     return 1 if FAILS else 0
 

@@ -46,7 +46,7 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
   {
     id: "cap",
     who: "you",
-    title: "Ask whether the H-1B lottery applies",
+    title: "Ask if the lottery applies",
     text: "If you move from a cap-exempt employer, such as a university, to one that isn't exempt, the new petition is subject to the yearly cap. The exception is someone already counted toward the cap in the past six years. A new employer that's subject to the cap has to register you first, typically in March, for a start on or after October 1.",
     sources: [{ label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }, CAP_LAW],
     more: { label: "Cap-exempt employers", href: "/h1b-cap-exempt-employers" },
@@ -54,8 +54,8 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
   {
     id: "papers",
     who: "you",
-    title: "Gather proof you've kept your status",
-    text: "Your last two pay stubs, your W-2, your I-94, your passport and your I-797 approval notice. The new employer also sends evidence that you're qualified for the job, and a copy of any license or other official permission the job needs in your state.",
+    title: "Prove you kept your status",
+    text: "Your last two pay stubs, your W‑2, your I-94, your passport and your I-797 approval notice. The new employer also sends evidence that you're qualified for the job, and a copy of any license or other official permission the job needs in your state.",
     sources: [
       { label: "I-129 instructions (PDF)", href: INSTRUCTIONS },
       { label: "USCIS's checklist for the I-129", href: "https://www.uscis.gov/i-129Checklist" },
@@ -87,7 +87,7 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
   {
     id: "start",
     who: "you",
-    title: "Start once USCIS has the petition",
+    title: "Start once USCIS has it",
     text: "You can start the day USCIS receives a properly filed petition, or on the start date it asks for if that's later. You don't have to wait for the approval. The receipt notice shows the day USCIS received it.",
     sources: [PORTABILITY, { label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }],
     more: { label: "Check the receipt's status", href: "/uscis-case-status" },
@@ -102,7 +102,7 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
   {
     id: "decision",
     who: "you",
-    title: "Know what a denial would mean",
+    title: "Know what a denial means",
     text: "If USCIS denies the petition, your permission to work for the new employer ends with that decision. You can work for your previous employer only if the period approved for that job hasn't run out.",
     sources: [{ label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }, PORTABILITY],
   },

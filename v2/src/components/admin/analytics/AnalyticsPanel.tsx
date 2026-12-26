@@ -2,7 +2,7 @@
 
 /**
  * The admin's Analytics tab: today's three figures, then how each has moved, the week, the road from a visit to an
- * account, who comes back, where visitors come from, and folded at the foot what people use and the latest. Data is `Growth`
+ * account, who comes back, where visitors come from, how Google and AI answers find us, and folded at the foot what people use and the latest. Data is `Growth`
  * (convex/lib/growthShape.ts), one row an Eastern day; the sums are src/lib/admin/growth.ts.
  */
 
@@ -14,10 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dailyCsv, type ChartMetric, type HourlyKey } from "@/lib/admin/growth";
 import { downloadCSV } from "@/lib/admin/csvExport";
+import type { GoogleSearch } from "@/lib/admin/googleSearch";
 import type { GoogleDay } from "@/lib/db/googleDays";
 import { easternDay } from "@/lib/time";
 import { BigFigures } from "./BigFigures";
 import { Funnel } from "./Funnel";
+import { GooglePart } from "./GooglePart";
 import { GrowthChart } from "./GrowthChart";
 import { Sources } from "./Sources";
 import { WeekTable } from "./WeekTable";
@@ -44,7 +46,10 @@ export function AnalyticsPanel({
   uses,
   latest,
   google = [],
+  googleSearch = null,
 }: {
+  /** Google's searches by our name, the AI answers check and the linking sites; null when they couldn't be read. */
+  googleSearch?: GoogleSearch | null;
   /** Search Console's days, oldest first. */
   google?: readonly GoogleDay[];
   /** Undefined while the daily rows load. */
@@ -75,6 +80,7 @@ export function AnalyticsPanel({
       )}
       <WhoComesBack growth={counted} account={account} />
       {counted ? <Sources growth={counted} google={google} /> : null}
+      {googleSearch ? <GooglePart search={googleSearch} /> : null}
       <FoldList>
         <Fold title="What people use" hint="The green card quiz and the chat's tools">
           <div className="space-y-8 pb-6">{uses}</div>
