@@ -80,7 +80,7 @@ export function wholeNumbers(line: string): ReactNode {
 }
 
 /** Everything the account follows, or how a follow starts when there's none: the list under "Your alerts". */
-export function AlertList({ alerts, dolRoad }: { alerts: readonly HomeAlert[]; dolRoad: boolean }) {
+export function AlertList({ alerts, dolRoad, offNumbers = false }: { alerts: readonly HomeAlert[]; dolRoad: boolean; /** "Your numbers" on this page holds one whose email is off. */ offNumbers?: boolean }) {
   if (alerts.length > 0) {
     return (
       <ul className="mt-4 space-y-2">
@@ -95,13 +95,20 @@ export function AlertList({ alerts, dolRoad }: { alerts: readonly HomeAlert[]; d
       <p className="flex gap-3 text-base leading-relaxed">
         <BellIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0" />{" "}
         <KeepWhole>
-          {dolRoad
-            ? "Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
-              "case you save with its number is watched at DOL."
-            : "Nothing yet. A USCIS receipt you add can email you each time its status changes."}
+          {offNumbers
+            ? "None of your numbers email you yet. Open one under Your numbers to turn its email on."
+            : dolRoad
+              ? "Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
+                "case you save with its number is watched at DOL."
+              : "Nothing yet. A USCIS receipt you add can email you each time its status changes."}
         </KeepWhole>
       </p>{" "}
-      <p className="mt-1 pl-8 text-sm">
+      <p className="mt-1 flex flex-wrap gap-x-6 pl-8 text-base">
+        {offNumbers ? (
+          <a href="#your-numbers" className="link inline-flex min-h-11 items-center font-semibold">
+            Go to your numbers
+          </a>
+        ) : null}{" "}
         <Link href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center">
           Your alert settings
         </Link>

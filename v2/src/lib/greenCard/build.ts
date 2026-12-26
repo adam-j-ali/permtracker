@@ -491,20 +491,24 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   // An undecided asylum claim's own next step comes before the I-485, which can't be filed until it's granted.
   const asylumNext = main ? asylumNextStep(main.c, input.today) : null;
   const ahead = [...(asylumNext ? [{ label: asylumNext, window: null }] : []), ...(forecast?.next ?? labelsOnly)].slice(0, 3);
+  // Each number says which case it's on when the account holds more than one; a receipt only followed says nothing.
+  const numbers = sample
+    ? []
+    : [
+        ...own.flatMap((c) => caseNumbers(c, ctx, input.caseMail).map((n) => withWhose(n, nameOf(c)))),
+        ...receipts.map((r) => {
+          const holder = holderOf(r.caseId);
+          return withWhose(receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, holder), nameOf(holder));
+        }),
+      ];
+  // A saved case's own DOL emails are alerts too, though no follow was started for them. Said only once the account's
+  // email settings are read.
+  const watched = numbers.filter((n) => input.caseMail && n.kind === "case" && n.alert === "on" && !input.alerts.some((a) => a.label.endsWith(` ${n.number}`)));
   return {
     firstName: input.firstName ?? null,
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
-    // Each number says which case it's on when the account holds more than one; a receipt only followed says nothing.
-    numbers: sample
-      ? []
-      : [
-          ...own.flatMap((c) => caseNumbers(c, ctx, input.caseMail).map((n) => withWhose(n, nameOf(c)))),
-          ...receipts.map((r) => {
-            const holder = holderOf(r.caseId);
-            return withWhose(receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, holder), nameOf(holder));
-          }),
-        ],
+    numbers,
     peers:
       peersFrom(speaking, input.figures, sample ? null : main, input.corpus ?? null) ??
       (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
@@ -513,7 +517,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     next: stopped ? [] : ahead,
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], nowStep?.id === "visa" || nowStep?.id === "i485", forecast?.datesClash ?? null) : null,
-    alerts: [...input.alerts],
+    alerts: [...watched.map((n) => alertOf(dolCaseLabel(n.number), true)), ...input.alerts],
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
     nowWindow: forecast?.nowWindow ? { ...forecast.nowWindow, today: input.today } : null,
@@ -541,20 +545,24 @@ export interface HomeFollowState {
   policyAlerts?: readonly { what: string; confirmed: boolean; active: boolean }[];
 }
 
+/** An alert by email, changed in Settings. */
+const alertOf = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href: "/settings?tab=notifications" });
+
+/** A DOL number named by its kind ("PERM case G-…"): I-200 numbers are the H-1B's own LCAs, the other I-prefixes stay "LCA". */
+function dolCaseLabel(caseNumber: string): string {
+  const noun = /^I-200-/.test(caseNumber) ? "H-1B LCA" : programNoun(programOf(caseNumber));
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${caseNumber}`;
+}
+
 /**
  * Everything the account follows, named by what it follows, in the road's order. The follows record email only, so
  * that's the one channel each says; a follow waiting on its confirming click says no channel yet.
  */
 export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeAlert[] {
   if (!state) return [];
-  const href = "/settings?tab=notifications";
-  const one = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href });
+  const one = alertOf;
   return [
-    ...state.caseAlerts.filter((a) => a.active).map((a) => {
-      // DOL's I-200 numbers are the H-1B's own LCAs; the other I-prefixes (H-1B1, E-3) stay "LCA".
-      const noun = /^I-200-/.test(a.caseNumber) ? "H-1B LCA" : programNoun(programOf(a.caseNumber));
-      return one(`${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${a.caseNumber}`, a.confirmed);
-    }),
+    ...state.caseAlerts.filter((a) => a.active).map((a) => one(dolCaseLabel(a.caseNumber), a.confirmed)),
     ...state.uscisAlerts.filter((a) => a.active).map((a) => one(`Receipt ${a.receipt}`, a.confirmed)),
     ...state.queueAlerts
       .filter((a) => a.active)

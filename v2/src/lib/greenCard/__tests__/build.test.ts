@@ -77,6 +77,14 @@ describe("the green card home, from what the account holds", () => {
     expect(alertOf({ follows: [], statusEmails: false })).toBe("off");
   });
 
+  it("lists a saved case's own emails under the alerts, once, so the list never says nothing beside a number that emails", () => {
+    const labels = (caseMail: Parameters<typeof buildGreenCardHome>[0]["caseMail"], follows: string[] = []) =>
+      buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts: follows.map((label) => ({ label, email: true, phone: false, telegram: false, href: "/" })), caseMail, today: TODAY })!.alerts.map((a) => a.label);
+    expect(labels({ follows: [], statusEmails: true })).toEqual(["PERM case G-100-00000-000000"]);
+    expect(labels({ follows: [], statusEmails: false })).toEqual([]);
+    expect(labels({ follows: [{ caseNumber: "G-100-00000-000000", confirmed: true, active: true }], statusEmails: true }, ["PERM case G-100-00000-000000"])).toHaveLength(1);
+  });
+
   it("draws the road from the saved case, opens on its step and how long it's been there, and lists its numbers", () => {
     const h = buildGreenCardHome({ cases: [permCase], receipts: [receipt(I140, "I-140", watched)], figures: { [I140]: figure(I140, "I-140") }, alerts: [], today: TODAY })!;
     expect(h.road.find((s) => s.state === "now")?.id).toBe("i140");
