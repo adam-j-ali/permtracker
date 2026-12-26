@@ -1780,6 +1780,108 @@ def test_a_timed_out_request_goes_again_in_smaller_parts():
         lib_db.run_stmts, m.time.sleep = was, sleep
 
 
+def _case(n: int, status: str = "Case Was Received", grp: str = "waiting", since: str = "2026-12-20", checked: str = "2026-12-24",
+          kind: str = "daily") -> str:
+    return f"IOE00000{n:05d},I-765,{grp},{status},{checked},{since},2026-10,{kind}\n"
+
+
+def _send(folder: str, rows: list[str], day: str) -> None:
+    """A new export under the same names, as the sender leaves it: each file renamed into place."""
+    import json
+    for name, text in (("sample-cases.csv", HEAD + "".join(rows)),
+                       ("sample-figures.json", json.dumps({"as_of": day, "cases": len(rows), "by_month": {}, "by_block": {}}))):
+        with open(os.path.join(folder, name + ".new"), "w") as f:
+            f.write(text)
+        os.replace(os.path.join(folder, name + ".new"), os.path.join(folder, name))
+
+
+def _table(db) -> dict:
+    from lib_db import query_rows
+    return {r[0]: r[1] for r in query_rows(db, "SELECT receipt, status FROM uscis_sample_cases")}
+
+
+def test_a_file_that_lands_during_a_load_waits_for_the_next():
+    """Dec 24 2026: a newer export took the name while the load ran, the load kept that one as the file it had loaded,
+    and the next load wrote nothing: about 168,000 new cases and a day's changes never reached the table."""
+    import gzip as gz
+    import json
+    import lib_db
+    import ingest_uscis_sample as m
+    first = [_case(1), _case(2), _case(3)]
+    second = [_case(1), _case(2, "Case Was Approved", "approved", "2026-12-25", "2026-12-25"), _case(3), _case(4, checked="2026-12-25")]
+    with tempfile.TemporaryDirectory() as folder:
+        _send(folder, first, "2026-12-24")
+        db = _shim_db()
+        real, landed = db.pipeline, []
+
+        def spy(reqs, **kw):
+            if not landed and any("INTO uscis_sample_cases" in r.get("stmt", {}).get("sql", "") for r in reqs):
+                landed.append(1)
+                _send(folder, second, "2026-12-25")
+            return real(reqs, **kw)
+
+        db.pipeline = spy
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            check(m.load(folder, dry_run=False) == 0 and landed == [1], "a load goes on while a newer file lands under its name")
+            check(sorted(_table(db)) == ["IOE0000000001", "IOE0000000002", "IOE0000000003"], "it writes the file it started with")
+            with gz.open(os.path.join(folder, "loaded", "sample-cases.csv.gz"), "rt") as f:
+                check(f.read() == HEAD + "".join(first), "and keeps that one as the file it loaded, never the newer")
+            with open(os.path.join(folder, "loaded", "sample-figures.json")) as f:
+                check(json.load(f)["as_of"] == "2026-12-24", "with the figures it stored, for what tells people about the load")
+            check(m.load(folder, dry_run=False) == 0 and _table(db).get("IOE0000000004") == "Case Was Received"
+                  and _table(db).get("IOE0000000002") == "Case Was Approved", "the next load writes the newer file's changes")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE to_status = 'Case Was Approved'")) == 1,
+                  "the move among them")
+        finally:
+            lib_db.Database = was
+
+
+def test_base_from_table():
+    """The next load's base read from the table: what an earlier load missed is written by the next one."""
+    import gzip as gz
+    import lib_db
+    import ingest_uscis_sample as m
+    now = [_case(1), _case(2, "Case Was Approved", "approved", "2026-12-23"), _case(3), _case(4),
+           _case(5, "Case Was Approved", "approved", "2026-12-24", kind="typed")]
+    page = m.CASES_PAGE
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            _send(folder, [_case(1), _case(2), _case(3), _case(5)], "2026-12-23")
+            check(m.load(folder, dry_run=False) == 0, "a first load")
+            # A typed number's answer goes into the table in the day, its move left to the night's load.
+            db.execute("UPDATE uscis_sample_cases SET status = 'Case Was Approved', grp = 'approved', since_on = '2026-12-24', "
+                       "kind = 'typed' WHERE receipt = 'IOE0000000005'")
+            # The fault: the kept file says case 2's approval and case 4 were written, and the table has neither.
+            with gz.open(os.path.join(folder, "loaded", "sample-cases.csv.gz"), "wt") as f:
+                f.write(HEAD + "".join([now[0], now[1], now[2], now[3], _case(5)]))
+            kept = lambda: gz.open(os.path.join(folder, "loaded", "sample-cases.csv.gz"), "rt").read()  # noqa: E731
+            before = kept()
+            m.CASES_PAGE = 2
+            check(m.base_from_table(folder, budget_s=-1) == 1 and kept() == before, "a run whose time is up leaves the kept file as it was")
+            check(m.base_from_table(folder) == 0, "the base is read from the table")
+            check(kept() == HEAD + "".join([_case(1), _case(2), _case(3), _case(5)]),
+                  "it holds what the table holds, and a typed number's reading from the file, so its move is still recorded")
+            note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:base' ORDER BY id DESC LIMIT 1")
+            check("had 1 the table lacks and 1 at another status" in str(note), f"its run row says what the kept file had wrong: {note}")
+            _send(folder, now, "2026-12-25")
+            check(m.load(folder, dry_run=False) == 0 and _table(db) == {r.split(",")[0]: r.split(",")[3] for r in now},
+                  "the next load writes both")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE to_status = 'Case Was Approved'")) == 2,
+                  "with a move for the missed approval and for the typed number")
+            before = kept()
+            db.execute("DELETE FROM uscis_sample_cases WHERE receipt > 'IOE0000000002'")
+            check(m.base_from_table(folder) == 1 and kept() == before, "a table far short of the last load's cases is refused")
+            check(sorted(os.listdir(os.path.join(folder, "loaded"))) == ["sample-cases.csv.gz", "sample-figures.json"], "no half-made file stays")
+        finally:
+            m.CASES_PAGE = page
+            lib_db.Database = was
+
+
 def main() -> int:
     # Every test in the file: a list kept by hand left three of them never run (Dec 24 2026).
     for fn in [f for name, f in list(globals().items()) if name.startswith("test_")]:

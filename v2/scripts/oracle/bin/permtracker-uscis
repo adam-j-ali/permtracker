@@ -676,15 +676,19 @@ case "$job" in
       refresh_pages revalidate-uscis-sample ingest_uscis_sample.py
       # Then Cloudflare drops its copies of those pages (purge_edge.py, by each page's tag), or it serves the last
       # load's figures for up to 10 more minutes. A refused purge only delays the pages.
+      # The figures this load stored, from its own copy: a newer export may already hold the name in the inbox (Dec 26
+      # 2026: the block emails waited for a day the pages couldn't show yet).
+      figures="${2:-/srv/permtracker/inbox/uscis-sample}/loaded/sample-figures.json"
+      [ -f "$figures" ] || figures="${2:-/srv/permtracker/inbox/uscis-sample}/sample-figures.json"
       pages="$(mktemp)"
-      python3 scripts/sample_pages.py "${2:-/srv/permtracker/inbox/uscis-sample}/sample-figures.json" > "$pages" \
+      python3 scripts/sample_pages.py "$figures" > "$pages" \
         && timeout 2m python3 scripts/purge_edge.py "$pages" || echo "edge purge of the sample pages skipped or refused"
       rm -f "$pages"
       # Then each block's counts go to Convex, which emails the people following a block that moved
       # (scripts/block_update.py), once the live block pages print the load's day (--check-pages: nobody is emailed
       # about counts the page doesn't show yet). Counts only. A failed post fails the unit with a failure row: every block follow's
       # email, browser notification and Telegram message waits on it, and an echo here was read by nobody.
-      if ( convex_export_env && timeout 6m python3 scripts/block_update.py "${2:-/srv/permtracker/inbox/uscis-sample}/sample-figures.json" --check-pages ); then
+      if ( convex_export_env && timeout 6m python3 scripts/block_update.py "$figures" --check-pages ); then
         ok block_update.py "the block update after the sample load"
       else
         rc=1; fail block_update.py "the block update after the sample load failed; block alerts wait for the next load"
@@ -730,7 +734,23 @@ case "$job" in
     # history step finds the figures saved and starts at its writes. A newer file, or no count, and it reads the file
     # itself as before. 70 minutes: from 12:20 AM it's over by 1:30, before the weekly restart and the database refresh.
     timeout 70m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" --count-only \
-      || { rc=1; fail "ingest_uscis_sample.py:history-count" "exited non-zero or ran past 70m; the night's history step reads the file itself"; } ;;
+      || { rc=1; fail "ingest_uscis_sample.py:history-count" "exited non-zero or ran past 70m; the night's history step reads the file itself"; }
+    # Then, on Wednesdays and whenever asked (loaded/base-asked), the file the next load diffs against is made again from
+    # the cases table itself, so anything a load ever missed is written that night (Dec 26 2026: a day's changes had been
+    # marked as loaded and never written). About 10 minutes of reads; never past 1:30 AM, 20 minutes before the load.
+    inbox="${2:-/srv/permtracker/inbox/uscis-sample}"
+    now_min=${PT_NOW_MIN:-$(( 10#$(TZ=America/New_York date +%H) * 60 + 10#$(TZ=America/New_York date +%M) ))}
+    base_budget=$(( 90 - now_min ))
+    if [ -e "$inbox/loaded/base-asked" ] || [ "${PT_WEEKDAY:-$(TZ=America/New_York date +%u)}" = 3 ]; then
+      if [ "$base_budget" -lt 10 ]; then
+        echo "base: $base_budget minutes left before 1:30 AM, under the 10 it needs; asked again for the next night"
+        touch "$inbox/loaded/base-asked"
+      elif timeout $(( base_budget + 5 ))m nice -n 10 python3 scripts/ingest_uscis_sample.py base "$inbox" --budget-min "$base_budget"; then
+        rm -f "$inbox/loaded/base-asked"
+      else
+        rc=1; fail "ingest_uscis_sample.py:base" "the next load's base wasn't read from the cases table; the kept file stays"
+      fi
+    fi ;;
   # The first history load writes every row, so it runs by hand in the 1 to 5 AM window:
   #   sudo -u permtracker permtracker-uscis uscis-history [/srv/permtracker/inbox/uscis-sample]
   uscis-history)
