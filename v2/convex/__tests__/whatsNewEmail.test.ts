@@ -52,10 +52,16 @@ async function makeAccount(t: Ctx, name: string, { made = OLD, role = "Waiting o
   return { userId, email };
 }
 
-/** The page's pauses run on the faked clock. */
+const realTurn = globalThis.setImmediate;
+
+/** The page's pauses run on the faked clock, a second at a time, with a real turn between for the email to be drawn. */
 async function sendAll(t: Ctx) {
-  const run = t.action(internal.whatsNewEmail.sendPage, { cursor: null });
-  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  let done = false;
+  const run = t.action(internal.whatsNewEmail.sendPage, { cursor: null }).finally(() => (done = true));
+  while (!done) {
+    await vi.advanceTimersByTimeAsync(1000);
+    await new Promise<void>((next) => realTurn(() => next()));
+  }
   return await run;
 }
 
@@ -100,18 +106,21 @@ describe("the what's-new email", () => {
 
   it("never goes to an account that's new, unproved, off, or just had another note", async () => {
     const t = createTestContext();
-    await makeAccount(t, "Two Weeks", { made: "2026-12-20T15:00:00Z" });
+    // The one account that's owed it, so an empty answer can't pass for every reason at once.
+    const owed = await makeAccount(t, "Owed It");
     await makeAccount(t, "Not Proved", { proved: false });
     await makeAccount(t, "Email Off", { emailNotificationsEnabled: false });
     await makeAccount(t, "Noted Today", { daySevenEmailSentAt: NOW - 86_400_000 });
     await makeAccount(t, "Asked Lately", { lastCheckInAt: NOW - 3 * 86_400_000 });
     updates.off.add((await makeAccount(t, "Updates Off")).email);
+    // Last: the test database never gives a later row an earlier creation time.
+    await makeAccount(t, "Under Two Weeks", { made: "2026-12-20T15:00:00Z" });
 
-    expect(await sendAll(t)).toEqual({ sent: 0, skipped: 1 });
-    expect(sent.mail).toEqual([]);
+    expect(await sendAll(t)).toEqual({ sent: 1, skipped: 1 });
+    expect(sent.mail.map((m) => m.to[0])).toEqual([owed.email]);
     // Passed over, never marked: turning updates back on isn't held against a later run.
-    const marked = await t.run(async (ctx) => (await ctx.db.query("userProfiles").collect()).filter((p) => p.whatsNewSentAt !== undefined).length);
-    expect(marked).toBe(0);
+    const marked = await t.run(async (ctx) => (await ctx.db.query("userProfiles").collect()).filter((p) => p.whatsNewSentAt !== undefined).map((p) => p.fullName));
+    expect(marked).toEqual(["Owed It"]);
   });
 
   it("never goes to an account made on or after December 26, however old it gets", async () => {
