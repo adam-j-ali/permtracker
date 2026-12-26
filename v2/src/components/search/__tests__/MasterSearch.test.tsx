@@ -192,7 +192,7 @@ describe("MasterSearch", () => {
     fireEvent.click(screen.getByRole("button", { name: /Other records of it for Gamma Inc/ }));
     expect(asked("record-lists")[0]).toContain("family=employer&slug=gamma-inc");
     expect(screen.getAllByRole("button", { name: /for Gamma Inc$/ })).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner 3 for Gamma Inc/ }));
+    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner\s3 for Gamma Inc/ }));
     expect(window.location.search).toBe("?programs=h1b-approvals&h1b-approvals.page=gamma-inc&h1b-approvals.by=fy&h1b-approvals.sort=fy-desc");
     expect(screen.getAllByText("Employer page: Gamma Inc").length).toBeGreaterThan(0);
     useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));

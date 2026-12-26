@@ -60,6 +60,21 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
   );
 }
 
+/** The split as one bar, in the next statuses' own colours; the list under it is its key. */
+export function SplitStrip({ entry }: { entry: NextEntry }) {
+  return (
+    <div aria-hidden="true" className="mt-4 flex h-8 w-full overflow-hidden border-2 border-foreground bg-card">
+      {entry.next.map((s) => (
+        <span
+          key={s.status || "any-other"}
+          className={`h-full border-r-2 border-card last:border-r-0 ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[(s.status && groupOf(s.status)) || "other"] ?? "flat"]}`}
+          style={{ width: `${(100 * s.n) / entry.moves}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Each next status: its words, a bar for its share in its status colour, the share and margin, the median, the count. */
 export function NextList({ entry, from = 0, to }: { entry: NextEntry; from?: number; to?: number }) {
   return (

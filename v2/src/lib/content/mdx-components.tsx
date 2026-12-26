@@ -29,6 +29,7 @@ import { QuarterName, QuarterNow } from "@/components/content/QuarterNow";
 import { UscisMonthNow } from "@/components/content/UscisMonthNow";
 import { TravelBanList } from "@/components/content/TravelBanList";
 import { UscisSampleNow } from "@/components/content/UscisSampleNow";
+import { StatusNextNow } from "@/components/content/StatusNextNow";
 import { HumanitarianNow, WaiverNow } from "@/components/content/UscisCountsNow";
 import { Eb5Investment } from "@/components/uscis/Eb5Investment";
 import { OnHoldNow } from "@/components/content/OnHoldNow";
@@ -77,6 +78,7 @@ function Callout({
   stat,
   children,
 }: {
+  /** "important" is red, so it's kept for a date that ends the case when it's missed; an answer or a rule is "info". */
   type?: "info" | "warning" | "tip" | "important" | "stat";
   title?: string;
   /** A short figure, or a live one (`stat={<DolNow show="pwdMonth" />}`). */
@@ -96,7 +98,7 @@ function Callout({
           {title && (
             <p className="mb-1 font-heading text-base font-bold text-foreground">{title}</p>
           )}
-          <div className="text-sm leading-relaxed text-muted-foreground">
+          <div className="text-base leading-relaxed text-soft">
             {children}
           </div>
         </div>
@@ -127,7 +129,7 @@ function Callout({
           <span>{title}</span>
         </p>
       )}
-      <div className="text-sm leading-relaxed text-muted-foreground">
+      <div className="text-base leading-relaxed text-foreground">
         {children}
       </div>
     </div>
@@ -289,6 +291,8 @@ export const mdxComponents: MDXComponents = {
   // A month of USCIS's report to Congress, every figure from the report (async server component).
   UscisMonthNow,
   UscisSampleNow,
+  // What came next for the cases that left one USCIS status, live from our sample (async server component).
+  StatusNextNow,
   // Approvals and denials from USCIS's reports (async server components).
   WaiverNow,
   HumanitarianNow,

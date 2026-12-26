@@ -112,8 +112,20 @@ def refused(url: str) -> str:
 check(d.run(SqliteTurso(), fetch=refused, sleep=lambda s: None, robots=lambda u: True, now=now) == 0,
       "a refusal is a warning, not a failure")
 broken = lambda u: "<html>nothing here</html>" if "/api/" not in u else json.dumps(API)  # noqa: E731
-check(d.run(SqliteTurso(), fetch=broken, sleep=lambda s: None, robots=lambda u: True, now=now) == 1,
-      "a list that doesn't look like itself fails, writing nothing")
+kept = lambda db: {r["document_number"] for r in query_dicts(db, "SELECT document_number FROM policy_notices", [])}  # noqa: E731
+last = lambda db: query_dicts(db, "SELECT status, note FROM ingest_runs ORDER BY started_at DESC, rowid DESC LIMIT 1", [])[0]  # noqa: E731
+never = SqliteTurso()
+check(d.run(never, fetch=broken, sleep=lambda s: None, robots=lambda u: True, now=now) == 1 and kept(never) == {"doj-26-1166"},
+      "a list never yet read whole fails the run, and the releases still land")
+read_at = read_doc(db, d.LISTS_DOC)
+db.execute("DELETE FROM policy_notices WHERE document_number = 'doj-26-1166'")
+check(d.run(db, fetch=broken, sleep=lambda s: None, robots=lambda u: True, now=now + dt.timedelta(hours=7)) == 0,
+      "a list blank for a few hours doesn't fail the run")
+check("doj-26-1166" in kept(db) and "ocaho-2026B00044" in kept(db) and "left unread" in last(db)["note"],
+      "the releases land, the lists' rows stay, and the run's note says which list")
+check(read_doc(db, d.LISTS_DOC) == read_at, "so the next run asks for it again")
+check(d.run(db, fetch=broken, sleep=lambda s: None, robots=lambda u: True, now=now + dt.timedelta(days=4)) == 1 and last(db)["status"] == "failed",
+      "one blank for over 3 days does")
 
 
 def boom(url: str) -> str:

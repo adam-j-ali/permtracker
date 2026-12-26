@@ -136,7 +136,7 @@ describe("the law firm page", () => {
   });
 
   it("draws its clients' worksites right after The practice, with its own state outlined and each state's ranking", () => {
-    expect(increasing(positions(src, ['id="practice"', 'id="where"', '<Chapter id="programs"']))).toBe(true);
+    expect(increasing(positions(src, ['id="practice"', 'id="where"', 'id="programs"']))).toBe(true);
     const where = block(src, 'id="where"', "</Chapter>");
     expect(where).toMatch(/<EntityStateMap eras=\{eras\}[^>]*office=\{office\}/);
     expect(where).toContain("<StateMix");

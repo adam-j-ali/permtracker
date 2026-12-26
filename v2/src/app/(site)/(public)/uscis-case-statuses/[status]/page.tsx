@@ -14,7 +14,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
-import { NextList, NextStatusMethod, windowLine } from "@/components/uscis/NextStatuses";
+import { NextList, NextStatusMethod, SplitStrip, windowLine } from "@/components/uscis/NextStatuses";
 import { headingBand } from "@/components/uscis/statusBand";
 import { StatusPath } from "@/components/uscis/StatusPath";
 import { SITE_URL } from "@/lib/constants/site";
@@ -24,11 +24,9 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
-import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { statusAnchor, whatToDo, isStatusAnchor } from "@/lib/uscis/statusGroups";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { entriesFor, groupOf, mainPath, nextSentence, nextShare, type NextEntry } from "@/lib/uscisNext";
-import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
+import { entriesFor, mainPath, nextSentence, nextShare, type NextEntry } from "@/lib/uscisNext";
 import { OWN_MEANING, OWN_MEANINGS_READ, statusAt, statusDescription, statusMeans, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
 
 /**
@@ -72,21 +70,6 @@ export async function generateMetadata({ params }: { params: Promise<{ status: s
   return withSocialCard(
     { title, description, alternates: { canonical: path }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path } },
     "uscis-case-statuses",
-  );
-}
-
-/** The all-forms split as one bar, in the next statuses' own colours; the list under it is its key. */
-function SplitStrip({ entry }: { entry: NextEntry }) {
-  return (
-    <div aria-hidden="true" className="mt-4 flex h-8 w-full overflow-hidden border-2 border-foreground bg-card">
-      {entry.next.map((s) => (
-        <span
-          key={s.status || "any-other"}
-          className={`h-full border-r-2 border-card last:border-r-0 ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[(s.status && groupOf(s.status)) || "other"] ?? "flat"]}`}
-          style={{ width: `${(100 * s.n) / entry.moves}%` }}
-        />
-      ))}
-    </div>
   );
 }
 

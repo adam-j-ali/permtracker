@@ -539,17 +539,14 @@ export function InterviewLine({ r }: { r: { answered: number; waived: number } |
   );
 }
 
-export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; waiting: number; medianWaiting: number | null } }) {
+export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; waiting: number } }) {
   if (r.reported === 0) return null;
   const n = (x: number, one: string, many: string) => `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;
   const card =
     r.withCard === 0
       ? "too few have a green card after it to count yet."
       : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${days(r.medianToCard)} after it` : ""}.`;
-  const wait =
-    r.waiting === 0
-      ? ""
-      : ` ${n(r.waiting, "is", "are")} still waiting${r.medianWaiting !== null ? `, a median of ${days(r.medianWaiting)} so far` : ""}.`;
+  const wait = r.waiting === 0 ? "" : ` ${n(r.waiting, "is", "are")} still waiting.`;
   return (
     <div className="max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
       <p className="text-base font-semibold">After a third FTA0</p>{" "}

@@ -1,8 +1,8 @@
 ---
 title: "How to read a USCIS case status, and what comes next"
-description: "Why USCIS case statuses read the way they do, and which ones ask something of you. It also covers what a status can't tell you."
+description: "What each USCIS case status means, whether it asks anything of you, and what cases that showed it went to next."
 date: "2026-11-25"
-updated: "2026-12-24"
+updated: "2026-12-26"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/what-uscis-case-statuses-mean.webp"
 imageAlt: "The U.S. Citizenship and Immigration Services sign and seal on the front of a USCIS field office in Tampa, Florida"
@@ -15,129 +15,124 @@ seoDescription: "USCIS case statuses explained by what happens next: received, e
 published: true
 ---
 
-A USCIS case status is the short title USCIS shows for one receipt number, with a paragraph under it. USCIS says its status tool shows "the last action taken on your case" and the next steps, if there are any ([Checking Your Case Status Online](https://www.uscis.gov/tools/checking-your-case-status-online), last reviewed August 25, 2020). Type your receipt number into PERM Tracker's free [USCIS case status page](/uscis-case-status), which also tells a DOL case number from a USCIS receipt and sends each one to the agency that holds it.
+A USCIS case status is the short title USCIS shows for one receipt number. It names the last thing that happened to that form ([Checking Your Case Status Online](https://www.uscis.gov/tools/checking-your-case-status-online), last reviewed August 25, 2020). Type your number into PERM Tracker's free [USCIS case status page](/uscis-case-status), or find your exact wording on [what each USCIS case status means](/uscis-case-statuses).
 
-This guide explains how statuses work. To find your exact wording among every status USCIS shows, use [what each USCIS case status means](/uscis-case-statuses).
-
-<Callout type="important" title="The short answer">
-Almost every status falls into one of five groups, named by what happens next:
-
-- USCIS has your filing
-- USCIS wants something from you
-- USCIS is working on it
-- USCIS has decided
-- Your card is on its way
-
-Only the second group has a deadline you have to meet. Act on that one the day it appears.
+<Callout type="info" title="The short answer">
+Most statuses ask nothing of you. The common ones that do are a request for evidence, a biometrics appointment and an interview. Read that notice the day it comes, because missing its date can end the case.
 </Callout>
 
 ## The statuses at a glance
 
-Find your status and its group, and the last column says whether anything is on you. Two of them set a deadline for you.
+Find your status and see whether you have to do anything.
 
-| Status people see | Group | Is anything on you? |
-|---|---|---|
-| Case Was Received | USCIS has your filing | No. Keep the receipt notice. |
-| Case Was Updated to Show Fingerprints Were Taken | USCIS has your filing | No. |
-| Request for Evidence Was Sent | USCIS wants something | Yes. Answer by the date on the notice. |
-| Interview Was Scheduled | USCIS wants something | Yes. Go, or ask to reschedule before the day. |
-| Case Is Being Actively Reviewed | USCIS is working | No. |
-| Case Remains Pending | USCIS is working | No. It waits on a visa number. |
-| Case Was Approved | Decided | Read the approval notice. |
-| Case Was Denied | Decided | Read the notice. Its deadlines run from the decision. |
-| Card Was Mailed | Your card | Watch the mail and the tracking number. |
+| Status | Is anything on you? |
+|---|---|
+| Case Was Received | No. Keep the receipt notice. |
+| Biometrics Appointment Was Scheduled | **Yes.** Go on the day. |
+| USCIS Is Currently Processing the Case | No. |
+| Case Remains Pending | No. It waits on a visa number. |
+| Request for Evidence Was Sent | **Yes.** Answer by the date on the notice. |
+| Interview Was Scheduled | **Yes.** Go, or ask to move it before the day. |
+| Case Was Approved | Read the approval notice. |
+| Case Was Denied | Read the notice. Its deadlines run from the decision. |
+| Card Was Mailed | Watch the mail and the tracking number. |
 
-## Where the words come from
+USCIS words some of these more than one way: "Case Approved", "Case Was Approved" and "Approval Case Decision Rendered" are all approvals. Each form also has a status of its own, so "approved" on an I-140 says nothing about the I-485 filed with it.
 
-The words come from USCIS's own system, and each one is about a single form. USCIS's developer documentation for its Case Status API shows the shape: a short title such as "Case Was Approved", a paragraph that names the form and the date, and a dated history of earlier steps ([developer.uscis.gov](https://developer.uscis.gov/api/case-status), read November 25, 2026).
+The bars below show what cases went to next, from our large sample of USCIS receipts. They count about a month of moves, so a status people sit at for longer shows its quicker cases.
 
-USCIS publishes no list of these titles. No USCIS page read for this guide defines them either. Three appear word for word on USCIS's own pages: "Case Was Approved" in that developer documentation, and "Case Remains Pending" and "Case Was Updated to Show Fingerprints Were Taken" in its [employment-based adjustment FAQs](https://www.uscis.gov/green-card/green-card-processes-and-procedures/fiscal-year-2023-employment-based-adjustment-of-status-faqs) (last reviewed January 24, 2025).
+## Received: USCIS has your form
 
-The other titles here are the ones people quote from the status page. For each, this guide explains the step behind it from the USCIS page that describes that step.
+"Case Was Received" means USCIS took the filing and gave it a receipt number. Nothing is asked of you yet.
 
-One receipt number covers one form. An I-140 and an I-485 filed together have a status each, so "approved" on one says nothing about the other. [How to read a USCIS receipt number](/guides/uscis-receipt-number) shows where each number sits on its notice.
+<StatusNextNow status="Case Was Received and A Receipt Notice Was Sent" />
 
-## Statuses that mean USCIS has your filing
+**No receipt after 30 days?** USCIS asks you to tell it when a filing you mailed to a service center or the National Benefits Center has had no receipt for more than 30 days ([While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending), last reviewed October 30, 2025).
 
-"Case Was Received" means USCIS accepted the filing and gave it a receipt number. Nothing is asked of you yet. The paper version is Form I-797C, which USCIS uses for receipts, rejections, transfers of files, fingerprint and interview appointments, and reopened cases ([Form I-797 types and functions](https://www.uscis.gov/forms/filing-guidance/form-i-797-types-and-functions), last reviewed January 24, 2025).
+**Moved to another office?** The receipt number stays the same ([Workload Transfer Updates](https://www.uscis.gov/archive/workload-transfer-updates), archived, last reviewed December 18, 2023). "Case Migrated To ELIS" is a move too, into USCIS's electronic system.
 
-### When no receipt comes
+## Biometrics: go on the day
 
-If no receipt comes, USCIS draws a line. Its page says to tell it when you mailed a filing to a service center or the National Benefits Center more than 30 days ago and haven't had a receipt ([While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending), last reviewed October 30, 2025).
+USCIS books the visit at a local Application Support Center, for your fingerprints, photo or signature. The notice, Form I-797C, gives the date, time and place ([Preparing for Your Biometric Services Appointment](https://www.uscis.gov/forms/filing-guidance/preparing-for-your-biometric-services-appointment), read November 25, 2026).
 
-### Biometrics and transfers
+<StatusNextNow status="Biometrics Appointment Was Scheduled" />
 
-Some forms need your fingerprints, a photo or a signature. For those, USCIS books an appointment at a local Application Support Center and mails an I-797C with the date, time and place ([Preparing for Your Biometric Services Appointment](https://www.uscis.gov/forms/filing-guidance/preparing-for-your-biometric-services-appointment), read November 25, 2026).
+To move it, use your USCIS online account before the appointment, with a good reason (same page). "Case Was Updated to Show Fingerprints Were Taken" says the step is done.
 
-"Case Was Updated to Show Fingerprints Were Taken" records that step. USCIS has explained one odd case of it. Over 100,000 adjustment applicants who'd given biometrics long before saw this status appear in October and November 2022, because of an internal update to its systems. USCIS said those cases carry on as usual (the employment-based adjustment FAQs above, answer updated December 8, 2023).
+## Request for evidence: answer once, in full, on time
 
-A case can also move to another office. The I-797C is the notice for that too. An archived USCIS page adds that the receipt number stays the same after a transfer ([Workload Transfer Updates](https://www.uscis.gov/archive/workload-transfer-updates), archived, last reviewed December 18, 2023).
+This is the status with a hard deadline. The notice prints your date, and USCIS can't extend it.
 
-## Statuses that ask something of you
+| The notice | The most time it can give you |
+|---|---|
+| Request for evidence | 12 weeks |
+| Notice of intent to deny | 30 days |
 
-"Request for Evidence Was Sent" and "Interview Was Scheduled" are the two statuses with a deadline for you. Read the notice the day it arrives, and give it to your attorney if you have one.
+- **Send everything together**, along with the original notice. Sending part of it asks USCIS to decide on what it has.
+- **No answer by the date** lets USCIS deny the case as abandoned.
+- **USCIS's own clock stops** until your answer arrives. On a premium case that matters a lot: [the I-140 premium processing guide](/guides/i140-processing-times-and-premium) shows how it restarts.
 
-A request for evidence comes on Form I-797E, the notice USCIS issues "to request evidence" (the I-797 page above). The rules for it are in the regulation, 8 CFR 103.2(b), read on [eCFR](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-103/section-103.2) on November 25, 2026.
+These are the rules in 8 CFR 103.2(b)(8), (10), (11) and (13), read on [eCFR](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-103/section-103.2) on November 25, 2026. Once your answer is in, this is what cases showed next:
 
-- The notice states its own deadline. It can't be more than twelve weeks away for a request for evidence, or more than thirty days for a notice of intent to deny, and USCIS can't grant more time on either (paragraph (b)(8)(iv)).
-- Everything goes back together, along with the original notice. Sending only part of it counts as asking USCIS to decide on what it already has (paragraph (b)(11)).
-- If no answer arrives by the deadline, USCIS may deny the case as abandoned, on the record, or both (paragraph (b)(13)(i)).
-- The request pauses any time limit USCIS works under. The count picks up where it stopped once USCIS receives your answer (paragraph (b)(10)(i)). On a premium-processed petition this matters a lot, and [the I-140 premium processing guide](/guides/i140-processing-times-and-premium) explains how its clock restarts.
+<StatusNextNow status="Response To USCIS' Request For Evidence Was Received" />
 
-An interview notice is an I-797C too. USCIS reschedules only for emergencies outside your control. It asks you to call well before the interview date, and it says some interviews can't be moved at all (While My Case is Pending, above).
+## Interview: go, or move it before the day
 
-Missing one can end the case. The regulation treats a missed interview or biometrics appointment as abandoned, unless USCIS received a change of address or a rescheduling request by the appointment time (8 CFR 103.2(b)(13)(ii)). Here's how to [change your address](/guides/change-your-address-with-uscis). A biometrics appointment is rescheduled only through your USCIS online account, before the appointment, and for good cause (the biometrics page above).
+USCIS moves an interview only for emergencies outside your control, and says some can't be moved at all (While My Case is Pending, above). Call well before the date.
 
-## Statuses that mean USCIS is working on it
+<StatusNextNow status="Interview Was Scheduled" />
 
-"Case Is Being Actively Reviewed" and "Case Remains Pending" both mean USCIS has the case and has nothing to ask you yet. Neither one is a decision.
+Missing an interview or a biometrics visit counts as abandoning the case, unless USCIS had your change of address or your request to move it by the appointment time (8 CFR 103.2(b)(13)(ii)). Moved home? [Change your address](/guides/change-your-address-with-uscis) first.
 
-USCIS doesn't define "Case Is Being Actively Reviewed" on any page read for this guide. So it says only that the case is open and with USCIS. Nothing USCIS has published says it means a decision is near.
+## Processing or pending: nothing to do yet
 
-### What "Case Remains Pending" means
+"USCIS Is Currently Processing the Case" means it's open and no decision is out. It isn't a sign either way: we [checked what happened next](/blog/uscis-myths-checked) to 518,768 I-485s that showed it.
 
-"Case Remains Pending" has a definition. USCIS says it means an officer reviewed the application and couldn't approve it that day because the State Department couldn't allocate a visa number. Processing resumes once a number can be allocated, and USCIS adds that not every later action changes the message you see (the employment-based adjustment FAQs, answer updated March 22, 2023). For an I-485, that number depends on the [visa bulletin](/visa-bulletin) and your priority date.
+<StatusNextNow status="USCIS Is currently Processing the Case" />
 
-Quiet changes happen too. USCIS's developer documentation says "internal or administrative updates" that don't affect a case's outcome can still change its record. Your online account may show those as dated codes while the public status stays the same. [USCIS silent updates](/guides/uscis-silent-updates) covers what's known about those codes, and PERM Tracker's [account update reader](/uscis-account-reader) labels each one with where its reading comes from.
+**"Case Remains Pending" is different.** USCIS says an officer reviewed the case and couldn't approve it that day, because no visa number was free ([employment-based adjustment FAQs](https://www.uscis.gov/green-card/green-card-processes-and-procedures/fiscal-year-2023-employment-based-adjustment-of-status-faqs), answer updated March 22, 2023). It waits on the [visa bulletin](/visa-bulletin) reaching your priority date.
 
-### Before USCIS will look into it
+**Want to ask USCIS about it?** It won't look into a case that's still within its posted time. The [case inquiry date tool](/tools/uscis-case-inquiry) gives the first day you can ask.
 
-"Currently processing" isn't a sign either way: we [checked what happened next](/blog/uscis-myths-checked) to 518,768 I-485s that showed it. While a case is in this group, USCIS won't look into it early.
+**Your account shows a code the public page doesn't?** USCIS updates a case's record without changing its status. The [account update reader](/uscis-account-reader) says what's known about each code.
 
-Its page says it doesn't research cases that are within the expected processing times (While My Case is Pending). The [USCIS case inquiry date tool](/tools/uscis-case-inquiry) takes your form, office and receipt date and shows the first day USCIS takes a question about your case.
+## Approved: the notice, then the next step
 
-## Statuses that mean a decision
+The approval notice is the document that counts, and it follows the status.
 
-"Case Was Approved" and "Case Was Denied" are decisions. In both cases a notice follows, and that notice is the document that counts. USCIS's own example of the approved paragraph says it approved the form, sent an approval notice and asks you to follow the instructions in it (developer documentation above).
+<StatusNextNow status="Case Approved" />
 
-What follows an approval depends on the form. After an I-140 is approved for someone living abroad, USCIS sends the petition to the State Department's National Visa Center ([Consular Processing](https://www.uscis.gov/green-card/green-card-processes-and-procedures/consular-processing), last reviewed July 20, 2023). [NVC and the DS-260](/guides/nvc-and-ds-260-after-an-approved-i140) walks through the steps from there.
+What comes after depends on the form:
 
-The State Department has its own status page with its own words, and [CEAC visa status](/ceac-visa-status) says what each one means. Inside the US, the green card itself comes through the I-485, and [the I-485 timeline](/guides/i485-timeline-each-step) covers that.
+- **An I-140, and you live abroad:** the file goes to the National Visa Center. [NVC and the DS-260](/guides/nvc-and-ds-260-after-an-approved-i140) has the steps, and [CEAC visa status](/ceac-visa-status) explains the State Department's own words.
+- **An I-140, and you're in the US:** your green card comes through the I-485. See [the I-485 timeline](/guides/i485-timeline-each-step).
+- **No notice after 30 days:** if the status says it was mailed, USCIS asks for an e-Request ([After Receiving a Decision](https://www.uscis.gov/green-card/after-receiving-a-decision), last reviewed February 27, 2023).
 
-If the status says an approval notice was mailed more than 30 days ago and none arrived, USCIS asks for an e-Request ([After Receiving a Decision](https://www.uscis.gov/green-card/after-receiving-a-decision), last reviewed February 27, 2023).
+## Denied or rejected: read the notice that day
 
-A denial notice explains why. It also says whether you can appeal, and how. With some exceptions, you can ask USCIS to reopen or reconsider instead (the same page). The deadlines are short and they run from the decision, so act early:
+The denial notice gives the reason and says whether you can appeal. The time to act is short, and it runs from the decision.
 
-- An appeal on Form I-290B goes in within 30 days after the decision is served (8 CFR 103.3(a)(2)(i)).
-- A motion to reopen or reconsider goes in within 30 days of the decision (8 CFR 103.5(a)(1)(i)).
-- When the decision came by mail, 3 days are added to the period (8 CFR 103.8(b)).
+| What you can file | How long you have |
+|---|---|
+| An appeal, on Form I-290B | 30 days after the decision is served |
+| A motion to reopen or reconsider | 30 days after the decision |
+| Either, when the decision came by mail | 3 days more |
 
-A rejection is a different thing from a denial. A rejected filing doesn't keep its filing date, and a rejection can't be appealed (8 CFR 103.2(a)(7)(ii) and (iii)). The regulation lists the grounds, among them a missing valid signature and the wrong fee. The fix is to file again.
+The rules are 8 CFR 103.3(a)(2)(i), 103.5(a)(1)(i) and 103.8(b). Some decisions can't be appealed, so check the notice, and talk to an attorney early.
 
-## Statuses about your card
+**A rejection isn't a denial.** USCIS sent the form back, often over a missing signature or the wrong fee. It can't be appealed and it doesn't keep its filing date (8 CFR 103.2(a)(7)). The fix is to file again.
 
-The card statuses follow an approved green card or work permit application, and they end with a package in your mailbox. The I-797D is the notice that travels with a card (the I-797 page above).
+## Your card: usually days away
 
-USCIS mails cards by U.S. Postal Service Priority Mail with tracking. Your USCIS online account shows the tracking number once the card is mailed. Without an account, Case Status Online shows whether USCIS has mailed it ([How to Track Delivery of Your Notice or Card](https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-your-notice-or-secure-identity-document-or-card), last reviewed October 11, 2024).
+A card is made, picked up by the Postal Service and delivered, and each step shows as a status.
 
-If tracking says delivered and nothing came, start with the Postal Service's missing mail steps. If that fails, contact USCIS or file a case inquiry for a card that didn't arrive (same page). For a new permanent resident, USCIS sends a welcome notice and then the card. It asks you to file an e-Request when 30 days pass after the welcome notice with no card (After Receiving a Decision).
+<StatusNextNow status="Card Was Produced" />
 
-## What this can't tell you
+Your USCIS online account shows the tracking number once the card is mailed ([How to Track Delivery](https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-your-notice-or-secure-identity-document-or-card), last reviewed October 11, 2024). If tracking says delivered and nothing came, start with the Postal Service's missing mail steps, then file a case inquiry with USCIS.
 
-- When your own case moves. A status describes the last step. It doesn't forecast the next one.
-- The exact wording on your screen. USCIS doesn't publish its titles, so a title can be worded a little differently from the ones quoted here.
-- What a code in your online account means. That's in [the silent updates guide](/guides/uscis-silent-updates).
-- Anything about a DOL case. PERM and prevailing wage statuses come from DOL, and [what PERM case statuses mean](/perm-case-statuses) covers them.
+## What a status can't tell you
+
+A status describes the last step, so it can't say when your own case will move. USCIS also publishes no list of these titles, so yours may be worded a little differently. For a PERM or wage case, [what PERM case statuses mean](/perm-case-statuses) has DOL's words.
 
 ## Related
 

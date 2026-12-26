@@ -74,6 +74,8 @@ export const USCIS_SAMPLE_PAGES = [
   "/guides/uscis-receipt-number",
   "/guides/uscis-silent-updates",
   "/guides/what-emma-told-you",
+  // The guide that shows what came next after each status (StatusNextNow)
+  "/guides/what-uscis-case-statuses-mean",
   // llms.txt names the premium clock's figure (getSamplePremium).
   "/llms.txt",
   // The embeds other sites carry.

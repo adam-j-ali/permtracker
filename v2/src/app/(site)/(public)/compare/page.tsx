@@ -246,7 +246,6 @@ export default async function ComparePage() {
           </p>
         </SectionFold>
       </section>{" "}
-
       <section aria-labelledby="faq" className="mt-14">
         <h2 id="faq" className={SECTION_TITLE}>
           Choosing a tracker
