@@ -312,3 +312,14 @@ const OWN_LOOKUP: readonly RegExp[] = [
 export function closesWithShellBox(pathname: string): boolean {
   return stageForPath(pathname) !== null && !OWN_LOOKUP.some((re) => re.test(pathname));
 }
+
+/** The consulate box's two ways on. A box never links to the page it's on. */
+export const CONSULATE_BOX_LINKS: readonly AlertLink[] = [
+  { href: "/consular-posts", label: "Find your consulate" },
+  { href: "/nvc-waiting-list", label: "The National Visa Center's backlog" },
+];
+
+export function consulateBoxLinks(pathname: string): AlertLink[] {
+  const here = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+  return CONSULATE_BOX_LINKS.filter((l) => l.href !== here);
+}
