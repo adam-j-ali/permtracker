@@ -6,13 +6,25 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { StepRows } from "./StepRows";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { cn } from "@/lib/utils";
-import { SECTION_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A worker's own H-2A, H-2B or CW-1 case at a glance: its two steps, its numbers, and its page for the rest. `compact`
  * is the home's, under the journey map, whose lane draws the steps and opens the case.
  */
-export function SeasonalCard({ c, title, compact = false }: { c: Record<string, unknown> & { _id: string }; title: string; compact?: boolean }): ReactNode {
+export function SeasonalCard({
+  c,
+  title,
+  compact = false,
+  inList = false,
+}: {
+  c: Record<string, unknown> & { _id: string };
+  title: string;
+  compact?: boolean;
+  /** One card of a list with a heading of its own. */
+  inList?: boolean;
+}): ReactNode {
+  const H = inList ? "h3" : "h2";
   const heading = `seasonal-${c._id}`;
   const number = typeof c.h2CaseNumber === "string" ? c.h2CaseNumber : null;
   const receipt = typeof c.h2ReceiptNumber === "string" ? c.h2ReceiptNumber : null;
@@ -32,9 +44,9 @@ export function SeasonalCard({ c, title, compact = false }: { c: Record<string, 
   }
   return (
     <section aria-labelledby={heading} className="object object-mine p-5 sm:p-7">
-      <h2 id={heading} className={SECTION_TITLE}>
+      <H id={heading} className={inList ? CARD_TITLE : SECTION_TITLE}>
         {keepWhole(title)}
-      </h2>{" "}
+      </H>{" "}
       <ol aria-label="Step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {seasonalSteps(c).map((s) => (
           <li

@@ -36,7 +36,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
-import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
@@ -249,7 +249,8 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
  * The person's own H-1B at a glance: its three steps (the LCA, the I-129 petition, the time in status) with what each
  * holds, the validity and the six-year limit as a bar, and its page for the rest.
  */
-export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: boolean; compact?: boolean }): ReactNode {
+export function H1bCard({ c, titled, compact = false, inList = false }: { c: CaseRow; titled: boolean; compact?: boolean; /** One card of a list with a heading of its own. */ inList?: boolean }): ReactNode {
+  const H = inList ? "h3" : "h2";
   const today = readerToday();
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
@@ -270,9 +271,9 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
       {titled ? (
-        <h2 id="your-h1b" className={SECTION_TITLE}>
+        <H id="your-h1b" className={inList ? CARD_TITLE : SECTION_TITLE}>
           <KeepWhole>Your H-1B</KeepWhole>
-        </h2>
+        </H>
       ) : (
         <h2 id="your-h1b" className="sr-only">
           <KeepWhole>Your H-1B, step by step</KeepWhole>

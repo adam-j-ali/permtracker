@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
-vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
+const rows = vi.hoisted(() => ({ real: false }));
+vi.mock("@/components/share/ShareMyCasesButton", async () => {
+  const { caseCards } = await vi.importActual<typeof import("@/lib/myCase/caseCards")>("@/lib/myCase/caseCards");
+  return { useCaseCards: (cases: never[], today: string) => (rows.real ? caseCards(cases, today) : []), ShareMyCasesButton: () => <button type="button">Share my cases</button> };
+});
 const windows = vi.hoisted(() => ({ value: null as null | { step: string; from: string; to: string; source: string } }));
 vi.mock("../useRoadWindow", () => ({ useRoadWindow: (_c: unknown, enabled = true) => (enabled ? windows.value : null) }));
 
@@ -63,7 +67,10 @@ describe("the waiting side's cases", () => {
     expect(card.querySelector("p.font-heading")?.textContent).toBe("I-485");
     expect(card.textContent).toMatch(/193 days ago: I-485 filed\s*Jun 3, 2026\./);
     const fact = (term: string) => [...card.querySelectorAll("dt")].find((d) => d.textContent === term)?.closest("div")?.textContent;
-    expect(fact("USCIS's posted time (as of Dec 9, 2026)")).toMatch(/Mar 20, 2027 to Jun 3, 2028/);
+    // When the step should end, in the home's words, with the days, where they're from and what kind of day they are.
+    expect(card.textContent).toMatch(/I-485 decision, likely\s*March 2027 to June 2028/);
+    expect(card.textContent).toMatch(/Mar 20, 2027 to Jun 3, 2028/);
+    expect(card.textContent).toContain("USCIS's posted time (as of Dec 9, 2026): a time for most cases, not a set day");
     expect(fact("Coming up")).toMatch(/Interview.*Jan 21, 2027, in 39 days/);
     expect(fact("Latest")).toMatch(/Work permit approved.*Oct 2, 2026/);
     expect(fact("Next step")).toMatch(/Green card/);
@@ -99,7 +106,31 @@ describe("the waiting side's cases", () => {
       />,
     );
     windows.value = null;
-    expect(screen.queryByText("Likely decided")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/likely/i);
+  });
+
+  it("says on a form's row when it's likely decided, the cards after under their own heading", () => {
+    rows.real = true;
+    windows.value = { step: "i485", from: "2026-07-09", to: "2026-11-09", source: "reported" };
+    try {
+      render(
+        <MyCasesList
+          today={TODAY}
+          onShowAll={() => {}}
+          cases={[{ _id: "own", caseStatus: "i485", caseBasis: "employment", ebCategory: "EB-2", greenCardPath: "adjustment", i140ApprovalDate: "2026-01-14", i485FilingDate: "2026-03-02", eadFilingDate: "2026-03-02" }]}
+        />,
+      );
+      const list = within(screen.getByRole("region", { name: "At a glance" })).getAllByRole("listitem");
+      expect(list[0]).toHaveTextContent("I-485");
+      expect(list[0]).toHaveTextContent("Longer than most");
+      expect(list[1]).toHaveTextContent("I-765");
+      expect(list[1]).not.toHaveTextContent("Longer than most");
+      expect(screen.getByRole("heading", { level: 2, name: "Each case, step by step" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 3, name: "Your case" })).toBeInTheDocument();
+    } finally {
+      rows.real = false;
+      windows.value = null;
+    }
   });
 
   it("names each road's kind when the person keeps two of their own", () => {

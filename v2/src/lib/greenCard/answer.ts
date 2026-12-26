@@ -5,6 +5,7 @@
  */
 import { shortDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import { datedByEstimate, type RoadWindow } from "@/lib/caseRoadView";
 import { monthWindow, type GreenCardHomeData } from "./home";
 import { windowDays } from "./window";
 
@@ -49,4 +50,21 @@ export function stepAnswer(
   if (w.likely) return { label: what, figure: "Any day now", note: w.to > today ? `Likely by ${day(w.to)}` : null, asks: false };
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
   return { label: `${what}, likely`, figure, note: line, asks: false };
+}
+
+/** The same answer for a case with no sentence beside it: its card on the calendar, its card on the cases page. */
+export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: string): { label: string; figure: string; range: string | null } {
+  const a = stepAnswer(
+    { nowLine: " ", nowWindow: { started: null, from: w.from, to: w.to, likely: w.likely ?? null, today }, nvc: null },
+    { id: w.step, name: datedByEstimate(c, w.step) ?? stepName },
+  )!;
+  return { label: a.label!, figure: a.figure, range: a.note?.trim() || null };
+}
+
+/** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Longer than most". */
+export function windowBrief(w: RoadWindow, today: string): string {
+  const { label, figure } = windowAnswer({}, w, "", today);
+  if (label.endsWith("likely around")) return `Likely around ${figure}`;
+  if (label.endsWith("likely")) return `Likely ${figure.startsWith("By ") ? `by ${figure.slice(3)}` : figure}`;
+  return figure === "Taking longer than most" ? "Longer than most" : figure;
 }

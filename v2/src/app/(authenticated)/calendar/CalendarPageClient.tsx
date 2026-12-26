@@ -8,8 +8,7 @@ import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
 import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { CalendarCheckIcon, CalendarIcon as CalendarIcon, CalendarPlusIcon, CalendarSlashIcon, PlusIcon } from "@phosphor-icons/react";
+import { CalendarIcon as CalendarIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
@@ -18,10 +17,11 @@ import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { CalendarView, type CaseDataMap, CalendarFilters } from "@/components/calendar";
 import type { CaseForSelection } from "@/components/timeline";
 import { PageHeading } from "../components/PageHeading";
+import { GoogleSyncLink } from "@/components/calendar/GoogleSyncLink";
 import { MyCalendar } from "@/components/calendar/MyCalendar";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -189,10 +189,11 @@ export function CalendarPageClient() {
 function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   const calendarRows = useQuery(api.calendar.getCalendarEvents, {});
+  const profile = useQuery(api.users.currentUserProfile);
   if (cases === undefined || calendarRows === undefined) return <CalendarSkeleton />;
   const rows = cases as unknown as AccountCase[];
   if (liveCases(rows).length === 0) return <CaseManagerCalendar />;
-  return <MyCalendar cases={rows} calendarRows={calendarRows} today={readerToday()} onShowAll={onShowAll} />;
+  return <MyCalendar cases={rows} calendarRows={calendarRows} today={readerToday()} onShowAll={onShowAll} sync={<GoogleSyncLink profile={profile} quiet />} />;
 }
 
 /** Every deadline for someone waiting: the same calendar, each case named as their own calendar names it. */
@@ -232,9 +233,6 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
   // Query user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
-  const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
-  // The switch in Settings that stops events going to Google while the account stays connected.
-  const syncOn = userProfile?.calendarSyncEnabled ?? true;
 
   // Transform cases for case selection modal (all cases, not filtered)
   const allCasesForSelection: CaseForSelection[] = useMemo(() => {
@@ -344,25 +342,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         />
         {/* On a phone the button to add a case stays beside the title, as on every other page, and Google's goes under. */}
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-        {userProfile !== undefined && !isGoogleConnected && !noCase ? (
-          <Link
-            href="/settings?tab=calendar-sync"
-            className={buttonVariants({ variant: "outline" }) + " min-h-11 shrink-0 max-sm:order-last"}
-          >
-            <CalendarPlusIcon className="mr-2 size-4" aria-hidden="true" />
-            Sync to Google Calendar
-          </Link>
-        ) : null}
-        {isGoogleConnected ? (
-          <Link href="/settings?tab=calendar-sync" className="link inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold max-sm:order-last">
-            {syncOn ? (
-              <CalendarCheckIcon className="size-5 text-primary-text" aria-hidden="true" />
-            ) : (
-              <CalendarSlashIcon className="size-5 text-data-warn-ink" aria-hidden="true" />
-            )}
-            {syncOn ? "Synced to Google Calendar" : "Google Calendar sync is off"}
-          </Link>
-        ) : null}
+        {noCase && !userProfile?.googleCalendarConnected ? null : <GoogleSyncLink profile={userProfile} className="max-sm:order-last" />}
         {noCase ? null : <AddCaseButton />}
         </div>
       </div>
