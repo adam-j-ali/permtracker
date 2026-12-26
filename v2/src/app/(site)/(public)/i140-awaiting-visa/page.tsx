@@ -58,6 +58,7 @@ import {
 } from "@/lib/uscisQuarterlyShape";
 import { SITE_URL } from "@/lib/constants/site";
 import { formatInt } from "@/lib/format";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -276,7 +277,7 @@ export default async function I140AwaitingVisaPage() {
               and this site refuses the file if the countries don&apos;t sum to it.
             </p>{" "}
             <ScrollBox cue label="Approved petitions awaiting a visa, by country" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
-              <table className="min-w-[880px] w-full text-sm">
+              <table className="pin-first min-w-[880px] w-full text-sm">
                 <thead>
                   <tr className="border-b-2 border-border text-left">
                     <th className="px-4 py-2 font-bold">Country of birth{" "}</th>
@@ -360,11 +361,11 @@ export default async function I140AwaitingVisaPage() {
             </ul>{" "}
             <FinePrint summary="Every year in figures" className="mt-3">
               <ScrollBox cue label="I-140 petitions for India by fiscal year">
-                <table className="w-full min-w-[560px] text-sm">
+                <table className="w-full text-sm sm:min-w-[560px]">
                   <thead>
                     <tr className="border-b border-border text-left">
                       {["Received in", "Petitions", "Of every country's", "Approved", "Denied", "Pending", "Denied, of decided"].map((h, i) => (
-                        <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${i ? "text-right" : ""}`}>{h}{" "}</th>
+                        <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${i ? "text-right" : ""} ${[2, 4, 5, 6].includes(i) ? "max-sm:hidden" : ""}`}>{h}{" "}</th>
                       ))}
                     </tr>
                   </thead>
@@ -372,14 +373,25 @@ export default async function I140AwaitingVisaPage() {
                     {[...indiaYears].reverse().map((y) => {
                       const all = allYears.find((a) => a.fy === y.fy);
                       return (
-                        <tr key={y.fy} className="border-b border-border/50">
-                          <th scope="row" className="py-1.5 pr-3 text-left font-normal">FY{y.fy}{" "}</th>
+                        <tr key={y.fy} className="border-b border-border/50 max-sm:[&>td]:align-top">
+                          <th scope="row" className="py-1.5 pr-3 text-left font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">
+                            FY{y.fy}{" "}
+                            <FoldedFigures
+                              wrap
+                              items={[
+                                { key: "share", label: "Of every country's", value: all && all.total > 0 ? formatShareOf(y.total, all.total) : null },
+                                { key: "denied", label: "Denied", value: n(y.denied) },
+                                { key: "pending", label: "Pending", value: n(y.pending) },
+                                { key: "rate", label: "Denied, of decided", value: y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : null },
+                              ]}
+                            />
+                          </th>
                           <td className="py-1.5 pr-3 text-right">{n(y.total)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right">{all && all.total > 0 ? formatShareOf(y.total, all.total) : ""}{" "}</td>
+                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{all && all.total > 0 ? formatShareOf(y.total, all.total) : ""}{" "}</td>
                           <td className="py-1.5 pr-3 text-right">{n(y.approved)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right">{n(y.denied)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right">{n(y.pending)}{" "}</td>
-                          <td className="py-1.5 pr-3 text-right">{y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : ""}{" "}</td>
+                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{n(y.denied)}{" "}</td>
+                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{n(y.pending)}{" "}</td>
+                          <td className="py-1.5 pr-3 text-right max-sm:hidden">{y.denialRate !== null ? formatShareOf(y.denied, y.approved + y.denied) : ""}{" "}</td>
                         </tr>
                       );
                     })}
@@ -393,10 +405,10 @@ export default async function I140AwaitingVisaPage() {
                   Approvals by class, FY{latestFullFy}, petitions received that year
                 </p>{" "}
                 <ScrollBox cue label="Approvals by class" className="mt-2">
-                  <table className="min-w-[560px] w-full text-sm">
+                  <table className="pin-first min-w-[560px] w-full text-sm">
                     <thead>
                       <tr className="border-b border-border text-left">
-                        <th className="py-1.5 pr-4 font-bold">Class{" "}</th>
+                        <th className="py-1.5 pr-4 font-bold max-sm:w-36">Class{" "}</th>
                         {countries.map((c) => (
                           <th key={c} className="py-1.5 pr-3 text-right font-bold">{c === "All Countries" ? "All" : c}{" "}</th>
                         ))}

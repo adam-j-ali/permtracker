@@ -33,6 +33,7 @@ import {
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatPercent } from "@/lib/format";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { CaveatFold } from "@/components/ui/note";
 import { StepBothSources } from "@/components/community/StepBothSources";
@@ -330,28 +331,40 @@ export default function H1bLotteryOddsPage() {
             Every count, as a table <FoldCaret />
           </summary>{" "}
         <ScrollBox cue label="USCIS's lottery figures, by fiscal year" className="mt-2 border-t-2 border-[var(--object-border)]">
-          <table className="w-full min-w-[720px] text-left text-base">
+          <table className="w-full text-left text-base sm:min-w-[720px]">
             <thead className="border-b-2 border-border bg-sage">
               <tr>
-                <th scope="col" className="px-3 py-3 font-bold">Cap year{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Selected share{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Selected{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Registrations{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Eligible{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">One per person{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Several per person{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold">Cap year{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold">Selected share{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold">Selected{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold max-sm:hidden">Registrations{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold max-sm:hidden">Eligible{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold max-sm:hidden">One per person{" "}</th>
+                <th scope="col" className="px-3 max-[359px]:px-1.5 py-3 font-bold max-sm:hidden">Several per person{" "}</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
               {[...years].reverse().map((y) => (
-                <tr key={y.fy} className="border-b border-border last:border-b-0">
-                  <th scope="row" className="px-3 py-3 font-bold">FY{y.fy}{" "}</th>
-                  <td className="px-3 py-3 font-bold">{formatPercent(perRegistrationRate(y), 1)}{" "}</td>
-                  <td className="px-3 py-3">{y.selected.toLocaleString("en-US")}{" "}</td>
-                  <td className="px-3 py-3">{y.total.toLocaleString("en-US")}{" "}</td>
-                  <td className="px-3 py-3">{y.eligible.toLocaleString("en-US")}{" "}</td>
-                  <td className="px-3 py-3">{y.soleRegistrations.toLocaleString("en-US")}{" "}</td>
-                  <td className="px-3 py-3">{y.multipleRegistrations.toLocaleString("en-US")}{" "}</td>
+                <tr key={y.fy} className="border-b border-border last:border-b-0 max-sm:[&>td]:align-top">
+                  <th scope="row" className="px-3 max-[359px]:px-1.5 py-3 font-bold max-sm:align-top min-[360px]:max-sm:w-1/2">
+                    FY{y.fy}{" "}
+                    <FoldedFigures
+                      wrap
+                      className="font-normal"
+                      items={[
+                        { key: "total", label: "Registrations", value: y.total.toLocaleString("en-US") },
+                        { key: "eligible", label: "Eligible", value: y.eligible.toLocaleString("en-US") },
+                        { key: "sole", label: "One per person", value: y.soleRegistrations.toLocaleString("en-US") },
+                        { key: "multiple", label: "Several per person", value: y.multipleRegistrations.toLocaleString("en-US") },
+                      ]}
+                    />
+                  </th>
+                  <td className="px-3 max-[359px]:px-1.5 py-3 font-bold">{formatPercent(perRegistrationRate(y), 1)}{" "}</td>
+                  <td className="px-3 max-[359px]:px-1.5 py-3">{y.selected.toLocaleString("en-US")}{" "}</td>
+                  <td className="px-3 max-[359px]:px-1.5 py-3 max-sm:hidden">{y.total.toLocaleString("en-US")}{" "}</td>
+                  <td className="px-3 max-[359px]:px-1.5 py-3 max-sm:hidden">{y.eligible.toLocaleString("en-US")}{" "}</td>
+                  <td className="px-3 max-[359px]:px-1.5 py-3 max-sm:hidden">{y.soleRegistrations.toLocaleString("en-US")}{" "}</td>
+                  <td className="px-3 max-[359px]:px-1.5 py-3 max-sm:hidden">{y.multipleRegistrations.toLocaleString("en-US")}{" "}</td>
                 </tr>
               ))}
             </tbody>

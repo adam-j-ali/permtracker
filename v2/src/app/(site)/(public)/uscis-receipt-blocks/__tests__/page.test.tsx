@@ -90,6 +90,8 @@ describe("/uscis-receipt-blocks: receipts issued a day", () => {
 describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
   it("names the newest half-decided month per form, its range and count, the month after, and a form with none is left out", async () => {
     const { container } = render(await UscisReceiptBlocksPage());
+    // What a phone repeats under a row's name is left out: rows are read as their columns.
+    container.querySelectorAll("[data-folded]").forEach((e) => e.remove());
     const text = (container.textContent ?? "").replace(/\s+/g, " ");
     expect(text).toContain("Which receipt month USCIS has reached");
     expect(text).toContain("March 2026");

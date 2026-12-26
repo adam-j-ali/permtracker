@@ -44,7 +44,7 @@ export function H1bPetitionFees() {
         </KeepWhole>
       </p>{" "}
       <ScrollBox cue label="H-1B petition fees by employer" className="mt-3 max-w-3xl">
-        <table className="w-full border-collapse text-sm sm:text-base" aria-labelledby="h1b-fees-h">
+        <table className="w-full border-collapse text-sm max-[359px]:[&_td]:px-0.5 max-[359px]:[&_th]:pr-1 sm:text-base" aria-labelledby="h1b-fees-h">
           <thead>
             <tr className="border-b-2 border-border">
               <th scope="col" className="py-2 pr-2 text-left align-bottom sm:px-3">Fee{" "}</th>

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { unpackLine, type PackedLine } from "@/lib/uscisMonthBars";
@@ -45,36 +46,47 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
         />
       ) : null}{" "}
       <ScrollBox cue className="mt-4" label={`${s.form} cases by the month they were filed`}>
-        <table className="w-full min-w-[620px] border-2 border-border text-left text-base">
+        <table className="w-full border-2 border-border sm:min-w-[620px] text-left text-base">
           <thead className="bg-tint">
             <tr>
-              <th scope="col" className="px-4 py-2">Filed in{" "}</th>
-              <th scope="col" className="px-4 py-2 text-right">Cases{" "}</th>
-              <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
-              <th scope="col" className="px-4 py-2 text-right">Denied or closed{" "}</th>
-              <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
-              <th scope="col" className="w-48 px-4 py-2">
+              <th scope="col" className="px-4 py-2 max-sm:px-2">Filed in{" "}</th>
+              <th scope="col" className="px-4 py-2 text-right max-sm:hidden">Cases{" "}</th>
+              <th scope="col" className="px-4 py-2 max-sm:px-2 text-right">Approved{" "}</th>
+              <th scope="col" className="px-4 py-2 text-right max-sm:hidden">Denied or closed{" "}</th>
+              <th scope="col" className="px-4 py-2 max-sm:px-2 text-right">Still waiting{" "}</th>
+              <th scope="col" className="w-48 px-4 py-2 max-sm:hidden">
                 <span className="sr-only">The shares as a bar</span>
               {" "}</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((r) => (
-              <tr key={r.month} className="border-t-2 border-border">
-                <th scope="row" className="px-4 py-2 font-bold">{label(r.month)}{" "}</th>
-                <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.counted)}{" "}</td>
-                <td className="px-4 py-2 text-right tabular-nums">
+              <tr key={r.month} className="border-t-2 border-border max-sm:[&>td]:align-top">
+                <th scope="row" className="px-4 py-2 max-sm:px-2 font-bold max-sm:align-top min-[360px]:max-sm:w-1/2">
+                  {label(r.month)}{" "}
+                  <FoldedFigures
+                    wrap
+                    className="font-normal"
+                    items={[
+                      { key: "counted", label: "Cases", value: formatInt(r.counted) },
+                      { key: "closed", label: "Denied or closed", value: formatWholeShare(r.closed) },
+                      { key: "margin", label: "Approved, margin", value: r.full ? null : `${formatWholeShare(r.low)} to ${formatWholeShare(r.high)}` },
+                    ]}
+                  />
+                </th>
+                <td className="px-4 py-2 text-right tabular-nums max-sm:hidden">{formatInt(r.counted)}{" "}</td>
+                <td className="px-4 py-2 max-sm:px-2 text-right tabular-nums">
                   <b>{formatWholeShare(r.approved)}</b>
                   {r.full ? null : (
                     <>
                       {" "}
-                      <span className="text-sm text-muted-foreground">({formatWholeShare(r.low)} to {formatWholeShare(r.high)})</span>
+                      <span className="text-sm text-muted-foreground max-sm:hidden">({formatWholeShare(r.low)} to {formatWholeShare(r.high)})</span>
                     </>
                   )}
                 {" "}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(r.closed)}{" "}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(r.waiting)}{" "}</td>
-                <td className="px-4 py-2" aria-hidden="true">
+                <td className="px-4 py-2 text-right tabular-nums max-sm:hidden">{formatWholeShare(r.closed)}{" "}</td>
+                <td className="px-4 py-2 max-sm:px-2 text-right tabular-nums">{formatWholeShare(r.waiting)}{" "}</td>
+                <td className="px-4 py-2 max-sm:hidden" aria-hidden="true">
                   <span className="flex h-3 w-full overflow-hidden border border-border">
                     <span className="block h-full bg-chart-green" style={{ width: `${r.approved * 100}%` }} />
                     <span className="block h-full bg-chart-red" style={{ width: `${r.closed * 100}%` }} />

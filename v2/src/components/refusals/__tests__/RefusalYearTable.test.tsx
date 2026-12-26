@@ -35,7 +35,8 @@ describe("the year table", () => {
     render(<RefusalYearTable years={[2022, 2023, 2024]} initial={initial} />);
     expect(codes()).toEqual(["203(c)", "212(a)(4)", "214(b)"]);
     expect(screen.getByText("State's total line")).toBeTruthy();
-    expect(screen.getAllByText("N/A")).toHaveLength(4);
+    // The cells only: a phone repeats the folded ones under the ground.
+    expect(screen.getAllByText("N/A").filter((e) => !e.closest("[data-folded]"))).toHaveLength(4);
   });
 
   it("sorts a column most first, and keeps not applicable last", () => {

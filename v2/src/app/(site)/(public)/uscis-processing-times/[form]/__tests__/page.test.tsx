@@ -78,6 +78,8 @@ const POSTED = {
 
 const page = async (form: string) => {
   const { container } = render(await UscisFormPage({ params: Promise.resolve({ form }) }));
+  // What a phone repeats under a row's name is left out: rows are read as their columns.
+  container.querySelectorAll("[data-folded]").forEach((e) => e.remove());
   return (container.textContent ?? "").replace(/\s+/g, " ");
 };
 

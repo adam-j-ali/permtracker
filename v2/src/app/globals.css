@@ -2183,6 +2183,8 @@ html.privacy-mask [data-private] ::placeholder {
   .figure-rows > tr { @apply border-t-2 border-border/30; }
   .figure-rows > tr > * { @apply px-3 py-3; }
   .figure-rows > tr > th { @apply font-semibold; }
+  /* The narrowest phones: less air beside each figure, so the columns a phone keeps all fit. */
+  .figure-rows > tr > * { @apply max-[359px]:px-1.5; }
   .figure-rows > tr > td { @apply text-right tabular-nums; }
   .report-rows > tr { @apply border-b border-border; }
   .report-rows > tr > * { @apply py-1.5 pr-3 tabular-nums max-sm:align-top sm:whitespace-nowrap; }

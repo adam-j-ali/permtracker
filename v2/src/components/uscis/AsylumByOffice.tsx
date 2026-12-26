@@ -1,6 +1,7 @@
 import { BarRows } from "@/components/data/BarRows";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import history from "@/lib/asylumOfficeHistory.json";
 import { ASYLUM_OFFICES } from "@/lib/asylumOffices";
@@ -32,6 +33,8 @@ const COLUMNS = [
   { id: "refused", label: "Denied or sent to a judge" },
   { id: "closed", label: "Closed" },
 ] as const;
+// The narrowest phones have no room for these two beside the decisions; they print under the office.
+const NARROW_FOLDED = new Set<string>(["filed", "closed"]);
 
 /**
  * I-589s waiting at each asylum office on the last day USCIS published, with FY2022's last day beside each, then what
@@ -78,16 +81,19 @@ export function AsylumByOffice() {
             <tr className="border-b-2 border-border text-left">
               <th scope="col" className="py-2 pr-2 align-bottom sm:px-3">Office{" "}</th>
               {COLUMNS.map((c) => (
-                <th key={c.id} scope="col" className="px-1 py-2 text-right align-bottom sm:px-3">{c.label}{" "}</th>
+                <th key={c.id} scope="col" className={`px-1 py-2 text-right align-bottom sm:px-3 ${NARROW_FOLDED.has(c.id) ? "max-[359px]:hidden" : ""}`}>{c.label}{" "}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {[...OFFICES, { id: "all", name: "All offices", quarter: total.quarter }].map((o) => (
               <tr key={o.id} className="border-b border-border">
-                <th scope="row" className="py-3 pr-2 text-left font-semibold whitespace-nowrap sm:px-3">{o.name}{" "}</th>
+                <th scope="row" className="py-3 pr-2 text-left font-semibold sm:whitespace-nowrap sm:px-3">
+                  {o.name}{" "}
+                  <FoldedFigures wrap className="min-[360px]:hidden" items={COLUMNS.filter((c) => NARROW_FOLDED.has(c.id)).map((c) => ({ key: c.id, label: c.label, value: formatInt(o.quarter[c.id]) }))} />
+                </th>
                 {COLUMNS.map((c) => (
-                  <td key={c.id} className="px-1 py-3 text-right tabular-nums sm:px-3">{formatInt(o.quarter[c.id])}{" "}</td>
+                  <td key={c.id} className={`px-1 py-3 text-right tabular-nums sm:px-3 ${NARROW_FOLDED.has(c.id) ? "max-[359px]:hidden" : ""}`}>{formatInt(o.quarter[c.id])}{" "}</td>
                 ))}
               </tr>
             ))}
