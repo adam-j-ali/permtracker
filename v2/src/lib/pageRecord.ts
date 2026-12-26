@@ -442,9 +442,10 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       `A free JSON API for US immigration data at ${API_BASE}, with keys from Settings. The free plan allows ${API_PLANS.free.perMinute} calls a minute and ${API_PLANS.free.perDay} a day. OpenAPI 3.1 describes it in full at ${API_BASE}/openapi.json and a Postman collection is at ${API_BASE}/postman.json for trying it. With a key, webhooks report the moves of a case or an employer it follows. A search for agents at ${SITE_URL}/.well-known/search?q=your+words answers in Markdown with the matching pages, employers, law firms and articles.`,
   },
   {
-    path: "/developers#assistants",
+    path: "/developers/mcp",
+    sitemap: 140,
+    card: "developers-mcp",
     llms: "data",
-    family: "MCP server for AI assistants",
     about:
       `At ${MCP_URL}, with no key needed. Its ${MCP_TOOLS.length} read-only tools cover every read endpoint. They look up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case, estimate a PERM decision date, and read DOL's queues and the visa bulletin. They also answer with employer, law firm and occupation records, USCIS figures, consulate lines and reported timelines.`,
   },

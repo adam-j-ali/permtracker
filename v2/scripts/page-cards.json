@@ -73,8 +73,8 @@
   "slug": "developers",
   "path": "/developers",
   "fromEl": "main figure[aria-label^=\"The employer lookup\"]",
-  "title": "API and MCP server",
-  "label": "Federal PERM, wage, H-1B and visa bulletin records as JSON, and as tools for AI assistants.",
+  "title": "Immigration data API",
+  "label": "Federal PERM, wage, H-1B, USCIS and visa bulletin records as JSON.",
   "shot": "developers.png",
   "crop": [
    0,
@@ -84,6 +84,19 @@
   ],
   "css": "main figure pre{max-height:17rem!important;overflow:hidden!important}main *:not(:has(figure[aria-label^=\"The employer lookup\"])):not(figure[aria-label^=\"The employer lookup\"]):not(figure[aria-label^=\"The employer lookup\"] *){visibility:hidden!important}main :has(figure[aria-label^=\"The employer lookup\"]){border-color:transparent!important;box-shadow:none!important;background:transparent!important}",
   "above": 12
+ },
+ {
+  "slug": "developers-mcp",
+  "path": "/developers/mcp",
+  "title": "Immigration MCP server",
+  "label": "PERM, H-1B, USCIS and visa bulletin records as tools for Claude, Cursor and other assistants.",
+  "shot": "developers-mcp.png",
+  "crop": [
+   0,
+   0,
+   2048,
+   1564
+  ]
  },
  {
   "slug": "status",

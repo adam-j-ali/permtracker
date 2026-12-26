@@ -12,7 +12,7 @@ export const SERVER_CARD = {
   version: API_VERSION,
   title: "PERM Tracker",
   description: "U.S. immigration records: PERM, wage requests, H-1B LCAs, the visa bulletin and USCIS figures.",
-  websiteUrl: "https://permtracker.app/developers",
+  websiteUrl: "https://permtracker.app/developers/mcp",
   repository: { url: "https://github.com/adam-j-ali/permtracker", source: "github" },
   remotes: [{ type: "streamable-http", url: "https://permtracker.app/mcp" }],
 } as const;
