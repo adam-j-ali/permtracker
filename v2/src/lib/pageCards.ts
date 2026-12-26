@@ -95,7 +95,7 @@ export const PAGE_CARD_ALT = {
   "blog": "PERM Tracker blog. What DOL's own files show about processing times, denials, wages and the queue.",
   "calculators": "PERM, green card and visa calculators. A calculator for each question about your case, all free, on data the government publishes, beside the table that matches a situation to its calculator.",
   "case-search": "Search every DOL case an employer filed. PERM, prevailing wage and H-1B LCA, open and decided, in one search.",
-  "changelog": "What changed. Every release, dated, with the data and features it added.",
+  "changelog": "What's new. What you can now do on PERM Tracker, newest first.",
   "contact": "Get in touch. Questions, bugs and ideas land in one inbox: support@permtracker.app or the form on the contact page.",
   "editorial-standards": "How we write and check every page. Every figure from a government record, dated, and corrected in the open.",
   "faq": "Frequently asked questions. What applicants and attorneys ask about PERM Tracker and the PERM process.",

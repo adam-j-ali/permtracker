@@ -7,10 +7,12 @@ import { ColumnChart, type Column, type ColumnPart } from "@/components/numbers/
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { choiceVariants } from "@/components/ui/choice";
 import { OpenAtEnd } from "@/components/ui/open-at-end";
-import { buckets, type Bucket, type ChartMetric, type Grain, type Range } from "@/lib/admin/growth";
+import { buckets, spanChange, type Bucket, type ChartMetric, type Grain, type Range } from "@/lib/admin/growth";
 import { formatInt } from "@/lib/format";
 import { CARD_TITLE } from "@/lib/pageTitle";
-import { ALERT_KIND, METRIC, periodName } from "./words";
+import { cn } from "@/lib/utils";
+import { Change } from "./Change";
+import { ALERT_KIND, METRIC, periodName, spanWords } from "./words";
 
 const METRICS = Object.keys(METRIC) as ChartMetric[];
 const RANGES: ReadonlyArray<{ value: `${Range}`; label: string }> = [
@@ -26,6 +28,8 @@ const GRAINS: ReadonlyArray<{ value: Grain; label: string }> = [
 ];
 const KIND_FILLS = ["bg-chart-blue", "bg-chart-yellow", "bg-chart-green", "bg-chart-orange", "bg-chart-purple"];
 const REST_FILL = "bg-chart-sage";
+/** Under 640px the pickers sit in equal columns, smaller, so the chart is near the top. */
+const PHONE_PICK = "max-sm:justify-center max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-tight";
 
 /** The stacks a metric is split into, bottom first, each with how to count it in one column. */
 function stacksOf(metric: ChartMetric, shown: readonly Bucket[]): Array<{ label: string; fill: string; count: (b: Bucket) => number }> {
@@ -50,7 +54,7 @@ function stacksOf(metric: ChartMetric, shown: readonly Bucket[]): Array<{ label:
   return [...named, { label: "The rest", fill: REST_FILL, count: (b) => sum(b, (r) => r.alerts.all) - named.reduce((n, s) => n + s.count(b), 0) }];
 }
 
-/** The chart's columns: each period, the one before it as a line, and what to read out on a hover or a tap. */
+/** The chart's columns: each period, on the day grain the same day a week before as a line, and what to read out on a hover or a tap. */
 export function chartColumns(growth: Growth, metric: ChartMetric, grain: Grain, range: Range) {
   const shown = buckets(growth, metric, grain, range);
   const stacks = stacksOf(metric, shown);
@@ -61,7 +65,7 @@ export function chartColumns(growth: Growth, metric: ChartMetric, grain: Grain, 
       name,
       b.value === null ? "Not counted" : `${formatInt(b.value)} ${METRIC[metric].unit}${b.current ? " so far" : ""}`,
       ...(parts ?? []).filter((p) => p.value > 0).map((p) => `${p.label}: ${formatInt(p.value)}`),
-      b.before === null ? "Nothing to set it against" : `The period before: ${formatInt(b.before)}`,
+      ...(grain === "day" ? [b.before === null ? "Nothing a week before to set it against" : `Same day a week before: ${formatInt(b.before)}`] : []),
       ...(b.unread > 0 && b.value !== null ? [`${b.unread} ${b.unread === 1 ? "day" : "days"} not counted`] : []),
     ];
     return {
@@ -84,21 +88,23 @@ export function GrowthChart({ growth, metric, onMetric }: { growth: Growth; metr
   const [range, setRange] = useState<Range>(30);
   const { columns, stacks } = chartColumns(growth, metric, grain, range);
   const nothing = columns.every((c) => c.gap);
+  const change = spanWords(spanChange(growth, metric, grain, range), grain);
   return (
     <section aria-labelledby="growth-chart-h" className="border-2 border-border bg-card p-4 shadow-hard sm:p-6">
       <h2 id="growth-chart-h" className={CARD_TITLE}>
         {`${METRIC[metric].label} over time`}
       </h2>{" "}
-      <div role="group" aria-label="What the chart counts" className="mt-3 flex flex-wrap gap-2">
+      {change ? <Change words={change.words} direction={change.direction} className="mt-2 text-base font-semibold" /> : null}{" "}
+      <div role="group" aria-label="What the chart counts" className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         {METRICS.map((m) => (
-          <button key={m} type="button" aria-pressed={m === metric} onClick={() => onMetric(m)} className={choiceVariants({ on: m === metric })}>
+          <button key={m} type="button" aria-pressed={m === metric} onClick={() => onMetric(m)} className={cn(choiceVariants({ on: m === metric }), PHONE_PICK)}>
             {METRIC[m].label}
           </button>
         ))}
       </div>{" "}
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-        <ChoiceRow label="Each column is a" hideLabel options={GRAINS} value={grain} onChange={setGrain} />{" "}
-        <ChoiceRow label="How far back" hideLabel options={RANGES} value={`${range}`} onChange={(v) => setRange(Number(v) as Range)} />
+        <ChoiceRow label="Each column is a" hideLabel options={GRAINS} value={grain} onChange={setGrain} className="max-sm:w-full" rowClassName="max-sm:grid max-sm:grid-cols-3 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm" />{" "}
+        <ChoiceRow label="How far back" hideLabel options={RANGES} value={`${range}`} onChange={(v) => setRange(Number(v) as Range)} className="max-sm:w-full" rowClassName="max-sm:grid max-sm:grid-cols-4 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm" />
       </div>{" "}
       {/* Past a month of columns they keep a width that can be seen, and the chart opens at the newest. */}
       {nothing ? (
@@ -113,7 +119,7 @@ export function GrowthChart({ growth, metric, onMetric }: { growth: Growth; metr
               unit={METRIC[metric].unit}
               first={columns[0]?.label}
               last={columns[columns.length - 1]?.label}
-              markKey="The period before"
+              markKey="Same day a week before"
               partialKey="Still filling"
               gapKey="Not counted"
             />

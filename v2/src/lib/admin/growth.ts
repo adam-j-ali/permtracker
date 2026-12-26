@@ -112,7 +112,7 @@ export interface Bucket {
   value: number | null;
   /** The days of it that couldn't be read. */
   unread: number;
-  /** The period this many periods earlier; null when the rows don't reach it or it wasn't read. */
+  /** On the day grain, the same weekday a week before; null when not read, and always null for weeks and months. */
   before: number | null;
   /** Today is in it, so it's still filling. */
   current: boolean;
@@ -146,7 +146,72 @@ export function buckets(growth: Growth, metric: ChartMetric, grain: Grain, range
     };
   });
   const count = Math.min(columnsIn(range, grain), all.length);
-  return all.slice(all.length - count).map((b, i) => ({ ...b, before: all[all.length - count + i - count]?.value ?? null }));
+  // A week or a month is already beside the one before it, so only a day carries a mark: its weekday a week earlier.
+  const map = byDay(growth.days);
+  const weekBefore = (day: string) => {
+    const row = map.get(addDaysToISO(day, -7));
+    return row ? metricOf(row, metric) : null;
+  };
+  return all.slice(all.length - count).map((b) => ({ ...b, before: grain === "day" ? weekBefore(b.start) : null }));
+}
+
+export interface SpanChange {
+  /** What was counted in the span; null when not one of its days was. */
+  total: number | null;
+  /** The figures to set side by side; null when a day of either span can't be read. */
+  compared: { now: number; before: number } | null;
+  /** How many days, weeks or months the span is. */
+  length: number;
+  /** A figure with no hours is counted to yesterday, so part of a day never stands against a whole one. */
+  toYesterday: boolean;
+  /** False when a day of the span itself couldn't be read, so the total is only what was counted. */
+  whole: boolean;
+}
+
+/** `months` months before the 1st of a month. */
+function monthsBack(first: string, months: number): string {
+  const total = Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7)) - 1 - months;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}-01`;
+}
+
+/** What the chart draws, set against the same length of time just before it. */
+export function spanChange(growth: Growth, metric: ChartMetric, grain: Grain, range: Range): SpanChange {
+  const map = byDay(growth.days);
+  const today = easternDay(growth.now);
+  const length = columnsIn(range, grain);
+  const hourly: HourlyKey | null = metric === "accounts" || metric === "cases" || metric === "alerts" ? metric : null;
+
+  const first =
+    grain === "day" ? addDaysToISO(today, 1 - length) : grain === "week" ? addDaysToISO(mondayOf(today), -7 * (length - 1)) : monthsBack(firstOfMonth(today), length - 1);
+  const current = daysThrough(first, today);
+  const previous =
+    grain === "month"
+      ? daysThrough(monthsBack(first, length), addDaysToISO(first, -1))
+      : current.map((day) => addDaysToISO(day, grain === "day" ? -length : -7 * length));
+  const cut = current.length > previous.length ? previous.length : current.length - 1;
+  const toYesterday = hourly === null;
+
+  const counted = toYesterday ? current.slice(0, -1) : current;
+  const values = counted.map((day) => {
+    const row = map.get(day);
+    return row ? metricOf(row, metric) : null;
+  });
+  const read = values.filter((v): v is number => v !== null);
+  const whole = read.length === counted.length;
+  const total = read.length === 0 ? null : read.reduce((a, b) => a + b, 0);
+
+  let compared: SpanChange["compared"] = null;
+  if (hourly) {
+    const c = compare(map, hourly, current, previous, cut, easternHour(growth.now));
+    if (whole && c.before !== null) compared = { now: c.now, before: c.before };
+  } else if (whole && total !== null) {
+    const before = previous.slice(0, cut).map((day) => {
+      const row = map.get(day);
+      return row ? metricOf(row, metric) : null;
+    });
+    if (before.every((v): v is number => v !== null)) compared = { now: total, before: before.reduce((a, b) => a + b, 0) };
+  }
+  return { total, compared, length, toYesterday, whole };
 }
 
 /** The days of this week, Monday to Sunday, each with its row and the row a week earlier. */
