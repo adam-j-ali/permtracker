@@ -4,86 +4,42 @@
   "path": "/perm-cities",
   "title": "PERM jobs by city",
   "label": "Every worksite city with 20 or more PERM decisions since FY2016.",
-  "shot": "perm-cities.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1554
-  ],
-  "viewport": 1280
+  "picture": "map"
  },
  {
   "slug": "perm-industries",
   "path": "/perm-industries",
   "title": "PERM by industry",
   "label": "Every industry by the employer's NAICS code, with rates, wages and sponsors.",
-  "shot": "perm-industries.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1185
-  ],
-  "viewport": 1280
+  "picture": "bars"
  },
  {
   "slug": "perm-countries",
   "path": "/perm-countries",
   "title": "PERM by citizenship",
   "label": "Each country's PERM decisions by year from FY2008, from DOL's old-form files.",
-  "shot": "perm-countries.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1042
-  ],
-  "viewport": 1280
+  "picture": "globe"
  },
  {
   "slug": "badges",
   "path": "/badges",
-  "from": "DOL queues",
   "title": "PERM queue badges",
   "label": "Embeddable badges of DOL's own figures, regenerated daily.",
-  "shot": "badges.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1232
-  ]
+  "picture": "shield"
  },
  {
   "slug": "open-data",
   "path": "/open-data",
   "title": "Open data",
   "label": "The visa bulletin archive and DOL's processing-time readings, free to reuse.",
-  "shot": "open-data.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1382
-  ],
-  "mask": "figures"
+  "picture": "folder"
  },
  {
   "slug": "developers",
   "path": "/developers",
-  "fromEl": "main figure[aria-label^=\"The employer lookup\"]",
   "title": "Immigration data API",
   "label": "Federal PERM, wage, H-1B, USCIS and visa bulletin records as JSON.",
-  "shot": "developers.png",
-  "crop": [
-   0,
-   0,
-   1376,
-   942
-  ],
-  "css": "main figure pre{max-height:17rem!important;overflow:hidden!important}main *:not(:has(figure[aria-label^=\"The employer lookup\"])):not(figure[aria-label^=\"The employer lookup\"]):not(figure[aria-label^=\"The employer lookup\"] *){visibility:hidden!important}main :has(figure[aria-label^=\"The employer lookup\"]){border-color:transparent!important;box-shadow:none!important;background:transparent!important}",
-  "above": 12
+  "picture": "plug"
  },
  {
   "slug": "developers-mcp",
@@ -118,44 +74,21 @@
   "path": "/api-terms",
   "title": "API terms",
   "label": "Keys, limits, attribution and what you may build with the API.",
-  "shot": "api-terms.png",
-  "crop": [
-   0,
-   0,
-   1568,
-   1072
-  ]
+  "picture": "plug"
  },
  {
   "slug": "debarments",
   "path": "/debarments",
   "title": "Debarred employers and agents",
   "label": "Everyone DOL has barred from PERM, H-1B, H-2A and H-2B, from its own lists.",
-  "shot": "debarments.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   934
-  ],
-  "from": "PERM (permanent labor certification)"
+  "picture": "gavel"
  },
  {
   "slug": "settlements",
   "path": "/debarments/settlements",
   "title": "Visa sponsor settlements and suspensions",
   "label": "Every DOJ settlement with a visa sponsor since June 2025, by program, and Cloudera's bar on PERM.",
-  "shot": "settlements.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1320
-  ],
-  "viewport": 1440,
-  "maxWidth": 1180,
-  "mask": "figures",
-  "from": "Every settlement, largest first"
+  "picture": "scales"
  },
  {
   "slug": "wage-violations",
@@ -191,16 +124,9 @@
  {
   "slug": "estimate-scorecard",
   "path": "/estimate-scorecard",
-  "from": "Typical miss on real decisions",
   "title": "Estimate scorecard",
   "label": "Every decision-date estimate, recorded before the outcome and scored against DOL's decision.",
-  "shot": "estimate-scorecard.png",
-  "crop": [
-   0,
-   0,
-   1952,
-   1100
-  ]
+  "picture": "date"
  },
  {
   "slug": "glossary",
@@ -221,138 +147,42 @@
   "path": "/tools/green-card-fees",
   "title": "Green card fees",
   "label": "What USCIS charges for an employment green card, line by line.",
-  "shot": "green-card-fees.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1154
-  ]
+  "picture": "coins"
  },
  {
   "slug": "green-card-timeline",
   "path": "/tools/green-card-timeline",
   "title": "Your green card timeline",
   "label": "Every step to an employment-based green card, dated from your own dates and today's DOL and USCIS figures, with the fees.",
-  "shot": "green-card-timeline.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1958
-  ],
-  "fromEl": "main section[data-embed] ol",
-  "viewport": 1440,
-  "maxWidth": 1200,
-  "css": "main section[data-embed] fieldset{visibility:hidden!important;box-shadow:none!important}"
+  "picture": "after"
  },
  {
   "slug": "h1b-six-year-limit",
   "path": "/tools/h1b-six-year-limit",
   "title": "H-1B six-year limit",
   "label": "The day H-1B status runs out, and the last day a PERM can be filed to keep extending it.",
-  "shot": "h1b-six-year-limit.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "First day of H-1B status",
-    "2021-10-01"
-   ],
-   [
-    "Days outside the U.S. (optional)",
-    "45"
-   ],
-   [
-    "PERM filing date (optional)",
-    "2026-06-15"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "month"
  },
  {
   "slug": "cspa-age-calculator",
   "path": "/tools/cspa-age-calculator",
   "title": "Will my child age out?",
   "label": "The CSPA age for a child on a parent's green card, and the last day to file.",
-  "shot": "cspa-age-calculator.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   982
-  ],
-  "fill": [
-   [
-    "The child's date of birth",
-    "2008-04-12"
-   ],
-   [
-    "Priority date",
-    "2016-05-20"
-   ],
-   [
-    "The parent's I-140 receipt date",
-    "2017-01-10"
-   ],
-   [
-    "Its approval date",
-    "2017-06-30"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100,
-  "fromEl": "main section[data-embed] figure",
-  "css": "main section[data-embed] figure > p:last-child, main section[data-embed] dl, main section[data-embed] details{display:none!important} main section[data-embed] .grid p{visibility:hidden!important} main section[data-embed] ~ *{display:none!important} [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}"
+  "picture": "family"
  },
  {
   "slug": "cap-gap-calculator",
   "path": "/tools/cap-gap-calculator",
   "title": "Cap-gap and OPT days",
   "label": "How far a pending H-1B carries F-1 status and OPT, and the unemployment days left.",
-  "shot": "cap-gap-calculator.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   772
-  ],
-  "fill": [
-   [
-    "OPT ends",
-    "2027-05-31"
-   ],
-   [
-    "H-1B start asked for",
-    "2027-10-01"
-   ],
-   [
-    "H-1B petition filed",
-    "2027-04-01"
-   ]
-  ],
-  "fromEl": "main section[data-embed] figure",
-  "css": "main section[data-embed] .grid p{visibility:hidden!important} main section[data-embed] figure > p:last-child, main section[data-embed] details, main section[data-embed] ~ section, [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "cap"
  },
  {
   "slug": "i140-trends",
   "path": "/tools/i140-trends",
   "title": "I-140 trends",
   "label": "Receipts, approvals and denials by category and quarter, from USCIS's counts.",
-  "shot": "i140-trends.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
+  "picture": "bars"
  },
  {
   "slug": "green-card-line",
@@ -532,29 +362,14 @@
   "path": "/visa-bulletin/categories",
   "title": "Every visa bulletin line",
   "label": "Each employment category by country, with its cutoffs and history.",
-  "shot": "visa-bulletin-categories.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1546
-  ],
-  "viewport": 1440,
-  "maxWidth": 1200
+  "picture": "date"
  },
  {
   "slug": "nvc-waiting-list",
   "path": "/nvc-waiting-list",
   "title": "The NVC waiting list",
   "label": "State's count of applicants waiting at the National Visa Center, by category.",
-  "shot": "nvc-waiting-list.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   944
-  ],
-  "from": "Employment-based, by category"
+  "picture": "queue"
  },
  {
   "slug": "nvc-processing-times",
@@ -620,14 +435,7 @@
   "path": "/visa-issuances",
   "title": "Immigrant visas issued",
   "label": "State's monthly count of visas its consulates issue, by category, since 2017.",
-  "shot": "visa-issuances.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   988
-  ],
-  "from": "Who got them"
+  "picture": "passport"
  },
  {
   "slug": "green-card-timelines",
@@ -650,27 +458,14 @@
   "path": "/uscis-processing-times",
   "title": "USCIS processing times",
   "label": "Every form's median months to a decision, from USCIS's quarterly workbook.",
-  "shot": "uscis-processing-times.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
+  "picture": "wait"
  },
  {
   "slug": "uscis-rfe-rates",
   "path": "/uscis-rfe-rates",
-  "fromEl": "#h1b-by-month",
   "title": "USCIS RFE rates",
   "label": "How often USCIS asked for more evidence on H-1B, L-1, O-1 and other work visa petitions, month by month.",
-  "shot": "uscis-rfe-rates.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1024
-  ]
+  "picture": "email"
  },
  {
   "slug": "i485-by-field-office",
@@ -722,29 +517,14 @@
   "path": "/perm-attorneys/browse",
   "title": "Law firms, A to Z",
   "label": "Every firm named on a PERM filing, by name.",
-  "shot": "perm-attorneys-browse.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1264
-  ],
-  "fromEl": "main ul:has(> li > a[href$=\"/browse/a\"])",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "practice"
  },
  {
   "slug": "perm-case-statuses",
   "path": "/perm-case-statuses",
   "title": "What each status means",
   "label": "Every DOL case status, what it means and what comes next.",
-  "shot": "perm-case-statuses.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1602
-  ]
+  "picture": "stamp"
  },
  {
   "slug": "perm-cases",
@@ -766,63 +546,21 @@
   "path": "/tools/perm-deadline-calculator",
   "title": "PERM deadline calculator",
   "label": "Every recruitment and filing deadline for a PERM, from the dates on your case.",
-  "shot": "perm-deadline-calculator.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1496
-  ],
-  "fill": [
-   [
-    "Prevailing wage determination date",
-    "2026-03-16"
-   ],
-   [
-    "First recruitment step (optional)",
-    "2026-04-05"
-   ],
-   [
-    "Last recruitment step (optional)",
-    "2026-05-10"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100,
-  "fromEl": "main figure:has(svg[aria-label^=\"The case's regulatory windows\"])",
-  "css": "main *:has(svg[aria-label^=\"The case's regulatory windows\"]){border-color:transparent!important;box-shadow:none!important;background:transparent!important}",
-  "above": 20
+  "picture": "calculator"
  },
  {
   "slug": "perm-employers-browse",
   "path": "/perm-employers/browse",
   "title": "Employers, A to Z",
   "label": "Every PERM sponsor in DOL's disclosure files, by name.",
-  "shot": "perm-employers-browse.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1264
-  ],
-  "fromEl": "main ul:has(> li > a[href$=\"/browse/a\"])",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "employer"
  },
  {
   "slug": "perm-employers-under-review",
   "path": "/perm-employers/under-review",
   "title": "Employers under review",
   "label": "Employers with PERM cases on hold, at RFI or under appeal, dated from the live record.",
-  "shot": "perm-employers-under-review.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   974
-  ],
-  "from": "On hold right now",
-  "mask": "figures"
+  "picture": "employer"
  },
  {
   "slug": "perm-timeline-calculator",
@@ -846,239 +584,91 @@
   "path": "/perm-wages/browse",
   "title": "Occupations, A to Z",
   "label": "Every occupation in DOL's PERM files, by title.",
-  "shot": "perm-wages-browse.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1264
-  ],
-  "fromEl": "main ul:has(> li > a[href$=\"/browse/a\"])",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "coins"
  },
  {
   "slug": "job-change-check",
   "path": "/tools/job-change-check",
-  "viewport": 1280,
   "title": "Changing jobs or laid off?",
   "label": "What a new employer or a layoff does to your priority date, I-140, PERM and I-485, from the rules' own text.",
-  "shot": "job-change-check.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1790
-  ]
+  "picture": "belongings"
  },
  {
   "slug": "pwd-calculator",
   "path": "/tools/pwd-calculator",
   "title": "Wage request wait",
   "label": "Where your wage request stands in DOL's queue, and when it's likely to be issued.",
-  "shot": "pwd-calculator.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1020
-  ],
-  "from": "Where the backlog sits"
+  "picture": "wait"
  },
  {
   "slug": "pwd-validity",
   "path": "/tools/pwd-validity",
   "title": "Prevailing wage validity",
   "label": "How long a determination stays usable, and the last day to file the PERM on it.",
-  "shot": "pwd-validity.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1452
-  ],
-  "fill": [
-   [
-    "Determination date",
-    "2026-02-10"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "month"
  },
  {
   "slug": "rfi-deadline",
   "path": "/tools/rfi-deadline",
   "title": "RFI and audit deadlines",
   "label": "The day a response is due, counted from the date on DOL's letter.",
-  "shot": "rfi-deadline.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1452
-  ],
-  "fill": [
-   [
-    "Date on DOL's letter",
-    "2026-10-20"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "email"
  },
  {
   "slug": "asylum-clock",
   "path": "/tools/asylum-clock",
   "title": "Asylum work permit clock",
   "label": "When you can file for a work permit after applying for asylum.",
-  "shot": "asylum-clock.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "Filing date",
-    "2026-09-01"
-   ]
-  ],
-  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer, [data-card-hide]{display:none!important}",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "wait"
  },
  {
   "slug": "rfe-response-deadline",
   "path": "/tools/rfe-response-deadline",
   "title": "USCIS RFE response deadline",
   "label": "The day USCIS must receive your answer, from the date on the notice.",
-  "shot": "rfe-response-deadline.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "Notice date",
-    "2027-01-07"
-   ]
-  ],
-  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "email"
  },
  {
   "slug": "i751-filing-window",
   "path": "/tools/i751-filing-window",
   "title": "I-751 filing window",
   "label": "The 90 days to file to remove conditions, from the date the card expires.",
-  "shot": "i751-filing-window.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "Card expires",
-    "2028-09-30"
-   ]
-  ],
-  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "rings"
  },
  {
   "slug": "green-card-renewal",
   "path": "/tools/green-card-renewal",
   "title": "Green card renewal window",
   "label": "The first day to file the I-90, from the date the card expires.",
-  "shot": "green-card-renewal.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1466
-  ],
-  "fill": [
-   [
-    "Card expires",
-    "2028-09-30"
-   ]
-  ],
-  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "card"
  },
  {
   "slug": "n400-early-filing",
   "path": "/tools/n400-early-filing",
   "title": "N-400 early filing date",
   "label": "The first day you can apply for citizenship, from the date on your green card.",
-  "shot": "n400-early-filing.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "Resident since",
-    "2022-03-15"
-   ]
-  ],
-  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "certificate"
  },
  {
   "slug": "visa-bulletin-family",
   "path": "/visa-bulletin/family",
   "title": "Family-sponsored cutoffs",
   "label": "Every F1 to F4 cutoff from the bulletin archive, by country.",
-  "shot": "visa-bulletin-family.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1554
-  ],
-  "from": "Final action dates",
-  "viewport": 1440,
-  "maxWidth": 1200
+  "picture": "family"
  },
  {
   "slug": "sponsor-finder",
   "path": "/sponsor-finder",
   "title": "Find a green card sponsor",
   "label": "Employers that file PERM cases, filtered by what DOL's records show.",
-  "shot": "sponsor-finder.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
+  "picture": "find"
  },
  {
   "slug": "lca-wage-sources",
   "path": "/lca-wage-sources",
   "title": "Where H-1B wages come from",
   "label": "OES, private surveys and union contracts, as each LCA records them.",
-  "shot": "lca-wage-sources.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   620
-  ],
-  "from": "By fiscal year"
+  "picture": "coins"
  },
  {
   "slug": "perm-recruitment",
@@ -1129,13 +719,7 @@
   "path": "/today",
   "title": "Where every step stands today",
   "label": "The wage request, PERM, I-140 and visa bulletin on one board: where DOL and the State Department are, whether each line is growing, and what moved.",
-  "shot": "today.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1334
-  ]
+  "picture": "signpost"
  },
  {
   "slug": "after-perm",
@@ -1155,61 +739,21 @@
   "path": "/perm-by-the-numbers",
   "title": "PERM by the numbers",
   "label": "The totals DOL's case records add up to and DOL doesn't publish: the line, holds, decisions and new filings.",
-  "shot": "perm-by-the-numbers.png",
-  "crop": [
-   0,
-   0,
-   2528,
-   1730
-  ],
-  "viewport": 1440
+  "picture": "bars"
  },
  {
   "slug": "ead-extension",
   "path": "/tools/ead-extension",
   "title": "Was my work permit extended?",
   "label": "Whether a renewal extended an expiring EAD automatically, and for how long.",
-  "shot": "ead-extension.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1480
-  ],
-  "fill": [
-   [
-    "\"Card Expires\" date on the EAD",
-    "2026-12-15"
-   ],
-   [
-    "\"Received Date\" on the renewal's I-797C",
-    "2026-09-30"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "card"
  },
  {
   "slug": "uscis-case-inquiry",
   "path": "/tools/uscis-case-inquiry",
   "title": "When can I ask USCIS about my case?",
   "label": "When cases like yours were decided, and the day USCIS takes a question about yours.",
-  "shot": "uscis-case-inquiry.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1456
-  ],
-  "fill": [
-   [
-    "Receipt date",
-    "2026-06-09"
-   ]
-  ],
-  "mask": "figures",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "bell"
  },
  {
   "slug": "wage-levels",
@@ -1291,14 +835,7 @@
   "path": "/blog",
   "title": "PERM Tracker blog",
   "label": "Notes on DOL's own data: processing times, denials and the queue.",
-  "shot": "blog.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1200
-  ],
-  "from": "Data notes"
+  "picture": "books"
  },
  {
   "slug": "calculators",
@@ -1397,13 +934,7 @@
   "path": "/guides",
   "title": "PERM guides",
   "label": "How-tos, references and checklists for the PERM process.",
-  "shot": "guides.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1400
-  ]
+  "picture": "compass"
  },
  {
   "slug": "home",
@@ -1448,13 +979,7 @@
   "path": "/methodology",
   "title": "How the numbers are computed",
   "label": "Where every figure comes from, how it's computed, and what we won't publish.",
-  "shot": "methodology.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1344
-  ]
+  "picture": "calculator"
  },
  {
   "slug": "editorial-standards",
@@ -1489,41 +1014,21 @@
   "path": "/perm-by-state",
   "title": "PERM filings by state",
   "label": "Every certified and withdrawn case at its worksite state.",
-  "shot": "perm-by-state.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   2078
-  ],
-  "viewport": 1440,
-  "maxWidth": 1200
+  "picture": "map"
  },
  {
   "slug": "perm-case-status",
   "path": "/perm-case-status",
   "title": "Check a PERM case",
   "label": "DOL's status today, its place in the queue, and an email when it changes.",
-  "shot": "perm-case-status.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   910
-  ]
+  "picture": "queue"
  },
  {
   "slug": "perm-decision-activity",
   "path": "/perm-decision-activity",
   "title": "Daily decisions",
   "label": "How many cases DOL decides each day, and which ones.",
-  "shot": "perm-decision-activity.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1004
-  ]
+  "picture": "month"
  },
  {
   "slug": "perm-denial-risk",
@@ -1577,40 +1082,21 @@
   "path": "/perm-rfi-audit",
   "title": "RFIs, audits and appeals",
   "label": "How many cases leave filing order, at each review stage, and how long they wait.",
-  "shot": "perm-rfi-audit.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
+  "picture": "email"
  },
  {
   "slug": "perm-wages",
   "path": "/perm-wages",
   "title": "PERM wages by job",
   "label": "What PERM jobs pay by occupation, employer and state, from DOL's files.",
-  "shot": "perm-wages.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1090
-  ],
-  "viewport": 1280
+  "picture": "coins"
  },
  {
   "slug": "privacy",
   "path": "/privacy",
   "title": "Privacy policy",
   "label": "What the site collects, what it never collects, and who processes it.",
-  "shot": "privacy.png",
-  "crop": [
-   0,
-   0,
-   1568,
-   1060
-  ]
+  "picture": "safe"
  },
  {
   "slug": "lca-wages",
@@ -1632,73 +1118,28 @@
   "path": "/h1b-employers",
   "title": "Top H-1B employers",
   "label": "The 100 busiest H-1B employers each fiscal year, nationally and by state.",
-  "shot": "h1b-employers.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1402
-  ],
-  "from": "The 100 busiest",
-  "viewport": 1440
+  "picture": "podium"
  },
  {
   "slug": "compare-my-offer",
   "path": "/tools/compare-my-offer",
   "title": "Compare my offer",
   "label": "Your H-1B offer placed among what employers filed for the same job.",
-  "shot": "compare-my-offer.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "Occupation",
-    "Software Developers"
-   ],
-   [
-    "Worksite state",
-    "CA"
-   ],
-   [
-    "Your offer",
-    "145000"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "scales"
  },
  {
   "slug": "policy-changes",
   "path": "/policy-changes",
   "title": "Policy changes, on the record",
   "label": "Rules, proposals and notices on PERM, wages and H-1B, with the dates that matter.",
-  "shot": "policy-changes.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1372
-  ]
+  "picture": "gavel"
  },
  {
   "slug": "employer-compare",
   "path": "/perm-employers/compare?a=microsoft-corporation&b=google-llc",
   "title": "Compare employers",
   "label": "Two employers side by side: PERM rate, wages and the last twelve months.",
-  "shot": "employer-compare.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1236
-  ],
-  "fromEl": "main table",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "picture": "scales"
  },
  {
   "slug": "seasonal-cases",
@@ -1776,14 +1217,7 @@
   "path": "/uscis-case-status",
   "title": "Check a USCIS case",
   "label": "USCIS's own status for a receipt number.",
-  "shot": "uscis-case-status.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1478
-  ],
-  "viewport": 1440
+  "picture": "find"
  },
  {
   "slug": "uscis-receipt-blocks",
@@ -1805,27 +1239,14 @@
   "path": "/terms",
   "title": "Terms of service",
   "label": "The terms for using PERM Tracker, its data and its case management.",
-  "shot": "terms.png",
-  "crop": [
-   0,
-   0,
-   1568,
-   1060
-  ]
+  "picture": "scales"
  },
  {
   "slug": "visa-bulletin",
   "path": "/visa-bulletin",
   "title": "The visa bulletin",
   "label": "Every cutoff this month and since 2005, by category and country.",
-  "shot": "visa-bulletin.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   816
-  ],
-  "from": "What the "
+  "picture": "date"
  },
  {
   "slug": "visa-wait-times",
@@ -1856,14 +1277,7 @@
   "path": "/uscis-first-in-first-out",
   "title": "Is USCIS first in, first out?",
   "label": "Pick your form and the month you filed: how many of the people who filed with you and were still waiting were just approved.",
-  "shot": "uscis-first-in-first-out.png",
-  "mask": "figures",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
+  "picture": "queue"
  },
  {
   "slug": "opt-tracker",
@@ -2020,13 +1434,7 @@
   "path": "/uscis-case-statuses",
   "title": "What each USCIS case status means",
   "label": "Ten kinds of USCIS case status, what each means and what to do next.",
-  "shot": "uscis-case-statuses.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1376
-  ]
+  "picture": "stamp"
  },
  {
   "slug": "app",
