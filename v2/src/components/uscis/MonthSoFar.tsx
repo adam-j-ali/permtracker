@@ -159,7 +159,7 @@ export function WhoseTurnNow({
         <FiledBars form={form} slug={slug} month={month} turn={{ months: turn.months, older: turn.older }} linked={[...linked]} />
       </SearchParamsBoundary>{" "}
       <p className="mt-4 text-sm text-muted-foreground">
-        {`Share of the ${formatInt(turn.counted)} approved cases whose filing month we know. Every kind of ${form} is counted together, so a busy filing month has more approvals. The newest ${FILED_BARS} months are shown one by one.`}
+        {`From ${formatInt(turn.counted)} approved cases whose filing month we know. Every kind of ${form} is counted together, so a busy filing month has more approvals. The newest ${FILED_BARS} months are shown one by one, and everything older is the first column.`}
       </p>{" "}
       {share && pace ? (
         <ShareLine
