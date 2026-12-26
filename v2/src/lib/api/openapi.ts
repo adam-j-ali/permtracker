@@ -1515,6 +1515,22 @@ const STATUS_RESPONSE: Record<number, { name: string; description: string }> = {
   503: { name: "Unavailable", description: "A part the call needs can't be reached right now. Retry-After says when to try again. Not counted." },
 };
 
+/** The GETs whose answer carries an ETag: the counted reads of public records. A test holds this to the routes. */
+export const isTagged = (e: EndpointDoc): boolean => !e.method && e.counted && !e.keyless && !e.scope;
+
+const ETAG_HEADER = {
+  ETag: { description: "This answer's tag. Send it back in If-None-Match to hear whether the answer has changed.", schema: { type: "string" } },
+};
+
+const IF_NONE_MATCH = {
+  name: "If-None-Match",
+  in: "header",
+  required: false,
+  description: "The ETag of the answer you hold. If nothing in it has changed you get a 304 with no body, which isn't counted against the day or the month.",
+  schema: { type: "string" },
+  example: 'W/"Zk3vXq0b8c1TnR5yLw2sHd7uEaM"',
+};
+
 const RATE_HEADERS = {
   "RateLimit-Limit": { description: "The plan's calls a minute.", schema: { type: "integer" } },
   "RateLimit-Remaining": { description: "Calls left in this minute.", schema: { type: "integer" } },
@@ -1570,14 +1586,14 @@ export function openApiDocument(): Record<string, unknown> {
       summary: e.summary,
       description: `${e.description}\n\n${notes.join(" ")}`,
       ...(e.keyless ? { security: [] } : {}),
-      parameters: (e.params ?? []).filter((p) => p.in !== "body").map((p) => ({
+      parameters: [...(e.params ?? []).filter((p) => p.in !== "body").map((p) => ({
         name: p.name,
         in: p.in,
         required: p.required,
         description: p.description,
         schema: paramSchema(p),
         example: p.example,
-      })),
+      })), ...(isTagged(e) ? [IF_NONE_MATCH] : [])],
       ...(e.body
         ? {
             requestBody: {
@@ -1592,7 +1608,7 @@ export function openApiDocument(): Record<string, unknown> {
           description: isHealth
             ? "The API is up."
             : "The answer in `data`, and in `meta` the source, the date the data is true for and the page that shows it.",
-          ...(isHealth || e.keyless ? {} : { headers: RATE_HEADERS }),
+          ...(isHealth || e.keyless ? {} : { headers: isTagged(e) ? { ...RATE_HEADERS, ...ETAG_HEADER } : RATE_HEADERS }),
           content: {
             "application/json": {
               schema: isHealth
@@ -1602,6 +1618,9 @@ export function openApiDocument(): Record<string, unknown> {
             },
           },
         },
+        ...(isTagged(e)
+          ? { "304": { description: "The answer you hold is still the current one. No body. Counted against the minute, not the day or the month.", headers: { ...RATE_HEADERS, ...ETAG_HEADER } } }
+          : {}),
         ...Object.fromEntries(errorStatuses(e).map((status) => [String(status), { $ref: `#/components/responses/${STATUS_RESPONSE[status]!.name}` }])),
       },
     };

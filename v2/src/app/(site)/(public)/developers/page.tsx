@@ -451,6 +451,11 @@ export default function DevelopersPage() {
           <p className="mt-3 text-sm leading-relaxed text-soft">
             Headers carry the limits: RateLimit-Remaining for the minute, X-Calls-Today and X-Calls-Month as used out of
             allowed.
+          </p>{" "}
+          <p className="mt-3 text-sm leading-relaxed text-soft">
+            An answer from our public records also has an <code className="font-mono">ETag</code>. Send it back as{" "}
+            <code className="font-mono">If-None-Match</code>, and if nothing has changed you get a 304 with no body, which
+            isn&rsquo;t counted against your day or month.
           </p>
         </details>{" "}
       </section>

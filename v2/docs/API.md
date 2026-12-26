@@ -126,6 +126,13 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > for 24 hours (`ROTATION_GRACE_MS`, a rotated API key's own), then `dropOldSecret` deletes it. One rotation at a time, on
 > the 20 an hour above. This is the way back from a lost secret.
 >
+> **Asking whether an answer changed (1.26.0).** Every GET made with `apiGet` (`src/lib/api/route.ts`) carries a weak
+> `ETag`, a hash of the whole body. `If-None-Match` with it answers 304 with no body while the answer is the same. A 304
+> takes one of the minute's calls and none of the day's or month's, and isn't in the count by endpoint. The read still
+> runs, so a list's rows still count, and an account past its day is refused with 429 before it. Those answers say
+> `private, no-cache` instead of `no-store`, so a client may keep one but has to ask again. `*` is answered in full, since a 304 to it would tell whether
+> a record exists without counting. No tag: `/v1/cases/{caseNumber}?live=1`, exports, `/v1/me`, webhooks and watches.
+>
 > **One receipt number's last status (1.26.0).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a

@@ -59,9 +59,67 @@ describe("a /v1 call", () => {
     expect(res.headers.get("RateLimit-Remaining")).toBe("9");
     expect(res.headers.get("X-Calls-Today")).toBe(`4/${API_PLANS.free.perDay}`);
     expect(res.headers.get("X-Calls-Month")).toBe(`31/${API_PLANS.free.perMonth}`);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("Cache-Control")).toBe("private, no-cache");
     expect(countCall).toHaveBeenCalledExactlyOnceWith("acct_a", "KEY00001");
     expect(countToolCall).toHaveBeenCalledExactlyOnceWith("v1", "/queue", false);
+  });
+
+  describe("asked again with the answer's ETag", () => {
+    const ask = (data: unknown, tag?: string, opts = {}) =>
+      apiGet(async () => ({ ok: true, data, meta }), opts)(
+        new Request("https://permtracker.app/v1/queue", { headers: tag ? { "If-None-Match": tag } : {} }),
+        { params: Promise.resolve({}) },
+      );
+
+    it("answers 304 with no body while nothing changed: one of the minute's calls, none of the day's", async () => {
+      const etag = (await ask({ a: 1 })).headers.get("ETag")!;
+      expect(etag).toMatch(/^W\/"[\w-]{27}"$/);
+      countCall.mockClear();
+      countToolCall.mockClear();
+      takeMinute.mockClear();
+
+      for (const sent of [etag, etag.slice(2), `"other", ${etag}`]) {
+        const res = await ask({ a: 1 }, sent);
+        expect(res.status, sent).toBe(304);
+        expect(await res.text()).toBe("");
+        expect(res.headers.get("ETag")).toBe(etag);
+        expect(res.headers.get("X-Calls-Today")).toBe(`3/${API_PLANS.free.perDay}`);
+      }
+      expect(takeMinute).toHaveBeenCalledTimes(3);
+      expect(countCall).not.toHaveBeenCalled();
+      expect(countToolCall).not.toHaveBeenCalled();
+    });
+
+    it("answers in full, and counts, once the data or its day changed, and to a bare *", async () => {
+      const etag = (await ask({ a: 1 })).headers.get("ETag")!;
+      countCall.mockClear();
+      const changed = await ask({ a: 2 }, etag);
+      expect(changed.status).toBe(200);
+      expect(await changed.json()).toEqual({ data: { a: 2 }, meta });
+      const newDay = apiGet(async () => ({ ok: true, data: { a: 1 }, meta: { ...meta, asOf: "2026-10-02" } }));
+      const req = new Request("https://permtracker.app/v1/queue", { headers: { "If-None-Match": etag } });
+      expect((await newDay(req, { params: Promise.resolve({}) })).status).toBe(200);
+      expect((await ask({ a: 1 }, "*")).status).toBe(200);
+      expect(countCall).toHaveBeenCalledTimes(3);
+    });
+
+    it("never answers 304 past the day's allowance", async () => {
+      const etag = (await ask({ a: 1 })).headers.get("ETag")!;
+      checkAllowance.mockResolvedValue({ ok: false, which: "day", retryAfter: 60 });
+      expect((await ask({ a: 1 }, etag)).status).toBe(429);
+    });
+
+    it("leaves an answer that opts out untagged, counted and not kept", async () => {
+      const res = await ask({ a: 1 }, undefined, { tagged: () => false });
+      expect(res.headers.get("ETag")).toBeNull();
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(countCall).toHaveBeenCalledOnce();
+    });
+
+    it("tags a stored case and never one asked of DOL live", () => {
+      const src = readFileSync("src/app/v1/cases/[caseNumber]/route.ts", "utf8");
+      expect(src).toContain('tagged: (url) => url.searchParams.get("live") !== "1"');
+    });
   });
 
   it("counts a lookup that found nothing by its documented path, never the number asked", async () => {
