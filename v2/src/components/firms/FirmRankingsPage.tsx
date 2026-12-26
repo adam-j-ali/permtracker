@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 import { Fragment } from "react";
 import { BuildingsIcon, FilesIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
@@ -53,6 +52,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /** The page's datasets, for its source line and its Dataset node alike. */

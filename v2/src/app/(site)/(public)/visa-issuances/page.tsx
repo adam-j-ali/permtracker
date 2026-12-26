@@ -5,8 +5,6 @@
  * in the table at the end.
  */
 
-import { ListPages } from "@/components/ui/list-pages";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
 import { PeriodCell, PeriodHead, PeriodPick } from "@/components/consular/PeriodTotals";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -48,6 +46,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 export const revalidate = 86400;
 

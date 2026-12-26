@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { withSocialCard } from "@/lib/socialCard";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -89,6 +88,7 @@ import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar 
 import { MonthToday } from "@/components/queue/MonthToday";
 import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * One filing month, split across the queues DOL actually runs.

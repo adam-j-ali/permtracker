@@ -4,7 +4,6 @@
  * appeals still waiting counted as waiting; the decided ones' median is shown only beside that. No person or case is
  * named.
  */
-import { PhoneFold } from "@/components/ui/phone-fold";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilesIcon, HourglassMediumIcon, LockKeyIcon, UserIcon } from "@phosphor-icons/react/ssr";
@@ -40,6 +39,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.

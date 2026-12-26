@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
 import { ClipboardTextIcon, FilesIcon, PlantIcon, RocketLaunchIcon, SunIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
@@ -29,6 +28,7 @@ import { longDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["onet", "bls-projections", "perm-cases", "lca-disclosure"] as const;

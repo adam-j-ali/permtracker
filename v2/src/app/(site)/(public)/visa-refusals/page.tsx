@@ -7,7 +7,6 @@
  * Expired by /api/revalidate-consular when a year's table is stored.
  */
 
-import { ListPages } from "@/components/ui/list-pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AirplaneTiltIcon, HouseIcon, IdentificationCardIcon } from "@phosphor-icons/react/ssr";
@@ -44,6 +43,7 @@ import {
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 
 export const revalidate = 86400;
 
@@ -167,6 +167,8 @@ export default async function VisaRefusalsPage() {
   const g221Now = g221.find((p) => p.fy === newest);
   const totals = summary.totals[String(newest)] ?? null;
   const source = summary.sources[String(newest)] ?? STATE_REPORTS;
+  const ivRows = groundRows(year, "ivFound", "ivOvercome", "primary");
+  const nivRows = groundRows(year, "nivFound", "nivOvercome", "blue", groundHref);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -277,13 +279,13 @@ export default async function VisaRefusalsPage() {
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h3 className="font-heading text-lg font-bold">Immigrant visas</h3>{" "}
-            <BarRows id="iv-grounds" className="mt-3" label={`Immigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "ivFound", "ivOvercome", "primary")} />{" "}
-            <ListPages listId="iv-grounds" total={10} perPage={10} phonePerPage={5} paramKey="iv" noun="grounds" />
+            <BarRows id="iv-grounds" className="mt-3" label={`Immigrant visa findings by ground, ${fyLabel(newest)}`} rows={ivRows} />{" "}
+            <ListPages listId="iv-grounds" total={ivRows.length} perPage={ivRows.length} phonePerPage={5} paramKey="iv" noun="grounds" />
           </div>{" "}
           <div>
             <h3 className="font-heading text-lg font-bold">Nonimmigrant visas</h3>{" "}
-            <BarRows id="niv-grounds" className="mt-3" label={`Nonimmigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "nivFound", "nivOvercome", "blue", groundHref)} />{" "}
-            <ListPages listId="niv-grounds" total={10} perPage={10} phonePerPage={5} paramKey="niv" noun="grounds" />
+            <BarRows id="niv-grounds" className="mt-3" label={`Nonimmigrant visa findings by ground, ${fyLabel(newest)}`} rows={nivRows} />{" "}
+            <ListPages listId="niv-grounds" total={nivRows.length} perPage={nivRows.length} phonePerPage={5} paramKey="niv" noun="grounds" />
           </div>
         </div>
       </section>
