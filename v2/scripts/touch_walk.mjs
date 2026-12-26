@@ -64,6 +64,7 @@ const NOTES = new Set(["picks", "covers", "slow", "table", "mark", "skipped"]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const all = new Map();
+const missed = [];
 const pictured = new Map();
 const opened = new Set();
 
@@ -461,7 +462,13 @@ function walker(page, cdp) {
   }
 
   async function open(url) {
-    const answer = await page.goto(url, { waitUntil: "load", timeout: 120_000 });
+    const go = () => page.goto(url, { waitUntil: "load", timeout: 120_000 });
+    // Firefox drops a load when the page before it is still leaving: asked once more, it answers.
+    const answer = await go().catch(async (e) => {
+      if (!/NS_BINDING_ABORTED|interrupted by another navigation|frame was detached/.test(e.message)) throw e;
+      await wait(1500);
+      return go();
+    });
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await wait(1200);
     // Parts that draw as they come into view.
@@ -482,9 +489,11 @@ function walker(page, cdp) {
     at = sizes[0];
     const began = Date.now();
     let ms = null;
+    let reached = false;
     try {
       await page.setViewportSize(size(at));
       const answer = await open(`${base}${path}`);
+      reached = true;
       if (!answer || answer.status() >= 400) await report("load", `answered ${answer?.status() ?? "nothing"}`, "the page");
       else {
         if (cdp && WORKERS === 1) ms = await timed(cdp);
@@ -513,6 +522,7 @@ function walker(page, cdp) {
         }
       }
     } catch (e) {
+      if (!reached) missed.push(path);
       await report("load", `stopped: ${String(e.message).split("\n")[0].slice(0, 220)}`, "the page").catch(() => {});
     }
     const mine = [...all.values()].filter((f) => f.route === path);
@@ -539,23 +549,34 @@ try {
     ...(SIGNED_IN ? { storageState: SIGNED_IN } : {}),
   });
   const queue = [...paths];
+  // The pages left when the browser or the server goes are named at the end, never counted as looked at.
+  const stop = (why, path) => {
+    console.log(`\nstopped: ${why}`);
+    missed.push(path, ...queue.splice(0));
+  };
   await Promise.all(
     Array.from({ length: Math.min(WORKERS, queue.length) }, async () => {
       const page = await context.newPage();
       const walk = walker(page, ENGINE === "chromium" ? await context.newCDPSession(page) : null);
       for (let path = queue.shift(); path; path = queue.shift()) {
-        // A browser that closed mid-run looks at nothing more: the pages left are named, never counted as looked at.
-        if (page.isClosed() || !browser.isConnected()) throw new Error(`the browser closed with ${queue.length + 1} pages left, from ${path}`);
-        // So does a server that went down: the pages after it would each fail in a blink and read as looked at.
+        if (page.isClosed() || !browser.isConnected()) {
+          stop("the browser closed", path);
+          break;
+        }
+        // Without a server every page after it would fail in a blink and read as looked at.
         const up = await fetch(base, { method: "HEAD", signal: AbortSignal.timeout(120_000) }).then(() => true, () => false);
-        if (!up) throw new Error(`${base} stopped answering with ${queue.length + 1} pages left, from ${path}`);
+        if (!up) {
+          stop(`${base} stopped answering`, path);
+          break;
+        }
         await walk(path, sizes);
       }
     }),
   );
 } finally {
-  await browser.close();
+  await browser.close().catch(() => {});
 }
+if (missed.length) console.log(`\nnever reached (${missed.length}): ${missed.join(" ")}`);
 const failed = [...all.values()].filter((f) => !NOTES.has(f.kind)).length;
 console.log(failed ? `\n${failed} faults` : "\nno faults");
-process.exit(failed ? 1 : 0);
+process.exit(failed || missed.length ? 1 : 0);
