@@ -55,6 +55,9 @@ const OPEN_END_DAYS = 120;
 const MIN_BAR_PCT = 0.8;
 /** A month label this close to "Today", in percent of the axis, gives way to it. */
 const TODAY_CLEARANCE_PCT = 6;
+/** At the axis's start "Today" is set from the left edge, so it's whole, and a label needs more room beside it. */
+const TODAY_AT_EDGE_PCT = 8;
+const TODAY_EDGE_CLEARANCE_PCT = 18;
 /** The most month labels a phone's narrow axis carries before every other one is left out. */
 const TICKS_PHONE_MAX = 6;
 const at = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
@@ -73,6 +76,8 @@ export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; s
   const ticks = axisTicks(new Date(lo).toISOString().slice(0, 10), new Date(hi).toISOString().slice(0, 10));
   // On a phone every other month label is left out; the marks stay.
   const thin = ticks.length > TICKS_PHONE_MAX;
+  const todayAtEdge = pct(today) < TODAY_AT_EDGE_PCT;
+  const clearance = todayAtEdge ? TODAY_EDGE_CLEARANCE_PCT : TODAY_CLEARANCE_PCT;
 
   const Bar = ({ s, thin }: { s: PlanStep; thin?: boolean }) => {
     const end = s.end;
@@ -106,7 +111,7 @@ export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; s
         <span className="hidden md:block" />{" "}
         <div className="relative h-6 text-sm tabular-nums text-soft">
           {ticks.map((t, i) =>
-            Math.abs(pct(t.iso) - pct(today)) > TODAY_CLEARANCE_PCT ? (
+            Math.abs(pct(t.iso) - pct(today)) > clearance ? (
               <Fragment key={t.iso}>
                 <span
                   className={cn("absolute whitespace-nowrap", pct(t.iso) > 92 ? "-translate-x-full" : "-translate-x-1/2", t.year && "font-semibold text-foreground", thin && i % 2 === 1 && !t.year && "max-md:hidden")}
@@ -117,7 +122,7 @@ export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; s
               </Fragment>
             ) : null,
           )}
-          <span className="absolute font-semibold text-foreground" style={{ left: `${pct(today)}%`, transform: `translateX(${pct(today) > 85 ? "-100%" : "-50%"})` }}>
+          <span className="absolute font-semibold text-foreground" style={{ left: `${pct(today)}%`, transform: `translateX(${todayAtEdge ? "0" : pct(today) > 85 ? "-100%" : "-50%"})` }}>
             Today
           </span>
         </div>
