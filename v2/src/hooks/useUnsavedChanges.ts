@@ -47,6 +47,9 @@ export interface UseUnsavedChangesOptions {
    */
   disabled?: boolean;
 
+  /** Whether Back asks too, by holding a copy of this page in the history (default: true). */
+  holdBack?: boolean;
+
   /**
    * Custom message for beforeunload (browsers may ignore this)
    */
@@ -136,6 +139,7 @@ export function useUnsavedChanges(
     initialDirty = false,
     isSubmitting = false,
     disabled = false,
+    holdBack = true,
     message = "You have unsaved changes. Are you sure you want to leave?",
   } = options;
 
@@ -192,7 +196,7 @@ export function useUnsavedChanges(
     // CRITICAL: Don't re-setup if navigation is already in progress
     // This prevents pushing a new history state that would interfere with router.push()
     if (navigationInitiatedRef.current) return;
-    if (!isDirty || isSubmitting || disabled) return;
+    if (!isDirty || isSubmitting || disabled || !holdBack) return;
 
     // Push a duplicate state to enable interception
     // This allows us to detect when user tries to navigate away
@@ -249,7 +253,7 @@ export function useUnsavedChanges(
         window.history.back();
       }
     };
-  }, [isDirty, isSubmitting, disabled]);
+  }, [isDirty, isSubmitting, disabled, holdBack]);
 
   // In-app links. Back and refresh were guarded and a click on a link wasn't: the header, the logo, the
   // breadcrumb or a link inside the form left at once, and the form's work went with it. Caught at the document,

@@ -511,10 +511,11 @@ def main() -> int:
           "a report without the new fields counts as before, and the new figures have nothing to show")
     slot = lambda d: rep(slot_seen=d)  # noqa: E731
     two_slots = rs.report_view([slot("2026-11-03"), slot("2026-10-01"), slot("2025-10-01")], R)["slots"]
-    three_slots = rs.report_view([slot("2026-11-03"), slot("2026-10-01"), slot("2026-06-01")], R)["slots"]
-    check(two_slots == {"days": 30, "count": 1, "newest": "2026-11"},
-          f"under three slots in the year the newest shows as its month; one older than a year is out: {two_slots}")
-    check(three_slots == {"days": 30, "count": 1, "newest": "2026-11-03"}, f"from three the newest shows as its day: {three_slots}")
+    three_slots = rs.report_view([slot("2026-11-03"), slot("2026-11-02"), slot("2026-06-01")], R)["slots"]
+    check(two_slots == {"days": 30, "count": 0, "newest": None},
+          f"under three slots in the year nothing shows; one older than a year is out: {two_slots}")
+    check(three_slots == {"days": 30, "count": 0, "newest": "2026-11"}, f"from three the newest shows as its month, never its day: {three_slots}")
+    check(rs.report_view([slot("2026-11-03")] * 3, R)["slots"]["count"] == 3, "the last 30 days' count shows from three")
     ask = lambda answer, d="2026-09-01": rep(expedite_asked=d, expedite_answer=answer)  # noqa: E731
     two_asked = rs.report_view([ask("approved"), ask("approved"), ask("refused", "2025-10-01")], R)["expedites"]
     check(two_asked == {"days": 365, "asked": None, "answered": None, "byAnswer": {}, "share": None},
@@ -607,7 +608,7 @@ def main() -> int:
 
     # The account updates people saw (Dec 21 2026): each person once per form and code, at the first; days from the
     # form's filing only when plausible, and no days under FLOOR people.
-    ev = lambda key, code, on, filed, form="I-485": {"key": key, "form": form, "code": code, "on": on, "filed": filed}  # noqa: E731
+    ev = lambda key, code, on, filed, form="I-485", listed=True: {"key": key, "form": form, "code": code, "on": on, "filed": filed, "listed": listed}  # noqa: E731
     events = [ev(f"t{i}", "FTA0", ago(10 + i), ago(100 + i)) for i in range(5)]
     events += [ev("t0", "FTA0", ago(5), ago(100))]                       # the same person again: counted once
     events += [ev("t9", "FTA0", ago(40), "0019-01-01")]                  # a typo'd filing: counted, never dated
@@ -626,6 +627,17 @@ def main() -> int:
     check(few_recent["last30"] is None and few_recent["median"] == 100, f"a recent count under five isn't shown: {few_recent}")
     six = rs.account_code_view([ev(f"w{i}", "IAF", ago(3), ago(30), form="I-765") for i in range(5)], TODAY)["codes"]
     check(six and six[0]["form"] == "I-765", "a work permit's update is its own row")
+    # One the search doesn't list joins by fives: read on any two days, the counts never move by one of them.
+    known = [ev(f"k{i}", "FTA0", ago(4 * i), ago(100)) for i in range(7)]
+    held = [ev(f"h{i}", "FTA0", ago(3 + 5 * i), ago(90), listed=False) for i in range(9)]
+    for back in range(0, 60, 3):
+        at = TODAY - dt.timedelta(days=back)
+        (with_,), (without,) = (rs.account_code_view(evs, at)["codes"] or [{"people": 0, "last30": 0, "dated": 0}] for evs in (known + held, known))
+        gaps = [(with_[k] or 0) - (without[k] or 0) for k in ("people", "dated")]
+        singly = sum(1 for e in known if 0 <= (at - dt.date.fromisoformat(e["on"])).days < 30)
+        gaps.append((with_["last30"] or singly) - singly)
+        fits = without["people"] > 0 or with_["people"] == 0  # under the floor alone, the pair shows only together
+        check(not fits or all(g % 5 == 0 for g in gaps), f"{back} days back: the unlisted come in fives: {gaps}")
     check(rs.ACCOUNT_CODES_KEY in rs.all_summaries(eads, TODAY, events=events)
           and rs.ACCOUNT_CODES_KEY not in rs.all_summaries(eads, TODAY), "stored only when the export sent the updates")
 

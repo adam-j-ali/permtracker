@@ -1404,6 +1404,8 @@ export interface TimelineRecord extends TimelineFields {
   /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
   status?: TimelineStatus;
   hiddenAt?: number;
+  /** Set once a list could show it (`waitsForMonth`). Never on a row, an export or a person's own copy. */
+  listedAt?: number;
   updatedAt: number;
 }
 
@@ -1439,15 +1441,39 @@ export interface RfeSummary {
   byOutcome: { id: RfeOutcomeId; label: string; count: number }[];
 }
 
-export function summarizeRfes(records: readonly TimelineRecord[]): RfeSummary {
-  const rfes = records.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r));
+/**
+ * THE COUNTS THE BOARD SENDS read two sets: the rows its list shows, as those rows say them (`asListed`), one by one,
+ * and `rest`, every other shown timeline, five at a time (as scripts/lib_reported_summary.py counts a case nobody
+ * lists). A total less the listed rows would otherwise be the private ones: their category, country and step.
+ */
+const wholeFives = (n: number): number => n - (n % METRIC_MIN_N);
+/**
+ * The whole fives of a list that runs from the first timeline shared to the newest, so one more timeline changes nothing
+ * until five are new. Newest first, each one would swap a day in and another out, and the median's move would say which.
+ */
+const firstFives = (days: number[]): number[] => days.slice(0, wholeFives(days.length));
+
+/** A count over both sets, for an answer that is only counts. */
+export function countApart<T extends Record<string, number>>(
+  count: (records: readonly TimelineRecord[]) => T,
+  records: readonly TimelineRecord[],
+  rest: readonly TimelineRecord[],
+): T {
+  const more = count(rest);
+  return Object.fromEntries(Object.entries(count(records)).map(([k, n]) => [k, n + wholeFives(more[k]!)])) as T;
+}
+
+export function summarizeRfes(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): RfeSummary {
+  const entries = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined).flatMap((r) => rfesOf(r));
+  const rfes = entries(records);
+  const more = entries(rest);
   const count = <T extends { id: string; label: string }>(list: readonly T[], key: keyof RfeEntry) =>
     list
-      .map((x) => ({ id: x.id as T["id"], label: x.label, count: rfes.filter((e) => e[key] === x.id).length }))
+      .map((x) => ({ id: x.id as T["id"], label: x.label, count: rfes.filter((e) => e[key] === x.id).length + wholeFives(more.filter((e) => e[key] === x.id).length) }))
       .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count);
   return {
-    total: rfes.length,
+    total: rfes.length + wholeFives(more.length),
     byForm: count(RFE_FORMS, "form"),
     byReason: count(RFE_REASONS, "reason"),
     byOutcome: count(RFE_OUTCOMES, "outcome"),
@@ -1475,14 +1501,19 @@ function updatesOf(r: TimelineRecord, origin: string | null): UpdatesSummary | n
  * How many shown timelines report each account code, the most reported first. A code is printed once METRIC_MIN_N
  * timelines report it, typed codes too, so one person's code is never a line of its own.
  */
-export function tallyCodes(records: readonly TimelineRecord[]): { code: string; timelines: number; listed: boolean }[] {
-  const by = new Map<string, number>();
-  for (const r of records) {
-    if (r.hiddenAt !== undefined) continue;
-    for (const c of new Set((r.accountEvents ?? []).map((e) => e.code).filter((x): x is string => typeof x === "string"))) {
-      by.set(c, (by.get(c) ?? 0) + 1);
+export function tallyCodes(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): { code: string; timelines: number; listed: boolean }[] {
+  const tally = (rows: readonly TimelineRecord[]) => {
+    const by = new Map<string, number>();
+    for (const r of rows) {
+      if (r.hiddenAt !== undefined) continue;
+      for (const c of new Set((r.accountEvents ?? []).map((e) => e.code).filter((x): x is string => typeof x === "string"))) {
+        by.set(c, (by.get(c) ?? 0) + 1);
+      }
     }
-  }
+    return by;
+  };
+  const by = tally(records);
+  for (const [code, n] of tally(rest)) by.set(code, (by.get(code) ?? 0) + wholeFives(n));
   return [...by.entries()]
     .filter(([, n]) => n >= METRIC_MIN_N)
     .map(([code, timelines]) => ({ code, timelines, listed: isListedCode(code) }))
@@ -1507,25 +1538,35 @@ export interface ThirdFta0 {
  * "A third FTA0 means approval is close" is the group's most repeated reading, and the only count online holds
  * approved cases alone. This counts both halves from shown timelines: who got a card after it, and who is still
  * waiting. A median prints from METRIC_MIN_N timelines; the counts always print. What people saw, never a forecast.
+ * Both lists run oldest first (`firstFives`).
  */
-export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday()): ThirdFta0 {
-  const toCard: number[] = [];
-  const waited: number[] = [];
-  let reported = 0;
-  for (const r of records) {
-    if (r.hiddenAt !== undefined) continue;
-    const third = (r.accountEvents ?? []).filter((e) => e.form === "i485" && e.code === "FTA0").map((e) => e.on).sort()[2];
-    if (!third) continue;
-    reported += 1;
-    const card = daysBetweenOrNull(third, r.greenCardOn);
-    if (card !== null && card >= 0) {
-      toCard.push(card);
-      continue;
+export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ThirdFta0 {
+  const read = (rows: readonly TimelineRecord[]) => {
+    const toCard: number[] = [];
+    const waited: number[] = [];
+    let reported = 0;
+    for (const r of rows) {
+      if (r.hiddenAt !== undefined) continue;
+      const third = (r.accountEvents ?? []).filter((e) => e.form === "i485" && e.code === "FTA0").map((e) => e.on).sort()[2];
+      if (!third) continue;
+      reported += 1;
+      const card = daysBetweenOrNull(third, r.greenCardOn);
+      if (card !== null && card >= 0) {
+        toCard.push(card);
+        continue;
+      }
+      const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
+      const since = daysBetweenOrNull(third, today);
+      if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS && since !== null && since >= 0) waited.push(since);
     }
-    const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
-    const since = daysBetweenOrNull(third, today);
-    if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS && since !== null && since >= 0) waited.push(since);
-  }
+    return { reported, toCard, waited };
+  };
+  const a = read(records);
+  const b = read(rest);
+  const reported = a.reported + wholeFives(b.reported);
+  const toCard = [...a.toCard, ...firstFives(b.toCard)];
+  // Who still waits goes by the day a timeline was last edited, which no row says: by fives, the listed ones too.
+  const waited = [...firstFives(a.waited), ...firstFives(b.waited)];
   const median = (xs: number[]) => (xs.length >= METRIC_MIN_N ? nearestRank([...xs].sort((a, b) => a - b), 0.5) : null);
   return { reported, withCard: toCard.length, medianToCard: median(toCard), waiting: waited.length, medianWaiting: median(waited) };
 }
@@ -1556,13 +1597,16 @@ export interface ContactOutcome {
   waiting: number;
 }
 
-/** After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it does. */
-export function contactOutcomes(records: readonly TimelineRecord[], today: string = isoToday()): ContactOutcome[] {
-  return CONTACT_KINDS.map((k) => {
+/**
+ * After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it
+ * does. Both lists run oldest first (`firstFives`).
+ */
+export function contactOutcomes(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ContactOutcome[] {
+  const read = (k: (typeof CONTACT_KINDS)[number], rows: readonly TimelineRecord[]) => {
     const toCard: number[] = [];
     let reported = 0;
     let waiting = 0;
-    for (const r of records) {
+    for (const r of rows) {
       if (r.hiddenAt !== undefined) continue;
       const first = (r.contacts ?? []).filter((c) => c.kind === k.id).map((c) => c.on).sort()[0];
       if (!first) continue;
@@ -1576,6 +1620,15 @@ export function contactOutcomes(records: readonly TimelineRecord[], today: strin
       const quiet = daysBetweenOrNull(new Date(r.updatedAt).toISOString().slice(0, 10), today);
       if (!r.greenCardOn && !deniedIn(r) && quiet !== null && quiet <= STILL_WAITING_DAYS) waiting += 1;
     }
+    return { toCard, reported, waiting };
+  };
+  return CONTACT_KINDS.map((k) => {
+    const a = read(k, records);
+    const b = read(k, rest);
+    const reported = a.reported + wholeFives(b.reported);
+    const toCard = [...a.toCard, ...firstFives(b.toCard)];
+    // By fives, the listed ones too, as thirdFta0's.
+    const waiting = wholeFives(a.waiting) + wholeFives(b.waiting);
     const median = toCard.length >= METRIC_MIN_N ? nearestRank([...toCard].sort((a, b) => a - b), 0.5) : null;
     return { kind: k.id, label: k.short, reported, withCard: toCard.length, medianToCard: median, waiting };
   });
@@ -1702,9 +1755,10 @@ const countable = (monthDate: string, iso: string, today: string): boolean =>
  * - A date held back is left out with nothing in its place. A mark ("recent") would say the step was known the day it
  *   appeared, and its days, shown later, would then count back from that day. What a held date implies goes with it: the
  *   interview's result, an RFE's end, an account update.
- * - THE ONE CASE LEFT: a timeline listed before its I-485's month shows (the I-485 added later, or its month still
- *   running). The row's month changes once, from the start's to the I-485's, and someone who kept both has two months
- *   and the days between them.
+ * - THE ONE CASE LEFT: a timeline already listed when its I-485 is added. The row's month changes once, from the
+ *   start's to the I-485's, and someone who kept both has two months and the days between them. One shared in its own
+ *   I-485's month would do the same on the 1st, so it isn't listed until then (`waitsForMonth`). The listed one keeps
+ *   its row: one that vanished the day the I-485 was added would date the edit.
  */
 function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates: RowDates; month: RowDate | null } {
   const given = r as unknown as RowDates;
@@ -1730,8 +1784,36 @@ function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates
   return { row, dates, month };
 }
 
-/** Why a step someone just added isn't on a list yet, said wherever a list is. */
-export const TIMELINE_LAG = "A month shows once it's over, and a step up to a month after its day, so no row gives a date away.";
+/**
+ * Whether a timeline stays off the lists for now: the month its row would give (the I-485's, else the start's) is the
+ * month it was shared in, and still running. Listed at once it would read "no month yet" and then the month, which says
+ * the date came on or before the day the row was first seen, or give the start's month and then the I-485's. Every such
+ * row joins together when the month ends. One a list could already show (`listedAt`) never waits: its row would vanish
+ * the day a date from this month was added. `createdAt`: the timeline's `_creationTime`.
+ */
+export function waitsForMonth(r: TimelineRecord, createdAt: number, today: string = easternDay()): boolean {
+  if (r.listedAt !== undefined) return false;
+  const given = r as unknown as RowDates;
+  const id = monthOf(given);
+  const on = id ? given[id]! : null;
+  return on !== null && on.slice(0, 7) === easternDay(createdAt).slice(0, 7) && !countable(on, on, today);
+}
+
+/** A listed timeline as its row says it, for the counts that read it one by one: nothing held back, nor a day no row draws. */
+export function asListed(r: TimelineRecord, today: string = easternDay()): TimelineRecord {
+  const { row } = settled(r, today);
+  return {
+    ...row,
+    officeMovedOn: undefined,
+    cardArrivedOn: undefined,
+    interviewCovered: r.interviewOn && !row.interviewOn ? undefined : r.interviewCovered,
+    biometrics: r.biometricsOn && !row.biometricsOn ? undefined : r.biometrics,
+  };
+}
+
+/** Why a timeline or a step someone just added isn't on a list yet, said wherever a list is. */
+export const TIMELINE_LAG =
+  "A timeline whose I-485 or first step is from this month joins the list next month, and a step shows up to a month after its day, so no row gives a date away.";
 
 /** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
 export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay()): BoardRow {
@@ -2024,28 +2106,43 @@ export interface WaitingView {
   unlisted: number;
 }
 
-export function whoIsWaiting(records: readonly TimelineRecord[]): WaitingView {
+export function whoIsWaiting(records: readonly TimelineRecord[], rest: readonly TimelineRecord[] = []): WaitingView {
   // Its stages are an employment case's (PERM, the I-140): family-based timelines count in their own figures only.
-  const live = records.filter((r) => r.hiddenAt === undefined && !deniedIn(r) && basisOf(r.category) === "employment");
-  const open = live.length >= BOARD_OPENS_AT;
+  const liveOf = (rows: readonly TimelineRecord[]) => rows.filter((r) => r.hiddenAt === undefined && !deniedIn(r) && basisOf(r.category) === "employment");
+  const open = liveOf(records).length + liveOf(rest).length >= BOARD_OPENS_AT;
   const stageIndex = new Map(WAITING_STAGES.map((s, i) => [s.id, i] as const));
-  const byStage = WAITING_STAGES.map((s) => ({ id: s.id, label: s.label, count: 0 }));
-  const lines = new Map<string, { category: string; country: string; counts: number[] }>();
-  let unlisted = 0;
-  for (const r of live) {
-    const i = stageIndex.get(waitingStage(r)) ?? 0;
-    byStage[i]!.count += 1;
-    const cat = CATEGORIES.find((c) => c.id === r.category)?.label;
-    const ctry = COUNTRIES.find((c) => c.id === r.country)?.label;
-    if (!cat || !ctry) {
-      unlisted += 1;
-      continue;
+  // Per category and country, how many are at each step; the ones who gave neither, at `placeless`.
+  const place = (rows: readonly TimelineRecord[]) => {
+    const lines = new Map<string, { category: string; country: string; counts: number[] }>();
+    const placeless = WAITING_STAGES.map(() => 0);
+    for (const r of liveOf(rows)) {
+      const i = stageIndex.get(waitingStage(r)) ?? 0;
+      const cat = CATEGORIES.find((c) => c.id === r.category)?.label;
+      const ctry = COUNTRIES.find((c) => c.id === r.country)?.label;
+      if (!cat || !ctry) {
+        placeless[i]! += 1;
+        continue;
+      }
+      const key = `${cat}|${ctry}`;
+      const line = lines.get(key) ?? { category: cat, country: ctry, counts: WAITING_STAGES.map(() => 0) };
+      line.counts[i]! += 1;
+      lines.set(key, line);
     }
-    const key = `${cat}|${ctry}`;
-    const line = lines.get(key) ?? { category: cat, country: ctry, counts: WAITING_STAGES.map(() => 0) };
-    line.counts[i]! += 1;
-    lines.set(key, line);
+    return { lines, placeless };
+  };
+  const { lines, placeless } = place(records);
+  const more = place(rest);
+  // The rest join each line's step by fives; what's left over joins the ones no line names, by fives again.
+  for (const [key, l] of more.lines) {
+    const joins = l.counts.map(wholeFives);
+    l.counts.forEach((n, i) => (more.placeless[i]! += n - joins[i]!));
+    if (joins.every((n) => n === 0)) continue;
+    const line = lines.get(key) ?? { ...l, counts: WAITING_STAGES.map(() => 0) };
+    lines.set(key, { ...line, counts: line.counts.map((n, i) => n + joins[i]!) });
   }
+  more.placeless.forEach((n, i) => (placeless[i]! += wholeFives(n)));
+  const byStage = WAITING_STAGES.map((s, i) => ({ id: s.id, label: s.label, count: placeless[i]! + [...lines.values()].reduce((n, l) => n + l.counts[i]!, 0) }));
+  let unlisted = placeless.reduce((x, y) => x + y, 0);
   const shown: WaitingLine[] = [];
   for (const l of lines.values()) {
     const total = l.counts.reduce((a, b) => a + b, 0);

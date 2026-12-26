@@ -21,7 +21,7 @@ describe("the third-FTA0 line", () => {
   it("gives counts without a median below the floor, and says when nobody has a card yet", () => {
     render(<ThirdFta0Line r={{ reported: 2, withCard: 0, medianToCard: null, waiting: 1, medianWaiting: null }} />);
     expect(
-      screen.getByText(textContent("Of the 2 timelines reporting a third FTA0 on the I-485, none has a green card after it yet. 1 is still waiting.")),
+      screen.getByText(textContent("Of the 2 timelines reporting a third FTA0 on the I-485, too few have a green card after it to count yet. 1 is still waiting.")),
     ).toBeTruthy();
   });
 

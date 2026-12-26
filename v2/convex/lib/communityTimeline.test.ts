@@ -600,14 +600,14 @@ describe("after a third FTA0", () => {
       rec({ accountEvents: fta("2026-01-01", "2026-02-01", "2026-03-01"), greenCardOn: `2026-03-${String(11 + i * 2).padStart(2, "0")}` }),
     );
     const waiting = [
-      rec({ accountEvents: fta("2026-05-01", "2026-06-01", "2026-07-01") }),
+      ...Array.from({ length: 6 }, () => rec({ accountEvents: fta("2026-05-01", "2026-06-01", "2026-07-01") })),
       // Quiet for over 60 days: not known to be waiting.
       rec({ accountEvents: fta("2026-05-01", "2026-06-01", "2026-07-01"), updatedAt: at("2026-08-01") }),
       // Only two FTA0s, and an FTA0 on another form: no third on the I-485.
       rec({ accountEvents: [...fta("2026-05-01", "2026-06-01"), { on: "2026-07-01", form: "i765", code: "FTA0" }] }),
     ];
     const r = thirdFta0([...cards, ...waiting], TODAY_ISO);
-    expect(r).toEqual({ reported: 7, withCard: 5, medianToCard: 14, waiting: 1, medianWaiting: null });
+    expect(r).toEqual({ reported: 12, withCard: 5, medianToCard: 14, waiting: 5, medianWaiting: 139 });
   });
 
   it("is all zeros with nothing reported", () => {
