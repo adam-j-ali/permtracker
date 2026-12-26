@@ -43,15 +43,21 @@ export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): P
 }
 
 /**
- * Ends every open session, the site's and the Chrome extension's, but `keep`. The refresh tokens go in batches behind it.
+ * Ends every open session, the site's and the Chrome extension's, but `keep` and any begun after `madeBefore`. The
+ * refresh tokens go in batches behind it.
  */
-export async function endSessions(ctx: MutationCtx, userId: Id<"users">, keep?: Id<"authSessions"> | null): Promise<void> {
+export async function endSessions(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  keep?: Id<"authSessions"> | null,
+  madeBefore = Infinity,
+): Promise<void> {
   const sessions = await ctx.db
     .query("authSessions")
     .withIndex("userId", (q) => q.eq("userId", userId))
     .collect();
   for (const session of sessions) {
-    if (session._id === keep) continue;
+    if (session._id === keep || session._creationTime > madeBefore) continue;
     await ctx.db.delete(session._id);
     await ctx.scheduler.runAfter(0, internal.accountLock.clearTokens, { sessionId: session._id });
   }
@@ -59,7 +65,7 @@ export async function endSessions(ctx: MutationCtx, userId: Id<"users">, keep?: 
     .query("extensionSessions")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
-  for (const row of extension) await ctx.db.delete(row._id);
+  for (const row of extension) if (row._creationTime <= madeBefore) await ctx.db.delete(row._id);
 }
 
 /** Tells the site to ask about the account's API keys again now, not when its minute's copy runs out. */

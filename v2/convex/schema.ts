@@ -116,6 +116,12 @@ export default defineSchema({
     .index("by_userId_and_movedAt", ["userId", "movedAt"])
     .index("by_from", ["from"]),
 
+  /**
+   * Google's security events already handled, by their own number, and our own disconnects from Google
+   * (convex/googleSecurityEvents.ts): nothing about what the event said. Deleted after 30 days (convex/retention.ts).
+   */
+  googleSecuritySeen: defineTable({ key: v.string() }).index("by_key", ["key"]),
+
   /** The code sent to an address an account asked to move to: one a person, 10 minutes, its hash only. */
   emailMoveCodes: defineTable({
     userId: v.id("users"),
