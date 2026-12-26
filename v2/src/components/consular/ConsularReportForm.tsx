@@ -490,39 +490,41 @@ export function ConsularReportForm({
                 key: "dates",
                 title: "Dates",
                 content: (
-                  <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                  <fieldset>
                     <legend className="mb-2 text-base font-semibold">
                       Dates, only the ones that have happened
                     </legend>{" "}
-                    {petitionOpen && takesPetition(form.category) ? (
-                      <Fragment>
-                        <DateField
-                          id={`${uid}-petition-filed`}
-                          label="I-129F filed"
-                          value={form.petitionFiledOn}
-                          hint="The fiancé(e) petition. Its receipt notice has the day."
-                          onChange={(v) => set("petitionFiledOn", v)}
-                        />{" "}
-                        <DateField
-                          id={`${uid}-petition-approved`}
-                          label="I-129F approved"
-                          value={form.petitionApprovedOn}
-                          onChange={(v) => set("petitionApprovedOn", v)}
-                        />{" "}
-                      </Fragment>
-                    ) : null}
-                    <DateField
-                      id={`${uid}-letter`}
-                      label="Appointment letter came"
-                      value={form.scheduledOn}
-                      onChange={(v) => set("scheduledOn", v)}
-                    />{" "}
-                    <DateField
-                      id={`${uid}-interview`}
-                      label={dropbox ? "Documents dropped off" : "Interview"}
-                      value={form.interviewOn}
-                      onChange={(v) => set("interviewOn", v)}
-                    />
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                      {petitionOpen && takesPetition(form.category) ? (
+                        <Fragment>
+                          <DateField
+                            id={`${uid}-petition-filed`}
+                            label="I-129F filed"
+                            value={form.petitionFiledOn}
+                            hint="The fiancé(e) petition. Its receipt notice has the day."
+                            onChange={(v) => set("petitionFiledOn", v)}
+                          />{" "}
+                          <DateField
+                            id={`${uid}-petition-approved`}
+                            label="I-129F approved"
+                            value={form.petitionApprovedOn}
+                            onChange={(v) => set("petitionApprovedOn", v)}
+                          />{" "}
+                        </Fragment>
+                      ) : null}
+                      <DateField
+                        id={`${uid}-letter`}
+                        label="Appointment letter came"
+                        value={form.scheduledOn}
+                        onChange={(v) => set("scheduledOn", v)}
+                      />{" "}
+                      <DateField
+                        id={`${uid}-interview`}
+                        label={dropbox ? "Documents dropped off" : "Interview"}
+                        value={form.interviewOn}
+                        onChange={(v) => set("interviewOn", v)}
+                      />
+                    </div>
                   </fieldset>
                 ),
               },
