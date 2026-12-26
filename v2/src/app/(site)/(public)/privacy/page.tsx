@@ -1063,7 +1063,7 @@ export default function PrivacyPage() {
                 name, address or case. If you also write a review, it takes the
                 rating&apos;s place, so you&apos;re counted once. The same rating tapped
                 in a USCIS receipt&apos;s last alert email is kept with your address and that it was about a receipt, never
-                the receipt number
+                the receipt number. The same rating tapped in the app is kept with your address
               </li>
             </ul>{" "}
 
@@ -1297,7 +1297,9 @@ export default function PrivacyPage() {
                 DOL’s public case-status service about it. If DOL has a record,
                 we add it to our case tables, where it shows like any other case
                 DOL publishes: its number, status, employer, job title and filing
-                date. Nothing about you is stored with it
+                date. Nothing about you is stored with it. When you press the button that
+                checks a case with DOL now, we send DOL the case number only, and we keep
+                only a daily count of these checks.
               </li>{" "}
               <li>
                 Like any web server, ours keeps a log of each request for 14 days:
@@ -2294,7 +2296,8 @@ export default function PrivacyPage() {
                 device, so the case, receipt and visa bulletin boxes on our public pages can offer your own
                 numbers, and a lookup&apos;s result can say the number is already on your case; the numbers come from
                 your account each time a box or a result opens and are never kept in your browser, and signing out
-                removes the mark
+                removes the mark. How many days you&apos;ve used the app, counted up to three, and when we last asked
+                you for a rating. These stay in your browser.
               </li>{" "}
               <li>
                 <strong>Error Monitoring:</strong> Sentry’s script runs only on
