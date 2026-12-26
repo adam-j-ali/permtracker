@@ -85,9 +85,9 @@ export async function NivByPost({ pages, className }: { pages: ReadonlyMap<strin
   });
   const top = rankPosts(got, "H1B")[0];
   return (
-    <PhonePart shutOn="wide" title="H-1B, L-1 and K-1 visas issued, by consulate" line={top ? `${top.post} issued the most H-1B visas in ${monthName(month)}: ${formatInt(top.n)}.` : `Each consulate's count for ${monthName(month)}.`}>
-      {/* The closed title names the part on a computer, so the chart's own title band is for a phone. */}
-      <div className="sm:mt-4 sm:[&>figure>div:first-of-type]:sr-only">
+    <PhonePart shutOn="both" title="H-1B, L-1 and K-1 visas issued, by consulate" line={top ? `${top.post} issued the most H-1B visas in ${monthName(month)}: ${formatInt(top.n)}.` : `Each consulate's count for ${monthName(month)}.`}>
+      {/* The closed title names the part, so the chart's own title band is for a screen reader. */}
+      <div className="mt-4 [&>figure>div:first-of-type]:sr-only">
         <FigurePlate
           title="H-1B, L-1 and K-1 visas issued, by consulate"
           subject={monthName(month)}
