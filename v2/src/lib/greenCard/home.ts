@@ -73,6 +73,8 @@ export interface HomePlace {
   perDay?: number | null;
   /** The green card line's priority date against this month's Final Action cutoff, for its bar (src/lib/greenCard/pictures.ts). */
   bulletin?: FinalActionReading | null;
+  /** The line can't be read until the case holds one more fact, and `lines` asks for it. */
+  asks?: true;
   href: string;
 }
 

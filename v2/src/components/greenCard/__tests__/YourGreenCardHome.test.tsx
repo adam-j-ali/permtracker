@@ -117,7 +117,7 @@ describe("the green card home on the dashboard", () => {
     );
     // When DOL's line couldn't be read, the top card says so in plain view, and so does the line's own card.
     expect(screen.getByRole("region", { name: "Where you are" })).toHaveTextContent("DOL's line couldn't be read just now.");
-    expect(screen.getByRole("region", { name: "Your place in line" })).toHaveTextContent("DOL's line couldn't be read just now.");
+    expect(screen.getByRole("region", { name: "How you compare" })).toHaveTextContent("DOL's line couldn't be read just now.");
     expect(screen.getByRole("heading", { name: "DOL's PERM line" })).toBeInTheDocument();
   });
 
@@ -126,7 +126,7 @@ describe("the green card home on the dashboard", () => {
     answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
     answers.set("emailPrefs.mine", null);
     render(<YourGreenCardHome />);
-    expect(screen.queryByRole("region", { name: "Your place in line" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "How you compare" })).not.toBeInTheDocument();
   });
 
   it("names the section and the first part of the address of a link followed, never the case or receipt", () => {

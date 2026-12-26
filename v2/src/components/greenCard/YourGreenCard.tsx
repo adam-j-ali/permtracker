@@ -1,53 +1,35 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
   ArrowRightIcon,
   BellIcon,
   CheckIcon,
+  PencilSimpleIcon,
   PlusIcon,
   SignpostIcon,
   XIcon,
 } from "@phosphor-icons/react";
 
-import { ChartTips } from "@/components/data/ChartTips";
-import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
 import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
+import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { ApprovedBar } from "@/components/uscis/BlockMixBar";
-import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { ChoiceBox } from "@/components/ui/time-frame";
-import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
-import { WaitBars } from "@/components/data/WaitBars";
+import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { WindowBar } from "@/components/data/WindowBar";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
-import { LineChart } from "@/components/numbers/LineChart";
-import {
-  cutoffLine,
-  gapHistory,
-  linePicture,
-  lineWords,
-  peerHistogram,
-  spreadWords,
-  type Anchor,
-  type FinalActionReading,
-  type PeerBar,
-  type PeerHistogram,
-  type PeerSpread,
-} from "@/lib/greenCard/pictures";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt, formatShareOf } from "@/lib/format";
-import { nextLine, openingLine, type GreenCardHomeData, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
-import { KIND_LABELS } from "@/lib/caseStepEstimates";
+import { formatShareOf } from "@/lib/format";
+import { nextLine, openingLine, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
@@ -55,18 +37,20 @@ import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/YourAlerts";
+import { ForCase } from "@/components/greenCard/ForCase";
+import { HowYouCompare } from "@/components/greenCard/HowYouCompare";
 import { dolPlace, Fold, LaneAnswer, MovedWords, movedTone } from "@/components/greenCard/LaneAnswer";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { stepPicture } from "@/lib/dayPictures";
-import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
+import { onCase, type CaseName } from "@/lib/myCase/whose";
 import { CardPicture } from "@/components/ui/page-picture";
 import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * "Your case": the home for a person waiting on their own case. One answer first, in a card of its own: which
  * step they're at, when it's likely decided and what comes next, with the two figures that place them (days in, cases
- * ahead). Then the road as a row of steps to tap through, each opening its dates; their place in each line, as large
- * figures; their numbers, each a tile with its status; and beside them what's next, people like them and their alerts.
+ * ahead). Then the road as a row of steps to tap through, each opening its dates; how they compare (HowYouCompare);
+ * their numbers, each a tile with its status; and beside them what's next and their alerts.
  * It draws only what it's given (src/lib/greenCard/home.ts), so sample people and real accounts look the same; the
  * parts the waiting side's tour points at carry `data-tour` (src/lib/onboarding/constants.ts).
  */
@@ -105,10 +89,19 @@ export function YourGreenCard({
     ahead: permPlace?.ahead ? readFigure(permPlace.ahead.figure) : null,
     decided: decidedOf(data.peers),
   });
-  // The same note under every next step ("Add your preference category ...") is said once, under the list.
+  // The same note under every next step ("Add your preference category ...") is said once, under the list, and one that
+  // asks for a fact goes there even with a single step, beside the button that adds it.
   const notes = data.next.map((s) => s.note).filter((n): n is string => !!n);
   const sharedNote =
-    data.next.length > 1 && notes.length === data.next.length && new Set(notes).size === 1 ? notes[0]!.replace(/\bthis step\b/, "these steps") : null;
+    notes.length > 0 && notes.length === data.next.length && new Set(notes).size === 1 && (notes.length > 1 || notes[0]!.startsWith("Add "))
+      ? notes.length > 1 ? notes[0]!.replace(/\bthis step\b/, "these steps") : notes[0]!
+      : null;
+  // What the case is missing for its next steps and its line in the bulletin: asked together, under What's next.
+  // One fact is asked for once, though both the steps and the line may want it ("Add your country of birth to the case").
+  const factOf = (ask: string) => ask.split(/ to the case\b/)[0];
+  const asks = [sharedNote, ...places.filter((p) => p.asks).map((p) => p.lines[0] ?? null)]
+    .filter((a): a is string => a !== null)
+    .filter((a, i, all) => all.findIndex((b) => factOf(b) === factOf(a)) === i);
   // A road through DOL can add a PERM case; a family or asylum road only USCIS receipts.
   const dolRoad = data.road.some((s) => s.id === "pwd" || s.id === "perm");
   // A finished road asks for nothing: no number to add, no alert to start.
@@ -176,21 +169,18 @@ export function YourGreenCard({
         </section>
       ) : null}{" "}
 
-      {places.length > 0 ? (
-        <section aria-labelledby="your-place">
-          <Sub id="your-place" className={SECTION_TITLE}>
-            Your place in line
-          </Sub>{" "}
-          <ForCase whose={data.whose} />{" "}
-          <div className={cn("mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0", places.length > 1 && "md:grid-cols-2")}>
-            {places.map((p) => (
-              <PlaceCard key={p.key} p={p} headingAs={Inner} said={data.nowLine ?? null} aheadShown={p.key === "perm" || p.key === "pwd"} />
-            ))}
-          </div>
-        </section>
-      ) : null}{" "}
+      <HowYouCompare
+        peers={data.peers}
+        places={places}
+        said={data.nowLine ?? null}
+        step={data.now.stepName}
+        moved={mapAbove ? moves.decided : undefined}
+        whose={data.whose}
+        headingAs={Sub}
+        cardAs={Inner}
+      />{" "}
 
-      {/* On a phone, what's next and people like you come before the alerts; on a computer the alerts sit under the numbers. */}
+      {/* On a phone, what's next comes before the alerts; on a computer the alerts sit under the numbers. */}
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] [&>*]:min-w-0">
         {showNumbers ? (
           <section aria-labelledby="your-numbers" data-tour="gc-numbers" className="lg:col-start-1 lg:row-start-1">
@@ -237,9 +227,9 @@ export function YourGreenCard({
           </section>
         ) : null}{" "}
 
-        {data.next.length > 0 || data.peers || data.employer ? (
+        {data.next.length > 0 || asks.length > 0 || data.employer ? (
         <div className="space-y-12 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {data.next.length > 0 ? (
+          {data.next.length > 0 || asks.length > 0 ? (
             <section aria-labelledby="whats-next" data-shared-note={sharedNote ?? undefined}>
               <Sub id="whats-next" className="font-heading text-xl font-bold">
                 What&apos;s next
@@ -278,17 +268,25 @@ export function YourGreenCard({
                   </li>
                 ))}
               </ol>{" "}
-              {sharedNote ? (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  <KeepWhole>{sharedNote}</KeepWhole>
-                </p>
+              {/* What the case is missing, asked once for all of it, with the way to add it. */}
+              {asks.length > 0 ? (
+                <div className="mt-5 bg-tint p-4" data-asks="">
+                  {asks.map((a) => (
+                    <Fragment key={a}>
+                      {" "}
+                      <p className="text-base [&+p]:mt-2">
+                        <KeepWhole>{a}</KeepWhole>
+                      </p>
+                    </Fragment>
+                  ))}{" "}
+                  {roadKey && !sample ? (
+                    <Link href={editOwnCaseHref(roadKey)} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3 text-base" })}>
+                      <PencilSimpleIcon weight="bold" aria-hidden="true" /> Add {asks.length > 1 ? "them" : "it"}
+                    </Link>
+                  ) : null}
+                </div>
               ) : null}
             </section>
-          ) : null}{" "}
-
-          {/* People like you shows only with its figures: an empty card asking for a receipt was noise. */}
-          {data.peers ? (
-            <Peers peers={data.peers} headingAs={Sub} whose={data.whose} moved={mapAbove ? moves.decided : undefined} step={data.now.stepName} />
           ) : null}{" "}
 
           {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
@@ -697,372 +695,10 @@ function NumberTile({
   );
 }
 
-/**
- * One line the person stands in, as a large figure: how many are ahead, DOL's queue month by month where it has one,
- * then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
- */
-function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace; headingAs: "h3" | "h4"; said: string | null; aheadShown?: boolean }) {
-  // The card's first line is its answer and leads; once the card above has said it, what's left is how it was counted,
-  // and none of that is set in bold.
-  const kept = p.lines.filter((l) => l !== said);
-  const lead = kept[0] !== undefined && kept[0] === p.lines[0] ? kept[0] : undefined;
-  const rest = lead === undefined ? kept : kept.slice(1);
-  const queue = !!p.months && p.months.length > 0;
-  return (
-    <article className="object flex flex-col p-5 sm:p-6" data-place={p.key}>
-      <H className="font-heading text-lg font-bold">
-        <KeepWhole>{p.title}</KeepWhole>
-      </H>{" "}
-      {p.key === "line" && p.bulletin ? <LineBar r={p.bulletin} /> : null}{" "}
-      {/* The answer card above already says how many are ahead: said once. */}
-      {p.ahead && !queue && !aheadShown ? (
-        <p className="mt-3">
-          <span className="block font-heading text-4xl font-bold leading-none tabular-nums">{p.ahead.figure}</span>{" "}
-          <span className="mt-2 block text-base">{p.ahead.words}</span>
-        </p>
-      ) : null}{" "}
-      {queue ? <QueueBar rows={p.months!} perDay={p.perDay ?? null} className="mt-4" /> : null}{" "}
-      {lead ? (
-        <p className={p.ahead || p.months ? "mt-4 text-base font-semibold leading-relaxed" : "mt-3 text-base leading-relaxed"}>
-          <KeepWhole>{lead}</KeepWhole>
-        </p>
-      ) : null}{" "}
-      {rest.map((l) => (
-        <Fragment key={l}>
-          {" "}
-          <p className="mt-2 text-sm text-muted-foreground">
-            <KeepWhole>{l}</KeepWhole>
-          </p>
-        </Fragment>
-      ))}{" "}
-      <p className="mt-auto pt-3 text-sm">
-        <Link href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
-          {p.href.startsWith("/cases/")
-            ? "Your case's estimate, in full"
-            : p.href === "/visa-bulletin"
-              ? "The visa bulletin"
-              : p.href.startsWith("/visa-bulletin/")
-                ? "This line in the visa bulletin"
-                : "Visa availability, in full"}
-        </Link>
-      </p>
-    </article>
-  );
-}
-
-/**
- * People like you: the share of their month decided, drawn as a bar with them in it, or, for a step people reported,
- * their days among everyone's; then every source named.
- */
-function Peers({
-  peers,
-  headingAs: Sub,
-  whose = null,
-  moved,
-  step = null,
-}: {
-  peers: NonNullable<GreenCardHomeData["peers"]>;
-  /** The step the group is at ("the I-140"), for the table's row. */
-  step?: string | null;
-  headingAs: "h2" | "h3";
-  whose?: CaseName | null;
-  /** The month's share since the person last looked, where this part is the one showing it (under the journey map). */
-  moved?: Moved;
-}) {
-  const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
-  const yoursDecided = peers.standing === "ahead" || peers.standing === "decided";
-  // Where the person is, in the house colour for "you", beside the bar.
-  const yours = peers.standing === "waiting" ? "You're still waiting" : yoursDecided ? "Yours is decided" : null;
-  return (
-    <section aria-labelledby="people-like-you" data-tour="gc-peers">
-      <Sub id="people-like-you" className="font-heading text-xl font-bold">
-        People like you
-      </Sub>{" "}
-      <ForCase whose={whose} />{" "}
-      {peers.spread ? <PeerSpreadChart s={peers.spread} step={step} /> : null}{" "}
-      {decided === null || peers.spread ? null : (
-        <div className="mt-4">
-          <ChartTips label="How much of your filing month is decided">
-            <div role="img" aria-label={`${decided}% decided, ${100 - decided}% still waiting`} data-tip={`${decided}% decided\n${100 - decided}% still waiting`} className="relative flex h-9 border-2 border-foreground">
-              <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
-              <span className="flex-1 bg-[var(--chart-yellow)]" />{" "}
-              <span aria-hidden="true" className="absolute inset-y-0 left-2 flex items-center text-base font-bold text-black">{`${decided}% decided`}</span>
-            </div>
-          </ChartTips>{" "}
-          {yours ? (
-            <p className="mt-2 text-sm font-semibold" data-peer-side={peers.standing === "waiting" ? "waiting" : "decided"}>
-              <span className="border-2 border-foreground bg-primary px-1.5 text-primary-foreground">{yours}</span>
-            </p>
-          ) : null}
-        </div>
-      )}{" "}
-      <p className="mt-3 text-base leading-relaxed">
-        <KeepWhole>{peers.line}</KeepWhole>
-      </p>{" "}
-      {moved ? (
-        <p className={cn("mt-1 flex items-center gap-1 text-sm font-semibold", movedTone(moved))}>
-          <MovedWords moved={moved} />
-        </p>
-      ) : null}{" "}
-      {peers.rows.length > 0 ? (
-        <dl className="mt-4 space-y-3">
-          {peers.rows.map((r) => (
-            <div key={r.kind} data-source-kind={r.kind} className="border-l-2 border-border pl-3">
-              <dt className="text-sm font-bold">{KIND_LABELS[r.kind]}</dt>{" "}
-              <dd className="text-sm leading-relaxed text-muted-foreground">
-                <KeepWhole>{r.text}</KeepWhole>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}{" "}
-      <p className="mt-3 text-sm">
-        <Link href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
-          All the figures
-        </Link>
-      </p>
-    </section>
-  );
-}
-
 /** The month's decided share as a whole percent, read off the sentence that says it ("62% of ..."); null without one. */
 function decidedOf(peers: GreenCardHomeData["peers"]): number | null {
   const m = peers ? /^(\d{1,3})%/.exec(peers.line) : null;
   return m ? Number(m[1]) : null;
-}
-
-/** A label pinned to its mark on a bar: from the mark rightward, centred on it, or up to it, so it stays on the bar. */
-const ANCHOR: Record<Anchor, string> = { start: "", middle: "-translate-x-1/2", end: "-translate-x-full" };
-
-/** The person's own mark on a bar: a lime post with an ink edge, taller than the bar so it reads above any band or tick. */
-function YouPost({ at }: { at: number }) {
-  return <span className="absolute -inset-y-2 w-1.5 -translate-x-1/2 border-2 border-foreground bg-primary" style={{ left: `${at}%` }} />;
-}
-
-/** The "You" chip, on its mark's spot above or below a bar. */
-function YouChip({ at, anchor, children }: { at: number; anchor: Anchor; children?: ReactNode }) {
-  return (
-    <span className={cn("absolute flex items-center gap-1.5 whitespace-nowrap", ANCHOR[anchor])} style={{ left: `${at}%` }}>
-      <span className="border-2 border-foreground bg-primary px-1.5 text-sm font-bold text-primary-foreground">You</span>{" "}
-      {children}
-    </span>
-  );
-}
-
-/**
- * The person's days among the people who reported the same step: how many took how long, with the person's own bar
- * marked. A figure stored before those counts were kept draws two bars instead, the person's days and everyone's.
- */
-function PeerSpreadChart({ s, step = null }: { s: PeerSpread; step?: string | null }) {
-  const h = peerHistogram(s.bins, s.days);
-  if (h) return <PeerHistogramChart h={h} days={s.days} step={step} />;
-  return (
-    <div className="mt-4">
-      <p className="text-base font-semibold" data-answer="">
-        {spreadWords(s)}
-      </p>{" "}
-      <WaitBars
-        className="mt-3"
-        label={`Your days so far against everyone's${step ? `, ${step}` : ""}`}
-        rows={[
-          { key: "you", label: "You, so far", days: s.days, tone: "own", tip: `You, so far\nDay ${formatInt(s.days)}` },
-          { key: "everyone", label: "Half of everyone, by", days: s.median },
-        ]}
-      />{" "}
-      {/* The same figures to read at a glance: the person's days so far against people's usual and slower days. */}
-      <StepDaysTable
-        caption={`Days from filing${step ? `, ${step}` : ""}`}
-        rows={[{ name: step ? step.replace(/^the /i, "").replace(/^./, (c) => c.toUpperCase()) : "This step", days: s.days, median: s.median, p75: s.p75 }]}
-      />
-    </div>
-  );
-}
-
-/**
- * How long people's same step took, as bars a reader already knows: one bar per span of days, its height the people who
- * took that long, the person's own bar in lime (lime marks you). The answer comes first in one sentence; each bar's tip
- * and the table under it carry the exact counts.
- */
-function PeerHistogramChart({ h, days, step }: { h: PeerHistogram; days: number; step: string | null }) {
-  const span = (b: PeerBar) => (b.to === null ? `${formatInt(b.from)} days or more` : `${formatInt(b.from)} to ${formatInt(b.to)} days`);
-  const columns: Column[] = h.bars.map((b) => ({
-    key: String(b.from),
-    label: span(b),
-    value: b.n,
-    now: b.you,
-    tip: [span(b), `${formatInt(b.n)} ${b.n === 1 ? "person" : "people"}`, ...(b.you ? [`You're here, at day ${formatInt(days)}`] : [])].join("\n"),
-  }));
-  const last = h.bars[h.bars.length - 1]!;
-  return (
-    <div className="mt-4">
-      <p className="text-base font-semibold" data-answer="">
-        {h.words}
-      </p>{" "}
-      <ColumnChart
-        className="mt-3"
-        columns={columns}
-        label={`How long ${step ?? "this step"} took for ${formatInt(h.total)} people, in days from filing`}
-        first="Day 0"
-        last={`${formatInt(last.from)}+ days`}
-        unit="people"
-        showMax={false}
-      />{" "}
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-3 w-4 border-2 border-foreground bg-primary" /> You
-        </span>{" "}
-        <span>Each bar: people who took that many days</span>
-      </p>
-    </div>
-  );
-}
-
-/**
- * The priority date against this month's Final Action cutoff: dates the cutoff has reached in green, dates still
- * waiting in yellow (the status colours), the cutoff as an ink tick and the person's date as a lime "You". The verdict
- * is said first, in words: current, or how far behind.
- */
-function LineBar({ r }: { r: FinalActionReading }) {
-  const pic = linePicture(r);
-  if (!pic) return null;
-  const reached = pic.kind === "open" ? 100 : pic.cutoff;
-  return (
-    <div className="mt-3">
-      <p className={cn("font-heading text-lg font-bold", pic.current ? "text-data-good-ink" : "text-data-warn-ink")}>{pic.words}</p>{" "}
-      <p className="sr-only">{lineWords(r, pic)}</p>{" "}
-      <div aria-hidden="true" className="mt-1">
-        <div className="relative h-7 text-sm">
-          {pic.kind === "date" ? (
-            <span className={cn("absolute bottom-1 whitespace-nowrap", ANCHOR[pic.cutoffAnchor])} style={{ left: `${pic.cutoff}%` }}>
-              {"Cutoff "}
-              <span className="font-mono">{pic.cutoffDay}</span>
-            </span>
-          ) : (
-            <span className="absolute bottom-1 left-0">Every date is current</span>
-          )}
-        </div>{" "}
-        <div className="relative h-5 border border-input">
-          <span className="absolute inset-y-0 left-0 bg-[var(--chart-green)]" style={{ width: `${reached}%` }} />{" "}
-          <span className="absolute inset-y-0 right-0 bg-[var(--chart-yellow)]" style={{ width: `${100 - reached}%` }} />{" "}
-          {pic.kind === "date" ? (
-            <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: `${pic.cutoff}%` }} />
-          ) : null}{" "}
-          <YouPost at={pic.you} />
-        </div>{" "}
-        {pic.kind === "date" ? (
-          <div className="mt-1 flex justify-between gap-4 text-sm font-semibold">
-            <span>Reached by the cutoff</span>{" "}
-            <span>Still waiting</span>
-          </div>
-        ) : null}{" "}
-        <div className="relative mt-3 h-7">
-          <YouChip at={pic.you} anchor={pic.youAnchor}>
-            <span className="font-mono text-sm">{shortDate(r.priorityDate) ?? r.priorityDate}</span>
-          </YouChip>
-        </div>{" "}
-        <p className="mt-1 text-sm text-muted-foreground">{`Final Action chart, ${monthYear(r.bulletinMonth) ?? "newest"} bulletin`}</p>
-      </div>{" "}
-      <GapColumns r={r} />
-    </div>
-  );
-}
-
-/** The bulletins the gap's chart shows until the reader picks another span. */
-const GAP_SPAN = 24;
-
-/**
- * The gap between the priority date and the cutoff over the line's last bulletins (gapHistory): a column a bulletin,
- * its height the months still behind, so a closing gap reads as falling columns. Unavailable and missing months are
- * outlines, never zero. Said first in one sentence; the chart's own table reads every month.
- */
-function GapColumns({ r }: { r: FinalActionReading }) {
-  const [span, setSpan] = useState(String(GAP_SPAN));
-  const all = r.history ?? [];
-  // Six dated bulletins in the usual two years, or nothing to show and nothing to pick.
-  if (gapHistory({ ...r, history: all.slice(-GAP_SPAN) }).filter((p) => p.behind !== null).length < 6) return null;
-  const shown = span === "all" ? r : { ...r, history: all.slice(-Number(span)) };
-  const points = gapHistory(shown);
-  const read = points.filter((p) => p.behind !== null);
-  const picker =
-    all.length > 12 ? (
-      <div className="flex">
-        <ChoiceBox label="Time shown" value={span} onChange={setSpan}>
-          <option value="12">{"Last 12 months "}</option>
-          <option value={String(GAP_SPAN)}>{"Last 2 years "}</option>
-          {all.length > 60 ? <option value="60">{"Last 5 years "}</option> : null}
-          {all.length > GAP_SPAN ? <option value="all">{"Every bulletin we hold "}</option> : null}
-        </ChoiceBox>
-      </div>
-    ) : null;
-  if (read.length === 0) {
-    return (
-      <div className="mt-5 space-y-3 border-t border-border pt-4">
-        {picker}{" "}
-        <p className="text-base">No bulletin in that time prints a cutoff to compare.</p>
-      </div>
-    );
-  }
-  const first = read[0]!;
-  const last = read[read.length - 1]!;
-  const months = (n: number) => `${formatInt(Math.round(n))} ${Math.round(n) === 1 ? "month" : "months"}`;
-  const change = last.behind! - first.behind!;
-  const said =
-    last.behind === 0
-      ? `Your date is reached in the ${monthYear(last.month) ?? last.month} bulletin.`
-      : Math.abs(change) < 1
-        ? `The gap has held at about ${months(last.behind!)} since ${monthYear(first.month) ?? first.month}.`
-        : `The gap ${change < 0 ? "closed" : "grew"} by ${months(Math.abs(change))} since ${monthYear(first.month) ?? first.month}, to ${months(last.behind!)}.`;
-  const columns: Column[] = points.map((p, i) => ({
-    key: p.month,
-    label: monthYear(p.month) ?? p.month,
-    value: Math.round(p.behind ?? 0),
-    gap: p.behind === null,
-    now: i === points.length - 1,
-    tip: `${monthYear(p.month) ?? p.month}\n${
-      p.state === "unavailable" ? "Unavailable" : p.state === "missing" ? "No cell this month" : p.behind === 0 ? "Your date is reached" : `${months(p.behind!)} behind`
-    }`,
-  }));
-  // The cutoff date month by month, a line that climbs as the line moves: a large gap moving a little reads flat as
-  // columns from zero, but a cutoff moving 14 months in two years reads as a rise. Columns when no month prints a date.
-  const line = cutoffLine(shown);
-  if (line) {
-    return (
-      <div className="mt-5 border-t border-border pt-4">
-        {picker}{" "}
-        <p className={cn("text-base font-semibold", picker && "mt-3")}>{said}</p>{" "}
-        <LineChart
-          points={line.points}
-          label="The Final Action cutoff for your line, each bulletin"
-          noun=""
-          valueName="Cutoff"
-          format={(v) => shortDate(new Date(Math.round(v) * 86_400_000).toISOString().slice(0, 10)) ?? ""}
-          axisFormat={(v) => monthTick(new Date(Math.round(v) * 86_400_000).toISOString().slice(0, 7)) ?? ""}
-          xTicks={3}
-          dateLabel={(d) => monthTick(d.slice(0, 7)) ?? d}
-          className="mt-3"
-        />{" "}
-        <p className="mt-2 text-sm text-muted-foreground">{line.words}</p>
-      </div>
-    );
-  }
-  return (
-    <div className="mt-5 border-t border-border pt-4">
-      {picker}{" "}
-      <p className={cn("text-base font-semibold", picker && "mt-3")}>{said}</p>{" "}
-      <ColumnChart
-        columns={columns}
-        label="Months your priority date sat behind the Final Action cutoff, each bulletin"
-        first={monthTick(points[0]!.month) ?? points[0]!.month}
-        last={monthTick(points[points.length - 1]!.month) ?? points[points.length - 1]!.month}
-        unit="months behind"
-        tone="yellow"
-        height="h-24 sm:h-28"
-        showMax={false}
-        gapKey="Unavailable, or no cell, that month"
-        className="mt-3"
-      />
-    </div>
-  );
 }
 
 /** What DOL did this week with the cases of the employer on the road (GreenCardHomeData.employer). */
@@ -1088,16 +724,6 @@ function EmployerWeek({ employer, headingAs: Sub, whose = null }: { employer: No
         </p>
       ) : null}
     </section>
-  );
-}
-
-/** Which case a section's lines are for, under its heading, when the account holds more than one. */
-function ForCase({ whose, className }: { whose: CaseName | null | undefined; className?: string }) {
-  if (!whose) return null;
-  return (
-    <p className={cn("mt-1 text-base text-muted-foreground", className)} data-private={whose.named ? true : undefined} data-for-case="">
-      <KeepWhole>{forCase(whose)}</KeepWhole>
-    </p>
   );
 }
 
