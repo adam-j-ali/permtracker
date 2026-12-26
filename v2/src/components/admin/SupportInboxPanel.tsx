@@ -6,23 +6,24 @@
  */
 
 import { useMutation, useQuery } from "convex/react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { supportInbox, type Folder, type ThreadRow } from "@/lib/admin/supportInbox";
+import type { Folder, ThreadRow } from "@/lib/admin/supportInbox";
 import { SupportInboxView } from "./SupportInboxView";
+import { SupportReplyBox } from "./SupportReplyBox";
 
-export function SupportInboxPanel({ reply }: { reply?: (key: string) => ReactNode }) {
+export function SupportInboxPanel() {
   const [folder, setFolder] = useState<Folder>("open");
   const [q, setQ] = useState("");
   // The cursor each page seen so far started from: the first page's is null, and Newer pops one off.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [open, setOpen] = useState<ThreadRow | null>(null);
-  const list = useQuery(supportInbox.threads, { folder, q, cursor: cursors.at(-1) ?? null });
-  const read = useQuery(supportInbox.thread, open ? { key: open.key } : "skip");
-  const setRead = useMutation(supportInbox.setRead);
-  const setAllRead = useMutation(supportInbox.setAllRead);
+  const list = useQuery(api.supportInbox.threads, { folder, q, cursor: cursors.at(-1) ?? null });
+  const read = useQuery(api.supportInbox.thread, open ? { key: open.key } : "skip");
+  const setRead = useMutation(api.supportInbox.setRead);
+  const setAllRead = useMutation(api.supportInbox.setAllRead);
   const release = useMutation(api.inboundFilter.release);
   const markSpam = useMutation(api.inboundFilter.markSpam);
   const deleteHeld = useMutation(api.inboundFilter.deleteHeld);
@@ -62,7 +63,7 @@ export function SupportInboxPanel({ reply }: { reply?: (key: string) => ReactNod
       onSpam={(id) => markSpam(email(id))}
       onDelete={(id) => deleteHeld(email(id))}
       why={why}
-      reply={reply}
+      reply={(key, newest) => <SupportReplyBox threadKey={key} newestIn={newest} />}
     />
   );
 }

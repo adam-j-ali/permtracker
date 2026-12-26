@@ -1,8 +1,6 @@
-import { makeFunctionReference } from "convex/server";
-
 /**
  * The mail screen inside /admin (components/admin/SupportInbox*.tsx): the shapes convex/supportInbox.ts answers with,
- * and the names the screen calls it by.
+ * for the screen's parts. A conversation's key is an opaque string.
  */
 
 export type Folder = "open" | "answered" | "held" | "all";
@@ -33,10 +31,3 @@ export interface Message {
   text: string;
   attachments: { name: string; size: number }[];
 }
-
-export const supportInbox = {
-  threads: makeFunctionReference<"query", { folder: Folder; q: string; cursor: string | null }, { rows: ThreadRow[]; next: string | null; unread: number }>("supportInbox:threads"),
-  thread: makeFunctionReference<"query", { key: string }, { messages: Message[] } | null>("supportInbox:thread"),
-  setRead: makeFunctionReference<"mutation", { keys: string[]; read: boolean }, null>("supportInbox:setRead"),
-  setAllRead: makeFunctionReference<"mutation", Record<string, never>, null>("supportInbox:setAllRead"),
-};

@@ -11,6 +11,8 @@
 import { useState, type ReactNode } from "react";
 import { PaperclipIcon } from "@phosphor-icons/react";
 
+import { ClosesWithTab, useLeaveTab } from "@/components/cases/detail/UnsavedEdits";
+
 import { choiceVariants } from "@/components/ui/choice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pager } from "@/components/ui/pager";
@@ -58,14 +60,16 @@ export interface SupportInboxViewProps {
   onDelete: (id: string) => Promise<unknown>;
   /** Why the spam filter held a message, by its id. */
   why?: Record<string, string>;
-  /** The reply box for the open thread. */
-  reply?: (key: string) => ReactNode;
+  /** The reply box for the open thread, told the id of their newest message. */
+  reply?: (key: string, newestIn: string | null) => ReactNode;
 }
 
 export function SupportInboxView(p: SupportInboxViewProps) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [term, setTerm] = useState(p.q);
   const focusNext = useFocusNext();
+  // Words typed in the reply box are asked about before anything closes the thread.
+  const leave = useLeaveTab();
   const open = p.openKey !== null;
   // Picks belong to the rows in front of the reader: one that left the list isn't acted on unseen.
   const shown = (p.rows ?? []).filter((r) => picked.has(r.key)).map((r) => r.key);
@@ -80,15 +84,20 @@ export function SupportInboxView(p: SupportInboxViewProps) {
     setPicked(new Set());
   };
   const openThread = (row: ThreadRow) => {
-    p.onOpen(row);
-    if (row.unread) p.onSetRead([row.key], true);
-    focusNext(() => document.getElementById("mail-thread-title"));
+    const go = () => {
+      p.onOpen(row);
+      if (row.unread) p.onSetRead([row.key], true);
+      focusNext(() => document.getElementById("mail-thread-title"));
+    };
+    if (row.key === p.openKey) go();
+    else leave(go);
   };
-  const back = () => {
-    const key = p.openKey;
-    focusNext(() => (key ? document.getElementById(`mail-row-${key}`) : null));
-    p.onOpen(null);
-  };
+  const back = () =>
+    leave(() => {
+      const key = p.openKey;
+      focusNext(() => (key ? document.getElementById(`mail-row-${key}`) : null));
+      p.onOpen(null);
+    });
 
   return (
     <section aria-labelledby="mail-title" className="space-y-4">
@@ -103,12 +112,12 @@ export function SupportInboxView(p: SupportInboxViewProps) {
       </div>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Folders">
         {FOLDERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={p.folder === f.id} className={choiceVariants({ on: p.folder === f.id })} onClick={() => p.onFolder(f.id)}>
+          <button key={f.id} type="button" aria-pressed={p.folder === f.id} className={choiceVariants({ on: p.folder === f.id })} onClick={() => (f.id === p.folder ? undefined : leave(() => p.onFolder(f.id)))}>
             {f.label}
           </button>
         ))}{" "}
         <span className="text-sm font-bold" role="status">
-          {p.unread} unread
+          {p.unread >= 100 ? "99+" : p.unread} unread
         </span>
       </div>
       <form
@@ -116,7 +125,7 @@ export function SupportInboxView(p: SupportInboxViewProps) {
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          p.onSearch(term.trim());
+          leave(() => p.onSearch(term.trim()));
         }}
       >
         <input
@@ -307,9 +316,7 @@ function Thread({
           ))}
         </ol>
       )}
-      <div className="border-2 border-dashed border-border p-4">
-        {reply ? reply(threadKey) : <p className="text-sm text-muted-foreground">Replying isn&apos;t built into this screen yet.</p>}
-      </div>
+      {reply ? <ClosesWithTab>{reply(threadKey, newestIn?.id ?? null)}</ClosesWithTab> : null}
     </div>
   );
 }

@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useLeaveTab } from "@/components/cases/detail/UnsavedEdits";
 import { choiceVariants } from "@/components/ui/choice";
 
 export interface AdminTab {
@@ -62,11 +63,18 @@ export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
   const active = tabs.find((t) => t.id === fromHash || t.aliases?.includes(fromHash))?.id ?? tabs[0]?.id ?? "";
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
+  // A tab holding typed words asks before it closes.
+  const leave = useLeaveTab();
+
   function choose(id: string, focus = false) {
-    // replaceState fires no hashchange, so the store is told by hand.
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${id}`);
-    window.dispatchEvent(new Event(TAB_EVENT));
-    if (focus) refs.current[id]?.focus();
+    const go = () => {
+      // replaceState fires no hashchange, so the store is told by hand.
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${id}`);
+      window.dispatchEvent(new Event(TAB_EVENT));
+      if (focus) refs.current[id]?.focus();
+    };
+    if (id === active) go();
+    else leave(go);
   }
 
   function onKey(e: React.KeyboardEvent, i: number) {
