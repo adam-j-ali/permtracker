@@ -44,7 +44,7 @@ describe("DataProvenance", () => {
     await renderProvenance({ "perm-month-stats": row() });
     expect(screen.getByText("Pending case counts:")).toBeInTheDocument();
     expect(screen.getByText(/example\.test \(mirror\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/hasn't refreshed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not refreshed/)).not.toBeInTheDocument();
   });
 
   it("names three of many sources in the open, and every one keeps its stamp for the morning's check", async () => {
@@ -93,7 +93,7 @@ describe("DataProvenance", () => {
       "perm-month-stats": row({ stale: true, ageDays: 41, maxAgeDays: 7 }),
     });
     expect(
-      screen.getByText(/Pending case counts hasn't refreshed in 41 days\./),
+      screen.getByText(/Pending case counts: not refreshed in 41 days\./),
     ).toBeInTheDocument();
     expect(screen.getByText(/should update daily/)).toBeInTheDocument();
   });
@@ -102,9 +102,17 @@ describe("DataProvenance", () => {
     await renderProvenance({
       "perm-month-stats": row({ stale: true, ageDays: 44, maxAgeDays: 30, asOf: "2026-10-31", readRecently: true }),
     });
-    expect(screen.getByText(/Pending case counts hasn't changed at its source since Oct 31, 2026\./)).toBeInTheDocument();
+    expect(screen.getByText(/Pending case counts: nothing newer at the source since Oct 31, 2026\./)).toBeInTheDocument();
     expect(screen.getByText(/These are the newest figures it has posted\./)).toBeInTheDocument();
-    expect(screen.queryByText(/hasn't refreshed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not refreshed/)).not.toBeInTheDocument();
+  });
+
+  it("names a source stored as a bare address by its site, and links it", async () => {
+    await renderProvenance({
+      "perm-month-stats": row({ stale: true, asOf: "2025-10-01", readRecently: true, source: "https://travel.state.gov/content/statistics.html" }),
+    });
+    expect(screen.getAllByRole("link", { name: "travel.state.gov" })[0]).toHaveAttribute("href", "https://travel.state.gov/content/statistics.html");
+    expect(document.body.textContent).not.toContain("https://");
   });
 
   it("keeps the figures and the source when stale rather than hiding them", async () => {
@@ -120,15 +128,15 @@ describe("DataProvenance", () => {
     await renderProvenance({
       "perm-month-stats": row({ ageDays: null, maxAgeDays: null, stale: false }),
     });
-    expect(screen.queryByText(/hasn't refreshed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not refreshed/)).not.toBeInTheDocument();
   });
 
   it("degrades to a plain sentence when stale but the age is unreadable", async () => {
     await renderProvenance({
       "perm-month-stats": row({ stale: true, ageDays: null }),
     });
-    // Never "hasn't refreshed in null days".
-    expect(screen.getByText(/hasn't refreshed\./)).toBeInTheDocument();
+    // Never "not refreshed in null days".
+    expect(screen.getByText(/not refreshed\./)).toBeInTheDocument();
     expect(screen.queryByText(/null/)).not.toBeInTheDocument();
   });
 
@@ -136,7 +144,7 @@ describe("DataProvenance", () => {
     await renderProvenance({
       "perm-month-stats": row({ stale: true, ageDays: 1 }),
     });
-    expect(screen.getByText(/hasn't refreshed in a day\./)).toBeInTheDocument();
+    expect(screen.getByText(/not refreshed in a day\./)).toBeInTheDocument();
   });
 
   it("keeps what a dataset includes in the page, folded under the source lines", async () => {
@@ -178,7 +186,7 @@ describe("DataProvenance", () => {
         source: "flag.dol.gov",
       }),
     });
-    expect(screen.getAllByText(/hasn't refreshed/)).toHaveLength(1);
+    expect(screen.getAllByText(/not refreshed/)).toHaveLength(1);
     // Named once in its source line and once in the coverage fold.
     expect(screen.getAllByText("Case data:")).toHaveLength(2);
   });

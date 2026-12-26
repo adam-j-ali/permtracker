@@ -2,7 +2,7 @@
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { MIN_REPORTS, SELF_REPORTED } from "@/lib/consularReport";
+import { MIN_REPORTS } from "@/lib/consularReport";
 import type { ReportMonth } from "@/lib/consularReportView";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthSpanWords } from "@/lib/timeFrame";
@@ -44,7 +44,7 @@ export function ReportMonthsPick({ months, today }: { months: ReportMonth[]; tod
                 ))}
               </ul>
               <p className="mt-3 text-sm text-muted-foreground">
-                {`Only months with ${MIN_REPORTS} or more reports are counted. ${SELF_REPORTED}.`}
+                {`Only months with ${MIN_REPORTS} or more reports are counted.`}
               </p>
             </>
           )}

@@ -66,7 +66,7 @@ describe("a consulate's page", () => {
 
   it("lists the cases people reported there after the step figures, and says when they can't be read", () => {
     const steps = src.indexOf('id="reported-steps-h"');
-    const list = src.indexOf("<PostReportedCases cases={reportedCases}");
+    const list = src.indexOf("<PostReportedCases ");
     expect(steps).toBeGreaterThan(-1);
     expect(list).toBeGreaterThan(steps);
     expect(src).toMatch(/reportedCases === null \? \(\s*<NoteBanner/);
