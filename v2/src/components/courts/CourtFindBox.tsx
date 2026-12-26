@@ -10,12 +10,14 @@ import { useRouter } from "next/navigation";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
+import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { SuggestPanel, useSuggestKeys, type SuggestOption } from "@/components/search/SuggestList";
 import { formatInt } from "@/lib/format";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCourtPages } from "@/lib/search/courtPageList";
 import { courtPageNote, courtPagesFor, type CourtPage } from "@/lib/search/courtPages";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { recordSearch } from "@/lib/search/recentSearches";
 
 const DECISIONS = "/immigration-courts/explore";
 const SHOWN = { court: 5, judge: 5 } as const;
@@ -43,7 +45,9 @@ export function CourtFindBox({ first }: { first: CourtPage["kind"] }) {
   const open = !dismissed && options.length > 0;
   const pick = (o: SuggestOption) => {
     setDismissed(true);
-    if (o.href) pushWithProgress(router, o.href);
+    if (!o.href) return;
+    recordSearch({ label: o.label, href: o.href });
+    pushWithProgress(router, o.href);
   };
   const keys = useSuggestKeys({ options, open, listId, onPick: pick, setDismissed, canReopen: words.trim().length > 1 });
   const none = used && ready && !failed && words.trim().length > 1 && options.length === 0;
@@ -54,7 +58,7 @@ export function CourtFindBox({ first }: { first: CourtPage["kind"] }) {
         City, court or judge
       </label>{" "}
       <div className={`${BOX_ROW} mt-1.5`} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDismissed(true)}>
-        <div className={BOX_FIELD}>
+        <RecentSearchesField record="submit" value={words} className={BOX_FIELD}>
           <input
             id={id}
             name="q"
@@ -79,7 +83,7 @@ export function CourtFindBox({ first }: { first: CourtPage["kind"] }) {
             {...keys.input}
           />
           {open ? <SuggestPanel listId={listId} options={options} active={keys.active} onHover={keys.setActive} onPick={pick} /> : null}
-        </div>
+        </RecentSearchesField>
         <button type="submit" className={BOX_BUTTON}>
           <MagnifyingGlassIcon aria-hidden="true" weight="bold" className="size-6" />
           <span className="sr-only">Search the court decisions</span>

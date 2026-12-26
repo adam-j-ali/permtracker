@@ -13,6 +13,7 @@ import {
   stageProblems,
   type Stage,
 } from "@/lib/stageLinks";
+import { CONSULATE_BOX_LINKS, consulateBoxLinks } from "@/lib/stageLinks";
 
 /**
  * The gate over every step's links (N27 section B, Nov 29 2026): every data page ends with the box for its step and
@@ -166,5 +167,13 @@ describe("guides and posts", () => {
 describe("the no-employer page", () => {
   it("reads as the whole road, never as the PERM step it skips", () => {
     expect(stageForPath("/self-petition")).toBe("road");
+  });
+});
+
+describe("the consulate box", () => {
+  it.each(CONSULATE_BOX_LINKS.map((l) => l.href))("never links %s to itself", (href) => {
+    const shown = consulateBoxLinks(`${href}#top`).map((l) => l.href);
+    expect(shown).not.toContain(href);
+    expect(shown).toHaveLength(CONSULATE_BOX_LINKS.length - 1);
   });
 });

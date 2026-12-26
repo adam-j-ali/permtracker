@@ -123,6 +123,8 @@ export function weekTrend(t: WeekTotals, holidays: readonly string[]): FigureTre
   if (Math.abs(pct) < 5) return { text: `About the same as ${before}`, dir: "level", tone: "neutral" };
   const up = pct > 0;
   const text = `${Math.abs(pct)}% ${up ? "more" : "fewer"} than ${before}`;
-  if (holidays.length > 0) return { text: `${text}, with ${holidays.join(" and ")} in it`, dir: up ? "up" : "down", tone: "neutral" };
+  // "Day off by executive order" is a label; inside a sentence it's "a day off by executive order".
+  const named = holidays.map((h) => h.replace(/^Day off/, "a day off"));
+  if (named.length > 0) return { text: `${text}, with ${named.join(" and ")} in it`, dir: up ? "up" : "down", tone: "neutral" };
   return { text, dir: up ? "up" : "down", tone: up ? "good" : "bad" };
 }

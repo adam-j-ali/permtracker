@@ -128,6 +128,15 @@ describe("lcaToday", () => {
     expect(lcaToday(days, null, est("2026-12-09", 9)).last).toBeNull();
   });
 
+  it("leads with the last day DOL issued any on a Saturday, never a zero", () => {
+    const eve = lcaDays([{ t: est("2026-12-24", 5, 47), to: "CERTIFIED", n: 1518 }], "2026-12-26");
+    expect(lcaTodayText(lcaToday(eve, est("2026-12-26", 6), est("2026-12-26", 9)))).toMatchObject({
+      label: "Decided Dec 24",
+      value: "1,518",
+      note: "1,518 certified, Thursday, Dec 24. DOL is closed today, Saturday.",
+    });
+  });
+
   it("keeps a day closed by executive order: DOL certifies LCAs through it (1,515 on Dec 24 2026)", () => {
     const eve = lcaDays([{ t: est("2026-12-23", 5, 47), to: "CERTIFIED", n: 1587 }, { t: est("2026-12-24", 5, 47), to: "CERTIFIED", n: 1515 }], "2026-12-24");
     expect(lcaToday(eve, est("2026-12-24", 5, 50), est("2026-12-25", 9)).last).toMatchObject({ date: "2026-12-24", certified: 1515 });

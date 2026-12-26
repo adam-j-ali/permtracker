@@ -22,7 +22,7 @@ describe("the receipt lookup's FAQ says what the page shows", () => {
   it("answers yes, from the sample, while the page shows the sample's status", () => {
     expect(RECEIPT_LAST_STATUS_SHOWN).toBe(true);
     expect(answer).toContain("RECEIPT_LAST_STATUS_SHOWN ?");
-    expect(answer).toMatch(/RECEIPT_LAST_STATUS_SHOWN \? "Yes, from our sample\./);
+    expect(answer).toMatch(/RECEIPT_LAST_STATUS_SHOWN \? "Yes\. For a receipt in our large sample,/);
     expect(answer).toContain("the last status we saw and the day we saw it");
   });
 

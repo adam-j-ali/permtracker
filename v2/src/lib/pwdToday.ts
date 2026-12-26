@@ -12,7 +12,7 @@
  */
 
 import { formatInt } from "@/lib/format";
-import { dayName, lastWorkdayBefore, soFarLabel } from "@/lib/todaySoFar";
+import { closedLine, dayName, lastWorkdayBefore, soFarLabel } from "@/lib/todaySoFar";
 import { easternDay } from "@/lib/time";
 import { monthDay } from "@convex/lib/months";
 
@@ -86,6 +86,15 @@ export function lastWholePwdDay(days: readonly PwdChartDay[], today: string): Pw
 /** The today figure in words: its label, the number, the note under it, and the last whole day to set beside it. */
 export function pwdTodayText(r: PwdTodaySoFar, now: number): { label: string; value: string; note: string; last: string | null } {
   const last = r.last;
+  const closed = closedLine(r.day, r.today?.counts.decided ?? 0, now);
+  if (closed && last) {
+    return {
+      label: `Decided ${monthDay(last.day) ?? last.day}`,
+      value: formatInt(last.counts.decided),
+      note: `${formatInt(last.counts.issued)} with a wage set, ${dayName(last.day)}. ${closed}`,
+      last: null,
+    };
+  }
   if (r.today) {
     const t = r.today.counts;
     return {

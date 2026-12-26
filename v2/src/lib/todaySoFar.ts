@@ -20,6 +20,7 @@ import { START_JUMP } from "@/lib/monthStart";
 import { isDolWorkday } from "@/lib/pulseStats";
 import { clockLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { monthDay, weekdayName } from "@convex/lib/months";
+import { dolClosedName } from "@convex/lib/perm/dates/closings";
 
 /** One group of a day's PERM moves: from one status to another, for cases filed in one month. */
 export interface DayMove {
@@ -113,6 +114,19 @@ export function soFarHeading(t: Pick<TodaySoFar, "day">, now: number): string {
 export function soFarLabel(t: Pick<TodaySoFar, "day" | "asOf">, now: number): string {
   const head = soFarHeading(t, now);
   return t.asOf === null ? head : `${head}, as of ${clockLabel(t.asOf)}`;
+}
+
+/**
+ * "DOL is closed today, Saturday.", or null on a day it works. A closed day's reading leads with the last working day:
+ * "0 decided today so far" reads as a stall when nobody was at work. What came out anyway is said with its count.
+ * `works` is the work's own rule for a day (isLcaWorkday for LCAs).
+ */
+export function closedLine(day: string, came: number, now: number, works: (iso: string) => boolean = isDolWorkday): string | null {
+  if (works(day)) return null;
+  const name = dolClosedName(day);
+  const why = name === null ? `, ${weekdayName(day) ?? day}` : name.startsWith("Day off") ? " by executive order" : ` for ${name}`;
+  const closed = easternDay(now) === day ? `DOL is closed today${why}.` : `DOL was closed on ${dayName(day)}.`;
+  return came > 0 ? `${closed} ${came.toLocaleString("en-US")} still came out.` : closed;
 }
 
 /** "Monday, Nov 30, the whole day": the last whole working day, said so it isn't read as today. */

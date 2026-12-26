@@ -15,7 +15,8 @@ import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual"
 import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { lcaTodayText, type LcaDay, type LcaToday } from "@/lib/lcaBoard";
-import { dayName } from "@/lib/todaySoFar";
+import { isLcaWorkday } from "@/lib/perm";
+import { closedLine, dayName } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 
 /**
@@ -53,16 +54,20 @@ const ICON = "text-primary-text";
 
 export function LcaNowStrip({ working, reading, waiting, wait, filed, file, weekBefore }: LcaNowStripProps) {
   const ownLast = weekBefore !== undefined;
-  const text = reading ? lcaTodayText(reading) : null;
-  const today = text && ownLast ? { ...text, last: null } : text;
+  const closed = reading ? closedLine(reading.day, reading.today?.total ?? 0, reading.now, isLcaWorkday) : null;
   // Before today's batch is read, today's figure already shows the last full day: it gets no second figure.
   const last =
     ownLast && reading?.last && reading.today
-      ? lastFigure(decidedOf(reading.last), weekBefore ? decidedOf(weekBefore) : null, {
-          href: "#days",
-          text: `${dayName(reading.last.date)}: ${formatInt(reading.last.certified)} certified`,
-        })
+      ? lastFigure(
+          decidedOf(reading.last),
+          weekBefore ? decidedOf(weekBefore) : null,
+          { href: "#days", text: `${dayName(reading.last.date)}: ${formatInt(reading.last.certified)} certified` },
+          closed,
+        )
       : null;
+  // On a day DOL is closed the last full day is the figure, and today gets none beside it.
+  const text = reading && !(closed && last) ? lcaTodayText(reading) : null;
+  const today = text && ownLast ? { ...text, last: null } : text;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (

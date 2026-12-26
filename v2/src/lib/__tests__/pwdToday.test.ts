@@ -72,6 +72,17 @@ describe("pwdTodayText", () => {
     });
   });
 
+  it("leads with the last working day on a Saturday, and says why", () => {
+    const saturday = Date.parse("2026-12-26T13:11:00Z");
+    const quiet = { now: saturday, day: "2026-12-26", asOf: saturday, today: tallyPwdDay("2026-12-26", []), last: { day: "2026-12-23", counts: { issued: 340, withdrawn: 2, other: 0, decided: 342 } } };
+    expect(pwdTodayText(quiet, saturday)).toEqual({
+      label: "Decided Dec 23",
+      value: "342",
+      note: "340 with a wage set, Wednesday, Dec 23. DOL is closed today, Saturday.",
+      last: null,
+    });
+  });
+
   it("never prints a zero for a day nothing has read", () => {
     expect(pwdTodayText({ ...reading, today: null, last: null }, now)).toEqual({
       label: "Decided today",
