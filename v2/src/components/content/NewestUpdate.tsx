@@ -19,7 +19,7 @@ export function NewestUpdate({ post }: { post: PostSummary }) {
         </div>{" "}
         <div className="flex flex-col items-start justify-center p-5 sm:p-8">
           <h2 id="newest-update" className={SECTION_TITLE}>
-            <Link href={`/changelog/${slug}`} className="hover-underline">
+            <Link href={`/changelog/${encodeURIComponent(slug)}`} className="hover-underline">
               {keepWhole(meta.title)}
             </Link>
           </h2>{" "}
