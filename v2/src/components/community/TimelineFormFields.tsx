@@ -49,6 +49,7 @@ import {
   paperSlot,
   BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
+  RFE_DAYS_OPEN,
   RFE_FORMS,
   RFE_OUTCOMES,
   RFE_REASONS,
@@ -480,7 +481,8 @@ export function RfeFields({ uid, form, set, className }: { uid: string; form: Ti
           options={RFE_OUTCOMES}
           onChange={(v) => set("rfeOutcome", v || null)}
           className="sm:col-span-2"
-        />
+        />{" "}
+        {RFE_DAYS_OPEN ? <p className="text-sm text-muted-foreground sm:col-span-2">{RFE_HINT}</p> : null}
       </div>{" "}
       <MoreRfes uid={uid} form={form} set={set} />
     </>
@@ -600,6 +602,7 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
   );
 }
 
+const RFE_HINT = "These count in the figures. If your timeline is in the public lists, its row shows the days too, as days from filing: never the dates.";
 const DENIAL_HINT = "A denial counts in the figures. If your timeline is in the public lists, its row shows the denial too, as days from filing: never the date.";
 const I130_INTERVIEW_HINT = "This day counts in the figures. If your timeline is in the public lists, its row shows it too, as days from filing: never the date.";
 export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates or the reason.";

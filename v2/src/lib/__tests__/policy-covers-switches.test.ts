@@ -506,7 +506,10 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "RFE_DAYS_OPEN (the days of a request for evidence, on a listed timeline's row)",
     on: RFE_DAYS_OPEN,
     heading: "Timelines You Share",
-    says: passage("each request for evidence USCIS sent you", "its row shows the days too, as days from filing, never the dates", 500),
+    says: phrase(
+      "If you add them, each request for evidence USCIS sent you: the form it was on, what it asked for, the days it came and you answered, and how it ended. " +
+        "They count in the figures. If you chose to show your timeline in the public lists, its row shows the days too, as days from filing, never the dates.",
+    ),
   },
   {
     name: "DENIED_DATES_OPEN (the day USCIS denied an I-140 or I-485, on a shared timeline)",
