@@ -321,7 +321,7 @@ export function StageGlossary({
                   <CountBadge n={counts[e.status]!} asOf={asOfByStatus?.[e.status] ?? asOf ?? null} />
                 ) : null}{" "}
                 <CaretDownIcon
-                  className="mt-0.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret"
                   aria-hidden="true"
                 />
               </summary>{" "}

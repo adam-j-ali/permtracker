@@ -134,7 +134,7 @@ export function PhoneFold({
         <CaretDownIcon
           weight="bold"
           aria-hidden="true"
-          className={cn("phonefold-caret size-5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", still?.hide)}
+          className={cn("fold-caret size-5 shrink-0 text-muted-foreground", still?.hide)}
         />
       </summary>{" "}
       {children}

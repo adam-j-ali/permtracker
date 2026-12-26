@@ -60,7 +60,7 @@ export function TelegramAlert({ path, fields, explanation, className }: Telegram
   return (
     <details className={cn("group print:hidden", className)}>
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon className="size-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-3.5 shrink-0 fold-caret" weight="bold" aria-hidden="true" />{" "}
         Or a Telegram message
       </summary>{" "}
       <div className="pb-1 pl-5">

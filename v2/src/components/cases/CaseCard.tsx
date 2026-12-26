@@ -191,7 +191,7 @@ export const CaseCard = memo(function CaseCard({
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 text-sm font-semibold hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             {dateCount > 0 ? `Dates (${dateCount})${c.notes ? " and notes" : ""}` : "Notes"}
-            <CaretDownIcon className="size-4 text-muted-foreground group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+            <CaretDownIcon className="size-4 text-muted-foreground fold-caret" aria-hidden="true" />
           </summary>
           <div className="px-5 pb-5">
             <CaseDates dates={c.dates} notes={c.notes} petitionForm={c.petitionForm} />

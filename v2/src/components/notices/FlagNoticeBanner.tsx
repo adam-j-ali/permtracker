@@ -45,7 +45,7 @@ export function FlagNoticeBanner() {
           <span className="min-w-0 flex-1">
             DOL notice on FLAG{notice.heading ? `: ${notice.heading}` : ""}{" "}
           </span>{" "}
-          <CaretDownIcon size={14} weight="bold" aria-hidden="true" className="shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+          <CaretDownIcon size={14} weight="bold" aria-hidden="true" className="shrink-0 fold-caret" />
         </summary>{" "}
         <div className="pb-3 pl-7 text-sm">
           <p className="text-soft">

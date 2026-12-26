@@ -1115,7 +1115,7 @@ function Fold({ summary, name, children }: { summary: ReactNode; name: string; c
   return (
     <details className="group" data-fold={name}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
         {keepWhole(summary)}
       </summary>
       {children}

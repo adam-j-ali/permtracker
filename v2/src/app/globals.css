@@ -414,9 +414,19 @@ html:has(.chapter-ground) .fold-live[open]:not(.border-2 *) > summary {
 .fold-live[open] > summary .dark {
   color: var(--foreground);
 }
-/* The caret follows its own fold: a fold inside an open one would otherwise read as open. */
-details[open] > summary > .phonefold-caret {
-  rotate: 180deg;
+/* Every fold's arrow: sideways while it's shut, down once it's open. It follows its own summary or button, so a fold
+   inside an open one never reads as open. Menus that drop a list keep their own arrow. */
+.fold-caret {
+  transition: rotate 200ms;
+}
+details:not([open]) > summary .fold-caret,
+[aria-expanded="false"] .fold-caret {
+  rotate: -90deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-caret {
+    transition: none;
+  }
 }
 
 /* A link in running text: green ink, always underlined (so it never rests on
@@ -2619,7 +2629,7 @@ html.privacy-mask [data-private] ::placeholder {
 }
 /* The caret is one mask here rather than an icon's markup in every row. */
 .doc-caret {
-  @apply block h-5 w-5 shrink-0 bg-primary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none;
+  @apply block h-5 w-5 shrink-0 bg-primary;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .doc-line {

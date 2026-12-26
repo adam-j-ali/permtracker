@@ -175,7 +175,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
       {others.length > 0 ? (
         <details open={others.includes(chosen) || undefined} className="group border-2 border-border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 font-semibold [&::-webkit-details-marker]:hidden">
-            <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+            <CaretDownIcon className="size-4 fold-caret" weight="bold" aria-hidden="true" />{" "}
             {keepWhole("Another kind: asylum, naturalization, a work permit and more")}
           </summary>
           <div className="grid grid-cols-1 gap-1 p-2 [&>*]:min-w-0 md:grid-cols-2">

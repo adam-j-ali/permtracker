@@ -153,7 +153,7 @@ function ProgramSection({
           anchored
           row
           shutOn="both"
-          className="[&>summary>.phonefold-caret]:hidden sm:[&>summary]:py-2"
+          className="[&>summary>.fold-caret]:hidden sm:[&>summary]:py-2"
           title={
             <hgroup className="min-w-0 flex-1">
               <h2 id={`${id}-title`} className={SECTION_TITLE}>
@@ -161,7 +161,7 @@ function ProgramSection({
                   <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
                   <span>{keepWhole(title)}</span>{" "}
                   {/* The caret sits in the banner, on the title's line, in the banner's own colour. */}
-                  <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-5 shrink-0 group-open/phonefold:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                  <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-5 shrink-0 fold-caret" />
                 </span>
               </h2>{" "}
               <p className="mt-2 text-base leading-snug">{foldLine}</p>
@@ -278,7 +278,7 @@ function FlagEntry({ e, anchor, n, max }: { e: FlagStatusEntry; anchor: string; 
         </span>{" "}
         <Count n={n} />{" "}
         <ShareBar n={n} max={max} status={e.status} />
-        <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+        <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
       </summary>{" "}
       <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}
@@ -419,7 +419,7 @@ export default async function PermCaseStatusesPage() {
         <details className="group mt-3 bg-tint">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 font-bold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
             Find one status
-            <CaretDownIcon className="h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+            <CaretDownIcon className="h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
           </summary>{" "}
           <div className="grid gap-6 border-t-2 border-border/40 p-4 sm:grid-cols-2 lg:grid-cols-4">
             {PROGRAMS.map((pr) => (
@@ -481,7 +481,7 @@ export default async function PermCaseStatusesPage() {
                       </span>{" "}
                       <Count n={permCount(m.status)} />{" "}
                       <ShareBar n={permCount(m.status)} max={groupMax} status={m.status} />
-                      <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
+                      <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
                     </summary>{" "}
                     <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
                       {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}

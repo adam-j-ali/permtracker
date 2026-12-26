@@ -96,7 +96,7 @@ export function EmployerYears({
           {cases.length > SHOWN_CASES ? (
             <details className="group mt-3">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 fold-caret" />
                 The other {formatInt(cases.length - SHOWN_CASES)}{" "}
               </summary>
               <CaseTable cases={cases.slice(SHOWN_CASES)} span={casesSpan} head={false} />

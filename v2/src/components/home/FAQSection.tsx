@@ -61,15 +61,7 @@ function FAQAccordionItem({ item, isOpen, onToggle, index }: FAQAccordionItemPro
           {keepWhole(item.question)}
         </span>
 
-        {/* Chevron: turns when the answer opens */}
-        <div
-          className={cn(
-            "shrink-0 transition-transform duration-200 ease-out",
-            isOpen && "rotate-180"
-          )}
-        >
-          <CaretDownIcon className="h-5 w-5" aria-hidden="true" />
-        </div>
+        <CaretDownIcon className="fold-caret size-5 shrink-0" aria-hidden="true" />
       </button>
 
       {/* Answer content - expandable */}

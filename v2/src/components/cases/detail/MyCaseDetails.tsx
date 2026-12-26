@@ -705,7 +705,7 @@ function YourDocuments({
   return (
     <details className="group" open={kept || undefined} data-fold="your-documents">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 fold-caret" />
         <span className="font-heading text-xl font-bold">Your documents</span>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -763,7 +763,7 @@ function YourI539({
   return (
     <details className="group" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 fold-caret" />
         <span className="font-heading text-xl font-bold">
           <KeepWhole>Your I-539</KeepWhole>
         </span>
@@ -1193,7 +1193,7 @@ function RoadStep({
         return (
           <details key={fold.key} open={opened} className="group mt-3 border-2 border-border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
-              <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+              <CaretDownIcon className="size-4 fold-caret" weight="bold" aria-hidden="true" />{" "}
               <KeepWhole>{fold.title}</KeepWhole>
             </summary>
             <div className="grid grid-cols-1 gap-2 p-3 pt-0 min-[440px]:grid-cols-2 [&>*]:min-w-0">
@@ -1263,7 +1263,7 @@ function RoadStep({
             >
               {step.state === "done" ? <PencilSimpleIcon weight="bold" aria-hidden="true" /> : <PlusIcon weight="bold" aria-hidden="true" />}
               {step.state === "done" ? "See or change" : "Already started? Add it"}
-              <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} weight="bold" aria-hidden="true" />
+              <CaretDownIcon className={"fold-caret size-4"} weight="bold" aria-hidden="true" />
             </button>
           ) : null}
         </div>{" "}
@@ -1692,7 +1692,7 @@ function AddDates({ caseId, step, fields, open, onToggle, onClose }: { caseId: I
       >
         <PlusIcon weight="bold" aria-hidden="true" />
         Add a date<span className="sr-only">{` to ${step}`}</span>
-        <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", shown && "rotate-180")} weight="bold" aria-hidden="true" />
+        <CaretDownIcon className={"fold-caret size-4"} weight="bold" aria-hidden="true" />
       </button>
       <div id={listId} className={cn(shown ? DATE_GRID : "hidden")}>
         {shown

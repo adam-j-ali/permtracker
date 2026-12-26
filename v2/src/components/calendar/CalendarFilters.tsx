@@ -24,7 +24,7 @@
 "use client";
 
 import * as React from "react";
-import { CaretDownIcon, CaretUpIcon, FunnelIcon as Filter, FunnelSimpleIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, FunnelIcon as Filter, FunnelSimpleIcon } from "@phosphor-icons/react/ssr";
 
 import type { Id } from "@convex/_generated/dataModel";
 import { LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, type LaterDecisionField } from "@convex/lib/laterDecisions";
@@ -351,11 +351,7 @@ export function CalendarFilters({
             <Filter className="size-4" />
             <span className="sm:hidden">Filters</span>{" "}
             <span className="hidden sm:inline">Deadline filters</span>
-            {isFiltersExpanded ? (
-              <CaretUpIcon className="size-4" />
-            ) : (
-              <CaretDownIcon className="size-4" />
-            )}
+            <CaretDownIcon className="fold-caret size-4" />
           </Button>
         </div>
 

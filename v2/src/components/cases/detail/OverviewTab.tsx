@@ -146,7 +146,7 @@ export function OverviewTab({
             </span>{" "}
             {canExpand ? (
               <CaretDownIcon
-                className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isNextUpExpanded && "rotate-180")}
+                className={"fold-caret size-5 shrink-0 text-muted-foreground"}
                 aria-hidden="true"
               />
             ) : navigateUrl ? (

@@ -437,7 +437,7 @@ export default function DevelopersPage() {
                 <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
                 <h3 className="min-w-0 flex-1 font-heading text-lg font-bold underline-offset-4 group-hover:underline">{keepWhole(tag.name)}</h3>{" "}
                 <span className="shrink-0 text-sm text-soft">{`${rows.length} ${rows.length === 1 ? "endpoint" : "endpoints"}`}</span>{" "}
-                <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 fold-caret" />
               </summary>{" "}
               <div className="mt-4">
               <p className="max-w-3xl text-base leading-relaxed text-soft">{keepWhole(tag.description)}</p>{" "}

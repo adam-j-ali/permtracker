@@ -607,7 +607,7 @@ export default function NotificationPreferencesSection({
                   className="flex min-h-11 flex-1 items-start gap-2 text-left disabled:cursor-not-allowed"
                 >
                   <CaretDownIcon
-                    className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", !deadlineRemindersExpanded && "-rotate-90")}
+                    className={"fold-caret mt-0.5 size-4 shrink-0 text-muted-foreground"}
                     aria-hidden="true"
                   />
                   <span className="flex-1 space-y-0.5">

@@ -5,7 +5,7 @@ import { stationName } from "@/lib/greenCard/stationName";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeftIcon,
-  CaretDownIcon,
+  CaretRightIcon,
 } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -271,7 +271,7 @@ function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip:
                 <KeepWhole>{otherRoadsLine(others.map((c) => c.goal))}</KeepWhole>
               </span>
             </span>
-            <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />
+            <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />
           </button>
         ) : null}
       </div>{" "}

@@ -130,7 +130,7 @@ function RowsFold({ title, rows, caseData, office }: { title: string; rows: read
   return (
     <details open={holds || undefined} className="group" style={{ borderTop: "1px solid var(--border)" }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
-        <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-4 fold-caret" weight="bold" aria-hidden="true" />{" "}
         <KeepWhole>{title}</KeepWhole>
       </summary>
       <Cells rows={rows} caseData={caseData} office={office} />

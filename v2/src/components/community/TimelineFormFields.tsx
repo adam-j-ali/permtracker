@@ -491,7 +491,7 @@ function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set })
   return (
     <details className="group/more border-2 border-border p-2" open={Boolean(form.rfeForm)}>
       <summary className={foldCls}>
-        <CaretDownIcon className="size-4 shrink-0 group-open/more:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" /> Got a request for
+        <CaretDownIcon className="size-4 shrink-0 fold-caret" weight="bold" aria-hidden="true" /> Got a request for
         evidence (RFE)?
       </summary>
       <RfeFields uid={uid} form={form} set={set} className="mt-3" />
@@ -1027,7 +1027,7 @@ export function TimelineFormFields({
       {permRoad ? null : (
       <details className="group/more border-2 border-border p-2">
         <summary className={foldCls}>
-          <CaretDownIcon className="size-4 shrink-0 group-open/more:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />
+          <CaretDownIcon className="size-4 shrink-0 fold-caret" weight="bold" aria-hidden="true" />
           {/* The work permit and the travel document are an adjustment's alone: a case abroad is asked its petition only. */}
           <KeepWhole>{` More, if you have it: the ${family ? "I-130" : "I-140"}${route === "adjustment" ? ", the work permit, the travel document" : ""}`}</KeepWhole>
         </summary>

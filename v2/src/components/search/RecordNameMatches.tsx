@@ -11,7 +11,6 @@ import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
 import { recordSet } from "@/lib/search/records";
 import type { NameSuggestion } from "@/lib/search/suggestTypes";
-import { cn } from "@/lib/utils";
 
 /** How many names of each kind the box shows. */
 const SHOWN = 3;
@@ -87,7 +86,7 @@ function NameRow({ kind, name: n, casesOn, onCases, onRows }: { kind: Kind; name
         <button type="button" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen((o) => !o)} className={BUTTON}>
           <span>Other records of it</span>{" "}
           <span className="sr-only">{`for ${n.name}`}</span>
-          <CaretDownIcon aria-hidden="true" weight="bold" className={cn("size-4 shrink-0", open && "rotate-180")} />
+          <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4 shrink-0"} />
         </button>
       </div>{" "}
       {open ? <NameRecords id={listId} kind={kind} name={n} onRows={onRows} /> : null}

@@ -56,7 +56,7 @@ export function ChatStart({ side, onAsk }: { side: Side; onAsk?: (question: stri
       <details className="group/reads">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           What it can read{" "}
-          <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/reads:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground fold-caret" />
         </summary>{" "}
         <div className="text-sm">
           <ul className="list-disc space-y-1 pl-5">

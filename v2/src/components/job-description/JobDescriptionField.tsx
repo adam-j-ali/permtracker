@@ -69,7 +69,7 @@ export function JobDescriptionField({
           ) : description ? (
             <span className="text-sm tabular-nums text-muted-foreground">{formatInt(description.length)} characters</span>
           ) : null}
-          <CaretDownIcon className={cn("size-5 text-muted-foreground transition-transform", isExpanded && "rotate-180")} aria-hidden="true" />
+          <CaretDownIcon className={"fold-caret size-5 text-muted-foreground"} aria-hidden="true" />
         </div>
       </div>
       {isExpanded ? (

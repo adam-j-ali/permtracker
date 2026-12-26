@@ -196,7 +196,7 @@ export default async function OptEmployersPage() {
                     <span>
                       {l.year}: {label(l)}, led by {l.rows[0]?.employer ?? "nobody"}
                     </span>{" "}
-                    <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+                    <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 fold-caret" />
                   </summary>
                   <div className="p-4 pt-0">
                     <SevpEmployerTable list={l} />

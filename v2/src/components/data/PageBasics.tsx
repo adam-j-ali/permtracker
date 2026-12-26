@@ -778,7 +778,7 @@ export function PageBasics({
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6 [&::-webkit-details-marker]:hidden">
               <h3 className="font-heading text-base font-bold">{keepWhole(e.q)}</h3>{" "}
               <CaretDownIcon
-                className="h-5 w-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+                className="h-5 w-5 shrink-0 fold-caret"
                 aria-hidden="true"
               />
             </summary>{" "}

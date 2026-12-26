@@ -83,7 +83,7 @@ export function CollapsibleSection({
             )}
           </span>
           {isComplete && <CheckCircle2 className="size-5 text-primary-text" aria-label="Complete" role="img" />}
-          <CaretDownIcon className={cn("size-5 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
+          <CaretDownIcon className={"fold-caret size-5 text-muted-foreground"} aria-hidden="true" />
         </div>
       </div>
 

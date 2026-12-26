@@ -29,7 +29,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { ArrowSquareOutIcon, CaretDownIcon, CaretUpIcon, WarningIcon as AlertTriangle, XIcon } from "@phosphor-icons/react/ssr";
+import { ArrowSquareOutIcon, CaretDownIcon, WarningIcon as AlertTriangle, XIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { handleOperationError } from "@/lib/errors";
@@ -183,13 +183,10 @@ export default function AutoClosureAlertBanner() {
               size="sm"
               onClick={() => setIsExpanded(!isExpanded)}
               className="text-data-warn-ink p-1"
+              aria-expanded={isExpanded}
               aria-label={isExpanded ? "Collapse alerts" : "Expand alerts"}
             >
-              {isExpanded ? (
-                <CaretUpIcon className="w-4 h-4" />
-              ) : (
-                <CaretDownIcon className="w-4 h-4" />
-              )}
+              <CaretDownIcon className="fold-caret size-4" />
             </Button>
           )}
         </div>

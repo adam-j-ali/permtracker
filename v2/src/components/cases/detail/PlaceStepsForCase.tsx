@@ -98,7 +98,7 @@ export function PlaceStepsForCase({ caseData, className }: { caseData: Record<st
     <details className={cn("group border-2 border-border bg-card", className)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 p-3 [&::-webkit-details-marker]:hidden">
         {head}
-        <CaretDownIcon className="mt-1 size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />
+        <CaretDownIcon className="mt-1 size-5 shrink-0 fold-caret" weight="bold" aria-hidden="true" />
       </summary>{" "}
       <div className="border-t-2 border-border p-3">
         <PlaceSteps

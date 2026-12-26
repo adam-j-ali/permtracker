@@ -106,7 +106,7 @@ export function CodeCards({
       {rest.length ? (
         <details className="group mt-4">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
-            <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+            <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
             {`${rest.length} more ${rest.length === 1 ? "code" : "codes"}, ${formatShareOf(rest[0]!.filings, total)} of filings or fewer each`}
           </summary>
           <div className="mt-3">{grid(rest)}</div>

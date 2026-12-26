@@ -354,7 +354,7 @@ export function ConsularReportForm({
       >
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <CaretDownIcon
-            className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+            className="size-4 shrink-0 fold-caret"
             weight="bold"
             aria-hidden="true"
           />{" "}

@@ -68,7 +68,7 @@ export function ArchiveYear({
             {`${count} ${count === 1 ? noun : plural}`}
           </span>
         </span>{" "}
-        <span className="doc-caret" aria-hidden="true" />
+        <span className="doc-caret fold-caret" aria-hidden="true" />
       </summary>{" "}
       {open ? (
         got.lines ? (
