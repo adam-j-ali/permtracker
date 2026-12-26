@@ -54,6 +54,8 @@ const APPROVED: readonly (readonly [line: number | string, heading: string, text
   ["clause", "Case Data", "Apart from that email, we use it only to show a caution"],
   ["clause", "Case Data", "people there reported each step took, apart from the email described next."],
   ["clause", "Case Data", "The consulate on your case. We use it to email you when people report immigrant visa interviews there again. You can turn this off in Settings."],
+  ["email change", "Account Information", "One-time codes: to confirm your address, when you reset your password and when you change your email, we email you a one-time code. It works once and expires after 10 minutes"],
+  ["email change", "id=\"data-retention-deletion\"", "Changing your email: when you change your account's email in Settings, we keep the old address for 7 days so the change can be undone from a link we send there. Then we delete it from our record of the change, and keep only the day you changed it while a Google sign-in from before the change still opens your account."],
 ];
 
 describe("the privacy lines approved on December 26 2026", () => {

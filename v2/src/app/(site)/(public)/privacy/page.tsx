@@ -137,9 +137,10 @@ export default function PrivacyPage() {
                 never the password itself
               </li>{" "}
               <li>
-                <strong>One-time codes</strong>: to confirm your address, and
-                when you reset your password, we email you a one-time code. It
-                works once and expires after 10 minutes
+                <strong>One-time codes</strong>: to confirm your address,
+                when you reset your password and when you change your email, we
+                email you a one-time code. It works once and expires after 10
+                minutes
               </li>
             </ul>{" "}
 
@@ -2514,6 +2515,14 @@ export default function PrivacyPage() {
                 account&apos;s data are permanently deleted, and the email alerts
                 sent to its address stop. Copies in our backups leave them within
                 about a month (see Section 5)
+              </li>{" "}
+              <li>
+                <strong>Changing your email:</strong> when you change your
+                account&apos;s email in Settings, we keep the old address for 7
+                days so the change can be undone from a link we send there. Then
+                we delete it from our record of the change, and keep only the day
+                you changed it while a Google sign-in from before the change
+                still opens your account.
               </li>{" "}
               <li>
                 <strong>What deleting an account doesn&apos;t remove:</strong>{" "}
