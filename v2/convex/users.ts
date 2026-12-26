@@ -1,6 +1,6 @@
 import { query, mutation, action, internalMutation, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { openIdentity } from "./lib/accountLock";
+import { endSessions, openIdentity } from "./lib/accountLock";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { getCurrentUserId, getCurrentUserIdOrNull, extractUserIdFromAction } from "./lib/auth";
@@ -1268,18 +1268,20 @@ export const legacyPasswordAttempt = internalMutation({
 });
 
 /**
- * Gives an account back its sign-in attempts once an emailed code has set its new password. Without this, someone who
- * reset after ten wrong tries was still refused with the new password on their other devices.
+ * What a finished password reset does beyond the library's own part. The library ends the site's other sessions; this
+ * ends the Chrome extension's too. And it gives the account back its sign-in attempts: without that, someone who reset
+ * after ten wrong tries was still refused with the new password on their other devices.
  */
-export const clearPasswordAttempts = internalMutation({
-  args: { email: v.string() },
+export const afterPasswordReset = internalMutation({
+  args: { email: v.string(), keep: v.id("authSessions") },
   returns: v.null(),
-  handler: async (ctx, { email }) => {
+  handler: async (ctx, { email, keep }) => {
     const account = await ctx.db
       .query("authAccounts")
       .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
       .unique();
     if (!account) return null;
+    await endSessions(ctx, account.userId, keep);
     const limit = await ctx.db
       .query("authRateLimits")
       .withIndex("identifier", (q) => q.eq("identifier", account._id))

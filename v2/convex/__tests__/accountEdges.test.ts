@@ -422,15 +422,23 @@ describe("a code used again, late, or by another browser", () => {
     expect((await finishReset(t, "theirs@example.com", "their own new one", theirReset))?.userId).toBe(owner);
   });
 
-  it("a reset ends every session but the one that finished it", async () => {
+  it("a reset ends every session but the one that finished it, the Chrome extension's too", async () => {
     const t = createTestContext();
     expect(await signUp(t, "ends@example.com", PW)).toBeNull();
-    await verify(t, "ends@example.com");
+    const userId = (await verify(t, "ends@example.com"))!.userId as Id<"users">;
     await signIn(t, "ends@example.com", PW);
+    const extension = (user: Id<"users">, tokenHash: string) =>
+      t.run((ctx) => ctx.db.insert("extensionSessions", { userId: user, tokenHash, extensionId: "x", createdAt: Date.now(), expiresAt: Date.now() + 1e9 }));
+    await extension(userId, "a".repeat(64));
+    const someoneElse = await extension(await google(t, "g-9", { email: "else@example.com" }), "b".repeat(64));
     await askReset(t, "ends@example.com");
+    // A wrong code ends nothing.
+    await expect(finishReset(t, "ends@example.com", "a second password", "WRONG")).rejects.toThrow();
+    expect(await t.run((ctx) => ctx.db.query("extensionSessions").collect())).toHaveLength(2);
     const done = await finishReset(t, "ends@example.com", "a second password");
     const left = await t.run((ctx) => ctx.db.query("authSessions").collect());
     expect(left.map((s) => s._id)).toEqual([done!.sessionId]);
+    expect((await t.run((ctx) => ctx.db.query("extensionSessions").collect())).map((s) => s._id)).toEqual([someoneElse]);
   });
 });
 

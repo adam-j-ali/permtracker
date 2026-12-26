@@ -40,9 +40,13 @@ describe("an older password hash's upgrade at sign-in", () => {
   it("gives the attempts back once a reset has set a new password, and touches no other account's", async () => {
     const { t } = await legacyAccount();
     for (let i = 0; i < 10; i++) await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" });
-    await t.mutation(internal.users.clearPasswordAttempts, { email: "someone-else@example.com" });
+    const keep = await t.run(async (ctx) => {
+      const account = (await ctx.db.query("authAccounts").first())!;
+      return ctx.db.insert("authSessions", { userId: account.userId, expirationTime: Date.now() + 1e9 });
+    });
+    await t.mutation(internal.users.afterPasswordReset, { email: "someone-else@example.com", keep });
     expect(await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" })).toBeNull();
-    await t.mutation(internal.users.clearPasswordAttempts, { email: "pat@example.com" });
+    await t.mutation(internal.users.afterPasswordReset, { email: "pat@example.com", keep });
     expect(await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" })).not.toBeNull();
   });
 

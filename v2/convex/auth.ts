@@ -325,11 +325,12 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
     }
     const result = await authorize(p, ctx);
     // Only after the library accepted the code and set the password: it throws otherwise.
-    if (p.flow === "reset-verification" && result && typeof p.email === "string") {
+    if (p.flow === "reset-verification" && result?.sessionId && typeof p.email === "string") {
       try {
-        await ctx.runMutation(internal.users.clearPasswordAttempts, { email: p.email });
+        await ctx.runMutation(internal.users.afterPasswordReset, { email: p.email, keep: result.sessionId });
       } catch (error) {
-        console.warn("[auth] the sign-in attempts weren't cleared", error instanceof Error ? error.name : "unknown");
+        // The password is changed, so the person isn't told it failed. We are: the extension may still be signed in.
+        await recordError(ctx, "action", "auth.afterPasswordReset", error, { userId: result.userId });
       }
     }
     return result;
