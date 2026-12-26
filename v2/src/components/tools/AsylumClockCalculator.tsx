@@ -12,9 +12,10 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { ANNUAL_FEE, ASYLUM_RULES, COURT_ANNUAL_FEE, FEE_PENALTIES_ON_HOLD, annualFeeDue, asylumClock, renewFrom } from "@/lib/asylumClock";
+import { ANNUAL_FEE, ASYLUM_RULES, COURT_ANNUAL_FEE, FEE_PENALTIES_ON_HOLD, annualFeeDue, asylumClock, clockDays, renewFrom } from "@/lib/asylumClock";
 import { asylumCourtClock } from "@/lib/asylumCourtClock";
 import { readerToday } from "@/lib/readerToday";
+import { daysBetween } from "@/lib/time";
 import { asylumCourtProblems } from "@convex/lib/asylumCourt";
 import { longDate, weekdayName } from "@convex/lib/months";
 
@@ -116,15 +117,21 @@ export function AsylumClockCalculator() {
   const feeDue = ok ? annualFeeDue(filed, today) : null;
   const renewal = DATE_RE.test(cardEnds) ? renewFrom(cardEnds) : null;
   const error = problem ?? r?.error;
+  // Day 150 and day 180. Once passed, the day is known only where nothing ever stopped the clock since the filing day.
+  const neverStopped = !!ok?.running && ok.days === daysBetween(filed, today);
+  const reached = ok?.running && (neverStopped || ok.daysToCard > 0) ? clockDays(ok, today) : null;
+  const applyOn = !reached ? null : reached.applyOn >= today && ok?.canApplyNow ? today : neverStopped || reached.applyOn > today ? reached.applyOn : null;
   const noDayYet = !DATE_RE.test(filed)
     ? "Enter the day your application was filed"
     : error
       ? "Check the days above"
       : courtClock?.state === "missing"
         ? "Add each hearing's code"
-        : ok || courtClock
-          ? "No day while the clock is stopped"
-          : "Enter the days on the clock";
+        : ok?.daysToCard === 0
+          ? `The ${ASYLUM_RULES.cardAfterDays} days have run`
+          : ok || courtClock
+            ? "No day while the clock is stopped"
+            : "Enter the days on the clock";
 
   return (
     <div className="object p-5 sm:p-8">
@@ -199,12 +206,12 @@ export function AsylumClockCalculator() {
       <DateRuler
         className="mt-6"
         from={ok ? filed : null}
-        to={ok?.cardOn ?? null}
+        to={reached?.cardOn ?? null}
         fromLabel="Filed"
         toLabel="A card can be issued from"
         today={today}
         leftWord="to go"
-        marks={ok?.applyOn && ok.cardOn && ok.applyOn !== ok.cardOn ? [{ at: ok.applyOn, label: "File the I-765 from", tone: "good" as const }] : []}
+        marks={applyOn ? [{ at: applyOn, label: "File the I-765 from", tone: "good" as const }] : []}
         emptyHint={noDayYet}
       />{" "}
       <div aria-live="polite">
