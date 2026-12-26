@@ -8,7 +8,7 @@ import { FoldCaret } from "@/components/data/Fold";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { AroundNumbers } from "@/components/uscis/AroundNumbers";
-import { aroundRows, aroundView, numberAt, ROW, type AroundCell, type AroundPack } from "@/lib/aroundMap";
+import { aroundRows, aroundView, drawsMap, MAP_SPAN, numberAt, ROW, type AroundCell, type AroundPack } from "@/lib/aroundMap";
 import { AROUND_SPAN } from "@/lib/aroundSpan";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
@@ -17,7 +17,6 @@ import { monthDay } from "@convex/lib/months";
 /** One square's side in the drawing, and the gap that sets it off. */
 const SIDE = 14;
 const GAP = 2;
-const START = 250;
 const STEP = "inline-grid size-11 shrink-0 place-items-center border-2 border-border bg-card disabled:opacity-40";
 const FILL: Record<string, string> = {
   good: "fill-chart-green",
@@ -77,7 +76,7 @@ function Row({ pack, byPlace, from, form, at, onPick }: { pack: AroundPack; byPl
  */
 export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: AroundPack; ownForm?: string | null }) {
   const id = useId();
-  const [span, setSpan] = useState(START);
+  const [span, setSpan] = useState(MAP_SPAN);
   const [form, setForm] = useState<string | null>(null);
   const [asked, setAsked] = useState<number | null>(null);
   const view = useMemo(() => aroundView(pack, span, form), [pack, span, form]);
@@ -99,6 +98,17 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
       ))}
     </div>
   );
+  if (!drawsMap(pack)) {
+    return (
+      <p className="text-base leading-relaxed">
+        {`Of the ${formatInt(MAP_SPAN * 2)} numbers around yours, ${formatInt(MAP_SPAN)} on each side, our sample checked ${formatInt(aroundView(pack, MAP_SPAN, null).checked)}, too few to draw. `}
+        <a href="#watch" className="link">
+          Follow this receipt
+        </a>{" "}
+        to get an email when it changes.
+      </p>
+    );
+  }
   return (
     <div>
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">

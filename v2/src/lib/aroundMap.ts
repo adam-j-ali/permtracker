@@ -73,6 +73,14 @@ export function aroundView(pack: AroundPack, span: number, form: string | null):
   };
 }
 
+/** The distance each side the drawing opens on: 500 numbers in all. */
+export const MAP_SPAN = 250;
+
+/** Fewer checked numbers than this among those 500, and the drawing is nearly all empty squares: a sentence says so instead. */
+export const MAP_FLOOR = 50;
+
+export const drawsMap = (pack: AroundPack): boolean => aroundView(pack, MAP_SPAN, null).checked >= MAP_FLOOR;
+
 /** How many numbers one row of squares holds. */
 export const ROW = 25;
 
