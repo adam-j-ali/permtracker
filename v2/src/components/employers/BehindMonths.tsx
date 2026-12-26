@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -23,7 +24,7 @@ export function BehindMonths({ behind }: { behind: Behind }) {
         {`DOL is deciding cases filed in ${monthYear(behind.front)}. Of the ${formatInt(behind.filed)} filed in the year before that, ${formatInt(behind.waiting)} are still in analyst review (${formatShareOf(behind.waiting, behind.filed)}). At these employers it's at least twice the share their filing months left waiting for everyone. DOL doesn't say why.`}
       </p>{" "}
       <ChartTips label="PERM cases still in line from months DOL has passed, by employer" className="mt-4">
-        <ol className="divide-y divide-border border-y-2 border-border">
+        <ol id="behind-employers" className="divide-y divide-border border-y-2 border-border">
           {behind.employers.map((r) => {
             const usual = r.expected < 1 ? "fewer than 1" : `about ${formatInt(Math.round(r.expected))}`;
             return (
@@ -55,7 +56,8 @@ export function BehindMonths({ behind }: { behind: Behind }) {
             );
           })}
         </ol>
-      </ChartTips>
+      </ChartTips>{" "}
+      <ListPages listId="behind-employers" total={behind.employers.length} perPage={behind.employers.length} phonePerPage={5} paramKey="behind" noun="employers" />
     </section>
   );
 }
