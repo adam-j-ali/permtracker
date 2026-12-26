@@ -19,7 +19,7 @@ export default function RelatedPosts({ posts }: RelatedPostsProps) {
     <section className="border-t-2 border-border">
       <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 sm:py-12">
         <h2 className={`mb-6 ${CARD_TITLE}`}>Related articles</h2>{" "}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3">
           {posts.slice(0, 3).map((post) => (
             <ContentCard key={`${post.type}-${post.slug}`} post={post} showType />
           ))}
