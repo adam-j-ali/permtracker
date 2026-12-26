@@ -11,7 +11,7 @@
  * @module
  */
 
-import { quoteAsText, replyQuoteOf } from "./lib/replyQuote";
+import { quoteAsText, replyQuoteOf, replySubject } from "./lib/replyQuote";
 import { v } from "convex/values";
 import { internalMutation, internalAction, internalQuery, query, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -337,7 +337,7 @@ export const replyToEmail = internalAction({
     const html = await render(
       AdminEmail({
         recipientName,
-        subject: `Re: ${original.subject}`,
+        subject: replySubject(original.subject),
         body: args.replyBody,
         appUrl: SITE_URL,
         quoted,
@@ -347,7 +347,7 @@ export const replyToEmail = internalAction({
     const { data, error } = await sendOrQueue(ctx, "support-reply", resend, {
       from: fromHeader,
       to: [original.fromEmail],
-      subject: `Re: ${original.subject}`,
+      subject: replySubject(original.subject),
       text,
       html,
       headers: {
@@ -374,7 +374,7 @@ export const replyToEmail = internalAction({
 
     log.info("Reply sent", { resourceId: args.supportEmailId });
 
-    return { success: true, to: original.fromEmail, subject: `Re: ${original.subject}` };
+    return { success: true, to: original.fromEmail, subject: replySubject(original.subject) };
   },
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { QUOTE_MAX, quoteAsText, replyQuoteOf } from "./replyQuote";
+import { QUOTE_MAX, quoteAsText, replyQuoteOf, replySubject } from "./replyQuote";
 
 /** A support reply quotes the person's own message under it, dated in Eastern time, without older mail it quoted. */
 describe("replyQuoteOf", () => {
@@ -67,5 +67,40 @@ describe("replyQuoteOf", () => {
     expect(q?.text).not.toMatch(/<\s*(script|style)/i);
     expect(q?.text).not.toMatch(/<[a-z/!]/i);
   });
+
+  it.each([
+    ["Outlook's rule and header", "________________________________\r\nFrom: A <a@example.com>\r\nSent: Friday, 25 December 2026 17:30:09\r\nTo: B"],
+    ["Outlook's header alone", "From: A <a@example.com>\nDate: Friday, December 25, 2026\nTo: B"],
+    ["the older marker", "-----Original Message-----\nFrom: A"],
+  ])("leaves out the older mail after %s", (_, older) => {
+    // Arrange, Act
+    const q = replyQuoteOf({ bodyText: `Please raise it to 500.\r\n\r\nMaria\r\n\r\n${older}\r\n\r\nOur last answer`, _creationTime: AT }, "Maria");
+    // Assert
+    expect(q?.text).toBe("Please raise it to 500.\n\nMaria");
+  });
+
+  it("keeps a person's own line that starts with From, and a short rule of their own", () => {
+    // Arrange, Act
+    const q = replyQuoteOf({ bodyText: "From: March to June nothing moved.\n____\nIs that normal?", _creationTime: AT }, "Maria");
+    // Assert
+    expect(q?.text).toBe("From: March to June nothing moved.\n____\nIs that normal?");
+  });
+
+  it("drops an email's invisible padding", () => {
+    // Arrange, Act
+    const q = replyQuoteOf({ bodyText: "Hi\u200c\u034f\ufeff \u200c\u034f\ufeff\nthere", _creationTime: AT }, "Maria");
+    // Assert
+    expect(q?.text).toBe("Hi\nthere");
+  });
 });
 
+describe("replySubject", () => {
+  it.each([
+    ["My case", "Re: My case"],
+    ["Re: My case", "Re: My case"],
+    ["Re: RE: re:My case", "Re: My case"],
+    ["Regarding my case", "Re: Regarding my case"],
+  ])("puts one Re: in front of %s", (given, expected) => {
+    expect(replySubject(given)).toBe(expected);
+  });
+});

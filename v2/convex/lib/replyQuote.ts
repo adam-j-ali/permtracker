@@ -35,17 +35,35 @@ const strip = (html: string): string => {
   return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name] ?? "");
 };
 
-/** Where an older message the person quoted starts: an "On ... wrote:" line, or the first "> " line. */
+/** Characters nobody sees: an email's preview padding (joiners, marks, soft hyphens), carried along when it's quoted. */
+const UNSEEN = /[\u00AD\u034F\u200B-\u200F\u2060\uFEFF]+/g;
+
+/** An older message's first line as Outlook writes it: a rule, or "From:" with "Sent:" or "Date:" in the next lines. */
+function outlookStart(lines: readonly string[], i: number): boolean {
+  const from = (n: number) => /^From:\s/.test(lines[n]?.trim() ?? "") && lines.slice(n + 1, n + 4).some((l) => /^(Sent|Date):\s/.test(l.trim()));
+  const line = lines[i]!.trim();
+  if (/^-{2,}\s*Original Message\s*-{2,}$/i.test(line)) return true;
+  return from(i) || (/^_{10,}$/.test(line) && lines.slice(i + 1, i + 4).some((_, n) => from(i + 1 + n)));
+}
+
+/** Where an older message the person quoted starts: an "On ... wrote:" line, the first "> " line, or Outlook's header. */
 function ownPart(text: string): string {
   const lines = text.split("\n");
-  const end = lines.findIndex((l) => /^On .+ wrote:\s*$/.test(l.trim()) || /^>/.test(l.trim()));
+  const end = lines.findIndex((l, i) => /^On .+ wrote:\s*$/.test(l.trim()) || /^>/.test(l.trim()) || outlookStart(lines, i));
   return (end === -1 ? lines : lines.slice(0, end)).join("\n");
+}
+
+/** A reply's subject: the thread's own, behind one "Re:" however many it already carries. */
+export function replySubject(subject: string): string {
+  let own = subject.trim();
+  while (/^re\s*:/i.test(own)) own = own.replace(/^re\s*:\s*/i, "");
+  return `Re: ${own}`;
 }
 
 /** The quote for a stored message, or null when it holds no words. `name` is the greeting's name for the sender. */
 export function replyQuoteOf(msg: { bodyText?: string; bodyHtml?: string; _creationTime: number }, name: string): ReplyQuote | null {
   const raw = msg.bodyText?.trim() ? msg.bodyText : msg.bodyHtml ? strip(msg.bodyHtml) : "";
-  let text = ownPart(raw.replace(/\r\n?/g, "\n"))
+  let text = ownPart(raw.replace(/\r\n?/g, "\n").replace(UNSEEN, ""))
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
