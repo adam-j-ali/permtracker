@@ -27,7 +27,7 @@ describe("the weekly email with today's reminders", () => {
     expect(html).toContain("Your reminders today (2)");
     expect(html).toContain("Check it against your own record.");
     expect(html).toContain("Also this week (1)");
-    expect(count(html, "I-129 RFE response due")).toBe(1);
+    expect(count(html.replace(/<[^>]*>/g, ""), "I-129 RFE response due")).toBe(1);
     expect(html.indexOf("I-94 ends")).toBeLessThan(html.indexOf("Active cases"));
     // The week's own line follows the reminders, over the part it's about.
     expect(count(html, "2 deadlines fall this week.")).toBe(1);

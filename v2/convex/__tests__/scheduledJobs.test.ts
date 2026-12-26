@@ -959,6 +959,7 @@ describe("Scheduled Jobs", () => {
         {
           title: "Your green card",
           step: "Now: Visa availability",
+          track: { states: ["done", "now", "ahead", "ahead"], next: "I-485 or consulate" },
           moves: [`I-140 approved on ${formatWeekdayDay(daysAgo(2))}.`],
           href: `/cases/${mine}`,
         },

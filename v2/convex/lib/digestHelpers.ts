@@ -71,6 +71,12 @@ export interface DigestStats {
  */
 export const WEEK_NOTE_LEAD_DAYS = 28;
 
+/** A road's steps in order, each done, under way or ahead, and the name of the first one ahead. */
+export interface DigestRoadTrack {
+  states: ("done" | "now" | "ahead")[];
+  next?: string;
+}
+
 /**
  * One road on the weekly email of someone waiting on their own green card (convex/lib/digestRoads.ts): what it's
  * called, the step it's on, what moved on it this week, and its page.
@@ -80,6 +86,8 @@ export interface DigestRoad {
   title: string;
   /** The road's step now, as the case header says it (nowStepLabel): "Now: I-140", or null when it has none. */
   step: string | null;
+  /** How far along it is, drawn as one bar; left out for a road that isn't on a step now, or that stopped on one. */
+  track?: DigestRoadTrack;
   /** This week's moves on the road, each one plain sentence, oldest first. */
   moves: string[];
   /** The road's own page, "/cases/<id>". */

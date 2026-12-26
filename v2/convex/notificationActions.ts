@@ -415,6 +415,7 @@ const digestStatsValidator = v.object({
 const digestRoadValidator = v.object({
   title: v.string(),
   step: v.union(v.string(), v.null()),
+  track: v.optional(v.object({ states: v.array(v.union(v.literal("done"), v.literal("now"), v.literal("ahead"))), next: v.optional(v.string()) })),
   moves: v.array(v.string()),
   href: v.string(),
   employer: v.optional(v.array(v.string())),

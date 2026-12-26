@@ -19,7 +19,7 @@ import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } fro
 import { needsStepFigures, roadStepLines, roadStepWindow } from "../../src/lib/caseRoadView";
 import type { EstimateCaseDates, StepFiguresPayload } from "../../src/lib/caseStepEstimates";
 import type { UscisPosted } from "../../src/lib/uscisPosted";
-import type { DigestRoad } from "./digestHelpers";
+import type { DigestRoad, DigestRoadTrack } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import type { EmailedEstimate } from "./emailedEstimate";
 import { h1bSteps } from "./road/h1bSteps";
@@ -125,6 +125,19 @@ export function roadDecisionWindow(figures: StepFiguresPayload | null, decision:
   return w ? { step: decision.step, basis: w.basis, from: w.from, to: w.to } : null;
 }
 
+/**
+ * How far along a road is, for the bar the email draws: its page's own steps, each done, now or ahead. Only while its
+ * header names a step under way, and never for a road stopped on one, which the bar has no honest way to draw.
+ */
+export function roadTrackOf(c: RoadCase): DigestRoadTrack | undefined {
+  if (!nowStepLabel(c)?.startsWith("Now:")) return undefined;
+  const steps = caseRoadView(c);
+  const states = steps.map((s) => s.state);
+  if (states.includes("stopped")) return undefined;
+  const next = steps.slice(states.lastIndexOf("now") + 1).find((s) => s.state === "ahead")?.name;
+  return { states: states as DigestRoadTrack["states"], ...(next ? { next } : {}) };
+}
+
 /** The road's step now, when it's one the app dates; nothing for any other step, or a case with none pending. */
 function roadDecisionOf(c: DigestRoadCase): RoadDecision | undefined {
   if (!needsStepFigures(c as unknown as Record<string, unknown>)) return undefined;
@@ -179,11 +192,13 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),
     ];
     const decision = roadDecisionOf(c);
+    const track = roadTrackOf(c);
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
       // The name the person gave the case wins; two roads with one generated name are told apart by the case's own.
       title: roadNameOf(c, (uses.get(title) || 0) > 1 && who ? `${title} (${who})` : title),
       step: nowStepLabel(c),
+      ...(track ? { track } : {}),
       moves: wasUpdated && moves.length === 0 ? [UPDATED_LINE] : moves,
       href: `/cases/${c._id}`,
       ...(notes.length > 0 ? { notes } : {}),

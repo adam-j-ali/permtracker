@@ -164,6 +164,8 @@ const DARK_MODE_STYLES = [
   "  .ss-now { background-color: #F6C65B !important; color: #000001 !important; }",
   "  .ss-next, .cs-was { background-color: #FAFAFA !important; color: #000001 !important; }",
   "  .ss-ahead { background-color: #3f3f46 !important; color: #D4D4D8 !important; }",
+  "  .ss-cut { border-color: #78787E !important; }",
+  "  .ft-cell { border-color: #52525b; }",
   "  .ns-box { background-color: #3f3f46 !important; border-color: #78787E !important; }",
   "  .bl-track { background-color: #3f3f46 !important; }",
   // Footer copyright, on the body rather than a card. 5.18:1.

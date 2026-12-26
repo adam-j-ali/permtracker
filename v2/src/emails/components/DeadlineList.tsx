@@ -24,12 +24,19 @@ export interface DeadlineListItem {
   note?: string;
 }
 
-const GROUPS: readonly { key: Urgency; label: string; fill: string }[] = [
-  { key: "overdue", label: "Overdue", fill: STATUS_BLOCK.bad.fill },
-  { key: "urgent", label: "This week", fill: STATUS_BLOCK.aside.fill },
-  { key: "upcoming", label: "Next week", fill: STATUS_BLOCK.wait.fill },
-  { key: "later", label: "Coming up", fill: "#2563EB" },
+const GROUPS: readonly { key: Urgency; words: string }[] = [
+  { key: "overdue", words: "Overdue" },
+  { key: "urgent", words: "This week" },
+  { key: "upcoming", words: "Next week" },
+  { key: "later", words: "Coming up" },
 ];
+
+const FILL: Record<Urgency, string> = {
+  overdue: STATUS_BLOCK.bad.fill,
+  urgent: STATUS_BLOCK.aside.fill,
+  upcoming: STATUS_BLOCK.wait.fill,
+  later: "#2563EB",
+};
 
 /** The hero's fill for the most urgent date in the email. */
 export const URGENCY_TINT: Record<Urgency, HeroTint> = { overdue: "bad", urgent: "aside", upcoming: "wait", later: "blue" };
@@ -42,21 +49,26 @@ export function dayWithDistance(d: Pick<DeadlineListItem, "deadlineDate" | "days
 /** "in 7 days", "tomorrow", "2 days overdue", inside a sentence. */
 export const distance = (daysUntil: number): string => formatRelativeDays(daysUntil).toLowerCase();
 
-export function DeadlineList({ items }: { items: readonly DeadlineListItem[] }) {
+/** One heading's rows, each edged in its own urgency's colour; nothing without a row. */
+export function DeadlineRows({ title, items }: { title: string; items: readonly DeadlineListItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <Section>
+      <PartTitle>{`${title} (${items.length})`}</PartTitle>
+      <ItemList
+        items={items.map((r) => ({ mark: FILL[r.urgency], over: r.what, title: r.deadlineType, href: r.href, body: dayWithDistance(r), note: r.note }))}
+      />
+    </Section>
+  );
+}
+
+/** `label` words each heading, when the rows under it come after others ("Also this week"). */
+export function DeadlineList({ items, label = (words) => words }: { items: readonly DeadlineListItem[]; label?: (words: string) => string }) {
   return (
     <>
-      {GROUPS.map(({ key, label, fill }) => {
-        const rows = items.filter((i) => i.urgency === key);
-        if (rows.length === 0) return null;
-        return (
-          <Section key={key}>
-            <PartTitle>{`${label} (${rows.length})`}</PartTitle>
-            <ItemList
-              items={rows.map((r) => ({ mark: fill, over: r.what, title: r.deadlineType, href: r.href, body: dayWithDistance(r), note: r.note }))}
-            />
-          </Section>
-        );
-      })}
+      {GROUPS.map(({ key, words }) => (
+        <DeadlineRows key={key} title={label(words)} items={items.filter((i) => i.urgency === key)} />
+      ))}
     </>
   );
 }

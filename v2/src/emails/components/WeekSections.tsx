@@ -4,7 +4,8 @@
  * which folds the same issue in after their cases (WeeklyDigest.tsx, `FoldedWeek`). One part per section, so the two
  * can't word a figure two ways. Facts with their dates; a section with nothing to say renders nothing.
  */
-import { Link, Section, Text } from "react-email";
+import { Section } from "react-email";
+import type * as React from "react";
 
 import type { DigestData, WatchedCase } from "../../../convex/lib/newsletterCompose";
 import {
@@ -19,76 +20,67 @@ import {
 } from "../../../convex/lib/newsletterCompose";
 import { formatInt } from "../../../convex/lib/format";
 import { SITE_URL } from "../../../convex/lib/links";
-import { EmailButton } from "./EmailButton";
-import { FigureTable } from "./FigureTable";
-import { MONO_STACK, QueueStamp, SANS_STACK } from "./QueueStamp";
+import { BAR_FILL, BarList } from "./BarList";
+import { Facts, ItemList, LineLink, Para, PartTitle, Small } from "./EmailParts";
+import { FigureTiles } from "./FigureTiles";
+import { STATUS_BLOCK } from "./StatusRail";
 
 const site = SITE_URL;
+
+/** One section of the week: its heading, set off from the one above. */
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Section style={{ margin: "0 0 20px 0" }}>
+      <PartTitle>{title}</PartTitle>
+      {children}
+    </Section>
+  );
+}
 
 /** The reader's own watched case: the only part that is theirs, so it goes first. */
 export function WatchedCaseSection({ watchedCase }: { watchedCase: WatchedCase }) {
   const next = watchedCaseNext(watchedCase);
   return (
-    <Section style={weekStyles.yours}>
-      <Text className="em-text-secondary" style={{ ...weekStyles.eyebrow, marginTop: 0 }}>
-        Your case
-      </Text>
-      <Text className="em-text" style={weekStyles.caseNumber}>
-        {watchedCase.caseNumber}
-      </Text>
-      <Text className="em-text-body" style={weekStyles.p}>
-        {watchedCase.status
-          ? `Status when we last checked it for you: ${watchedCase.status}.`
-          : "We haven't recorded a status for it yet."}
-      </Text>
-      {next ? (
-        <Text className="em-text-body" style={weekStyles.p}>
-          {next}
-        </Text>
-      ) : null}
-      <EmailButton href={watchedCase.url} variant="outline">
-        Check it live
-      </EmailButton>
-    </Section>
+    <Part title="Your case">
+      <Facts
+        rows={[
+          { label: "Case number", value: watchedCase.caseNumber, mono: true },
+          ...(watchedCase.status ? [{ label: "Status when we last checked it for you", value: watchedCase.status }] : []),
+        ]}
+      />
+      {watchedCase.status ? null : <Para>We haven&apos;t recorded a status for it yet.</Para>}
+      {next ? <Para>{next}</Para> : null}
+      <LineLink href={watchedCase.url}>Check it live</LineLink>
+    </Part>
   );
 }
 
-/** DOL's queue: the month analyst review is deciding, the average and the pending count. */
-export function QueueSection({ d }: { d: DigestData }) {
-  const queueRows = [
-    ...(d.averageDays !== null ? [{ label: "Average days to a determination", value: formatInt(d.averageDays) }] : []),
-    ...(d.pendingCases !== null ? [{ label: "Pending PERM cases in the live record", value: formatInt(d.pendingCases) }] : []),
+/**
+ * DOL's queue: the month analyst review is deciding, the average and the pending count. `monthSaid` leaves the month
+ * out where the email already opened on it.
+ */
+export function QueueSection({ d, monthSaid = false }: { d: DigestData; monthSaid?: boolean }) {
+  const figures = [
+    ...(d.averageDays !== null ? [{ value: formatInt(d.averageDays), label: "average days to a determination" }] : []),
+    ...(d.pendingCases !== null ? [{ value: formatInt(d.pendingCases), label: "pending PERM cases in the live record" }] : []),
   ];
-  if (!d.frontierMonth && queueRows.length === 0) return null;
+  if (!d.frontierMonth && figures.length === 0) return null;
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        DOL&apos;s queue
-      </Text>
-      {d.frontierMonth ? (
-        <QueueStamp eyebrow="DOL's analysts are deciding cases filed in" month={monthLabel(d.frontierMonth)}>
-          {d.dolAsOf ? `From DOL's page dated ${dateLabel(d.dolAsOf)}.` : null}
-        </QueueStamp>
-      ) : null}
-      {queueRows.length > 0 ? (
-        <FigureTable
-          heading="The queue in numbers"
-          rows={queueRows}
-          provenance={
-            d.dolAsOf
-              ? `DOL's processing-times page as of ${dateLabel(d.dolAsOf)}. The live record as of the week of ${dateLabel(d.weekOf)}.`
-              : `The live record as of the week of ${dateLabel(d.weekOf)}.`
-          }
-        />
-      ) : null}
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}/perm-queue#wait`} className="em-link" style={weekStyles.link}>
-          Processing times
-        </Link>
-      </Text>
-    </Section>
+    <Part title="DOL's queue">
+      {d.frontierMonth && !monthSaid ? <Facts rows={[{ label: ANALYSTS_AT, value: monthLabel(d.frontierMonth) }]} /> : null}
+      {figures.length > 0 ? <FigureTiles tiles={figures} /> : null}
+      <Small>
+        {d.dolAsOf
+          ? `DOL's processing-times page as of ${dateLabel(d.dolAsOf)}. The live record as of the week of ${dateLabel(d.weekOf)}.`
+          : `The live record as of the week of ${dateLabel(d.weekOf)}.`}
+      </Small>
+      <LineLink href={`${site}/perm-queue#wait`}>Processing times</LineLink>
+    </Part>
   );
 }
+
+/** What the queue's month is, before the month itself. */
+export const ANALYSTS_AT = "DOL's analysts are deciding cases filed in";
 
 /**
  * The newest visa bulletin's moves. A bulletin an earlier issue already carried is left out, Monday and Tuesday alike:
@@ -97,47 +89,19 @@ export function QueueSection({ d }: { d: DigestData }) {
 export function BulletinSection({ d }: { d: DigestData; newOnly?: boolean }) {
   if (!d.bulletinMonth || !d.bulletinMoves || d.bulletinRepeat) return null;
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        The {monthLabel(d.bulletinMonth)} visa bulletin
-      </Text>
-      <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={weekStyles.figures}>
-        <tbody>
-          <tr>
-            <td className="em-stat-cell" style={weekStyles.figureCell}>
-              <Text className="em-stat-number" style={weekStyles.figureValue}>
-                {d.bulletinMoves.advanced}
-              </Text>
-              <Text className="em-text-secondary" style={weekStyles.figureLabel}>
-                advanced
-              </Text>
-            </td>
-            <td className="em-stat-cell" style={weekStyles.figureCell}>
-              <Text className="em-stat-number" style={weekStyles.figureValue}>
-                {d.bulletinMoves.held}
-              </Text>
-              <Text className="em-text-secondary" style={weekStyles.figureLabel}>
-                unchanged
-              </Text>
-            </td>
-            <td className="em-stat-cell" style={weekStyles.figureCellLast}>
-              <Text className="em-stat-number" style={weekStyles.figureValue}>
-                {d.bulletinMoves.retrogressed}
-              </Text>
-              <Text className="em-text-secondary" style={weekStyles.figureLabel}>
-                went backwards
-              </Text>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        Final action dates in {d.bulletinMoves.total} category and country cells, compared with the bulletin before it.{" "}
-        <Link href={`${site}/visa-bulletin/${d.bulletinMonth}`} className="em-link" style={weekStyles.link}>
-          Every cutoff and what moved
-        </Link>
-      </Text>
-    </Section>
+    <Part title={`The ${monthLabel(d.bulletinMonth)} visa bulletin`}>
+      <FigureTiles
+        tiles={[
+          { value: String(d.bulletinMoves.advanced), label: "advanced", edge: STATUS_BLOCK.good.fill },
+          { value: String(d.bulletinMoves.held), label: "unchanged", edge: "#B9B9C0" },
+          { value: String(d.bulletinMoves.retrogressed), label: "went backwards", edge: STATUS_BLOCK.bad.fill },
+        ]}
+      />
+      <Small>
+        {`Final action dates in ${d.bulletinMoves.total} category and country cells, compared with the bulletin before it.`}
+      </Small>
+      <LineLink href={`${site}/visa-bulletin/${d.bulletinMonth}`}>Every cutoff and what moved</LineLink>
+    </Part>
   );
 }
 
@@ -145,53 +109,27 @@ export function BulletinSection({ d }: { d: DigestData; newOnly?: boolean }) {
 export function UscisMonthSection({ d }: { d: DigestData }) {
   if (!d.uscisMonth || !uscisMonthIsNews(d)) return null;
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        USCIS&apos;s report for {monthLabel(d.uscisMonth.month)}
-      </Text>
-      <Text className="em-text" style={weekStyles.p}>
-        {uscisMonthSentences(d.uscisMonth).join(" ")}
-      </Text>
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}${USCIS_MONTH_PATH}`} className="em-link" style={weekStyles.link}>
-          Every month since the report began
-        </Link>
-      </Text>
-    </Section>
+    <Part title={`USCIS's report for ${monthLabel(d.uscisMonth.month)}`}>
+      <Para>{uscisMonthSentences(d.uscisMonth).join(" ")}</Para>
+      <LineLink href={`${site}${USCIS_MONTH_PATH}`}>Every month since the report began</LineLink>
+    </Part>
   );
 }
 
 /** USCIS's quarterly medians, the week a quarter first lands. */
 export function UscisSection({ d }: { d: DigestData }) {
   if (!uscisIsNews(d)) return null;
+  const medians = d.uscisMedians ?? [];
+  const longest = Math.max(...medians.map((m) => m.medianMonths));
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        USCIS&apos;s quarterly medians, {d.uscisQuarter}
-      </Text>
-      <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={weekStyles.figures}>
-        <tbody>
-          <tr>
-            {(d.uscisMedians ?? []).map((m, i, arr) => (
-              <td key={m.form} className="em-stat-cell" style={i === arr.length - 1 ? weekStyles.figureCellLast : weekStyles.figureCell}>
-                <Text className="em-stat-number" style={weekStyles.figureValue}>
-                  {monthsLabel(m.medianMonths)}
-                </Text>
-                <Text className="em-text-secondary" style={weekStyles.figureLabel}>
-                  {`${m.label}, months`}
-                </Text>
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        Median months to a decision in the quarter, from USCIS&apos;s own workbook. The 80% figure on USCIS&apos;s processing-times page is a different measure.{" "}
-        <Link href={`${site}/uscis-processing-times`} className="em-link" style={weekStyles.link}>
-          Every form
-        </Link>
-      </Text>
-    </Section>
+    <Part title={`USCIS's quarterly medians, ${d.uscisQuarter}`}>
+      <BarList rows={medians.map((m) => ({ label: `${m.label}: ${monthsLabel(m.medianMonths)} months`, share: (100 * m.medianMonths) / longest, fill: BAR_FILL.count }))} />
+      <Small>
+        Median months to a decision in the quarter, from USCIS&apos;s own workbook. The 80% figure on USCIS&apos;s
+        processing-times page is a different measure.
+      </Small>
+      <LineLink href={`${site}/uscis-processing-times`}>Every form</LineLink>
+    </Part>
   );
 }
 
@@ -199,29 +137,17 @@ export function UscisSection({ d }: { d: DigestData }) {
 export function EmployerMovesSection({ d }: { d: DigestData }) {
   if ((d.employerMoves?.length ?? 0) === 0) return null;
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        Employer-wide moves this week
-      </Text>
-      {(d.employerMoves ?? []).map((m) => (
-        <Text key={`${m.name}-${m.date}-${m.sentence}`} className="em-text-body" style={weekStyles.p}>
-          {m.url ? (
-            <Link href={m.url} className="em-link" style={weekStyles.link}>
-              {m.name}
-            </Link>
-          ) : (
-            m.name
-          )}
-          {`: ${m.sentence} (recorded ${dateLabel(m.date)}).`}
-        </Text>
-      ))}
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        DOL gives no reason for a hold or a batch, and neither do we.{" "}
-        <Link href={`${site}/perm-employers/under-review`} className="em-link" style={weekStyles.link}>
-          Every employer, and following one
-        </Link>
-      </Text>
-    </Section>
+    <Part title="Employer-wide moves this week">
+      <ItemList
+        items={(d.employerMoves ?? []).map((m) => ({
+          title: m.name,
+          href: m.url ?? undefined,
+          body: `${m.sentence} (recorded ${dateLabel(m.date)}).`,
+        }))}
+      />
+      <Small>DOL gives no reason for a hold or a batch, and neither do we.</Small>
+      <LineLink href={`${site}/perm-employers/under-review`}>Every employer, and following one</LineLink>
+    </Part>
   );
 }
 
@@ -229,24 +155,10 @@ export function EmployerMovesSection({ d }: { d: DigestData }) {
 export function RuleMovesSection({ d }: { d: DigestData }) {
   if ((d.ruleMoves?.length ?? 0) === 0) return null;
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        Rules that moved this week
-      </Text>
-      {(d.ruleMoves ?? []).map((m) => (
-        <Text key={`${m.rin}-${m.date}-${m.sentence}`} className="em-text-body" style={weekStyles.p}>
-          {`${m.sentence} `}
-          <Link href={m.url} className="em-link" style={weekStyles.link}>
-            On the record
-          </Link>
-        </Text>
-      ))}
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}/policy-changes#pipeline`} className="em-link" style={weekStyles.link}>
-          Every rule on its way, step by step
-        </Link>
-      </Text>
-    </Section>
+    <Part title="Rules that moved this week">
+      <ItemList items={(d.ruleMoves ?? []).map((m) => ({ title: m.sentence, href: m.url }))} />
+      <LineLink href={`${site}/policy-changes#pipeline`}>Every rule on its way, step by step</LineLink>
+    </Part>
   );
 }
 
@@ -254,102 +166,9 @@ export function RuleMovesSection({ d }: { d: DigestData }) {
 export function NoticesSection({ d }: { d: DigestData }) {
   if (d.notices.length === 0) return null;
   return (
-    <Section>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
-        On the record this week
-      </Text>
-      {d.notices.map((n) => (
-        <Text key={n.url} className="em-text-body" style={weekStyles.p}>
-          {dateLabel(n.publicationDate)}, {n.type}:{" "}
-          <Link href={n.url} className="em-link" style={weekStyles.link}>
-            {n.title}
-          </Link>
-        </Text>
-      ))}
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}/policy-changes`} className="em-link" style={weekStyles.link}>
-          All notices
-        </Link>
-      </Text>
-    </Section>
+    <Part title="On the record this week">
+      <ItemList items={d.notices.map((n) => ({ over: `${dateLabel(n.publicationDate)}, ${n.type}`, title: n.title, href: n.url }))} />
+      <LineLink href={`${site}/policy-changes`}>All notices</LineLink>
+    </Part>
   );
 }
-
-export const weekStyles = {
-  eyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    lineHeight: "20px",
-    margin: "28px 0 8px",
-  },
-  p: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "24px",
-    margin: "0 0 10px",
-  },
-  small: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "8px 0 0",
-  },
-  link: {
-    color: "#000001",
-    fontWeight: 700 as const,
-    textDecoration: "underline",
-  },
-  // The recipient's own block: a hard-edged card, ink border, no fill.
-  yours: {
-    border: "2px solid #000001",
-    padding: "16px 18px 18px",
-    margin: "0 0 24px",
-  },
-  caseNumber: {
-    fontFamily: MONO_STACK,
-    color: "#000001",
-    fontSize: "22px",
-    fontWeight: 700 as const,
-    lineHeight: "28px",
-    margin: "0 0 6px",
-  },
-  figures: {
-    borderCollapse: "collapse" as const,
-    margin: "0 0 10px",
-  },
-  figureCell: {
-    border: "2px solid #000001",
-    borderRight: "none",
-    padding: "14px 10px 12px",
-    textAlign: "center" as const,
-    verticalAlign: "top" as const,
-    width: "33%",
-  },
-  figureCellLast: {
-    border: "2px solid #000001",
-    padding: "14px 10px 12px",
-    textAlign: "center" as const,
-    verticalAlign: "top" as const,
-    width: "34%",
-  },
-  figureValue: {
-    fontFamily: MONO_STACK,
-    color: "#000001",
-    fontSize: "30px",
-    fontWeight: 800 as const,
-    lineHeight: "34px",
-    margin: "0 0 4px",
-  },
-  figureLabel: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "14px",
-    fontWeight: 600 as const,
-    lineHeight: "18px",
-    margin: 0,
-  },
-} as const;

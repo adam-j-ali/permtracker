@@ -31,10 +31,10 @@ export function Small({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A heading for a second part of the email. */
-export function PartTitle({ children }: { children: string }) {
+/** A heading for a second part of the email; `big` over a part that has headings of its own. */
+export function PartTitle({ children, big = false }: { children: string; big?: boolean }) {
   return (
-    <Text className="em-text" style={styles.partTitle}>
+    <Text className="em-text" style={big ? styles.partTitleBig : styles.partTitle}>
       <EmailKeepWhole>{children}</EmailKeepWhole>
     </Text>
   );
@@ -107,7 +107,7 @@ export function Facts({ rows }: { rows: readonly { label: string; value: React.R
  */
 export function ItemList({ items }: { items: readonly { mark?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
   return (
-    <Section style={styles.items}>
+    <Section style={items.some((it) => it.mark) ? styles.itemsMarked : styles.items}>
       {items.map((it, i) => (
         <table key={i} role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} className="em-divider" style={i === 0 ? undefined : styles.item}>
           <tbody>
@@ -168,6 +168,7 @@ const styles = {
   para: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "25px", margin: "0 0 16px 0" },
   small: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "21px", margin: "0 0 12px 0" },
   partTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 8px 0" },
+  partTitleBig: { fontFamily: SANS_STACK, color: "#000001", fontSize: "22px", fontWeight: 700 as const, lineHeight: "28px", margin: "0 0 4px 0" },
   button: { margin: "4px 0 20px 0" },
   linkRow: { margin: 0 },
   link: {
@@ -180,14 +181,15 @@ const styles = {
     display: "inline-block",
     padding: "11px 0",
   },
-  facts: { margin: "0 0 20px 0" },
+  facts: { margin: "0 0 10px 0" },
   factFirst: { padding: "0 0 10px 0" },
   fact: { padding: "10px 0", borderTop: "1px solid #D9D9D9" },
   factLabel: { display: "block", fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px" },
   factValue: { display: "block", fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "25px" },
   caseNumber: { fontFamily: MONO_STACK, fontWeight: 700 as const },
   factMono: { display: "block", fontFamily: MONO_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "25px" },
-  items: { margin: "0 0 20px 0" },
+  items: { margin: "0 0 10px 0" },
+  itemsMarked: { margin: "0 0 20px 0" },
   item: { borderTop: "1px solid #D9D9D9" },
   itemMarked: { padding: "10px 0 10px 14px" },
   itemPlain: { padding: "10px 0" },
