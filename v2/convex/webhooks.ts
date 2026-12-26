@@ -13,7 +13,9 @@
  * A SECRET IS SHOWN ONCE. An endpoint is made in an ACTION, because queries
  * and mutations can't use cryptographic randomness; the action builds the
  * signing secret, encrypts it (convex/lib/crypto.ts) and returns it once.
- * Nothing reads it back except the delivery action that signs with it.
+ * Nothing reads it back except the delivery action that signs with it. A
+ * rotation (rotateSecret) makes a new one the same way; the old one signs
+ * beside it for the 24 hours a rotated API key keeps working, then it's deleted.
  *
  * THE API'S DOOR. The site's /v1/webhooks and /v1/watches routes check the
  * key and its scope, then call the `api*` functions here with the key's
@@ -65,11 +67,12 @@ import { provedEmail } from "./lib/alertWebhooks";
 import { blockOfInput } from "./lib/receiptBlocks";
 import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
 import { watchesFor, watchStateFor } from "./lib/uscisWatchStore";
+import { ROTATION_GRACE_MS } from "./apiKeys";
 import { KEEP_DAYS } from "./webhookDelivery";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
-/** Test events and resends a person may ask for in an hour: each one is a request to their server. */
+/** Test events, resends and new secrets a person may ask for in an hour, together. */
 export const MANUAL_SENDS_PER_HOUR = 20;
 /** Resumes an owner may make in an hour: each releases up to 2,000 held deliveries at once. */
 export const RESUMES_PER_HOUR = 10;
@@ -93,7 +96,7 @@ const failure = v.object({
       v.literal("misconfigured"),
       /** The receipt alert beta is watching all it can: try again later. */
       v.literal("busy"),
-      /** The hour's test events and resends are used: retryAfterSeconds says how long to wait. */
+      /** The hour's test events, resends and new secrets are used: retryAfterSeconds says how long to wait. */
       v.literal("send_limit"),
     ),
   ),
@@ -153,6 +156,8 @@ const endpointRow = v.object({
   url: v.string(),
   events: v.array(v.string()),
   secretHint: v.string(),
+  /** When the secret a rotation replaced stops signing, or null when none is. */
+  previousSecretUntil: v.union(v.number(), v.null()),
   createdAt: v.number(),
   pausedAt: v.union(v.number(), v.null()),
   pauseReason: v.union(v.string(), v.null()),
@@ -173,6 +178,7 @@ function toEndpointRow(e: Doc<"webhookEndpoints">) {
     url: e.url,
     events: e.events,
     secretHint: e.secretHint,
+    previousSecretUntil: e.oldSecretUntil ?? null,
     createdAt: e.createdAt,
     pausedAt: e.pausedAt ?? null,
     pauseReason: e.pauseReason ?? null,
@@ -398,6 +404,95 @@ async function removeEndpoint(ctx: MutationCtx, e: Doc<"webhookEndpoints">): Pro
   await ctx.db.delete(e._id);
 }
 
+const rotated = v.object({
+  ok: v.literal(true),
+  id: v.string(),
+  secret: v.string(),
+  /** When the old secret stops signing. */
+  previousSecretUntil: v.number(),
+});
+type Rotated = typeof rotated.type;
+
+/** Make a new secret for an endpoint, for its owner or a key: the answer is the only time it's shown. */
+async function newSecret(ctx: ActionCtx, owner: { userId: Id<"users"> } | { keyHash: string }, endpointId: string): Promise<Rotated | Failure> {
+  const secret = buildWebhookSecret(randomBytes);
+  const r: { ok: true; id: string; previousSecretUntil: number } | Failure = await ctx.runMutation(internal.webhooks.replaceSecret, {
+    ...owner,
+    endpointId: endpointId.slice(0, 64),
+    secretEnc: await encryptToken(secret),
+    secretHint: secretHint(secret),
+  });
+  return r.ok ? { ...r, secret } : r;
+}
+
+/**
+ * Put a new secret on an endpoint, keeping the old one signing beside it for 24 hours. One rotation at a time, as with
+ * an API key: a second inside the day would end the first one's secret early, or leave three that work.
+ */
+export const replaceSecret = internalMutation({
+  args: {
+    userId: v.optional(v.id("users")),
+    keyHash: v.optional(v.string()),
+    endpointId: v.string(),
+    secretEnc: v.string(),
+    secretHint: v.string(),
+  },
+  returns: v.union(v.object({ ok: v.literal(true), id: v.string(), previousSecretUntil: v.number() }), failure),
+  handler: async (ctx, args): Promise<{ ok: true; id: string; previousSecretUntil: number } | Failure> => {
+    let account: string | undefined;
+    if (args.keyHash !== undefined) {
+      const k = await keyAccount(ctx, args.keyHash);
+      if ("ok" in k) return k;
+      account = k.account.account;
+    } else if (args.userId !== undefined) {
+      account = (await accountOf(ctx, args.userId))?.account;
+    }
+    const e = await accountEndpoint(ctx, account, args.endpointId);
+    if ("ok" in e) return e;
+    const now = Date.now();
+    if (e.oldSecretUntil !== undefined && e.oldSecretUntil > now) {
+      const hours = Math.ceil((e.oldSecretUntil - now) / MS_PER_HOUR);
+      return {
+        ok: false,
+        message: `This endpoint's last secret is still in its 24 hours. Try again in ${hours} ${hours === 1 ? "hour" : "hours"}, once it stops.`,
+      };
+    }
+    const refusal = (await planRefusal(ctx, e.account)) ?? (await manualSendRefusal(ctx, e.userId));
+    if (refusal) return refusal;
+    const until = now + ROTATION_GRACE_MS;
+    await ctx.db.patch(e._id, {
+      secretEnc: args.secretEnc,
+      secretHint: args.secretHint,
+      oldSecretEnc: e.secretEnc,
+      oldSecretUntil: until,
+    });
+    await ctx.scheduler.runAt(until, internal.webhooks.dropOldSecret, { endpointId: e._id, until });
+    return { ok: true, id: e._id as string, previousSecretUntil: until };
+  },
+});
+
+/** Delete the secret a rotation replaced, once its 24 hours are up. `until` names that rotation, so a later one's stays. */
+export const dropOldSecret = internalMutation({
+  args: { endpointId: v.id("webhookEndpoints"), until: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const e = await ctx.db.get(args.endpointId);
+    if (e?.oldSecretUntil === args.until) await ctx.db.patch(e._id, { oldSecretEnc: undefined, oldSecretUntil: undefined });
+    return null;
+  },
+});
+
+/** Replace an endpoint's secret, from Settings. */
+export const rotateSecret = action({
+  args: { endpointId: v.string() },
+  returns: v.union(rotated, failure),
+  handler: async (ctx, args): Promise<Rotated | Failure> => {
+    const identity = await openIdentity(ctx);
+    if (!identity) return { ok: false, message: "Sign in to change a webhook." };
+    return await newSecret(ctx, { userId: extractUserIdFromAction(identity.subject) }, args.endpointId);
+  },
+});
+
 export const deleteEndpoint = mutation({
   args: { endpointId: v.string() },
   returns: v.null(),
@@ -449,14 +544,14 @@ export const resumeEndpoint = mutation({
   },
 });
 
-/** Charge one test event or resend to the account holder's hour, Settings and the API together. */
+/** Charge one test event, resend or new secret to the account holder's hour, Settings and the API together. */
 async function manualSendRefusal(ctx: MutationCtx, userId: Id<"users">): Promise<Failure | null> {
   const r = await checkAndRecordRateLimit(ctx, userId, "webhook-manual-send", { limit: MANUAL_SENDS_PER_HOUR, windowMs: MS_PER_HOUR });
   if (r.allowed) return null;
   const minutes = Math.max(1, Math.ceil(r.resetInMs / 60_000));
   return {
     ok: false,
-    message: `That's ${MANUAL_SENDS_PER_HOUR} test events and resends this hour. Try again in ${minutes} minutes.`,
+    message: `That's ${MANUAL_SENDS_PER_HOUR} test events, resends and new secrets this hour. Try again in ${minutes} minutes.`,
     code: "send_limit",
     retryAfterSeconds: Math.max(1, Math.ceil(r.resetInMs / 1000)),
   };
@@ -915,7 +1010,7 @@ export const apiCreateEndpoint = action({
 });
 
 /** One of the account's own endpoints by its id, or the refusal another account's gets too. */
-async function accountEndpoint(ctx: MutationCtx, account: string, endpointId: string): Promise<Doc<"webhookEndpoints"> | Failure> {
+async function accountEndpoint(ctx: MutationCtx, account: string | undefined, endpointId: string): Promise<Doc<"webhookEndpoints"> | Failure> {
   const id = ctx.db.normalizeId("webhookEndpoints", endpointId.slice(0, 64));
   const e = id ? await ctx.db.get(id) : null;
   return e && e.account === account ? e : { ok: false, message: "No webhook endpoint of yours has that id.", code: "not_found" };
@@ -1006,6 +1101,16 @@ export const apiSendTest = mutation({
     if ("ok" in k) return k;
     const e = await accountEndpoint(ctx, k.account.account, args.endpointId);
     return "ok" in e ? e : await queueTest(ctx, e);
+  },
+});
+
+/** Replace the secret of one of the key's account's endpoints, on the same budget. */
+export const apiRotateSecret = action({
+  args: { keyHash: v.string(), serverSecret: v.string(), endpointId: v.string() },
+  returns: v.union(rotated, failure),
+  handler: async (ctx, args): Promise<Rotated | Failure> => {
+    if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
+    return await newSecret(ctx, { keyHash: args.keyHash }, args.endpointId);
   },
 });
 

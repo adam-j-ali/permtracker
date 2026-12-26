@@ -52,6 +52,8 @@ figures.resend_delivery("jd7", "js7")
 check(calls[-1][0] == "https://permtracker.app/v1/webhooks/jd7/deliveries/js7/resend" and sent[-1][0] == "POST", "a delivery is sent again")
 figures.test_webhook("jd7")
 check(calls[-1][0] == "https://permtracker.app/v1/webhooks/jd7/test" and sent[-1][0] == "POST", "a test event is sent")
+figures.rotate_webhook_secret("jd7")
+check(calls[-1][0] == "https://permtracker.app/v1/webhooks/jd7/rotate-secret" and sent[-1][0] == "POST", "a secret is replaced")
 figures.cases(["P-100-26045-123456", "G-100-26045-123456"])
 check(calls[-1][0] == "https://permtracker.app/v1/cases/batch"
       and sent[-1] == ("POST", b'{"caseNumbers": ["P-100-26045-123456", "G-100-26045-123456"]}'),

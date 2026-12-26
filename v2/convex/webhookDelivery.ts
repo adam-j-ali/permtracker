@@ -71,10 +71,11 @@ const claimed = v.object({
   eventId: v.id("webhookEvents"),
   attempt: v.number(),
   url: v.string(),
-  secretEnc: v.string(),
+  /** The secrets that sign it, encrypted: the endpoint's own, and the one a rotation replaced while it still works. */
+  secretsEnc: v.array(v.string()),
   payload: v.string(),
 });
-type Claimed = { deliveryId: Id<"webhookDeliveries">; eventId: Id<"webhookEvents">; attempt: number; url: string; secretEnc: string; payload: string };
+type Claimed = { deliveryId: Id<"webhookDeliveries">; eventId: Id<"webhookEvents">; attempt: number; url: string; secretsEnc: string[]; payload: string };
 
 /**
  * The delivery is failed for good, and its endpoint pauses: what else is
@@ -166,7 +167,9 @@ export const claimDue = internalMutation({
         attempts: attempt,
         firstAttemptAt: d.firstAttemptAt ?? args.now,
       });
-      out.push({ deliveryId: d._id, eventId: d.eventId, attempt, url: endpoint.url, secretEnc: endpoint.secretEnc, payload: event.payload });
+      const secretsEnc = [endpoint.secretEnc];
+      if (endpoint.oldSecretEnc !== undefined && (endpoint.oldSecretUntil ?? 0) > args.now) secretsEnc.push(endpoint.oldSecretEnc);
+      out.push({ deliveryId: d._id, eventId: d.eventId, attempt, url: endpoint.url, secretsEnc, payload: event.payload });
     }
     return out;
   },
@@ -269,8 +272,8 @@ type Signed = { url: string; headers: Record<string, string>; body: string };
 
 async function sign(d: Claimed): Promise<Signed | Outcome> {
   try {
-    const secret = await decryptToken(d.secretEnc);
-    const headers = await webhookHeaders(secret, `msg_${d.eventId}`, Math.floor(Date.now() / 1000), d.payload);
+    const secrets = await Promise.all(d.secretsEnc.map((s) => decryptToken(s)));
+    const headers = await webhookHeaders(secrets, `msg_${d.eventId}`, Math.floor(Date.now() / 1000), d.payload);
     return { url: d.url, headers, body: d.payload };
   } catch (e) {
     return { ok: false, ours: true, error: `signing failed on our side: ${e instanceof Error ? e.message : String(e)}` };

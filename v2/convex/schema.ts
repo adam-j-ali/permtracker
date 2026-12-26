@@ -3474,6 +3474,9 @@ export default defineSchema({
     events: v.array(v.string()),
     secretEnc: v.string(),
     secretHint: v.string(),
+    /** The secret a rotation replaced: it signs beside the new one until `oldSecretUntil` (24 hours), then it's cleared. */
+    oldSecretEnc: v.optional(v.string()),
+    oldSecretUntil: v.optional(v.number()),
     createdAt: v.number(),
     pausedAt: v.optional(v.number()),
     pauseReason: v.optional(v.string()),

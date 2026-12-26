@@ -121,6 +121,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > secret (`insertEndpoint`); other events are still refused. `POST /v1/watches` answers what's already watched with 200 and
 > `already: true`. Nothing is stored about a request.
 >
+> **A new signing secret (1.26.0).** `POST /v1/webhooks/{id}/rotate-secret` (`webhooks.apiRotateSecret`; Settings'
+> button calls `webhooks.rotateSecret`) puts a new secret on an endpoint and answers it once. The old one signs beside it
+> for 24 hours (`ROTATION_GRACE_MS`, a rotated API key's own), then `dropOldSecret` deletes it. One rotation at a time, on
+> the 20 an hour above. This is the way back from a lost secret.
+>
 > **One receipt number's last status (1.26.0).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a
@@ -330,9 +335,10 @@ The body, the same envelope for every event (`eventBody` in `convex/lib/webhookQ
 
 ### Checking the signature
 
-The key is the endpoint's secret (`whsec_...`, shown once when the endpoint is made) without its `whsec_` prefix,
+The key is the endpoint's secret (`whsec_...`, shown once when it's made) without its `whsec_` prefix,
 base64-decoded. Sign `webhook-id`, `webhook-timestamp` and the raw body joined by dots, with HMAC-SHA256, and compare
-the base64 result with each `v1,` value in `webhook-signature` in constant time. Refuse a timestamp more than five
+the base64 result with each `v1,` value in `webhook-signature` in constant time: for 24 hours after a rotation there are
+two, space-separated, the new secret's and the old one's. Refuse a timestamp more than five
 minutes from your clock. Read the raw bytes as they arrived: parsing the JSON and writing it again changes them.
 
 ```javascript

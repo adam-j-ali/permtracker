@@ -613,7 +613,9 @@ export default function DevelopersPage() {
           </p>{" "}
           <p>
             Sending the same request twice doesn&apos;t make a second one. An endpoint&apos;s signing secret is shown only
-            when it&apos;s made.
+            when it&apos;s made. If you&apos;ve lost it, POST{" "}
+            <code className="font-mono">/v1/webhooks/&#123;id&#125;/rotate-secret</code> gives it a new one. The old one keeps
+            signing beside it for 24 hours, so nothing is refused while you change it.
           </p>{" "}
           <p>Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.</p>{" "}
           <p>

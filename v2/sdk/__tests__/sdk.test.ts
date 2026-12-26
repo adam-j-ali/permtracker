@@ -256,10 +256,12 @@ describe("live lookups, exports and webhooks", () => {
     await pt.webhookDeliveries("jd7", { limit: 5, before: "js7" });
     await pt.resendDelivery("jd7", "js7");
     await pt.testWebhook("jd7");
+    await pt.rotateWebhookSecret("jd7");
     expect(f.mock.calls.map((c) => [c[1]!.method, String(c[0])])).toEqual([
       ["GET", "https://permtracker.app/v1/webhooks/jd7/deliveries?limit=5&before=js7"],
       ["POST", "https://permtracker.app/v1/webhooks/jd7/deliveries/js7/resend"],
       ["POST", "https://permtracker.app/v1/webhooks/jd7/test"],
+      ["POST", "https://permtracker.app/v1/webhooks/jd7/rotate-secret"],
     ]);
   });
 

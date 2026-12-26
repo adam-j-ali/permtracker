@@ -68,6 +68,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   listWebhookDeliveries: { js: "webhookDeliveries", py: "webhook_deliveries" },
   resendWebhookDelivery: { js: "resendDelivery", py: "resend_delivery" },
   testWebhook: { js: "testWebhook", py: "test_webhook" },
+  rotateWebhookSecret: { js: "rotateWebhookSecret", py: "rotate_webhook_secret" },
   listWatches: { js: "watches", py: "watches" },
   createWatch: { js: "watch", py: "watch" },
   deleteWatch: { js: "unwatch", py: "unwatch" },

@@ -7,7 +7,8 @@
  * and the last 30 deliveries, with a resend button on each.
  *
  * An endpoint's signing secret is shown once, in this panel, when it's made;
- * it's stored encrypted and nothing can show it again. A paused endpoint
+ * it's stored encrypted and nothing can show it again. A new one can take its
+ * place, and the old one works for 24 hours more. A paused endpoint
  * (24 hours of failed deliveries) keeps its events until it's resumed.
  */
 
@@ -53,13 +54,14 @@ export default function WebhooksSection() {
   const removeWatch = useMutation(api.webhooks.removeWatch);
   const deleteEndpoint = useMutation(api.webhooks.deleteEndpoint);
   const resumeEndpoint = useMutation(api.webhooks.resumeEndpoint);
+  const rotateSecret = useAction(api.webhooks.rotateSecret);
   const sendTest = useMutation(api.webhooks.sendTest);
   const resend = useMutation(api.webhooks.resend);
 
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>(["case.status_changed"]);
   const [making, setMaking] = useState(false);
-  const [secret, setSecret] = useState<{ url: string; secret: string } | null>(null);
+  const [secret, setSecret] = useState<{ url: string; secret: string; oldUntil?: number } | null>(null);
   const [watchKind, setWatchKind] = useState<"case" | "employer">("case");
   const [watchTarget, setWatchTarget] = useState("");
   const [watching, setWatching] = useState(false);
@@ -74,11 +76,11 @@ export default function WebhooksSection() {
   const atWatchLimit = mine.watches.length >= mine.watchesAllowed;
   const urlById = new Map(mine.endpoints.map((e) => [e.id, e.url]));
 
-  const run = async (key: string, what: () => Promise<unknown>, done: string, failed: string) => {
+  const run = async (key: string, what: () => Promise<unknown>, done: string | null, failed: string) => {
     setBusy((b) => new Set(b).add(key));
     try {
       await what();
-      toast.success(done);
+      if (done) toast.success(done);
     } catch (e) {
       toast.error(errorText(e, failed));
     } finally {
@@ -101,6 +103,16 @@ export default function WebhooksSection() {
     } finally {
       setMaking(false);
     }
+  };
+
+  const rotate = async (e: { id: string; url: string }) => {
+    const r = await rotateSecret({ endpointId: e.id });
+    if (!r.ok) {
+      toast.error(r.message);
+      return;
+    }
+    setSecret({ url: e.url, secret: r.secret, oldUntil: r.previousSecretUntil });
+    toast.success("The new secret is at the top of this section.");
   };
 
   const watch = async () => {
@@ -143,6 +155,7 @@ export default function WebhooksSection() {
           <div className="object mb-6 p-4" role="status">
             <p className="mb-2 text-sm font-bold">
               The signing secret for {secret.url}. Copy it now: it isn&apos;t shown again.
+              {secret.oldUntil ? ` The old one works until ${checkedLabel(secret.oldUntil)}, so change it on your server before then.` : ""}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 break-all bg-tint px-3 py-2 font-mono text-sm border-2 border-border">
@@ -166,6 +179,7 @@ export default function WebhooksSection() {
                 <p className="text-sm text-muted-foreground">
                   {e.events.map((x) => (x in WEBHOOK_EVENT_LABELS ? WEBHOOK_EVENT_LABELS[x as WebhookEvent] : x)).join("; ")}.{" "}
                   Secret ends {e.secretHint}.
+                  {e.previousSecretUntil ? ` The old secret works until ${checkedLabel(e.previousSecretUntil)}.` : ""}
                   {e.lastDeliveryAt ? ` Last delivered ${checkedLabel(e.lastDeliveryAt)}.` : ""}
                 </p>{" "}
                 {e.pausedAt !== null && (
@@ -193,6 +207,17 @@ export default function WebhooksSection() {
                   >
                     Send a test event
                   </Button>{" "}
+                  {noWebhooks || e.previousSecretUntil ? null : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-[44px]"
+                      loading={busy.has(`rotate:${e.id}`)}
+                      onClick={() => void run(`rotate:${e.id}`, () => rotate(e), null, "The secret wasn't replaced. Try again in a moment.")}
+                    >
+                      Replace the secret
+                    </Button>
+                  )}{" "}
                   <Button
                     variant="outline"
                     size="sm"

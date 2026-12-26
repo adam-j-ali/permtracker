@@ -22,7 +22,7 @@ vi.mock("../usage", () => ({
   countCall: (...a: unknown[]) => countCall(...a),
 }));
 
-const { addWatch, createWebhook, deleteWebhook, listDeliveries, listWebhooks, removeWatch, resendDelivery, testWebhook } = await import("../webhooksApi");
+const { addWatch, createWebhook, deleteWebhook, listDeliveries, listWebhooks, removeWatch, resendDelivery, rotateWebhookSecret, testWebhook } = await import("../webhooksApi");
 
 const caller = {
   kind: "key" as const,
@@ -264,6 +264,7 @@ describe("an endpoint's deliveries, tests and resends", () => {
     for (const [id, run] of [
       ["listWebhookDeliveries", (e: string) => listDeliveries(at("/deliveries"), e)],
       ["testWebhook", (e: string) => testWebhook(at("/test", "POST"), e)],
+      ["rotateWebhookSecret", (e: string) => rotateWebhookSecret(at("/rotate-secret", "POST"), e)],
       ["resendWebhookDelivery", (e: string) => resendDelivery(at("/x", "POST"), e, "js7abc123def456ghi789")],
     ] as const) {
       const doc = ENDPOINTS.find((e) => e.id === id)!;

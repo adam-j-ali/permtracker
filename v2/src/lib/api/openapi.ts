@@ -93,8 +93,9 @@ import {
   WebhookDeliveriesSchema,
   WebhookListSchema,
   WebhookQueuedSchema,
+  WebhookRotatedSchema,
 } from "./schemas";
-import { SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED } from "./webhookSamples";
+import { SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED, SAMPLE_ROTATED } from "./webhookSamples";
 import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
@@ -229,7 +230,7 @@ const TIME: ParamDoc = {
 const FORM: ParamDoc = { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765 or I-130. I-485 when left out.", example: "I-485", minLength: 4, maxLength: 12 };
 
 const ENDPOINT_ID: ParamDoc = { name: "id", in: "path", required: true, description: "The endpoint's id, from the list of webhooks.", example: SAMPLE_ENDPOINT_ID, maxLength: 64 };
-const SENDS_AN_HOUR = "An account may send 20 test events and resends an hour, from Settings and the API together.";
+const SENDS_AN_HOUR = "An account may ask for 20 test events, resends and new secrets an hour, from Settings and the API together.";
 
 /** The watches list as the API answers it (convex/webhooks.ts apiList), a receipt number USCIS hasn't issued. */
 const WATCH_LIST_EXAMPLE = {
@@ -239,6 +240,7 @@ const WATCH_LIST_EXAMPLE = {
       url: "https://example.com/hooks/perm",
       events: ["case.status_changed"],
       secretHint: "9f2c",
+      previousSecretUntil: null,
       createdAt: 1764000000000,
       pausedAt: null,
       pauseReason: null,
@@ -399,7 +401,7 @@ const SIGNATURE_HEADERS = [
   { name: "webhook-timestamp", description: "When this attempt was sent, in seconds since 1970. Refuse one more than five minutes off.", example: "1791561600" },
   {
     name: "webhook-signature",
-    description: "v1, and the base64 HMAC-SHA256 of id.timestamp.body keyed by your secret without its whsec_ prefix (base64-decoded): Standard Webhooks.",
+    description: "v1, and the base64 HMAC-SHA256 of id.timestamp.body keyed by your secret without its whsec_ prefix (base64-decoded): Standard Webhooks. For 24 hours after a rotation it holds two of these, space-separated: the new secret's and the old one's.",
     example: "v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=",
   },
 ];
@@ -1274,7 +1276,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     method: "POST",
     summary: "Add a webhook endpoint",
     description:
-      "Add an endpoint: a public https address and the events it wants. The answer carries the signing secret, the only time it's shown; keep it to check each delivery's webhook-signature header. Sending the same request twice doesn't make a second one: the answer is a 200 with the endpoint's id and existing: true, without the secret. Plus has 5 endpoints. Needs the webhooks scope.",
+      "Add an endpoint: a public https address and the events it wants. The answer carries the signing secret, the only time it's shown; keep it to check each delivery's webhook-signature header. Sending the same request twice doesn't make a second one: the answer is a 200 with the endpoint's id and existing: true, without the secret. If you've lost it, POST /webhooks/{id}/rotate-secret makes a new one. Plus has 5 endpoints. Needs the webhooks scope.",
     example: "/webhooks",
     counted: true,
     scope: "webhooks",
@@ -1353,6 +1355,20 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     scope: "webhooks",
     sandboxOwn: true,
     response: { schema: WebhookQueuedSchema, schemaName: "WebhookQueued", example: SAMPLE_QUEUED },
+  },
+  {
+    id: "rotateWebhookSecret",
+    tag: "Webhooks",
+    path: "/webhooks/{id}/rotate-secret",
+    method: "POST",
+    summary: "Replace an endpoint's signing secret",
+    description: `Make a new signing secret for an endpoint. The answer is the only time it's shown. For 24 hours every delivery carries two signatures, the new secret's and the old one's, so your server accepts them before and after you change it. Then the old one is deleted. A second rotation inside those 24 hours is refused. ${SENDS_AN_HOUR} Needs the webhooks scope.`,
+    example: `/webhooks/${SAMPLE_ENDPOINT_ID}/rotate-secret`,
+    params: [ENDPOINT_ID],
+    counted: true,
+    scope: "webhooks",
+    sandboxOwn: true,
+    response: { schema: WebhookRotatedSchema, schemaName: "WebhookRotated", example: SAMPLE_ROTATED },
   },
   {
     id: "listWatches",

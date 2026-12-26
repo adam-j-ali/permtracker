@@ -6,6 +6,7 @@
 - `cases(case_numbers)` and the command `permtracker cases <number> ...`: up to 25 DOL cases in one request.
 - `receipt_status(receipt)` and the command `permtracker receipt <number>`: The last status we saw for one USCIS receipt number. For your own case, or one whose owner asked you to check it.
 - `create_webhook()` with an address and events you already have answers that endpoint, with `existing` true and no secret.
+- `rotate_webhook_secret(endpoint_id)` and the command `webhooks rotate`: a new signing secret, with the old one still working for 24 hours. `verify_webhook` needs no change.
 
 ## 0.7.0
 

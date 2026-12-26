@@ -33,7 +33,7 @@ COMMANDS = {
     "export": "a whole search, CSV by default: cases (the case search's name=value parameters), employers, law-firms or occupations (q=...)",
     "watch": "watch a case for your webhooks (--employer <slug> for an employer); --receipt <number> or --block <block> [--form <form>] for email alerts after you confirm by email; nothing after it lists your watches",
     "unwatch": "stop watching a case (--employer <slug>, --receipt <id> or --block <block>)",
-    "webhooks": "your webhook endpoints; webhooks add <url> <event ...>; webhooks remove <id>; webhooks deliveries <id> [a page's next]; webhooks resend <id> <delivery id>; webhooks test <id>",
+    "webhooks": "your webhook endpoints; webhooks add <url> <event ...>; webhooks remove <id>; webhooks deliveries <id> [a page's next]; webhooks resend <id> <delivery id>; webhooks test <id>; webhooks rotate <id> (a new secret, shown once)",
     "me": "your key, your plan and what you've used",
     "login": "save your key", "logout": "forget it",
 }
@@ -172,12 +172,13 @@ def run(argv: list) -> int:
             if len(rest) < 2:
                 raise PermTrackerError(400, "missing_argument", f"Give an https address and at least one event: {', '.join(WEBHOOK_EVENTS)}.")
             ans = pt.create_webhook(rest[0], rest[1:])
-        elif sub in ("remove", "deliveries", "resend", "test"):
+        elif sub in ("remove", "deliveries", "resend", "test", "rotate"):
             if not rest:
                 raise PermTrackerError(400, "missing_argument", "Give an endpoint's id (list them with webhooks).")
             if sub == "remove": ans = pt.delete_webhook(rest[0])
             elif sub == "deliveries": ans = pt.webhook_deliveries(rest[0], before=rest[1] if len(rest) > 1 else None)
             elif sub == "test": ans = pt.test_webhook(rest[0])
+            elif sub == "rotate": ans = pt.rotate_webhook_secret(rest[0])
             elif len(rest) < 2:
                 raise PermTrackerError(400, "missing_argument", "Give the delivery's id (list them with webhooks deliveries).")
             else: ans = pt.resend_delivery(rest[0], rest[1])
@@ -185,7 +186,7 @@ def run(argv: list) -> int:
             ans = pt.webhooks()
             ans.data = ans.data.get("endpoints")
         else:
-            print(f'Unknown webhooks command "{sub}": use add, remove, deliveries, resend or test, or nothing to list them.', file=sys.stderr)
+            print(f'Unknown webhooks command "{sub}": use add, remove, deliveries, resend, test or rotate, or nothing to list them.', file=sys.stderr)
             return 1
     else: ans = pt.me()
     if a.json:

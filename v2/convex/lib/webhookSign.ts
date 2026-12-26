@@ -11,8 +11,10 @@
  *
  * The HMAC key is the endpoint's secret without its `whsec_` prefix,
  * base64-decoded, so any Standard Webhooks library (svix's included) checks
- * it. The secret is shown once when the endpoint is made and stored
- * encrypted (convex/lib/crypto.ts), because signing needs it back.
+ * it. The secret is shown once, when it's made, and stored encrypted
+ * (convex/lib/crypto.ts), because signing needs it back. For 24 hours after a
+ * rotation the signature header carries two values, space-separated: the new
+ * secret's and the old one's, so a receiver holding either accepts it.
  *
  * Pure, no Convex imports: the delivery action, the SDKs and the tests use it.
  */
@@ -102,13 +104,14 @@ export async function signWebhook(secret: string, id: string, timestamp: number,
   return `v1,${toBase64(new Uint8Array(mac))}`;
 }
 
-export async function webhookHeaders(secret: string, id: string, timestamp: number, body: string): Promise<Record<string, string>> {
+/** A delivery's headers, signed with each of `secrets`: one, or the new and the old during a rotation. */
+export async function webhookHeaders(secrets: readonly string[], id: string, timestamp: number, body: string): Promise<Record<string, string>> {
   return {
     "Content-Type": "application/json",
     "User-Agent": "PERMTrackerWebhooks/1.0 (+https://permtracker.app/developers#webhooks)",
     "webhook-id": id,
     "webhook-timestamp": String(timestamp),
-    "webhook-signature": await signWebhook(secret, id, timestamp, body),
+    "webhook-signature": (await Promise.all(secrets.map((s) => signWebhook(s, id, timestamp, body)))).join(" "),
   };
 }
 
