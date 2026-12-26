@@ -313,7 +313,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/components/tools/QueueMonthChart.tsx", DESIGN, "DONE_PCT"),
   ...not("src/components/tools/QueueTape.tsx", DESIGN, "PHONE_AHEAD_LABEL_MIN_SHARE"),
   ...not("src/components/tools/RateBars.tsx", FLOOR, "RATE_FLOORS", "DEFAULT_RATE_FLOOR"),
-  ...not("src/components/tools/planner/PlanTimeline.tsx", DESIGN, "MIN_BAR_PCT", "TODAY_CLEARANCE_PCT"),
+  ...not("src/components/tools/planner/PlanTimeline.tsx", DESIGN, "MIN_BAR_PCT", "TODAY_CLEARANCE_PCT", "TODAY_AT_EDGE_PCT", "TODAY_EDGE_CLEARANCE_PCT"),
   ...not("src/components/ui/refresh-when-stale.tsx", STALE, "STALE_AFTER_MS"),
   ...not("src/components/wages/PayByYear.tsx", CUT_OFF, "COMPOSITION_RATIO"),
   ...not("src/components/wages/SplitLadderNote.tsx", CUT_OFF, "SPLIT_RATIO"),
