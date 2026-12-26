@@ -340,7 +340,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Does my I-693 medical expire, and when should I do it?](https://permtracker.app/guides/i693-medical-exam)
 - [Can I change jobs with an I-485 pending?](https://permtracker.app/guides/three-180-day-clocks)
 - [What does 'I-485J approved' mean?](https://permtracker.app/guides/i485-vs-i485j-supplement-j)
-- [My card was produced. When does it arrive?](https://permtracker.app/guides/what-uscis-case-statuses-mean#statuses-about-your-card)
+- [My card was produced. When does it arrive?](https://permtracker.app/guides/what-uscis-case-statuses-mean#your-card-usually-days-away)
 - [When is my RFE response due?](https://permtracker.app/tools/rfe-response-deadline)
 - [How long does USCIS take after an RFE response?](https://permtracker.app/green-card-timelines#rfe-h)
 - [What does USCIS's I-485 pending inventory count?](https://permtracker.app/guides/i485-inventory-month-by-month#what-it-counts)
