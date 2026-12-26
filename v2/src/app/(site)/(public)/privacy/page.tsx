@@ -6,6 +6,7 @@
  *
  */
 
+import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
@@ -1149,6 +1150,17 @@ export default function PrivacyPage() {
                     "They count only toward the anonymous medians"}
                 </KeepWhole>
               </li>{" "}
+              {AFTER_CARD_TIMELINES_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"You can also share an I-751 or an N-400 on its own: the days it was filed, your biometrics were " +
+                      "taken, your interview was held and it was approved or denied, for an N-400 the day of your " +
+                      "oath, and the USCIS office that has it. Each is optional. We never ask for your name, your " +
+                      "A-number or a receipt number. They count in totals from at least five people. If you tick " +
+                      "\"Show my timeline in the public lists\", the list shows days from filing, never the dates."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
               <li>
                 <KeepWhole>
                   {"If you share an asylum timeline: the days your I-589 was filed, your fingerprints were taken, " +

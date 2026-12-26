@@ -1921,6 +1921,10 @@ export default defineSchema({
         // Asylum (lib ASYLUM_CATEGORY): its own group, in no green card list or figure. Every save refuses it while
         // ASYLUM_TIMELINES_OPEN is off.
         v.literal("asylum"),
+        // An I-751 or an N-400 shared on its own (lib/afterCardTimeline.ts): each its own group, refused while
+        // AFTER_CARD_TIMELINES_OPEN is off.
+        v.literal("i751"),
+        v.literal("n400"),
       ),
     ),
     country: v.optional(
@@ -2046,6 +2050,17 @@ export default defineSchema({
     asylumDecidedOn: v.optional(v.string()),
     asylumOutcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
     asylumOffice: v.optional(v.string()),
+    /**
+     * An I-751's or an N-400's own days and USCIS office (lib/afterCardTimeline.ts), on no other kind. A listed one's row
+     * gives days from filing, never a date or a month.
+     */
+    afterFiledOn: v.optional(v.string()),
+    afterBiometricsOn: v.optional(v.string()),
+    afterInterviewOn: v.optional(v.string()),
+    afterApprovedOn: v.optional(v.string()),
+    afterDeniedOn: v.optional(v.string()),
+    afterOathOn: v.optional(v.string()),
+    afterOffice: v.optional(v.string()),
     /** Papers beside the case (lib PAPER_KINDS), one of each. Every save refuses them while PAPERS_OPEN is off. */
     papers: v.optional(
       v.array(
@@ -2088,6 +2103,7 @@ export default defineSchema({
     .index("by_perm_checked", ["permCheckedAt"])
     .index("by_editKeyHash", ["editKeyHash"])
     .index("by_fieldOffice", ["fieldOffice"])
+    .index("by_category", ["category"])
     .index("by_status_created", ["status", "createdAt"])
     .index("by_editedAt", ["editedAt"]),
 

@@ -206,7 +206,7 @@ def main() -> int:
         "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
         "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
         *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")),
-        "i751-interview", "n400-interview", "i821", "i821-bio", "i821d-bio", "i821d-first", "i821d-renewal", "i730", "wage-redetermination",
+        "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-bio", "i821d-bio", "i821d-first", "i821d-renewal", "i730", "wage-redetermination",
         "wage-director", "wage-balca", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied", "i130-interview",
         "hold-visa", "hold-documents-visa", "visa-passport"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")

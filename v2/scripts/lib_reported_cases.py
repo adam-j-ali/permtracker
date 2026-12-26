@@ -68,7 +68,8 @@ DATE_FIELDS = (
     # A relative's petition's own evidence request, a fiancé(e)'s I-129F and an O-1 petition.
     "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
     # After the green card: the conditions removed, and citizenship to the oath.
-    "i751_filed", "i751_interview", "i751_approved", "n400_filed", "n400_interview", "n400_oath",
+    "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied",
+    "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
     # TPS (the I-821) and DACA (the I-821D), from saved cases that count.
     "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
     # An asylee's relative petition, and the three reviews of a prevailing wage, each asked for and answered.
@@ -82,7 +83,8 @@ DATE_FIELDS = (
 # case to list or count (`on_the_road`).
 PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
                "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
-               "i751_filed", "i751_interview", "i751_approved", "n400_filed", "n400_interview", "n400_oath",
+               "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied",
+               "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
                "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
                "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered",
                "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered", *STATUS_DATES)
@@ -169,7 +171,7 @@ def progress(field: str, v: str) -> int:
 # Facebook groups' posts are typed in by hand, so they rank after Reddit and before Telegram's parsed
 # posts; never as a sheet, which any name not listed here is. WhatsApp's exported chats are parsed like Telegram's,
 # and rank just after them, and Discord's channel posts, parsed the same way, after those.
-SOURCE_RANK = {"timeline": 0, "consular-report": 1, "app": 2, "visastats": 30, "reddit": 40, "facebook": 45,
+SOURCE_RANK = {"timeline": 0, "consular-report": 1, "app": 2, "after-card": 3, "visastats": 30, "reddit": 40, "facebook": 45,
                "telegram": 50, "whatsapp": 55, "discord": 57}
 SHEET_RANK = 20  # any other source name is a community sheet's key
 # Countries with their own line in the Visa Bulletin: never "rest of world".

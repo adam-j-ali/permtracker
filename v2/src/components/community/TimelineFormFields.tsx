@@ -895,7 +895,8 @@ export function Contacts({ uid, form, set }: { uid: string; form: TimelineInput;
   );
 }
 
-export function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set; kept: string }) {
+/** `formName`: an I-751 or an N-400 shared on its own, listed on that form's page with no month (the Privacy Policy's "Timelines You Share"). */
+export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput; set: Set; kept: string; formName?: string }) {
   return (
     <div className="border-2 border-border bg-background p-4">
       <label className="flex min-h-11 items-start gap-3 text-base">
@@ -906,14 +907,15 @@ export function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set
           onChange={(e) => set("public", e.target.checked)}
         />
         <span>
-          <b className="font-semibold">Show my timeline in the public lists.</b> A case number or an employer never shows there. A row is the
-          month you filed and how many days each step took.
+          <b className="font-semibold">Show my timeline in the public lists.</b> {formName
+            ? "A row is how many days after filing each step came, never the dates."
+            : "A case number or an employer never shows there. A row is the month you filed and how many days each step took."}
         </span>
       </label>{" "}
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Either way, once we&apos;ve checked it, your dates count toward the anonymous medians on the{" "}
-        <Link href="/green-card-timelines" className="link">
-          green card timelines
+        Either way, once we&apos;ve checked it, your dates count toward the anonymous {formName ? "totals" : "medians"} on the{" "}
+        <Link href={formName ? `/uscis-processing-times/${formName.toLowerCase()}` : "/green-card-timelines"} className="link">
+          {formName ? keepWhole(formName) : "green card timelines"}
         </Link>{" "}
         page. {kept}
       </p>

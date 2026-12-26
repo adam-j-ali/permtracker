@@ -130,11 +130,17 @@ STATUS_STEPS = tuple(
         _s(f"ead-{k}-card", f"{name}, approved to the card in hand", f"ead_{k}_approved", f"ead_{k}_card", "side"),
     )
 )
-# Steps only saved cases that count give (convex/lib/countedFacts.ts): a figure over everyone, under the floor unnamed, in no
-# row or step of the search.
+# Steps only saved cases that count (convex/lib/countedFacts.ts), or an I-751 or N-400 shared on its own
+# (convex/lib/afterCardTimeline.ts), give: a figure over everyone, under the floor unnamed, in no row or step of the search.
 SAVED_STEPS = (
-    _s("i751-interview", "I-751, filed to the interview", "i751_filed", "i751_interview", "side"),
-    _s("n400-interview", "N-400, filed to the interview", "n400_filed", "n400_interview", "side"),
+    # What comes after the green card counts from whichever case holds it (`every`): how the card came changes neither wait.
+    _s("i751-bio", "I-751, filed to biometrics", "i751_filed", "i751_biometrics", "side", every=True),
+    _s("i751-interview", "I-751, filed to the interview", "i751_filed", "i751_interview", "side", every=True),
+    _s("i751-denied", "I-751, filed to denied", "i751_filed", "i751_denied", "side", every=True),
+    _s("n400-bio", "N-400, filed to biometrics", "n400_filed", "n400_biometrics", "side", every=True),
+    _s("n400-interview", "N-400, filed to the interview", "n400_filed", "n400_interview", "side", every=True),
+    _s("n400-approved", "N-400, filed to approved", "n400_filed", "n400_approved", "side", every=True),
+    _s("n400-denied", "N-400, filed to denied", "n400_filed", "n400_denied", "side", every=True),
     _s("i821", "TPS on Form I-821, filed to approved", "i821_filed", "i821_approved", "side"),
     _s("i821-bio", "TPS on Form I-821, filed to biometrics", "i821_filed", "i821_biometrics", "side"),
     _s("i821d-bio", "DACA on Form I-821D, filed to biometrics", "i821d_filed", "i821d_biometrics", "side"),
@@ -192,8 +198,8 @@ SIDE_STEPS = (
        premium_field="o1_premium", premium_since=None),
     _s("o1-regular", "O-1 petition, filed to approved, regular", "o1_filed", "o1_approved", "side", "regular",
        premium_field="o1_premium", premium_since=None),
-    _s("i751", "I-751, filed to approved", "i751_filed", "i751_approved", "side"),
-    _s("n400", "N-400, filed to the oath", "n400_filed", "n400_oath", "side"),
+    _s("i751", "I-751, filed to approved", "i751_filed", "i751_approved", "side", every=True),
+    _s("n400", "N-400, filed to the oath", "n400_filed", "n400_oath", "side", every=True),
     *STATUS_STEPS,
     *SAVED_STEPS,
     # The filing window by category, for the reports that name one (the step itself counts every report).
@@ -829,7 +835,7 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
         for s in STEPS + (PLACED_SIDE if basis == "employment" else ()):
             if basis == "employment" and s.get("family_only"):
                 continue
-            pool = cases if s["group"] == "consular" and basis == "employment" else own
+            pool = cases if (s["group"] == "consular" or s.get("every")) and basis == "employment" else own
             rows = sorted([(e - DAYS_FROM).days, d] for e, d in spans(pool, s) if DAYS_FROM <= e <= today)
             if not rows:
                 continue
@@ -972,7 +978,7 @@ def step_places(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> di
             if places:
                 steps.append({"id": s["id"], "label": s["label"], "group": s["group"], "places": places})
             else:
-                every = s["group"] == "consular" and basis == "employment"
+                every = (s["group"] == "consular" or s.get("every")) and basis == "employment"
                 n = step_figure(cases if every else own, s, today)["n"]
                 if n:
                     thin.append({"id": s["id"], "label": s["label"], "n": n})

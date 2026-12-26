@@ -103,6 +103,45 @@ const DOT: Record<string, string> = {
 /** A mark's outline: the green card a diamond, biometrics and a denial a square, every other step a circle. */
 const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biometricsOn" || id.endsWith("DeniedOn") ? "" : "rounded-full");
 
+/** One step's mark, by the step's id: the same on every list of shared timelines. */
+export const markLook = (id: string) => cn(DOT[id], shape(id));
+
+/** How many days a list's tracks run to: past its longest case, in whole quarters of a year, never under one year. */
+export const trackSpan = (days: readonly number[]) => Math.ceil(Math.max(365, ...days) / 90) * 90;
+
+/** One case as marks on a line, each placed by its days from the first step. A picture of the words beside it, so hidden from a screen reader. */
+export function StepTrack({ marks, span }: { marks: readonly { id: string; day: number; look: string; tip: string }[]; span: number }) {
+  return (
+    <div className="relative mx-1.5 h-5" aria-hidden="true">
+      <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-chart-sage" />
+      {marks.map((m) => (
+        <span
+          key={m.id}
+          data-tip={m.tip}
+          className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", m.look)}
+          style={{ left: `${Math.max(0, Math.min(100, (m.day / span) * 100))}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** What each mark on a list's tracks means. */
+export function MarkKey({ marks }: { marks: readonly { id: string; look: string; words: string }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What each mark means">
+      {marks.map((m) => (
+        <Fragment key={m.id}>
+          {" "}
+          <li className="inline-flex items-center gap-2">
+            <span className={cn("inline-block size-3 border-input border", m.look)} aria-hidden="true" /> {keepWhole(m.words)}
+          </li>
+        </Fragment>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * The figures beside the case: each form's RFEs, the I-485's Supplement J, a student's OPT work permits and the I-539s,
  * from every source that reports one, and a spouse's H-4 papers, which only the timelines saved on PERM Tracker carry
@@ -157,22 +196,7 @@ export function BesideTheCase({
 /** The marks the board draws: only the steps somebody listed here has. */
 export function BoardKey({ rows }: { rows: readonly BoardRow[] }) {
   const drawn = new Set(rows.flatMap((r) => rowMarks(r).map((m) => m.id)));
-  return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What each mark means">
-      {STOPS.filter((s) => drawn.has(s.id)).map((s) => (
-        <Fragment key={s.id}>
-          {" "}
-          <li className="inline-flex items-center gap-2">
-            <span
-              className={cn("inline-block size-3 border-input border", DOT[s.id], shape(s.id))}
-              aria-hidden="true"
-            />{" "}
-            {keepWhole(s.short)}
-          </li>
-        </Fragment>
-      ))}
-    </ul>
-  );
+  return <MarkKey marks={STOPS.filter((s) => drawn.has(s.id)).map((s) => ({ id: s.id, look: markLook(s.id), words: s.short }))} />;
 }
 
 const dayName = (iso: string) =>
@@ -303,9 +327,7 @@ const startText = (r: BoardRow) => {
 
 export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   const marks = rows.map(rowMarks);
-  const far = Math.max(365, ...marks.flatMap((m) => m.map((s) => s.day)));
-  const span = Math.ceil(far / 90) * 90;
-  const at = (d: number) => `${Math.max(0, Math.min(100, (d / span) * 100))}%`;
+  const span = trackSpan(marks.flatMap((m) => m.map((s) => s.day)));
   const routeName = (r: BoardRow) => (r.route ? (label(ROUTES, r.route) ?? "").replace(/ \(.*\)$/, "") : "");
   // Said on a row only where the rows differ: one route for everybody is no news on each.
   const routes = new Set(rows.map(routeName));
@@ -372,17 +394,14 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
               <td className={cn(cell, "max-sm:hidden")}>{keepWhole(startText(r))}{" "}</td>
               <td className={cell}>
                 {shown.length > 0 ? (
-                  <div className="relative mx-1.5 h-5" aria-hidden="true">
-                    <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-chart-sage" />
-                    {shown.map((s) => (
-                      <span
-                        key={s.id}
-                        data-tip={`${stopName(s.id, r.route)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`}
-                        className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", DOT[s.id], shape(s.id))}
-                        style={{ left: at(s.day) }}
-                      />
-                    ))}
-                  </div>
+                  <StepTrack
+                    span={span}
+                    marks={shown.map((s) => ({
+                      ...s,
+                      look: markLook(s.id),
+                      tip: `${stopName(s.id, r.route)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`,
+                    }))}
+                  />
                 ) : null}{" "}
                 <span className="block text-sm">
                   {later.length

@@ -7,6 +7,7 @@ import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
+import { AFTER_CARD_TIMELINES_OPEN } from "./lib/afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
@@ -4099,7 +4100,7 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const refused = await watchedGate(req);
     if (refused) return refused;
-    const [timelines, consular, cases, reports, details, asylum] = await Promise.all([
+    const [timelines, consular, cases, reports, details, asylum, afterCard] = await Promise.all([
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.
@@ -4111,8 +4112,10 @@ http.route({
       // Asylum timelines, in their own list with no date, for their totals only. While they're closed there's no such
       // list, and the server drops the totals it had.
       ASYLUM_TIMELINES_OPEN ? ctx.runQuery(internal.communityTimelines.exportAsylum, {}) : null,
+      // An I-751 or an N-400 shared on its own, for those two forms' totals only.
+      AFTER_CARD_TIMELINES_OPEN ? ctx.runQuery(internal.communityTimelines.exportAfterCard, {}) : null,
     ]);
-    return serverJson({ ok: true, timelines, consular, cases, reports, details, ...(asylum ? { asylum } : {}) }, 200);
+    return serverJson({ ok: true, timelines, consular, cases, reports, details, ...(asylum ? { asylum } : {}), ...(afterCard ? { afterCard } : {}) }, 200);
   }),
 });
 
