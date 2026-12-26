@@ -16,11 +16,13 @@ import { LATER_DATES_COUNTED, LATER_DATES_VERSION, countsLaterDates, laterDates 
 const SECRET = "test-watched-secret-0123456789";
 
 /** The minimal valid case (the cases table's whole shape), with the dates a test sets. */
+let cases = 0;
 const caseRow = (userId: Id<"users">, over: Record<string, unknown> = {}) => ({
   userId,
   employerName: "ACME Robotics",
   positionTitle: "Engineer",
-  caseNumber: "G-100-26100-111111",
+  // Its own number each time: two copies of one number count as one case.
+  caseNumber: `G-100-26100-${String(++cases).padStart(6, "0")}`,
   caseStatus: "i140" as const,
   progressStatus: "working" as const,
   rfiEntries: [],

@@ -23,9 +23,12 @@ export function factsOpen(): boolean {
 
 /**
  * Whether the dates an account already counted, before the policy named every fact, go on counting until it answers the
- * one question. The policy says these facts count only after a yes, so they wait for it.
+ * one question. On once the live policy says so ("If you already count your cases, the dates you agreed to keep
+ * counting"); its country, office and the rest still wait for a yes, and a no stops everything.
  */
-export const EARLIER_DATES_COUNT = false as boolean;
+export function earlierDatesCount(): boolean {
+  return process.env.EARLIER_DATES_OPEN === "on";
+}
 
 interface Holder {
   user: { signupPolicyVersion?: string } | null | undefined;
