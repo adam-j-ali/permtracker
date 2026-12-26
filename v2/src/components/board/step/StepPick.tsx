@@ -40,7 +40,7 @@ import {
   type StepBar,
 } from "@/lib/step/summary";
 import { cn } from "@/lib/utils";
-import { MONTH_ABBR, shortDate, weekdayName } from "@convex/lib/months";
+import { MONTH_ABBR, monthDay, shortDate, weekdayName } from "@convex/lib/months";
 
 import { StepBars, StepTable } from "./StepBars";
 import { FoldCaret } from "@/components/data/Fold";
@@ -374,9 +374,10 @@ function Figures({ loaded }: { loaded: Loaded }) {
       const onlyToday = !v.tally && v.soFar;
       const value = onlyToday ? v.soFar!.values[i] ?? 0 : (v.tally?.values[i] ?? 0);
       const ch = c?.kind === "ok" ? c.changes[i] : null;
+      const todays = v.soFar && v.tally && v.soFar.values.some((n) => n > 0) ? (v.soFar.values[i] ?? 0) : null;
+      // Short, so the line stays one on a phone: today's count says by itself that the figure stops before today.
       const detail = [
-        v.toDate && v.tally ? `through ${shortDate(v.tally.end)}` : null,
-        v.soFar && v.tally && v.soFar.values.some((n) => n > 0) ? `and ${formatInt(v.soFar.values[i] ?? 0)} today so far` : null,
+        todays !== null ? `plus ${formatInt(todays)} today` : v.toDate && v.tally ? `through ${monthDay(v.tally.end)}` : null,
         // A count with days nobody counted says how many, so it's never read as the whole period.
         v.tally && v.tally.missing > 0
           ? `${formatInt(v.tally.missing)} ${s.workdays ? "working " : ""}${v.tally.missing === 1 ? "day" : "days"} not counted`

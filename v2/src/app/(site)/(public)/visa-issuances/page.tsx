@@ -376,7 +376,7 @@ export default async function VisaIssuancesPage() {
         </PhonePart>
       ) : null}
 
-      <PhonePart row shutOn="both" title="Every category" line="Employment, family and every other category, for the months you pick.">
+      <PhonePart row shutOn="both" title="Every category" line={`${formatInt(monthTotal)} visas in ${monthName(newest)}, ${formatInt(ebLatest)} of them employment-based.`}>
         <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section className="mt-12" aria-labelledby="iv-all">
           <h2 id="iv-all" className={SECTION_TITLE}>
