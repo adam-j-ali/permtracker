@@ -132,12 +132,11 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures", 2000),
   },
   {
-    // Off: the paragraph above says the day the board decided is never in the public figures. On only once it points to
-    // where those days count.
+    // The paragraph above keeps the day the board decided out of the public figures, but for this.
     name: "BALCA_ANSWER_COUNTED (the day an appeal of a PERM denial was answered, in the public figures)",
     on: BALCA_ANSWER_COUNTED,
     heading: "Case Data",
-    says: passage("the day the Department of Labor's appeals board (BALCA) decided", "Your Cases in the Public Figures", 1100),
+    says: passage("the day the Department of Labor's appeals board (BALCA) decided", "the day the appeals board decided counts as", 1700),
   },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",

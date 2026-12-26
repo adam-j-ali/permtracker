@@ -280,10 +280,11 @@ describe("a PERM's audit answer, reconsideration and appeal", () => {
     for (const not of [{ ebCategory: "EB-2-NIW" }, { caseBasis: "family" }, { derivative: true }]) expect(sent([{ facts: countedFacts({ ...CASE, ...not }, true) ?? {} }]), JSON.stringify(not)).toEqual([0]);
   });
 
-  it("leave out the day the appeals board decided while the policy says it never counts", () => {
-    expect(BALCA_ANSWER_COUNTED).toBe(false);
-    expect(countedFacts(CASE, true)).not.toHaveProperty("eta9089BalcaDecisionDate");
-    expect(countedFacts(CASE, true, true)).toMatchObject(DECIDED);
+  it("count the day the appeals board decided with the rest of them, and never alone", () => {
+    expect(BALCA_ANSWER_COUNTED).toBe(true);
+    expect(countedFacts(CASE, true)).toMatchObject(DECIDED);
+    expect(countedFacts(CASE)).not.toHaveProperty("eta9089BalcaDecisionDate");
+    expect(countedFacts(CASE, true, false)).not.toHaveProperty("eta9089BalcaDecisionDate");
   });
 
   it("count from the start for an account made after the line, and after a yes for one from before", async () => {

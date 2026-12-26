@@ -60,10 +60,10 @@ export function asksFacts(h: Holder): boolean {
 export const PERM_REVIEW_FIELDS = ["eta9089AuditResponseDate", "eta9089ReconsiderationDate", "eta9089ReconsiderationDeniedDate", "eta9089BalcaRequestDate"] as const;
 
 /**
- * The day an appeal was answered, held back by itself: another line of the policy ("Case Data") says the day the appeals
- * board decided is never in the public figures. On only once that line names this exception (policy-covers-switches.test.ts).
+ * The day an appeal was answered, apart from the rest: another line of the policy ("Case Data") keeps the day the appeals
+ * board decided out of the public figures, and names this exception (policy-covers-switches.test.ts).
  */
-export const BALCA_ANSWER_COUNTED = false as boolean;
+export const BALCA_ANSWER_COUNTED = true as boolean;
 
 /** Whether this account's audit, reconsideration and appeal days count: its cases do, and it agreed to these by name. */
 export function countsPermReviews(h: Holder & { user: SavedFactAccount | null | undefined }): boolean {

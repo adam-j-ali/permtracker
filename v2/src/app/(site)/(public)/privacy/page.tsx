@@ -566,7 +566,8 @@ export default function PrivacyPage() {
                     "I-751, an H-4 or a K-1, they’re for you alone: never someone else you’ve added, a calendar you " +
                     "connect, a firm’s client page or the assistant. They’re never in our public figures, except that a " +
                     "notice on an employer’s or a family petition counts the case apart in the totals that show how " +
-                    "accurate our estimates are, as a request for evidence does."}
+                    "accurate our estimates are, as a request for evidence does, and the day the appeals board decided " +
+                    "counts as \"Your Cases in the Public Figures\" describes."}
                 </KeepWhole>
               </li>{" "}
               <li>
