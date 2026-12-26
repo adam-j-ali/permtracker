@@ -6,8 +6,9 @@ import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 
 import { getFreshness } from "@/lib/db/publicData";
-import { matchedWarn, warnIndustries, warnSponsorGroups, warnTotals } from "@/lib/db/warn";
+import { matchedWarn, warnFiled, warnIndustries, warnSponsorGroups, warnTotals } from "@/lib/db/warn";
 import { packGroups, packNotices } from "@/lib/warnPack";
+import { FILED_CAVEAT, filedThroughLine, type WarnFiled } from "@/lib/warnFiled";
 import { WarnByIndustry } from "@/components/warn/WarnByIndustry";
 import { PackedWarnTable } from "@/components/warn/WarnTable";
 import { formatInt } from "@/lib/format";
@@ -50,9 +51,16 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 21600;
 
 
+/** The counts for the listed notices only: the page carries no employer it doesn't show. */
+function filedFor(filed: WarnFiled | null, notices: { employerSlug: string | null }[]): WarnFiled["filed"] | undefined {
+  if (!filed) return undefined;
+  return Object.fromEntries(notices.flatMap((n) => (n.employerSlug && filed.filed[n.employerSlug] ? [[n.employerSlug, filed.filed[n.employerSlug]!]] : [])));
+}
+
 export default async function LayoffsPage() {
   const [matched, groups, totals, industries, freshness] = await Promise.all([matchedWarn(), warnSponsorGroups(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
   const asOf = freshness["warn-notices"]?.asOf ?? null;
+  const filed = await warnFiled().catch(softFail("layoffs/page.warnFiled", null));
   // The answer: sponsors' notices dated in the newest month held. A date still ahead isn't the newest month.
   const thisMonth = easternDay().slice(0, 7);
   const newestMonth = groups.map((g) => g.month.slice(0, 7)).filter((m) => m <= thisMonth).sort().at(-1) ?? null;
@@ -131,7 +139,8 @@ export default async function LayoffsPage() {
                 ? `The table holds the newest ${formatInt(matched.length)} of the ${formatInt(totals.matched)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC. Its search and filters read those.`
                 : `The table lists every one of the ${formatInt(matched.length)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC.`}
             </p>{" "}
-            <PackedWarnTable notices={packNotices(matched)} />
+            {filed ? <p className="mb-4 max-w-3xl text-base text-muted-foreground">{`${FILED_CAVEAT} ${filedThroughLine(filed.through)}`}</p> : null}{" "}
+            <PackedWarnTable notices={packNotices(matched)} filed={filedFor(filed, matched)} />
       </section>
       ) : null}
 

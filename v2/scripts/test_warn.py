@@ -364,6 +364,39 @@ def main() -> int:
     got = sorted(kept["warn_industry_months"]["rows"])
     want = [["2026-01", "Retail Trade", "CA", 2, 10], ["2026-02", "Utilities", "TX", 1, 3]]
     check(n == 2 and got == want, f"notices counted by month, industry and state, unnamed ones left out (got {got})", f)
+    # Filings since a notice: counted from the notice's own day, and an employer no notice was matched to is left out.
+    filed_db = sqlite3.connect(":memory:")
+    filed_db.executescript(
+        "CREATE TABLE data_freshness (dataset TEXT, as_of TEXT);"
+        "CREATE TABLE warn_notices (employer_slug TEXT, notice_date TEXT);"
+        "CREATE TABLE employer_page_map (page_slug TEXT, source_slug TEXT);"
+        "CREATE TABLE perm_cases (case_number TEXT, employer_slug TEXT, received_date TEXT, decision_date TEXT);"
+        "CREATE INDEX idx_pc_emp_dec_recv ON perm_cases (employer_slug, decision_date, received_date);"
+        "CREATE TABLE perm_cases_history (case_number TEXT, employer_slug TEXT, received_date TEXT, decision_date TEXT);"
+        "CREATE INDEX idx_pch_emp_dec_recv ON perm_cases_history (employer_slug, decision_date, received_date);"
+        "CREATE TABLE perm_live_recent (case_number TEXT, employer_slug TEXT, filing_date TEXT);"
+        "CREATE INDEX perm_live_recent_emp_case ON perm_live_recent (employer_slug, filing_date, case_number);")
+    filed_db.execute("INSERT INTO data_freshness VALUES ('perm-case-status', '2026-12-20')")
+    filed_db.executemany("INSERT INTO warn_notices VALUES (?,?)", [
+        ("acme", "2026-03-10"), ("quiet", "2026-11-02"), ("monthly", "2026-12"), ("monthly", "2026-04"), (None, "2026-03-10")])
+    filed_db.execute("INSERT INTO employer_page_map VALUES ('acme', 'acme-inc')")
+    filed_db.executemany("INSERT INTO perm_live_recent VALUES (?,?,?)", [
+        ("A1", "acme", "2026-03-09"), ("A2", "acme", "2026-03-10"), ("A3", "acme-inc", "2026-06-01"),
+        ("M1", "monthly", "2026-04-30"), ("M2", "monthly", "2026-05-01")])
+    # A case in a file and in the live list is one filing.
+    filed_db.execute("INSERT INTO perm_cases VALUES ('A3', 'acme-inc', '2026-06-01', '2026-09-01')")
+    real_query, real_write = iw3.query_rows, iw3.write_doc
+    try:
+        iw3.query_rows = lambda _db, sql, args=(): filed_db.execute(sql, args).fetchall()
+        iw3.write_doc = lambda _db, key, doc: kept.__setitem__(key, json.loads(json.dumps(doc)))
+        iw3.write_filed_since(None)
+    finally:
+        iw3.query_rows, iw3.write_doc = real_query, real_write
+    got = kept["warn_filed_since"]["filed"]
+    check(got["acme"] == {"2026-03-10": ["2026-03-10", 2]}, f"counted from the notice's own day, each case once (got {got.get('acme')})", f)
+    check(got["quiet"] == {"2026-11-02": ["2026-11-02", 0]}, f"an employer with none says none (got {got.get('quiet')})", f)
+    check(got["monthly"] == {"2026-04": ["2026-05-01", 1]}, f"a month alone counts from the next month, and not past the data (got {got.get('monthly')})", f)
+    check(set(got) == {"acme", "quiet", "monthly"}, f"a notice no employer matched has no entry (got {sorted(got)})", f)
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0
 

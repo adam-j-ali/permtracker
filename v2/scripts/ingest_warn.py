@@ -880,6 +880,57 @@ def write_industry_months(db) -> int:
     return len(rows)
 
 
+FILED_DOC = "warn_filed_since"
+
+# One employer's PERM cases received since a day, from the rows and the spellings its page counts
+# (src/lib/db/employerStarts.ts): each case once, dated by its earliest day on record.
+FILED_SQL = (
+    "SELECT d, COUNT(*) FROM (SELECT case_number, MIN(d) AS d FROM ("
+    "SELECT case_number, received_date AS d FROM perm_cases INDEXED BY idx_pc_emp_dec_recv "
+    "WHERE employer_slug IN ({marks}) AND decision_date >= ? AND received_date >= ? "
+    "UNION ALL SELECT case_number, received_date AS d FROM perm_cases_history INDEXED BY idx_pch_emp_dec_recv "
+    "WHERE employer_slug IN ({marks}) AND decision_date >= ? AND received_date >= ? "
+    "UNION ALL SELECT case_number, filing_date AS d FROM perm_live_recent INDEXED BY perm_live_recent_emp_case "
+    "WHERE employer_slug IN ({marks}) AND filing_date >= ?) GROUP BY case_number) GROUP BY d")
+
+
+def counted_from(notice_date: str) -> str:
+    """The first day a filing counts: the notice's own day. A state that prints only the month gives no day, so the
+    count starts on the first of the next month, which is surely after the notice."""
+    if len(notice_date) >= 10:
+        return notice_date[:10]
+    year, month = int(notice_date[:4]), int(notice_date[5:7])
+    return f"{year + month // 12}-{month % 12 + 1:02d}-01"
+
+
+def write_filed_since(db) -> int:
+    """perm_docs[FILED_DOC]: for each employer with a matched notice, the PERM cases filed since each notice's day.
+
+    Returns how many employers. Nothing is written before the case data has a date of its own."""
+    stamp = query_rows(db, "SELECT as_of FROM data_freshness WHERE dataset = 'perm-case-status'")
+    if not stamp or not stamp[0][0]:
+        return 0
+    through = str(stamp[0][0])[:10]
+    notices: dict[str, set[str]] = {}
+    for slug, day in query_rows(db, "SELECT DISTINCT employer_slug, notice_date FROM warn_notices "
+                                    "WHERE employer_slug IS NOT NULL"):
+        if day and counted_from(str(day)) <= through:
+            notices.setdefault(str(slug), set()).add(str(day))
+    spellings: dict[str, set[str]] = {}
+    for page, source in query_rows(db, "SELECT page_slug, source_slug FROM employer_page_map"):
+        spellings.setdefault(str(page), set()).add(str(source))
+    filed: dict[str, dict[str, list]] = {}
+    for slug, days in notices.items():
+        slugs = sorted(spellings.get(slug, set()) | {slug})
+        since = min(counted_from(d) for d in days)
+        sql = FILED_SQL.format(marks=",".join("?" * len(slugs)))
+        args = [*slugs, since, since] * 2 + [*slugs, since]
+        counts = [(str(d), int(n)) for d, n in query_rows(db, sql, args)]
+        filed[slug] = {d: [counted_from(d), sum(n for on, n in counts if on >= counted_from(d))] for d in sorted(days)}
+    write_doc(db, FILED_DOC, {"through": through, "filed": filed})
+    return len(filed)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="read the database to match employers; write nothing")
@@ -993,6 +1044,8 @@ def main() -> int:
     # The employer pages whose notices moved keep a render for 30 days otherwise. Imported here: lib_dol_records
     # imports this module for its name matcher.
     from lib_dol_records import refresh_pages, refresh_refused  # noqa: PLC0415
+    if a.runner != "server":
+        note += f"; filings counted since notices for {write_filed_since(db)} employers"
     refreshed = refresh_pages([slug for slug, _ in moved.most_common()], "warn")
     note += f"; {len(moved)} employer pages moved, {refreshed}"
     # A one-state run is recorded under its own name, with no space, so a clean load of one state

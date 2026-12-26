@@ -139,7 +139,7 @@ import { employerMoves } from "@/lib/employerStages";
 import { DebarmentNotice } from "@/components/entities/DebarmentNotice";
 import { EnforcementNotice } from "@/components/entities/EnforcementNotice";
 import { debarmentsForSlug } from "@/lib/db/debarments";
-import { warnForSlug } from "@/lib/db/warn";
+import { warnFiled, warnForSlug } from "@/lib/db/warn";
 import { getEmployerLayoffAnswer } from "@/lib/db/layoffDisclosures";
 import { LayoffAnswerLine } from "@/components/layoffs/LayoffAnswerLine";
 import { whdForSlug } from "@/lib/db/whd";
@@ -428,7 +428,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
           <>
             <EnforcementNotice slug={slug} />{" "}
             <DebarmentNotice rows={debarments} pageName={record.name} today={easternDay()} />{" "}
-            <WarnNoticeBand rows={warn} pageName={record.name} />{" "}
+            <WarnNoticeBand rows={warn} pageName={record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
             <WageHourCases summary={whd} pageName={record.name} />{" "}
             <RelatedEmployers related={related} className="mt-6" />
           </>
@@ -755,7 +755,7 @@ export default async function EmployerPage({
             <>
               <EnforcementNotice slug={slug} />{" "}
               <DebarmentNotice rows={liveDebarments} pageName={live.record.name} today={easternDay()} />{" "}
-              <WarnNoticeBand rows={liveWarn} pageName={live.record.name} />{" "}
+              <WarnNoticeBand rows={liveWarn} pageName={live.record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
               <WageHourCases summary={liveWhd} pageName={live.record.name} />
             </>
           }
@@ -1541,7 +1541,7 @@ export default async function EmployerPage({
           {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className={hasMatched ? "mb-6" : ""} /> : null}{" "}
           {hasMatched ? (
             <PhonePart title="The records that match it">
-              <WarnNoticeBand rows={warn} pageName={row.name} level={3} className="mt-0" />{" "}
+              <WarnNoticeBand rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
               <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
               <SafetyInspections summary={osha} pageName={row.name} level={3} />{" "}
               <FederalExclusions rows={samRows} pageName={row.name} />{" "}

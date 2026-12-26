@@ -57,4 +57,14 @@ describe("WarnNoticeBand", () => {
     expect(li?.querySelector("span.block")).toBeNull();
     expect(li?.textContent).toContain("Seattle");
   });
+
+  it("counts filings from the notice's day, and says nothing for an employer it wasn't counted for", () => {
+    const filed = { through: "2026-12-20", filed: { "morgan-stanley-co-llc": { "2026-03-05": ["2026-03-05", 0] as [string, number] } } };
+    const { container } = render(<WarnNoticeBand pageName="Morgan Stanley" rows={[n()]} filed={filed} />);
+    expect(container.textContent).toContain("PERM cases filed: none since March 5, 2026.");
+    expect(container.textContent).toContain("The count runs to December 20, 2026.");
+    const other = render(<WarnNoticeBand pageName="Acme" rows={[n({ employerSlug: "acme" })]} filed={filed} />);
+    expect(other.container.textContent).not.toContain("PERM cases filed");
+    expect(other.container.textContent).not.toContain("timing, never a reason");
+  });
 });
