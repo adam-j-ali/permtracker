@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MARKS } from "../stepPeers";
-import { parseDolWaits, parsePeerSteps, premiumPeers } from "../stepPeersRead";
+import { parseDolWaits, parsePeerSteps, parseRecruitmentWaits, premiumPeers } from "../stepPeersRead";
 
 const marks = MARKS.map((m) => m);
 
@@ -22,6 +22,13 @@ describe("the stored groups", () => {
     expect(Object.keys(d!.perm.filed)).toEqual(["2025-02"]);
     expect(d!.perm.now).toEqual({ m: "2026-11", bars: [30, 4, 5] });
     expect(d!.pwd.now).toBeNull();
+  });
+});
+
+describe("recruitment's months", () => {
+  it("reads whole months, and none from a row that's missing or broken", () => {
+    expect(parseRecruitmentWaits(JSON.stringify({ asOf: "2026-09-30", months: { "2024-12": [6540, marks, [15, 1]], "2025-01": [10, []] } }))).toEqual({ "2024-12": [6540, marks, [15, 1]] });
+    for (const body of [null, "{", "{}"]) expect(parseRecruitmentWaits(body)).toEqual({});
   });
 });
 

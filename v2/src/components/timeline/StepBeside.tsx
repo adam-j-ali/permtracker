@@ -117,7 +117,7 @@ export function StepBeside({
           {c.bars && c.you ? (
             <div className="mt-5">
               <p className="font-semibold leading-snug">{`How many days it took ${c.source === "dol" ? "everyone else" : "other people"}`}</p>{" "}
-              <PeerHistogramChart h={c.bars} days={c.you.days} step={null} of={c.source === "dol" ? "cases" : "people"} answered />
+              <PeerHistogramChart h={c.bars} days={c.you.days} step={null} of={c.source === "dol" ? "cases" : "people"} since={c.span?.since} answered />
             </div>
           ) : null}{" "}
           {c.bars ? against : null}

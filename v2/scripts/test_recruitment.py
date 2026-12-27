@@ -57,6 +57,11 @@ def main() -> int:
     months = br.recruitment_months(many("2025-03", "2025-06-01") + many("2025-04", "2025-07-01") + last)
     check("a month counts once its cases could all be decided", [m["month"] for m in months], ["2025-03"])
     check("its first step to filing and its outcomes", (months[0]["to_filing_p50"], months[0]["certified"], months[0]["to_decision_p50"]), (90, 100, 400))
+    waits = br.waits_doc(months, "2026-09-20")["months"]["2025-03"]
+    check("the same month as a group: its cases, its days at every mark, its bars", (waits[0], set(waits[1]), waits[2][0], waits[2][7]), (100, {90}, 15, 100))
+    late = [row(job_order_start="2025-03-03", ad1=None, ad2=None, recr_steps=None, status="Certified", days=400, received_date="2025-10-01", decision_date="2026-08-01")]
+    past = br.waits_doc(br.recruitment_months(many("2025-03", "2025-06-01") + late + last), "2026-09-20")["months"]["2025-03"]
+    check("a filing past the 180 days stands in the last bar", (sum(past[2][1:]), past[2][-1]), (101, 1))
     # The write itself: the old rows go and the new ones come in one transaction, so a reader never sees the table empty.
     sent: list[list[str]] = []
 

@@ -33,6 +33,7 @@ from ingest_perm_disclosure import percentile  # noqa: E402
 from lib_days import day_of, days_between  # noqa: E402
 from lib_db import Database, nothing_read, record_run, rows_of, run_stmts, stmt, write_doc  # noqa: E402
 from lib_recruitment import LEAD_BANDS, NOTICE, STEPS, case_papers, lead_band, step_starts, steps_of  # noqa: E402
+from lib_step_peers import marks  # noqa: E402
 
 DOC_KEY = "recruitment_summary"
 COLS = ["case_number", "received_date", "decision_date", "state", "job_order_start", "job_order_end",
@@ -138,6 +139,10 @@ MONTHS_COLS = ["month", "cases", "certified", "denied", "withdrawn", "to_filing_
 NEW_FORM_FROM = "2023-06"
 # The longest a filing may follow its first recruitment step: the 180 days of 20 CFR 656.17(e).
 FILE_WITHIN_DAYS = 180
+# Each month's days from the first step to filing, for a person's own recruitment beside them (src/lib/stepPeers.ts).
+WAITS_KEY = "recruitment_waits"
+# The width of its bars; the last one holds everything past the 180 days.
+BAR_DAYS = 15
 # Fewer cases than this and a month is left out.
 MONTH_MIN = 100
 
@@ -179,8 +184,16 @@ def recruitment_months(rows) -> list[dict]:
         out.append({"month": month, "cases": len(d["lead"]), "certified": d["status"]["certified"],
                     "denied": d["status"]["denied"], "withdrawn": d["status"]["withdrawn"],
                     **{f"to_filing_p{p}": percentile(d["lead"], p) for p in (25, 50, 75)},
-                    "to_decision_p50": percentile(d["wait"], 50) if d["wait"] else None})
+                    "to_decision_p50": percentile(d["wait"], 50) if d["wait"] else None, "lead": d["lead"]})
     return out
+
+
+def waits_doc(months: list[dict], as_of: str) -> dict:
+    """The same months as groups a person's own days are set beside: {month: [cases, days at each of MARKS, bars]}."""
+    def bars(days: list[int]) -> list[int]:
+        counts = Counter(min(d, FILE_WITHIN_DAYS) // BAR_DAYS for d in days)
+        return [BAR_DAYS, *(counts[i] for i in range(FILE_WITHIN_DAYS // BAR_DAYS + 1))]
+    return {"asOf": as_of, "months": {m["month"]: [m["cases"], marks(m["lead"]), bars(m["lead"])] for m in months}}
 
 
 def write_months(db: Database, months: list[dict]) -> None:
@@ -206,7 +219,7 @@ def main() -> int:
         f"{doc['paperSpellings']:,} spellings; first step to filing median {first.get('p50')} days")
     log(f"recruitment months {len(months)}" + (f", {months[0]['month']} to {months[-1]['month']}" if months else ""))
     if args.dry_run:
-        log(json.dumps(months[-3:]))
+        log(json.dumps(waits_doc(months[-3:], doc["asOf"])))
         log(json.dumps({k: doc[k] for k in ("steps", "leadBands")})[:600])
         return 0
     if not doc["cases"]:
@@ -219,6 +232,7 @@ def main() -> int:
     # No month to show is a fault of this read, never a reason to empty the list.
     if months:
         write_months(db, months)
+        write_doc(db, WAITS_KEY, waits_doc(months, doc["asOf"]))
     record_run(db, "build_recruitment.py", status="ok", rows_written=1 + len(months),
                note=f"{doc['cases']:,} cases summarised", started_at=started)
     return 0

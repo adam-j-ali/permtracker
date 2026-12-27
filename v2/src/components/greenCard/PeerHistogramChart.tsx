@@ -7,7 +7,7 @@ import type { PeerBar, PeerHistogram } from "@/lib/greenCard/pictures";
  * took that long, the person's own bar in lime (lime marks you). The answer comes first in one sentence; each bar's tip
  * and the table under it carry the exact counts.
  */
-export function PeerHistogramChart({ h, days, step, of = "people", answered = false }: { h: PeerHistogram; days: number; step: string | null; /** Whose days: people who reported theirs, or DOL's cases. */ of?: "people" | "cases"; /** The caller has already said the answer. */ answered?: boolean }) {
+export function PeerHistogramChart({ h, days, step, of = "people", since = "filing", answered = false }: { h: PeerHistogram; days: number; step: string | null; /** Whose days: people who reported theirs, or DOL's cases. */ of?: "people" | "cases"; /** The day the count starts on. */ since?: string; /** The caller has already said the answer. */ answered?: boolean }) {
   const one = of === "cases" ? "case" : "person";
   const span = (b: PeerBar) => (b.to === null ? `${formatInt(b.from)} days or more` : `${formatInt(b.from)} to ${formatInt(b.to)} days`);
   const columns: Column[] = h.bars.map((b) => ({
@@ -29,7 +29,7 @@ export function PeerHistogramChart({ h, days, step, of = "people", answered = fa
       <ColumnChart
         className="mt-3"
         columns={columns}
-        label={`How long ${step ?? "this step"} took for ${formatInt(h.total)} ${of}, in days from filing`}
+        label={`How long ${step ?? "this step"} took for ${formatInt(h.total)} ${of}, in days from ${since}`}
         first="Day 0"
         last={`${formatInt(last.from)}+ days`}
         unit={of}

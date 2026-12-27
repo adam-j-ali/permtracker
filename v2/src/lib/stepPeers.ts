@@ -5,7 +5,8 @@
  *
  * The people are the closest match that has enough of them (PEER_FLOOR, held where they're counted): the same field
  * office and category, then the office, the category, and everyone, with a country that has its own visa bulletin line
- * first for someone in that line. DOL's two steps read every case DOL decided; USCIS's read the listed timelines
+ * first for someone in that line. DOL's two steps read every case DOL decided, and recruitment reads the days those
+ * cases' own forms give for it (scripts/build_recruitment.py); USCIS's read the listed timelines
  * (scripts/lib_step_peers.py) and, for the 15-day premium I-140, our count of premium approvals. The browser does the
  * matching, so no date, category or country leaves the page.
  */
@@ -14,6 +15,9 @@ import { formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { bulletinCountryOf, chargeabilityOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { businessDaysLeft, i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
+import { getFirstRecruitmentStepForPwd } from "@convex/lib/perm/dates/pwdValidity";
+import { filingShut } from "@convex/lib/perm/recruitment/filingShut";
+import { recruitmentDaysOf } from "@convex/lib/perm/recruitment/standing";
 import { daysBetween } from "@convex/lib/time";
 
 import type { AppCaseCorpus } from "./db/appCaseCorpus";
@@ -21,6 +25,7 @@ import { REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleM
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
+import { monthBeside, otherYearWords } from "./recruitmentMonths";
 import { officeByCode } from "./uscisOffices";
 
 /** The shares each group's days are kept at, in hundredths: scripts/lib_step_peers.py MARKS. */
@@ -42,12 +47,14 @@ export interface StepPeersPayload {
   today: string | null;
   steps: Readonly<Record<string, Readonly<Record<string, Cells>>>>;
   dol: { perm: DolWaits; pwd: DolWaits } | null;
+  /** The days from the first recruitment step to filing, by the month recruiting began, each once DOL has nearly finished deciding it. An answer kept from before this had none. */
+  recruitment?: Cells;
   /** The 15-business-day premium I-140's newest weeks, in business days. */
   premium: { cell: PeerCell; from: string; to: string } | null;
 }
 
 /** A step, or a day on the way to the green card, that can be set beside other people's. */
-export type PeerStep = "pwd" | "perm" | "petition" | "adjustment" | "consulate" | "card" | "biometrics" | "ead" | "ap" | "interview";
+export type PeerStep = "pwd" | "recruitment" | "perm" | "petition" | "adjustment" | "consulate" | "card" | "biometrics" | "ead" | "ap" | "interview";
 
 export type PeerCase = EstimateCaseDates & {
   pwdFilingDate?: string | null;
@@ -75,6 +82,8 @@ export interface StepComparison {
   unit: "day" | "business day";
   /** What the days are counted between, where that isn't the step's own first and last day. */
   counted: string | null;
+  /** What the days run from and to, in a sentence, where that isn't a filing and its decision. */
+  span: { since: string; until: string } | null;
   /** Days a tenth, a quarter, half, three quarters and nine tenths of them took or fewer. */
   p10: number;
   p25: number;
@@ -104,7 +113,8 @@ interface Track {
   to: string | null;
   unit: "day" | "business day";
   counted?: string;
-  people: { from: "dol"; doc: "perm" | "pwd" } | { from: "reports"; id: string; by: "office" | "post" | null; said: string } | { from: "sample" };
+  span?: StepComparison["span"];
+  people: { from: "dol"; doc: "perm" | "pwd" } | { from: "recruitment" } | { from: "reports"; id: string; by: "office" | "post" | null; said: string } | { from: "sample" };
 }
 
 const I140_KIND: Readonly<Record<string, string>> = {
@@ -120,6 +130,16 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
   switch (step) {
     case "pwd":
       return { from: isDay(c.pwdFilingDate), to: isDay(c.pwdDeterminationDate), unit: "day", people: { from: "dol", doc: "pwd" } };
+    case "recruitment":
+      // DOL's form lists the recruitment steps' days and not the notice's, so the first day is counted without the notice.
+      return {
+        from: isDay(getFirstRecruitmentStepForPwd(recruitmentDaysOf(c as Readonly<Record<string, unknown>>))),
+        to: isDay(c.eta9089FilingDate),
+        unit: "day",
+        counted: "Counted from the first recruitment step to the day the PERM was filed.",
+        span: { since: "the first recruitment step", until: "filing" },
+        people: { from: "recruitment" },
+      };
     case "perm":
       return { from: isDay(c.eta9089FilingDate), to: either(c.eta9089CertificationDate, c.eta9089DenialDate), unit: "day", people: { from: "dol", doc: "perm" } };
     case "petition": {
@@ -249,7 +269,7 @@ export function standingIn(cell: PeerCell, days: number): NonNullable<StepCompar
   };
 }
 
-function compared(cell: PeerCell, group: Pick<StepComparison, "when" | "who" | "time" | "source" | "unit" | "counted">, days: number | null, bars: readonly number[] | undefined): StepComparison {
+function compared(cell: PeerCell, group: Pick<StepComparison, "when" | "who" | "time" | "source" | "unit" | "counted" | "span">, days: number | null, bars: readonly number[] | undefined): StepComparison {
   const [width, ...counts] = bars ?? [];
   return {
     ...group,
@@ -273,6 +293,7 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   if (!peers || !track) return null;
   const { from, unit, people } = track;
   const counted = track.counted ?? null;
+  const span = track.span ?? null;
   const to = when === "done" ? track.to : when === "now" ? today : null;
   if (when !== "ahead" && (!from || !to || to < from || to > today)) return null;
   // Its last day is already in (an interview held, the visa still to come): those people's wait is over for this case.
@@ -281,11 +302,23 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   const days = when === "ahead" ? null : count(from!, to!);
   const end = when === "done" ? to : null;
 
+  if (people.from === "recruitment") {
+    // No PERM can be filed on these days, so nobody who filed is this case's comparison: the road says what it needs.
+    if (when !== "done" && filingShut(c, today)) return null;
+    const began = (from ?? today).slice(0, 7);
+    const months = peers.recruitment ?? {};
+    const month = monthBeside(began, Object.keys(months));
+    const cell = month ? months[month] : undefined;
+    if (!month || !sound(cell)) return null;
+    const said = [counted, from ? otherYearWords(began, month) : null].filter(Boolean).join(" ");
+    return compared(cell, { when, source: "dol", unit, span, counted: said, who: "every PERM DOL decided whose recruitment began", time: `in ${monthYear(month)}` }, days, cell[2]);
+  }
+
   if (people.from === "dol") {
     const doc = peers.dol?.[people.doc];
     if (!doc) return null;
     const [thing, act] = people.doc === "perm" ? ["PERM", "decided"] : ["PERM wage request", "answered"];
-    const said = { when, source: "dol" as const, unit, counted };
+    const said = { when, source: "dol" as const, unit, counted, span };
     // Everyone who filed the same month, once nearly all of them have an answer: the line they stood in together.
     const same = when === "done" ? doc.filed[from!.slice(0, 7)] : undefined;
     if (sound(same)) return compared(same, { ...said, who: `everyone whose ${thing} was filed`, time: `in ${monthYear(from!.slice(0, 7))}` }, days, undefined);
@@ -301,7 +334,7 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
     const p = peers.premium;
     // The count holds the newest weeks alone, so it speaks for a petition decided lately, pending or ahead.
     if (!p || !sound(p.cell) || (end && daysBetween(end, p.to) > 183)) return null;
-    return compared(p.cell, { when, source: "sample", unit, counted, who: "premium I-140s approved", time: `from ${longDate(p.from)} to ${longDate(p.to)}` }, days, undefined);
+    return compared(p.cell, { when, source: "sample", unit, counted, span, who: "premium I-140s approved", time: `from ${longDate(p.from)} to ${longDate(p.to)}` }, days, undefined);
   }
 
   const cells = peers.steps[people.id];
@@ -310,7 +343,7 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   for (const g of groupsOf({ ...track, people }, c)) {
     for (const w of windows) {
       const cell = cells[g.key]?.[w];
-      if (sound(cell) && mayStandFor(step, cell, g, c, figures)) return compared(cell, { when, source: "reports", unit, counted, who: g.who, time: windowWords(w) }, days, cell[2]);
+      if (sound(cell) && mayStandFor(step, cell, g, c, figures)) return compared(cell, { when, source: "reports", unit, counted, span, who: g.who, time: windowWords(w) }, days, cell[2]);
     }
   }
   return null;
@@ -380,9 +413,10 @@ export function paceDetail(c: StepComparison, month: MonthStanding | null = null
   if (c.when === "now") {
     if (month && month.share >= 0.75 && c.you.pace !== "slow") return `${shareWords(month)} of the ${month.who} have an answer.`;
     const done = c.source === "dol" ? "Of the cases already decided" : "Of the people already done";
-    if (tenths?.side === "longer") return `${done}, ${tenths.of10} in 10 waited longer than you have so far.`;
-    if (tenths) return `${done}, ${tenths.of10} in 10 took less time than this.`;
-    return `${done}, half took ${plural(c.median, c.unit)} or less.`;
+    const before = c.span ? ` before ${c.span.until}` : "";
+    if (tenths?.side === "longer") return `${done}, ${tenths.of10} in 10 waited longer${before} than you have so far.`;
+    if (tenths) return `${done}, ${tenths.of10} in 10 took less time than this${before}.`;
+    return `${done}, half took ${plural(c.median, c.unit)} or less${before}.`;
   }
   const by = gap === 0 ? "The same as the typical wait" : `${plural(Math.abs(gap), c.unit)} ${gap < 0 ? "faster" : "slower"} than the typical wait`;
   if (!tenths) return `${by}.`;

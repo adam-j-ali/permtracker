@@ -54,6 +54,8 @@ export function parseDolWaits(body: string | null | undefined): StepPeersPayload
   return perm && pwd ? { perm, pwd } : null;
 }
 
+export const parseRecruitmentWaits = (body: string | null | undefined): StepPeersPayload["recruitment"] => cellsOf(parsed(body)?.months);
+
 /** The newest weeks the premium page draws. */
 const PREMIUM_WEEKS = 4;
 
