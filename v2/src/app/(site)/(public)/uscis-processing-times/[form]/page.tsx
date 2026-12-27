@@ -13,6 +13,7 @@
 import { hasStepTimes, measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { PhonePart } from "@/components/ui/phone-part";
+import { formFacts } from "@/lib/uscisFormFacts";
 import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
@@ -1698,7 +1699,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </>
           ) : null}{" "}
           {/* Under the answer: the fee, the edition and where to file, each from USCIS's own pages. */}
-          <FormFacts form={page.form} editions={editions} today={easternDay()} />{" "}
+          {formFacts(page.form) ? (
+            <PhonePart title={`Filing the ${page.form}`} line="The fee, the edition date, where to file and what to send." className="mt-8">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h3]:sr-only">
+                <FormFacts form={page.form} editions={editions} today={easternDay()} />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           {page.form === "I-129" ? <H1bPetitionFees /> : null}{" "}
           {counted ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">
