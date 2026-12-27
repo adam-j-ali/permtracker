@@ -723,8 +723,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           )}
           {/* While DOL has a person's own case, its status and the day it was read lead the card just under this. */}
           {caseData.liveStatus && !(mine && road === "perm" && atDol) ? <LiveStatusChip status={caseData.liveStatus} /> : null}
-          {isProfessionalOccupation ? (
-            // A fact about the job, not where the case is now: an outline, never the lime the stage beside it wears.
+          {isProfessionalOccupation && road === "perm" && kind === "green-card" ? (
+            // A fact about a PERM's job, not where the case is now: an outline, never the lime the stage beside it wears.
             <Badge variant="outline" className="font-normal" title="Professional occupation: the extra recruitment steps apply">
               Professional
             </Badge>

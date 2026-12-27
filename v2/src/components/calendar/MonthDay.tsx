@@ -22,7 +22,7 @@ function DayEntries({ count }: { count: DayCount }) {
       )}
     >
       {Mark ? <Mark weight="bold" aria-hidden="true" className="size-3.5" /> : null}
-      <span aria-hidden="true">{count.total}</span>
+      <span aria-hidden="true">{count.total}</span>{" "}
       <span className="sr-only">{said(count)}</span>
     </span>
   );
@@ -33,7 +33,7 @@ export function PhoneMonthDay({ date, label, onDrillDown }: DateHeaderProps) {
   const count = useContext(CalendarDayCountsContext).get(dayKey(date));
   return (
     <button type="button" onClick={onDrillDown} className="flex min-h-19 w-full flex-col items-center gap-1.5 pt-1.5">
-      <span aria-hidden="true">{label}</span>
+      <span aria-hidden="true">{label}</span>{" "}
       <span className="sr-only">{date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</span>{" "}
       {count ? <DayEntries count={count} /> : null}
     </button>

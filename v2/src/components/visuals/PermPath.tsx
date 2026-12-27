@@ -121,7 +121,7 @@ export function StatBlock({ fill, onFill, icon: IconCmp, label, marker, count, n
         className={cn(
           frame,
           "transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-foreground hover:shadow-hard",
-          "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         )}
         aria-label={count !== undefined ? `${label}: ${count} ${count === 1 ? "case" : "cases"}` : label}
       >

@@ -5,6 +5,7 @@
  */
 import { PWD_REVIEW_FIELDS, SUPERVISED_FIELDS } from "@convex/lib/dolReviewSteps";
 import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
+import type { RecruitmentStepKey } from "@convex/lib/perm/recruitment/steps";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { PERM_AUDIT_DAYS, PERM_DENIAL_DAYS } from "@/lib/myCase/permDays";
@@ -22,6 +23,8 @@ export interface GuidePage {
   row?: true;
   /** The recruitment step the page fills in. */
   part?: RecruitmentPartKey;
+  /** The steps whose proof the rule names, for the page to tell; the extra steps' are the ones the case chose. */
+  proof?: readonly RecruitmentStepKey[];
   /** The case fields that are this page's to fill in: a mistake in one of them opens it. */
   fields: readonly (keyof CaseFormData)[];
 }
@@ -52,6 +55,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     picture: "map",
     row: true,
     part: "jobOrder",
+    proof: ["job_order"],
     fields: ["jobOrderStartDate", "jobOrderEndDate"],
   },
   {
@@ -61,6 +65,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     picture: "news",
     row: true,
     part: "sundayAds",
+    proof: ["sunday_ad_1", "sunday_ad_2"],
     fields: ["sundayAdFirstDate", "sundayAdSecondDate", "sundayAdNewspaper", "sundayAdSecondInJournal", "sundayAdJournalName"],
   },
   {
@@ -70,6 +75,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     picture: "signpost",
     row: true,
     part: "notice",
+    proof: ["notice_of_filing"],
     fields: ["noticeOfFilingStartDate", "noticeOfFilingEndDate"],
   },
   {

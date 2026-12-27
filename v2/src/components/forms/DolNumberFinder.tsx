@@ -15,11 +15,14 @@ import { useFormSectionContextOptional } from "./useCaseFormSection";
  */
 export function DolNumberFinder({
   program,
+  employer,
   day,
   onPick,
 }: {
   /** PERM cases under the ETA 9089 number, wage requests under the PWD number. */
   program: "perm" | "pwd";
+  /** The case's employer, where no case form around it holds one. */
+  employer?: string;
   /** The section's filing date, or nothing yet. */
   day: string | undefined;
   onPick: (caseNumber: string) => void;
@@ -39,7 +42,7 @@ export function DolNumberFinder({
             programs={[program]}
             day={day ?? ""}
             dayAlone
-            employer={form?.formData.employerName ?? ""}
+            employer={employer ?? form?.formData.employerName ?? ""}
             source="case-form"
             pickLabel="Use this number"
             onPick={(c) => {

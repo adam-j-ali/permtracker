@@ -15,7 +15,7 @@ function Checkbox({
       data-slot="checkbox"
       className={cn(
         // A 20px box that takes a tap all around it, 44px in all (measured from inside its 1px border), as the switch does
-        "relative after:absolute after:-inset-[13px] peer border-input bg-card data-[state=checked]:bg-primary-text data-[state=checked]:text-background data-[state=checked]:border-primary-text focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-5 shrink-0 border transition-shadow outline-none focus-visible:ring-[3px] cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:shadow-none",
+        "relative after:absolute after:-inset-[13px] peer border-input bg-card data-[state=checked]:bg-primary-text data-[state=checked]:text-background data-[state=checked]:border-primary-text aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-5 shrink-0 border transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:shadow-none",
         className
       )}
       {...props}

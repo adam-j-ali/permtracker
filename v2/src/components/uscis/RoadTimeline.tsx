@@ -62,7 +62,7 @@ export function RoadTimeline({ stops }: { stops: readonly RoadStop[] }) {
                 className={cn(
                   "group/stop relative flex w-full items-center gap-3 pl-9 text-left",
                   s.quiet ? "min-h-11" : "min-h-16",
-                  s.detail && "cursor-pointer",
+                  s.detail && "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   across && "@3xl:row-start-1 @3xl:flex-col @3xl:items-start @3xl:justify-start @3xl:gap-0 @3xl:pl-0",
                 )}
               >

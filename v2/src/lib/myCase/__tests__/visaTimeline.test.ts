@@ -21,8 +21,9 @@ describe("the person's own H-1B by date", () => {
     const c = { h1bFilingDate: "2026-10-01" };
     const rfe = { id: "r", form: "I-129", receivedDate: "2026-11-02", responseDueDate: "2027-01-25", createdAt: 1 };
     const open = visaTimeline({ ...c, rfeEntries: [rfe] }, "2026-12-09", null);
+    // USCIS takes no petition without a certified LCA, so the LCA is behind it, dates or none.
     expect(open.rows.map((r) => [r.title, r.state])).toEqual([
-      ["LCA", "ahead"],
+      ["LCA", "done"],
       ["I-129 petition", "now"],
       ["Request for evidence", "now"],
       ["In H-1B status", "ahead"],

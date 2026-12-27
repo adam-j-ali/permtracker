@@ -118,7 +118,7 @@ export function VisaStatusMeaning({ status, kind }: { status: VisaStatusKey; kin
   );
 }
 
-/** Every status State shows for this kind of visa, one tile each: two across once its container (`@container`) is 20rem wide. */
+/** Every status State shows for this kind of visa, one tile each: two across once its container (`@container`) is 20rem wide, the picture over the words until there's room beside them. */
 export function VisaStatusTiles({ kind, value, onPick, className }: { kind: VisaKind; value: VisaStatusKey | null; onPick: (k: VisaStatusKey) => void; className?: string }) {
   return (
     <div role="group" aria-label="The status State's page shows" className={cn("grid grid-cols-1 gap-2.5 @xs:grid-cols-2 [&>*]:min-w-0", className)}>
@@ -131,12 +131,12 @@ export function VisaStatusTiles({ kind, value, onPick, className }: { kind: Visa
             type="button"
             aria-pressed={on}
             onClick={() => onPick(key)}
-            className={cn(choiceVariants({ on }), "h-auto min-h-12 items-stretch @xs:min-h-16 justify-start gap-0 whitespace-normal p-0 text-left")}
+            className={cn(choiceVariants({ on }), "h-auto min-h-12 items-stretch @xs:min-h-16 justify-start gap-0 whitespace-normal p-0 text-left @xs:@max-sm:flex-col")}
           >
-            <span className={cn("flex w-10 shrink-0 items-center justify-center border-r-2 border-foreground text-foreground sm:w-12 lg:w-10 xl:w-12", VISA_TONE_GROUND[s.tone])}>
+            <span className={cn("flex w-10 shrink-0 items-center justify-center border-r-2 border-foreground text-foreground @xs:@max-sm:h-9 @xs:@max-sm:w-full @xs:@max-sm:border-b-2 @xs:@max-sm:border-r-0 sm:w-12 lg:w-10 xl:w-12", VISA_TONE_GROUND[s.tone])}>
               <VisaStatusIcon status={key} className="size-6" />
             </span>{" "}
-            <span className="flex min-w-0 grow items-center px-2 py-2 text-base font-semibold leading-snug min-[360px]:max-[389px]:text-sm">{s.label}</span>
+            <span className="flex min-w-0 grow items-center px-2 py-2 text-base font-semibold leading-snug">{s.label}</span>
           </button>
         );
       })}

@@ -65,11 +65,11 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
   },
   {
-    // Off: the line isn't approved yet, so nothing on the page may say it.
+    // Its number of people is the code's own (privacy-timelines.test.ts), so the passage ends before it.
     name: "STATUS_TIMELINES_OPEN (a TPS or a DACA case shared on its own)",
     on: STATUS_TIMELINES_OPEN,
     heading: "Timelines You Share",
-    says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "to the nearest month, once at least 20 people have given it"),
+    says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "to the nearest month, once at least"),
   },
   {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",

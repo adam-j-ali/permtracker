@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { FILING_WINDOW_WAIT_DAYS, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
+import { FILING_WINDOW_WAIT_DAYS, getFirstRecruitmentDate, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
 import { partDays, recruitmentAnswer, stillNeeded } from "@/lib/recruitment/answer";
 import { GUIDE_PAGES, guidePage, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { andList } from "@/lib/describe";
@@ -11,6 +11,7 @@ import { daysBetween, easternDay } from "@/lib/time";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { shortDate } from "@convex/lib/months";
 
+import { SameMonthLine } from "../recruitment/SameMonthLine";
 import { RecruitmentAnswerText } from "./RecruitmentAnswerText";
 
 const WAGE = guidePage(WAGE_PAGE)!;
@@ -110,6 +111,7 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
         </ul>
       ) : null}
       {spans.length > 0 ? <OneLineOfTime spans={spans} today={today} /> : null}
+      <SameMonthLine began={getFirstRecruitmentDate(days)} />
     </div>
   );
 }

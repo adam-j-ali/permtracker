@@ -2,7 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
-import { CASE_STATUS_FILL, caseStatusTint, prettyStatus, statusTone, type StatusTone } from "@/lib/statusTone"
+import { CASE_STATUS_FILL, caseStatusTint, prettyStatus, type StatusTone } from "@/lib/statusTone"
 
 /**
  * A badge is a chip with an ink edge. A status badge is filled with its
@@ -68,22 +68,9 @@ function ToneBadge({
 }
 
 /**
- * A DOL status as a chip: its own words (capitalised as a name, acronyms kept)
- * on the colour of what they mean. One look for every status in every table
- * and list.
- */
-function StatusBadge({ status, className }: { status: string; className?: string }) {
-  return (
-    <ToneBadge tone={statusTone(status)} className={className}>
-      <span translate="no">{prettyStatus(status)}</span>
-    </ToneBadge>
-  )
-}
-
-/**
  * A DOL status in the data section's case tables: a soft wash under ink words
  * (round 3, Oct 15 2026: the full-strength fills read as alarms row after
- * row). Yellow waits in DOL's line, sage is certified or issued, orange is
+ * row). Yellow waits in DOL's line, sage is certified or issued, purple is
  * withdrawn, red is denied, blue is out of filing order. The words carry the
  * meaning; the wash is a second signal, never the only one.
  */
@@ -99,4 +86,4 @@ function CaseStatusChip({ status, className }: { status: string; className?: str
   )
 }
 
-export { Badge, badgeVariants, CaseStatusChip, StatusBadge, ToneBadge }
+export { Badge, badgeVariants, CaseStatusChip, ToneBadge }

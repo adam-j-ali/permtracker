@@ -75,6 +75,8 @@ export interface RecruitmentStanding {
   opens?: string;
   /** The last day it can be filed, known from the first step on. */
   closes?: string;
+  /** The wage determination ends on that day, sooner than the first step alone would close it. */
+  closesByWage: boolean;
   /** Every day is in, and the first day to file would come after the last one. */
   noDayToFile: boolean;
 }
@@ -138,7 +140,8 @@ export function recruitmentStanding(c: RecruitmentDays, today: string = easternD
   const overOn = complete ? getRecruitmentOverDate(c, professional) : undefined;
   const pwd = pwdStepLimitFromCase(c);
   // The window closes by the first step alone, so its last day is known while the later steps still run.
-  const closes = calculateFilingWindow({ firstRecruitmentDate: first, lastRecruitmentDate: first, pwdExpirationDate: pwdFilingLimitFromCase(c) })?.closes;
+  const filing = calculateFilingWindow({ firstRecruitmentDate: first, lastRecruitmentDate: first, pwdExpirationDate: pwdFilingLimitFromCase(c) });
+  const closes = filing?.closes;
   const opens = complete ? getReadyToFileDate(c) : undefined;
 
   return {
@@ -151,6 +154,7 @@ export function recruitmentStanding(c: RecruitmentDays, today: string = easternD
     finishBy: calculateRecruitmentWindowFromCase(c),
     opens,
     closes,
+    closesByWage: filing?.isPwdLimited ?? false,
     noDayToFile: !!opens && !!closes && opens > closes,
   };
 }

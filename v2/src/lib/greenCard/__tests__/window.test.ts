@@ -60,6 +60,13 @@ describe("a long wait with a near window", () => {
     expect(pic.today).toBeCloseTo((100 * daysBetween(started, now)) / daysBetween(started, w.to));
   });
 
+  it("keeps one straight scale for one likely day, so a case nearly there looks it", () => {
+    const day = addDaysToISO(today, 40);
+    const pic = windowPicture({ started, from: day, to: day, likely: day }, today)!;
+    expect(pic.squeezed).toBe(false);
+    expect(pic.today).toBeCloseTo((100 * 480) / 520);
+  });
+
   it("keeps one straight scale once the window has passed", () => {
     const w = { started, from: addDaysToISO(today, -40), to: addDaysToISO(today, -20), likely: null };
     const pic = windowPicture(w, today)!;

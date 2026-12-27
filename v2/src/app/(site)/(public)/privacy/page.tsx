@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
@@ -1280,7 +1280,7 @@ export default function PrivacyPage() {
                       "day your work permit was approved, whether it's your first or a renewal, and for TPS the day your " +
                       "work permit was filed and the country. Each is optional. We never ask for your name, your A-number " +
                       "or a receipt number. They count in totals from at least five people. Your country is used only to " +
-                      "say how long that country's cases took, to the nearest month, once at least 20 people have given it. " +
+                      `say how long that country's cases took, to the nearest month, once at least ${TPS_COUNTRY_FLOOR} people have given it. ` +
                       "If you tick \"Show my timeline in the public lists\", the list shows days from filing, never the " +
                       "dates, and says whether it's a first request or a renewal only once at least five listed timelines " +
                       "say the same."}

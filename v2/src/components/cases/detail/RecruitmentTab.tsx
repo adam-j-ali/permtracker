@@ -9,14 +9,14 @@ import { caseRecruitmentSteps } from "@convex/lib/perm/recruitment/steps";
 import { ApplicantLog } from "./recruitment/ApplicantLog";
 import { RecruitmentProof } from "./recruitment/RecruitmentProof";
 import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
+import { NoticeCalendar } from "./recruitment/NoticeCalendar";
 import { SameMonthLine } from "./recruitment/SameMonthLine";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
-import { format, parseISO, differenceInDays } from "date-fns";
+import { parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon, WarningIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, cantFileLine, pwdBearingFromCase, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
-import { andList } from "@/lib/describe";
+import { cantFileLine, countBusinessDays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdBearingFromCase, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
@@ -29,117 +29,6 @@ import { FactButtons } from "./Fact";
 import { US_STATES } from "@/components/forms/sections/recruitment-section.constants";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
-
-// NOF mini-calendar using central business day logic from @/lib/perm
-function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
-  const startD = parseISO(start);
-  const endD = parseISO(end);
-  const startMonth = new Date(startD.getFullYear(), startD.getMonth(), 1);
-  const endMonth = new Date(endD.getFullYear(), endD.getMonth(), 1);
-  const months: Date[] = [];
-  const cur = new Date(startMonth);
-  while (cur <= endMonth) {
-    months.push(new Date(cur));
-    cur.setMonth(cur.getMonth() + 1);
-  }
-  const HDRS = ["M","T","W","T","F","S","S"];
-
-  // Build holiday lookup for all months in range
-  const holidaysByYear = new Map<number, Map<string, string>>();
-  for (const m of months) {
-    const yr = m.getFullYear();
-    if (!holidaysByYear.has(yr)) {
-      const hols = getFederalHolidays(yr);
-      holidaysByYear.set(yr, new Map(hols.map(h => [h.date, h.name])));
-    }
-  }
-
-  function getDayInfo(d: Date): { cls: string; tooltip?: string } {
-    const dateStr = format(d, "yyyy-MM-dd");
-    const dayOfWeek = d.getDay();
-    const isWknd = dayOfWeek === 0 || dayOfWeek === 6;
-    const inRange = d >= startD && d <= endD;
-    const bizDay = isBusinessDay(dateStr);
-    const holName = holidaysByYear.get(d.getFullYear())?.get(dateStr);
-    const dayName = dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : "";
-
-    // Business day within posting range — posted
-    if (inRange && bizDay) {
-      return { cls: "nof-day posted", tooltip: `Posted, ${format(d, "MMM d")}` };
-    }
-
-    // Weekend (may also be a holiday — combine both reasons)
-    if (isWknd) {
-      const reasons = [dayName];
-      if (holName) reasons.push(holName);
-      return { cls: "nof-day weekend", tooltip: reasons.join(", ") };
-    }
-
-    // Weekday holiday: not a business day, so it's greyed like a weekend, in the posting period or out of it.
-    if (holName) {
-      return {
-        cls: "nof-day weekend",
-        tooltip: `${holName} (Holiday)`,
-      };
-    }
-
-    // Outside posting period
-    if (!inRange) {
-      return { cls: "nof-day outside", tooltip: "Outside posting period" };
-    }
-
-    return { cls: "nof-day" };
-  }
-
-  // The weekday holidays inside the posting. The line under the calendar names them and the weekends, because a day's
-  // own reason shows only under a pointer.
-  const skipped = [...holidaysByYear.values()]
-    .flatMap((year) => [...year])
-    .filter(([day]) => day >= start && day <= end && ![0, 6].includes(parseISO(day).getDay()) && !isBusinessDay(day))
-    .sort(([a], [b]) => a.localeCompare(b));
-
-  return (
-    <>
-    <div className="nof-months">
-      {months.map((m) => {
-        const yr = m.getFullYear();
-        const mo = m.getMonth();
-        const daysInMonth = new Date(yr, mo + 1, 0).getDate();
-        const firstDow = (new Date(yr, mo, 1).getDay() + 6) % 7; // Monday=0
-        const label = format(m, "MMM yyyy");
-        return (
-          <div key={label}>
-            <div className="nof-month-label">{label}</div>
-            <div className="nof-calendar">
-              {HDRS.map((h, i) => <div key={i} className="nof-hdr">{h}</div>)}
-              {Array.from({ length: firstDow }, (_, i) => <div key={`e${i}`} className="nof-day empty">&nbsp;</div>)}
-              {Array.from({ length: daysInMonth }, (_, i) => {
-                const day = new Date(yr, mo, i + 1);
-                const info = getDayInfo(day);
-                return (
-                  <div
-                    key={i + 1}
-                    className={info.cls}
-                    {...(info.tooltip ? { "data-tooltip": info.tooltip } : {})}
-                  >
-                    {i + 1}
-                    {info.tooltip ? <span className="sr-only">, {info.tooltip}</span> : null}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>{" "}
-    <p className="mt-3 text-center text-sm text-muted-foreground">
-      {skipped.length > 0
-        ? `Weekends don't count, and neither ${skipped.length === 1 ? "does" : "do"} ${andList(skipped.map(([day, name]) => `${name} (${fmtISOShort(day)})`))}.`
-        : "Weekends don't count."}
-    </p>
-    </>
-  );
-}
 
 const PROJECTED_DATES = "Based on current dates. Complete all recruitment activities for final dates.";
 const FINAL_DATES = "Recruitment complete. Dates are final.";
@@ -376,7 +265,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                       )}
                     </div>
                     {caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate && (
-                      <NOFMiniCalendar start={caseData.noticeOfFilingStartDate} end={caseData.noticeOfFilingEndDate} />
+                      <NoticeCalendar start={caseData.noticeOfFilingStartDate} end={caseData.noticeOfFilingEndDate} />
                     )}
                   </div>
                 ) : (

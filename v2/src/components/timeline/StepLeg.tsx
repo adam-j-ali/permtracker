@@ -44,6 +44,10 @@ export const STEP_CHIP: Record<PathStep["state"], StepChip> = {
   ahead: { word: "Ahead", className: "border-dashed bg-card text-soft" },
 };
 
+/** Where a step stands in a word: one that stopped was denied, or its approval was revoked. */
+export const stepChip = (state: PathStep["state"], fields: readonly { field?: string; value?: string | null }[]): StepChip =>
+  state === "stopped" && fields.some((f) => f.field === "petitionRevokedDate" && f.value !== null) ? { ...STEP_CHIP.stopped, word: "Approval revoked" } : STEP_CHIP[state];
+
 /** The step the road is at. */
 export const HERE_CHIP: StepChip = { word: "You're here", className: "bg-primary text-primary-foreground" };
 
@@ -68,7 +72,7 @@ export function StepFrame({ id, picture, color, title, Heading, chip, ahead, her
   children?: ReactNode;
 }) {
   return (
-    <li id={id} tabIndex={id ? -1 : undefined} className="scroll-mt-20 focus:outline-none" aria-current={current ? "step" : undefined}>
+    <li id={id} tabIndex={id ? -1 : undefined} className="scroll-mt-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" aria-current={current ? "step" : undefined}>
       {" "}
       {gap ? (
         <p className="ml-9 border-l-4 border-dotted border-foreground/45 py-3 pl-5 text-base text-soft sm:ml-12">
@@ -170,7 +174,7 @@ function End({ date, label, field, right = false, edit }: { date: string; label:
   if (field && edit?.fields.has(field))
     return (
       <button type="button" id={tileId(field)} onClick={() => edit.onOpen(field)} className={cn("group/end min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", place)}>
-        <span className="sr-only">Change </span>
+        <span className="sr-only">Change</span>{" "}
         <span className={cn(figure, "underline-offset-4 group-hover/end:underline")}>{date}</span>{" "}
         <span className={cn("flex items-center gap-1.5 text-base leading-snug text-soft", right && "justify-end")}>
           <KeepWhole>{label}</KeepWhole>

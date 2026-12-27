@@ -370,7 +370,7 @@ export function myCaseRoad(
       key: "perm",
       title: "PERM",
       // With no case number, the employer and the filing date are how the case is found in DOL's files.
-      numbers: [one("caseNumber", "number", "PERM case number"), one("employerName", "text", "Employer"), one("positionTitle", "text", "Job title")],
+      numbers: [{ ...one("caseNumber", "number", "PERM case number"), findBy: { program: "perm", employer: val("employerName") ?? undefined, day: val("eta9089FilingDate") ?? undefined } }, one("employerName", "text", "Employer"), one("positionTitle", "text", "Job title")],
       dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified"), ...denial("eta9089DenialDate"), ...later("eta9089BalcaDecisionDate")],
     });
   }
