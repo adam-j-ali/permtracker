@@ -346,6 +346,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [When is my RFE response due?](https://permtracker.app/tools/rfe-response-deadline)
 - [How long does USCIS take after an RFE response?](https://permtracker.app/green-card-timelines#rfe-h)
 - [What does USCIS's I-485 pending inventory count?](https://permtracker.app/guides/i485-inventory-month-by-month#what-it-counts)
+- [When does USCIS release the I-485 inventory?](https://permtracker.app/guides/i485-inventory-month-by-month#when-uscis-releases-it)
 - [How many I-485s are ahead of my priority date?](https://permtracker.app/guides/i485-inventory-month-by-month#read-your-own-place)
 - [Should I adjust status in the US or go through the consulate?](https://permtracker.app/guides/adjustment-or-consular-processing#who-decides-your-road)
 - [Is adjustment of status faster than consular processing?](https://permtracker.app/guides/adjustment-or-consular-processing#how-long-a-consulate-takes)

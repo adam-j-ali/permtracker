@@ -22,7 +22,7 @@ describe("when USCIS posts its I-485 inventory", () => {
 
   it("answers from the days USCIS took, and names the newest", () => {
     expect(releaseAnswer(i485Releases(POSTED))).toBe(
-      "There's no set day. USCIS counts its pending I-485s about once a month, and it posted the last 4 counts 20 to 53 days later, sometimes two or three on the same day. The newest was counted on November 9, 2026 and posted on December 1, 2026.",
+      "There's no set day. USCIS counts its pending I-485s about once a month and posts each count weeks or months later. It posted the last 4 counts 20 to 53 days after the day they cover, sometimes two or three on the same day. The newest was counted on November 9, 2026 and posted on December 1, 2026.",
     );
   });
 

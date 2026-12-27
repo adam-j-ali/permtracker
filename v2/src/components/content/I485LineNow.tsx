@@ -6,7 +6,7 @@ import { getI485Cells, getI485Releases, getI485Trend } from "@/lib/db/publicData
 import { getEbAwaitingVisa, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { computeI485Position } from "@/lib/i485/position";
-import { releaseAnswer } from "@/lib/i485/releases";
+import { postingRecord } from "@/lib/i485/releases";
 import { parseCutoff } from "@/lib/perm";
 import { quartersOfWork } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
@@ -44,7 +44,8 @@ async function Awaiting() {
 }
 
 async function Released() {
-  return <KeepWhole>{releaseAnswer(await getI485Releases())}</KeepWhole>;
+  const record = postingRecord(await getI485Releases());
+  return record ? <KeepWhole>{record}</KeepWhole> : null;
 }
 
 async function Flow() {

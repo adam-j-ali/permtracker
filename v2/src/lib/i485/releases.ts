@@ -26,18 +26,21 @@ export function i485Releases(posted: Readonly<Record<string, string>>): I485Rele
     .sort((a, b) => b.asOf.localeCompare(a.asOf));
 }
 
-/** When USCIS releases the inventory, in a few sentences; without its days while fewer than two are known. */
-export function releaseAnswer(releases: readonly I485Release[]): string {
+/** How long USCIS took to post its recent counts, and the newest one's two days; null while fewer than two are known. */
+export function postingRecord(releases: readonly I485Release[]): string | null {
   const recent = releases.slice(0, RECENT_RELEASES);
   const newest = recent[0];
-  if (!newest || recent.length < 2) {
-    return "There's no set day. USCIS counts its pending I-485s about once a month and posts each count weeks or months later.";
-  }
+  if (!newest || recent.length < 2) return null;
   const days = recent.map((r) => r.days);
   const together = new Set(recent.map((r) => r.posted)).size < recent.length;
   return [
-    "There's no set day.",
-    `USCIS counts its pending I-485s about once a month, and it posted the last ${recent.length} counts ${Math.min(...days)} to ${Math.max(...days)} days later${together ? ", sometimes two or three on the same day" : ""}.`,
+    `It posted the last ${recent.length} counts ${Math.min(...days)} to ${Math.max(...days)} days after the day they cover${together ? ", sometimes two or three on the same day" : ""}.`,
     `The newest was counted on ${longDate(newest.asOf)} and posted on ${longDate(newest.posted)}.`,
   ].join(" ");
+}
+
+/** When USCIS releases the inventory, in a few sentences. */
+export function releaseAnswer(releases: readonly I485Release[]): string {
+  const record = postingRecord(releases);
+  return `There's no set day. USCIS counts its pending I-485s about once a month and posts each count weeks or months later.${record ? ` ${record}` : ""}`;
 }
