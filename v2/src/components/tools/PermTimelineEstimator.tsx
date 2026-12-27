@@ -17,6 +17,7 @@
  */
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BellIcon, CalendarDotIcon as CalendarClock, InfoIcon } from "@phosphor-icons/react";
@@ -680,6 +681,8 @@ export function PermTimelineEstimator({
                   ? `Around ${fmtDay(shown.anchor)}`
                   : `Around ${formatMonth(shown.anchor.slice(0, 7))}`}
               </p>{" "}
+              {/* Only the counting model was tested near its day, so only its window earns the near words. */}
+              <ExpectedSign w={{ to: shown.latest, opens: shown.fromLead ? shown.earliest : null }} today={today} className="mt-3" />{" "}
               <p className="mt-3 font-heading text-lg font-bold sm:text-xl">
                 Likely decision window:{" "}
                 {dayEarned ? (
@@ -747,6 +750,7 @@ export function PermTimelineEstimator({
                   ? ` by ${Math.abs(estimate.monthsBehindFrontier)} month${Math.abs(estimate.monthsBehindFrontier) === 1 ? "" : "s"}`
                   : ""}
               </p>{" "}
+              <ExpectedSign w={null} stage="late" today={today} className="mt-3" />{" "}
               {passedMonth && passedMonth.pending > 0 && typeof passedMonth.analystReview === "number" ? (
                 <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                   {`Of the ${passedMonth.pending.toLocaleString("en-US")} cases filed this month still waiting, ${passedMonth.analystReview.toLocaleString("en-US")} ${passedMonth.analystReview === 1 ? "is" : "are"} still in normal review`}

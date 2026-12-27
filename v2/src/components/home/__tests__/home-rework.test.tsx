@@ -117,11 +117,12 @@ describe("the answer and the figures at the top of the homepage", () => {
   });
 
   it("draws the box's answer from a real filing month, and says it in words when the estimate can't be made", () => {
-    const sample = { filed: "2026-03-15", casesAhead: 27106, likely: likelySpan("2027-02-02", "2027-02-16") };
+    const sample = { filed: "2026-03-15", casesAhead: 27106, likely: likelySpan("2027-02-02", "2027-02-16"), stage: "soon" as const };
     const drawn = textOf(renderToStaticMarkup(<HeroSection board={board} months={months} sample={sample} />));
     expect(drawn).toContain("If you filed in mid-March 2026, you'd see");
     expect(drawn).toContain("27,106");
     expect(drawn).toContain("Feb 2 to 16, 2027");
+    expect(drawn).toContain("Expected soon");
     expect(textOf(html)).toContain("When it'll likely be decided");
     expect(likelySpan("2026-12-20", "2027-01-08")).toBe("Dec 20, 2026 to Jan 8, 2027");
     expect(likelySpan("2027-01-20", "2027-03-08")).toBe("Jan 20 to Mar 8, 2027");

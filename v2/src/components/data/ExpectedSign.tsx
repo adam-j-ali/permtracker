@@ -19,13 +19,13 @@ const STAGE_FILL: Record<ExpectedStage | "far", string> = {
 };
 export const stageFill = (stage: ExpectedStage | null): string => STAGE_FILL[stage ?? "far"];
 
-/** The stage's words with their picture and colour. */
-export function StageTag({ stage, className }: { stage: ExpectedStage; className?: string }) {
+/** The stage's words with their picture and colour. `words` are the page's own where the day isn't one case's. */
+export function StageTag({ stage, words = STAGE_WORDS[stage], className }: { stage: ExpectedStage; words?: string; className?: string }) {
   const { Icon, paint } = LOOK[stage];
   return (
     <span data-stage={stage} className={cn("inline-flex w-fit items-center gap-1.5 border-2 px-2 py-0.5 text-base font-semibold leading-snug", paint, className)}>
       <Icon weight="fill" aria-hidden="true" className="size-5 shrink-0" />
-      {STAGE_WORDS[stage]}
+      {words}
     </span>
   );
 }

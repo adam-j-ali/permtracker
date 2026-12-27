@@ -188,12 +188,12 @@ describe("ownPostedTime", () => {
   const read = (form: string, month: string | null, grp = "waiting", today = "2026-12-22") => ownPostedTime(doc, today, { form, grp, month });
 
   it("counts an I-129F's 14 months from the month USCIS received it", () => {
-    expect(read("I-129F", "2026-08")).toEqual({ value: "14 months", published: "2026-12-15", yours: "USCIS received this one in August 2026, so that's around October 2027." });
+    expect(read("I-129F", "2026-08")).toEqual({ value: "14 months", published: "2026-12-15", yours: "USCIS received this one in August 2026, so that's around October 2027.", late: false });
     expect(read("I-129F", null)?.yours).toBeNull();
   });
 
   it("says a passed month is past, and gives a span where offices differ", () => {
-    expect(read("I-129F", "2025-06")?.yours).toBe("USCIS received this one in June 2025, longer ago than that.");
+    expect(read("I-129F", "2025-06")).toMatchObject({ yours: "USCIS received this one in June 2025, longer ago than that.", late: true });
     expect(read("I-129F", "2025-10")?.yours).toBe("USCIS received this one in October 2025, so that's around December 2026.");
     expect(read("N-400", "2026-08")).toMatchObject({ value: "12 to 20.5 months, depending on the office", yours: "USCIS received this one in August 2026, so that's around August 2027 to May 2028." });
     expect(read("N-400", "2025-11")?.yours).toBe("USCIS received this one in November 2025, so that's by about August 2027.");

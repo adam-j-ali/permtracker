@@ -1,4 +1,5 @@
 import { estimatePermCase, type PermEstimateContext } from "@/lib/db/permEstimate";
+import { expectedStage, permExpected, type ExpectedStage } from "@convex/lib/expectedStage";
 import { monthDay, shiftMonth, shortDate } from "@convex/lib/months";
 
 /**
@@ -12,6 +13,8 @@ export interface HomeSample {
   casesAhead: number;
   /** "Mar 2 to Apr 20, 2027", or "Feb 2 to 16, 2027" inside one month. */
   likely: string;
+  /** How near that is, as the case's own page would say it. */
+  stage: ExpectedStage | null;
 }
 
 /** Filing months past the one DOL is deciding: far enough back in line to have a wait, near enough to have a date. */
@@ -32,5 +35,5 @@ export function homeSample(ctx: PermEstimateContext, frontMonth: string | null, 
   if (estimate?.kind !== "date" || !casesAhead || casesAhead < 1) return null;
   const from = estimate.earliestDate ?? estimate.estimatedDate;
   const to = estimate.latestDate ?? estimate.estimatedDate;
-  return { filed, casesAhead: Math.round(casesAhead), likely: likelySpan(from, to) };
+  return { filed, casesAhead: Math.round(casesAhead), likely: likelySpan(from, to), stage: expectedStage(permExpected(estimate), today) };
 }

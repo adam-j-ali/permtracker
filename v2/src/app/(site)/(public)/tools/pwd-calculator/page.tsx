@@ -134,7 +134,7 @@ export default async function PwdCalculatorPage() {
           </h2>{" "}
           <p className="mt-2 text-base text-muted-foreground">Enter the day it was filed. You don&apos;t need its number.</p>{" "}
           <div className="mt-5">
-            <PwdDateEstimate data={dayData} lineDay={line?.day ?? null} filedByDay={nowDocs.queue?.filedByDay ?? []} />
+            <PwdDateEstimate data={dayData} filedByDay={nowDocs.queue?.filedByDay ?? []} />
           </div>
         </section>
       ) : null}{" "}

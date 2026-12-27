@@ -18,12 +18,14 @@ import { estimatePwdDetermination, type PwdBacklogMonth } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import type { PwdDayData } from "@/lib/pwdDay";
 import { formatMonth } from "@/lib/dolFormat";
+import { pwdExpected } from "@convex/lib/expectedStage";
 import { longDate } from "@convex/lib/months";
 import { PwdBacklogChart } from "@/components/tools/PwdBacklogChart";
 import { Label } from "@/components/ui/label";
 import { CaveatFold } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -96,7 +98,6 @@ export function PwdQueueEstimator({
       }),
     [filedOn, today, dayData, frontier, backlog, asOf, clearancePerMonth],
   );
-  const reached = dated !== null && measured != null && filedOn <= measured.day;
 
   if (backlog.length === 0 || !estimate) {
     return (
@@ -226,12 +227,13 @@ export function PwdQueueEstimator({
             Estimated determination
           </p>{" "}
           <p className="mt-2 font-heading text-3xl font-bold leading-none sm:text-4xl">
-            {reached ? "Any day now" : `Around ${longDate(dated.date)}`}
+            {dated.passed ? "DOL has reached that day" : `Around ${longDate(dated.date)}`}
           </p>{" "}
+          <ExpectedSign w={pwdExpected(dated)} today={today || ""} className="mt-3" />{" "}
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             {`For a request filed ${longDate(filedOn)}${filedOn === middle ? ", the middle of the month" : ""}: `}
-            {reached
-              ? "DOL is already deciding requests filed that day. "
+            {dated.passed
+              ? "DOL has decided most of the requests filed around that day. "
               : `most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. `}
             {`${formatInt(dated.requestsAhead)} filed before it are still waiting, and DOL finishes about ` +
               `${formatInt(Math.round(dated.pace))} a working day.`}

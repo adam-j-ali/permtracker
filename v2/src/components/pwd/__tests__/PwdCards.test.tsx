@@ -32,7 +32,7 @@ const DATA: PwdDayData = {
 
 describe("PwdDateEstimate", () => {
   it("shows the ruler's empty state until a day is picked", () => {
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+    render(<PwdDateEstimate data={DATA} />);
     expect(screen.getAllByText("Pick the day it was filed").length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Around /)).toBeNull();
   });
@@ -40,47 +40,49 @@ describe("PwdDateEstimate", () => {
   it("opens on the day a link carries (?filed=), and ignores one that isn't a date", () => {
     window.history.pushState({}, "", "/tools/pwd-calculator?filed=2026-08-14");
     Element.prototype.scrollIntoView = vi.fn();
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+    render(<PwdDateEstimate data={DATA} />);
     expect((screen.getByLabelText("The day the wage request was filed") as HTMLInputElement).value).toBe("2026-08-14");
     expect(screen.getByText(/2,213 requests filed before it are still waiting/)).toBeTruthy();
     cleanup();
     window.history.pushState({}, "", "/tools/pwd-calculator?filed=tomorrow");
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+    render(<PwdDateEstimate data={DATA} />);
     expect((screen.getByLabelText("The day the wage request was filed") as HTMLInputElement).value).toBe("");
     window.history.pushState({}, "", "/");
   });
 
   it("dates a request filed after the day DOL is on, with the requests ahead", () => {
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+    render(<PwdDateEstimate data={DATA} />);
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-08-14" } });
     expect(screen.getByText(/^Around /)).toBeTruthy();
     // 336 + 717 + 780 ahead, and half of the same day's 760.
     expect(screen.getByText(/2,213 requests filed before it are still waiting/)).toBeTruthy();
+    expect(screen.getByText("Expected soon")).toBeTruthy();
   });
 
-  it("says any day now for a request filed on or before the day DOL is deciding", () => {
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+  it("says a request DOL's line has passed is later than expected, and names no day", () => {
+    render(<PwdDateEstimate data={DATA} />);
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-07-20" } });
-    expect(screen.getByText("Any day now")).toBeTruthy();
-    // DOL has reached the day, so nothing counts down to a date.
+    expect(screen.getByText("DOL has reached that day")).toBeTruthy();
+    expect(screen.getByText("Later than expected")).toBeTruthy();
+    // DOL has passed the day, so nothing counts down to a date.
     expect(document.body.textContent).not.toMatch(/to go/);
   });
 
   it("says a day DOL has finished is finished, with no date and no countdown", () => {
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" filedByDay={[["2026-07-20", 826], ["2026-07-27", 700]]} />);
+    render(<PwdDateEstimate data={DATA} filedByDay={[["2026-07-20", 826], ["2026-07-27", 700]]} />);
     const box = screen.getByLabelText("The day the wage request was filed");
     fireEvent.change(box, { target: { value: "2026-07-20" } });
     expect(screen.getByText("That day's requests are all decided")).toBeTruthy();
     expect(screen.getByText("DOL finished all 826 requests filed that day.")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/to go|Any day now/);
+    expect(document.body.textContent).not.toMatch(/to go|Later than expected/);
     // 336 of this day's are still in process.
     fireEvent.change(box, { target: { value: "2026-07-27" } });
-    expect(screen.getByText("Any day now")).toBeTruthy();
+    expect(screen.getByText("Later than expected")).toBeTruthy();
     expect(screen.getByText("364 of the 700 requests filed that day are decided.")).toBeTruthy();
   });
 
   it("says how many of that day's requests are decided", () => {
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" filedByDay={[["2026-08-14", 800]]} />);
+    render(<PwdDateEstimate data={DATA} filedByDay={[["2026-08-14", 800]]} />);
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-08-14" } });
     expect(screen.getByText("40 of the 800 requests filed that day are decided.")).toBeTruthy();
   });
@@ -97,7 +99,7 @@ describe("PwdDateEstimate", () => {
       };
       return new Response(JSON.stringify(answer), { status: 200 });
     }));
-    const { unmount } = render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+    const { unmount } = render(<PwdDateEstimate data={DATA} />);
     fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     expect(asked).toEqual([]);
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-08-14" } });
@@ -110,7 +112,7 @@ describe("PwdDateEstimate", () => {
   });
 
   it("refuses a day that hasn't come", () => {
-    render(<PwdDateEstimate data={DATA} lineDay="2026-07-27" />);
+    render(<PwdDateEstimate data={DATA} />);
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-12-01" } });
     expect(screen.getByText(/hasn.t come yet/)).toBeTruthy();
   });

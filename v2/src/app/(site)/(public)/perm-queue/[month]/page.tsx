@@ -316,6 +316,7 @@ export default async function CohortPage({
         {nextStart?.est.month === month ? (
           <NextStartLine
             est={nextStart.est}
+            today={easternDay()}
             className="mt-6"
             started={(() => {
               const s = startedOn(month, reading);

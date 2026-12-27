@@ -48,10 +48,10 @@ describe("SeasonalTimingPanel", () => {
     expect(screen.queryByText(/The rule has DOL decide/)).toBeNull();
   });
 
-  it("prints no passed date as the estimate: any day now", () => {
+  it("prints no passed date as the estimate", () => {
     const view = timingView({ caseNumber: "C-500-26189-084701", filingDate: "2026-07-08", firstDay: null, today: "2026-10-03", timing })!;
     render(<SeasonalTimingPanel view={view} firstDay={null} filingDate="2026-07-08" />);
-    expect(screen.getByText(/The usual day has passed, so the decision could come any day now/)).toBeTruthy();
+    expect(screen.getByText(/The usual day has passed\./)).toBeTruthy();
     expect(screen.queryByText(/most often around/)).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe("SeasonalTimingPanel", () => {
     const view = timingView({ caseNumber: "C-500-26189-084701", filingDate: "2026-07-08", firstDay: null, today: "2026-10-03", timing })!;
     render(<SeasonalTimingPanel view={view} firstDay={null} filingDate="2026-07-08" />);
     expect(screen.getByText(/were decided 49 to 72 days after filing/)).toBeTruthy();
-    expect(screen.getByText(/this one is taking longer than most/)).toBeTruthy();
+    expect(screen.getByText("Later than expected")).toBeTruthy();
     expect(screen.queryByText(/The rule has DOL decide/)).toBeNull();
     expect(screen.getByText(/From 2,211 certifications in DOL's published CW-1 files/)).toBeTruthy();
   });

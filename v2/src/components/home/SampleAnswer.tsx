@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 
+import { StageTag } from "@/components/data/ExpectedSign";
 import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import type { HomeSample } from "@/lib/homeSample";
@@ -37,6 +38,7 @@ export function SampleAnswer({ sample, waiting }: { sample: HomeSample; /** Ever
           <dd className="m-0 text-balance font-heading text-xl font-bold leading-tight sm:text-2xl">{sample.likely}</dd>
         </div>
       </dl>{" "}
+      {sample.stage ? <StageTag stage={sample.stage} className="mt-3" /> : null}{" "}
       <p className="mt-3 flex items-center gap-2 text-base font-semibold">
         <BellRingingIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> <span>And an email the day it moves</span>
       </p>

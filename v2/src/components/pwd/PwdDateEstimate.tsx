@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { DateInput } from "@/components/forms/DateInput";
 import { CaseFinder } from "@/components/tools/CaseFinder";
 import { DateRuler } from "@/components/tools/DateRuler";
@@ -11,6 +12,7 @@ import { formatInt } from "@/lib/format";
 import { estimatePwdDay } from "@/lib/perm";
 import { pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
 import { easternDay } from "@/lib/time";
+import { pwdExpected } from "@convex/lib/expectedStage";
 import { longDate, weekdayName } from "@convex/lib/months";
 
 /** This estimate is the wage request's, so its finder looks through wage requests alone. */
@@ -25,11 +27,9 @@ const WAGE_REQUESTS = ["pwd"] as const;
  */
 export function PwdDateEstimate({
   data,
-  lineDay,
   filedByDay = [],
 }: {
   data: PwdDayData;
-  lineDay: string | null;
   /** Every request filed each day (our check's document), for "N of that day's requests are decided". */
   filedByDay?: readonly (readonly [string, number])[];
 }) {
@@ -51,14 +51,12 @@ export function PwdDateEstimate({
   const future = ok && filed > today;
   const est = ok && !future ? estimatePwdDay({ filingDate: filed, today, queue: data.queue, measuredRange: data.measuredRange }) : null;
   const dated = est && est.kind === "estimate" ? est : null;
-  // Filed on or before the day DOL is deciding: DOL has reached it already.
-  const reached = dated && lineDay !== null && filed <= lineDay;
   // That day's requests: how many were filed and how many DOL has finished.
   const sameDay = ok ? filedByDay.find(([d]) => d === filed)?.[1] ?? null : null;
   const waitingThatDay = ok ? data.queue.byDay.find(([d]) => d === filed)?.[1] ?? 0 : 0;
   const decidedThatDay = sameDay !== null ? Math.max(0, sameDay - waitingThatDay) : null;
   // None of that day's requests is still in process, so there's nothing left to estimate.
-  const finished = Boolean(reached && sameDay && waitingThatDay === 0);
+  const finished = Boolean(dated?.passed && sameDay && waitingThatDay === 0);
 
   return (
     <div ref={root} className="scroll-mt-24">
@@ -74,13 +72,14 @@ export function PwdDateEstimate({
         ) : dated ? (
           <>
             <p className="font-heading text-3xl font-bold leading-tight">
-              {finished ? "That day's requests are all decided" : reached ? "Any day now" : `Around ${weekdayName(dated.date)}, ${longDate(dated.date)}`}
+              {finished ? "That day's requests are all decided" : dated.passed ? "DOL has reached that day" : `Around ${weekdayName(dated.date)}, ${longDate(dated.date)}`}
             </p>{" "}
+            {finished ? null : <ExpectedSign w={pwdExpected(dated)} today={today} className="mt-2" />}{" "}
             <p className="mt-2 text-base text-soft">
               {finished
                 ? "Yours should be too. Find it above by the employer's name, or ask whoever filed it for the determination."
-                : reached
-                  ? "DOL is already deciding requests filed that day. One still waiting may have an RFI or another review."
+                : dated.passed
+                  ? "DOL has decided most of the requests filed around that day. One still waiting may have an RFI or another review."
                   : `Most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. ${formatInt(dated.requestsAhead)} requests filed before it are still waiting, and DOL finishes about ${formatInt(Math.round(dated.pace))} a working day.`}
             </p>{" "}
             {sameDay !== null && sameDay > 0 && decidedThatDay !== null ? (
@@ -90,8 +89,8 @@ export function PwdDateEstimate({
                   : `${formatInt(decidedThatDay)} of the ${formatInt(sameDay)} requests filed that day are decided.`}
               </p>
             ) : null}{" "}
-            {/* Counting down to a date makes sense only while DOL hasn't reached the day. */}
-            {reached ? null : (
+            {/* Counting down to a date makes sense only while DOL hasn't passed the day. */}
+            {dated.passed ? null : (
               <DateRuler
                 className="mt-5"
                 from={filed}

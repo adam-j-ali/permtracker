@@ -104,10 +104,10 @@ describe("timingView", () => {
   it("never records a passed typical day: it is any day now, today", () => {
     // Filed Sep 1, no first day: typical Sep 28, middle half Sep 19 to Oct 7; read Oct 3.
     const v = timingView({ caseNumber: "H-300-26244-200001", filingDate: "2026-09-01", firstDay: null, today: "2026-10-03", timing })!;
-    expect(v.anyDayNow).toBe(true);
+    expect(v.pastTypical).toBe(true);
     expect(viewEstimate(v)).toEqual({ predicted: "2026-10-03", early: "2026-10-03", late: "2026-10-07" });
     const fresh = timingView({ caseNumber: "H-300-26260-241810", filingDate: "2026-09-17", firstDay: null, today: "2026-10-03", timing })!;
-    expect(fresh.anyDayNow).toBe(false);
+    expect(fresh.pastTypical).toBe(false);
     expect(viewEstimate(fresh)).toEqual({ predicted: "2026-10-14", early: "2026-10-05", late: "2026-10-23" });
   });
 

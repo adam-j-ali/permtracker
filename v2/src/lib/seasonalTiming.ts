@@ -180,8 +180,8 @@ export interface TimingView {
    * clock to date it.
    */
   filedBecause: "far" | "near" | null;
-  /** The typical day has passed: the decision could come any day now. */
-  anyDayNow: boolean;
+  /** The typical day has passed. */
+  pastTypical: boolean;
 }
 
 /**
@@ -329,17 +329,17 @@ function finish(a: {
     season: a.season ?? null,
     group: a.group ?? null,
     filedBecause: a.filedBecause ?? null,
-    anyDayNow: a.today > a.typical,
+    pastTypical: a.today > a.typical,
   };
 }
 
 /**
  * The view as a recorded estimate: its typical day and middle half, never
- * before `today` (a typical day that has passed is "any day now", so the
- * estimate is today). The scorecard records exactly what the page says.
+ * before `today` (once the typical day has passed the estimate is today).
+ * The scorecard records exactly what the page says.
  */
 export function viewEstimate(view: TimingView): { predicted: string; early: string; late: string } {
-  const predicted = view.anyDayNow ? view.today : view.typical;
+  const predicted = view.pastTypical ? view.today : view.typical;
   const early = view.from < view.today ? view.today : view.from;
   const late = view.to < predicted ? predicted : view.to;
   return { predicted, early: early > predicted ? predicted : early, late };

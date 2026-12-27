@@ -28,6 +28,14 @@ describe("the days left under an estimated decision", () => {
     expect(screen.getByText("Estimated for today.")).toBeInTheDocument();
   });
 
+  it("says how near the day is once its window is close, and nothing while it's far", () => {
+    const near = (opens: string) => ({ w: { opens, to: "2026-12-10" }, today: "2026-11-12" });
+    const { rerender } = render(<AnswerDate date={date} near={near("2026-11-16")} />);
+    expect(screen.getByText("Expected soon")).toBeInTheDocument();
+    rerender(<AnswerDate date={date} near={near("2026-12-05")} />);
+    expect(screen.queryByText("Expected soon")).toBeNull();
+  });
+
   it("draws nothing without a count", () => {
     render(<AnswerDate date={date} progress={null} />);
     expect(screen.queryByText(/estimated wait/)).toBeNull();

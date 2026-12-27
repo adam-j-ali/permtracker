@@ -3,6 +3,7 @@ import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
+import { StageTag } from "@/components/data/ExpectedSign";
 import { PageSection } from "@/components/data/PageSection";
 import type { BacklogMonth } from "@/lib/backlogMonths";
 import { HOLD_STATUS } from "@/lib/employerStages";
@@ -10,6 +11,7 @@ import { formatInt } from "@/lib/format";
 import type { MonthStart, NextStart } from "@/lib/monthStart";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
 import { cn } from "@/lib/utils";
+import { expectedStage } from "@convex/lib/expectedStage";
 import { formatShareOf } from "@convex/lib/format";
 
 import { stageOf } from "./stages";
@@ -259,14 +261,18 @@ export function startSentence(est: NextStart): string {
   return `DOL will likely start ${label} ${when}, once ${now} is down to about ${lineSpan(est)} in analyst review.`;
 }
 
-export function NextStartLine({ est, className, started = null }: { est: NextStart; className?: string; started?: string | null }) {
+export function NextStartLine({ est, today, className, started = null }: { est: NextStart; today: string; className?: string; started?: string | null }) {
+  const stage = !started && est.from ? expectedStage({ opens: est.from, to: est.state === "due" ? est.from : (est.to ?? est.from) }, today) : null;
   return (
-    <p className={cn("max-w-prose text-base leading-relaxed", className)}>
-      <b className="font-bold">{started ?? startSentence(est)}</b>{" "}
-      <Link href="/perm-queue#next-month" className="link">
-        How that&rsquo;s worked out
-      </Link>
-    </p>
+    <div className={className}>
+      {stage === "soon" || stage === "any-day" ? <StageTag stage={stage} words="DOL is close to your month" className="mb-2" /> : null}{" "}
+      <p className="max-w-prose text-base leading-relaxed">
+        <b className="font-bold">{started ?? startSentence(est)}</b>{" "}
+        <Link href="/perm-queue#next-month" className="link">
+          How that&rsquo;s worked out
+        </Link>
+      </p>
+    </div>
   );
 }
 
