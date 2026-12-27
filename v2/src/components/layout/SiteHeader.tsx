@@ -38,9 +38,9 @@ import {
   MENU_EXTRA,
   MENU_ROAD,
   ROAD_STEP,
-  SECTIONS,
   menuGroupPages,
   isDataPath,
+  sectionForPath,
   type DataGroup,
   type SitePage,
 } from "@/lib/siteMap";
@@ -197,7 +197,8 @@ const ALL_ROWS: readonly MenuRow[] = [...ROAD_ROWS, ...BESIDE_ROWS, LEARN_ROW];
 /** Whether a row holds the page you're on. */
 function rowHolds(row: MenuRow, pathname: string): boolean {
   if (row.learn) return isLearnPath(pathname);
-  return SECTIONS.some((x) => (row.groups as readonly string[]).includes(x.group) && under(pathname, x.href));
+  const section = sectionForPath(pathname);
+  return section !== null && (row.groups as readonly string[]).includes(section.group);
 }
 
 /** A row's name, with its step number on the road when it has one. */
