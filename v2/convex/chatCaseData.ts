@@ -17,8 +17,11 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
+import { sideOf } from "./lib/audience";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { filedWithoutDay } from "./lib/perm/filed";
+import { ownCaseDeadlineLabel } from "./lib/perm/deadlines/ownCaseWords";
+import { EMPLOYER_KEPT_FIELDS } from "./lib/perm/recruitment/employerKept";
 import { cantFileLine } from "./lib/perm/recruitment/filingShut";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
@@ -60,14 +63,15 @@ const isPersonalKind = (c: CaseDoc) => isCaseBasis(c.caseBasis) && PERSONAL_ONLY
  * Those deadlines as the answer carries them, soonest first (an overdue one leads): what each is, its day with the
  * weekday, and the days left. A case that only matched a filter left the assistant to guess which date had, and the
  * dates it was handed don't hold an RFI's, an audit's, a denial's or an H-1B's. On a case whose kind is the person's
- * own business the name is the plain one: a request's form would name the kind (greenCard.ts requestsInDates).
+ * own business the name is the plain one: a request's form would name the kind (greenCard.ts requestsInDates). Someone
+ * waiting on their own case reads the last day for a step their employer takes, as their home does.
  */
-function deadlinesInWords(c: CaseDoc, todayISO: string, withinDays?: number) {
+function deadlinesInWords(c: CaseDoc, todayISO: string, waiting: boolean, withinDays?: number) {
   const plain = isPersonalKind(c);
   return assistantDeadlines(c, todayISO)
     .filter((d) => withinDays === undefined || d.daysUntil <= withinDays)
     .sort((a, b) => a.daysUntil - b.daysUntil)
-    .map((d) => ({ what: plain ? DEADLINE_LABELS[d.type] : d.label, date: d.date, weekday: weekdayName(d.date), daysLeft: d.daysUntil }));
+    .map((d) => ({ what: plain ? DEADLINE_LABELS[d.type] : waiting ? ownCaseDeadlineLabel(d.type, d.label) : d.label, date: d.date, weekday: weekdayName(d.date), daysLeft: d.daysUntil }));
 }
 
 /** The days to a case's nearest deadline, an overdue one below zero; a case with none sorts last. */
@@ -338,6 +342,7 @@ export const queryCases = query({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
     const todayISO = dayInZone(profile?.timezone);
+    const waiting = sideOf(profile) === "waiting";
 
     // Apply filters
     let filteredCases = read.cases;
@@ -500,12 +505,13 @@ export const queryCases = query({
     // The answer names the same progress the filter and the card go by.
     const projectedCases = limitedCases.map((c) => {
       const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
+      if (waiting) for (const field of EMPLOYER_KEPT_FIELDS) delete out[field];
       // A filing the case knows by its number alone, so the assistant doesn't read a missing day as a missing filing.
       const undated = filedWithoutDay(withoutPersonalOnlyDetails(c));
       // The case page's own sentence, so the answer never calls a window open that isn't. A closed case has no next filing.
       const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
       const filed = {
-        deadlines: deadlinesInWords(c, todayISO, args.deadlineWithinDays),
+        deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
         ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),
         ...(cantFile ? { cantFileEta9089: cantFile } : {}),
       };
