@@ -278,21 +278,14 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     completedPaths.current.add(pathname);
 
     // Map paths to checklist items they auto-complete
-    const pathToItems: Record<string, string[]> = {
+    const pathToItems: Record<string, ("explore_calendar" | "setup_notifications" | "explore_settings")[]> = {
       "/calendar": ["explore_calendar"],
       "/settings": ["setup_notifications", "explore_settings"],
     };
 
-    const itemsForPath = pathToItems[pathname] ?? [];
-
-    // Case detail pages auto-complete "add_dates"
-    if (/^\/cases\/[^/]+$/.test(pathname)) {
-      itemsForPath.push("add_dates");
-    }
-
-    for (const itemId of itemsForPath) {
+    for (const itemId of pathToItems[pathname] ?? []) {
       if (!completedChecklistItems.includes(itemId)) {
-        completeItem({ itemId: itemId as "explore_calendar" | "setup_notifications" | "explore_settings" | "add_dates" }).catch((error) => {
+        completeItem({ itemId }).catch((error) => {
           console.error(`Failed to auto-complete checklist item ${itemId}:`, error);
           captureError(error, { operation: "autoCompleteChecklist", extra: { itemId } });
         });
