@@ -76,12 +76,12 @@ export function TimelineSkeleton() {
 /**
  * Every case on one chart first, on both sides. Someone waiting on their own green card has their own road by date
  * (MyTimeline) on the other half of one switch, in the same place on both. Until the account's side is read, the page's
- * own loading shape. `usual`: how long DOL's two steps take, read with the page.
+ * own loading shape. `usual`: how long DOL's two steps take, read with the page. `steps`: a link that asked for their road.
  */
-export function TimelinePageClient({ usual = null }: { usual?: UsualFigures | null }) {
+export function TimelinePageClient({ usual = null, steps = false }: { usual?: UsualFigures | null; steps?: boolean }) {
   const onboarding = useOnboardingOptional();
   const side = onboarding?.side ?? null;
-  const [everyCase, setEveryCase] = useState(true);
+  const [everyCase, setEveryCase] = useState(!steps);
   if (onboarding && side === null) return <TimelineSkeleton />;
   if (side === "waiting") {
     return (

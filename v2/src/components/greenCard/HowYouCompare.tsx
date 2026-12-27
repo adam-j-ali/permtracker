@@ -12,6 +12,7 @@ import { MovedWords, movedTone } from "@/components/greenCard/LaneAnswer";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { LineChart } from "@/components/numbers/LineChart";
+import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/greenCard/pictures";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import type { CaseName } from "@/lib/myCase/whose";
+import type { HereBeside } from "@/lib/stepBesideRoad";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 import { monthTick, monthYear, shortDate } from "@convex/lib/months";
@@ -41,6 +43,7 @@ import { monthTick, monthYear, shortDate } from "@convex/lib/months";
  */
 export function HowYouCompare({
   peers,
+  here = null,
   places,
   said,
   step,
@@ -50,6 +53,8 @@ export function HowYouCompare({
   cardAs,
 }: {
   peers: HomePeers | null;
+  /** The step they're at, beside the people whose case is closest to theirs (src/lib/stepBesideRoad.ts). */
+  here?: HereBeside | null;
   places: readonly HomePlace[];
   /** The estimate the answer card has already printed. */
   said: string | null;
@@ -62,8 +67,8 @@ export function HowYouCompare({
   cardAs: "h3" | "h4";
 }): ReactNode {
   const lines = places.filter((p) => !p.asks);
-  if (!peers && lines.length === 0) return null;
-  const people = peers ? <PeersCard key="peers" peers={peers} headingAs={cardAs} moved={moved} step={step} /> : null;
+  if (!peers && !here && lines.length === 0) return null;
+  const people = here ? <HereCard key="peers" here={here} peers={peers} headingAs={cardAs} moved={moved} /> : peers ? <PeersCard key="peers" peers={peers} headingAs={cardAs} moved={moved} step={step} /> : null;
   return (
     <section aria-labelledby="how-you-compare" data-tour="gc-peers">
       <H id="how-you-compare" className={SECTION_TITLE}>
@@ -71,14 +76,62 @@ export function HowYouCompare({
       </H>{" "}
       <ForCase whose={whose} />{" "}
       {/* Two to a row on a computer; the one left over takes the row, its words beside its picture. */}
-      <div className={cn("mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0", lines.length + (peers ? 1 : 0) > 1 && "lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-full")}>
-        {peers?.spread ? people : null}{" "}
+      <div className={cn("mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0", lines.length + (peers || here ? 1 : 0) > 1 && "lg:grid-cols-2", !here && "lg:[&>*:last-child:nth-child(odd)]:col-span-full", here && lines.length % 2 === 1 && "lg:[&>*:last-child]:col-span-full")}>
+        {here || peers?.spread ? people : null}{" "}
         {lines.map((p) => (
           <PlaceCard key={p.key} p={p} headingAs={cardAs} said={said} aheadShown={p.key === "perm" || p.key === "pwd"} />
         ))}{" "}
-        {peers?.spread ? null : people}
+        {here || peers?.spread ? null : people}
       </div>
     </section>
+  );
+}
+
+/**
+ * People like you, at the step they're on: the same comparison the timeline draws, across the whole row, with what the
+ * agency, our count and people's reports each say kept under it.
+ */
+function HereCard({ here, peers, headingAs: H, moved }: { here: HereBeside; peers: HomePeers | null; headingAs: "h3" | "h4"; moved?: Moved }) {
+  return (
+    <article className="object p-5 sm:p-6 lg:col-span-full" data-compare="peers">
+      <H className="font-heading text-lg font-bold">People like you</H>{" "}
+      <p className="mt-1 text-base text-soft">
+        <KeepWhole>{`Your ${here.title}, beside other people's.`}</KeepWhole>
+      </p>{" "}
+      {here.beside ? <StepBeside c={here.beside} month={here.month} className="mt-5" /> : <StepPosted c={here.posted!} sinceFiling className="mt-5" />}{" "}
+      {moved ? (
+        <p className={cn("mt-4 flex items-center gap-1 text-sm font-semibold", movedTone(moved))}>
+          <MovedWords moved={moved} />
+        </p>
+      ) : null}{" "}
+      {peers && peers.rows.length > 1 ? <SourceRows rows={peers.rows} /> : null}{" "}
+      <p className="mt-3 flex flex-wrap gap-x-6 text-sm">
+        <Link href="/timeline?view=steps" className="link inline-flex min-h-11 items-center font-semibold">
+          Every step, compared
+        </Link>{" "}
+        {peers ? (
+          <Link href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
+            All the figures
+          </Link>
+        ) : null}
+      </p>
+    </article>
+  );
+}
+
+/** What each kind of source says, in its own words. */
+function SourceRows({ rows }: { rows: HomePeers["rows"] }) {
+  return (
+    <dl className="mt-4 space-y-3">
+      {rows.map((r) => (
+        <div key={r.kind} data-source-kind={r.kind} className="border-l-2 border-border pl-3">
+          <dt className="text-sm font-bold">{KIND_LABELS[r.kind]}</dt>{" "}
+          <dd className="text-sm leading-relaxed text-muted-foreground">
+            <KeepWhole>{r.text}</KeepWhole>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -102,18 +155,7 @@ function PeersCard({ peers, headingAs: H, moved, step }: { peers: HomePeers; hea
               <MovedWords moved={moved} />
             </p>
           ) : null}{" "}
-          {peers.rows.length > 0 ? (
-            <dl className="mt-4 space-y-3">
-              {peers.rows.map((r) => (
-                <div key={r.kind} data-source-kind={r.kind} className="border-l-2 border-border pl-3">
-                  <dt className="text-sm font-bold">{KIND_LABELS[r.kind]}</dt>{" "}
-                  <dd className="text-sm leading-relaxed text-muted-foreground">
-                    <KeepWhole>{r.text}</KeepWhole>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}{" "}
+          {peers.rows.length > 0 ? <SourceRows rows={peers.rows} /> : null}{" "}
           <p className="mt-3 text-sm">
             <Link href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
               All the figures

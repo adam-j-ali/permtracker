@@ -34,6 +34,7 @@ import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCar
 import { stepPicture } from "@/lib/dayPictures";
 import type { CaseName } from "@/lib/myCase/whose";
 import { CardPicture } from "@/components/ui/page-picture";
+import type { HereBeside } from "@/lib/stepBesideRoad";
 import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
@@ -50,6 +51,7 @@ export function YourGreenCard({
   headingAs = "h1",
   onTour,
   mapAbove = false,
+  here = null,
   roadKey = null,
   answerSlot = null,
   alertsSlot = null,
@@ -62,6 +64,8 @@ export function YourGreenCard({
   alertControl?: (n: HomeNumber) => ReactNode;
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
   answerSlot?: HTMLElement | null;
+  /** The step they're at beside the people in the same step (useHereBeside), once it's read. */
+  here?: HereBeside | null;
   /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */
   mapAbove?: boolean;
   steps?: StepTimesDoc | null;
@@ -92,7 +96,7 @@ export function YourGreenCard({
   const showNumbers = data.numbers.length > 0 || !finished;
   const showAlerts = data.alerts.length > 0 || !finished;
   // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
-  const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
+  const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!here || !!data.employer || data.next.length > 0 || places.length > 0;
   if (mapAbove && finished && !rest && !milestone) return null;
   // With no answer to head, the parts below stand on their own headings.
   const inCard = answerSlot !== null;
@@ -166,6 +170,7 @@ export function YourGreenCard({
 
       <HowYouCompare
         peers={data.peers}
+        here={here}
         places={places}
         said={data.nowLine ?? null}
         step={data.now.stepName}

@@ -25,8 +25,9 @@ import { daysByStep, legOf, likelyWords, type Leg, type LegStop } from "@/lib/my
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathEvent, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { forCase, type CaseName } from "@/lib/myCase/whose";
-import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
+import { dayCount, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { monthsText, stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
+import { besideStep, decidedOn, pathGlance } from "@/lib/stepBesideRoad";
 import { comparePosted, postedStepOf, postedTimeOf, type PostedComparison } from "@/lib/stepPosted";
 import { aheadDays, compareStep, finishedTogether, inUnits, monthStanding, type PeerCase, type PeerStep, type StepComparison } from "@/lib/stepPeers";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
@@ -45,8 +46,7 @@ const STEP_COLORS = ["var(--chart-orange)", "var(--chart-purple)", "var(--chart-
 const PICTURE_KEY: Readonly<Record<string, string>> = { line: "visa", adjustment: "i485", consulate: "consular" };
 /** The steps whose usual length somebody publishes, by the one road's ids (stepUsual). */
 const USUAL_ID: Readonly<Record<string, CaseRoadStepId>> = { pwd: "pwd", perm: "perm", petition: "i140", adjustment: "i485", card: "card" };
-/** The steps that can be set beside other people's, and the days inside a pending I-485 that can (src/lib/stepPeers.ts). */
-const BESIDE: ReadonlySet<string> = new Set<PeerStep>(["pwd", "perm", "petition", "adjustment", "consulate", "card"]);
+/** The days inside a pending I-485 that can be set beside other people's (src/lib/stepPeers.ts). */
 const ON_THE_WAY: Readonly<Record<string, PeerStep>> = { i485BiometricsDate: "biometrics", eadApprovalDate: "ead", apApprovalDate: "ap", i485InterviewDate: "interview" };
 const pictureOf = (s: PathStep) => stepPicture({ key: PICTURE_KEY[s.key] ?? s.key, name: s.title });
 
@@ -89,10 +89,7 @@ export function MyTimeline({
   const window = useRoadWindow(withVisa(caseData), !timeline);
   const windowRow = window ? (WINDOW_STEP[window.step] ?? null) : null;
   const path = timelinePath(t, today, { until: window?.to });
-  const glance = roadGlance(
-    path.steps.map((s) => ({ id: s.key, name: s.title, state: s.state, events: s.events.map((e) => ({ label: e.phrase, date: e.date })) })),
-    today,
-  );
+  const glance = pathGlance(path, today);
   const hereKey = glance.here ? path.steps[glance.here.index]!.key : null;
   const colorOf = (key: string): string => {
     const at = path.steps.findIndex((s) => s.key === key);
@@ -109,19 +106,10 @@ export function MyTimeline({
   const peers = useStepPeers(!timeline && !ownForm, caseData.caseBasis);
   const own = caseData as PeerCase;
   const hereAt = glance.here?.index ?? -1;
-  const besideOf = (s: PathStep, i: number): StepComparison | null => {
-    // The card in the mail is timed from an I-485's approval, so it says nothing on a road through a consulate. A step
-    // a denial stopped has people to stand beside only at DOL, whose days count every decision.
-    // While neither path is picked, the I-485's: most people waiting on a job's green card file one.
-    const key = s.key === "undecided" ? "adjustment" : s.key;
-    if (timeline || ownForm || !BESIDE.has(key) || (s.key === "card" && !path.steps.some((x) => x.key === "adjustment"))) return null;
-    if ((s.state === "ahead" && i < hereAt) || (s.state === "stopped" && s.key !== "perm")) return null;
-    return compareStep(key as PeerStep, s.state === "stopped" ? "done" : s.state, own, peers, today);
-  };
-  const beside = path.steps.map(besideOf);
+  const beside = path.steps.map((s) => (timeline || ownForm ? null : besideStep(s, path, hereAt, own, peers, today)));
   // Where too few people reported the step, USCIS's posted time for the case's own form, category and office.
   const posted = path.steps.map((s, i): PostedComparison | null =>
-    timeline || beside[i] || (s.state !== "now" && s.state !== "done") ? null : comparePosted(s.key, s.state, caseData, figures, today, s.events.filter((e) => !e.ahead).at(-1)?.date ?? null),
+    timeline || beside[i] || (s.state !== "now" && s.state !== "done") ? null : comparePosted(s.key, s.state, caseData, figures, today, decidedOn(s)),
   );
   /** A decision still ahead on another form than the one pending: how long USCIS posts for it. */
   const postedAhead = (s: PathStep, i: number): StepUsual | null => {

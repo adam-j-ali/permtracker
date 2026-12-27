@@ -27,11 +27,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function TimelinePage() {
-  const usual = await getUsualFigures();
+/** `?view=steps` opens the waiting side on its own road, step by step. */
+export default async function TimelinePage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
+  const [usual, { view }] = await Promise.all([getUsualFigures(), searchParams]);
   return (
     <CaseCorpus page="timeline">
-      <TimelinePageClient usual={usual} />
+      <TimelinePageClient usual={usual} steps={view === "steps"} />
     </CaseCorpus>
   );
 }
