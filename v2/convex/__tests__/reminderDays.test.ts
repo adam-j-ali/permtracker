@@ -6,7 +6,7 @@
  * own and is never rewritten: every profile stores its list from the day it was made, so the old default and a
  * deliberate choice look the same, and only new accounts take the new one.
  */
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import {
   createTestContext,
   createAuthenticatedContext,
@@ -30,6 +30,8 @@ function daysFromNowET(days: number): string {
 
 describe("reminder days", () => {
   setupSchedulerTests();
+  // Midday Eastern: running what a new case schedules moves the clock on, and near midnight it would reach the next day.
+  beforeEach(() => vi.setSystemTime(new Date("2026-12-14T17:00:00Z")));
 
   it("a new account is reminded a month, a week and a day before each deadline", async () => {
     const t = createTestContext();
