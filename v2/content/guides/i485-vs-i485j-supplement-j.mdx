@@ -2,7 +2,7 @@
 title: "I-485 vs I-485J: what Supplement J is"
 description: "Supplement J is the job-offer confirmation or portability request that rides on an employment-based I-485. What a 485J approval means, and what it doesn't."
 date: "2026-09-22"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i485-vs-i485j-supplement-j.webp"
 imageAlt: "The first page of Supplement J to Form I-485, the confirmation of a valid job offer"
@@ -15,73 +15,116 @@ seoDescription: "What I-485 Supplement J is, when USCIS requires it, what a 485J
 published: true
 ---
 
-"485J approved" is one of the most misread phrases in a green card wait. It sounds like the green card, but it isn't. Supplement J is a one-form attachment to the I-485. An approval of it says something about your job and nothing about your permanent residence.
+"485J approved" sounds like the green card, but it isn't. It says something about your job and nothing about your permanent residence.
 
-For where the green card itself stands, PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position#i485-ahead) counts the filed I-485s ahead of your priority date in USCIS's own inventory.
-
-<ComparisonTable
-  headers={["Form", "What it is", "When it's filed", "What an approval means"]}
+<SideBySide
+  sides={[
+    { name: "Form I-485", sub: "The application", picture: "card" },
+    { name: "Supplement J", sub: "One form attached to it", picture: "practice" }
+  ]}
   rows={[
-    ["Form I-485", "The application for the green card itself", "When a visa bulletin chart allows it", "Permanent residence: the green card"],
-    ["Supplement J", "A one-form attachment to the I-485 that confirms the job offer, or asks to port to a new one", "With the I-485, to port once the I-485 has been pending 180 days, or in answer to an RFE or NOID", "USCIS confirmed the job offer or approved the port, and nothing more"],
+    { what: "What it's for", cells: ["The green card itself", "To confirm the job offer, or to ask to move to a new one"] },
+    { what: "When it's filed", cells: ["When a visa bulletin chart allows it", "With the I-485, to change jobs once the I-485 has been pending 180 days, or when USCIS asks"] },
+    { what: "What an approval means", cells: [{ text: "You have the green card", tint: "good" }, { text: "The job is accepted. The I-485 is still waiting", tint: "wait" }] }
   ]}
 />
 
+For where the green card itself stands, PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position#i485-ahead) counts the filed I-485s ahead of your priority date in USCIS's own inventory.
+
 ## The two forms
 
-Form I-485 is the Application to Register Permanent Residence or Adjust Status, the application for the green card itself ([USCIS's I-485 page](https://www.uscis.gov/i-485)). Supplement J is a separate form that USCIS titles "Confirmation of Valid Job Offer or Request for Job Portability Under INA Section 204(j)" ([its page](https://www.uscis.gov/i-485supj)). The current edition is dated 09/18/26, and USCIS last updated the page on Dec 23, 2026.
+Form I-485 is the Application to Register Permanent Residence or Adjust Status, the application for the green card itself ([USCIS's I-485 page](https://www.uscis.gov/i-485)).
+
+Supplement J is a separate form that USCIS titles "Confirmation of Valid Job Offer or Request for Job Portability Under INA Section 204(j)" ([its page](https://www.uscis.gov/i-485supj)). The current edition is dated 09/18/26, and USCIS last updated the page on Dec 23, 2026.
 
 There's no such form as an "I-485J". People write it that way because the supplement is filed with, or in relation to, an I-485. It's Supplement J to the I-485.
 
 ## What Supplement J does
 
-USCIS's page gives it two jobs, quoted here because the wording matters.
+USCIS's page gives it two jobs: confirming the job offer behind your I-485, or moving that I-485 to a new job.
 
-The first is confirmation. If you filed, or are filing, an I-485 "based on being the beneficiary of a valid Form I-140 in an employment-based immigrant visa category that requires a job offer, you must also file Supplement J instead of submitting a job offer letter". So for EB-2 and EB-3 cases built on a PERM and an I-140, the supplement replaces the old employer letter.
+<Fork
+  ask="Why are you filing it?"
+  ways={[
+    { when: "To confirm the job", then: "It takes the place of a job offer letter", note: "For a green card that needs a job offer, such as EB-2 and EB-3 cases built on a PERM", tint: "good", picture: "stamp" },
+    { when: "To move to a new job", then: "It asks USCIS to accept the new offer", note: "Full time, permanent, and in the same or a similar occupation. This is called porting", tint: "wait", picture: "practice" }
+  ]}
+/>
 
-It confirms that the job the I-140 described is still on offer. That job is the future one the PERM described, and it can differ from the job you hold today: [the PERM job is a future job](/guides/green-card-job-future-job).
+The job it confirms is the one the I-140 described. That's a future job, and it can differ from the one you hold today: [the PERM job is a future job](/guides/green-card-job-future-job).
 
-One case needs no supplement: an I-485 filed together with the I-140 that names you.
+You don't need the supplement when the I-485 is filed together with the I-140 that names you.
 
-The second is portability. You can use it to "Request job portability under INA section 204(j) to a new, full-time, permanent job offer that you intend to accept when we approve your Form I-485. This new job offer must be in the same or a similar occupational classification as the job offered to you in the Form I-140 that is the basis of your Form I-485."
+<FinePrint summary="USCIS's own words on both">
+
+If you filed, or are filing, an I-485 "based on being the beneficiary of a valid Form I-140 in an employment-based immigrant visa category that requires a job offer, you must also file Supplement J instead of submitting a job offer letter".
+
+You can use it to "Request job portability under INA section 204(j) to a new, full-time, permanent job offer that you intend to accept when we approve your Form I-485. This new job offer must be in the same or a similar occupational classification as the job offered to you in the Form I-140 that is the basis of your Form I-485."
 
 USCIS points to the Policy Manual, Volume 7, Part E, Chapter 5 for how it decides what counts as same or similar.
 
+</FinePrint>
+
 ## When you can port
 
-The page sets conditions for a portability request. You may file it only after:
+You can ask to move to a new job once your I-485 has been pending 180 days.
+
+<DayLine
+  start="The receipt date on your I-485"
+  open
+  spans={[
+    { to: 180, tick: "Day 180", when: "The first 180 days", what: "The I-485 stays with the job in the I-140.", tint: "wait" },
+    { to: 300, when: "From day 180", what: "You can ask to move it to a new permanent job, in the same or a similar occupation.", tint: "good" }
+  ]}
+  note="INA section 204(j)."
+/>
+
+The receipt date is on the I-797C receipt notice, and [the receipt number guide](/guides/uscis-receipt-number) covers how to read it. PERM has its own set of 180-day clocks, in [the three 180-day clocks guide](/guides/three-180-day-clocks).
+
+You also need the new offer in hand, or a request from USCIS that asks for the supplement.
+
+<FinePrint summary="The conditions, in USCIS's words">
 
 - "You have properly filed a Form I-485 based on an approved or pending Form I-140, Immigrant Petition for Alien Workers, that names you as the beneficiary;"
 - "The Form I-485 has been pending with USCIS for 180 days or more since the receipt date; and"
-- You've received a new permanent job offer in the same or similar occupation, or an RFE or NOID from USCIS about your pending I-485 that asks for it.
+- You've received a new permanent job offer in the same or similar occupation, or a request for evidence (RFE) or notice of intent to deny (NOID) from USCIS about your pending I-485 that asks for it.
 
-The 180 days count from the I-485 receipt date, which is on the I-797C receipt notice. [The receipt number guide](/guides/uscis-receipt-number) covers how to read that notice. PERM has its own set of 180-day clocks, unrelated to this one, in [the three 180-day clocks guide](/guides/three-180-day-clocks).
+</FinePrint>
 
 ## Where it goes
 
 USCIS takes Supplement J by mail or online, as its page read on Dec 23, 2026.
 
-**Online,** you can file it with a new I-485, or by itself if your pending I-485's receipt number begins with IOE. Don't use the online form if you're asking USCIS to move your I-485 to a different I-140 (a "transfer of underlying basis").
+<Fork
+  ask="When are you filing it?"
+  ways={[
+    { when: "With a new I-485", then: "Send them together", note: "Online, or by mail to the filing address of your I-485", picture: "folder" },
+    { when: "After 180 days, for a new job", then: "Send it by itself", note: "By mail to the filing address of your I-485. Online works if your I-485's receipt number begins with IOE", picture: "email" },
+    { when: "To answer a request from USCIS", then: "Send it with your answer", note: "To the address on that notice", picture: "find" }
+  ]}
+/>
 
-**By mail,** it goes to the filing address of your Form I-485. An answer to an RFE or NOID goes to the address on that notice.
+Don't use the online form if you're asking USCIS to move your I-485 to a different I-140 (a "transfer of underlying basis").
 
-| If you're mailing Supplement J | Then, per USCIS |
-|---|---|
-| With the I-485 and without the I-140 | "File Supplement J together with your Form I-485 at the filing address of your Form I-485." |
-| To port after 180 days pending | "File Supplement J at the filing address of your Form I-485." |
-| In response to an RFE or NOID | "Submit Supplement J along with your RFE or NOID response at the address specified in" the notice. |
-
-USCIS adds one filing tip that explains a lot of avoidable RFEs: the supplement needs "your employer's physical address", and submitting it "using an attorney's address instead of the employer's physical address, or with missing information may result in us issuing you an RFE, which will delay the processing of your Form I-485."
+One mistake explains a lot of avoidable requests: the supplement needs "your employer's physical address". Submitting it "using an attorney's address instead of the employer's physical address, or with missing information may result in us issuing you an RFE, which will delay the processing of your Form I-485."
 
 ## What "485J approved" means
 
-When USCIS accepts the supplement, it has confirmed the job offer or approved the port. That's the whole content of the approval. The I-485 is still a separate decision, and for an employment-based case it has a condition the supplement can't satisfy: a visa number.
+When USCIS accepts the supplement, it has confirmed the job offer or approved the move, and that's all. Two things still have to happen.
+
+<StopsFigure
+  stops={[
+    { picture: "practice", words: "485J approved", note: "The job is accepted" },
+    { picture: "queue", words: "A visa number", note: "Your date is reached" },
+    { picture: "card", words: "I-485 approved", note: "The green card" }
+  ]}
+/>
 
 [The USCIS Policy Manual, Volume 7, Part A, Chapter 6](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-6) puts it in one sentence: "In most cases, an immigrant visa must be available at the time of filing the adjustment application and at the time of final adjudication, if approved."
 
-So if your category and country show "U" on the Visa Bulletin's Final Action Dates chart, your I-485 can't be approved that month, however many supplements USCIS accepts. EB-2 India showed "U" on that chart in the Jul, Aug and Sep 2026 bulletins, per the State Department bulletins held on [the visa bulletin page](/visa-bulletin). [How the visa bulletin works](/guides/how-the-visa-bulletin-works) explains the two charts.
+So if your category and country show "U" (no numbers left) on the Visa Bulletin's Final Action Dates chart, your I-485 can't be approved that month, however many supplements USCIS accepts. EB-2 India showed "U" there in the July, August and September 2026 bulletins, held on [the visa bulletin page](/visa-bulletin). [How the visa bulletin works](/guides/how-the-visa-bulletin-works) explains the two charts.
 
-A Reddit thread in September 2026 is the textbook case. Someone was told through USCIS's chat that an approval notice had gone out on Sep 16, with no form named, and spent a day believing the green card was coming. The approval was the Supplement J. [What Emma told you](/guides/what-emma-told-you) walks through how to tell which form an unnamed approval belongs to.
+A Reddit thread in September 2026 is the textbook case. USCIS's chat told someone that an approval notice had gone out on September 16, with no form named, and they spent a day believing the green card was coming. The approval was the Supplement J. [What Emma told you](/guides/what-emma-told-you) shows how to tell which form an unnamed approval belongs to.
 
 ## Supplement J approved: what comes next
 
@@ -89,26 +132,46 @@ Usually there's nothing more for you to file. The I-485 is the form still waitin
 
 Three things can still happen before that decision:
 
-- **USCIS can ask for another one.** Its page says it may request Supplement J again before the final decision. The job has to be one you still intend to take when the I-485 is approved.
-- **You can change jobs again.** The approval covers the job on that form. A different job needs its own Supplement J, and it has to be the same or a similar kind of work.
-- **You can get a request about something else.** A missing document, for example, is asked about on the I-485 itself.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "email", words: "USCIS can ask for another one", note: "Its page says it may, before the final decision. The job has to be one you still intend to take when the I-485 is approved" },
+    { picture: "practice", words: "You can change jobs again", note: "The approval covers only the job on that form. A different one needs its own Supplement J, and the same or a similar kind of work" },
+    { picture: "folder", words: "USCIS can ask about something else", note: "A missing document, for example, is asked about on the I-485 itself" }
+  ]}
+/>
 
 Keep the approval notice with a copy of the form you filed. If USCIS asks about the job later, those two papers show what it already accepted.
 
 ## Still waiting on the supplement
 
-Supplement J gets its own receipt number when USCIS accepts it. You can check that number on USCIS's Case Status page, but don't rely on it alone. In the receipts we check, that page almost never moves a Supplement J past "Case Was Received", even after the I-485 filed with it is approved. Your USCIS online account shows the decision.
+Supplement J gets its own receipt number, and your USCIS online account is the place that shows its decision.
 
-USCIS says when you can call about it:
+You can check the number on USCIS's Case Status page too, but don't rely on it alone. In the receipts we check, that page almost never moves a Supplement J past "Case Was Received", even after the I-485 filed with it is approved.
 
-| How you filed it | When you can call |
-|---|---|
-| With the I-485 | Once the I-485's posted processing time has passed with no decision |
-| To move to a new job | 120 days after the date on the supplement's receipt notice |
+<Fork
+  ask="When can you call USCIS about it?"
+  ways={[
+    { when: "You filed it with the I-485", then: "After the I-485's posted time", note: "Once USCIS's posted processing time has passed with no decision", picture: "month" },
+    { when: "You filed it to move to a new job", then: "After 120 days", note: "Counted from the date on the supplement's receipt notice", picture: "phone" }
+  ]}
+/>
 
 ## Where the supplement sits in the wait
 
-For an EB-2 India case the order is usually: PERM certified, I-140 approved, then a wait for a visa number that [the approved I-140 guide](/guides/approved-i140-no-visa-number-eb2-india) describes. Then comes the I-485 (filed when a chart allows it), then the supplement with it or after it. [Your place in the green card line](/tools/i485-queue-position#i485-ahead) shows how many filed I-485s carry a priority date ahead of yours, from USCIS's inventory.
+For an EB-2 India case the supplement comes near the end, with the I-485 or after it.
+
+<StopsFigure
+  stops={[
+    { picture: "certificate", words: "PERM certified" },
+    { picture: "folder", words: "I-140 approved" },
+    { picture: "queue", words: "The wait for a visa number", note: "Usually the longest part" },
+    { picture: "card", words: "I-485 filed", note: "When a chart allows it" },
+    { picture: "practice", words: "Supplement J", note: "With the I-485, or after it" }
+  ]}
+/>
+
+[The approved I-140 guide](/guides/approved-i140-no-visa-number-eb2-india) describes that wait, and [your place in the green card line](/tools/i485-queue-position#i485-ahead) shows how many filed I-485s carry a priority date ahead of yours, from USCIS's inventory.
 
 ## What this can't tell you
 

@@ -2,7 +2,7 @@
 title: "PERM employer questionnaire: what to ask before the wage request"
 description: "What to collect from a PERM employer before the wage request: duties, requirements, worksite, wage, recruitment habits and layoffs, with a questionnaire."
 date: "2026-10-17"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-employer-questionnaire.webp"
 imageAlt: "Form ETA-9141's job offer section, where an employer's answers end up"
@@ -17,9 +17,15 @@ published: true
 
 Before the wage request, ask the employer about the duties, requirements, worksite, wage, recruitment habits and layoffs. The questionnaire below covers all of it, ready to copy. PERM Tracker's free [wage levels tool](/tools/wage-levels) shows DOL's four levels for the job and its area.
 
-<Callout type="info" title="Why it comes before the wage request">
-The job described on Form ETA-9141 is the job the whole case recruits for. The ETA-9089 asks about the requirements "identified in Section F of the PWD identified in Question E.1," and neither the ads nor the notice of filing may go beyond the ETA-9089 (20 C.F.R. §§ 656.17(f)(6) and 656.10(d)(4) (2025)).
-</Callout>
+<StopsFigure
+  stops={[
+    { picture: "interview", words: "The employer's answers", note: "What the job is, and what it really needs" },
+    { picture: "coins", words: "The wage request, Form ETA-9141", note: "The job described here is the job the whole case recruits for" },
+    { picture: "news", words: "The ads and the posted notice", note: "Neither can ask for more than the application does" },
+    { picture: "stamp", words: "The application, Form ETA-9089", note: "It asks about the requirements \"identified in Section F of the PWD identified in Question E.1\"" }
+  ]}
+  note="20 C.F.R. §§ 656.17(f)(6) and 656.10(d)(4) (2025) for the third."
+/>
 
 ## A questionnaire to adapt
 
@@ -92,6 +98,8 @@ The [job description guide](/guides/perm-job-description-from-soc-code) helps wi
 
 Every answer feeds a rule or a form question, so a gap at intake shows up later in the case.
 
+<FinePrint summary="Which rule or form question each answer feeds">
+
 | Questions | What the answers feed |
 |---|---|
 | **1 to 5.** The employer | ETA-9089 Section A. An employer must have a U.S. location and a valid FEIN (20 C.F.R. § 656.3). |
@@ -108,32 +116,59 @@ Every answer feeds a rule or a form question, so a gap at intake shows up later 
 | **36.** Who pays | § 656.12(b); ETA-9089 question G.11 |
 | **37.** Labor disputes | § 656.10(c)(6) |
 
+</FinePrint>
+
 ## Three answers that decide the most
 
 The worker's history, any unusual requirement and layoffs can each change what the employer has to do or prove.
 
 ### Questions 21 to 24: the worker's history
 
-If the worker already works there, DOL looks at the training and experience they had when hired. The employer can't require more of U.S. applicants, with two exceptions (§ 656.17(i)(3)):
+If the worker already works there, DOL looks at the training and experience they had when hired, and the employer can't require more of U.S. applicants.
 
-- The experience was gained here in a job that wasn't substantially comparable.
-- Training a worker is no longer feasible.
+<Fork
+  ask="Did the worker gain the required experience here?"
+  ways={[
+    { when: "No, before being hired", then: "It counts", tint: "good", picture: "certificate" },
+    { when: "Yes, in a different kind of job", then: "It can count", note: "If the two jobs weren't substantially comparable", tint: "wait", picture: "practice" },
+    { when: "Yes, in the same kind of job", then: "It usually can't", note: "Unless training a worker is no longer feasible", tint: "bad", picture: "books" }
+  ]}
+  note="20 C.F.R. § 656.17(i)(3)."
+/>
 
 A substantially comparable job is one "requiring performance of the same job duties more than 50 percent of the time" (§ 656.17(i)(5)(ii)). That's why question 23 asks for each job's duties. [Experience gained with the employer](/guides/perm-experience-gained-with-employer) works through both exceptions and the records each one needs.
 
 ### Question 20: a requirement above the norm
 
-Three kinds need business necessity (§ 656.17(h)):
+Three kinds of requirement need business necessity, which means the employer has to show the job really needs them.
 
-- one above what's normal for the occupation
-- one above its Specific Vocational Preparation level in the O*NET Job Zones
-- a foreign language
+<StopsFigure
+  loose
+  stops={[
+    { picture: "bars", words: "Above the normal", note: "For that occupation" },
+    { picture: "books", words: "Above its job zone", note: "More training or experience than the zone lists" },
+    { picture: "globe", words: "A foreign language", note: "Whenever one is required" }
+  ]}
+  note="20 C.F.R. § 656.17(h). The second is the Specific Vocational Preparation level in the O*NET Job Zones."
+/>
 
 Ask now, while the requirement can still be dropped. The [business necessity guide](/guides/perm-business-necessity) covers how DOL tests it.
 
 ### Question 34: layoffs, planned ones too
 
-A layoff in the area, in the occupation or a related one, within 6 months of filing means notifying and considering the laid-off workers (§ 656.17(k)). The 6 months run back from the filing date, which is months away at intake. The [layoff rule guide](/guides/perm-layoff-rule-for-employers) has the detail.
+A layoff near the filing date means notifying the laid-off workers and considering them for the job.
+
+<DayLine
+  start="A layoff in the area, in this or a related occupation"
+  open
+  spans={[
+    { to: 180, tick: "6 months", when: "The PERM is filed within 6 months", what: "The employer has to notify and consider the laid-off workers.", tint: "wait" },
+    { to: 270, when: "The PERM is filed later", what: "This rule doesn't reach the layoff.", tint: "good" }
+  ]}
+  note="20 C.F.R. § 656.17(k)."
+/>
+
+The filing is months away at intake, so ask about planned layoffs too. The [layoff rule guide](/guides/perm-layoff-rule-for-employers) has the detail.
 
 ## What this guide can't do
 
