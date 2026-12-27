@@ -12,7 +12,10 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { buttonVariants } from "@/components/ui/button";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { reminderDaysInWords } from "@convex/lib/userDefaults";
+import { api } from "@convex/_generated/api";
+import { queryStatic } from "@/lib/convexStatic";
+import { savedCaseReminders } from "@/lib/savedCaseReminders";
+import { softFail } from "@/lib/softRead";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -44,7 +47,9 @@ export const metadata: Metadata = withSocialCard({
 
 export const dynamic = "force-static";
 
-const FAQS = [
+export const revalidate = 86400;
+
+const faqsWith = (reminders: string) => [
   {
     q: "When does the PERM filing window open and close?",
     a: "It opens 30 days after the last recruitment step, which is the quiet period, and closes 180 days after the first recruitment step. Filing inside the quiet period is an automatic denial, and recruitment older than 180 days can’t support a filing at all.",
@@ -71,7 +76,7 @@ const FAQS = [
   },
   {
     q: "Can I get reminders before each deadline?",
-    a: `Save the dates as a case in PERM Tracker. It's free, whether the case is your own or a client's, and it reminds you ${reminderDaysInWords()} before each deadline, by email and in the app, and you can add more days in Settings. The calendar file carries its own reminder a week before each date.`,
+    a: `${reminders} The calendar file carries its own reminder a week before each date.`,
   },
   {
     q: "Does this cover professional occupations?",
@@ -79,8 +84,12 @@ const FAQS = [
   },
 ];
 
-export default function PermDeadlineCalculatorPage() {
-  const faqSchema = getFAQPageSchema(FAQS);
+export default async function PermDeadlineCalculatorPage() {
+  const reminders = savedCaseReminders(
+    await queryStatic(api.myRoad.ownRecruitmentRemindersOpen, {}, revalidate).catch(softFail("perm-deadline-calculator/page.remindersOpen", false)),
+  );
+  const faqs = faqsWith(reminders.answer);
+  const faqSchema = getFAQPageSchema(faqs);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
@@ -99,25 +108,23 @@ export default function PermDeadlineCalculatorPage() {
 
       <section className="mt-10">
         <div data-embed="perm-deadlines" className="mt-10">
-          <PermDeadlineCalculator />
+          <PermDeadlineCalculator offer={reminders.offer} />
         </div>
       </section>
 
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>
-        <FaqList items={FAQS} />
+        <FaqList items={faqs} />
       </section>
 
       <section className="mt-12 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border">
         <h2 className={SECTION_TITLE}>
           Working these out once is the easy part
         </h2>{" "}
-        <MoreText gist="Move one date and PERM Tracker recalculates the rest and warns you." className="mt-3">
+        <MoreText gist={reminders.gist} className="mt-3">
           <p className="leading-relaxed text-muted-foreground">
           The hard part is a year later, when a determination date moves and
-          every date after it moves with it. PERM Tracker recalculates the whole
-          chain when anything changes and warns you before each
-          deadline.
+          every date after it moves with it. {reminders.moved}
         </p>
         </MoreText>
         <Link

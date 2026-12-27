@@ -41,15 +41,18 @@ const RECRUITMENT_DEADLINES: ReadonlySet<string> = new Set<DeadlineType>([
   "filing_window_closes",
 ]);
 
+/** Whether a person's own case is emailed about its recruitment yet: the Convex env var OWN_RECRUITMENT_REMINDERS_OPEN, "on" or off. */
+export const ownRecruitmentRemindersOpen = (): boolean => process.env.OWN_RECRUITMENT_REMINDERS_OPEN === "on";
+
 /**
  * How an account's reminders treat its PERM's days. A person who said the case is their own, whose employer runs it, is
- * emailed about recruitment only once OWN_RECRUITMENT_REMINDERS_OPEN is "on", and from then in their own words
+ * emailed about recruitment only once ownRecruitmentRemindersOpen, and from then in their own words
  * (perm/deadlines/ownCaseWords.ts). Everyone else always, in the words of the one who does the steps: an account that
  * gave no role, or "Other", may be the one who has to act on the day.
  */
 function permRemindersFor(profile: Pick<SideProfile, "jobTitle"> | null | undefined): { recruitment: boolean; ownWords: boolean } {
   const ownCase = audienceOf(profile?.jobTitle) === "own-case";
-  const open = process.env.OWN_RECRUITMENT_REMINDERS_OPEN === "on";
+  const open = ownRecruitmentRemindersOpen();
   return { recruitment: !ownCase || open, ownWords: ownCase && open };
 }
 

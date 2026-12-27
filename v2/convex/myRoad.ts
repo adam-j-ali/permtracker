@@ -44,6 +44,7 @@ import { caseDraftsOpen as caseDraftsSwitch } from "./lib/caseDrafts";
 import { dolReviewStepsOpen as dolReviewStepsSwitch } from "./lib/dolReviewSteps";
 import { offeredWageOpen as offeredWageSwitch } from "./lib/offeredWage";
 import { ownJobDescriptionOpen as ownJobDescriptionSwitch } from "./lib/ownJobDescription";
+import { ownRecruitmentRemindersOpen as ownRecruitmentRemindersSwitch } from "./lib/switchedDeadlines";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { SEASONAL_FINAL_STATUSES } from "../src/lib/seasonalStatuses";
@@ -219,6 +220,13 @@ export const ownJobDescriptionOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => ownJobDescriptionSwitch(),
+});
+
+/** For the pages: whether a person's own case is reminded of its recruitment yet (OWN_RECRUITMENT_REMINDERS_OPEN, lib/switchedDeadlines.ts). */
+export const ownRecruitmentRemindersOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => ownRecruitmentRemindersSwitch(),
 });
 
 /** For the pages: whether a case may keep a wage review and supervised recruitment yet (DOL_REVIEW_STEPS_OPEN, lib/dolReviewSteps.ts). */
