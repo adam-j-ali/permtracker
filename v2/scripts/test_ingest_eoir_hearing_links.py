@@ -167,6 +167,18 @@ def test_home_page() -> None:
     refuses("a link off justice.gov is never fetched or shown", lambda: h.directory_url(off), "off justice.gov")
 
 
+def test_moved() -> None:
+    moved = "https://www.justice.gov/eoir/internet-based-hearings-access-information"
+    share = f'<a href="https://twitter.com/intent/tweet?url={moved}">Share</a>'
+    link = '<a href="/eoir/internet-based-hearings-access-information">Find an Immigration Court</a>'
+    empty = f'<a href="#main-content">Skip to main content</a><a href="{SOURCE}">This page</a>{link}{share}'
+    check("an emptied directory page names where it went", h.moved_to(empty, SOURCE), moved)
+    check("a page with the rooms on it is read as it is", h.moved_to(PAGE + link, SOURCE), None)
+    check("an empty page that names no other", h.moved_to(share, SOURCE), None)
+    check("two other pages are never guessed between",
+          h.moved_to(empty + '<a href="/eoir/internet-based-hearings-faq">Questions</a>', SOURCE), None)
+
+
 def last_run(db) -> tuple[str, int, str]:
     status, rows, note = query_rows(db, "SELECT status, rows_written, note FROM ingest_runs ORDER BY id DESC LIMIT 1")[0]
     return str(status), int(rows or 0), str(note)
@@ -214,7 +226,7 @@ def test_map() -> None:
 
 
 def main() -> int:
-    for test in (test_parse, test_links, test_bad_rows, test_refusals, test_home_page, test_store, test_map):
+    for test in (test_parse, test_links, test_bad_rows, test_refusals, test_home_page, test_moved, test_store, test_map):
         try:
             test()
         except Exception as exc:  # noqa: BLE001 - a crash is a failure, named, and the other tests still run
