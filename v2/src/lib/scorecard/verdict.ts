@@ -274,7 +274,7 @@ export function readOurs(
       ? `tested on ${formatInt(check.judged)} cases it wasn't drawn from`
       : `measured on ${formatInt(check.judged)} recent cases`;
     out.push(
-      `The range we print near the front is re-measured every night from where DOL's decisions landed: ${tested}, ${Math.round(check.share * 100)}% were decided inside it` +
+      `The range we print near the front is measured from where DOL's decisions landed: ${tested}, ${Math.round(check.share * 100)}% were decided inside it` +
         (check.stuckShare !== null
           ? ` and ${Math.round(check.stuckShare * 100)}% were still waiting ${check.judgeDays === 14 ? "two weeks" : `${check.judgeDays} days`} after their date.`
           : "."),

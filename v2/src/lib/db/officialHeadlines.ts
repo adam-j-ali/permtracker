@@ -121,8 +121,8 @@ async function perm(): Promise<OfficialHeadline | null> {
     value: formatInt(pending.value),
     label: "PERM cases pending at DOL",
     note: line
-      ? `DOL is deciding cases filed in ${formatMonth(line.month)}, by our check of every case on ${checked}.`
-      : `By our check of every case in DOL's case-status service on ${checked}.`,
+      ? `DOL is deciding cases filed in ${formatMonth(line.month)}, by our check of DOL's case status on ${checked}.`
+      : `By our check of DOL's case status on ${checked}.`,
     when: `Checked ${checked}`,
     href: "/perm-queue",
     kind: "measured",

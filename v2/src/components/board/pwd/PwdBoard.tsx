@@ -384,7 +384,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
               {line ? <p>{lineSentence(line, { frontier: dol.frontier, asOf: dol.asOf })}</p> : null}{" "}
               <p>
                 The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of, from our check of
-                every PERM wage request still in process. Today&apos;s count is the requests our check saw leave the line
+                DOL&apos;s case status. Today&apos;s count is the requests our check saw leave the line
                 since 7 AM Eastern, when DOL&apos;s working day starts, and the wait is how long the requests DOL decided
                 on its last working day had waited from filing.
               </p>{" "}
