@@ -15,6 +15,8 @@ import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { RecruitmentResultsCard } from "../RecruitmentResultsCard";
 import type { CaseDetailData } from "../case-detail-types";
 
+vi.mock("convex/react", async (original) => ({ ...(await original<object>()), useQuery: () => [] }));
+
 const plain = {
   _id: "case-1",
   employerName: "Acme",

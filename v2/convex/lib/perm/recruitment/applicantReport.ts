@@ -78,6 +78,11 @@ export function outcomeLabel(outcome: ApplicantOutcome): string {
   return LABEL[outcome];
 }
 
+/** How many applied: the log's count once it has entries, else the number typed in the case form. 0 is also "never typed". */
+export function applicantCount(logged: readonly unknown[] | undefined, typed: number | null | undefined): number {
+  return logged?.length || typed || 0;
+}
+
 /** The draft report: the case's steps from its own dates, and the log's results. */
 export function recruitmentReport(c: CaseRecruitmentFields, applicants: readonly ApplicantEntry[]): RecruitmentReport {
   const notHiredKeys = APPLICANT_OUTCOMES.map((o) => o.key).filter((k) => k !== "hired" && k !== "pending");

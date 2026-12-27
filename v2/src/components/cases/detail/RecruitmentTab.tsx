@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { eta9089Filed } from "@convex/lib/perm/filed";
-import { recruitmentReport } from "@convex/lib/perm/recruitment/applicantReport";
+import { applicantCount, recruitmentReport } from "@convex/lib/perm/recruitment/applicantReport";
 import { caseRecruitmentSteps } from "@convex/lib/perm/recruitment/steps";
 import { ApplicantLog } from "./recruitment/ApplicantLog";
 import { RecruitmentProof } from "./recruitment/RecruitmentProof";
@@ -44,8 +44,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const applicants = useQuery(api.recruitmentApplicants.listForCase, { caseId: caseData._id });
   const steps = useMemo(() => caseRecruitmentSteps(caseData), [caseData]);
   const report = useMemo(() => recruitmentReport(caseData, applicants ?? []), [caseData, applicants]);
-  // The log's count once it has entries; the number typed in the case form before the log existed otherwise.
-  const applicantCount = applicants?.length ? applicants.length : caseData.recruitmentApplicantsCount;
+  const applied = applicantCount(applicants, caseData.recruitmentApplicantsCount);
   const hasJobOrder = !!caseData.jobOrderStartDate;
   const hasSundayAds = !!caseData.sundayAdFirstDate;
   const hasNOF = !!caseData.noticeOfFilingStartDate;
@@ -370,7 +369,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           <div className="field-grid" style={{ padding: 0, borderBottom: "1px solid var(--border)" }}>
             <div className="field-cell">
               <div className="fc-label">Applicants</div>
-              <div className="fc-val">{applicantCount || "-"}</div>
+              <div className="fc-val">{applied || "None entered"}</div>
             </div>
             <div className="field-cell">
               <div className="fc-label flex items-center gap-1">
