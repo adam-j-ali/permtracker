@@ -226,6 +226,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("If you follow an employer's H-1B filings, we keep your email address and the employer"),
   },
   {
+    name: "JOBS_FOLLOW_OPEN (emails about an employer's open jobs)",
+    // A Convex setting (convex/lib/jobsFollow.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="email-alerts"',
+    says: phrase(
+      "If you follow an employer's open jobs, we keep your email address, the employer, how often you want to hear, and the job title and state if you pick them, " +
+        "to email you when it posts new ones. You can stop it from any email or your email settings.",
+    ),
+  },
+  {
     name: "H4_STATUS_OPEN (a spouse's or child's H-4 status beside the H-1B)",
     // A Convex setting (convex/lib/h4Status.ts), so the text stays whatever it says.
     on: true,

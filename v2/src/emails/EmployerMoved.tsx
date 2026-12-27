@@ -15,7 +15,7 @@
 import * as React from "react";
 import { BAR_FILL, BarList, EmailLayout, ItemList, MainButton, Para, Small, STATUS_BLOCK } from "./components";
 import { formatInt } from "../../convex/lib/format";
-import { COUNT_CLOSING, footerOf, stopWords, type FollowKind, type ToldInParts } from "../../convex/lib/followKinds";
+import { COUNT_CLOSING, footerOf, stopWords, type MovedKind, type ToldInParts } from "../../convex/lib/followKinds";
 import { closingLine } from "../lib/employerCaseMoves";
 
 export interface EmployerMovedCase {
@@ -46,7 +46,7 @@ export interface EmployerMovedProps {
   /** Which size of follow sent this: it decides the footer's "why you got this". */
   scope?: "group" | "each";
   /** A law firm's follow, an employer's H-1B filings or a court (convex/lib/followKinds.ts): its own words, and no pending mix. */
-  kind?: FollowKind;
+  kind?: MovedKind;
   unsubscribeUrl: string;
   prefsUrl?: string;
 }
@@ -74,10 +74,10 @@ export function mixRows(mix: { pending: number; queue: number; review: number; a
 }
 
 /** What the date beside each line is. */
-const LEAD: Record<FollowKind, string> = { employer: "Recorded", firm: "DOL's file", h1b: "Filed", court: "EOIR's file dated" };
+const LEAD: Record<MovedKind, string> = { employer: "Recorded", firm: "DOL's file", h1b: "Filed", court: "EOIR's file dated" };
 
 /** What each kind of follow is called, and its button. */
-const KINDS: Record<FollowKind, { what: string; button: string }> = {
+const KINDS: Record<MovedKind, { what: string; button: string }> = {
   employer: { what: "an employer", button: "See this employer" },
   firm: { what: "a law firm", button: "See this law firm" },
   h1b: { what: "an employer", button: "See this employer" },
