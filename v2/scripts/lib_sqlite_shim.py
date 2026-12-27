@@ -25,6 +25,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import cell, lit, pipeline_home, result_error  # noqa: E402
+from lib_local_db import run_batch  # noqa: E402
 
 
 class SqliteTurso:
@@ -70,32 +71,13 @@ class SqliteTurso:
         return {"results": results}
 
     def _batch(self, steps: list[dict]) -> dict:
-        """An Hrana batch as sqld runs it: a step whose condition is false is skipped, and one that fails is
-        recorded while the rest go on. A failure is raised at the end, as the real client raises it."""
-        ran: list[dict | None] = []
-        errors: list[dict | None] = []
+        """A batch as sqld runs it (lib_local_db.run_batch), a failure raised at the end, as the real client raises it."""
+        def run(st: dict) -> dict:
+            cur = self.conn.execute(st["sql"], [cell(a) for a in st.get("args", [])])
+            return {"affected_row_count": max(cur.rowcount, 0)}
 
-        def holds(c: dict | None) -> bool:
-            if c is None:
-                return True
-            if c["type"] == "ok":
-                return ran[c["step"]] is not None
-            if c["type"] == "error":
-                return errors[c["step"]] is not None
-            if c["type"] == "not":
-                return not holds(c["cond"])
-            return (all if c["type"] == "and" else any)(holds(x) for x in c["conds"])
-
-        for step in steps:
-            done = err = None
-            if holds(step.get("condition")):
-                try:
-                    cur = self.conn.execute(step["stmt"]["sql"], [cell(a) for a in step["stmt"].get("args", [])])
-                    done = {"affected_row_count": max(cur.rowcount, 0)}
-                except sqlite3.Error as e:
-                    err = {"message": str(e), "code": getattr(e, "sqlite_errorname", "")}
-            ran.append(done)
-            errors.append(err)
+        ran, failures = run_batch(steps, run)
+        errors = [e and {"message": str(e), "code": getattr(e, "sqlite_errorname", "")} for e in failures]
         result = {"type": "ok", "response": {"type": "batch", "result": {"step_results": ran, "step_errors": errors}}}
         if (failed := result_error(result)) is not None:
             raise RuntimeError("libsql error: " + json.dumps(failed))
