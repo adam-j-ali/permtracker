@@ -50,7 +50,9 @@ import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { BarsFigure } from "@/components/content/BarsFigure";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { DateRows } from "@/components/content/DateRows";
 import { DayLine } from "@/components/content/DayLine";
+import { EventLine } from "@/components/content/EventLine";
 import { Fork } from "@/components/content/Fork";
 import { MarkedPaper } from "@/components/content/MarkedPaper";
 import { SideBySide } from "@/components/content/SideBySide";
@@ -227,12 +229,14 @@ export const mdxComponents: MDXComponents = {
   StepByStep,
   Step,
   // Drawn figures, each for one shape of point: amounts side by side, a choice, days counted, steps in order, two things
-  // compared, and which box on a form.
+  // compared, dated events by what they did, steps on one scale of dates, and which box on a form.
   BarsFigure,
   Fork,
   DayLine,
   StopsFigure,
   SideBySide,
+  EventLine,
+  DateRows,
   MarkedPaper,
   // The full text of a rule the article has just put in plain words, one tap away.
   FinePrint: (props: FinePrintProps) => <FinePrint {...props} className="my-6" />,
