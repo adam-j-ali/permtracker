@@ -209,6 +209,25 @@ def main() -> int:
     check(b.timeline_record({**tl, "rfeNotice": "rfe"})["i140_rfe"] == "rfe" and b.timeline_record(tl).get("i140_noid_end") is None, "one that doesn't say is an RFE")
     kept, _ = b.build_cases({"timelines": [{**tl, "rfeNotice": "noid", "rfeOutcome": "denied"}]})
     check(kept[0]["figures"]["i140_noid_end"] == "denied" and "i140_noid_end" not in b.case_row(kept[0], 1), "how it ended is in no column")
+    # The status its author holds (HELD_STATUS_OPEN): the totals by status and nothing else.
+    said = [{**tl, "id": f"s{i}", "heldStatus": "h1b", "permFiledOn": None, "permCertifiedOn": None, "rfeForm": "i485" if i < 2 else None, "rfeIssuedOn": None, "rfeRespondedOn": None,
+             "i140FiledOn": f"2025-0{i + 1}-0{i + 3}", "i485FiledOn": f"2025-1{i % 3}-1{i}", "greenCardOn": f"2026-0{i + 5}-2{i}", "cardArrivedOn": None} for i in range(5)]
+    by_status = lambda cs: rs.all_summaries(b.public_cases(cs), b.dt.date(2026, 11, 20), reports=[], quiet=b.quiet_cases(cs))  # noqa: E731
+    five, _ = b.build_cases({"timelines": said})
+    none, _ = b.build_cases({"timelines": [{**t, "heldStatus": None} for t in said]})
+    check(len(five) == 5 and [b.case_row(c, 1) for c in five] == [b.case_row(c, 1) for c in none] and not any("held" in k for c in five for k in b.case_row(c, 1)),
+          "a status held is in no column and changes no stored case")
+    got, bare = by_status(five), by_status(none)
+    check([(x["id"], x["n"], x["asked"], x["rfes"]) for x in got["all"]["heldStatuses"]] == [("h1b", 5, 5, 2)] and bare["all"]["heldStatuses"] == [],
+          f"five people make a total, an undated RFE counted: {got['all']['heldStatuses']}")
+    check({k for k in got if got[k] != bare.get(k)} == {"all"} and {k for k in got["all"] if got["all"][k] != bare["all"][k]} == {"heldStatuses"}, "and nothing else reads it")
+    check(by_status(b.build_cases({"timelines": said[:4]})[0])["all"]["heldStatuses"] == [], "four make none")
+    check(by_status(b.build_cases({"timelines": [*said[:4], {**said[4], "heldStatus": "l"}]})[0])["all"]["heldStatuses"] == [], "and four with another's one make none")
+    check(b.timeline_record({**abroad, "heldStatus": "h1b"})["held_status"] is None, "never for a case finishing abroad")
+    check(b.build_cases({"timelines": [{**said[0], "heldStatus": "their own words"}]})[1]["left_out"] == 1, "and only a status on the list is one")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "convex", "lib", "communityTimeline.ts"), encoding="utf-8") as f:
+        offered = re.search(r"export const HELD_STATUSES = \[(.*?)\] as const;", f.read(), re.S)
+        check(offered and tuple(re.findall(r'id: "([a-z0-9]+)"', offered[1])) == b.rc.HELD_STATUSES, "the merge knows exactly the statuses the form offers")
     # The consulate its author picked (CONSULATE_OPEN): that consulate's own figures and nothing else.
     at = [{**abroad, "id": f"p{i}", "public": True, "consulate": "mumbai", "permFiledOn": None, "permCertifiedOn": None, "i140FiledOn": None,
            "i140ApprovedOn": None, "nvcDocumentarilyCompleteOn": f"2026-04-1{i}", "interviewOn": f"2026-08-1{i}",

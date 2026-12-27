@@ -35,6 +35,10 @@ import {
   BIOMETRICS_OUTCOMES,
   CONSULATE_NAMED_AT,
   CONSULATE_OPEN,
+  HELD_STATUS_OPEN,
+  HELD_STATUSES,
+  METRIC_MIN_N,
+  takesHeldStatus,
   NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
@@ -202,6 +206,7 @@ function extrasFor(route: string, basis: Basis, form: TimelineInput): typeof EXT
   const ids = (kind: FigureDate["kind"]) => figure.filter((f) => f.kind === kind).map((f) => f.id);
   return [
     ...EXTRAS.filter((x) => !(x.employment && basis === "family")),
+    ...(HELD_STATUS_OPEN && takesHeldStatus({ category: form.category, route }) ? [{ key: "heldStatus", label: "The status you hold while you wait", picture: "passport" as const, fields: ["heldStatus" as const] }] : []),
     ...(ids("denial").length ? [{ key: "denial", label: "A denial from USCIS", picture: "email" as const, fields: ids("denial") }] : []),
     ...(ids("interview").length ? [{ key: "i130Interview", label: "An interview on the I-130", picture: "find" as const, fields: ids("interview") }] : []),
     ...(ids("notice").length && !interviewAnswered(form) && form.interview !== "waived"
@@ -954,6 +959,8 @@ export function TimelineQuestions({
         );
       case "filedBy":
         return choices("filedBy", "Who filed it", FILERS, form.filedBy, (v) => choose("filedBy", v), skipChip("Not saying", () => skipChoice("filedBy")), DETAIL_HELP);
+      case "heldStatus":
+        return menu("heldStatus", "The status you hold while you wait", HELD_STATUSES, "Not saying", `Leave it if yours isn't here. It's used only in totals over at least ${METRIC_MIN_N} people, never on your timeline's row.`);
       case "extras":
         return (
           <div role="group" aria-labelledby={qid("extras")}>
@@ -1147,6 +1154,8 @@ export function TimelineQuestions({
         return row("Your work is mostly", label(WORK_SECTORS, form.workSector));
       case "filedBy":
         return row("Who filed it", label(FILERS, form.filedBy));
+      case "heldStatus":
+        return row("Status you hold", label(HELD_STATUSES, form.heldStatus), `${uid}-heldStatus`);
       case "extras":
       case "share":
         return [];

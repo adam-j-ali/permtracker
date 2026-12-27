@@ -140,6 +140,12 @@ export interface ReportedSummary {
   i140: I140Summary[];
   /** Notices of intent to deny on an I-140 or I-485, never among the RFEs: null under 5, its outcomes null under 5 decided. Absent before Dec 26 2026, and on the family summary. */
   noids?: { reported: number; decided: number | null; approved: number | null } | null;
+  /**
+   * Employment-based cases by the status held while they waited (lib HELD_STATUSES' ids): the I-485's days to its approval
+   * over the last year, and of the people asked here with a decision, how many had an RFE. Each pair null under 5 people.
+   * Absent before Dec 26 2026, and on the family summary.
+   */
+  heldStatuses?: { id: string; n: number | null; median: number | null; p25: number | null; p75: number | null; asked: number | null; rfes: number | null }[];
   /** The family summary's I-130s by filing month (the priority date's month), oldest first. Absent before Dec 22 2026. */
   i130Months?: I130Month[];
 }

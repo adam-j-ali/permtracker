@@ -12,6 +12,7 @@ import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
+import { HeldStatusWaits } from "@/components/community/HeldStatusWaits";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { FoldCaret } from "@/components/data/Fold";
@@ -466,6 +467,7 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone foldOnWide />{" "}
+          <HeldStatusWaits rows={summary?.heldStatuses} />{" "}
           {hasStepTimes(stepTimes) ? (
             <PhonePart title="Step times from the receipts we watch" line={stepTimesLine(stepTimes)} row shutOn="both">
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
