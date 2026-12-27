@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 /** The fields only a shared timeline has (a saved case names its own office and decision alike), the list the server is sent, and what the totals are read with. */
 const NAMES =
-  /\b(i589FiledOn|asylumBiometricsOn|asylumInterviewOn|asylumDecidedOn|ASYLUM_DATES|ASYLUM_FIELDS|asylumTotalsRows|exportAsylum|getAsylumFigures|parseAsylumFigures|ASYLUM_FIGURES_KEY|AsylumReported|AsylumWaitBars|useAsylumFigures|asylum_view|ASYLUM_TOTALS)\b/;
+  /\b(i589FiledOn|asylumBiometricsOn|asylumInterviewOn|asylumDecidedOn|ASYLUM_DATES|ASYLUM_FIELDS|asylumTotalsRows|exportAsylum|getAsylumFigures|parseAsylumFigures|ASYLUM_FIGURES_KEY|AsylumReported|AsylumWaitBars|useAsylumFigures|asylum_view|ASYLUM_TOTALS|asylum_posts|community_asylum_posts)\b/;
 const MAY = {
   "convex/schema.ts": "stores them",
   "convex/lib/asylumTimeline.ts": "names them",
@@ -20,6 +20,8 @@ const MAY = {
   "convex/caseFigures.ts": "adds a counted saved case's own day counts to the list the server is sent",
   "convex/http.ts": "the day counts' own list for the server",
   "scripts/build_reported_cases.py": "stores the totals",
+  "scripts/lib_asylum_posts.py": "reads what people post of their own cases, for the totals",
+  "scripts/ingest_community_posts.py": "stores it, apart from every other post's",
   "scripts/lib_reported_summary.py": "works the totals out",
   "src/lib/asylumFigures.ts": "reads the totals by the rules",
   "src/lib/db/reportedSummary.ts": "reads the totals",

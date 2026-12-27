@@ -9,7 +9,7 @@ import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { ASYLUM_REPORTED_ID, AsylumWaitBars, BarRow, interviewSentence } from "./AsylumWaits";
 
 /** The section in the page's chapters: with figures, and while it only invites. */
-export const ASYLUM_REPORTED_LABEL = "Each step, from people here";
+export const ASYLUM_REPORTED_LABEL = "Each step, as people report it";
 export const ASYLUM_INVITED_LABEL = "Add your asylum dates";
 
 /** What the office decided, in the site's status colours, each named and counted beside its bar. */
@@ -103,7 +103,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
         <>
           <h3 className="mt-8 font-heading text-lg font-bold">How the reported cases ended</h3>{" "}
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-            {`${formatInt(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are only the cases reported here, so they don't say how often asylum is granted.`}
+            {`${formatInt(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are only the cases people reported, so they don't say how often asylum is granted.`}
           </p>{" "}
           <dl className="mt-4 max-w-2xl space-y-3">
             {OUTCOMES.map((o) => (

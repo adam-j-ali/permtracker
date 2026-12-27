@@ -33,9 +33,9 @@ describe("AsylumReported", () => {
 
   it("gives everyone's waits with their count, and an office's with none", () => {
     render(<AsylumReported figures={FIGURES} />);
-    expect(text()).toContain("Among the 24 people here with both days on record, half had their asylum interview within 103 weeks");
+    expect(text()).toContain("Among the 24 people whose reports give both days, half had their asylum interview within 103 weeks");
     expect(text()).toContain("about 24 months, 24 people");
-    expect(text()).toContain("over every report here since the first one");
+    expect(text()).toContain("over every report since the first one");
     const newark = screen.getByRole("row", { name: /Newark/ });
     expect(within(newark).getAllByRole("cell").map((c) => c.textContent?.trim())).toEqual(["4", "98"]);
     expect(within(screen.getByRole("table")).queryByText(/people/i, { selector: "td" })).toBeNull();

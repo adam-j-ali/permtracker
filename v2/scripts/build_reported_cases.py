@@ -28,6 +28,7 @@ import tempfile
 import time
 from typing import NamedTuple
 
+import lib_asylum_posts as asylum_posts
 import lib_posts
 import lib_reported_cases as rc
 import lib_reported_steps as steps
@@ -744,6 +745,14 @@ def read_sources(db, shared: dict[str, list[dict]] | None = None) -> dict[str, l
     return out
 
 
+def read_asylum_posts(db) -> list[dict]:
+    """What people's posts say of their own asylum cases, for the asylum totals alone; none while they're closed."""
+    from lib_db import query_dicts
+    if not asylum_posts.OPEN or not table_exists(db, asylum_posts.TABLE):
+        return []
+    return query_dicts(db, f"SELECT {', '.join(asylum_posts.COLUMNS)} FROM {asylum_posts.TABLE}")  # nosemgrep: constant names
+
+
 def _fingerprint(r: dict) -> str:
     # Every value through `canon`, so a row read back from the database (integers as strings) matches the row this
     # build wrote.
@@ -967,7 +976,7 @@ def build(a: argparse.Namespace) -> int:
         bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
         if asylum is not None:
             import lib_reported_summary as rs
-            totals = rs.asylum_view(asylum, dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))
+            totals = rs.asylum_view(asylum_posts.joined(asylum, read_asylum_posts(db)), dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))
             bodies[ASYLUM_TOTALS] = json.dumps(totals, sort_keys=True, separators=(",", ":"))
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",

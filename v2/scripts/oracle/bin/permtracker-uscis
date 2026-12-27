@@ -189,6 +189,14 @@ case "$job" in
     convex_export_env
     timeout 30m python3 scripts/build_reported_cases.py --from-convex \
       || { rc=1; fail build_reported_cases.py "the reported-cases build after the posts load failed"; } ;;
+  # What people's posts say of their own asylum cases (scripts/lib_asylum_posts.py), for the asylum totals alone: refused
+  # until the Privacy Policy's sentence is live. The hourly build reads it at its next run.
+  #   sudo -u permtracker permtracker-uscis asylum-posts /srv/permtracker/inbox/asylum-posts.json
+  asylum-posts)
+    f="${2:-}"
+    if [ -z "$f" ]; then echo "usage: permtracker-uscis asylum-posts <records.json>"; exit 2; fi
+    timeout 10m python3 scripts/ingest_community_posts.py load-asylum "$f" \
+      || { rc=1; fail ingest_community_posts.py "the asylum posts ($f) were refused"; } ;;
   # Every source's reported cases merged into one list, each person once, hourly: the sheets (loaded by GitHub's
   # hourly ingest), VisaStats, the posts, and the timelines and consulate reports shared on this site, read from
   # Convex with the watched-cases secret. The one writer of reported_cases; it refreshes only the offices that changed.

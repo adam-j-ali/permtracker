@@ -2989,7 +2989,10 @@ export default function PrivacyPage() {
                   "We also read people’s posts about a visa held under section 221(g) in a Telegram group about them, " +
                   "for work, student and visitor visas as well as immigrant ones. From those we keep only the kind of " +
                   "visa, the consulate, the dates and the reason, chosen from a fixed list, and we publish only " +
-                  "counts of five people or more."}
+                  "counts of five people or more. " +
+                  "From a post about an asylum case we keep only the I-589’s dates, the asylum office and whether it was " +
+                  "granted, sent to an immigration judge or denied. We use them only in the totals that “Timelines You " +
+                  "Share” describes, and never list them."}
               </KeepWhole>
             </p>{" "}
             <h3 id="uscis-sample" className="font-heading text-lg font-bold mt-6 mb-3">Our sample of USCIS cases</h3>{" "}

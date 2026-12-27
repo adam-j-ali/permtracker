@@ -1724,17 +1724,24 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "asyl
 
 
 def _asylum_people(rows: list[dict]) -> int:
-    """How many people a figure over these cases is from, or 0 where it may not show: fewer than `minPeople`, or fewer than
-    `minOutside` of them outside any one account or connection, since a firm's own clients alone are no public figure.
-    People, never timelines: one connection may have shared up to three. Rows from before `heldBy` count an account as one
-    person, so each person is their own holder."""
-    held_by: dict[int, set[int]] = {}
+    """How many people a figure over these cases is from, or 0 where it may not show. The site's own cases, or one place's
+    posts, must be enough alone: someone who posted in two places, or posted and shared here, may not be told as one person."""
+    by: dict[str | None, list[dict]] = {}
+    for r in rows:
+        by.setdefault(r.get("from"), []).append(r)
+    return len({r["person"] for r in rows}) if any(map(_enough_people, by.values())) else 0
+
+
+def _enough_people(rows: list[dict]) -> bool:
+    """Whether these are `minPeople` or more, `minOutside` of them outside any one account or connection, since a firm's own
+    clients alone are no public figure. People, never timelines: one connection may have shared up to three. Rows from
+    before `heldBy` count an account as one person, so each person is their own holder."""
+    held_by: dict[int | str, set[int | str]] = {}
     for r in rows:
         for holder in r.get("heldBy") or [r["person"]]:
             held_by.setdefault(holder, set()).add(r["person"])
     people = {r["person"] for r in rows}
-    enough = len(people) >= ASYLUM_RULES["minPeople"] and all(len(people - own) >= ASYLUM_RULES["minOutside"] for own in held_by.values())
-    return len(people) if enough else 0
+    return len(people) >= ASYLUM_RULES["minPeople"] and all(len(people - own) >= ASYLUM_RULES["minOutside"] for own in held_by.values())
 
 
 def _marks(rows: list[dict]) -> list[str]:
@@ -1752,7 +1759,7 @@ def _asylum_wait(rows: list[dict], wait: str) -> dict | None:
 def _one_each(rows: list[dict]) -> list[dict]:
     """One case for each person, the one that tells most: a connection may have shared three, which would be three of the
     decisions a count needs."""
-    fullest: dict[int, dict] = {}
+    fullest: dict[int | str, dict] = {}
     for r in sorted(rows, key=len, reverse=True):
         fullest.setdefault(r["person"], r)
     return list(fullest.values())

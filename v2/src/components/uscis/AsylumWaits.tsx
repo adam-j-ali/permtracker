@@ -32,7 +32,7 @@ export function BarRow({ name, figure, beside, width, fill }: { name: string; fi
 export function interviewSentence({ all }: AsylumFigures): string | null {
   const w = all.find((x) => x.id === "filedToInterview");
   return w
-    ? `Among the ${formatInt(w.people)} people here with both days on record, half had their asylum interview within ${weeksText(w.weeks).toLowerCase()} of filing the I-589.`
+    ? `Among the ${formatInt(w.people)} people whose reports give both days, half had their asylum interview within ${weeksText(w.weeks).toLowerCase()} of filing the I-589.`
     : null;
 }
 
@@ -59,7 +59,7 @@ export function AsylumWaitBars({ figures, className = "mt-4" }: { figures: Asylu
         ))}
       </dl>{" "}
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        {`The middle wait over every report here since the first one, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Last worked out on ${longDate(builtOn) ?? builtOn}.`}
+        {`The middle wait over every report since the first one, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Last worked out on ${longDate(builtOn) ?? builtOn}.`}
       </p>
     </div>
   );

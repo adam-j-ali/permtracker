@@ -815,10 +815,10 @@ export const UscisAsylumSchema = z
             denied: count("Denied."),
           })
           .nullable()
-          .describe("How the reported cases ended, at every office together. Only the cases reported here, so never a grant rate. Null under 20 decisions."),
+          .describe("How the reported cases ended, at every office together. Only the cases people reported, so never a grant rate. Null under 20 decisions."),
       })
       .nullable()
-      .describe("How long each step took for the people reported here. Totals only, self-reported. Null while there are too few, or when unreadable names it."),
+      .describe("How long each step took in the cases people report. Totals only, self-reported. Null while there are too few, or when unreadable names it."),
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
   })
   .describe("Asylum at USCIS (Form I-589): each asylum office's counts, and the waits people reported.");

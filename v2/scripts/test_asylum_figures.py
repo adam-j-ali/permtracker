@@ -77,6 +77,7 @@ for n in (5, 30):
     check(short["all"] == [], "nor one person short of enough outside it")
     enough = rs.asylum_view(firm + [c for i in range(outside) for c in kept(people(1, 101 + i), 2 + i)], DAY, None)
     check(enough["all"][0]["people"] == n + outside and len(enough["offices"]) == 1, "with enough people outside it, every one of its cases counts")
+check(shown(rs.asylum_view(kept(people(4), 1) + kept(people(1, 101), 2), DAY, None)) == {"all": [], "offices": [], "outcomes": None}, "4 cases of one account and 1 stranger's show nothing")
 shared_out = [{**c, "heldBy": [1, 2 + i]} for i, c in enumerate(people(5))]
 check(rs.asylum_view(shared_out, DAY, None)["all"] == [], "nor when each of its clients keeps the case too")
 # A connection's three timelines are one person's, so a firm that also shares from its own needs as many others as before.

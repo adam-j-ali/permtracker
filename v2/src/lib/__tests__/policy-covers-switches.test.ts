@@ -584,6 +584,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("and whether biometrics or an interview was held, waived or reused"),
   },
   {
+    name: "OPEN in scripts/lib_asylum_posts.py (an asylum case's days, office and outcome, from its owner's posts)",
+    // A Python switch. The sentence is on the page before it goes on, so it's held to its words either way.
+    on: true,
+    heading: "Posts people share about their own cases",
+    says: passage(
+      "From a post about an asylum case we keep only the I-589's dates, the asylum office and whether it was granted, sent to an immigration judge or denied.",
+      "We use them only in the totals that “Timelines You Share” describes, and never list them.",
+      10,
+    ),
+  },
+  {
     name: "INTERVIEW_COVERED_OPEN (one interview for the I-130 and the I-485, on a shared timeline)",
     on: INTERVIEW_COVERED_OPEN,
     heading: "Timelines You Share",

@@ -19,7 +19,7 @@ export function AsylumStepWaits({ caseData, className }: { caseData: Record<stri
   const interview = interviewSentence(figures);
   return (
     <div className={className}>
-      <p className="font-semibold">How long each asylum step took for people here</p>{" "}
+      <p className="font-semibold">How long each asylum step took, as people report it</p>{" "}
       {interview ? (
         <p className="mt-1 text-base leading-relaxed">
           <KeepWhole>{interview}</KeepWhole>
