@@ -149,6 +149,9 @@ import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
 
+/** The day a step's form was filed. */
+const filedOn = (s: MyRoadStep): string | null => s.dates.find((d) => /FilingDate$/.test(d.field) && d.value)?.value ?? null;
+
 const SKIP_KEY = (caseId: string) => `pt-myroad-skip-${caseId}`;
 
 /** The questions this person skipped on this case, kept in this browser so they don't come back each visit. */
@@ -278,7 +281,7 @@ export function MyCaseDetails({
             step={{ id: dated.step, name: datedByEstimate(roadData, dated.step) ?? datedStep.title }}
             window={dated}
             line={datedLine}
-            started={datedStep.dates.find((d) => /FilingDate$/.test(d.field) && d.value)?.value ?? null}
+            started={filedOn(datedStep) ?? road.steps.map(filedOn).find(Boolean) ?? null}
             today={today}
           />
         ) : null}{" "}
