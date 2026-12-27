@@ -18,6 +18,7 @@ import type { GoogleSearch } from "@/lib/admin/googleSearch";
 import type { GoogleDay } from "@/lib/db/googleDays";
 import { easternDay } from "@/lib/time";
 import { BigFigures } from "./BigFigures";
+import { AlertPaths } from "./AlertPaths";
 import { Funnel } from "./Funnel";
 import { GooglePart } from "./GooglePart";
 import { GrowthChart } from "./GrowthChart";
@@ -76,6 +77,7 @@ export function AnalyticsPanel({
           <GrowthChart growth={growth} metric={metric} onMetric={setMetric} />
           <WeekTable growth={growth} />
           <Funnel growth={growth} />
+          <AlertPaths growth={growth} />
         </>
       )}
       <WhoComesBack growth={counted} account={account} />
