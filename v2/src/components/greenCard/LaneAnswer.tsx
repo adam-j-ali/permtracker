@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { stepAt } from "@convex/lib/road/caseRoadView";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
+import { CaseVisaStatus } from "@/components/consular/CaseVisaStatus";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
@@ -62,6 +63,7 @@ export function LaneAnswer({ data, caseId, moved }: { data: GreenCardHomeData; c
                 <KeepWhole>{a.note}</KeepWhole>
               </p>
             ) : null}{" "}
+            {step?.id === "consular" && caseId ? <CaseVisaStatus caseId={caseId} className="mt-3" /> : null}{" "}
             {a.asks && caseId ? (
               <Link href={editOwnCaseHref(caseId)} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4 text-base" })}>
                 <PencilSimpleIcon weight="bold" aria-hidden="true" /> Add it

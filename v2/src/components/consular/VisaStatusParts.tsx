@@ -90,7 +90,7 @@ export function VisaStatusChip({ status, changedOn, today, className }: { status
       {days ? (
         <>
           {" "}
-          <span>{`${formatInt(days)} ${days === 1 ? "day" : "days"}`}</span>
+          <span className="whitespace-nowrap">{`${formatInt(days)} ${days === 1 ? "day" : "days"}`}</span>
         </>
       ) : null}
     </span>
