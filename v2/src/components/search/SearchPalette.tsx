@@ -59,6 +59,8 @@ import { longDate, monthYear } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
+import { postHref, postsNamed } from "@/lib/consular/postNamed";
+import { postNameFromSlug } from "@/lib/consular/postName";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -493,6 +495,16 @@ export function SearchPalette({
     // Its row is the answer's own: a question about one office, or one filing month, carries that page and that name,
     // and the month's is in no list.
     const answered = asked ? questionRow(asked) : undefined;
+    const question = answered ? [answered] : [];
+    // A line that names a page by its shape (a month's bulletin, one category's cutoff) opens with that page, and one
+    // that names a consulate, or a country, with every consulate there (a question about it before them).
+    const shaped = shapedPage(ranked, new Date(), cityRows);
+    const named = shaped ? null : postsNamed(ranked);
+    const namedRows = (named?.posts ?? []).map((post): PaletteRow => {
+      const id = `consulate ${postHref(post)}`;
+      const label = `${postNameFromSlug(post)} consulate`;
+      return consulateRows.find((r) => r.id === id) ?? { kind: "words", id, href: postHref(post), label, name: label };
+    });
     const groups: RankGroup<PaletteRow>[] = [
       // Kept on the list whatever the ranking says: the closest names to a search that matched none exactly.
       { heading: "Did you mean", rows: suggestionRows, priority: PRIORITY.guesses, given: true },
@@ -500,7 +512,7 @@ export function SearchPalette({
       // names stay only where they still match.
       { heading: "In the data", rows: entityRows, priority: PRIORITY.data, given: entityFor === ranked },
       ...pageGroupRows.map(({ group, rows }) => ({ heading: group, rows, priority: PRIORITY.pages })),
-      { heading: "Consulates", rows: consulateRows, priority: PRIORITY.pages },
+      { heading: "Consulates", rows: consulateRows.filter((c) => !namedRows.includes(c)), priority: PRIORITY.pages },
       { heading: "Questions", rows: QUESTION_ROWS.filter((q) => q.id !== answered?.id), priority: PRIORITY.articles, limit: LIST_ROWS },
       { heading: "Job titles", rows: titleRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
       { heading: "Cities", rows: cityRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
@@ -509,15 +521,10 @@ export function SearchPalette({
       { heading: "Articles", rows: articleRows, priority: PRIORITY.articles },
     ];
     const matched = rankGroups(ranked, groups);
-    // A line that names a page by its shape (a month's bulletin, one category's cutoff) opens with that page.
-    const shaped = shapedPage(ranked, new Date(), cityRows);
-    if (shaped) {
-      const row: PaletteRow = { kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label };
-      return [{ heading: "Answered here", rows: [row] }, ...matched];
-    }
-    if (!answered) return matched;
-    const answer = { heading: "Answered here", rows: [answered] };
-    return readsAsQuestion(ranked) ? [answer, ...matched] : [...matched, answer];
+    const here = (rows: PaletteRow[]) => (rows.length > 0 ? [{ heading: "Answered here", rows }] : []);
+    if (shaped) return [...here([{ kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label }]), ...matched];
+    if (readsAsQuestion(ranked)) return [...here([...question, ...namedRows]), ...matched];
+    return namedRows.length > 0 ? [...here([...namedRows, ...question]), ...matched] : [...matched, ...here(question)];
   }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, cityRows, courtRows]);
 
   // The row the keys are on follows the best match: when an answer arriving later (the name lookup, a list) puts a

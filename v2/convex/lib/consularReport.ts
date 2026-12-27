@@ -239,9 +239,12 @@ export function postSlug(name: string): string {
 
 const SMALL_WORDS = new Set(["de", "of", "es", "au"]);
 
+/** Names an address can't spell. */
+const PUNCTUATED: Readonly<Record<string, string>> = { "n-djamena": "N'Djamena", "osaka-kobe": "Osaka/Kobe", "port-au-prince": "Port-au-Prince" };
+
 /** "new-delhi" as "New Delhi": a stored post's name where the list of names isn't at hand. */
 export function postNameFromSlug(slug: string): string {
-  if (slug === "port-au-prince") return "Port-au-Prince";
+  if (PUNCTUATED[slug]) return PUNCTUATED[slug];
   return slug
     .split("-")
     .map((w, i) => (w && !(i > 0 && SMALL_WORDS.has(w)) ? w[0]!.toUpperCase() + w.slice(1) : w))
