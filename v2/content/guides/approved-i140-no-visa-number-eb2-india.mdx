@@ -2,7 +2,7 @@
 title: "Approved I-140, no visa number: the EB-2 India wait"
 description: "What no visa number means, how many approved EB-2 India petitions are waiting (426,158 as of Sep 2026), and why no years figure is a date."
 date: "2026-09-22"
-updated: "2026-12-22"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/approved-i140-no-visa-number-eb2-india.webp"
 imageAlt: "The first page of Form I-140, the Immigrant Petition for Alien Workers"
@@ -15,67 +15,154 @@ seoDescription: "USCIS: 426,158 approved EB-2 India petitions awaited a visa num
 published: true
 ---
 
-Your I-140 is approved and nothing happens next. The system works that way, and your case hasn't stalled. An approved petition gives you a place in line, and the line for EB-2 India is the longest USCIS publishes. To see how many people stand ahead of your priority date in it, use PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position). It counts filed I-485s and approved petitions together, families included.
+Your I-140 is approved and nothing happens next. The system works that way, and your case hasn't stalled. An approved petition gives you a place in line, and the line for EB-2 India is the longest USCIS publishes.
+
+<BarsFigure
+  label="Approved petitions waiting for a visa number"
+  bars={[
+    { label: "EB-2 India", value: 426158, text: "426,158", tone: "orange" },
+    { label: "EB-3 India", value: 108955, text: "108,955", tone: "blue" },
+    { label: "EB-2 China", value: 36473, text: "36,473", tone: "blue" },
+    { label: "EB-1 India", value: 19560, text: "19,560", tone: "blue" }
+  ]}
+  counted="USCIS's count as of September 2026. It counts the workers and leaves out their families."
+/>
+
+To see how many people stand ahead of your priority date, use PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position). It counts filed I-485s and approved petitions together, families included.
 
 ## What "no visa number" means
 
-USCIS explains the mechanism on its [visa availability and priority dates page](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates). The State Department's monthly Visa Bulletin carries two charts, "Application Final Action Dates" and "Dates for Filing", and USCIS says "you must use the Application Final Action Dates for determining when you can file ... unless otherwise indicated" by USCIS for that month.
+It means the State Department's monthly Visa Bulletin hasn't reached your priority date. For a PERM-based case, that's the day the labor certification was filed with DOL.
+
+The bulletin carries two charts. The Final Action Dates chart decides when a green card can be approved. The Dates for Filing chart is the one USCIS sometimes lets people use to file the I-485 earlier.
+
+<FinePrint summary="USCIS's own words on both">
+
+USCIS explains the charts on its [visa availability and priority dates page](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates). It calls them "Application Final Action Dates" and "Dates for Filing", and says "you must use the Application Final Action Dates for determining when you can file ... unless otherwise indicated" by USCIS for that month.
 
 [The Policy Manual, Volume 7, Part A, Chapter 6](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-6) gives the rule that binds the I-485: "In most cases, an immigrant visa must be available at the time of filing the adjustment application and at the time of final adjudication, if approved."
 
+</FinePrint>
+
 ### When a number is available to you
 
-For a PERM-based case your priority date is the day the labor certification was filed with DOL. A visa number is available to you when the Final Action Dates chart for your category and country shows a date later than yours, or "C" for current. EB-2's final action dates and dates for filing in the newest bulletin, for every country, are on the [visa bulletin by category](/visa-bulletin/categories#cutoffs) page.
+A visa number is available to you when the Final Action Dates chart has passed your priority date.
+
+<Fork
+  ask="What does the chart show for your category and country?"
+  ways={[
+    { when: "C, or a date later than yours", then: "A visa number is available", tint: "good", picture: "stamp" },
+    { when: "Your own date, or an earlier one", then: "Your turn hasn't come", tint: "wait", picture: "queue" },
+    { when: "U", then: "No numbers are left that month", note: "U means unavailable, for every date", tint: "bad", picture: "month" }
+  ]}
+/>
+
+EB-2's final action dates and dates for filing in the newest bulletin, for every country, are on the [visa bulletin by category](/visa-bulletin/categories#cutoffs) page.
 
 ### What EB-2 India's recent months showed
 
-For EB-2 India the months before matter as much as the newest. The January 2027 bulletin's final action date is 01MAR14. In October, November and December 2026 it was 01NOV13.
+For EB-2 India the months before matter as much as the newest.
 
-The July, August and September 2026 bulletins showed "U", unavailable, and the June 2026 bulletin's date was 01SEP13. In every bulletin from June 2026 to January 2027, the Dates for Filing chart stood at 15JAN15. [The visa bulletin page](/visa-bulletin) holds every month back to Oct 2014, and [how the visa bulletin works](/guides/how-the-visa-bulletin-works) explains the two charts and what "U" means.
+<EventLine
+  title="EB-2 India's final action date"
+  kinds={[
+    { tint: "wait", means: "A cutoff" },
+    { tint: "bad", means: "No numbers left" }
+  ]}
+  events={[
+    { when: "June 2026", what: "September 1, 2013", tint: "wait" },
+    { when: "July to September 2026", what: "U, unavailable", tint: "bad" },
+    { when: "October to December 2026", what: "November 1, 2013", tint: "wait" },
+    { when: "January 2027", what: "March 1, 2014", tint: "wait" }
+  ]}
+/>
+
+In every one of those bulletins, the Dates for Filing chart stood at January 15, 2015. [The visa bulletin page](/visa-bulletin) holds every month back to Oct 2014, and [how the visa bulletin works](/guides/how-the-visa-bulletin-works) explains the two charts and what "U" means.
 
 ## How many are waiting
 
-USCIS publishes a count of approved employment-based petitions whose beneficiaries are waiting for a visa number, by category and country. The newest file on USCIS's data page on December 21, 2026 was "as of September 2026" ([the spreadsheet](https://www.uscis.gov/sites/default/files/document/data/eb_i140_i360_i526_performancedata_fy2026_q4_v1.xlsx)).
+USCIS counted 426,158 approved EB-2 India petitions waiting as of September 2026. That's 92% of all EB-2, and 46% of everyone waiting in every category from every country.
+
+It was 356,360 in the June file, so it rose by 69,798 in one quarter. Not all of that is new petitions. The count takes in everyone whose priority date isn't current, and in September, with EB-2 India unavailable, no date was.
+
+The file's own notes say who it leaves out, and who can be in it twice.
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "family", words: "No families", note: "Only the worker is counted" },
+    { picture: "folder", words: "Some twice", note: "One person can have two petitions" },
+    { picture: "card", words: "No one who's done", note: "Residents and citizens are left out" }
+  ]}
+/>
+
+<FinePrint summary="The rest of the file, and its own notes">
+
+The newest file on USCIS's data page on December 21, 2026 was "as of September 2026" ([the spreadsheet](https://www.uscis.gov/sites/default/files/document/data/eb_i140_i360_i526_performancedata_fy2026_q4_v1.xlsx)).
 
 | Approved petitions awaiting visa availability, as of Sep 2026 | Count |
 |---|---|
-| EB-2 India | 426,158 |
 | EB-2, all countries | 462,631 |
-| EB-2 China | 36,473 |
-| EB-1 India | 19,560 |
-| EB-3 India | 108,955 |
 | India, all employment categories | 567,771 |
 | All countries, all categories | 928,828 |
 
-EB-2 India rose from 356,360 in the June file to 426,158 in the September file, a jump of 69,798 in one quarter. Not all of that is new petitions. The count takes in everyone whose priority date isn't current, and in September, with EB-2 India unavailable, no date was. EB-2 India is 92% of the EB-2 total and 46% of everyone waiting in every category from every country.
+The priority date test is against the September 2026 bulletin's Final Action Dates. USCIS says counts "may differ from previous periods due to system updates and post-adjudicative outcomes", and that the file "could contain multiple petitions for a single individual".
 
-The file's own notes say what the count is and isn't. It counts primary beneficiaries only: no spouses or children. The priority date test is against the September 2026 bulletin's Final Action Dates, and that bulletin showed "U", unavailable, for EB-2 India.
-
-USCIS also says counts "may differ from previous periods due to system updates and post-adjudicative outcomes". And the file "could contain multiple petitions for a single individual", so a worker with two approved I-140s from two employers is in it twice. It excludes people who already have permanent residence or citizenship.
+</FinePrint>
 
 ## And the queue keeps taking new entrants
 
-[USCIS's I-140 receipts by classification and country](https://www.uscis.gov/sites/default/files/document/data/i140_rec_by_class_country_fy2026_q4_v1.xlsx) gives the inflow. In fiscal year 2026, which ended September 30, USCIS received 45,766 EB-2 petitions for India, and 33,282 of them had been approved when it counted. In FY2025 it received 43,973 and in FY2024, 43,352. [I-140 trends](/tools/i140-trends) charts those series by quarter, and [the I-140 awaiting visa page](/i140-awaiting-visa) shows the waiting count by category and country with the date USCIS stamped on it.
+USCIS received 45,766 more EB-2 petitions for India in fiscal year 2026, which ended September 30.
+
+<BarsFigure
+  label="EB-2 petitions received for India"
+  bars={[
+    { label: "Fiscal year 2024", value: 43352, text: "43,352", tone: "blue" },
+    { label: "Fiscal year 2025", value: 43973, text: "43,973", tone: "blue" },
+    { label: "Fiscal year 2026", value: 45766, text: "45,766", tone: "blue" }
+  ]}
+  counted="USCIS had approved 33,282 of the 2026 petitions when it counted."
+/>
+
+The figures are from [USCIS's I-140 receipts by classification and country](https://www.uscis.gov/sites/default/files/document/data/i140_rec_by_class_country_fy2026_q4_v1.xlsx). [I-140 trends](/tools/i140-trends) charts them by quarter, and [the I-140 awaiting visa page](/i140-awaiting-visa) shows the waiting count by category and country with the date USCIS stamped on it.
 
 ## What the wait actually is
 
-It comes down to three published things. USCIS counts 426,158 primary beneficiaries with priority dates ahead of the chart. Statute sets an annual supply of visa numbers, and the State Department allocates them. Then there's a monthly chart, which moves when State decides it can. That's the whole of what's published.
+It comes down to three published things, and that's the whole of what's published.
 
-The number you want isn't published: the date your priority date becomes current. Every forecast you'll read for it divides the count by a guess at the yearly supply. [Your place in the green card line](/tools/i485-queue-position#people-ahead) divides by the one supply that isn't a guess: the green cards the line got in the newest published year. It prints years at that pace. That's arithmetic on a past year, and here's why it can't be read as a date:
+<StopsFigure
+  loose
+  stops={[
+    { picture: "queue", words: "A count", note: "426,158 workers' petitions" },
+    { picture: "stamp", words: "A yearly supply", note: "Set by law, shared out by State" },
+    { picture: "month", words: "A monthly chart", note: "It moves when State decides" }
+  ]}
+/>
 
-- The count isn't people. Multiple petitions per person inflate it. Dependents, who each use a visa number, aren't in it at all. The two errors run in opposite directions and nobody outside USCIS and State knows their size.
-- The supply isn't fixed. Unused family-based numbers spill into the employment-based total, and the State Department sets that after the fact. For FY2026 its Annual Numerical Limits sheet put the employment-based total at 186,000 against the statutory 140,000. [The visa bulletin page](/visa-bulletin) shows that sheet's figures as the Department set them.
-- The chart doesn't move at a steady rate. This site's archive holds every bulletin since October 2014. The category has advanced, held and retrogressed, and a straight line through any window of it would have been wrong in the next one.
+The number you want isn't published: the date your priority date becomes current. Every forecast you'll read divides the count by a guess at the yearly supply.
+
+[Your place in the green card line](/tools/i485-queue-position#people-ahead) divides by the one supply that isn't a guess: the green cards the line got in the newest published year. It prints years at that pace. That's arithmetic on a past year, and here's why it can't be read as a date:
+
+- The count isn't people. Multiple petitions inflate it, and dependents, who each use a visa number, aren't in it at all. Nobody outside USCIS and State knows the size of either error.
+- The supply isn't fixed. Unused family-based numbers spill into the employment-based total. For FY2026 the State Department's Annual Numerical Limits sheet put that total at 186,000, against the statutory 140,000. [The visa bulletin page](/visa-bulletin) shows the sheet's figures.
+- The chart doesn't move at a steady rate. Since October 2014 the category has advanced, held and gone backwards, and a straight line through any stretch of it would have been wrong in the next one.
 
 So the honest answer to "how long" is a count, a chart and its history. [Read your priority date history](/guides/read-your-priority-date-history) shows how to read your own date against that history without turning it into a promise.
 
 ## What you can do while waiting
 
-Three things help while you wait. Keep the I-140 approval and watch both of the bulletin's charts each month. If an I-485 is pending, use the work permit and travel document that ride on it.
+Three things help while you wait: the approval itself, both of the bulletin's charts, and the papers that ride on a pending I-485.
 
-- Keep the I-140 approval. A priority date can survive a change of employer under conditions [the priority date retention tool](/tools/job-change-check#exact-days) walks through.
-- Watch both charts each month. If USCIS designates the Dates for Filing chart for a month and your date is earlier than that chart's date in the newest bulletin, an I-485 can be filed then, even though it can't be approved until the Final Action chart reaches you. [Your place in the green card line](/tools/i485-queue-position) shows how many filed I-485s sit ahead of a date, from USCIS's inventory.
-- If an I-485 is already pending, the work permit and travel document ride on it. [The EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) covers those, and [Supplement J](/guides/i485-vs-i485j-supplement-j) covers changing jobs after 180 days.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "safe", words: "Keep the I-140 approval", note: "Your priority date can survive a change of employer" },
+    { picture: "month", words: "Watch both charts each month", note: "In a month USCIS lets people use Dates for Filing, an I-485 can go in once that chart passes your date. It still can't be approved until Final Action does" },
+    { picture: "plane", words: "Use what a pending I-485 gives you", note: "A work permit, a travel document and, after 180 days, a way to change jobs" }
+  ]}
+/>
+
+[The priority date retention tool](/tools/job-change-check#exact-days) walks through the conditions for keeping your date. [The EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) covers the work permit and travel document, and [Supplement J](/guides/i485-vs-i485j-supplement-j) covers changing jobs.
 
 <ScreenshotFigure
   src="/images/content/shots/i140-awaiting-visa-eb2-india.webp"
@@ -87,8 +174,8 @@ Three things help while you wait. Keep the I-140 approval and watch both of the 
 ## What this can't tell you
 
 - It can't tell you when your date becomes current. Nothing on this site forecasts the bulletin. A years figure at last year's pace is the closest it comes, and it says so beside the number.
-- It can't say exactly how many are ahead of you. The awaiting-visa file counts by category and country, without priority dates. The I-485 inventory is by priority date, but it covers filed I-485s only. Approved I-140s that haven't filed aren't in it. [Your place in the green card line](/tools/i485-queue-position#people-ahead) puts both together, with pending petitions and families. It shows a range by priority date, with years at last year's pace beside it.
-- It can't say whether EB-1 or a national interest waiver is open to you. Those are eligibility questions, and [EB-2 vs EB-3](/guides/eb2-vs-eb3-perm) and [PERM vs NIW](/guides/perm-vs-niw) describe the categories without judging a case.
+- It can't say exactly how many are ahead of you. The awaiting-visa file has no priority dates, and the I-485 inventory has them only for filed I-485s. [Your place in the green card line](/tools/i485-queue-position#people-ahead) puts both together, with pending petitions and families, and shows a range.
+- It can't say whether EB-1 or a national interest waiver is open to you. [EB-2 vs EB-3](/guides/eb2-vs-eb3-perm) and [PERM vs NIW](/guides/perm-vs-niw) describe the categories without judging a case.
 - It can't show your dependents' place. They aren't counted in the file, and they each need a number.
 
 ## Related
