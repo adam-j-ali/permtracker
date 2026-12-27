@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { FILING_WINDOW_WAIT_DAYS, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
 import { partDays, recruitmentAnswer, stillNeeded } from "@/lib/recruitment/answer";
-import { GUIDE_PAGES, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
+import { GUIDE_PAGES, guidePage, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { andList } from "@/lib/describe";
 import { daysBetween, easternDay } from "@/lib/time";
 import { addDaysToISO } from "@convex/lib/dateValidation";
@@ -13,6 +13,7 @@ import { shortDate } from "@convex/lib/months";
 
 import { RecruitmentAnswerText } from "./RecruitmentAnswerText";
 
+const WAGE = guidePage(WAGE_PAGE)!;
 const pageFor = (part: RecruitmentPart): GuidePage => GUIDE_PAGES.find((p) => p.part === part.key)!;
 
 /** The narrowest a bar is drawn, so one day still shows on a phone. */
@@ -89,7 +90,7 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
   return (
     <div className="space-y-6">
       <RecruitmentAnswerText answer={recruitmentAnswer(values, today)} />
-      {missing.length > 0 || lastToEnd ? (
+      {missing.length > 0 || lastToEnd || !days.pwdDeterminationDate ? (
         <ul className="space-y-2">
           {lastToEnd ? (
             <Mend page={pageFor(lastToEnd)} onOpen={onOpen}>
@@ -101,6 +102,11 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
               Still to add: {andList(stillNeeded(p, days))}.
             </Mend>
           ))}
+          {days.pwdDeterminationDate ? null : (
+            <Mend page={WAGE} onOpen={onOpen}>
+              Still to add: the day DOL set the wage.
+            </Mend>
+          )}
         </ul>
       ) : null}
       {spans.length > 0 ? <OneLineOfTime spans={spans} today={today} /> : null}

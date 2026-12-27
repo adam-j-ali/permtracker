@@ -210,6 +210,7 @@ export function getPWDDateConstraints(values: Partial<CaseFormData>) {
   return {
     pwdFilingDate: {
       max: effectiveMaxFiling,
+      happened: true as const,
       hint: pwdDeterminationDate
         ? `Must be before determination (${formatDateForDisplay(pwdDeterminationDate)})`
         : "Date PWD application was filed",
@@ -217,6 +218,7 @@ export function getPWDDateConstraints(values: Partial<CaseFormData>) {
     pwdDeterminationDate: {
       min: minDetermination,
       max: todayStr,
+      happened: true as const,
       hint: pwdFilingDate
         ? `Must be after filing (${formatDateForDisplay(pwdFilingDate)}). Triggers expiration calculation.`
         : "Enter filing date first. Triggers auto-calculation of expiration.",
@@ -756,6 +758,8 @@ export interface DateConstraint {
   min?: string;
   max?: string;
   hint?: string;
+  /** The day has already happened, so `max` only keeps it from being ahead: it isn't a deadline. */
+  happened?: true;
 }
 
 // isRecruitmentComplete is now imported from @/lib/perm (canonical source)

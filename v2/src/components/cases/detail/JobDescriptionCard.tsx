@@ -1,17 +1,14 @@
 "use client";
 
 import { eta9089Filed, i140Filed } from "@convex/lib/perm/filed";
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import { BriefcaseIcon, CheckIcon, CopyIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react";
 
 import type { Id } from "@convex/_generated/dataModel";
 import { JobDescriptionEditor } from "@/components/job-description/JobDescriptionEditor";
 import { copyToClipboard } from "@/components/job-description/shared";
-import Link from "next/link";
 import { SocCodeCard } from "@/components/soc/SocCodeSummary";
-import { JobStateWages } from "./JobStateWages";
-import { RequirementsCheckBox } from "./RequirementsCheckBox";
+import { JobWages } from "./JobWages";
 import { Button } from "@/components/ui/button";
 import { handleOperationError } from "@/lib/errors";
 import { descriptionBlocks } from "@/lib/jobDescriptionText";
@@ -21,10 +18,6 @@ import { PublicNumber } from "./PublicNumber";
 import { socWagePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
-import { FoldCaret } from "@/components/data/Fold";
-
-// Asked for by few, so its questions load only when opened.
-const LevelEstimator = dynamic(() => import("@/components/tools/LevelEstimator").then((m) => m.LevelEstimator));
 
 /** Saving and clearing the case's job description. Each throws when the write fails, so the editor stays open. */
 export interface JobDescEditProps {
@@ -46,7 +39,6 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [estimating, setEstimating] = useState(false);
 
   const hasDescription = Boolean(caseData.jobDescription || caseData.jobDescriptionPositionTitle);
   if (!hasDescription && !jobDescProps && !caseData.socCode) return null;
@@ -146,28 +138,7 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
       {caseData.socCode ? (
         <div className="detail-card-body border-t-2 border-border">
           <SocCodeCard code={caseData.socCode} />{" "}
-          {caseData.jobOrderState ? <JobStateWages soc={caseData.socCode} state={caseData.jobOrderState} /> : null}{" "}
-          {caseData.pwdWageLevel ? null : (
-            <details className="group/fold mt-3" onToggle={(e) => e.currentTarget.open && setEstimating(true)}>
-              <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">
-                Which wage level will DOL likely give this job?
-                {" "}
-                <FoldCaret />
-              </summary>{" "}
-              {estimating ? <LevelEstimator soc={caseData.socCode} /> : null}
-            </details>
-          )}{" "}
-          {/* DOL's four wages for this job code in any area, and the level the job will likely get by DOL's own
-              method (src/lib/wageLevelEstimate.ts), on the public tool with the code filled in. */}
-          <p className="mt-3 text-sm">
-            <Link
-              href={`/tools/wage-levels?soc=${encodeURIComponent(caseData.socCode)}${caseData.jobOrderState ? `&state=${encodeURIComponent(caseData.jobOrderState)}` : ""}`}
-              className="link font-bold"
-            >
-              {caseData.pwdWageLevel ? "Compare this wage with DOL's four levels" : "Estimate the wage level and see DOL's four wages"}
-            </Link>
-          </p>{" "}
-          <RequirementsCheckBox soc={caseData.socCode} />
+          <JobWages soc={caseData.socCode} state={caseData.jobOrderState} level={caseData.pwdWageLevel} />
         </div>
       ) : null}
 

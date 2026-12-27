@@ -13,6 +13,15 @@ export type PWDValidationInput = Pick<
 >;
 
 /**
+ * What to look at again in the last day a wage determination holds: the day the rule gives when the case holds another
+ * (`ruleGives`), and whether that last day has gone by (`over`).
+ */
+export function pwdExpirationDoubt(determination: string | null | undefined, expiration: string, today: string): { ruleGives: string | null; over: boolean } {
+  const rule = determination ? calculatePWDExpiration(determination) : expiration;
+  return { ruleGives: rule === expiration ? null : rule, over: expiration < today };
+}
+
+/**
  * Validate PWD dates according to PERM regulations.
  *
  * Rules:
@@ -69,23 +78,17 @@ export function validatePWD(input: PWDValidationInput): ValidationResult {
     }
   }
 
-  // V-PWD-03: Expiration mismatch warning
-  if (pwd_determination_date && pwd_expiration_date) {
-    const expected = calculatePWDExpiration(pwd_determination_date);
-    if (expected !== pwd_expiration_date) {
+  if (pwd_expiration_date) {
+    const { ruleGives, over } = pwdExpirationDoubt(pwd_determination_date, pwd_expiration_date, getTodayISO());
+    if (ruleGives) {
       warnings.push(warning(
         'V-PWD-03',
         'pwd_expiration_date',
-        `PWD expiration date should be ${inWords(expected)} based on determination date. Current value: ${inWords(pwd_expiration_date)}`,
+        `PWD expiration date should be ${inWords(ruleGives)} based on determination date. Current value: ${inWords(pwd_expiration_date)}`,
         '20 CFR 656.40(c)'
       ));
     }
-  }
-
-  // V-PWD-04: Expired PWD warning
-  if (pwd_expiration_date) {
-    const today = getTodayISO();
-    if (pwd_expiration_date < today) {
+    if (over) {
       warnings.push(warning(
         'V-PWD-04',
         'pwd_expiration_date',

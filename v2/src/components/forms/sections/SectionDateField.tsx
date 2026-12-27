@@ -17,7 +17,7 @@ type DayField = {
  * leaves for it. The rule's own line (`rule.hint`) is written for a case manager.
  */
 export function ownDayHint(said: string, rule: DateConstraint | undefined, day: string | undefined): string {
-  return !day && rule?.max ? `${said} By ${shortDate(rule.max)} at the latest.` : said;
+  return !day && rule?.max && !rule.happened ? `${said} By ${shortDate(rule.max)} at the latest.` : said;
 }
 
 /**
@@ -30,6 +30,7 @@ export function SectionDateField({
   hint,
   fallbackHint,
   ownHint,
+  warning,
   sundayOnly,
   workedOut,
 }: {
@@ -41,6 +42,8 @@ export function SectionDateField({
   fallbackHint?: string;
   /** What the day is, a whole sentence: said on a person's own case in place of all of the above but what it's waiting for. */
   ownHint: string;
+  /** What to look at again in a day that can still be saved. */
+  warning?: string;
   sundayOnly?: boolean;
   /** Worked out from another day: shown, never typed. */
   workedOut?: boolean;
@@ -57,7 +60,7 @@ export function SectionDateField({
   const said = side === "firm" ? firmHint : waiting?.disabled && !workedOut ? waiting.reason : ownDayHint(ownHint, constraint, day);
 
   return (
-    <FormField label={label} name={field} error={error} hint={said} autoCalculated={auto} validationState={state}>
+    <FormField label={label} name={field} error={error} warning={warning} hint={said} autoCalculated={auto} validationState={state}>
       <DateInput
         id={field}
         name={field}

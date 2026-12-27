@@ -8,11 +8,14 @@ import {
   SUPERVISED_LABELS,
   type DolReviewFacts,
   type DolReviewField,
+  type PwdReviewStep,
   type SupervisedField,
 } from "@convex/lib/dolReviewSteps";
+import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiFacts, type PwdRfiField } from "@convex/lib/perm/deadlines/pwdRfi";
 import { easternDay } from "@convex/lib/time";
 import { DateInput } from "@/components/forms/DateInput";
 import { FormField } from "@/components/forms/FormField";
+import { useFormSectionContext, type FormSectionContextValue } from "@/components/forms/useCaseFormSection";
 import { cn } from "@/lib/utils";
 import { SELECT_CLASS } from "./caseFieldRenderers";
 
@@ -24,7 +27,27 @@ interface DolReviewFieldsProps {
   onChange: (field: DolReviewField, value: string | undefined) => void;
 }
 
-function Day({ field, label, hint, ahead = false, values, errors, onChange }: Omit<DolReviewFieldsProps, "open"> & { field: DolReviewField; label: string; hint?: string; ahead?: boolean }) {
+function Day<F extends string>({
+  field,
+  label,
+  hint,
+  min,
+  ahead = false,
+  values,
+  errors,
+  onChange,
+}: {
+  field: F;
+  label: string;
+  hint?: string;
+  /** The day it can't come before. */
+  min?: string | null;
+  /** A day that may still be to come. */
+  ahead?: boolean;
+  values: Partial<Record<F, string | null>>;
+  errors?: Record<string, string>;
+  onChange: (field: F, value: string | undefined) => void;
+}) {
   return (
     <FormField label={label} name={field} error={errors?.[field]} hint={hint}>
       <DateInput
@@ -32,6 +55,7 @@ function Day({ field, label, hint, ahead = false, values, errors, onChange }: Om
         name={field}
         value={values[field] || ""}
         onChange={(e) => onChange(field, e.target.value || undefined)}
+        minDate={min ?? undefined}
         maxDate={ahead ? undefined : easternDay()}
         error={!!errors?.[field]}
       />
@@ -39,40 +63,121 @@ function Day({ field, label, hint, ahead = false, values, errors, onChange }: Om
   );
 }
 
+/** DOL's request for more information on the wage request, in a case manager's words and in the person's own. */
+const RFI_WORDS: Record<FormSectionContextValue["side"], Record<PwdRfiField, { label: string; hint: string }>> = {
+  firm: {
+    pwdRfiReceivedDate: { label: PWD_RFI_LABELS.pwdRfiReceivedDate, hint: "If DOL asked for more information" },
+    pwdRfiDueDate: { label: PWD_RFI_LABELS.pwdRfiDueDate, hint: "The day printed on DOL's notice. We'll remind you before it" },
+    pwdRfiSubmittedDate: { label: PWD_RFI_LABELS.pwdRfiSubmittedDate, hint: "Stops the reminders" },
+  },
+  own: {
+    pwdRfiReceivedDate: { label: "DOL asked", hint: "The day DOL's question came. It goes to your employer or its law firm." },
+    pwdRfiDueDate: { label: "Answer due", hint: "The day printed on DOL's notice. We'll remind you before it." },
+    pwdRfiSubmittedDate: { label: "Answered", hint: "The day the answer went to DOL. It stops the reminders." },
+  },
+};
+
+/** Whether the case can hold DOL's question: once the request is in and no wage is back, or while it holds a day of one. */
+export const takesPwdRfi = (c: PwdRfiFacts & { pwdFilingDate?: string; pwdDeterminationDate?: string }): boolean =>
+  PWD_RFI_FIELDS.some((f) => c[f]) || (!!c.pwdFilingDate && !c.pwdDeterminationDate);
+
+export function PwdRfiFields() {
+  const { side, formData, errors, onChange } = useFormSectionContext();
+  if (!takesPwdRfi(formData)) return null;
+  return PWD_RFI_FIELDS.map((field) => (
+    <Day
+      key={field}
+      field={field}
+      {...RFI_WORDS[side][field]}
+      min={field === "pwdRfiReceivedDate" ? formData.pwdFilingDate : formData.pwdRfiReceivedDate}
+      ahead={field === "pwdRfiDueDate"}
+      values={formData}
+      errors={errors}
+      onChange={onChange}
+    />
+  ));
+}
+
+/** Whether the case can hold a wage review: once DOL has set the wage and it may keep one, or while it holds any of one. */
+export const takesPwdReview = (c: DolReviewFacts & { pwdDeterminationDate?: string }, open: boolean): boolean =>
+  PWD_REVIEW_FIELDS.some((f) => c[f]) || (open && !!c.pwdDeterminationDate);
+
+const OWN_REVIEWS: Record<PwdReviewStep["key"], string> = {
+  redetermination: "First, DOL looks at the wage again. It calls this a redetermination.",
+  director: "Then the director of DOL's wage center can look at it.",
+  balca: "Last comes BALCA, DOL's board of appeals.",
+};
+
+interface ReviewWords {
+  heading: string | null;
+  asked: string;
+  askedHint?: string;
+  answered: string;
+  answeredHint: string;
+  outcome: string;
+}
+
+/** One look at a disputed wage, in a case manager's words and in the person's own. */
+const REVIEW_WORDS: Record<FormSectionContextValue["side"], (step: PwdReviewStep) => ReviewWords> = {
+  firm: ({ key, name }) => ({
+    heading: null,
+    asked: `${name} requested`,
+    askedHint: key === "redetermination" ? "The day the employer asked DOL to look at the wage again (optional)" : undefined,
+    answered: `${name} answered`,
+    answeredHint: key === "balca" ? "The date on BALCA's decision" : "The date on DOL's answer. We'll remind you before the last day to ask for the next review",
+    outcome: `${name} outcome`,
+  }),
+  own: ({ key }) => ({
+    heading: OWN_REVIEWS[key],
+    asked: "Asked",
+    askedHint: "The day your employer asked.",
+    answered: "Answered",
+    answeredHint: key === "balca" ? "The date on BALCA's decision." : "The date on DOL's answer. We'll remind you before the last day to ask for the next look.",
+    outcome: "The answer",
+  }),
+};
+
 /**
  * A wage determination DOL is asked to look at again, one step at a time: the next step's days show once DOL has answered
  * the one before it, and a step the case holds anything of always shows.
  */
-export function PwdReviewFields({ open, determined, ...rest }: DolReviewFieldsProps & { determined: boolean }) {
-  const { values, errors, onChange } = rest;
-  if (!PWD_REVIEW_FIELDS.some((f) => values[f]) && !(open && determined)) return null;
+export function PwdReviewFields({ open }: { open: boolean }) {
+  const { side, formData: values, errors, onChange } = useFormSectionContext();
+  if (!takesPwdReview(values, open)) return null;
   const shown = PWD_REVIEW_STEPS.filter((s, i) => values[s.asked] || values[s.answered] || values[s.outcome] || i === 0 || values[PWD_REVIEW_STEPS[i - 1]!.answered]);
+  const day = { values, errors, onChange };
   return (
     <div className="space-y-3 pt-2">
-      <h3 className="text-sm font-semibold text-muted-foreground">If the employer disputes the wage</h3>
-      {shown.map((s) => (
-        <div key={s.key} className="grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
-          <Day {...rest} field={s.asked} label={`${s.name} requested`} hint={s.key === "redetermination" ? "The day the employer asked DOL to look at the wage again (optional)" : undefined} />
-          <Day {...rest} field={s.answered} label={`${s.name} answered`} hint={s.key === "balca" ? "The date on BALCA's decision" : "The date on DOL's answer. We'll remind you before the last day to ask for the next review"} />
-          <FormField label={`${s.name} outcome`} name={s.outcome} error={errors?.[s.outcome]}>
-            <select
-              id={s.outcome}
-              name={s.outcome}
-              value={values[s.outcome] || ""}
-              onChange={(e) => onChange(s.outcome, e.target.value || undefined)}
-              className={cn(SELECT_CLASS, errors?.[s.outcome] && "border-destructive")}
-              aria-invalid={!!errors?.[s.outcome]}
-            >
-              <option value="">Not set</option>
-              {s.outcomes.map((o) => (
-                <option key={o} value={o}>
-                  {PWD_REVIEW_OUTCOME_LABELS[o]}
-                </option>
-              ))}
-            </select>
-          </FormField>
-        </div>
-      ))}
+      {side === "firm" ? <h3 className="text-sm font-semibold text-muted-foreground">If the employer disputes the wage</h3> : null}
+      {shown.map((s) => {
+        const words = REVIEW_WORDS[side](s);
+        return (
+          <div key={s.key} role={words.heading ? "group" : undefined} aria-label={words.heading ?? undefined}>
+            {words.heading ? <p className="mb-2 text-base">{words.heading}</p> : null}
+            <div className={cn("grid grid-cols-1 gap-4 @2xl:grid-cols-3 [&>*]:min-w-0", side === "own" && "@md:grid-cols-2")}>
+              <Day {...day} field={s.asked} label={words.asked} hint={words.askedHint} />
+              <Day {...day} field={s.answered} label={words.answered} hint={words.answeredHint} />
+              <FormField label={words.outcome} name={s.outcome} error={errors[s.outcome]}>
+                <select
+                  id={s.outcome}
+                  name={s.outcome}
+                  value={values[s.outcome] || ""}
+                  onChange={(e) => onChange(s.outcome, e.target.value || undefined)}
+                  className={cn(SELECT_CLASS, errors[s.outcome] && "border-destructive")}
+                  aria-invalid={!!errors[s.outcome]}
+                >
+                  <option value="">Not set</option>
+                  {s.outcomes.map((o) => (
+                    <option key={o} value={o}>
+                      {PWD_REVIEW_OUTCOME_LABELS[o]}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

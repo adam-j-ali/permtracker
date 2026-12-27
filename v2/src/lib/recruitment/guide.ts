@@ -3,11 +3,13 @@
  * the case page, the guide's progress and address, and where a mistake sends the person all read this list. The part of
  * the case form that draws each one is named beside the guide itself (recruitmentGuide/GuidePanel.tsx).
  */
+import { PWD_REVIEW_FIELDS } from "@convex/lib/dolReviewSteps";
+import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { ADDITIONAL_STEPS_REQUIRED, JOB_ORDER_MIN_DAYS, NOTICE_MIN_BUSINESS_DAYS, type RecruitmentPartKey } from "@/lib/perm";
 
-export type GuidePageKey = "job-order" | "sunday-ads" | "notice" | "extra-steps" | "filing-days";
+export type GuidePageKey = "the-job" | "wage-request" | "job-order" | "sunday-ads" | "notice" | "extra-steps" | "filing-days";
 
 export interface GuidePage {
   key: GuidePageKey;
@@ -15,28 +17,48 @@ export interface GuidePage {
   /** What this is, for someone who has never heard of it. */
   about: string;
   picture: BoldPictureName;
-  /** The recruitment step the page fills in; none on the last page, which only answers. */
+  /** Whether the recruitment step lists the page among its rows: the wage request has a step of its own on the road. */
+  row?: true;
+  /** The recruitment step the page fills in. */
   part?: RecruitmentPartKey;
-  /** The case fields asked on the page. */
+  /** The case fields that are this page's to fill in: a mistake in one of them opens it. */
   fields: readonly (keyof CaseFormData)[];
 }
 
 export const FILING_DAYS_PAGE = "filing-days" satisfies GuidePageKey;
+export const WAGE_PAGE = "wage-request" satisfies GuidePageKey;
 
 export const GUIDE_PAGES: readonly GuidePage[] = [
+  {
+    key: "the-job",
+    title: "The job",
+    about: "The job your green card is for. DOL's wage levels go by its code and where it is.",
+    picture: "employer",
+    row: true,
+    fields: ["positionTitle", "socCode", "socTitle", "jobOrderState", "isProfessionalOccupation", "jobDescription"],
+  },
+  {
+    key: WAGE_PAGE,
+    title: "Wage request",
+    about: "Your employer asks DOL what the job has to pay. DOL's answer holds for 90 days to a year.",
+    picture: "coins",
+    fields: ["pwdCaseNumber", "pwdFilingDate", "pwdDeterminationDate", "pwdExpirationDate", "pwdWageLevel", "pwdWageAmount", "offeredWageAmount", ...PWD_RFI_FIELDS, ...PWD_REVIEW_FIELDS],
+  },
   {
     key: "job-order",
     title: "Job order",
     about: `Your employer posts the job with the state's job service for at least ${JOB_ORDER_MIN_DAYS} days. Your law firm has the days.`,
     picture: "map",
+    row: true,
     part: "jobOrder",
-    fields: ["jobOrderStartDate", "jobOrderEndDate", "jobOrderState"],
+    fields: ["jobOrderStartDate", "jobOrderEndDate"],
   },
   {
     key: "sunday-ads",
     title: "Sunday ads",
     about: "Your employer runs the job in a newspaper on two different Sundays.",
     picture: "news",
+    row: true,
     part: "sundayAds",
     fields: ["sundayAdFirstDate", "sundayAdSecondDate", "sundayAdNewspaper", "sundayAdSecondInJournal", "sundayAdJournalName"],
   },
@@ -45,6 +67,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     title: "Notice of filing",
     about: `Your employer posts a notice at work that it's filing for this job, for ${NOTICE_MIN_BUSINESS_DAYS} business days in a row.`,
     picture: "signpost",
+    row: true,
     part: "notice",
     fields: ["noticeOfFilingStartDate", "noticeOfFilingEndDate"],
   },
@@ -53,8 +76,9 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     title: "Extra steps",
     about: `Only for a job that needs a bachelor's degree: ${ADDITIONAL_STEPS_REQUIRED} more ways your employer looks for workers.`,
     picture: "cap",
+    row: true,
     part: "extraSteps",
-    fields: ["isProfessionalOccupation", "additionalRecruitmentMethods"],
+    fields: ["additionalRecruitmentMethods"],
   },
   {
     key: FILING_DAYS_PAGE,

@@ -4,7 +4,7 @@
  * Validates case data against PERM regulations (20 CFR § 656).
  */
 
-export { validatePWD, type PWDValidationInput } from './pwd';
+export { validatePWD, pwdExpirationDoubt, type PWDValidationInput } from './pwd';
 export {
   validateRecruitment,
   type RecruitmentValidationInput,

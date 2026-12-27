@@ -128,7 +128,7 @@ describe('RecruitmentSection', () => {
   });
 
   describe('State Dropdown', () => {
-    it('has 51 state options including CA, NY, and DC', () => {
+    it('has every state, DC and the five territories', () => {
       const { container } = renderWithProviders(
         <Section values={mockValues} onChange={mockOnChange} />
       );
@@ -142,10 +142,11 @@ describe('RecruitmentSection', () => {
       expect(stateSelect).toBeInTheDocument();
       const options = stateSelect.querySelectorAll('option:not([disabled])');
 
-      expect(options.length).toBe(51); // 50 states + DC
+      expect(options.length).toBe(50 + 1 + 5);
       expect(stateSelect.querySelector('option[value="CA"]')?.textContent).toBe('California');
       expect(stateSelect.querySelector('option[value="NY"]')?.textContent).toBe('New York');
       expect(stateSelect.querySelector('option[value="DC"]')?.textContent).toBe('District of Columbia');
+      expect(stateSelect.querySelector('option[value="PR"]')?.textContent).toBe('Puerto Rico');
     });
   });
 

@@ -644,6 +644,7 @@ export {
 export {
   // PWD
   validatePWD,
+  pwdExpirationDoubt,
   type PWDValidationInput,
   // Recruitment
   validateRecruitment,

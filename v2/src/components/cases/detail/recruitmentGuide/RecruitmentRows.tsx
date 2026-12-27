@@ -7,6 +7,7 @@ import { easternDay } from "@/lib/time";
 import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { partDays, recruitmentAnswer } from "@/lib/recruitment/answer";
 import { FILING_DAYS_PAGE, GUIDE_PAGES } from "@/lib/recruitment/guide";
+import { stateName } from "@/lib/usStateNames";
 
 import { RecruitmentAnswerText } from "./RecruitmentAnswerText";
 import { RECRUITMENT_GUIDE } from "./RecruitmentGuide";
@@ -18,6 +19,11 @@ export function RecruitmentStepAnswer({ caseData, className }: { caseData: Recor
   return answer.kind === "filed" ? null : <RecruitmentAnswerText answer={answer} className={className} />;
 }
 
+/** The job in one line, by the title it's filed under or its code's own, and where it is. */
+function jobSaid({ positionTitle, socTitle, jobOrderState }: Record<string, unknown>): string | null {
+  return [positionTitle || socTitle, jobOrderState ? stateName(String(jobOrderState)) : null].filter(Boolean).join(", ") || null;
+}
+
 /** The recruitment step's rows: each step's picture, name and days, the whole row opening its page of the guide. */
 export function RecruitmentRows({ caseData }: { caseData: Record<string, unknown> }) {
   const { open } = useGuideAddress(RECRUITMENT_GUIDE);
@@ -26,9 +32,9 @@ export function RecruitmentRows({ caseData }: { caseData: Record<string, unknown
   return (
     <>
       <ul className="mt-3 divide-y-2 divide-border border-2 border-foreground bg-card">
-        {GUIDE_PAGES.filter((p) => p.part).map((page) => {
+        {GUIDE_PAGES.filter((p) => p.row).map((page) => {
           const part = parts.find((p) => p.key === page.part);
-          const said = part ? partDays(part, days) : null;
+          const said = part ? partDays(part, days) : page.part ? null : jobSaid(caseData);
           const Icon = said ? PencilSimpleIcon : PlusIcon;
           return (
             <li key={page.key}>
@@ -40,8 +46,8 @@ export function RecruitmentRows({ caseData }: { caseData: Record<string, unknown
                 <BoldPicture name={page.picture} flat framed className="w-11 shrink-0 p-0.5 max-[359px]:hidden" />{" "}
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{page.title}</span>{" "}
-                  <span className="block text-muted-foreground">
-                    {said ?? (part ? "Add" : "Only for a job that needs a bachelor's degree")}
+                  <span className="block text-muted-foreground" data-private={page.part ? undefined : true}>
+                    {said ?? (page.part && !part ? "Only for a job that needs a bachelor's degree" : "Add")}
                     {part?.state === "running" ? <span className="font-semibold text-foreground"> Running now</span> : null}
                   </span>
                 </span>{" "}

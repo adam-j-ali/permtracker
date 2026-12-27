@@ -28,6 +28,12 @@ function isValidDateString(str: string): boolean {
 /** Exported for use by QuickEditFields validation */
 export { isValidDateString };
 
+const MISSES = {
+  paste: "Couldn’t read that date. Type it, or pick it from the calendar.",
+  half: "This date isn’t finished. Add the rest, or delete what’s there.",
+  year: "Type all four digits of the year.",
+};
+
 /** The Sunday on or after a day, counted on the calendar: through the reader's clock and UTC it came out a Saturday east of Greenwich. */
 function sundayFrom(day: string): string {
   if (!isValidDateString(day)) return day;
@@ -133,8 +139,8 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
       value != null ? String(value) : ""
     );
     const inputRef = useRef<HTMLInputElement>(null);
-    // A paste this box couldn't read, said under it until the next change.
-    const [pasteMiss, setPasteMiss] = useState(false);
+    // What the box couldn't take, said under it until the next change.
+    const [miss, setMiss] = useState<keyof typeof MISSES | null>(null);
     const missId = React.useId();
 
     // Sync internal state when external value changes (e.g., auto-calculation from parent)
@@ -188,7 +194,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
       (e: React.ChangeEvent<HTMLInputElement>) => {
         const newValue = e.target.value;
         setInternalValue(newValue);
-        setPasteMiss(false);
+        setMiss(null);
 
         // Propagate immediately for:
         // 1. Valid complete dates (from date picker or complete typing)
@@ -239,10 +245,10 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         const iso = parsePastedDate(text);
         const input = inputRef.current;
         if (!iso || !input) {
-          setPasteMiss(true);
+          setMiss("paste");
           return;
         }
-        setPasteMiss(false);
+        setMiss(null);
         input.value = iso;
         setInternalValue(iso);
         onChange?.({ target: input, currentTarget: input } as React.ChangeEvent<HTMLInputElement>);
@@ -279,11 +285,13 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           onChange={handleChange}
           onBlur={handleBlur}
           onPaste={handlePaste}
+          // A form the browser checks says this in its own bubble; one that checks itself (notYetAValue.ts) says it here.
+          onInvalid={(e) => (e.currentTarget.form?.noValidate ? setMiss(e.currentTarget.value ? "year" : "half") : undefined)}
           disabled={disabled}
           {...(effectiveMinDate ? { min: effectiveMinDate } : {})}
           {...(maxDate ? { max: maxDate } : {})}
           {...(sundayOnly ? { step: "7" } : {})}
-          aria-invalid={error ? "true" : undefined}
+          aria-invalid={error || miss ? "true" : undefined}
           className={cn(
             // Base styles
             "h-11 w-full min-w-0 border-2 bg-background px-3 py-1 text-base transition-colors duration-150 outline-none shadow-hard-sm border-border",
@@ -310,7 +318,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           )}
           {...props}
           aria-describedby={
-            pasteMiss
+            miss
               ? [props["aria-describedby"], missId].filter(Boolean).join(" ")
               : props["aria-describedby"]
           }
@@ -358,9 +366,9 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           </button>
         )}
 
-        {pasteMiss ? (
+        {miss ? (
           <p id={missId} role="alert" className="mt-1 text-sm text-destructive">
-            Couldn&rsquo;t read that date. Type it, or pick it from the calendar.
+            {MISSES[miss]}
           </p>
         ) : null}
       </div>

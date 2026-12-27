@@ -43,6 +43,7 @@ import { caseTypeOf, CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { caseDraftsOpen as caseDraftsSwitch } from "./lib/caseDrafts";
 import { dolReviewStepsOpen as dolReviewStepsSwitch } from "./lib/dolReviewSteps";
 import { offeredWageOpen as offeredWageSwitch } from "./lib/offeredWage";
+import { ownJobDescriptionOpen as ownJobDescriptionSwitch } from "./lib/ownJobDescription";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { SEASONAL_FINAL_STATUSES } from "../src/lib/seasonalStatuses";
@@ -211,6 +212,13 @@ export const offeredWageOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => offeredWageSwitch(),
+});
+
+/** For the pages: whether a person's own case asks for the job's description yet (OWN_JOB_DESCRIPTION_OPEN, lib/ownJobDescription.ts). */
+export const ownJobDescriptionOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => ownJobDescriptionSwitch(),
 });
 
 /** For the pages: whether a case may keep a wage review and supervised recruitment yet (DOL_REVIEW_STEPS_OPEN, lib/dolReviewSteps.ts). */
