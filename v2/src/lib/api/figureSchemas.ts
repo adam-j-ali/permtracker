@@ -750,6 +750,79 @@ export const UscisI130Schema = z
   })
   .describe("USCIS's I-130 counts: where the waiting petitions are held, and each office's quarter.");
 
+const asylumOfficeCounts = {
+  waiting: z
+    .array(z.looseObject({ asOf: day("The day counted"), cases: count("I-589s waiting at the asylum offices that day.") }).describe("One day."))
+    .describe("I-589s waiting on each day USCIS published, oldest first. Since January 1, 2024 a case counts as waiting until its decision is served, so part of the rise can come from that."),
+  quarter: z
+    .looseObject({
+      filed: count("Filed in the three months."),
+      finished: count("Finished: granted, denied or referred, and closed."),
+      granted: count("Granted."),
+      deniedOrReferred: count("Denied, or sent to an immigration judge."),
+      closed: count("Closed without a decision on asylum."),
+    })
+    .describe("The three months from `from` to `to`."),
+};
+const asylumStepId = z.enum(["filedToFingerprints", "filedToInterview", "interviewToDecision", "filedToDecision"]).describe("The step.");
+
+export const UscisAsylumSchema = z
+  .looseObject({
+    byOffice: z
+      .looseObject({
+        from: day("The first day of the three months counted"),
+        to: day("The last day USCIS has published by asylum office"),
+        readOn: day("The day we last looked for a newer file"),
+        sourceFile: z.string().describe("USCIS's workbook."),
+        all: z.looseObject(asylumOfficeCounts).describe("Every asylum office together."),
+        offices: z
+          .array(z.looseObject({ id: z.string().describe("The office's id here, e.g. los-angeles."), name: z.string().describe("The office."), ...asylumOfficeCounts }).describe("One asylum office."))
+          .describe("Each asylum office. The workbook has no separate count for Atlanta or for Newark's Manhattan Branch."),
+      })
+      .describe("USCIS's own counts by asylum office. History: give its day when you quote it."),
+    reportedWaits: z
+      .looseObject({
+        builtOn: day("The day the figures were last worked out, once a week"),
+        steps: z
+          .array(
+            z
+              .looseObject({
+                id: asylumStepId,
+                label: z.string().describe("The step in words."),
+                medianWeeks: count("The middle wait in whole weeks, over everyone who shared both days."),
+                people: count("How many people it's over: five or more."),
+              })
+              .describe("One step."),
+          )
+          .describe("Every office together. Only finished steps count, so someone still waiting may wait longer."),
+        offices: z
+          .array(
+            z
+              .looseObject({
+                id: z.string().describe("The office's id here."),
+                name: z.string().describe("The office."),
+                steps: z.array(z.looseObject({ id: asylumStepId, medianWeeks: count("The middle wait in whole weeks, from five or more people.") }).describe("One step.")).describe("The steps enough people shared there."),
+              })
+              .describe("One asylum office."),
+          )
+          .describe("Each office with enough people."),
+        outcomes: z
+          .looseObject({
+            asOf: day("The day these were counted"),
+            decisions: count("Decisions shared: 20 or more."),
+            granted: count("Granted."),
+            referredToJudge: count("Sent to an immigration judge."),
+            denied: count("Denied."),
+          })
+          .nullable()
+          .describe("How the shared cases ended, at every office together. These are the people who chose to share, so never a grant rate. Null under 20 decisions."),
+      })
+      .nullable()
+      .describe("How long each step took for people who shared an asylum timeline. Totals only, self-reported. Null while too few have shared, or when unreadable names it."),
+    unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
+  })
+  .describe("Asylum at USCIS (Form I-589): each asylum office's counts, and the waits people shared.");
+
 export const H1bLimitSchema = z
   .looseObject({
     start: day("The first day in H-1B status, as sent"),

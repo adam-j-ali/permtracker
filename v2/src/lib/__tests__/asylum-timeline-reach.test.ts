@@ -27,6 +27,7 @@ const MAY = {
   "src/components/uscis/AsylumWaits.tsx": "draws their waits",
   "src/app/(site)/(public)/uscis-processing-times/[form]/page.tsx": "the page they're on",
   "src/app/api/step-estimates/route.ts": "hands the totals to a saved case's page",
+  "src/lib/api/figureReads.ts": "sends the totals through the API, the MCP server and the assistant",
   "src/hooks/useAsylumFigures.ts": "reads them there",
   "src/components/cases/detail/AsylumStepWaits.tsx": "draws them under a saved case's asylum step",
   "src/components/community/TimelineQuestions.tsx": "asks for them",

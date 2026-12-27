@@ -55,6 +55,7 @@ import {
   RecordSearchSchema,
   TimelinesSchema,
   UscisFilingChartsSchema,
+  UscisAsylumSchema,
   UscisI130Schema,
   UscisI140Schema,
   UscisI485Schema,
@@ -100,7 +101,7 @@ import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.28.0";
+export const API_VERSION = "1.29.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -845,6 +846,18 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     tool: { title: "Get USCIS's I-130 counts by office" },
   },
   {
+    id: "getUscisAsylum",
+    tag: "USCIS",
+    path: "/uscis/asylum",
+    summary: "Get asylum office counts and reported waits",
+    description:
+      "Asylum at USCIS (Form I-589). byOffice is USCIS's own count at each asylum office: the cases waiting on each day it published, and what the office did in the last three months it published (October to December 2024, so it's history). reportedWaits is how long each step took for people who shared an asylum timeline here: middle waits in weeks for everyone and for each office with five or more people, and how the shared cases ended, all offices together, from 20 decisions. It's null while too few have shared. A timeline is never sent by itself.",
+    example: "/uscis/asylum",
+    counted: true,
+    response: { schema: UscisAsylumSchema, schemaName: "UscisAsylum", ...sample("/uscis/asylum") },
+    tool: { title: "Get asylum office counts and reported waits" },
+  },
+  {
     id: "getUscisPetitions",
     tag: "USCIS",
     path: "/uscis/i140",
@@ -1047,7 +1060,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/timelines",
     summary: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Send view=places with step for that step at every office, service center and consulate, or with office, center or consulate for every step there: the count, the middle wait and the days nine in ten took or less, each null where fewer than five are reported. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Send view=places with step for that step at every office, service center and consulate, or with office, center or consulate for every step there: the count, the middle wait and the days nine in ten took or less, each null where fewer than five are reported. Asylum timelines are totals alone, in /uscis/asylum. Self-reported: say so when quoting it.",
     example: "/timelines?office=SFV",
     params: [
       { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's figures alone.", example: "SFV", minLength: 3, maxLength: 3 },

@@ -39,7 +39,9 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
+import asylumHistory from "@/lib/asylumOfficeHistory.json";
+import { ASYLUM_OFFICES } from "@/lib/asylumOffices";
+import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
@@ -898,6 +900,55 @@ export async function readUscisI130(): Promise<ReadResult<Record<string, unknown
         source: `${USCIS}: the quarterly I-130 counts by office. decidedPer100Pending is worked out from them.`,
         asOf: newest?.quarterEnd ?? where?.[where.length - 1]?.quarterEnd ?? null,
         url: `${SITE_URL}/uscis-processing-times/i-130#moved-to-field-office`,
+      },
+    };
+  });
+}
+
+type AsylumCounts = (typeof asylumHistory)["all"];
+const asylumCounts = ({ waiting, quarter }: { waiting: Partial<AsylumCounts["waiting"]>; quarter: AsylumCounts["quarter"] }) => ({
+  waiting: Object.entries(waiting).map(([asOf, cases]) => ({ asOf, cases })),
+  quarter: { filed: quarter.filed, finished: quarter.finished, granted: quarter.granted, deniedOrReferred: quarter.refused, closed: quarter.closed },
+});
+
+/**
+ * Asylum at USCIS (Form I-589): each asylum office's counts up to the last day USCIS published by office, and what the
+ * asylum timelines people shared add up to. Those are totals alone, by the page's own rules (src/lib/asylumFigures.ts):
+ * a timeline is never listed or sent by itself.
+ */
+export async function readUscisAsylum(): Promise<ReadResult<Record<string, unknown>>> {
+  return keep("asylum", async () => {
+    const { unreadable, soft } = partsReader("asylum");
+    const shared = await soft("reportedWaits", getAsylumFigures());
+    return {
+      ok: true,
+      data: {
+        byOffice: {
+          from: asylumHistory.from,
+          to: asylumHistory.end,
+          readOn: asylumHistory.readOn,
+          sourceFile: asylumHistory.workbook,
+          all: asylumCounts(asylumHistory.all),
+          offices: asylumHistory.offices.map((o) => ({ id: o.id, name: ASYLUM_OFFICES.find((a) => a.id === o.id)?.name ?? o.id, ...asylumCounts(o) })),
+        },
+        reportedWaits: shared && {
+          builtOn: shared.builtOn,
+          steps: shared.all.map((w) => ({ id: w.id, label: w.label, medianWeeks: w.weeks, people: w.people })),
+          offices: shared.offices.map((o) => ({ id: o.id, name: o.name, steps: Object.entries(o.waits).map(([id, medianWeeks]) => ({ id, medianWeeks })) })),
+          outcomes: shared.outcomes && {
+            asOf: shared.outcomes.asOf,
+            decisions: shared.outcomes.total,
+            granted: shared.outcomes.granted,
+            referredToJudge: shared.outcomes.referred,
+            denied: shared.outcomes.denied,
+          },
+        },
+        unreadable,
+      },
+      meta: {
+        source: `${USCIS}: the asylum office workbook for October to December 2024, the newest it has published by office. reportedWaits is self-reported, from the asylum timelines people shared with PERM Tracker.`,
+        asOf: asylumHistory.end,
+        url: `${SITE_URL}/uscis-processing-times/i-589`,
       },
     };
   });
