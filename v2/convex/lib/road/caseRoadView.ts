@@ -50,6 +50,7 @@ import {
   type OptStepId,
   type TpsStepId,
 } from "./steps";
+import { permFilingEvents, RECRUITMENT_DAY_LABELS, recruitmentEndEvents } from "./recruitmentDays";
 import { lowerFirst } from "../format";
 
 export type CaseRoadStepId =
@@ -130,10 +131,9 @@ const NAMES: Record<CaseRoadStepId, string> = {
 const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: string])[]> = {
   pwd: [["pwdFilingDate", "Wage request filed"], ["pwdDeterminationDate", "Wage determined"]],
   recruitment: [
-    ["jobOrderStartDate", "Job order started"],
-    ["sundayAdFirstDate", "First Sunday ad"],
-    ["noticeOfFilingStartDate", "Notice of filing posted"],
-    ["recruitmentEndDate", "Recruitment done"],
+    ["jobOrderStartDate", RECRUITMENT_DAY_LABELS.jobOrderStartDate],
+    ["sundayAdFirstDate", RECRUITMENT_DAY_LABELS.sundayAdFirstDate],
+    ["noticeOfFilingStartDate", RECRUITMENT_DAY_LABELS.noticeOfFilingStartDate],
   ],
   perm: [
     ["eta9089FilingDate", "PERM filed"],
@@ -1166,11 +1166,13 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
         const date = dateOf(c, field);
         return date ? [{ label: named(id, label), date }] : [];
       }),
+      ...(id === "recruitment" ? recruitmentEndEvents(c) : []),
       ...noticeEvents(c, id),
     ];
     own.sort((a, b) => a.date.localeCompare(b.date));
-    // The notices from the person's USCIS account show beside the step's dates and never move where the case stands.
-    const events = [...own, ...accountEvents(c, id, steps)].sort((a, b) => a.date.localeCompare(b.date));
+    // The notices from the person's USCIS account and the days the PERM can be filed show beside the step's dates and
+    // never move where the case stands.
+    const events = [...own, ...accountEvents(c, id, steps), ...(id === "perm" ? permFilingEvents(c) : [])].sort((a, b) => a.date.localeCompare(b.date));
     const state = states[i]!;
     return {
       id,

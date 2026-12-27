@@ -37,6 +37,7 @@ import {
 import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
 import { i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
+import { permFilingDays } from "@convex/lib/road/recruitmentDays";
 import { dolFiledDays, type DolWaitCase } from "@/lib/dolWait";
 import { casePlaceHref } from "@/lib/placeInLine";
 import { PLAN_CATEGORIES, type PlanAnswer, type PlanCategory, type PlanCountry, type PlanQuery } from "@/lib/planQuery";
@@ -144,6 +145,9 @@ const END_WORD: Partial<Record<CaseRoadStepId, string>> = {
   consular: "issued",
 };
 
+/** What a step's first day is called under its bar, when it isn't a filing. */
+const START_WORD: Partial<Record<CaseRoadStepId, string>> = { recruitment: "Started" };
+
 const idx = (m: Milestone) => MILESTONE_ORDER.indexOf(m);
 
 /** The case's own estimate turned into the planner's queue dating: the same days, so both say one thing. */
@@ -229,6 +233,7 @@ function runPlan(
       fees: { petitioner: "regular", adults: 1 },
       today,
       reached: reachedToday ?? reachedOf(now, known),
+      filing: permFilingDays(main) ?? undefined,
     },
     { ...plan.figures, permByQueue: dating.perm, pwdByQueue: dating.pwd },
   );
@@ -424,7 +429,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       fromToday = true;
     } else if (w && END_WORD[nowId]) {
       nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
-      if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
+      if (d.window) nowWindow = { started, startedAs: START_WORD[nowId], from: d.window.low, to: d.window.high, likely: null };
     }
   }
   // Past the bulletin with no I-485 in: why the way is open. What to do about it is the to-do's (doNow.ts).

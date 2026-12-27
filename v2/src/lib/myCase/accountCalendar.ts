@@ -121,9 +121,9 @@ const NEVER_EXPORTED: ReadonlySet<DeadlineType> = new Set<DeadlineType>([
 const PRIVATE_ROADS: ReadonlySet<unknown> = new Set(["asylum", "tps", "daca"]);
 
 /** A last day to act: missed, it isn't something that happened. */
-const LAST_DAY = /^Marry by$|\bdue$/i;
+const LAST_DAY = /^Marry by$|^Last day to |\bdue$/i;
 /** A day that's still to come on the day itself: a last day, an appointment, an end. A filing dated today has happened. */
-const COMES_ON_THE_DAY = /^Marry by$|\bdue$|interview|biometrics|\bends$|\bexpires$/i;
+const COMES_ON_THE_DAY = /^Marry by$|^Last day |\bdue$|interview|biometrics|\bends$|\bexpires$/i;
 
 /**
  * An event in a few words: "PERM: certified". A label that already names its form ("I-129 filed", "LCA certified")
@@ -208,15 +208,17 @@ export function accountCalendar(
       list.push(d);
     };
     const events = (visa ?? myTimeline(row, today)).events;
+    // An H-1B's request for evidence is on its own timeline already.
+    const deadlines = caseTypeOf(row as Parameters<typeof caseTypeOf>[0]) !== "h1b" && row.ownVisa !== true ? roadDeadlines(row as Parameters<typeof roadDeadlines>[0], today) : [];
+    const dueOn = new Set(deadlines.map((d) => d.due));
     for (const e of events) {
+      // A last day that's something to do by then is said once, as that.
+      if (LAST_DAY.test(e.label) && dueOn.has(e.date)) continue;
       const d = day(e.date, !visa && e.phrase ? e.phrase : eventWords(e));
       if (e.ahead || (e.date === today && COMES_ON_THE_DAY.test(e.label))) add(ahead, d);
       else if (!LAST_DAY.test(e.label)) add(past, d);
     }
-    // An H-1B's request for evidence is on its own timeline already.
-    if (caseTypeOf(row as Parameters<typeof caseTypeOf>[0]) !== "h1b" && row.ownVisa !== true) {
-      for (const d of roadDeadlines(row as Parameters<typeof roadDeadlines>[0], today)) add(ahead, day(d.due, d.what, { due: true }));
-    }
+    for (const d of deadlines) add(ahead, day(d.due, d.what, { due: true }));
     const shown = onCalendar.get(id);
     const onRoad = new Set(events.map((e) => e.date));
     for (const e of shown ? caseToCalendarEvents(toCalendarCaseData(shown)) : []) {

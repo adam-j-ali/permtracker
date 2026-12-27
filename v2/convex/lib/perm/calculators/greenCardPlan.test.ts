@@ -54,6 +54,23 @@ const base: PlanInput = {
 const step = (plan: ReturnType<typeof buildPlan>, key: string) => plan.steps.find((s) => s.key === key)!;
 
 describe('buildPlan', () => {
+  describe("the days a case's own recruitment leaves for the PERM", () => {
+    const recruiting: PlanInput = { ...base, known: { pwdFiled: '2026-04-01', pwdIssued: '2026-08-03' } };
+    const filed = (filing?: PlanInput['filing']) => step(buildPlan({ ...recruiting, filing }, FIGURES), 'recruitment').end!;
+    const usual = filed();
+
+    it('never dates the filing before the first of them or after the last', () => {
+      const [opens, closes] = ['2026-11-20', '2026-12-15'];
+      expect(usual.low < opens && usual.high > closes).toBe(true);
+      expect(filed({ opens, closes })).toMatchObject({ low: opens, high: closes });
+      expect(filed({ closes })).toMatchObject({ low: usual.low, high: closes });
+    });
+
+    it('holds nothing to a last day already gone', () => {
+      expect(filed({ closes: '2026-10-01' })).toEqual(usual);
+    });
+  });
+
   describe('a step the reader says has happened, without its date', () => {
     // Filed Mar 14 2026; at today's 290 days the PERM would be decided around Dec 29 2026.
     const certifiedNoDate: PlanInput = { ...base, known: { permFiled: '2026-03-14' }, reached: 'permCertified' };

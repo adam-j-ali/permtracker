@@ -18,7 +18,8 @@ import { laterDenialOn, petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { REQUEST_NOTICE_NAMES } from "@convex/lib/perm/rfeForms";
 import { noticeEvents, type CaseRoadStepId } from "@convex/lib/road/caseRoadView";
-import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
+import { pwdBearingFromCase, recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
+import { extraStepEvents, permFilingEvents } from "@convex/lib/road/recruitmentDays";
 import { h1bRequests, h1bSteps, type H1bStep } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
@@ -127,11 +128,13 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
 }
 
 /**
- * The dates beside a step of a road with no green card at its end that no field holds: a TPS road's designation and a
- * DACA road's renewal window on their last step, a naturalization road's first day to file on its first, and an I-751
- * road's 90 days to file on its first.
+ * The days beside a step that none of its fields holds, read from what the case has: recruitment's extra steps, the
+ * first and last day a PERM can be filed, a TPS road's designation and a DACA road's renewal window on their last step, a naturalization road's first
+ * day to file on its first, and an I-751 road's 90 days to file on its first.
  */
-function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
+function workedOutMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
+  if (key === "recruitment") return extraStepEvents(c);
+  if (key === "perm") return permFilingEvents(c);
   if (key === "tpsReregistration" && c.caseBasis === "tps") return designationEvents(c);
   // A DACA road's last step: the renewal window USCIS recommends (convex/lib/daca.ts); its end date is the step's own.
   if (key === "dacaRenewal" && c.caseBasis === "daca") return dacaWindowEvents(c);
@@ -172,6 +175,15 @@ function stepUpdates(c: Record<string, unknown>, s: MyRoadStep): StepUpdates[] {
   });
 }
 
+/**
+ * A step's days, less the wage determination's last one once recruitment began inside it: from then on it limits
+ * nothing (20 CFR 656.40(c), pwdValidity.ts), so it's no day to wait for.
+ */
+function daysOn(c: Record<string, unknown>, s: MyRoadStep): { field: string; label: string; date: string }[] {
+  const settled = pwdBearingFromCase(recruitmentDaysOf(c)) === "began-inside";
+  return s.dates.flatMap((d) => (d.value && !(settled && d.field === "pwdExpirationDate") ? [{ field: d.field, label: d.label, date: d.value }] : []));
+}
+
 export function myTimeline(c: Record<string, unknown>, today: string): MyTimeline {
   const road = myCaseRoad(c);
   // The petition of a family case keeps its dates in the I-130 fields.
@@ -187,21 +199,21 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
     const undatedEnd = s.state === "done" && !end;
     const bar: TimelineBar | null = start && !undatedEnd ? { start, end: end ?? today, open: !end } : null;
     const marks = [
-      ...s.dates
-        .filter((d) => d.value && d !== denied && (!span || !bar || (d.field !== span[0] && d.field !== span[1])))
-        .map((d) => ({ label: d.label, date: d.value as string })),
+      ...daysOn(c, s)
+        .filter((d) => d.field !== denied?.field && (!span || !bar || (d.field !== span[0] && d.field !== span[1])))
+        .map(({ label, date }) => ({ label, date })),
       ...accountMarks(c, s.key),
       ...requestMarks(c, s.key),
-      ...designationMarks(c, s.key),
+      ...workedOutMarks(c, s.key),
     ].sort((a, b) => a.date.localeCompare(b.date));
     const updates = stepUpdates(c, s);
     return { key: s.key, title: s.title, state: s.state, bar, marks, ...(updates.length > 0 ? { updates } : {}) };
   });
   const events: TimelineEvent[] = road.steps
     .flatMap((s) => [
-      ...s.dates.filter((d) => d.value).map((d) => ({ label: d.label, field: d.field, step: s.title, date: d.value as string, ahead: (d.value as string) > today })),
+      ...daysOn(c, s).map((d) => ({ ...d, step: s.title, ahead: d.date > today })),
       ...accountMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: false, fromAccount: true })),
-      ...designationMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: m.date > today, phrase: m.label })),
+      ...workedOutMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: m.date > today, phrase: m.label })),
     ])
     .sort((a, b) => a.date.localeCompare(b.date));
 

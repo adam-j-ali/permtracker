@@ -2,7 +2,7 @@
  * The one thing to do now on the person's own road, shown at the top of their home ("To do now"). The soonest deadline
  * first: a request for information or evidence, or DOL's audit, by its due day, filing the I-140 before the PERM certification runs out
  * (calculateI140FilingDeadline, the one rule), or asking for a denied PERM to be reviewed within its 30 days
- * (denialReviewDeadline, the one rule). With no deadline: fixing two saved dates that can't both be right, then asking USCIS about a case once it's outside normal processing
+ * (denialReviewDeadline, the one rule), or filing the PERM by its last day, once it can be filed. With no deadline: fixing two saved dates that can't both be right, then asking USCIS about a case once it's outside normal processing
  * (caseInquiry's answer), then filing the I-485 once USCIS takes one for the priority date. Nothing when there's nothing to do.
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
@@ -12,6 +12,7 @@ import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, dolRequ
 import { i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { longDate } from "@convex/lib/months";
+import { permFilingDays } from "@convex/lib/road/recruitmentDays";
 import type { DolReviewStanding } from "@convex/lib/perm/calculators/denialReview";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
@@ -89,6 +90,9 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
   const i539Due = iso(i539AnswerDue(c));
   if (i539Due && i539Due >= today) deadlines.push({ due: i539Due, what: "Answer USCIS's request for evidence on your I-539" });
+  // Before the first day it can be filed there's nothing to do yet: the road shows both days.
+  const filing = permFilingDays(c);
+  if (filing?.opens && filing.closes && filing.opens <= today && filing.closes >= today) deadlines.push({ due: filing.closes, what: "Your employer has to file your PERM" });
   const certified = iso(c.eta9089CertificationDate);
   if (certified && !i140Filed(c)) {
     const due = calculateI140FilingDeadline(certified);

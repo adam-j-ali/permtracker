@@ -5,7 +5,7 @@
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
 import { easternDay } from "@convex/lib/time";
-import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf, recruitmentDaysOf, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
+import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf, recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, travelDocumentOnAsylum, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
@@ -30,6 +30,7 @@ import {
   type OptStepId,
   type TpsStepId,
 } from "@convex/lib/road/steps";
+import { RECRUITMENT_DAY_LABELS, recruitmentDayLabel } from "@convex/lib/road/recruitmentDays";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
@@ -357,14 +358,7 @@ export function myCaseRoad(
       key: "recruitment",
       title: "Recruitment",
       numbers: [],
-      dates: [
-        one("jobOrderStartDate", "date", "Job order started"),
-        one("jobOrderEndDate", "date", "Job order ended"),
-        one("sundayAdFirstDate", "date", "First Sunday ad"),
-        one("sundayAdSecondDate", "date", secondAdInJournal(c) ? "Journal ad" : "Second Sunday ad"),
-        one("noticeOfFilingStartDate", "date", "Notice of filing posted"),
-        one("noticeOfFilingEndDate", "date", "Notice of filing ended"),
-      ],
+      dates: (Object.keys(RECRUITMENT_DAY_LABELS) as (keyof typeof RECRUITMENT_DAY_LABELS)[]).map((field) => one(field, "date", recruitmentDayLabel(field, c))),
     });
     steps.push({
       key: "perm",
