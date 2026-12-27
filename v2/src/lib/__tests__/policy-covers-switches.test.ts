@@ -140,6 +140,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
+    name: "ASYLUM_WAIT_BESIDE_OPEN (the days since a person's own I-589 was filed, beside the shared asylum waits)",
+    // A Convex setting (convex/lib/savedFactUses.ts asylumWait), so the text stays whatever it says.
+    on: true,
+    heading: 'id="counted-cases"',
+    says: phrase(
+      "If you leave it on, we also count the days since your I-589 was filed and show them beside the waits from shared asylum timelines, on your case's page alone.",
+    ),
+  },
+  {
     name: "VISA_STATUS_OPEN (a case's visa status from the State Department's page)",
     // A Convex setting (convex/lib/visaLooks.ts), so the text stays whatever it says.
     on: true,

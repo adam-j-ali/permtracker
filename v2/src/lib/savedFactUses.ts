@@ -110,4 +110,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd add the day an audit was answered, and the days a reconsideration or an appeal was asked for and answered, to figures over at least five cases. Never a name, employer or case number.",
     setting: "Audit, reconsideration and appeal days in the public wait times",
   },
+  asylumWait: {
+    question: "Show your asylum wait beside other people's?",
+    how: "We'd count the days since your I-589 was filed and show them beside the waits from shared asylum timelines, on your case's page alone.",
+    setting: "My asylum wait beside other people's",
+  },
 };
