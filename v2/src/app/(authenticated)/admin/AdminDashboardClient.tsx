@@ -314,7 +314,7 @@ export default function AdminDashboardClient({
                   <ScrollToSection ready={Boolean(signals && delivery)} />
                   <SupportInboxPanel />
                   {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
-                  {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
+                  <SubscriptionsPanel dolMonth={dolMonth} />
                   <TelegramPanel data={telegram} />
                   <details className="group/fold">
                     <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">

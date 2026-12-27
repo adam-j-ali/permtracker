@@ -214,6 +214,16 @@ describe('annotateCaseQuery', () => {
     expect(r._ai_instruction).toMatch(/oldest weren't searched/);
   });
 
+  it('counts the cases already past a deadline, so an answer on what comes next leaves none out', () => {
+    const due = (daysLeft: number) => ({ deadlines: [{ daysLeft }] });
+    const r = annotateCaseQuery({ cases: [due(-161), due(-21), due(-1), due(6), { deadlines: [] }], count: 21 }, 'deadline');
+    expect(r._ai_instruction).toMatch(/^3 of the cases listed have a deadline already past.*name all 3/);
+    expect(r._ai_instruction).not.toMatch(/Say "showing/);
+    expect(r.note).toBe('Showing 5 of 21 matching cases.');
+
+    expect(annotateCaseQuery({ cases: [due(0)], count: 1 })).toEqual({ cases: [due(0)], count: 1 });
+  });
+
   it('leaves a complete list, a count-only answer and an error alone', () => {
     const whole = { cases: [{ a: 1 }], count: 1 };
     expect(annotateCaseQuery(whole)).toEqual(whole);

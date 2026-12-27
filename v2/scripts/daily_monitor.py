@@ -2621,6 +2621,12 @@ def perf_verdict(doc: dict | None, now_ms: int) -> dict:
         span = f"since {since}" if since else "in the hour"
         lines.append(f"Database: {db.get('totalSeconds')} s of statements {span}. Costliest: {t['runs']:,} runs "
                      f"at {t['meanMs']} ms: {t['sql'][:80]}")
+    # The site's own reads, straight from the database files (src/lib/db/readTally.ts).
+    for name, f in sorted((doc.get("reads") or {}).items(), key=lambda kv: -kv[1]["heldS"]):
+        t = f["top"][0]
+        lines.append(f"The site's reads of the {name} file: {f['reads']:,} in the hour, {dur(f['heldS'])} reading, "
+                     f"{dur(f['waitedS'])} waiting for a reader. Costliest: {t['runs']:,} runs at {t['meanMs']} ms, "
+                     f"{dur(t['worstS'])} at worst: {t['sql'][:80]}")
     status = "fail" if fails else "warn" if warns else "ok"
     summary = (fails + warns)[0] if fails or warns else (
         f"pages build in {dur(eb.get('p50'))} and cached ones answer in {dur(cached.get('p50'))}")

@@ -54,10 +54,10 @@ export function DateRows({ from, to, lines, rows, title, note }: { /** The scale
                 </p>{" "}
                 <div aria-hidden="true" className="relative my-1.5 h-7">
                   <span className="absolute inset-x-0 top-1/2 border-t border-input" />
-                  {/* At least as wide as it's tall, so one day still shows; the last day's mark ends at the edge. */}
+                  {/* One day is a square on its date, as the rule's lines are, and stays inside the scale at either end. */}
                   <span
-                    className={cn("absolute top-1.5 h-4 min-w-4 border-2 border-foreground", CASE_STATUS_MARK[r.tint])}
-                    style={{ left: `min(${left}%, calc(100% - 1rem))`, width: r.until ? `${at(r.until) - left}%` : undefined }}
+                    className={cn("absolute top-1.5 h-4 min-w-4 border-2 border-foreground", !r.until && "-translate-x-1/2", CASE_STATUS_MARK[r.tint])}
+                    style={r.until ? { left: `min(${left}%, calc(100% - 1rem))`, width: `${at(r.until) - left}%` } : { left: `clamp(0.5rem, ${left}%, calc(100% - 0.5rem))` }}
                   />
                   {marks}
                 </div>{" "}

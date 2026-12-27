@@ -403,7 +403,7 @@ export const lastWeek = internalQuery({
 });
 
 /** How many ratings the admin page lists, newest first. */
-export const ADMIN_LIST = 100;
+export const ADMIN_LIST = 500;
 
 const clickShape = v.object({
   score: v.number(),

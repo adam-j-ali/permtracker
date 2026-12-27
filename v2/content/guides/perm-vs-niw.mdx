@@ -2,7 +2,7 @@
 title: "PERM vs NIW: which route to an EB-2 green card"
 description: "A PERM needs an employer, recruitment and a prevailing wage. A national interest waiver needs none of them and a harder argument. What each route requires."
 date: "2026-09-08"
-updated: "2026-12-21"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-vs-niw.webp"
 imageAlt: "A researcher's gloved hand holds a small test tube while a pipette draws DNA out of it, at the National Human Genome Research Institute"
@@ -16,50 +16,89 @@ featured: true
 published: true
 ---
 
-Both routes end at the same EB-2 visa queue and differ in everything before it. A PERM is an employer proving to DOL that no U.S. worker was available for a specific job. A national interest waiver is a worker proving to USCIS that their own work matters enough to skip that proof.
+Both routes end at the same EB-2 visa queue and differ in everything before it.
+
+<Fork
+  ask="What has to be proved?"
+  ways={[
+    { when: "PERM", then: "No U.S. worker was available for the job", note: "The employer proves it to DOL", picture: "employer" },
+    { when: "National interest waiver", then: "Your own work matters enough to skip that proof", note: "You prove it to USCIS", picture: "podium" }
+  ]}
+/>
 
 The person and the job decide which one fits, more than which is faster in the abstract. To see which categories your job points to, answer a few questions in PERM Tracker's free [green card chooser](/tools/which-green-card), which works from the regulation's own definitions.
 
-<ComparisonTable
-  headers={["", "PERM (EB-2 or EB-3)", "National interest waiver (EB-2)"]}
-  rows={[
-    ["Who files", "The employer, for a specific job", "The worker, for themselves. An employer may also file"],
-    ["Job offer", "Required, at the prevailing wage", "Waived"],
-    ["Labor certification", "Required: DOL's finding that no U.S. worker was available", "Waived"],
-    ["Recruitment", "The mandatory steps under 20 CFR 656.17, inside 180 days of filing", "None"],
-    ["Prevailing wage", "A determination before recruitment, valid 90 days or to June 30", "None"],
-    ["Standard", "The job's minimum requirements against the applicants who came forward", "Dhanasar: substantial merit and national importance, well positioned, and on balance better to waive"],
-    ["Category", "EB-2 or EB-3, set by the job's requirements", "EB-2 only"],
-    ["Changing jobs", "The certification is for one job. A new job means a new PERM", "The petition is the person's. The endeavor has to continue"],
-    ["DOL's queue", <>Yes: DOL's published average is <DolNow show="average" /> for an analyst-review decision, plus the wage queue before it</>, "No DOL stage at all"],
-    ["Premium processing", "On the I-140 only, after DOL", "On the I-140, 45 business days"],
-    ["Who can pay", "The employer pays the PERM stage. 20 CFR 656.12 forbids passing it to the worker", "The worker may pay everything"]
+<SideBySide
+  sides={[
+    { name: "PERM", sub: "EB-2 or EB-3" },
+    { name: "National interest waiver", sub: "EB-2 only" }
   ]}
+  rows={[
+    { what: "Who files", cells: ["The employer, for a specific job", "The worker, for themselves. An employer may also file"] },
+    { what: "Job offer", cells: ["Required, at the prevailing wage", { text: "Waived", tint: "good" }] },
+    { what: "Labor certification", cells: ["Required: DOL's finding that no U.S. worker was available", { text: "Waived", tint: "good" }] },
+    { what: "Recruitment", cells: ["The mandatory steps, inside 180 days of filing", { text: "None", tint: "good" }] },
+    { what: "Prevailing wage", cells: ["A determination before recruitment, valid 90 days or to June 30", { text: "None", tint: "good" }] },
+    { what: "DOL's queue", cells: [<>DOL's published average is <DolNow show="average" /> for an analyst-review decision, plus the wage queue before it</>, { text: "No DOL stage at all", tint: "good" }] },
+    { what: "Premium processing", cells: ["On the I-140 only, after DOL", "On the I-140, 45 business days"] },
+    { what: "The standard", cells: ["The job's minimum requirements, against the applicants who came forward", "The three-part Dhanasar test, below"] },
+    { what: "Changing jobs", cells: ["The certification is for one job. A new job means a new PERM", "The petition is the person's. The endeavor has to continue"] },
+    { what: "Who can pay", cells: ["The employer pays the PERM stage. It can't pass that on to the worker", "The worker may pay everything"] }
+  ]}
+  note="20 CFR 656.17 for the recruitment and 656.12 for who pays. A PERM's category is set by the job's requirements."
 />
 
 ## What the PERM requires
 
-The employer defines a job and gets a prevailing wage determination for it. Then it advertises the job under the recruitment rules and files the ETA-9089, attesting that no able, willing, qualified and available U.S. worker applied. DOL decides that application in filing order. The certification then supports an I-140 in EB-2 or EB-3. The category depends on what the job requires, and the worker's own qualifications don't decide it.
+The employer defines a job, gets DOL's wage for it, advertises it, and files the application. DOL decides in filing order.
+
+<StopsFigure
+  stops={[
+    { picture: "practice", words: "Define the job", note: "Its requirements decide EB-2 or EB-3. The worker's own qualifications don't" },
+    { picture: "coins", words: "Get the prevailing wage", note: "A determination from DOL for that job" },
+    { picture: "news", words: "Advertise it", note: "Under the recruitment rules" },
+    { picture: "stamp", words: "File the ETA-9089", note: "The employer attests that no able, willing, qualified and available U.S. worker applied" },
+    { picture: "certificate", words: "File the I-140", note: "The certification supports it, in EB-2 or EB-3" }
+  ]}
+/>
 
 The wait is the PERM's defining cost. The wage determination has its own queue, and recruitment takes two to six months. After that, DOL's queue is the better part of a year. [The green card timeline](/tools/green-card-timeline) draws each stage to scale.
 
 ## What the waiver requires
 
-INA 203(b)(2)(B) lets USCIS waive the job offer and the labor certification when it would be in the national interest. The test is Matter of Dhanasar (2016). It asks whether the proposed endeavor has substantial merit and national importance, and whether the person is well positioned to advance it. It also asks whether, on balance, it would benefit the United States to waive the requirements.
+INA 203(b)(2)(B) lets USCIS waive the job offer and the labor certification when it would be in the national interest. The test is Matter of Dhanasar (2016), and it has three parts:
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "globe", words: "The work matters", note: "The endeavor has substantial merit and national importance" },
+    { picture: "podium", words: "You can do it", note: "You're well positioned to advance it" },
+    { picture: "scales", words: "On balance, waive", note: "It would benefit the United States to" }
+  ]}
+/>
 
 Evidence is the person's record: publications, patents, letters from people who know the field, a plan, and proof the plan is underway.
 
 One person who filed without a lawyer posted their whole petition, anonymized, after USCIS approved it in February 2026 under premium processing: [an approved NIW petition, shared by its author](https://niwshare.github.io/). It shows one way to lay out the Dhanasar evidence. It isn't legal advice, and every case is argued on its own record.
 
-There's no DOL stage. The I-140 is filed directly, with premium processing available, and the priority date is the day USCIS receives it. [NIW processing time](/niw-processing-time) shows USCIS's posted time for these petitions, with the day it was posted, beside the approvals people have reported. Everything after the I-140 is the same as a PERM case: the same EB-2 cutoff, the same I-485 or consular process.
+There's no DOL stage. The I-140 is filed directly, with premium processing available, and the priority date is the day USCIS receives it. [NIW processing time](/niw-processing-time) shows USCIS's posted time for these petitions, with the day it was posted, beside the approvals people have reported.
+
+Everything after the I-140 is the same as a PERM case: the same EB-2 cutoff, the same I-485 or consular process.
 
 ## Where the two routes converge
 
 The two routes converge on the visa queue, the I-140's rules and the H-1B extensions.
 
-- In the visa queue, both are EB-2 for the same country of chargeability, and the cutoff date doesn't care which route set the priority date. [Your place in the green card line](/tools/i485-queue-position#bulletin) draws the same chart for both.
-- The I-140's rules treat them alike. An approved petition from either route retains its priority date under 8 CFR 204.5(e) and gains the 180-day protections. [The retention calculator](/tools/job-change-check#exact-days) applies to both.
-- For the H-1B extensions, AC21's 106(a) counts a labor certification or an I-140 on file for 365 days. A waiver petition is an I-140, so it qualifies. [The six-year limit calculator](/tools/h1b-six-year-limit) takes either.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "queue", words: "The visa queue", note: "Both are EB-2 for the same country, and the cutoff date doesn't care which route set the priority date" },
+    { picture: "shield", words: "The I-140's rules", note: "An approved petition from either keeps its priority date under 8 CFR 204.5(e) and gains the 180-day protections" },
+    { picture: "passport", words: "H-1B extensions", note: "AC21's 106(a) counts a labor certification or an I-140 on file for 365 days, and a waiver petition is an I-140" }
+  ]}
+/>
+
+Three tools take either route: [your place in the green card line](/tools/i485-queue-position#bulletin), [the retention calculator](/tools/job-change-check#exact-days) and [the six-year limit calculator](/tools/h1b-six-year-limit).
 
 ## What the record can show
 

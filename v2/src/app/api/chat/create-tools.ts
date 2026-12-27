@@ -577,7 +577,7 @@ export function createTools(
           chatDebug(`[Chat API] queryCases result (${duration}ms):`, truncateForLog(result));
           // A list that stopped at its cap says so ("showing 100 of 340").
           // Applied after the cache, so a cached result carries it too.
-          return annotateRequestSearch(annotateCaseQuery(result), params.hasRfe);
+          return annotateRequestSearch(annotateCaseQuery(result, params.sortBy), params.hasRfe);
         } catch (error) {
           console.error(`[Chat API] queryCases error:`, error instanceof Error ? error.message : String(error));
           captureError(error);

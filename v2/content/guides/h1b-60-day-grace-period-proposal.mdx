@@ -2,7 +2,7 @@
 title: "The H-1B 60-day grace period: in force today, proposed to end"
 description: "The up-to-60-day grace period in 8 CFR 214.1(l)(2) still applies. DHS has proposed removing it, with comments due November 10, 2026. What would change."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/h1b-60-day-grace-period-proposal.webp"
 imageAlt: "The first page of the Federal Register proposal to end the discretionary 60-day grace period"
@@ -19,22 +19,49 @@ The H-1B grace period of up to 60 days still applies today, though DHS has propo
 
 A proposal changes nothing until a final rule is published. PERM Tracker's [policy changes](/policy-changes) page shows where the rule stands, read from the Federal Register.
 
-<Callout type="info" title="Where it stands on November 12, 2026">
-The rule in force is 8 CFR 214.1(l)(2), up to 60 consecutive days after the job ends. Its removal was proposed in Federal Register document 2026-18631 (91 FR 57807, September 11, 2026). Comments closed Tuesday, November 10, 2026. No final rule has been published, and there's no effective date. A proposed rule doesn't set one.
-</Callout>
+<EventLine
+  title="Where it stands on December 27, 2026"
+  kinds={[
+    { tint: "aside", means: "Done" },
+    { tint: "wait", means: "Not yet" }
+  ]}
+  events={[
+    { when: "September 11, 2026", tint: "aside", what: "DHS proposes removing the period.", source: "Federal Register document 2026-18631, 91 FR 57807" },
+    { when: "November 10, 2026", tint: "aside", what: "The comment period ends." },
+    { when: "No date yet", tint: "wait", what: "DHS decides. It has published no final rule, and there's no effective date. A proposed rule doesn't set one." }
+  ]}
+/>
 
 ## The rule today, in its own words
 
 Today, a worker whose job ends keeps status for up to 60 days (or until the I-94 ends, if that's sooner), once per validity period.
 
-[8 CFR 214.1(l)(2)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1) says a worker in E-1, E-2, E-3, H-1B, H-1B1, L-1, O-1 or TN status, and their dependents, "shall not be considered to have failed to maintain nonimmigrant status solely on the basis of a cessation of the employment on which the alien's classification was based, for up to 60 consecutive days or until the end of the authorized validity period, whichever is shorter, once during each authorized validity period."
+<DayLine
+  start="The last day of the job"
+  open
+  spans={[
+    { to: 60, tick: "Day 60", when: "Up to 60 days", what: "Or to the end of the I-94, if that's sooner. You keep your status. You can't work, unless you're authorized separately.", tint: "good" },
+    { to: 90, when: "After that", what: "The period is over.", tint: "bad" }
+  ]}
+/>
 
-Four details in that sentence matter:
+It covers workers in E-1, E-2, E-3, H-1B, H-1B1, L-1, O-1 or TN status, and their dependents. Four details matter:
 
-- The period lasts up to 60 days, or to the end of the I-94, whichever comes first. A worker whose status ends in 20 days gets 20.
-- The grace period comes once per validity period. A second job loss inside the same approval doesn't get a second 60 days.
-- No work is allowed in the period. "Unless otherwise authorized under 8 CFR 274a.12, the alien may not work during such a period."
-- DHS can cut the period short. "DHS may eliminate or shorten this 60-day period as a matter of discretion."
+<StopsFigure
+  loose
+  stops={[
+    { picture: "wait", words: "The shorter date wins", note: "A worker whose status ends in 20 days gets 20" },
+    { picture: "date", words: "Once per validity period", note: "A second job loss inside the same approval doesn't get a second 60 days" },
+    { picture: "practice", words: "No work", note: "\"Unless otherwise authorized under 8 CFR 274a.12, the alien may not work during such a period\"" },
+    { picture: "gavel", words: "DHS can cut it short", note: "\"DHS may eliminate or shorten this 60-day period as a matter of discretion\"" }
+  ]}
+/>
+
+<FinePrint summary="The rule's own sentence">
+
+[8 CFR 214.1(l)(2)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1) says these workers "shall not be considered to have failed to maintain nonimmigrant status solely on the basis of a cessation of the employment on which the alien's classification was based, for up to 60 consecutive days or until the end of the authorized validity period, whichever is shorter, once during each authorized validity period."
+
+</FinePrint>
 
 During the period, paragraph (l)(3) lets you apply for an extension of stay or a change of status, if otherwise eligible. In practice that's where a new employer's H-1B petition, a change to another status, or a family member's status comes in.
 
@@ -42,15 +69,19 @@ During the period, paragraph (l)(3) lets you apply for an extension of stay or a
 
 As proposed, the 60-day grace period after a job ends would be removed, and the worker and dependents would be out of status the day after the job ends. The 10-day period after an approval's end date stays.
 
-<ComparisonTable
-  headers={["", "In force today", "As proposed", "What would change for you"]}
-  rows={[
-    ["After a job ends mid-approval", "Up to 60 days in status, once per validity period", "No grace period. 8 CFR 214.1(l)(2) is removed", "DHS's preamble says these workers \"would be considered to have failed to maintain status starting the day after their employment ends\""],
-    ["After an approval's end date", "Up to 10 days, under 214.1(l)(1)", "Unchanged", "Nothing. The proposal notes this period applies only after the validity period ends"],
-    ["Applying for an extension or change of status", "Allowed during any (l) period, 214.1(l)(3)", "Kept, renumbered as (l)(2)", "Only the 10-day periods would be left for it to apply to"],
-    ["A work permit in compelling circumstances", "Someone in the grace period with an approved I-140 can file the first request, if the other conditions are met, 8 CFR 204.5(p)(1)", "The reference to the grace period is taken out", "That first request would need to be filed while still in status, or in a 10-day period"],
-    ["Dependents (H-4 and others)", "Covered with the principal", "Removed with the principal", "The family's status would follow the job's end date"]
+<SideBySide
+  sides={[
+    { name: "In force today", picture: "shield" },
+    { name: "As proposed", picture: "news" }
   ]}
+  rows={[
+    { what: "After a job ends mid-approval", cells: [{ text: "Up to 60 days in status, once per validity period", tint: "good" }, { text: "None. Out of status \"starting the day after their employment ends\"", tint: "bad" }] },
+    { what: "After an approval's end date", cells: [{ text: "Up to 10 days", tint: "good" }, { text: "The same 10 days", tint: "good" }] },
+    { what: "Applying for an extension or change of status", cells: [{ text: "Allowed during either period", tint: "good" }, { text: "Allowed during the 10 days only", tint: "wait" }] },
+    { what: "A first work permit in compelling circumstances", cells: [{ text: "Can be filed in the 60 days with an approved I-140, if the other conditions are met", tint: "good" }, { text: "Filed while still in status, or in the 10 days", tint: "wait" }] },
+    { what: "Dependents, H-4 and others", cells: [{ text: "Covered with the worker", tint: "good" }, { text: "Their status follows the job's end date", tint: "bad" }] }
+  ]}
+  note="8 CFR 214.1(l)(1), (l)(2) and (l)(3), and 204.5(p)(1) for the work permit. The proposal removes (l)(2) and renumbers (l)(3) as (l)(2)."
 />
 
 The proposal names who it covers: "E-1, E-2, E-3, H-1B, H-1B1, L-1, O-1 and TN nonimmigrant workers would no longer receive an up to 60-day discretionary grace period upon cessation of employment and would be required to depart immediately unless otherwise authorized to lawfully remain in the United States."
@@ -59,17 +90,16 @@ The proposal names who it covers: "E-1, E-2, E-3, H-1B, H-1B1, L-1, O-1 and TN n
 
 A proposal changes nothing on its own: the public comments, DHS then decides, and only a final rule with an effective date changes the rule.
 
-<StepByStep>
-  <Step number={1} title="Comments were taken">
-    Anyone could comment on regulations.gov under docket USCIS-2026-0364 until the end of Tuesday, November 10, 2026, Eastern time. That step is over.
-  </Step>
-  <Step number={2} title="DHS reads them and decides">
-    It can publish a final rule as proposed, change it, or drop it. There's no deadline for that step.
-  </Step>
-  <Step number={3} title="A final rule sets an effective date">
-    Only then does anything change. Until a final rule is published, 214.1(l)(2) is the rule, and the [policy changes page](/policy-changes) will show the final document the day the Federal Register publishes it.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "email", words: "Comments: over", note: "Anyone could comment on regulations.gov until the end of Tuesday, November 10, 2026" },
+    { picture: "scales", words: "DHS reads them and decides", note: "It can publish the rule as proposed, change it or drop it, with no deadline" },
+    { picture: "news", words: "A final rule sets a date", note: "Only then does anything change" }
+  ]}
+  note="The docket is USCIS-2026-0364."
+/>
+
+Until a final rule is published, 214.1(l)(2) is the rule. The [policy changes page](/policy-changes) will show the final document the day the Federal Register publishes it.
 
 ## If you've lost a job now
 

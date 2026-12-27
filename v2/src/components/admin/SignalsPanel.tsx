@@ -1,23 +1,16 @@
 "use client";
 
 /**
- * The growth signals, split by what the admin is looking for: every alert
- * subscription (searchable, one collapsible list per kind), the latest
- * signups and in-app cases, and the weekly digest. Data from
- * `adminSignals.getSignals`, read once by the dashboard and handed down, and every case added
- * from `adminSignals.getCaseAdditions`, a page at a time.
+ * The growth signals, split by what the admin is looking for: every alert subscription (searchable, one fold per
+ * kind), the latest signups and cases added in the app, and the weekly digest. The counts come from
+ * `adminSignals.getSignals`, read once by the dashboard; each list is read whole, a page after another
+ * (`useWhole`), so its pager's total is the real one and any page size is a true choice.
  *
- * Growth signal belongs on the admin page, not in a database query. What
- * "searched" data is NOT here is deliberate: public lookups redact case
- * numbers from analytics, so there is no per-visitor search log to display -
- * see adminSignals.ts.
- *
- * The lists collapse, show ten rows until asked for more, and one search box
- * filters all of them, so the panel does not grow with every subscriber.
+ * What people searched for is not here on purpose: public lookups keep case numbers out of analytics.
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { usePaginatedQuery } from "convex/react";
+import { usePaginatedQuery, type PaginatedQueryArgs, type PaginatedQueryReference } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
@@ -25,13 +18,14 @@ import { likelySoon, type TrackedCase } from "@/lib/likelySoon";
 import { formatDay, formatMonth } from "@/lib/dolFormat";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
+import { upperFirst } from "@convex/lib/format";
 import { PagedList } from "@/components/ui/paged-list";
 import { FoldCaret } from "@/components/data/Fold";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
-type Sub = Signals["subscriptions"]["caseAlerts"][number];
+type Sub = FunctionReturnType<typeof api.adminSignals.getSubscriptions>["page"][number];
 
 const when = (ms: number) =>
   new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: EASTERN_TIMEZONE, timeZoneName: "short" });
@@ -42,20 +36,25 @@ const STATUS_CLASS: Record<string, string> = {
   unsubscribed: "bg-destructive/15 text-destructive",
 };
 
-/** Rows adminSignals reads per list (`take(500)`), newest first. */
-const SUB_READ_CAP = 500;
-
-/** Cases read per page. Each page is its own query, so no one read grows with the table. */
+/** Rows read per page. Each page is its own query, so no one read grows with its table. */
+const READ_PAGE = 500;
+/** Cases read per page: each one also reads its owner and their side. */
 const CASE_PAGE = 100;
 
-/** Every case added in the app: the pages load one after another until there are no more. */
-function useAllCases() {
-  const { results, status, loadMore } = usePaginatedQuery(api.adminSignals.getCaseAdditions, {}, { initialNumItems: CASE_PAGE });
+/** A list whole: its pages load one after another until there are no more. */
+function useWhole<Q extends PaginatedQueryReference>(query: Q, args: PaginatedQueryArgs<Q>, size = READ_PAGE) {
+  const { results: rows, status, loadMore } = usePaginatedQuery(query, args, { initialNumItems: size });
   useEffect(() => {
-    if (status === "CanLoadMore") loadMore(CASE_PAGE);
-  }, [status, loadMore]);
-  return { results, status };
+    if (status === "CanLoadMore") loadMore(size);
+  }, [status, loadMore, size]);
+  return { rows, done: status === "Exhausted" };
 }
+
+const useAllCases = () => useWhole(api.adminSignals.getCaseAdditions, {}, CASE_PAGE);
+
+/** How many rows a list holds, or how many are in so far. */
+const heldWords = (n: number, done: boolean, noun: string) =>
+  done ? `${n.toLocaleString("en-US")} ${noun}` : `Counting, ${n.toLocaleString("en-US")} read so far`;
 
 /**
  * A subscription's own clock, labelled: when the person signed up, when they
@@ -79,14 +78,14 @@ function SubClock({ r }: { r: Sub }) {
   return <span className="basis-full text-sm tabular-nums text-muted-foreground">{parts.join(", ")}</span>;
 }
 
-function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; open: boolean; capped: boolean }) {
+function SubList({ title, rows, open, done }: { title: string; rows: Sub[]; open: boolean; done: boolean }) {
   const confirmed = rows.filter((r) => r.status === "confirmed").length;
   return (
     <details open={open} className="group/fold border-border bg-card border">
       <summary className="flex min-h-[48px] cursor-pointer flex-wrap items-center gap-x-3 px-4 py-2">
         <span className="font-bold">{title}</span>{" "}
         <span className="text-sm tabular-nums text-muted-foreground">
-          {`${confirmed} confirmed of ${rows.length}${capped ? `, from the newest ${SUB_READ_CAP} only` : ""}`}
+          {done ? `${confirmed.toLocaleString("en-US")} confirmed of ${rows.length.toLocaleString("en-US")}` : heldWords(rows.length, done, title)}
         </span>
         {" "}
         <FoldCaret />
@@ -118,16 +117,16 @@ function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; op
  * The tracked PERM cases DOL is likely to reach soon (lib/likelySoon.ts), from the confirmed case alerts and the cases
  * saved in the app.
  */
-function LikelySoon({ alerts, dolMonth, capped }: { alerts: Sub[]; dolMonth: string | null; capped: boolean }) {
-  const { results, status } = useAllCases();
+function LikelySoon({ alerts, alertsRead, dolMonth }: { alerts: Sub[]; alertsRead: boolean; dolMonth: string | null }) {
+  const cases = useAllCases();
   const rows = useMemo(() => {
     if (!dolMonth) return [];
     const tracked: TrackedCase[] = [
       ...alerts.filter((a) => a.status === "confirmed").map((a) => ({ email: a.email, caseNumber: a.subject, status: a.lastSeen, source: "alert" as const })),
-      ...results.map((c) => ({ email: c.email, caseNumber: c.caseNumber, status: c.liveStatus, source: "saved case" as const })),
+      ...cases.rows.map((c) => ({ email: c.email, caseNumber: c.caseNumber, status: c.liveStatus, source: "saved case" as const })),
     ];
     return likelySoon(tracked, dolMonth);
-  }, [alerts, results, dolMonth]);
+  }, [alerts, cases.rows, dolMonth]);
   const month = formatMonth(dolMonth) ?? dolMonth;
   return (
     <details open className="group/fold border-border bg-card border">
@@ -138,7 +137,7 @@ function LikelySoon({ alerts, dolMonth, capped }: { alerts: Sub[]; dolMonth: str
       <p className="border-t-2 border-border px-4 py-2 text-sm tabular-nums text-muted-foreground" aria-live="polite">
         {!dolMonth
           ? "The month DOL is deciding couldn't be read."
-          : `${rows.length.toLocaleString("en-US")} waiting, filed in ${month} or earlier; DOL is deciding ${month}.${status === "Exhausted" ? "" : " Still reading saved cases."}${capped ? ` Alerts from the newest ${SUB_READ_CAP} only.` : ""}`}
+          : `${rows.length.toLocaleString("en-US")} waiting, filed in ${month} or earlier; DOL is deciding ${month}.${cases.done && alertsRead ? "" : " Still reading the alerts and saved cases."}`}
       </p>
       {rows.length > 0 ? (
         <PagedList
@@ -165,19 +164,16 @@ function LikelySoon({ alerts, dolMonth, capped }: { alerts: Sub[]; dolMonth: str
   );
 }
 
-export function SubscriptionsPanel({ signals, dolMonth = null }: { signals: Signals; dolMonth?: string | null }) {
+export function SubscriptionsPanel({ dolMonth = null }: { dolMonth?: string | null }) {
   const [q, setQ] = useState("");
-  const lists = useMemo(() => {
-    const f = (rows: Sub[]) => (q.trim() ? rows.filter((r) => hasEveryWord(q, [r.email, r.subject])) : rows);
-    const s = signals.subscriptions;
-    return [
-      { title: "Case status alerts", rows: f(s.caseAlerts), capped: s.caseAlerts.length >= SUB_READ_CAP },
-      { title: "Employer follows", rows: f(s.employerAlerts), capped: s.employerAlerts.length >= SUB_READ_CAP },
-      { title: "Queue month alerts", rows: f(s.queueAlerts), capped: s.queueAlerts.length >= SUB_READ_CAP },
-      { title: "Visa bulletin alerts", rows: f(s.bulletinAlerts), capped: s.bulletinAlerts.length >= SUB_READ_CAP },
-      { title: "Product news", rows: f(s.news), capped: s.news.length >= SUB_READ_CAP },
-    ];
-  }, [q, signals]);
+  const caseAlerts = useWhole(api.adminSignals.getSubscriptions, { list: "caseAlerts" });
+  const lists = [
+    { title: "Case status alerts", ...caseAlerts },
+    { title: "Employer follows", ...useWhole(api.adminSignals.getSubscriptions, { list: "employerAlerts" }) },
+    { title: "Queue month alerts", ...useWhole(api.adminSignals.getSubscriptions, { list: "queueAlerts" }) },
+    { title: "Visa bulletin alerts", ...useWhole(api.adminSignals.getSubscriptions, { list: "bulletinAlerts" }) },
+    { title: "Product news", ...useWhole(api.adminSignals.getSubscriptions, { list: "news" }) },
+  ].map((l) => (q.trim() ? { ...l, rows: l.rows.filter((r) => hasEveryWord(q, [r.email, r.subject])) } : l));
   return (
     <section aria-labelledby="subs-h" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -196,13 +192,9 @@ export function SubscriptionsPanel({ signals, dolMonth = null }: { signals: Sign
           />
         </label>
       </div>
-      <LikelySoon
-        alerts={signals.subscriptions.caseAlerts}
-        dolMonth={dolMonth}
-        capped={signals.subscriptions.caseAlerts.length >= SUB_READ_CAP}
-      />{" "}
+      <LikelySoon alerts={caseAlerts.rows} alertsRead={caseAlerts.done} dolMonth={dolMonth} />{" "}
       {lists.map((l) => (
-        <SubList key={l.title} title={l.title} rows={l.rows} capped={l.capped} open={q.trim().length > 0 && l.rows.length > 0} />
+        <SubList key={l.title} title={l.title} rows={l.rows} done={l.done} open={q.trim().length > 0 && l.rows.length > 0} />
       ))}
     </section>
   );
@@ -210,44 +202,46 @@ export function SubscriptionsPanel({ signals, dolMonth = null }: { signals: Sign
 
 /** Every case added in the app: the pages load one after another, then the pager's total is the whole count. */
 function CaseAdditions() {
-  const { results, status } = useAllCases();
-  const done = status === "Exhausted";
+  const { rows, done } = useAllCases();
   return (
     <div>
       <h3 className="text-base font-bold">Cases added in the app</h3>{" "}
       <p className="text-sm tabular-nums text-muted-foreground" aria-live="polite">
-        {done ? `${results.length.toLocaleString("en-US")} cases` : `Counting, ${results.length.toLocaleString("en-US")} read so far`}
+        {heldWords(rows.length, done, "cases")}
       </p>
-      {results.length === 0 ? (
+      {rows.length === 0 ? (
         done ? <p className="mt-1 text-sm text-muted-foreground">None yet.</p> : null
       ) : (
-        <PagedList listClassName="mt-1 divide-y divide-border" items={results} noun="cases" label="Cases added" render={(c, i) => (
-                <li key={`${c.email}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 text-sm">
-                  <span className="min-w-0 font-medium [overflow-wrap:anywhere]" data-private>
-                    {c.email}
-                  </span>{" "}
-                  <span className="text-muted-foreground">{c.side === "waiting" ? "waiting side" : "managing side"}</span>{" "}
-                  <span className="min-w-0">
+        <PagedList listClassName="mt-1 divide-y divide-border" items={rows} noun="cases" label="Cases added" render={(c, i) => (
+                <li key={`${c.email}-${i}`} className="py-2.5 text-sm">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]" data-private>
+                      {c.email}
+                    </span>{" "}
+                    <span className="tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
+                  </p>{" "}
+                  <p>
                     {c.kind}
                     {c.step ? `, ${c.step.replace(/^Now: /, "now at ")}` : ""}
-                    {c.own ? ` (${c.own})` : c.household ? ` (household: ${c.household})` : ""}
-                  </span>{" "}
-                  {c.employerName ? (
-                    <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]" data-private>
-                      {c.employerName}
-                    </span>
-                  ) : null}{" "}
-                  {c.number ? (
-                    <span className="text-muted-foreground">
-                      {c.numberLabel}{" "}
-                      <span className="font-mono text-sm" data-private>
-                        {c.number}
+                  </p>{" "}
+                  <p className="flex flex-wrap gap-x-3 text-muted-foreground">
+                    <span>{`${c.side === "waiting" ? "Waiting side" : "Managing side"}${c.own ? `, ${c.own}` : c.household ? `, household: ${c.household}` : ""}`}</span>{" "}
+                    {c.employerName ? (
+                      <span className="min-w-0 [overflow-wrap:anywhere]" data-private>
+                        {c.employerName}
                       </span>
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">{c.missing}</span>
-                  )}{" "}
-                  <span className="ml-auto text-sm tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
+                    ) : null}{" "}
+                    {c.number ? (
+                      <span>
+                        {c.numberLabel}{" "}
+                        <span className="font-mono" data-private>
+                          {c.number}
+                        </span>
+                      </span>
+                    ) : (
+                      <span>{upperFirst(c.missing ?? "")}</span>
+                    )}
+                  </p>
                 </li>
               )} />
       )}
@@ -256,14 +250,15 @@ function CaseAdditions() {
 }
 
 export function ActivityPanel({ signals }: { signals: Signals }) {
-  const { totals, policy, recentUsers } = signals;
+  const { totals, policy } = signals;
+  const signups = useWhole(api.adminSignals.getSignups, {});
   return (
     <section aria-labelledby="activity-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
       <h2 id="activity-h" className={CARD_TITLE}>
         Recent activity
       </h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">
-        {`${totals.users ?? "200+"} accounts, ${totals.signupsLast14d} new in 14 days, ${totals.activeLast7d} signed in this week.`}
+        {`${totals.users.toLocaleString("en-US")} accounts, ${totals.signupsLast14d} new in 14 days, ${totals.activeLast7d} signed in this week.`}
       </p>{" "}
       {policy && (
         <p className="mt-1 text-sm text-muted-foreground">
@@ -273,7 +268,7 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
       <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <div>
           <h3 className="text-base font-bold">Latest signups</h3>
-          <PagedList listClassName="mt-1 divide-y divide-border" items={recentUsers} noun="sign-ups" label="Latest signups" render={(u) => (
+          <PagedList listClassName="mt-1 divide-y divide-border" items={signups.rows} noun="sign-ups" label="Latest signups" render={(u) => (
               <li key={`${u.email}-${u.createdAt}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
                 <span data-private className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
                 <span className="text-sm tabular-nums text-muted-foreground">{when(u.createdAt)}</span>

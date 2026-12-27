@@ -2,6 +2,8 @@ import "server-only";
 
 import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
 
+import { READS_LINE, ReadTally } from "./readTally";
+
 /**
  * Reads straight from the database file, for a web copy on the same server as the database.
  *
@@ -121,18 +123,21 @@ interface Pool {
   queue: Job[];
   /** Reads that held a reader for HELD_MS or more, kept for HELD_FOR_MS after they ended. */
   held: { sql: string; ranMs: number; endedAt: number }[];
+  /** What its readers' time goes to, by statement, for the hourly line in the log. */
+  tally: ReadTally;
 }
 
 /** Readers per database file. The court cases get one: a long list of them waits for the last, and nothing else does. */
 const WORKERS = Math.max(1, Number(process.env.DATABASE_LOCAL_WORKERS) || 2);
 const readersOf = (path: string) => (path === localPathFor("courts") ? 1 : WORKERS);
+const homeAt = (path: string) => (Object.keys(PATH_SETTING) as LocalHome[]).find((home) => localPathFor(home) === path) ?? path;
 const pools = new Map<string, Pool>();
 let nextId = 1;
 
 function poolFor(path: string): Pool {
   let pool = pools.get(path);
   if (!pool) {
-    pool = { slots: [], queue: [], held: [] };
+    pool = { slots: [], queue: [], held: [], tally: new ReadTally(homeAt(path), Date.now()) };
     for (let i = readersOf(path); i > 0; i--) pool.slots.push(spawn(pool));
     pools.set(path, pool);
   }
@@ -172,10 +177,15 @@ function spawn(pool: Pool): Slot {
 
 function finish(pool: Pool, slot: Slot): void {
   const now = Date.now();
-  const ranMs = slot.job?.startedAt === undefined ? 0 : now - slot.job.startedAt;
-  if (slot.job && ranMs >= HELD_MS) {
-    pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
-    pool.held.push({ sql: slot.job.sql, ranMs, endedAt: now });
+  const { job } = slot;
+  if (job?.startedAt !== undefined) {
+    const ranMs = now - job.startedAt;
+    if (ranMs >= HELD_MS) {
+      pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
+      pool.held.push({ sql: job.sql, ranMs, endedAt: now });
+    }
+    const line = pool.tally.add(job.sql, ranMs, job.startedAt - job.askedAt, now);
+    if (line) console.warn(READS_LINE + JSON.stringify(line));
   }
   if (slot.timer) clearTimeout(slot.timer);
   slot.timer = null;

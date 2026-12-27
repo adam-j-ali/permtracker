@@ -61,10 +61,11 @@ function measure(screen) {
     if (t.rows.length >= 2 && getComputedStyle(t.rows[t.rows.length - 1]).display === "table-row") add(t, 24);
   });
   main.querySelectorAll('input:not([type="hidden"]), select, textarea, [role="radiogroup"], [role="combobox"]').forEach((e) => add(e, 16));
-  // Bars drawn as boxes: three or more sized in percent under one parent of theirs.
+  // Bars drawn as boxes: three or more sized in percent under one parent of theirs. An article's figure counts already,
+  // and the bars of two of them would make their article one.
   const bars = new Map();
   main.querySelectorAll('[style*="width:"], [style*="height:"]').forEach((e) => {
-    if (!/(^|;)\s*(width|height):\s*[\d.]+%/.test(e.getAttribute("style")) || !seen(e)) return;
+    if (!/(^|;)\s*(width|height):\s*[\d.]+%/.test(e.getAttribute("style")) || !seen(e) || e.closest("[data-drawn]")) return;
     for (let p = e.parentElement, i = 0; p && p !== main && i < 4; p = p.parentElement, i++) {
       const n = (bars.get(p) || 0) + 1;
       bars.set(p, n);

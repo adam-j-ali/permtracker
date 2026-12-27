@@ -4,7 +4,7 @@ description: "Every PERM recruitment requirement under 20 CFR 656.17, with the t
 seoTitle: "The PERM Recruitment Checklist"
 seoDescription: "Every mandatory recruitment step for a PERM filing, the timing rule attached to each, and the ones that restart the clock."
 date: "2026-01-05"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-recruitment-checklist.webp"
 imageAlt: "Section H of Form ETA-9089, where the employer records every recruitment step and its dates"
@@ -17,9 +17,15 @@ published: true
 
 PERM recruitment takes a 30-day job order, two Sunday newspaper ads and a notice of filing. A professional job adds three more steps from a list of ten. PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) works out the latest start for each one from your wage determination.
 
-<Callout type="info" title="The two numbers behind every date">
-File at least 30 days after your last mandatory step, and no more than 180 days after your first. So the last mandatory step has to happen by day 150, counted from the first. The checklist to print is [further down](#mandatory-recruitment-activities-all-cases).
-</Callout>
+<DayLine
+  start="Day 0: your first step starts"
+  spans={[
+    { to: 150, tick: "Day 150", when: "Days 0 to 150", what: "Every mandatory step has to happen in here.", tint: "good" },
+    { to: 180, tick: "Day 180", when: "Days 150 to 180", what: "The last 30-day wait, then the last day to file.", tint: "wait" }
+  ]}
+/>
+
+File at least 30 days after your last mandatory step, and no more than 180 days after your first. The checklist to print is [further down](#mandatory-recruitment-activities-all-cases).
 
 ## How the recruitment clock works
 
@@ -29,16 +35,11 @@ Every date is measured from the day you file, by one sentence in [20 CFR 656.17(
 
 <FilingWindowFigure />
 
-| Day, from the first step | What it means |
-|---|---|
-| Day 0 | Your first step starts the 180 days. |
-| **Day 150** | The last day any mandatory step can happen. The regulation doesn't print this one. |
-| 30 days after the last mandatory step | The first day you can file. The wait leaves time for late applicants, and practitioners call it the quiet period. |
-| Day 180 | The last day you can file on that first step. After it, any step older than 180 days has to be run again. |
+Three things follow from that sentence:
 
-<Callout type="warning" title="The date that binds is day 150">
-A Sunday ad that slips to day 155 costs you the window, because its 30-day wait ends after day 180. By the time day 180 looks close, the time to fix anything ended a month ago.
-</Callout>
+- **Day 150 is the date that binds.** The regulation doesn't print it. A Sunday ad that slips to day 155 costs you the window, because its 30-day wait ends after day 180.
+- **The 30-day wait** leaves time for late applicants. Practitioners call it the quiet period.
+- **After day 180,** any step older than 180 days has to be run again.
 
 **One extra step can run late.** For a professional job, "only one of the additional steps may consist solely of activity that took place within 30 days of the filing of the application" (656.17(e)(1)(ii)). The 180-day limit still covers all of them.
 
@@ -46,24 +47,34 @@ A Sunday ad that slips to day 155 costs you the window, because its 30-day wait 
 
 Recruitment has to begin before the prevailing wage determination (PWD) expires. Employers must "file their applications or begin the recruitment period" while it's valid ([20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40)), and either one is enough.
 
-| When recruitment began | What the expiry does |
-|---|---|
-| On or after the determination date, and by the expiry | It stops limiting the case. You can file after the PWD expires, inside 180 days of the first step. |
-| Before the determination date | You have to file while the PWD is valid. |
+<Fork
+  ask="Did recruitment begin before the determination date?"
+  ways={[
+    { when: "No, on it or after", then: "The expiry stops limiting the case", note: "If it began by the expiry. You can file after the PWD expires, inside 180 days of the first step", tint: "good", picture: "stamp" },
+    { when: "Yes, before it", then: "File while the PWD is valid", note: "The expiry is your last day to file", tint: "wait", picture: "wait" }
+  ]}
+/>
 
-The first step here is the job order, a Sunday ad or a professional job's additional step. The notice of filing doesn't count. The Board of Alien Labor Certification Appeals read the rule this way en banc in *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011). Check with the attorney on the case before relying on a filing after the expiry.
+The first step here is the job order, a Sunday ad or a professional job's additional step. The notice of filing doesn't count.
+
+The Board of Alien Labor Certification Appeals read the rule this way en banc in *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011). Check with the attorney on the case before relying on a filing after the expiry.
 
 ## The latest each step can start
 
-Count the middle column from the first step. The last column applies only if recruitment began before the determination date, and then the earlier of the two dates wins.
+Each bar ends on the last day that step can start, counted from the first step. If recruitment began before the determination date, the PWD's limit applies too, and the earlier of the two dates wins.
 
-| Step | Latest it can start | Latest, if limited by the PWD |
-|---|---|---|
-| State job order | Day 120 | 60 days before the PWD expires |
-| First Sunday ad | Day 143 | 37 days before |
-| Second Sunday ad | Day 150 | 30 days before |
-| Notice of filing | 10 business days before day 150 | 10 business days before that same day |
-| ETA 9089 filing | Day 180 | The day it expires |
+<BarsFigure
+  label="The latest day each step can start"
+  max={180}
+  bars={[
+    { label: "State job order", sub: "PWD limit: 60 days before it expires", value: 120, text: "Day 120", tone: "blue" },
+    { label: "Notice of filing", sub: "10 business days before day 150. PWD limit: 44 days before it expires", value: 136, text: "Day 136", tone: "blue" },
+    { label: "First Sunday ad", sub: "PWD limit: 37 days before it expires", value: 143, text: "Day 143", tone: "blue" },
+    { label: "Second Sunday ad", sub: "PWD limit: 30 days before it expires", value: 150, text: "Day 150", tone: "yellow" },
+    { label: "ETA 9089 filing", sub: "PWD limit: the day it expires", value: 180, text: "Day 180", tone: "green" }
+  ]}
+  counted="The notice needs 10 business days, so its day 136 and 44 days are for a stretch with no federal holiday. With one, start earlier."
+/>
 
 - **The job order** runs 30 days, and then the 30-day wait follows.
 - **The first ad** needs a later Sunday after it for the second.
@@ -73,7 +84,15 @@ Count the middle column from the first step. The last column applies only if rec
 
 The notice stays up "for at least 10 consecutive business days" (656.10(d)(1)(ii)), so weekends and federal holidays don't count. That's 14 calendar days in a clean stretch, and 16 or 17 around Thanksgiving or between Christmas and New Year.
 
-**Is there a union for the job there?** Then the notice goes to the bargaining representative, as a letter with a copy of the application. You post at the worksite only when there isn't one ([20 CFR 656.10(d)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10)).
+<Fork
+  ask="Is there a union for the job there?"
+  ways={[
+    { when: "Yes", then: "The union gets it", note: "A letter to the bargaining representative, with a copy of the application", picture: "email" },
+    { when: "No", then: "You post it at the worksite", note: "For the 10 business days", picture: "employer" }
+  ]}
+/>
+
+The rule is [20 CFR 656.10(d)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10).
 
 **Does the company post openings anywhere else?** The notice also goes "in any and all in-house media, whether electronic or printed, in accordance with the normal procedures used for the recruitment of similar positions." An intranet or a Slack channel counts if that's where openings normally go.
 
@@ -81,15 +100,21 @@ The notice stays up "for at least 10 consecutive business days" (656.10(d)(1)(ii
 
 This professional job could file from day 72 to day 180, which leaves 108 days to spare.
 
-| Day | What happens |
-|---|---|
-| Day 0 | The job order opens. This is the first step. |
-| Day 21 to 35 | The notice of filing is posted, 10 business days with no federal holiday inside. |
-| Day 30 | The job order closes. |
-| Day 35 and day 42 | The two Sunday ads run. |
-| By day 40 | The three additional steps are done. One could legally run later. |
-| Day 72 | The first day to file, 30 days after the second ad. |
-| Day 180 | The last day to file. |
+<EventLine
+  kinds={[
+    { tint: "aside", means: "Recruitment" },
+    { tint: "good", means: "You can file" }
+  ]}
+  events={[
+    { when: "Day 0", tint: "aside", what: "The job order opens. This is the first step." },
+    { when: "Day 21 to 35", tint: "aside", what: "The notice of filing is posted, 10 business days with no federal holiday inside." },
+    { when: "Day 30", tint: "aside", what: "The job order closes." },
+    { when: "Day 35 and day 42", tint: "aside", what: "The two Sunday ads run." },
+    { when: "By day 40", tint: "aside", what: "The three additional steps are done. One could legally run later." },
+    { when: "Day 72", tint: "good", what: "The first day to file, 30 days after the second ad." },
+    { when: "Day 180", tint: "good", what: "The last day to file." }
+  ]}
+/>
 
 Move the second ad to day 155 and the first filing day becomes day 185. That's past day 180, so there's no legal day to file until the steps that got too old have been run again.
 
@@ -181,12 +206,15 @@ A [PERM audit](/blog/common-perm-audit-triggers) letter gives the employer 30 da
 
 Four things end a round of recruitment, and none can be fixed once the date passes.
 
-| What happened | Why it can't be saved |
-|---|---|
-| Day 180 passes before filing | Each step older than 180 days has to be run again, and the 30-day wait with it. |
-| A mandatory step lands after day 150 | Its 30-day wait ends after day 180. |
-| The PWD expires before recruitment begins | The case needs a new wage determination first. If recruitment began before the determination, the limit is filing by the expiry. |
-| A step has no proof | An ad with no tear sheet, or a notice with no dated photographs, counts as not having happened in an audit. |
+<StopsFigure
+  loose
+  stops={[
+    { picture: "wait", words: "Day 180 passes before filing", note: "Each step older than 180 days has to be run again, and the 30-day wait with it" },
+    { picture: "date", words: "A mandatory step lands after day 150", note: "Its 30-day wait ends after day 180" },
+    { picture: "coins", words: "The PWD expires first", note: "If recruitment hasn't begun by then, the case needs a new wage determination. If it began before the determination, you had to file by the expiry" },
+    { picture: "folder", words: "A step has no proof", note: "In an audit, an ad with no tear sheet or a notice with no dated photographs counts as not having happened" }
+  ]}
+/>
 
 A calendar catches the first three. The fourth shows up months later, when an audit opens the file.
 

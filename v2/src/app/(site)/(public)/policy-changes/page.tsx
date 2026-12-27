@@ -165,8 +165,7 @@ export default async function PolicyChangesPage() {
 
       {empty ? (
         <p className="mt-10 bg-tint p-5 text-base border-2 border-border">
-          No documents are held yet. The feed reads the Federal Register every
-          morning. Until it has run, the Register&apos;s own search is at{" "}
+          No documents are held yet. Until some are, the Register&apos;s own search is at{" "}
           <a href="https://www.federalregister.gov/documents/search?conditions%5Bterm%5D=%22labor+certification%22" className={LINK} rel="noopener" target="_blank">federalregister.gov</a>.
         </p>
       ) : (

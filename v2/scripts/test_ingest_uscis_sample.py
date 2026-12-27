@@ -646,7 +646,8 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             check(int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 3, "a, b and c, d gone")
             check(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is not None, "a whole load writes the step times")
 
-            # A database whose writes stay slow: the load stops before writing, recorded ok with the reason, no steps.
+            # A database whose writes stay slow: the load stops before its rows, recorded ok with the reason. The step
+            # times are counted from the file, so they're stored all the same.
             db.execute("DELETE FROM perm_docs WHERE key IN ('uscis_sample_steps', 'uscis_sample_history_load')")
             with open(os.path.join(folder, "sample-history.csv"), "w") as f:
                 f.write(HHEAD + "\n".join((a, b, c, d)) + "\n")
@@ -656,8 +657,10 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
             status = db.scalar("SELECT status FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
             check(status == "ok" and "busy" in (note or ""), f"recorded ok, naming why it stopped: {status} {note}")
-            check(sent == [] and db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is None,
-                  f"nothing written and no step times from a stopped load: {sent}")
+            check(sent == [] and db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is not None,
+                  f"no row written, and the step times stored, by a stopped load: {sent}")
+            check(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_history_load'") is None,
+                  "a stopped load isn't recorded as whole")
             kept = m.kept_copy(folder, "sample-history.csv")
             check(kept is None or m.open_csv(kept).read().count("WAC559") == 0, "a stopped load isn't marked loaded")
 
@@ -1141,7 +1144,8 @@ def test_a_count_before_the_night_leaves_the_table_and_saves_the_read():
     a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
     c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
     rows = "SELECT count(*) FROM uscis_sample_history"
-    stored = lambda: db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_next'")
+    stored = lambda: (db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_next'")
+                      and db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'"))
     with tempfile.TemporaryDirectory() as folder:
         db = _shim_db()
         db.script(m.HISTORY_DDL)
@@ -1265,10 +1269,10 @@ def test_a_newer_file_after_the_count_leaves_the_counted_one_to_be_written():
 
 
 def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
-    """The status changes go first, then the day's moves by block, then the cases whose status didn't change (Dec 7
-    2026: the day's moves were counted only once a whole load finished, none had since Dec 1, and the block alerts that
-    read them sent nothing for a week). A night that stops early still has every move written and counted, and the next
-    run writes neither twice."""
+    """The status changes go first, then the day's moves by block, then the new cases, then the ones whose status didn't
+    change (Dec 7 2026: the day's moves were counted only once a whole load finished, none had since Dec 1, and the block
+    alerts that read them sent nothing for a week; Dec 27 2026: the changed cases waited behind two million new ones). A
+    night that stops early still has every move written and counted, and the next run writes neither twice."""
     import json
     import lib_db
     import lib_days
@@ -1280,17 +1284,19 @@ def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
             with open(os.path.join(folder, "sample-cases.csv"), "w") as f:
                 f.write(HEAD + rows)
             with open(os.path.join(folder, "sample-figures.json"), "w") as f:
-                json.dump({"as_of": as_of, "cases": 1200, "by_month": {}, "by_block": {"IOE00000": {}}}, f)
+                json.dump({"as_of": as_of, "cases": rows.count("\n"), "by_month": {}, "by_block": {"IOE00000": {}}}, f)
         db = _shim_db()
         was, real_time, real_today = lib_db.Database, m.time, lib_days.today_et
         lib_db.Database = lambda: db
         try:
-            night("2026-11-25", "".join(row(i, "2026-11-25") for i in range(1200)))
+            held = range(5000, 6200)
+            night("2026-11-25", "".join(row(i, "2026-11-25") for i in held))
             check(m.load(folder, dry_run=False) == 0, "the first night loads whole")
-            # The second night: three cases change status near the end of the file, the rest only their checked day.
-            moved = {1100, 1150, 1199}
+            # The second night: 1,500 new cases at the front of the file, three that change status near its end, and the
+            # rest only their checked day.
+            moved = {6100, 6150, 6199}
             night("2026-11-26", "".join(row(i, "2026-11-26", "Case Was Approved", "2026-11-26") if i in moved else row(i, "2026-11-26")
-                                        for i in range(1200)))
+                                        for i in [*range(1500), *held]))
 
             class Clock:  # each budget check moves the clock on 25 minutes: the second pass stops after a request or two
                 now = 0.0
@@ -1311,12 +1317,12 @@ def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
             check(approved == 3 and events == 3, f"every status change is in, past the stop too: {approved} cases, {events} events")
             day = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_day_moves'") or "{}")
             check(day.get("day") == "2026-11-26" and day.get("total") == 3, f"and the day's moves are counted: {day}")
-            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) < 1200,
-                  "the cases that only moved their day are left for the next run")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) == 3,
+                  "the new cases and the ones that only moved their day are left for the next run")
             check(m.load(folder, dry_run=False) == 0, "the next run finishes")
             check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE to_status = 'Case Was Approved'")) == 3,
                   "no move written twice")
-            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) == 1200,
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) == 2700,
                   "every case now holds the night's day")
         finally:
             lib_db.Database, m.time, lib_days.today_et = was, real_time, real_today

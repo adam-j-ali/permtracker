@@ -2,7 +2,7 @@
 title: "I-140 approved: what happens next"
 description: "Your I-140 is approved. When the I-485 can go in, what the approval already gives you, what can undo it, and what to do while you wait."
 date: "2026-12-24"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i140-approved-what-next.webp"
 imageAlt: "Three drawings in a row joined by arrows: a stamp on an approved form, a flag marking a place on a line, and a green card on a stand"
@@ -20,50 +20,91 @@ Once your I-140 is approved, your priority date decides when you can apply for t
 
 If that date has been reached, the green card application can go in now. If it hasn't, you wait in line, and the approval already protects a few things while you do. PERM Tracker's free [Your place in the green card line](/tools/i485-queue-position) shows whether your date has been reached and about how many people are ahead of it.
 
-<Callout type="info" title="Find one date first">
-Look for "Priority date" on the I-140 approval notice (Form I-797). For a PERM case it's the day DOL accepted the PERM for processing (8 CFR 204.5(d)). Everything below depends on it. The notice goes to the employer and its attorney, so ask for a copy if you don't have one.
-</Callout>
+<MarkedPaper
+  paper="Form I-797, the I-140 approval notice"
+  boxes={[
+    { name: "Case type", value: "I-140" },
+    { name: "Priority date", value: "January 8, 2024", mark: "Find this one first" }
+  ]}
+  note="An example. For a PERM case it's the day DOL accepted the PERM for processing (8 CFR 204.5(d))."
+/>
+
+The notice goes to the employer and its attorney, so ask for a copy if you don't have one.
 
 ## Can you file the I-485 now?
 
 You can if your priority date is earlier than the date on the visa bulletin chart USCIS is using this month, or if the chart says "C" for your category and country.
 
-The [visa bulletin](/visa-bulletin) carries two charts, and they do different jobs.
-
-<ComparisonTable
-  headers={["Chart", "What it decides", "What it means for you"]}
-  rows={[
-    ["Dates for Filing", "Who can send in an I-485, in the months USCIS says to use it", "You can file, and ask for a work permit and travel document with it"],
-    ["Final Action Dates", "Whose green card can be approved that month", "USCIS can approve an I-485 that's already in"]
+<Fork
+  ask="Has your priority date been reached?"
+  ways={[
+    { when: "Yes", then: "The I-485 can go in now", note: "With an I-765 for a work permit and an I-131 for travel. A spouse and unmarried children under 21 file their own beside yours", tint: "good", picture: "stamp" },
+    { when: "Not yet", then: "You wait, and keep your place", note: "The I-485 can't be filed yet. The I-140 stays approved", tint: "wait", picture: "queue" },
+    { when: "You're abroad, or chose a consulate", then: "The case goes to the National Visa Center", note: "It asks for documents once your date is near, and sends the case for an interview once it's reached", picture: "globe" }
   ]}
 />
 
-Dates for Filing usually runs ahead of Final Action. That's why some people can file months or years before they can be approved. USCIS names the chart to use each month, and [the visa bulletin page](/visa-bulletin) says which one it is.
+For each of these there's more: [the I-485 step by step](/guides/i485-timeline-each-step), [this month's visa bulletin](/visa-bulletin) with an email the day a new one comes out, and [the NVC guide](/guides/nvc-and-ds-260-after-an-approved-i140) with [how far NVC has got this week](/nvc-processing-times).
 
-- **Your date has been reached:** the I-485 can go in, along with an I-765 for a work permit and an I-131 for travel. A spouse and unmarried children under 21 file their own beside yours. The [I-485 step by step](/guides/i485-timeline-each-step) covers what follows.
-- **Your date hasn't been reached:** the I-485 can't be filed yet. Your I-140 stays approved and your place in line is kept. The [visa bulletin page](/visa-bulletin) can email you the day each new bulletin comes out.
-- **You're outside the US, or chose a consulate:** the case goes to the National Visa Center. It asks for documents once your date is near and sends the case for an interview once it's reached. The [NVC guide](/guides/nvc-and-ds-260-after-an-approved-i140) has the steps, and [NVC processing times](/nvc-processing-times) shows how far it has got this week.
+The visa bulletin has two charts, and they do different jobs.
+
+<SideBySide
+  sides={[
+    { name: "Dates for Filing", picture: "stamp" },
+    { name: "Final Action Dates", picture: "card" }
+  ]}
+  rows={[
+    { what: "What it decides", cells: ["Who can send in an I-485, in the months USCIS says to use it", "Whose green card can be approved that month"] },
+    { what: "Once your date is reached", cells: ["You can file, and ask for a work permit and travel document with it", "USCIS can approve an I-485 that's already in"] }
+  ]}
+/>
+
+Dates for Filing usually runs ahead, so some people can file months or years before they can be approved. USCIS names the chart to use each month, and [the visa bulletin page](/visa-bulletin) says which one it is.
 
 ## What the approval already gives you
 
 An approved I-140 isn't a work permit or a visa status, so you still need to keep the status you have. It does give you these.
 
-- **Your place in line.** The priority date carries over to a later employer's petition (8 CFR 204.5(e)(1)). It's lost only if USCIS revokes the approval for fraud, a revoked or invalidated labor certification, or a material error (8 CFR 204.5(e)(2)).
-- **H-1B time past six years.** If your date is held back by the per-country limit, a new H-1B petition can ask for three years at a time (8 CFR 214.2(h)(13)(iii)(E)). The [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) works it through with dates.
-- **A work permit for a spouse on H-4.** The I-140 approval of the H-1B holder makes the spouse eligible to apply (8 CFR 214.2(h)(9)(iv)).
+<StopsFigure
+  loose
+  stops={[
+    { picture: "queue", words: "Your place in line", note: "The priority date carries over to a later employer's petition" },
+    { picture: "passport", words: "H-1B time past six years", note: "If the per-country limit holds your date back, a new H-1B petition can ask for three years at a time" },
+    { picture: "rings", words: "A work permit for a spouse on H-4", note: "The approval makes the spouse of an H-1B holder eligible to apply" }
+  ]}
+  note="In order: 8 CFR 204.5(e)(1); 8 CFR 214.2(h)(13)(iii)(E); 8 CFR 214.2(h)(9)(iv)."
+/>
+
+The date is lost only if USCIS revokes the approval for fraud, a revoked or invalidated labor certification, or a material error (8 CFR 204.5(e)(2)). The [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) works the H-1B rule through with dates.
 
 ## What can undo it?
 
-The main risk is an early withdrawal. If your employer withdraws the I-140 less than 180 days after approval, the approval is revoked, unless an I-485 based on it has already been pending 180 days (8 CFR 205.1(a)(3)(iii)(C)).
+The main risk is an early withdrawal: your employer taking the I-140 back in its first 180 days.
 
-After 180 days a withdrawal leaves the I-140 approved. You keep the priority date either way, though a new employer still has to file its own petition for you. [The 180-day line](/guides/i140-revoked-before-after-180-days) sets out each case.
+<DayLine
+  start="I-140 approved"
+  open
+  spans={[
+    { to: 180, tick: "Day 180", when: "Withdrawn before day 180", what: "The approval is revoked, unless an I-485 based on it has already been pending 180 days.", tint: "bad" },
+    { to: 270, when: "Withdrawn later", what: "The I-140 stays approved.", tint: "good" }
+  ]}
+  note="8 CFR 205.1(a)(3)(iii)(C)."
+/>
+
+You keep the priority date either way, though a new employer still has to file its own petition for you. [The 180-day line](/guides/i140-revoked-before-after-180-days) sets out each case.
 
 ## Can you change jobs?
 
 You can, and what you keep depends on the I-485.
 
-- **No I-485 yet:** the new employer starts again with its own PERM and I-140, and you bring your old priority date to it.
-- **I-485 pending 180 days or more:** you can move to a job in the same or a similar occupation without starting over, using Supplement J (INA 204(j), 8 CFR 245.25).
+<Fork
+  ask="Is your I-485 in?"
+  ways={[
+    { when: "Not yet", then: "The new employer starts again", note: "Its own PERM and I-140. You bring your old priority date to it", tint: "wait", picture: "practice" },
+    { when: "Pending 180 days or more", then: "You can move without starting over", note: "To a job in the same or a similar occupation, using Supplement J", tint: "good", picture: "card" }
+  ]}
+  note="INA 204(j) and 8 CFR 245.25 for the second."
+/>
 
 [The three dates that decide a job change](/guides/three-180-day-clocks) shows how to work out yours.
 

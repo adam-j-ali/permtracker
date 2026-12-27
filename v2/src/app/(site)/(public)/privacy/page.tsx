@@ -1133,7 +1133,7 @@ export default function PrivacyPage() {
                     "processing was requested, the move to a field office, the card’s arrival) and a few choices " +
                     "from fixed lists, such as your category, your country, whether the case is the main " +
                     "applicant’s or a spouse’s or child’s, whether the interview was held or waived, and whether one " +
-                    "interview covered both the I-130 and the I-485, the USCIS " +
+                    "interview covered both the I-130 and the I-485 or was for your whole family, the USCIS " +
                     "office handling your I-485 and the service center that took it in. You can also add the " +
                     "updates your own USCIS account showed: the day, the form and the code, and what you did to " +
                     "move the case (a service request, an Emma chat, a call, a congressional inquiry, the CIS " +
