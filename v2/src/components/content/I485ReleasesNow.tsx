@@ -1,17 +1,17 @@
-import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { BarsFigure } from "@/components/content/BarsFigure";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getI485Releases, getI485Trend } from "@/lib/db/publicData";
 import { formatInt } from "@/lib/format";
 import { shortNote, wholeBefore } from "@/lib/i485/releases";
 import { longDate } from "@convex/lib/months";
 
-/** The guide's table starts where its text says the site's captures do. */
+/** The guide's chart starts where its text says the site's captures do. */
 const FIRST_RELEASE = "2025-12-01";
 
 const day = (iso: string) => longDate(iso) ?? iso;
 
 /**
- * USCIS's I-485 inventory releases since December 2025, the newest first in words and in a table, so the guide
+ * USCIS's I-485 inventory releases since December 2025, the newest first in words and as bars, so the guide
  * never names an older release as the newest.
  *
  *   <I485ReleasesNow />
@@ -19,7 +19,7 @@ const day = (iso: string) => longDate(iso) ?? iso;
 export async function I485ReleasesNow() {
   const [trend, posting] = await Promise.all([getI485Trend(), getI485Releases()]);
   const releases = trend.filter((r) => r.asOf >= FIRST_RELEASE).reverse();
-  const postedOn = new Map(posting.map((r) => [r.asOf, `${day(r.posted)}, ${formatInt(r.days)} ${r.days === 1 ? "day" : "days"} later`]));
+  const postedOn = new Map(posting.map((r) => [r.asOf, `Posted ${day(r.posted)}, ${formatInt(r.days)} ${r.days === 1 ? "day" : "days"} later`]));
   const latest = releases[0];
   const oldest = releases.at(-1);
   if (!latest || !oldest || latest === oldest) return null;
@@ -39,9 +39,16 @@ export async function I485ReleasesNow() {
             .join(" ")}
         </KeepWhole>
       </p>{" "}
-      <ComparisonTable
-        headers={["Counted by USCIS on", ...(postedOn.size > 0 ? ["Posted on"] : []), "Pending employment-based I-485s"]}
-        rows={releases.map((r) => [day(r.asOf), ...(postedOn.size > 0 ? [postedOn.get(r.asOf) ?? "Not recorded"] : []), formatInt(r.total)])}
+      <BarsFigure
+        label="Pending employment-based I-485s, by the day USCIS counted them"
+        bars={releases.map((r) => ({
+          label: day(r.asOf),
+          value: r.total,
+          text: formatInt(r.total),
+          tone: "yellow",
+          sub: postedOn.get(r.asOf) ?? "Posting day not recorded",
+        }))}
+        counted="USCIS's monthly inventory. Each figure adds up the numbers USCIS published, across every country and category, so each is a floor."
       />
     </>
   );

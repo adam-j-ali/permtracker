@@ -130,19 +130,6 @@
   }
  },
  {
-  "name": "denial-risk",
-  "url": "https://permtracker.app/perm-denial-risk",
-  "wait": "main",
-  "width": 1280,
-  "height": 820,
-  "settle": 1500,
-  "phone": {
-   "wait": 3500,
-   "clip": "h:By what the form declares",
-   "maxHeight": 900
-  }
- },
- {
   "name": "rfi-audit",
   "url": "https://permtracker.app/perm-rfi-audit",
   "wait": "main",
