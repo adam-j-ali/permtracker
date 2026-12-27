@@ -59,7 +59,7 @@ export function AsylumWaitBars({ figures, className = "mt-4" }: { figures: Asylu
         ))}
       </dl>{" "}
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        {`The middle wait over every timeline shared since people began sharing them, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Worked out once a week, last on ${longDate(builtOn) ?? builtOn}.`}
+        {`The middle wait over every timeline shared since people began sharing them, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Last worked out on ${longDate(builtOn) ?? builtOn}.`}
       </p>
     </div>
   );

@@ -89,7 +89,7 @@ export function BlockEbSplit({
         <p>
           {"An employment-based case with a job offer files Supplement J, the "}
           {keepWhole("I-485J")}
-          {", and an online filing's forms take receipt numbers in a row: the "}
+          {", and forms filed together often take receipt numbers in a row: the "}
           {keepWhole("I-485")}
           {" two numbers before an "}
           {keepWhole("I-485J")}

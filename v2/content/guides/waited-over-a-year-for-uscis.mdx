@@ -2,7 +2,7 @@
 title: "I've waited over a year for USCIS. What can I do?"
 description: "What to do about a USCIS case more than a year old: check the date you can ask, send an inquiry, try the Ombudsman and Congress, then a lawyer."
 date: "2026-12-23"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/waited-over-a-year-for-uscis.webp"
 imageAlt: "A round brass desk calendar that covers 50 years, with the months around its upper edge and the days of the month below"
@@ -14,45 +14,98 @@ seoDescription: "USCIS case older than a year? Check your form's posted time and
 published: true
 ---
 
-Check your form's posted time, send USCIS an online inquiry, then ask the CIS Ombudsman or a member of Congress. A lawsuit comes last.
+<StopsFigure
+  stops={[
+    { picture: "date", words: "1. Find the date you can ask", note: "Each form and office has its own" },
+    { picture: "phone", words: "2. Ask USCIS", note: "Through its online request" },
+    { picture: "find", words: "3. Ask the CIS Ombudsman", note: "An office that helps with stuck cases" },
+    { picture: "email", words: "4. Ask your House member or a senator", note: "They ask USCIS for you" },
+    { picture: "gavel", words: "5. Ask a lawyer about a lawsuit", note: "Last of all" }
+  ]}
+/>
 
 A year isn't a deadline by itself. Some forms are inside normal processing well past it, and others are late much sooner. PERM Tracker's free [case inquiry date tool](/tools/uscis-case-inquiry) says which yours is.
 
 ## 1. Find the date you're allowed to ask
 
-USCIS works out a case inquiry date for each form and office. Until you're past it, USCIS won't look into the case, and the Ombudsman usually won't either.
+USCIS works out a case inquiry date for each form and office, and that date decides whether anyone will look into your case yet.
 
-The tool above reads USCIS's newest cutoff for your form and office and says whether you can ask now. The [USCIS processing times](/uscis-processing-times) pages show the time USCIS posts for each form. The posted time and the inquiry date can differ, and the inquiry date is the one that counts here.
+<Fork
+  ask="Are you past your case inquiry date?"
+  ways={[
+    { when: "Yes", then: "Ask USCIS now", note: "Step 2 below", tint: "good" },
+    { when: "Not yet", then: "Wait for the date", note: "USCIS won't look into the case, and the Ombudsman usually won't either", tint: "wait" }
+  ]}
+/>
+
+The tool above reads USCIS's newest cutoff for your form and office and answers that for you. The [USCIS processing times](/uscis-processing-times) pages show the time USCIS posts for each form. The two can differ, and the inquiry date is the one that counts here.
 
 ## 2. Ask USCIS through its online request
 
-Once you're past the date, send an [online case inquiry](https://egov.uscis.gov/e-request/ccpt). You can also call the USCIS Contact Center at 800-375-5283. USCIS says plainly that it does "not research the status of cases that are within the expected processing times" ([While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending)).
+Once you're past the date, send an [online case inquiry](https://egov.uscis.gov/e-request/ccpt). You can also call the USCIS Contact Center at <a href="tel:+18003755283" className="link whitespace-nowrap">800-375-5283</a>.
+
+Asking early gets you nothing: USCIS says it does "not research the status of cases that are within the expected processing times" ([While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending)).
 
 Keep the reference number. USCIS's [Policy Manual](https://www.uscis.gov/policy-manual/volume-1-part-a-chapter-4) says its "goal for resolution of service requests is 15 business days."
 
 ## 3. Ask the CIS Ombudsman for help
 
-The CIS Ombudsman is an office inside the Department of Homeland Security that helps with stuck cases. Its [case assistance page](https://www.dhs.gov/case-assistance) says that before you ask, "you must have contacted USCIS in the last 90 days and given the agency at least 60 days to try to resolve your problem."
+The CIS Ombudsman is an office inside the Department of Homeland Security (DHS) that helps with stuck cases. It wants you to ask USCIS first and give it time.
 
-With few exceptions, it won't help before your case inquiry date. It also can't help if it has been fewer than 45 calendar days since your member of Congress asked about the case, so think about which of the two you'll try first.
+<DayLine
+  start="The day you ask USCIS"
+  open
+  spans={[
+    { to: 60, tick: "Day 60", when: "The first 60 days", what: "Give USCIS time to answer. It's too early for the Ombudsman.", tint: "wait" },
+    { to: 90, tick: "Day 90", when: "Days 60 to 90", what: "You can ask the Ombudsman.", tint: "good" },
+    { to: 120, when: "After day 90", what: "Your contact is too old for the Ombudsman, so contact USCIS again.", tint: "bad" }
+  ]}
+/>
 
-It gives no time for an answer, and [DHS cut its staff in March 2025](https://www.npr.org/2025/03/21/nx-s1-5336738/homeland-security-rif-cuts-dhs).
+In its own words, "you must have contacted USCIS in the last 90 days and given the agency at least 60 days to try to resolve your problem" ([its case assistance page](https://www.dhs.gov/case-assistance)). With few exceptions, it won't help before your case inquiry date either.
+
+If a member of Congress has asked about your case, the Ombudsman can't help until 45 calendar days after that, so think about which of the two you'll try first. It gives no time for an answer, and [DHS cut its staff in March 2025](https://www.npr.org/2025/03/21/nx-s1-5336738/homeland-security-rif-cuts-dhs).
 
 ## 4. Ask your House member or a senator
 
-A congressional office can ask USCIS about your case for you. You'll sign a privacy release first, because USCIS won't share your details with the office without one ([Policy Manual, chapter 7](https://www.uscis.gov/policy-manual/volume-1-part-a-chapter-7)). The office can get you an answer. It can't decide the case.
+A congressional office can ask USCIS about your case and get you an answer. It can't decide the case. You'll sign a privacy release first, because USCIS won't share your details with the office without one ([Policy Manual, chapter 7](https://www.uscis.gov/policy-manual/volume-1-part-a-chapter-7)).
 
 The [congressional inquiry guide](/guides/uscis-congressional-inquiry) covers what the office needs and where to find yours.
 
 ## 5. A lawsuit that asks a court to order a decision
 
-This step takes a lawyer. The lawsuit asks a federal judge to order USCIS to act. The law calls this mandamus, and [28 U.S.C. § 1361](https://www.law.cornell.edu/uscode/text/28/1361) lets federal district courts hear it.
+The lawsuit asks a federal judge to order USCIS to act, and it takes a lawyer. The law calls it mandamus.
 
-Complaints often cite the Administrative Procedure Act too. It says an agency must conclude a matter "within a reasonable time" ([5 U.S.C. § 555(b)](https://www.law.cornell.edu/uscode/text/5/555)), and lets a court "compel agency action unlawfully withheld or unreasonably delayed" ([5 U.S.C. § 706(1)](https://www.law.cornell.edu/uscode/text/5/706)).
+<BarsFigure
+  label="Immigration lawsuits filed in the federal district courts, by year to September 30"
+  bars={[
+    { label: "2016", value: 1330, text: "1,330", tone: "blue" },
+    { label: "2026", value: 10231, text: "10,231", tone: "blue" }
+  ]}
+  counted="US Courts, Table C-2. Lawsuits over delays and over denials together, because the courts don't count them apart."
+/>
 
-People filed 10,231 immigration lawsuits in the federal district courts in the year to September 30, 2026, up from 1,330 in the year to September 2016 ([US Courts, Table C-2](https://www.uscourts.gov/data-news/data-tables/2026/09/30/judicial-business/c-2)). That counts lawsuits over delays together with ones over denials, because the courts don't count them apart.
+The 2026 figure is in [US Courts' Table C-2](https://www.uscourts.gov/data-news/data-tables/2026/09/30/judicial-business/c-2).
 
-How long does one take? Half of the 3,213 lawsuits of this kind filed in the year to September 30, 2025 ended within 98 days, and 93% within a year, by our count of the [Federal Judicial Center's record of every federal civil case](https://www.fjc.gov/research/idb/civil-cases-filed-terminated-and-pending-sy-1988-present). Of those that ended, 71% did because the person who sued dropped the case, and a judge ruled on 4.2%. The records don't say whether USCIS decided first. [See the time by month](/tools/uscis-case-inquiry#lawsuit-time).
+How long does one take? We counted the 3,213 lawsuits of this kind filed in the year to September 30, 2025, in the [Federal Judicial Center's record of every federal civil case](https://www.fjc.gov/research/idb/civil-cases-filed-terminated-and-pending-sy-1988-present).
+
+<BarsFigure
+  label="How many of them had ended"
+  max={100}
+  bars={[
+    { label: "Within 98 days", value: 50, text: "Half", tone: "blue" },
+    { label: "Within a year", value: 93, text: "93%", tone: "blue" }
+  ]}
+  counted="Our count of the Federal Judicial Center's records: 3,213 lawsuits filed in the year to September 30, 2025."
+/>
+
+Of those that ended, 71% did because the person who sued dropped the case, and a judge ruled on 4.2%. The records don't say whether USCIS decided first. [See the time by month](/tools/uscis-case-inquiry#lawsuit-time).
+
+<FinePrint summary="The laws these lawsuits cite">
+
+[28 U.S.C. § 1361](https://www.law.cornell.edu/uscode/text/28/1361) lets federal district courts hear a mandamus case. Complaints often cite the Administrative Procedure Act too. It says an agency must conclude a matter "within a reasonable time" ([5 U.S.C. § 555(b)](https://www.law.cornell.edu/uscode/text/5/555)), and lets a court "compel agency action unlawfully withheld or unreasonably delayed" ([5 U.S.C. § 706(1)](https://www.law.cornell.edu/uscode/text/5/706)).
+
+</FinePrint>
 
 A win gets you a decision, never an approval. USCIS can still say no. Whether your wait is long enough, and whether suing is worth it for you, are questions for an immigration lawyer. This page isn't legal advice.
 

@@ -150,7 +150,7 @@ function faqsFor(enabled: boolean) {
     },
     {
       q: "What do the digits mean?",
-      a: "USCIS doesn't publish a reading of them. On a paper-filed number, practitioners read the digits in three parts: the federal fiscal year (two digits), the day of that year (three) and a sequence number (five). A 9 right after the year marks another series: a count for the year at a USCIS lockbox, the office that takes in paper filings, so there's no day to read. Online filing numbers (IOE) count up in one run and don't name a year or a day. This page shows each reading and labels it, because USCIS hasn't confirmed any of them.",
+      a: "USCIS doesn't publish a reading of them. On a number that starts with a center's letters, practitioners read the digits in three parts: the federal fiscal year (two digits), the day of that year (three) and a sequence number (five). A 9 right after the year marks another series: a count for the year at a USCIS lockbox, the office that takes in paper filings, so there's no day to read. IOE numbers count up in one run and don't name a year or a day. This page shows each reading and labels it, because USCIS hasn't confirmed any of them.",
     },
     {
       q: "Can you email me when my USCIS case changes?",
@@ -591,7 +591,7 @@ function ReceiptDigitsRows({ digits }: { digits: ReceiptDigits }) {
     );
   }
   const words = {
-    online: "Online filing numbers count up in one run, so they don't name a year or a day.",
+    online: "IOE numbers count up in one run, so they don't name a year or a day.",
     masked: "Masked by USCIS, so there's nothing to read.",
     unread: "These digits don't fit any known reading, so this page doesn't guess a year.",
   }[digits.series];

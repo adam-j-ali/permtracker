@@ -73,7 +73,7 @@ export interface ReceiptFigures {
   coverage?: { every: boolean; received?: { from: string; to: string } } | null;
   reached: ReceiptReachedView | null;
   /**
-   * The cases filed online the same month as this receipt (its block's received days), and the share USCIS has decided:
+   * The cases with IOE numbers filed the same month as this receipt (its block's received days), and the share USCIS has decided:
    * where the receipt stands among them. Null for a paper receipt, a block across two months, or a month not on record.
    */
   cohort?: { month: string; decided: number; counted: number; full: boolean } | null;

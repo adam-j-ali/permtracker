@@ -275,7 +275,7 @@ describe("the answer's words", () => {
 });
 
 describe("a form and a filing month sent on their own", () => {
-  const NOVEMBER = { found: true, title: "I-485 cases filed online in November 2025", lines: ["Approved: 40%"], link: { label: "I-485s filed in November 2025", path: "/uscis-processing-times/i-485/2025-11" } };
+  const NOVEMBER = { found: true, title: "I-485 cases filed in November 2025 (IOE numbers)", lines: ["Approved: 40%"], link: { label: "I-485s filed in November 2025", path: "/uscis-processing-times/i-485/2025-11" } };
 
   it("is answered with that month's figures, and followed by nothing", async () => {
     vi.stubEnv("TELEGRAM_MONTH_OPEN", "on");
@@ -283,7 +283,7 @@ describe("a form and a filing month sent on their own", () => {
     const t = createTestContext();
     for (const words of ["I-485 November 2025", "nov 2025 i485", "I-485 2025-11"]) await chatSays(t, words);
     expect(asked.map((a) => a.body)).toEqual(Array(3).fill({ kind: "month", q: "I-485 2025-11" }));
-    expect(lastText()).toContain("I-485 cases filed online in November 2025");
+    expect(lastText()).toContain("I-485 cases filed in November 2025 (IOE numbers)");
     expect(await t.run((ctx) => ctx.db.query("telegramFollows").collect())).toEqual([]);
   });
 

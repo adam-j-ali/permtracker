@@ -13,6 +13,7 @@
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { bulletinCountryOf, chargeabilityOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { businessDaysLeft, i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
 import { filingShut } from "@convex/lib/perm/recruitment/filingShut";
@@ -394,7 +395,7 @@ export function sampleStanding(measured: { months: readonly SampleMonthFigure[] 
   const m = measured?.months.find((x) => x.month === filed.slice(0, 7));
   const said = monthYear(filed.slice(0, 7));
   if (!m || !said || m.open === undefined || m.counted < REPORTED_MIN_PEOPLE) return null;
-  return { who: `online ${form}s filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false };
+  return { who: `${withIoeNumbers(`${form}s`)} filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false };
 }
 
 export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: { corpus?: Pick<AppCaseCorpus, "backlog"> | null; figures: StepFiguresPayload | null }): MonthStanding | null {

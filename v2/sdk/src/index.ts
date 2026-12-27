@@ -648,7 +648,7 @@ export class PermTracker {
   }
 
   /**
-   * One USCIS form's approval shares in every online receipt block (IOE and five digits) that PERM Tracker's sample
+   * One USCIS form's approval shares in every IOE receipt block (IOE and five digits) that PERM Tracker's sample
    * counts, each with a 95% margin. I-485 unless `form` says. `near` (a block) keeps the 10 blocks either side of it.
    * Counts and shares only: never a receipt number.
    */
@@ -657,9 +657,9 @@ export class PermTracker {
   }
 
   /**
-   * One receipt block, online (IOE09366) or paper (EAC359021, SRC25304): the estimate's shares where it covers the
+   * One receipt block, of IOE (IOE09366) or service center numbers (EAC359021, SRC25304): the estimate's shares where it covers the
    * block, every case checked there by status, the employment-based I-485s, the blocks either side and the newest
-   * moves, as counts. A paper lockbox block has the estimate once the sample's random draw reaches it; before that,
+   * moves, as counts. A center's lockbox block has the estimate once the sample's random draw reaches it; before that,
    * counts, and `countsNote` says so.
    */
   receiptBlock(block: string): Promise<Answer<Record<string, unknown>>> {

@@ -34,7 +34,7 @@ import { isStagingReceipt } from "./sandboxReceipts";
  *   shape or unknown prefix, 429 "Spike Arrest Violation" on TPS or quota,
  *   503 sandbox closed.
  * - Two success shapes: the ordinary one carries `submittedDate` and
- *   `modifiedDate` as `MM-DD-YYYY HH:mm:ss`; the IOE (online-filed) one omits
+ *   `modifiedDate` as `MM-DD-YYYY HH:mm:ss`; the IOE one omits
  *   both. Everything else is shared: `receiptNumber`, `formType`,
  *   `current_case_status_text_en`, `current_case_status_desc_en`, the Spanish
  *   pair, and `hist_case_status[]` of `{ date: YYYY-MM-DD, completed_text_en,

@@ -41,6 +41,7 @@ import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES, type AgencyKey } from "@/lib/sourceAgencies";
 import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CENTER_NUMBERS, IOE_NUMBERS, withIoeNumbers } from "@convex/lib/receiptWords";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -78,6 +79,8 @@ const TOPICS: { slug?: PageCardSlug; href: string; name: string; line: string }[
   { href: "/daca", name: "DACA", line: "Who holds it, and requests approved and denied" },
 ];
 
+const SHARES_COVER = `The shares cover ${withIoeNumbers("cases")} only.`;
+
 const SOURCES = [
   ...SOURCE_AGENCIES.map((a) => ({ agency: a.key as AgencyKey | null, name: a.name, what: a.what })),
   { agency: null as AgencyKey | null, name: "People's own reports", what: "Green card timelines people share, kept apart from the agencies' figures and marked as self-reported" },
@@ -100,8 +103,8 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string; Icon:
     href: "/uscis-receipt-blocks",
     Icon: IdentificationCardIcon,
     name: "Our sample of USCIS case statuses",
-    line: "The share of filings approved, from a large sample of USCIS receipts. Online (IOE) filings go by receipt month and by block, and paper filings by blocks of their own.",
-    cite: "Call it PERM Tracker's sample, say whether a share covers online or paper filings, and give the margin and the date with each share.",
+    line: `The share of cases approved, from a large sample of USCIS receipts. ${IOE_NUMBERS} go by receipt month and by block, and ${CENTER_NUMBERS} by blocks of their own.`,
+    cite: `Call it PERM Tracker's sample, say whether a share covers ${IOE_NUMBERS} or ${CENTER_NUMBERS}, and give the margin and the date with each share.`,
   },
   {
     href: "/green-card-timelines",
@@ -281,12 +284,12 @@ export default async function PressPage() {
                     label: "Size",
                     body: (
                       <>
-                        <b className="font-semibold">{formatInt(sample.cases)}</b> cases as of {longDate(sample.as_of)}. The shares cover online filings, not paper ones.
+                        <b className="font-semibold">{formatInt(sample.cases)}</b> cases as of {longDate(sample.as_of)}. {SHARES_COVER}
                       </>
                     ),
                   },
                 ]
-              : [{ label: "Covers", body: "The shares cover online filings, not paper ones." }]),
+              : [{ label: "Covers", body: SHARES_COVER }]),
             { label: "Margin", body: "Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one." },
             { label: "How to cite it", body: "Call it PERM Tracker's sample, and give the margin and the date with each share." },
           ]}

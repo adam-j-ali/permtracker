@@ -12,6 +12,7 @@ import { DAILY_MOVES } from "@convex/lib/blockUpdate";
 import { namedFollow } from "@convex/lib/followKinds";
 import { formMonthWords } from "@convex/lib/monthAlerts";
 import { longDate, monthYear } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import { formatMonthRange } from "@/lib/processing-times/i140ProcessingTimes";
@@ -257,7 +258,7 @@ const STANDING_OF_TINT: Record<CaseStatusTint, PeerStanding> = { good: "ahead", 
 const FORM_STEP: Record<string, string> = { "I-130": "i130", "I-140": "i140", "I-360": "i140", "I-526": "i140", "I-485": "i485", "I-765": "i485", "I-131": "i485" };
 
 /**
- * The cases like the person's: those filed online the same month as their furthest receipt, and the share USCIS has
+ * The cases like the person's: those with IOE numbers filed the same month as their furthest receipt, and the share USCIS has
  * decided (our own daily count, src/lib/myReceipts.ts `cohort`), with where their own receipt stands among them.
  * On the person's own road the group follows the step the case is on: only a receipt of a step under way speaks for
  * it, and the PERM month only while the PERM is under way, never an earlier step's group once the case has moved on
@@ -284,7 +285,7 @@ function peersFrom(
   const shown = shownStatus(pick.r.watch, pick.f.seen);
   const standing = shown ? standingOfGroup(shown.grp) : null;
   return {
-    line: `${progressShare(c.decided, c.counted)} of the ${form}s filed online in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
+    line: `${progressShare(c.decided, c.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
     share: c.decided,
     standing,
     rows: [

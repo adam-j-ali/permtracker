@@ -3,6 +3,7 @@
  * case's own line and the assistant. The count is `longWaits` (convex/lib/sampleMonths.ts). Pure.
  */
 import { formatInt, formatPercent } from "@/lib/format";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { LongWaits as LongWaitsFigure } from "@convex/lib/sampleMonths";
 
 export const longWaitsShare = (w: LongWaitsFigure) => formatPercent(w.share, 0);
@@ -15,4 +16,4 @@ export const longWaitsSpan = (months: number) => (months === 12 ? "a year" : mon
 
 export const longWaitsQuestion = (form: string, months = 12) => `How many ${form}s have waited over ${longWaitsSpan(months)}?`;
 export const longWaitsAnswer = (form: string, w: LongWaitsFigure, months = 12) =>
-  `About ${about(w.overYear)} online ${form}s filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;
+  `About ${about(w.overYear)} ${withIoeNumbers(`${form}s`)} filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;

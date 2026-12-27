@@ -9,7 +9,7 @@ import type { SeasonalOpening } from "@/lib/db/seasonalOpenings";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { stillTaking } from "@/lib/seasonalOpen";
 import { formatInt } from "@/lib/format";
-import { formatWage, looksYearly, LOOKS_YEARLY_SHORT } from "@/lib/wageFormat";
+import { formatWage, withWageNote } from "@/lib/wageFormat";
 import { longDate, shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 
@@ -55,7 +55,7 @@ export function SeasonalOpeningList({
                   {[
                     [o.city, o.state].filter(Boolean).join(", "),
                     o.workers ? `${formatInt(o.workers)} ${o.workers === 1 ? "worker" : "workers"}` : null,
-                    pay && looksYearly(o.wage, o.wageUnit) ? `${pay} (${LOOKS_YEARLY_SHORT})` : pay,
+                    pay && withWageNote(pay, o.wage, o.wageUnit),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

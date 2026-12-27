@@ -8,9 +8,9 @@ import type { EmailPicture } from "./components";
 
 export interface FollowConfirmProps {
   kind: "month" | "posted" | "policy";
-  /** "You asked PERM Tracker to email you when USCIS reaches I-765s filed online in October 2026." */
+  /** "You asked PERM Tracker to email you when USCIS reaches I-765s filed in October 2026." */
   asked: string;
-  /** The parts of that sentence the reader chose, in its order: "I-765s", "online", "October 2026". */
+  /** The parts of that sentence the reader chose, in its order: "I-765s", "October 2026". */
   picks: readonly string[];
   /** What will come, and how often at most. */
   promise: string;
@@ -65,9 +65,9 @@ export function FollowConfirm({ kind, asked, picks, promise, also = [], confirmU
 
 FollowConfirm.PreviewProps = {
   kind: "month",
-  asked: "You asked PERM Tracker to email you when USCIS reaches I-765s filed online in October 2026.",
-  picks: ["I-765s", "online", "October 2026"],
-  promise: "We'll send one email, when at least half that month's online cases are decided.",
+  asked: "You asked PERM Tracker to email you when USCIS reaches I-765s filed in October 2026.",
+  picks: ["I-765s", "October 2026"],
+  promise: "We'll send one email, when at least half that month's cases with IOE numbers are decided.",
   confirmUrl: "https://permtracker.app/month-alert/confirm?token=preview",
 } satisfies FollowConfirmProps;
 

@@ -61,7 +61,7 @@ export function BlockStatusChooser({
   received?: { from: string; to: string };
   /** The block's cases of every form. */
   blockCases?: number;
-  /** How many receipt numbers the block spans (100,000 online, 10,000 on paper). */
+  /** How many receipt numbers the block spans (100,000 for IOE, 10,000 for a center's lockbox count). */
   blockNumbers?: number;
   /** The page shows each form's estimated share below the card; false for a block the estimate doesn't reach yet. */
   estimated?: boolean;

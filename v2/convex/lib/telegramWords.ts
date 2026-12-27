@@ -7,6 +7,7 @@
  * Never an email address, and never any other receipt or case. Plain text (no parse mode), so nothing in a status can
  * turn into markup.
  */
+import { IOE_NUMBERS } from "./receiptWords";
 import { blockNews, blockUrl } from "../blockAlerts";
 import { bulletinChangeLines, caseChangeLines, receiptChangeLines, receiptChangeSentence } from "./alertChangeWords";
 import type { BlockCounts } from "./blockUpdate";
@@ -151,7 +152,7 @@ export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
   bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico.",
   queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11, /queue H-1B OEWS 2025-11 for an H-1B job's request, or /queue H-2B 2026-10 or /queue CW-1 2026-10 for those jobs' requests.",
-  month: `Send /month, the USCIS form and the month you filed it online, such as /month I-485 2025-11. The forms are ${MONTH_FORMS.join(", ")}.`,
+  month: `Send /month, the USCIS form and the month you filed it, such as /month I-485 2025-11. The forms are ${MONTH_FORMS.join(", ")}.`,
   employer: `To follow an employer's PERM cases, find it at ${SITE_URL}/perm-employers and use Get it on Telegram on its page.`,
 };
 
@@ -457,7 +458,7 @@ export function linkedReply(t: TelegramTarget): string {
       what = `once, when DOL's ${queueLabel(asQueue(t.queue))} reaches ${formatMonth(t.filingMonth) ?? t.filingMonth}.`;
       break;
     case "month":
-      what = `once, when our large sample of USCIS receipts shows at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
+      what = `once, when our large sample of USCIS receipts (${IOE_NUMBERS}) shows at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
       break;
     case "employer":
       what = `on a day DOL moves the PERM cases at ${t.employerName ?? t.employer} as a group.`;

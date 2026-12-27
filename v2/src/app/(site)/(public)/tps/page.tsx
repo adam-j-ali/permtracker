@@ -484,7 +484,7 @@ export default async function TpsPage() {
             </Link>{" "}
             <span className="block">
               <Link href="/uscis-processing-times/i-821#sample" className="link inline-flex min-h-11 items-center">
-                <KeepWhole>How far USCIS has got with online I-821s, month by month</KeepWhole>
+                <KeepWhole>How far USCIS has got with I-821s, month by month</KeepWhole>
               </Link>
             </span>
           </p>

@@ -26,12 +26,13 @@
  *   sequence, the practitioners' convention;
  * - the lockbox series, `YY` + `9` + a seven-digit counter for the year, our
  *   reading of notices (no day of a year is 900 or more);
- * - online (IOE) numbers, one running count that names no year or day.
+ * - IOE numbers (the "online" series), one running count that names no year or day, or how the case was filed.
  * Digits that fit none of them get no reading: a wrong "filed in FY2021" is
  * worse than no year, the same rule the DOL parser applies to legacy numbers.
  */
 
 import { yearNotStarted } from "../../../convex/lib/receiptBlocks";
+import { IOE_SYSTEM } from "../../../convex/lib/receiptWords";
 
 /** The canonical 13-character shape, upper-cased, no separators. */
 const FULL = /^[A-Z]{3}\d{10}$/;
@@ -71,21 +72,21 @@ export const RECEIPT_PREFIXES: Readonly<Record<string, ReceiptPrefix>> = {
   NBC: { name: "National Benefits Center", source: "glossary", note: "Cases that end at a field office, including most I-485 adjustment filings." },
   MSC: { name: "National Benefits Center", source: "glossary", note: "Missouri Service Center, the center's earlier name. It's still issued." },
   IOE: {
-    name: "USCIS online filing (ELIS)",
+    name: `${IOE_SYSTEM} (ELIS)`,
     source: "glossary",
-    note: "Filed through a USCIS online account. The Case Status API returns no filing or modified date for IOE receipts.",
+    note: "The letters don't show how the case was filed. The Case Status API returns no filing or modified date for IOE receipts.",
   },
   YSC: { name: "Potomac Service Center", source: "notices" },
 };
 
 /**
  * One line on what a receipt's letters can and can't tell about its office. They name the center the number came from,
- * or USCIS's online system, which is no office; none names a field office or where the file is now.
+ * or USCIS's electronic system, which is no office; none names a field office or where the file is now.
  */
 export function receiptOfficeLine(prefix: string): string {
   const office = RECEIPT_PREFIXES[prefix];
   if (!office) return `${prefix} isn't on USCIS's list of receipt letters, so this number can't tell you which office has your case.`;
-  if (prefix === "IOE") return "IOE is USCIS's online system, so this number names no office and can't tell you which one has your case.";
+  if (prefix === "IOE") return `IOE is ${IOE_SYSTEM}, so this number names no office and can't tell you which one has your case.`;
   return `${prefix} says the number came from the ${office.name}. It can't tell you which office has your case now.`;
 }
 
@@ -288,7 +289,6 @@ export const RECEIPT_SHAPE_MESSAGE =
 export function receiptReadingLine(r: PartialReceipt): string {
   if (!r.prefix) return "A receipt number is three letters, then ten digits.";
   const parts = [r.office ? r.office.name : `${r.prefix}, letters USCIS doesn't list`];
-  if (r.series === "online") parts.push("filed online");
   if (r.fiscalYear !== null) parts.push(`fiscal year ${r.fiscalYear}`);
   if (r.series === "lockbox") parts.push("a lockbox number");
   const left = r.remaining > 0 ? ` ${r.remaining} more ${r.remaining === 1 ? "digit" : "digits"}.` : " Look it up for the rest.";

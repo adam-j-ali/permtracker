@@ -169,7 +169,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           USCIS receipts starting <span className="font-mono">{prefix}</span>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {`How the cases among the ${formatInt(slice.size)} ${online ? "online" : "paper"} receipt numbers that start ${prefix} are moving${asOf ? `, ${formatAsOf(asOf)}` : ""}. ${where}`}
+          {`How the cases among the ${formatInt(slice.size)} receipt numbers that start ${prefix} are moving${asOf ? `, ${formatAsOf(asOf)}` : ""}. ${where}`}
           {paper ? ` They're ${paper.where}.` : ""}
           {orderNote ? ` ${orderNote}` : ""}
         </p>

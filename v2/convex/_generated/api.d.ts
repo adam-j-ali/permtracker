@@ -466,6 +466,7 @@ import type * as lib_receiptReconcile from "../lib/receiptReconcile.js";
 import type * as lib_receiptReconcileStore from "../lib/receiptReconcileStore.js";
 import type * as lib_receiptSlices from "../lib/receiptSlices.js";
 import type * as lib_receiptWatch from "../lib/receiptWatch.js";
+import type * as lib_receiptWords from "../lib/receiptWords.js";
 import type * as lib_redactEmails from "../lib/redactEmails.js";
 import type * as lib_reminderDigest from "../lib/reminderDigest.js";
 import type * as lib_reminderRecipientStore from "../lib/reminderRecipientStore.js";
@@ -1110,6 +1111,7 @@ declare const fullApi: ApiFromModules<{
   "lib/receiptReconcileStore": typeof lib_receiptReconcileStore;
   "lib/receiptSlices": typeof lib_receiptSlices;
   "lib/receiptWatch": typeof lib_receiptWatch;
+  "lib/receiptWords": typeof lib_receiptWords;
   "lib/redactEmails": typeof lib_redactEmails;
   "lib/reminderDigest": typeof lib_reminderDigest;
   "lib/reminderRecipientStore": typeof lib_reminderRecipientStore;

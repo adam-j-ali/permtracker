@@ -18,5 +18,7 @@ describe("how far an LCA's offer is above the prevailing wage", () => {
     expect(offerAbove(pay(128_000, "Year", null, null))).toBeNull();
     expect(offerAbove(pay(128_000, null, 118_000, "Year"))).toBeNull();
     expect(offerAbove(pay(100_000, "Year", 118_000, "Year"))).toBeNull();
+    // A real one, as DOL printed it: outside the range wages are compared in.
+    expect(offerAbove(pay(4_500_055_000, "Year", 39_478, "Year"))).toBeNull();
   });
 });

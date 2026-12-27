@@ -5,7 +5,7 @@
  * /uscis-receipt-blocks/IOE093661 a tenth of one); a name that's neither is a 404. A real block the sample hasn't
  * reached says so, points to its neighbours and stays out of search.
  *
- * Paper receipts have blocks too (Nov 29 2026): /uscis-receipt-blocks/EAC359021 is 10,000 of
+ * Service center numbers have blocks too (Nov 29 2026): /uscis-receipt-blocks/EAC359021 is 10,000 of
  * a center's lockbox numbers, /uscis-receipt-blocks/SRC35304 one day's (convex/lib/receiptBlocks.ts). Until the
  * sample's estimate reaches paper numbers, a paper block's page draws the card from the cases checked there, with no
  * estimated share, and says how its digits are read.
@@ -126,7 +126,7 @@ async function heldForSearch(block: string): Promise<boolean> {
 /** What the block's page holds, for its search snippet and its Dataset node alike. */
 function blockDescription(block: string, parsed: ReturnType<typeof parseBlock>): string {
   return parsed && parsed.series !== "online"
-    ? `Every case we've checked in USCIS receipt block ${block}, paper filings: how many are approved, denied or waiting, form by form.`
+    ? `Every case we've checked in USCIS receipt block ${block}: how many are approved, denied or waiting, form by form.`
     : `Every case's status in USCIS receipt block ${block}: how many are approved, denied or waiting, and the share approved for each form.`;
 }
 
@@ -259,8 +259,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {paper
-            ? `How the cases among the ${formatInt(parsed.size)} paper receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}. They're ${paper.where}.`
-            : `How the cases among the 100,000 online receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`}
+            ? `How the cases among the ${formatInt(parsed.size)} receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}. They're ${paper.where}.`
+            : `How the cases among the 100,000 receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`}
         </p>
       </header>{" "}
       {paper || orderNote ? (

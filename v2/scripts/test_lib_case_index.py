@@ -247,6 +247,10 @@ def check_flag_programs() -> None:
     check("a firm spelling no page claims has no firm page", pick(r, "firm", "firm_slug"), ("Smith Law", None))
     r = ci.merge_dol("pwd", p1, file={**pwd_file, "wage": 95000, "wage_unit": "HOUR"})
     check("a yearly salary under an hourly unit has no yearly figure", pick(r, "wage", "wage_yearly"), (95000.0, None))
+    for wage, unit, yearly in ((4_500_055_000, "YEAR", None), (45, None, None), (1_500_000, "YEAR", 1_500_000.0), (10_000, "YEAR", 10_000.0)):
+        r = ci.merge_dol("pwd", p1, file={**pwd_file, "wage": wage, "wage_unit": unit})
+        check(f"{wage} {unit}: a figure outside the range wages are compared in has no yearly figure",
+              pick(r, "wage", "wage_yearly"), (float(wage), yearly))
 
     # LCAs: live CERTIFIED - WITHDRAWN after the file's certification is a later decision.
     i1 = "I-200-25100-000003"

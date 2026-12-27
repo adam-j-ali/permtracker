@@ -1,7 +1,7 @@
 /**
  * A watched receipt's dated history from USCIS's case status API, as POST /uscis-watched/history takes it (plan N27,
- * "E and L, from USCIS's official API"). The API gives every status with its day (`hist_case_status`) and, for a paper
- * filing, the day the newest one was set (`modifiedDate`; an online filing's answer leaves both dates out). It never
+ * "E and L, from USCIS's official API"). The API gives every status with its day (`hist_case_status`) and, for a service
+ * center number, the day the newest one was set (`modifiedDate`; an IOE number's answer leaves both dates out). It never
  * gives a case's basis, priority date or office, so it can't split employment-based I-485s from family ones.
  *
  * Only for receipts people signed up to watch: USCIS's API terms allow consented users' numbers, never the sample.

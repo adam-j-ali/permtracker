@@ -1,6 +1,6 @@
 import { i140LastDay } from "@/lib/i140LastDay";
 import { seasonalForm } from "@/lib/seasonalForms";
-import { looksYearly } from "@/lib/wageFormat";
+import { wageNote } from "@/lib/wageFormat";
 import type { UnifiedCase } from "@/lib/db/unifiedSearch";
 
 /**
@@ -37,7 +37,7 @@ export const CSV_COLUMNS: readonly { key: string; label: string; get: (r: Unifie
   { key: "wage_unit", label: "wage_unit", get: (r) => r.wageUnit ?? (r.wage !== null && r.program === "perm" ? "Year" : null) },
   // DOL's amount and unit stay as printed; this marks the ones that can't be
   // pay for that unit ($100,000 a month), which every average leaves out.
-  { key: "wage_note", label: "wage_note", get: (r) => (looksYearly(r.wage, r.wageUnit) ? "looks like a yearly salary under this unit" : null) },
+  { key: "wage_note", label: "wage_note", get: (r) => wageNote(r.wage, r.wageUnit)?.short ?? null },
   { key: "industry_code", label: "industry_naics", get: (r) => r.industryCode },
   { key: "industry", label: "industry", get: (r) => r.industryTitle },
   { key: "citizenship", label: "worker_citizenship", get: (r) => r.citizenship },

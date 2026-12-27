@@ -7,7 +7,7 @@ import type { FilingProgram } from "@/lib/filingsByDay";
 import { wageRequestNumber } from "@/lib/caseLinks";
 import { softFail } from "@/lib/softRead";
 import { fileOnlyWhere, liveFileCol, liveFileJoins, PROGRAM_FILES } from "@/lib/wageRequestRanges";
-import { formatWage, looksYearly, LOOKS_YEARLY_SHORT } from "@/lib/wageFormat";
+import { formatWage, withWageNote } from "@/lib/wageFormat";
 
 import { shiftMonth } from "@convex/lib/months";
 
@@ -82,7 +82,7 @@ function wageText(wage: number | null, unit: string | null): string | null {
   const w = wage === null || wage === undefined ? null : Number(wage);
   const text = formatWage(w, unit);
   if (!text) return null;
-  return looksYearly(w, unit) ? `${text} (${LOOKS_YEARLY_SHORT})` : text;
+  return withWageNote(text, w, unit);
 }
 
 const fromLive = (day: string) => (r: LiveRow): DayCase => {

@@ -6,6 +6,7 @@
  * of the form. Decisions wait for a quarter that began after we could count every day's.
  */
 import { formatInt } from "@convex/lib/format";
+import { CENTER_NUMBER } from "@convex/lib/receiptWords";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import type { FormTotal } from "@/lib/uscisForms";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
@@ -48,7 +49,7 @@ export function receiptsCoverage(sample: SampleMonthsDoc | null, form: string, t
   const line =
     per100 >= 99
       ? `These months hold nearly every ${form} USCIS received: we count ${formatInt(ours)} for ${when}, and USCIS reports ${formatInt(theirs)}.`
-      : `These months hold ${per100 < 1 ? "fewer than 1" : per100} of every 100 ${form}s USCIS received: ${formatInt(ours)} of the ${formatInt(theirs)} it reports for ${when}. The rest were filed on paper, or have an online number we can't place in a month.`;
+      : `These months hold ${per100 < 1 ? "fewer than 1" : per100} of every 100 ${form}s USCIS received: ${formatInt(ours)} of the ${formatInt(theirs)} it reports for ${when}. The rest have a ${CENTER_NUMBER}, or an IOE number we can't place in a month.`;
   const decisions =
     `${keys[0]}-01` < DECISIONS_WHOLE_FROM
       ? `We don't set our decisions beside USCIS's total yet. We've counted every day's only since November 30, 2026, and USCIS's newest report covers ${when}.`

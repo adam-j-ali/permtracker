@@ -33,6 +33,7 @@ import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { waitsOf } from "@/lib/weeklyWaits";
 import { DACA_PAGE, INITIAL_REQUESTS_WORDS, RENEWAL_EARLIEST_DAYS, RENEWAL_LATEST_DAYS } from "@convex/lib/daca";
 import { longDate } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
@@ -172,7 +173,7 @@ export default async function DacaPage() {
             </FinePrint>{" "}
             <DacaFiledWeek record={record} />{" "}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              <KeepWhole>{"These are the online I-821Ds in our own large sample of USCIS receipts."}</KeepWhole>
+              <KeepWhole>{`These are the ${withIoeNumbers("I-821Ds")} in our own large sample of USCIS receipts.`}</KeepWhole>
             </p>
           </section>{" "}
           <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
@@ -236,7 +237,7 @@ export default async function DacaPage() {
             </Link>{" "}
             <span className="block">
               <Link href="/uscis-processing-times/i-821d#sample" className="link inline-flex min-h-11 items-center">
-                <KeepWhole>How far USCIS has got with online I-821Ds, month by month</KeepWhole>
+                <KeepWhole>How far USCIS has got with I-821Ds, month by month</KeepWhole>
               </Link>
             </span>{" "}
             <span className="block">

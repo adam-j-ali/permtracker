@@ -16,7 +16,7 @@ const label = (m: string) =>
   new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /**
- * The sample's shares by the month each online case was filed, one form at a time, a year to a page: approved,
+ * The sample's shares by the month each case with an IOE number was filed, one form at a time, a year to a page: approved,
  * denied or closed, still waiting, with a bar, the cases behind it, and the approved share's 95% margin for a month
  * the sample drew from (a month it checked number by number is a count, with no margin).
  *

@@ -2,7 +2,7 @@
 title: "Writing a PERM job description from its SOC code"
 description: "Start a PERM job description from the job's SOC code and O*NET's tasks, keep the requirements the employer's own, and say one job the same way everywhere."
 date: "2026-11-02"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-job-description-from-soc-code.webp"
 imageAlt: "A 1943 sign over a storefront that reads This Way to a Job, U.S. Employment Service"
@@ -16,9 +16,78 @@ featured: false
 published: true
 ---
 
-Start a PERM job description from the case's own SOC code and O*NET's tasks, keeping the requirements the employer's own.
+Start a PERM job description from the case's own SOC code, the government's number for an occupation. O*NET, the Labor Department's public guide to occupations, lists the tasks for each code. The requirements stay the employer's own.
 
-Many firms start from a past case's description, or from a code a colleague remembers. PERM Tracker's free [case app](/for-attorneys) offers O*NET's description and core tasks for the code as a draft to take, trim or leave.
+<StopsFigure
+  stops={[
+    { picture: "find", words: "1. Settle the SOC code", note: "The wage follows it" },
+    { picture: "books", words: "2. Draft the duties", note: "From O*NET's tasks for the code: take, trim or leave each one" },
+    { picture: "scales", words: "3. State the real minimum", note: "What the employer actually requires, checked against the code's Job Zone" },
+    { picture: "folder", words: "4. Use the same words everywhere", note: "Write it once and trace every version back to that text" }
+  ]}
+/>
+
+Many firms start from a past case's description, or from a code a colleague remembers. PERM Tracker's free [case app](/for-attorneys) offers O*NET's description and core tasks for the code as a draft.
+
+## Start from the code
+
+The code comes first because the wage follows it. DOL's National Prevailing Wage Center assigns the code from the job described on the wage request, Form ETA-9141, and DOL sets four wage levels for each code and area.
+
+A description written before the code is settled can drift toward a job with a different wage. So settle it from what employers filed: type the position title into the [job code finder](/soc-codes). It lists the codes employers used for that title, with each one's share, so an unusual pick stands out before it's on a form.
+
+Each code's page shows O*NET's tasks, the median wage employers offered and the titles they used.
+
+## Duties from the job, requirements from the employer
+
+O*NET's tasks are a fair start for the duties, because they describe what people in the occupation do. They say nothing about what this employer requires.
+
+<SideBySide
+  sides={[
+    { name: "Duties", sub: "What the person does", picture: "books" },
+    { name: "Requirements", sub: "What the person must have", picture: "employer" }
+  ]}
+  rows={[
+    { what: "Where they come from", cells: ["O*NET's tasks, trimmed to the real job", "The employer alone"] },
+    { what: "The rule", cells: ["Specific enough to tell a U.S. worker what the job is", "The employer's actual minimum, and normal for the occupation"] },
+    { what: "In the case app's draft", cells: [{ text: "Offered, every task ticked", tint: "good" }, { text: "Never written for you", tint: "aside" }] }
+  ]}
+  note="In order: 20 CFR 656.17(f)(3), 656.17(i)(1) and 656.17(h)(1)."
+/>
+
+"Normal" is measured by the code's Job Zone, O*NET's five-step scale of how much preparation a job takes, which is why the app shows it beside the draft. A requirement above the zone isn't barred. It needs a record of [business necessity](/guides/perm-business-necessity) before the case is filed.
+
+<FinePrint summary="The rule's own words">
+
+"The job requirements, as described, must represent the employer's actual minimum requirements for the job opportunity." 20 C.F.R. § 656.17(i)(1) (2025). Unless documented as a business necessity, they "must not exceed the Specific Vocational Preparation level assigned to the occupation as shown in the O*NET Job Zones." § 656.17(h)(1).
+
+</FinePrint>
+
+## One job, the same words everywhere
+
+The description is read four times, and the four have to agree.
+
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "The wage request", note: "ETA-9141" },
+    { picture: "news", words: "The ads", note: "Nothing in them the PERM form doesn't list" },
+    { picture: "signpost", words: "The notice of filing", note: "The same information as the ads" },
+    { picture: "stamp", words: "The PERM", note: "ETA-9089" }
+  ]}
+/>
+
+Write it once and trace every version back to that text. The case app keeps the description on the case, beside its code and dates, and saves it as a template for the next case with the same job.
+
+<FinePrint summary="The rules on the ads and the notice">
+
+The ads must "[p]rovide a description of the vacancy specific enough to apprise the U.S. workers of the job opportunity" and must "[n]ot contain any job requirements or duties which exceed the job requirements or duties listed on the ETA Form 9089." 20 C.F.R. § 656.17(f)(3), (6).
+
+The notice of filing "must contain the information required for advertisements by § 656.17(f)." § 656.10(d)(4).
+
+</FinePrint>
+
+## How the draft works in the app
+
+On a case with a SOC code, the job description section offers the code's description and its tasks, every task ticked. Untick what doesn't fit and add the rest.
 
 <ScreenshotFigure
   src="/images/for-attorneys/job-suggestion-light.webp"
@@ -29,52 +98,12 @@ Many firms start from a past case's description, or from a code a colleague reme
   aspectRatio={1768 / 1290}
 />
 
-<StepByStep>
-
-<Step number={1} title="Settle the SOC code">
-Type the position title into the [job code finder](/soc-codes) to see the codes employers filed it under. The wage follows the code.
-</Step>
-
-<Step number={2} title="Draft the duties from O*NET's tasks">
-The case app offers the code's description and tasks as a draft to take, trim or leave.
-</Step>
-
-<Step number={3} title="State the employer's actual minimum requirements">
-Check them against the code's Job Zone. A requirement above it needs the business-necessity record before the case is filed.
-</Step>
-
-<Step number={4} title="Use the same words everywhere">
-The ETA-9141, the ads, the notice of filing and the ETA-9089 all carry the description. Write it once and trace every version back to that text.
-</Step>
-
-</StepByStep>
-
-## Start from the code
-
-The code comes first because the wage follows it. The National Prevailing Wage Center assigns the code from the job described on the ETA-9141, and DOL's four wage levels are set per code and area. A description written before the code is settled can drift toward a job with a different wage.
-
-Settle it from what employers filed. Type the position title into the [job code finder](/soc-codes) and it lists the codes employers used for that title, with each one's share, so an unusual pick stands out before it's on a form. Each code's page shows O*NET's tasks, the median wage employers offered and the titles they used.
-
-## Duties from the job, requirements from the employer
-
-O*NET's tasks describe what people in the occupation do, which makes them a fair start for the duties. They say nothing about the employer's requirements, and the case app never writes requirements into the draft.
-
-The requirements are the employer's to state, and the rule is strict about them. "The job requirements, as described, must represent the employer's actual minimum requirements for the job opportunity." 20 C.F.R. § 656.17(i)(1) (2025). They must also be normal for the occupation: unless documented as a [business necessity](/guides/perm-business-necessity), they "must not exceed the Specific Vocational Preparation level assigned to the occupation as shown in the O*NET Job Zones." § 656.17(h)(1).
-
-That's why the app shows the code's Job Zone beside the draft. A requirement above the zone isn't barred, but it needs the business-necessity record before the case is filed.
-
-## One job, the same words everywhere
-
-The description is read four times: on the ETA-9141, in the ads, in the notice of filing and on the ETA-9089.
-
-The ads must "[p]rovide a description of the vacancy specific enough to apprise the U.S. workers of the job opportunity" and must "[n]ot contain any job requirements or duties which exceed the job requirements or duties listed on the ETA Form 9089." § 656.17(f)(3), (6). And the notice of filing "must contain the information required for advertisements by § 656.17(f)." § 656.10(d)(4).
-
-Write it once and trace every version back to that text. The case app keeps the description on the case, beside its code and dates, and saves it as a template for the next case with the same job.
-
-## How the draft works in the app
-
-On a case with a SOC code, the job description section offers the code's description and its tasks, every task ticked. Untick what doesn't fit and add the rest. If the case already has words, the draft goes after them or replaces them after a confirmation. Undo puts the old words back. The code's card on the case page links to its page in the [SOC code database](/soc-codes), with the median wage, the titles employers used and how often DOL certifies the job.
+If the case already has words, the draft goes after them, or replaces them once you confirm. Undo puts the old words back. The code's card links to its page in the [SOC code database](/soc-codes), with the median wage, the titles employers used and how often DOL certifies the job.
 
 ## What this can't tell you
 
-The finder shows what employers filed. It can't say which code the National Prevailing Wage Center will assign to a particular job. O*NET's tasks describe the occupation in general, and the employer's position is its own. The Job Zone is a guide to what's normal for the job. Whether a particular requirement needs business necessity, and whether a description is specific enough, are the attorney's calls.
+The finder shows what employers filed. It can't say which code DOL's wage center will assign to a particular job.
+
+- O*NET's tasks describe the occupation in general, and the employer's position is its own.
+- The Job Zone is a guide to what's normal for the job.
+- Whether a requirement needs business necessity, and whether a description is specific enough, are the attorney's calls.

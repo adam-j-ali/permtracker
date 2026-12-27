@@ -9,6 +9,7 @@
 import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { I140_CENTER_IDS, PLACE_RE, PREMIUM_IDS, REPORT_PLACES_ON, type I140Center, type Premium } from "./reportPlaces";
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { visaAsPrinted } from "@/lib/lcaProfile";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { CASE_DAYS_PARAM, COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
@@ -131,7 +132,7 @@ export interface SearchQuery {
   changedEnd: string | null;
   /**
    * A USCIS receipt's own filters (Dec 9 2026), each alone or with the rest: the form ("I-485"), the service center or
-   * online prefix (the receipt's first three letters, "IOE", "EAC"), the receipt block (convex/lib/receiptBlocks.ts),
+   * prefix (the receipt's first three letters, "IOE", "EAC"), the receipt block (convex/lib/receiptBlocks.ts),
    * the months USCIS received it ("2026-04", both ends whole months), and the days its status last moved. USCIS
    * publishes no employer, law firm, worksite or wage for a receipt, so none is ever matched against one.
    */
@@ -352,7 +353,7 @@ function numbersOf(params: URLSearchParams, refused: string[]): string[] | null 
 
 /** A USCIS form as USCIS names it ("I-485", "I-129F", "N-400"), upper case, or null. */
 export const FORM_RE = /^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$/;
-/** A receipt's first three letters: the online prefix (IOE) or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC). */
+/** A receipt's first three letters: IOE or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC). */
 export const CENTER_RE = /^[A-Z]{3}$/;
 
 /**
@@ -495,7 +496,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     changedTo = [];
   }
   const [changedStart, changedEnd] = rangeOf(get("changed_start"), get("changed_end"), "change", refused);
-  const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? v.toUpperCase() : null), (v) => `"${v}" isn't a visa class`);
+  const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? visaAsPrinted(v) : null), (v) => `"${v}" isn't a visa class`);
   // A receipt's own filters (Dec 9 2026).
   const forms = values("form", (v) => (FORM_RE.test(v.toUpperCase()) ? v.toUpperCase() : null), (v) => `"${v}" isn't a USCIS form (like I-485)`);
   const centers = values(

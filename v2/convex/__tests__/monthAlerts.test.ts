@@ -137,7 +137,7 @@ describe("signing up", () => {
     await update(t, BEFORE);
     const reached = await signUp(t, "d@example.com", "2026-09");
     expect(reached.status).toBe(400);
-    expect(((await reached.json()) as { message: string }).message).toMatch(/already reached I-765s filed online in September 2026/);
+    expect(((await reached.json()) as { message: string }).message).toMatch(/already reached I-765s filed in September 2026/);
     expect((await signUp(t, "d@example.com", "2027-01")).status).toBe(400);
     expect(await rows(t)).toHaveLength(0);
   });
@@ -150,7 +150,7 @@ describe("signing up", () => {
     await finishScheduledNow(t);
     await update(t, AFTER);
     const page = await (await confirm(t, "e@example.com")).text();
-    expect(page).toContain("already reached I-765s filed online in October 2026");
+    expect(page).toContain("already reached I-765s filed in October 2026");
     expect((await rows(t))[0]!.answeredAt).toBeDefined();
     await update(t, AFTER);
     await finishScheduledNow(t);
@@ -166,7 +166,7 @@ describe("the one email", () => {
     await update(t, BEFORE);
     await signUp(t, "f@example.com");
     await finishScheduledNow(t);
-    expect(await (await confirm(t, "f@example.com")).text()).toContain("when USCIS reaches I-765s filed online in October 2026");
+    expect(await (await confirm(t, "f@example.com")).text()).toContain("when USCIS reaches I-765s filed in October 2026");
 
     await update(t, BEFORE);
     await finishScheduledNow(t);
@@ -178,7 +178,7 @@ describe("the one email", () => {
     await finishScheduledNow(t);
     const told = alerts(sends);
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatchObject({ to: "f@example.com", subject: "USCIS has reached I-765s filed online in October 2026" });
+    expect(told[0]).toMatchObject({ to: "f@example.com", subject: "USCIS has reached I-765s filed in October 2026" });
     expect(told[0]!.text).toContain("/uscis-processing-times/i-765/2026-10");
     expect(told[0]!.text).toContain("/prefs?token=");
     expect((await rows(t))[0]).toMatchObject({ answeredMonth: "2026-10" });

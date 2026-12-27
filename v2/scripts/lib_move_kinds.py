@@ -1,6 +1,6 @@
 """What each USCIS status change amounts to, and the changes of each day by kind (scripts/data/uscis_move_kinds.json).
 
-A bare count of changes reads a day USCIS moved thousands of files to its online system as a busy one: on Dec 22 2026,
+A bare count of changes reads a day USCIS moved thousands of files to its electronic system as a busy one: on Dec 22 2026,
 4,975 of the 12,420 changes the sample saw were "Case Migrated To ELIS", with nothing decided. So a change that isn't a
 step is its own kind here, and the chart draws it apart.
 """

@@ -13,7 +13,7 @@ const SHARE: ReceiptMonthShareProps = {
   month: "2026-04",
   label: "April 2026",
   text: [
-    "I-765 cases filed online in April 2026",
+    "I-765 cases filed in April 2026 (IOE numbers)",
     "Approved: 46%, 39,824 cases",
     "Still open: 43%, 36,711 cases",
     "Counted over all 85,754 cases, as of November 30, 2026.",
@@ -21,7 +21,7 @@ const SHARE: ReceiptMonthShareProps = {
   ].join("\n"),
   url: "https://permtracker.app/uscis-processing-times/i-765/2026-04",
   path: "/uscis-processing-times/i-765/2026-04",
-  alt: "I-765 cases filed online in April 2026: 46% approved (39,824), 43% still open (36,711).",
+  alt: "I-765 cases filed in April 2026 (IOE numbers): 46% approved (39,824), 43% still open (36,711).",
 };
 
 describe("ReceiptMonthShare", () => {

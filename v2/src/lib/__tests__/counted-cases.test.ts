@@ -1,5 +1,5 @@
 /**
- * Our counts by the day hold paper receipt numbers beside the online ones, and one line says so (COUNTED_CASES). No
+ * Our counts by the day hold service center numbers beside the IOE ones, and one line says so (COUNTED_CASES). No
  * surface that prints one may call them online cases, or say paper cases are left out, in words of its own.
  */
 import { readFileSync } from "node:fs";

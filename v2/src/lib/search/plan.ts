@@ -629,7 +629,7 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   if (q.socs.length && omit !== "soc_group") attribute("soc_group", q.socs);
   if (q.wageMin !== null) add(`${lead("wage_yearly")} >= ?`, q.wageMin);
   if (q.wageMax !== null) add(`${lead("wage_yearly")} <= ?`, q.wageMax);
-  if (q.visas.length && omit !== "visa_class") attribute("visa_class", q.visas.map((v) => v.toUpperCase()));
+  if (q.visas.length && omit !== "visa_class") attribute("visa_class", q.visas);
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
     args.push(...q.sources.map((s) => `,${s},`));

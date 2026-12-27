@@ -28,7 +28,7 @@ function Ask({ on, first, children }: { on: boolean; first: boolean; children: R
 
 /**
  * The I-140 at each service center, from two sources kept apart: what people reported (a row a kind of premium, never
- * one median over two) and our own checks of that center's paper receipt numbers.
+ * one median over two) and our own checks of that center's receipt numbers.
  */
 export function ServiceCenters({ reports, checks, only, premium = null }: { reports: CenterSummaries | null; checks: SampleCentersDoc | null; only?: string; premium?: PremiumSpeedDoc | null }) {
   // `only` is one center under the sources' own code ("TSC" for Texas), on that center's page.
@@ -76,7 +76,7 @@ export function ServiceCenters({ reports, checks, only, premium = null }: { repo
                 {keepWhole(
                   `of ${formatInt(seen.counted)} I-140s checked, an estimated ${(["approved", "waiting", "denied"] as const)
                     .map((g) => `${formatShareOf(seen[g].estimated, seen.total)} ${g === "waiting" ? "still waiting" : g} (${formatShareOf(seen[g].low, seen.total)} to ${formatShareOf(seen[g].high, seen.total)})`)
-                    .join(", ")} of the center's paper filings in the numbers we check.`,
+                    .join(", ")} of the ${place.prefix} I-140s in the numbers we check.`,
                 )}
               </p>
             ) : null}

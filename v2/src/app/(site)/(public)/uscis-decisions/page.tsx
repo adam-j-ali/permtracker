@@ -64,6 +64,7 @@ import { weekdayBars } from "@/lib/uscisWeekdays";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import { easternDay } from "@convex/lib/time";
 
 import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
@@ -351,7 +352,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                       </li>
                     ))}
                   </ul>{" "}
-                  <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are paper filings.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">IOE is {IOE_SYSTEM}. The other letters name a service center.</p>
                 </div>{" "}
                 {months.length > 0 ? (
                   <div>

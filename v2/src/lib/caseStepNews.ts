@@ -8,6 +8,7 @@
  * and "this" on a client's case, where a line that names the client's office is marked for the privacy mask.
  */
 import { longDate } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { inquiryOfficeAt, stepWords, type Segment, type StepInquiry } from "@/lib/caseInquiry";
 import { formatInt } from "@/lib/format";
 import { I130_MOVED_ID } from "@/lib/i130Moved";
@@ -54,7 +55,7 @@ export function stepNewsLines(s: StepInquiry, whose: "your" | "this"): NewsLine[
     });
   }
   if (over && s.overYear) {
-    lines.push({ key: "over", segments: [{ text: `${cap(what)} has waited over a year. So have ${longWaitsShare(over)} of the online ${s.form}s open now.` }] });
+    lines.push({ key: "over", segments: [{ text: `${cap(what)} has waited over a year. So have ${longWaitsShare(over)} of the ${withIoeNumbers(`${s.form}s`)} open now.` }] });
   }
   const at = office ? officeByCode(office.code) : undefined;
   if (office && at) {

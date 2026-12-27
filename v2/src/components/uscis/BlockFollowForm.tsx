@@ -27,8 +27,8 @@ import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE } from "@convex/lib/blockUpdate";
 
 /**
- * "9366", "09366", "IOE09366", a paper block ("EAC359021") or a whole receipt number, online or paper, read as its
- * block; null when it isn't one. Bare digits are read as an online block, the way people name them in groups.
+ * "9366", "09366", "IOE09366", a service center's block ("EAC359021") or a whole receipt number, read as its
+ * block; null when it isn't one. Bare digits are read as an IOE block, the way people name them in groups.
  */
 export function blockFromInput(raw: string): string | null {
   const s = raw.trim().toUpperCase().replace(/[\s-]/g, "");

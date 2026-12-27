@@ -12,13 +12,15 @@ import { LEVEL_PCT } from "@/lib/uscisWeeks";
 import { federalHolidayName, isBusinessDay } from "@convex/lib/perm/dates/holidays";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
+import { CENTER_NUMBERS, IOE_NUMBERS } from "@convex/lib/receiptWords";
 
 /**
  * What our counts by the day hold, on every surface that prints one (the pages, the bot, the API's descriptions): every
- * case we check, whatever its receipt's letters. The I-129F and the I-601A are all paper and the N-400 is all online, so
- * no share of either is typed. The counts by filing month are apart: they hold IOE numbers alone, and say so.
+ * case we check, whatever its receipt's letters. The I-129F and the I-601A are all service center numbers and the N-400
+ * all IOE numbers, so no share of either is typed. The counts by filing month are apart: they hold IOE numbers alone, and
+ * say so.
  */
-const BOTH_NUMBERS = "online and paper numbers alike";
+const BOTH_NUMBERS = `${IOE_NUMBERS} and ${CENTER_NUMBERS} alike`;
 export const COUNTED_CASES = `the cases in our large sample of USCIS receipts, ${BOTH_NUMBERS}`;
 
 export interface MonthFigures {

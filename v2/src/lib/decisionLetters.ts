@@ -9,6 +9,7 @@
  */
 import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
+import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import { marginWords, sampleShare, type SampleShare } from "@/lib/floors";
 import { rfeMargin, WAIT_MARGIN_MAX, type LetterRfe, type SampleRfeDoc } from "@/lib/rfeSample";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
@@ -43,7 +44,7 @@ export interface DecisionLetters {
 
 export const DECISION_LETTERS_ID = "by-receipt-letters";
 
-const nameOf = (letters: string) => (letters === "IOE" ? "USCIS's online system" : (RECEIPT_PREFIXES[letters]?.name ?? "Not on USCIS's list of receipt letters"));
+const nameOf = (letters: string) => (letters === "IOE" ? IOE_SYSTEM : (RECEIPT_PREFIXES[letters]?.name ?? "Not on USCIS's list of receipt letters"));
 
 /** One form's rows (null for every form); null when it has too few decisions, or all of them carry the same letters. */
 export function decisionLetters(doc: DecisionLettersDoc | null, rfe: SampleRfeDoc | null, form: string | null): DecisionLetters | null {
@@ -88,4 +89,4 @@ export function lettersLine(row: LettersRow): string {
 
 /** What the counts can't say, under every table of them. */
 export const LETTERS_CAUTION =
-  "IOE is USCIS's online system and names no office. We don't check the same part of every set of letters, so a longer bar isn't a busier office. Each set also holds its own kinds of case, so a different share doesn't mean one office is stricter than another.";
+  `IOE is ${IOE_SYSTEM} and names no office. We don't check the same part of every set of letters, so a longer bar isn't a busier office. Each set also holds its own kinds of case, so a different share doesn't mean one office is stricter than another.`;

@@ -515,16 +515,16 @@ describe("a USCIS office's page", () => {
       getSampleMonths.mockResolvedValue(SAMPLE);
     });
 
-    it("shows the newest ended months with their margin and count, says it's online filings only, and links the blocks", async () => {
+    it("shows the newest ended months with their margin and count, says it's IOE numbers only, and links the blocks", async () => {
       const { container } = await page("national-benefits-center");
       const section = container.querySelector("#sample")!;
       const text = (section.textContent ?? "").replace(/\s+/g, " ");
-      expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with online I-485s");
+      expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with I-485s");
       expect([...section.querySelectorAll("[data-source-kind]")].map((f) => f.getAttribute("data-source-kind"))).toEqual(["measured", "measured", "measured"]);
       expect(text).toContain("October 2026");
       expect(text).not.toContain("November 2026");
       expect(text).toContain("of 4,355 cases checked. Approved: likely 0% to 5.0%.");
-      expect(text).toContain("Online (IOE) I-485s only: paper filings aren't in these months.");
+      expect(text).toContain("Only I-485s with IOE numbers are in these months.");
       expect(text).toContain("not this center's alone");
       expect(section.querySelector('a[href="/uscis-receipt-blocks"]')).not.toBeNull();
     });

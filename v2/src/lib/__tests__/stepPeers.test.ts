@@ -190,7 +190,7 @@ it("reads the filing month's share for the case's own form", () => {
   expect(monthStanding("perm", { eta9089FilingDate: "2025-10-04" }, { corpus, figures: null })).toBeNull();
   // Our sample's month: an answer is an approval or a denial, and an answer kept from before the open share was sent says nothing.
   const sampled = (open?: number) => ({ steps: { i485: { measured: { asOf: "2026-12-25", months: [{ month: "2026-06", counted: 38248, share: 0.32, low: 0.31, high: 0.33, open }] } } } }) as never;
-  expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled(0.6) })).toEqual({ who: "online I-485s filed in June 2026", share: 0.4, approved: 0.32, counted: 38248, whole: false });
+  expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled(0.6) })).toEqual({ who: "I-485s with IOE numbers filed in June 2026", share: 0.4, approved: 0.32, counted: 38248, whole: false });
   expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled() })).toBeNull();
 });
 
@@ -240,7 +240,7 @@ describe("people's reports held against USCIS's posted time", () => {
 
 it("calls a long wait shared, never slow, while most who filed the same month still wait", () => {
   const now = go("adjustment", "now", { i485FilingDate: "2025-12-01" })!;
-  const month = (share: number) => ({ who: "online I-485s filed in December 2025", share, approved: share, counted: 900, whole: false });
+  const month = (share: number) => ({ who: "I-485s with IOE numbers filed in December 2025", share, approved: share, counted: 900, whole: false });
   expect(now.you?.pace).toBe("slow");
   expect(paceWords(now, month(0.3))).toBe("Most are still waiting, like you");
   expect(paceWords(now, month(0.6))).toBe("Longer than most so far");

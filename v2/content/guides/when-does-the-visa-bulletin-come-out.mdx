@@ -2,7 +2,7 @@
 title: "When does the visa bulletin come out?"
 description: "The State Department announces no release date for the visa bulletin. When past bulletins were out, from the archive's records, and what USCIS does next."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/when-does-the-visa-bulletin-come-out.webp"
 imageAlt: "A Department of State sign among green hedges outside the Harry S Truman Building in Washington"
@@ -16,44 +16,58 @@ featured: false
 published: true
 ---
 
-The State Department publishes each month's visa bulletin during the month before, and it doesn't announce the day.
+The State Department publishes each month's visa bulletin during the month before, and it doesn't announce the day. Half of past bulletins were out by the 13th.
 
 PERM Tracker's free [visa bulletin page](/visa-bulletin) shows each new bulletin's cutoffs the day it's stored.
 
 ## The short answer
 
-The State Department publishes each month's bulletin during the month before, and it doesn't announce the day. Past bulletins give the best evidence of the day. The chart of when each one was already out is in the [when it comes out section of the visa bulletin page](/visa-bulletin#bulletin-release).
+Expect it around the middle of the month before. Half of past bulletins were out by the 13th, and nine in ten by the 22nd.
 
-Each bar is the share of past bulletins the Internet Archive had captured by that day of the month before. A capture shows a bulletin existed by then, so each one was out on that day or earlier, and the real days run a little ahead of the chart.
+<DayLine
+  start="The 1st of the month before"
+  spans={[
+    { to: 5, tick: "the 5th", when: "The 1st to the 5th", what: "None of the 96 bulletins was out.", tint: "aside" },
+    { to: 13, tick: "the 13th", when: "The 6th to the 13th", what: "49 came out, just over half.", tint: "good" },
+    { to: 22, tick: "the 22nd", when: "The 14th to the 22nd", what: "39 more came out.", tint: "wait" },
+    { to: 31, when: "The 23rd to the 31st", what: "The last 8 came out.", tint: "flat" }
+  ]}
+  note="96 bulletins, January 2018 to July 2026, by the day the Internet Archive first captured each one."
+/>
+
+A capture shows a bulletin existed by then, so some came out a little earlier than their day here. The [visa bulletin page](/visa-bulletin#bulletin-release) has the chart day by day.
 
 ## What happens after it comes out
 
-A bulletin carries two charts for each category and country. Final Action Dates say whose green card can be approved that month. Dates for Filing say who can file an I-485 early, if USCIS allows it.
+USCIS says which of the bulletin's two charts people in the US can file by, usually within a week. The new dates apply from the first of the bulletin's month.
 
-USCIS decides each month which chart people adjusting status in the US use, and says so on its own page. In its words: "We anticipate designating one of the two charts each month and linking to the relevant chart below within one week of DOS's publication of the Visa Bulletin." For October and November 2026 it named the Dates for Filing chart for every employment-based category (its page, read November 2, 2026).
+<StopsFigure
+  stops={[
+    { picture: "news", words: "State publishes it", note: "During the month before" },
+    { picture: "find", words: "USCIS names the chart", note: "Within about a week" },
+    { picture: "month", words: "The dates apply", note: "From the 1st of its month" }
+  ]}
+/>
 
-<StepByStep>
-  <Step number={1} title="State publishes the bulletin">
-    It comes out during the month before, on a day State doesn't announce. The visa bulletin page's chart shows when past ones were out.
-  </Step>
-  <Step number={2} title="USCIS names the filing chart">
-    It does that within about a week, on its [adjustment of status filing charts page](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates/adjustment-of-status-filing-charts-from-the-visa-bulletin).
-  </Step>
-  <Step number={3} title="The new dates apply">
-    They take effect on the first day of the bulletin's month.
-  </Step>
-</StepByStep>
+<SideBySide
+  sides={[{ name: "Final Action Dates" }, { name: "Dates for Filing" }]}
+  rows={[
+    { what: "What it decides", cells: ["Whose green card can be approved", "Who can send the I-485 early"] },
+    { what: "When it counts", cells: [{ text: "Every month", tint: "good" }, { text: "Only in months USCIS takes it", tint: "wait" }] }
+  ]}
+/>
+
+In USCIS's words: "We anticipate designating one of the two charts each month and linking to the relevant chart below within one week of DOS's publication of the Visa Bulletin."
+
+For January 2027 it named the Dates for Filing chart, for family and employment categories alike (its [filing charts page](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates/adjustment-of-status-filing-charts-from-the-visa-bulletin), read December 27, 2026).
 
 October's bulletin starts the government's fiscal year, when the yearly visa numbers reset under that year's limit. The [visa bulletin page](/visa-bulletin) shows what every earlier bulletin for the same month did, and how the State Department set the year's employment limit.
 
 ## How to hear when it lands
 
-Two ways: the visa bulletin page shows each new bulletin the day it's stored, and an email alert tells you when one moves your category and country.
+Leave an email on the [visa bulletin page](/visa-bulletin) for your category and country, and you'll get one email when a new bulletin moves it. The page itself shows each new bulletin the day it's stored.
 
-- The [visa bulletin page](/visa-bulletin) shows each category's cutoff from the State Department's own pages.
-- Leave an email on that page for your category and country, and you'll get one email when a new bulletin moves it.
-- [Your place in the green card line](/tools/i485-queue-position) checks your own date against every bulletin since 2014.
-- This site records its estimate of each bulletin's release day before the bulletin lands and grades it after, on the [estimate scorecard](/estimate-scorecard).
+[Your place in the green card line](/tools/i485-queue-position) checks your own date against bulletins back to June 2005. This site also writes down its estimate of each release day before the bulletin lands, and grades it after on the [estimate scorecard](/estimate-scorecard).
 
 ## What this can't tell you
 

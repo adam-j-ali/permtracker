@@ -2,7 +2,7 @@
 title: "A green card holder's spouse: the F2A wait"
 description: "A permanent resident's spouse needs a visa number, so the visa bulletin decides when. The F2A line, filing the I-485, and what citizenship changes."
 date: "2026-12-25"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/green-card-holder-spouse-f2a.webp"
 imageAlt: "A couple holding hands beside a table laid for a wedding meal"
@@ -15,43 +15,88 @@ seoDescription: "The F2A wait for a permanent resident's spouse: the visa bullet
 published: true
 ---
 
-A permanent resident can sponsor a husband or wife, but the couple usually has to wait for a turn. PERM Tracker's [F2A line](/visa-bulletin/categories/f2a-rest-of-world) shows where that turn has reached in the State Department's visa bulletin. If your spouse is a US citizen instead, read [marrying a US citizen](/guides/marrying-a-us-citizen).
+A permanent resident can sponsor a husband or wife, and the couple waits for a turn in a line called F2A. How long depends on the month: in the January 2027 visa bulletin the line had almost caught up, and only people born in Mexico were about six months behind.
+
+PERM Tracker's [F2A line](/visa-bulletin/categories/f2a-rest-of-world) shows where it has reached, from the State Department's own bulletins. If your spouse is a US citizen instead, read [marrying a US citizen](/guides/marrying-a-us-citizen).
 
 ## A green card holder's spouse needs a visa number, and a citizen's spouse doesn't
 
-The difference is that a citizen's spouse is an immediate relative, with a visa always available, while a permanent resident's spouse is in a limited category called F2A. F2A covers the spouses and unmarried children under 21 of permanent residents ([USCIS](https://www.uscis.gov/green-card/green-card-eligibility/green-card-for-family-preference-immigrants)).
+A citizen's spouse is an immediate relative, with a visa always available. A permanent resident's spouse is in a limited category called F2A, with a set number of visas a year.
 
-Only so many visas go to each category each year. When more people want them than there are, a line forms. The [visa bulletin](/visa-bulletin) is the State Department's monthly list of how far each line has moved.
+<SideBySide
+  sides={[
+    { name: "Citizen's spouse", picture: "rings" },
+    { name: "Green card holder's spouse", picture: "card" }
+  ]}
+  rows={[
+    { what: "A visa number", cells: [{ text: "Always available", tint: "good" }, { text: "When the bulletin reaches your date", tint: "wait" }] },
+    { what: "Filing the I-485 in the US", cells: [{ text: "With the I-130, or any time after", tint: "good" }, { text: "Once a visa is available", tint: "wait" }] },
+    { what: "Time out of status, or work without permission", cells: [{ text: "Excused, if you were admitted or paroled", tint: "good" }, { text: "Usually a bar", tint: "bad" }] }
+  ]}
+/>
+
+F2A covers the spouses and unmarried children under 21 of permanent residents ([USCIS](https://www.uscis.gov/green-card/green-card-eligibility/green-card-for-family-preference-immigrants)). When more people want those visas than there are, a line forms. The [visa bulletin](/visa-bulletin) is the State Department's monthly list of how far each line has moved.
 
 ## If you married before the green card, you may not need F2A
 
-A husband or wife married to the worker or relative when that person got the green card through a preference category can usually get theirs in the same category. The law gives that spouse "the same status, and the same order of consideration" when they accompany or follow to join ([8 U.S.C. 1153(d)](https://www.law.cornell.edu/uscode/text/8/1153)). Employment-based green cards are preference categories.
+The day you married decides which line you're in.
 
-F2A is for the other case, often a marriage that happened after the green card. Which one fits you depends on the dates, so check them before you file anything.
+<Fork
+  ask="When did you marry?"
+  ways={[
+    { when: "Before the green card", then: "Usually the same line your spouse was in", note: "If that green card came through a job or a family preference category", tint: "good" },
+    { when: "After it", then: "Usually F2A", note: "With an I-130 your spouse files", tint: "wait" }
+  ]}
+/>
+
+The law gives a spouse from before the green card "the same status, and the same order of consideration" when they come along or follow later ([8 U.S.C. 1153(d)](https://www.law.cornell.edu/uscode/text/8/1153)). Which one fits you depends on the dates, so check them before you file anything.
 
 ## The I-130 gives you your place in line
 
-Your place in line is your priority date, the day USCIS properly received the [I-130 petition](/uscis-processing-times/i-130) your spouse filed for you. A visa is available when that date is earlier than the bulletin's cutoff for F2A and your country ([USCIS on priority dates](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-and-priority-dates)).
+Your place in line is your priority date, the day USCIS properly received the [I-130 petition](/uscis-processing-times/i-130) your spouse filed for you.
 
-[Every bulletin line](/visa-bulletin/categories) has its own history, and F2A has one for each country the bulletin lists apart. A "C" means no wait in that month. A cutoff can also move backward.
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "USCIS receives the I-130", note: "That day is your priority date" },
+    { picture: "queue", words: "The bulletin reaches your date", note: "Its cutoff for your country is later than your date" },
+    { picture: "stamp", words: "You file the I-485", note: "Or finish at a consulate, if you live abroad" },
+    { picture: "card", words: "The green card is approved", note: "A visa has to be available that day too" }
+  ]}
+/>
+
+A visa is available when your date is earlier than the F2A cutoff for your country of birth ([USCIS on priority dates](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-and-priority-dates)). This is the newest bulletin:
+
+<BulletinRowsNow categories={["F2A"]} charts={["finalAction", "datesForFiling"]} />
+
+"Current" means no wait in that month, and State's own table prints it as "C". A cutoff can also move backward, so look again each month. [Every bulletin line](/visa-bulletin/categories) has its own history.
 
 The I-130 has its own processing time too. USCIS posts one for F2A apart from the citizen's line, on the [I-130 page](/uscis-processing-times/i-130). USCIS has also [decided far fewer I-130s for citizens' close relatives](/blog/uscis-palantir-marriage-cases) than it did a year earlier.
 
 ## File the I-485 only when the date allows
 
-Inside the US, you can file the [I-485](/uscis-processing-times/i-485) once a visa is available on the chart USCIS says to use that month. The bulletin has two charts, Final Action Dates and Dates for Filing. A visa also has to be available when USCIS decides.
+Inside the US, you can file the [I-485](/uscis-processing-times/i-485) once a visa is available on the chart USCIS says to use that month. You can send it together with the I-130 only if a visa would be available right away.
 
-You can file it with the I-130 only if a visa would be available right away. A citizen's spouse inside the US can file the two together at any time.
+In January 2027 that was true for every country. USCIS took family cases by the Dates for Filing chart, and F2A was current on it. A visa also has to be available when USCIS decides.
 
-There's a second difference. To file inside the US, an F2A spouse generally has to be in lawful status and to have kept it since arriving, without ever working without permission ([8 CFR 245.1(b)](https://www.law.cornell.edu/cfr/text/8/245.1)). A citizen's spouse is excused from those particular bars. The law has a few narrow exceptions, and you also need to have been inspected and admitted or paroled.
+To file here, an F2A spouse generally has to be in lawful status and to have kept it since arriving, without ever working without permission ([8 CFR 245.1(b)](https://www.law.cornell.edu/cfr/text/8/245.1)). The law has a few narrow exceptions. You also need to have been inspected and admitted or paroled.
 
 If you live abroad, the visa comes through the National Visa Center and a consulate instead. State has postponed most immigrant visa interviews since about August 25, 2026, which [the interview pause guide](/guides/immigrant-visa-interview-pause) follows.
 
 ## If your spouse becomes a citizen, you leave the line
 
-On the day your spouse naturalizes, a valid F2A petition for you counts as an immediate relative petition. The rule makes the change automatic ([8 CFR 204.2(i)(3)](https://www.law.cornell.edu/cfr/text/8/204.2)).
+On the day your spouse naturalizes, a valid F2A petition for you counts as an immediate relative petition.
 
-From then on you don't wait for the bulletin. Tell USCIS or the National Visa Center and send proof of the citizenship, so your file is treated that way. The [N-400 early filing tool](/tools/n400-early-filing) shows when a permanent resident can first apply.
+<StopsFigure
+  stops={[
+    { picture: "queue", words: "You're in the F2A line", note: "Waiting on the bulletin" },
+    { picture: "certificate", words: "Your spouse naturalizes", note: "The petition changes that day, by itself" },
+    { picture: "email", words: "You tell the agency", note: "USCIS or the National Visa Center, with proof of the citizenship" },
+    { picture: "card", words: "No more waiting on the bulletin", note: "A visa is always available to you" }
+  ]}
+  note="8 CFR 204.2(i)(3)."
+/>
+
+The change is automatic under the [rule](https://www.law.cornell.edu/cfr/text/8/204.2), and sending proof makes sure your file is treated that way. The [N-400 early filing tool](/tools/n400-early-filing) shows when a permanent resident can first apply.
 
 ## What depends on your case
 

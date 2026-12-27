@@ -72,7 +72,7 @@ describe("/uscis-receipt-blocks: receipts issued a day", () => {
   it("leaves the card out until a full week of runs exists", async () => {
     getSampleIssued.mockResolvedValue([day(28, { "I-765": 9_000 }), day(29, { "I-765": 9_000 })]);
     const { container } = render(await UscisReceiptBlocksPage());
-    expect(container.textContent).not.toContain("Online receipts issued a day");
+    expect(container.textContent).not.toContain("IOE receipts issued a day");
   });
 
   it("shows the week's rate, its last day and the top forms", async () => {
@@ -81,7 +81,7 @@ describe("/uscis-receipt-blocks: receipts issued a day", () => {
     );
     const { container } = render(await UscisReceiptBlocksPage());
     const text = container.textContent ?? "";
-    expect(text).toContain("Online receipts issued a day");
+    expect(text).toContain("IOE receipts issued a day");
     expect(text).toContain("16,000");
     expect(text).toContain("issued in the week to Nov 29, most for the I-765, I-485 and I-131.");
   });
@@ -107,7 +107,7 @@ describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
   it("leads with the answer under the title, in 25 words or fewer", async () => {
     const { container } = render(await UscisReceiptBlocksPage());
     const lede = container.querySelector("h1 + p")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    expect(lede).toBe("USCIS has decided at least half the online I-485s filed through March 2026. Type your receipt to see how cases numbered near yours are moving.");
+    expect(lede).toBe("USCIS has decided at least half the I-485s with IOE numbers filed through March 2026. Type your receipt to see how nearby numbers are moving.");
     expect(lede.split(" ").length).toBeLessThanOrEqual(25);
   });
 

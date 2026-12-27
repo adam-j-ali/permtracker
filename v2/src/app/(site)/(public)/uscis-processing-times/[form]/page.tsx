@@ -197,6 +197,7 @@ import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
 import { FEE_SCHEDULE, isPremiumForm, PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
+import { CENTER_NUMBERS, withIoeNumbers } from "@convex/lib/receiptWords";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -897,8 +898,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     sample && sampleShown ? (
       <PageSection foldOnPhone foldOnWide
         id="sample"
-        title={`How far USCIS has got with online ${page.form}s`}
-        foldLine={byMonth ? `At least half of those filed through ${monthWords(byMonth.reached.month)} are decided.` : "Each filing month's share decided, from our sample."}
+        title={`How far USCIS has got with ${page.form}s`}
+        foldLine={byMonth ? `At least half of the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)} are decided.` : "Each filing month's share decided, from our sample."}
       >
         <SampleMonthProgress
           doc={sample}
@@ -979,8 +980,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           doc={paperDoc}
           form={page.form}
           paper={{
-            source: "From our large sample of USCIS receipts, paper filings only, each counted at its newest status.",
-            how: "The I-129F is filed on paper, and the status page shows the day USCIS received it only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
+            source: `From our large sample of USCIS receipts, ${CENTER_NUMBERS} only, each counted at its newest status.`,
+            how: "The status page shows the day USCIS received an I-129F only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
           }}
         />{" "}
         {yourMonth}
@@ -1509,7 +1510,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 {byMonth && sample ? (
                   <div className="object p-4 sm:p-5">
                     <p className="text-base leading-relaxed">
-                      <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : h1b ? " Every kind of I-129 is counted." : ""}`}</KeepWhole>
+                      <KeepWhole>{`By filing month: USCIS has decided at least half the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : h1b ? " Every kind of I-129 is counted." : ""}`}</KeepWhole>
                     </p>{" "}
                     <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
                       Every filing month

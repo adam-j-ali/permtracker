@@ -16,6 +16,7 @@ import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
 import type { ExpectedWindow } from "@convex/lib/expectedStage";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 import { daysBetween } from "@convex/lib/time";
 import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, premiumUsualDays, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
@@ -376,101 +377,104 @@ export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string =>
 const atPlace = (where: string): string =>
   `at ${where === "field offices" ? "its field offices" : /^(field offices and )?Service Center Operations/.test(where) ? where.replace(/^field offices/, "its field offices") : `the ${where}`}`;
 
+/** Our sample's work permit applications: USCIS's status page doesn't show the category. */
+const WORK_PERMITS_SAMPLED = withIoeNumbers("work permit applications (I-765, every category)");
+
 /** What each step is called in a sentence, by kind. */
 const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: string; done: string }> = {
   i485: {
     posted: "employment-based I-485s",
-    sample: "online I-485s",
+    sample: withIoeNumbers("I-485s"),
     reported: "from filing to approval",
     done: "approved",
   },
   ead: {
     posted: "a work permit based on a pending I-485 (category (c)(9))",
-    sample: "online work permit applications (I-765, every category)",
+    sample: WORK_PERMITS_SAMPLED,
     reported: "from the I-485's filing to the work permit",
     done: "in hand",
   },
   ap: {
     posted: "a travel document (advance parole) on Form I-131",
-    sample: "online I-131s, every kind",
+    sample: `${withIoeNumbers("I-131s")}, every kind,`,
     reported: "from the I-485's filing to the travel document",
     done: "in hand",
   },
   i130: {
     posted: "I-130 petitions in your category",
-    sample: "online I-130s",
+    sample: withIoeNumbers("I-130s"),
     reported: "from filing to approval",
     done: "approved",
   },
   i821: {
     posted: "TPS applications (I-821) from the country",
-    sample: "online I-821s",
+    sample: withIoeNumbers("I-821s"),
     reported: "from filing to decision",
     done: "decided",
   },
   i140: {
     posted: "I-140 petitions in your category",
-    sample: "online I-140s",
+    sample: withIoeNumbers("I-140s"),
     reported: "from filing to decision",
     done: "decided",
   },
   tpsEad: {
     posted: "a work permit based on TPS",
-    sample: "online work permit applications (I-765, every category)",
+    sample: WORK_PERMITS_SAMPLED,
     reported: "from filing to the work permit",
     done: "in hand",
   },
   i821d: {
     posted: "DACA requests (I-821D) of your kind",
-    sample: "online I-821Ds",
+    sample: withIoeNumbers("I-821Ds"),
     reported: "from filing to decision",
     done: "decided",
   },
   dacaEad: {
     posted: "a work permit filed with an I-821D (category (c)(33))",
-    sample: "online work permit applications (I-765, every category)",
+    sample: WORK_PERMITS_SAMPLED,
     reported: "from filing to the work permit",
     done: "in hand",
   },
   n400: {
     posted: "N-400s",
-    sample: "online N-400s",
+    sample: withIoeNumbers("N-400s"),
     reported: "from filing to decision",
     done: "decided",
   },
   o1: {
     posted: "O petitions on Form I-129",
-    sample: "online I-129s",
+    sample: withIoeNumbers("I-129s"),
     reported: "from filing to decision",
     done: "decided",
   },
   opt: {
     posted: "a work permit for an F-1 student (category (c)(3))",
-    sample: "online work permit applications (I-765, every category)",
+    sample: WORK_PERMITS_SAMPLED,
     reported: "from filing to decision",
     done: "decided",
   },
   k1: {
     posted: "I-129F fiancé(e) petitions",
-    sample: "online I-129Fs",
+    sample: withIoeNumbers("I-129Fs"),
     reported: "from filing to decision",
     done: "decided",
   },
   h4Stay: {
     posted: "an I-539 to extend or change to H-4 status",
-    sample: "online I-539s, every status",
+    sample: `${withIoeNumbers("I-539s")}, every status,`,
     reported: "from filing to decision",
     done: "decided",
   },
   h4: {
     posted: "a work permit for an H-4 spouse (category (c)(26))",
-    sample: "online work permit applications (I-765, every category)",
+    sample: WORK_PERMITS_SAMPLED,
     reported: "from filing to decision",
     done: "decided",
   },
   i751: {
     posted: "I-751s, removing the conditions on a green card",
-    sample: "online I-751s",
+    sample: withIoeNumbers("I-751s"),
     reported: "from filing to decision",
     done: "decided",
   },

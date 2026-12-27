@@ -12,7 +12,7 @@ export default function ReceiptBlockNotFound() {
   return (
     <NotFoundBody
       title="That isn't a USCIS receipt block"
-      lead="A paper receipt starts with its center's three letters, then the fiscal year USCIS received it. A year that hasn't started can't be on a notice yet, so check the two digits after the letters. An online receipt starts with IOE."
+      lead="A service center number starts with the center's three letters, then the fiscal year USCIS received the case. A year that hasn't started can't be on a notice yet, so check the two digits after the letters. An IOE number doesn't name a year."
     />
   );
 }
