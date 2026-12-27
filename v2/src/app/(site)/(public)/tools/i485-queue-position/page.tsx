@@ -33,6 +33,7 @@ import {
 } from "@/lib/db/publicData";
 import type { I485ChangeTable } from "@/lib/i485/change";
 import { pairKey, type I485CellTable } from "@/lib/i485/position";
+import { I485CountFollow } from "@/components/policy/I485CountFollow";
 import { releaseAnswer, type I485Release } from "@/lib/i485/releases";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -292,6 +293,7 @@ export default async function PlaceInLinePage() {
               />
             </SearchParamsBoundary>
           </PhonePart>
+          <I485CountFollow className="mt-6" />
         </section>{" "}
         {board ? (
           <section id={PLACE_SECTION.board} data-embed="visa-bulletin" className="mt-12 scroll-mt-24">

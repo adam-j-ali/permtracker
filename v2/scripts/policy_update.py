@@ -7,6 +7,9 @@ Only what's new in both senses goes: first held here in the last few days, and p
 source read for the first time brings years of its past with it, and an old document is never news. A document withdrawn
 before it was published is left out.
 
+USCIS's newest counts of pending I-485s go with them, from the days it posted them (perm_docs['i485_releases']): the
+people who follow only those hear when one comes out.
+
 It sends after every pass: an item Convex already holds tells nobody twice, and the repeat sends what a spent pool or an
 address's one email a day held back.
 
@@ -22,13 +25,17 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import block_update as bu  # noqa: E402 - the one poster to Convex's server routes (its address and secret)
-from lib_db import Database, et_date, query_rows  # noqa: E402
+from lib_days import days_between, today_et  # noqa: E402
+from lib_db import Database, et_date, query_rows, read_doc  # noqa: E402
 from lib_policy_feed import HIDDEN  # noqa: E402
 
 SEEN_DAYS = 5
 FRESH_DAYS = 14
 MAX_ITEMS = 200
 DAY_MS = 86_400_000
+# A new count of pending I-485s, as convex/lib/policyAlerts.ts names it, and the page that answers it.
+COUNT_TYPE = "I-485 inventory"
+COUNT_PAGE = "https://permtracker.app/tools/i485-queue-position"
 
 
 def news_items(rows: list[list], now_ms: int) -> list[dict]:
@@ -53,20 +60,45 @@ def news_items(rows: list[list], now_ms: int) -> list[dict]:
     return [{k: v for k, v in i.items() if k != "seen"} for i in out[:MAX_ITEMS]]
 
 
+def printed(day: str) -> str:
+    """"2026-11-09" as a sentence says it: "November 9, 2026"."""
+    d = dt.date.fromisoformat(day)
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+def count_items(posted: dict[str, str], totals: dict[str, int], today: str) -> list[dict]:
+    """USCIS's counts of pending I-485s it posted in the last FRESH_DAYS, each against the count before it."""
+    held = sorted(totals)
+    out = []
+    for as_of, day in posted.items():
+        age = days_between(day, today)
+        if as_of not in totals or age is None or not 0 <= age <= FRESH_DAYS:
+            continue
+        before = held[held.index(as_of) - 1] if held.index(as_of) else None
+        title = f"{totals[as_of]:,} employment-based I-485s were pending on {printed(as_of)}"
+        if before:
+            way = "up" if totals[as_of] >= totals[before] else "down"
+            title += f", {way} from {totals[before]:,} on {printed(before)}"
+        out.append({"documentNumber": f"i485-inventory-{as_of}", "type": COUNT_TYPE, "title": title, "url": COUNT_PAGE, "day": day})
+    return out
+
+
 def main(argv: list[str]) -> int:
     if argv not in ([], ["--dry"]):
         print("usage: policy_update.py [--dry]")
         return 2
     now_ms = int(time.time() * 1000)
+    db = Database()
     rows = query_rows(
-        Database(),
+        db,
         "SELECT document_number, type, title, html_url, publication_date, status, first_seen_at FROM policy_notices "
         "WHERE first_seen_at >= ?", [now_ms - SEEN_DAYS * DAY_MS])
-    items = news_items(rows, now_ms)
+    totals = {str(a): int(n) for a, n in query_rows(db, "SELECT as_of, sum(count) FROM i485_inventory GROUP BY as_of")}
+    items = news_items(rows, now_ms) + count_items((read_doc(db, "i485_releases") or {}).get("posted", {}), totals, today_et().isoformat())
     if argv == ["--dry"]:
         for i in items:
             print(f"{i['day']} {i['type']}: {i['title'][:90]}")
-        print(f"{len(items)} of {len(rows)} rows first held in {SEEN_DAYS} days are news")
+        print(f"{len(items)} to send, from {len(rows)} rows first held in {SEEN_DAYS} days and {len(totals)} I-485 counts")
         return 0
     got = bu.send({"items": items}, "/policy-update")
     print(f"policy update: {len(items)} items, {int(got.get('stored', 0) or 0)} new")

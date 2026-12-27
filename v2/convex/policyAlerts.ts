@@ -31,7 +31,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { cleanGroups, followsItem, groupNames, groupWords, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
+import { cleanGroups, confirmWords, followsItem, i485FollowOpen, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
 
 const log = createLogger("PolicyAlerts");
 
@@ -55,6 +55,13 @@ export const tpsOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => tpsFollowOpen(),
+});
+
+/** For the place in line page and the inventory guide: whether USCIS's I-485 counts can be followed yet (I485_FOLLOW_OPEN). */
+export const i485Open = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => i485FollowOpen(),
 });
 
 /** A follow that hears about new items: confirmed and not stopped. */
@@ -138,16 +145,17 @@ export const sendConfirmation = internalAction({
   handler: async (ctx, args) => {
     try {
       const confirmUrl = actionUrl("/policy-alert/confirm", await makeUnsubscribeToken(args.email, unsubscribeSecret(), "policy-confirm"));
-      const asked = `You asked PERM Tracker to email you when a policy change is recorded: ${groupWords(args.groups)}.`;
+      const { subject, when, picks, title, preview } = confirmWords(args.groups);
+      const asked = `You asked PERM Tracker to email you when ${when}.`;
       const promise = "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.";
       const html = await renderOrTextOnly(ctx, "policyAlerts.sendConfirmation.render", async () => {
         const { FollowConfirm } = await import("../src/emails/FollowConfirm");
-        return FollowConfirm({ kind: "policy", asked, picks: groupNames(args.groups), promise, confirmUrl });
+        return FollowConfirm({ kind: "policy", asked, picks, promise, confirmUrl, title, preview });
       });
       const result = await sendOrQueue(ctx, "policy-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
-        subject: "Confirm your policy change alerts",
+        subject,
         html,
         text: [
           asked,

@@ -47,7 +47,7 @@ import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowabl
 import { parseBlockQueue } from "./lib/blockQueue";
 import { yearNotStarted } from "./lib/receiptBlocks";
 import { FILING_MONTH_ALERTS_CLOSED, consulateMonthAlertsOpen, consulateOfKey, filingMonthAlertsOpen, monthTarget, parseConsulateUpdate, parseMonthUpdate } from "./lib/monthAlerts";
-import { cleanGroups, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
+import { cleanGroups, confirmQuestion, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
 import { isDolQueue, MAIL_KINDS, PREFS_KINDS, seriesLabel, SUBSCRIBER_KINDS, type PrefsKind, type WaitingKind } from "./lib/mailKinds";
@@ -2479,7 +2479,7 @@ http.route({
     if (!token) return badLinkPage();
     const staged = await ctx.runQuery(internal.policyAlerts.pendingForToken, { token });
     return messagePage(
-      "Get an email when a policy change is recorded?",
+      confirmQuestion(staged),
       `We'll email you about ${groupWords(staged)}: at most one email a day, only on a day something is recorded, until you stop.`,
       { post: `/policy-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );

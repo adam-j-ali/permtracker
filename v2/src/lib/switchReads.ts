@@ -12,5 +12,6 @@ export const SWITCH_READS = [
   "employerAlerts:jobsOpen",
   "monthAlerts:consulateOpen",
   "monthAlerts:isOpen",
+  "policyAlerts:i485Open",
   "policyAlerts:tpsOpen",
 ] as const;
