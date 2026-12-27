@@ -34,6 +34,8 @@ import { withAccountUpdates } from "@/lib/uscis/accountUpdates";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
+import { OWN_CASE_TOO } from "@/components/cases/CaseListEmptyState";
+import { SharedWithYouView, useSharedCases } from "@/components/cases/shared/SharedWithYouList";
 import { handleOperationError } from "@/lib/errors";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import type { TimeRange } from "@convex/lib/timelineRange";
@@ -190,6 +192,8 @@ function CaseManagerTimeline() {
 
   // Query ALL cases for the selection modal (unfiltered)
   const allCasesRaw = useQuery(api.cases.list, {});
+  // Only an account with no case of its own shows these, beside its empty timeline.
+  const shared = useSharedCases() ?? [];
 
   // Mutation to update preferences
   // The range and the selection show at once; a failed save puts them back and says so.
@@ -381,6 +385,9 @@ function CaseManagerTimeline() {
           <PageHeading title="Timeline" />
         )}
 
+        {/* A shared case has its own timeline on its own page. */}
+        {totalCaseCount === 0 && shared.length > 0 ? <SharedWithYouView items={shared} /> : null}
+
         {/* Empty: a title, one sentence, one action. With cases, all closed or taken off, the action is the picker. */}
         {totalCaseCount > 0 ? (
           <EmptyScreen
@@ -393,9 +400,13 @@ function CaseManagerTimeline() {
             </Button>
           </EmptyScreen>
         ) : (
-          <EmptyScreen picture="signpost" title="No cases yet" line="Add a case and its stages and dates appear here across time.">
+          <EmptyScreen
+            picture="signpost"
+            title={shared.length > 0 ? OWN_CASE_TOO : "No cases yet"}
+            line="Add a case and its stages and dates appear here across time."
+          >
             <Link href="/cases/new" className={buttonVariants()}>
-              Add your first case
+              {shared.length > 0 ? "Add a case" : "Add your first case"}
             </Link>
           </EmptyScreen>
         )}
