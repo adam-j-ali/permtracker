@@ -1,13 +1,14 @@
 /**
  * Whose recruitment is emailed about: everyone's, except that a person who said the case is their own waits for
  * OWN_RECRUITMENT_REMINDERS_OPEN, in the daily reminders and the Monday email alike. Everything else about their case is
- * reminded either way.
+ * reminded either way. Once it's on, each of their days says their employer does the step, and nobody else's changes.
  */
 import { afterEach, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { OWN_CASE_ROLE } from "../lib/audience";
+import { generateNotificationTitle } from "../lib/notificationHelpers";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 setupSchedulerTests();
@@ -46,10 +47,16 @@ async function remindedAs(jobTitle: string | undefined) {
     await finishScheduledFunctions(t);
     await t.run((ctx) => ctx.db.patch(id, { ...days, progressStatus: "working" }));
   }
-  return async () => ({
-    daily: (await t.query(internal.scheduledJobs.getCasesNeedingReminders, {})).map((r) => r.deadlineType).sort(),
-    monday: (await t.query(internal.scheduledJobs.getDeadlinesForDigest, { userId })).map((d) => d.deadlineType).sort(),
-  });
+  return async () => {
+    const daily = await t.query(internal.scheduledJobs.getCasesNeedingReminders, {});
+    const monday = await t.query(internal.scheduledJobs.getDeadlinesForDigest, { userId });
+    return {
+      daily: daily.map((r) => r.deadlineType).sort(),
+      monday: monday.map((d) => d.deadlineType).sort(),
+      ownWords: [...new Set([...daily, ...monday].map((r) => r.ownWords === true))],
+      titles: daily.map((r) => generateNotificationTitle("deadline_reminder", r)),
+    };
+  };
 }
 
 it("holds recruitment reminders only for someone waiting on their own case, until the switch is on, and nothing else of theirs", async () => {
@@ -61,7 +68,12 @@ it("holds recruitment reminders only for someone waiting on their own case, unti
   for (const role of [undefined, "Other"]) expect(await (await remindedAs(role))()).toEqual(manager);
 
   const waiting = await remindedAs(OWN_CASE_ROLE);
-  expect(await waiting()).toEqual({ daily: ["pwd_expiration"], monday: ["pwd_expiration"] });
+  expect(await waiting()).toMatchObject({ daily: ["pwd_expiration"], monday: ["pwd_expiration"], ownWords: [false] });
   vi.stubEnv("OWN_RECRUITMENT_REMINDERS_OPEN", "on");
-  expect(await waiting()).toEqual(manager);
+  const { ownWords, titles, ...days } = await waiting();
+  expect(days).toEqual({ daily: manager.daily, monday: manager.monday });
+  expect(ownWords).toEqual([true]);
+  for (const title of titles) expect(title).toMatch(/^7 days left for your employer to /);
+  // A law firm's account keeps its own words with the switch on.
+  expect(await (await remindedAs("Immigration Attorney"))()).toEqual(manager);
 });

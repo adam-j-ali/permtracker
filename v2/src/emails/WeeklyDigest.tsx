@@ -15,6 +15,7 @@
 import { Hr, Link, Section } from "react-email";
 
 import {
+  CloseLines,
   DeadlineList,
   DeadlineRows,
   EmailLayout,
@@ -103,6 +104,7 @@ export function WeeklyDigest({
     >
       <Greeting name={digestContent.userName} />
       <DeadlineRows title="Your reminders today" items={rowsOf(reminders, baseUrl)} />
+      <CloseLines items={reminders} />
       {roads ? <Journey {...part} roads={roads} /> : <Summary {...part} />}
       {week ? <FoldedWeek d={week} settingsUrl={settingsUrl} /> : null}
     </EmailLayout>

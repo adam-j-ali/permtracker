@@ -4,7 +4,7 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
-import { permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
+import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState } from "@convex/lib/road/caseRoadView";
 import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
@@ -398,12 +398,12 @@ export const PWD_PASSED_LINE = "DOL has decided most of the requests filed aroun
  */
 export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string, today: string = readerToday()): Partial<Record<CaseRoadStepId, string>> {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
-    const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
+    const { estimatedDate, earliestDate, latestDate, passed } = e.perm.estimate;
     const last = latestDate && latestDate > estimatedDate ? latestDate : estimatedDate;
     if (last < today) return { perm: `A decision was likely by ${day(last)}.` };
-    if (estimatedDate <= today) return { perm: `Likely decided by ${day(last)}.` };
+    if (estimatedDate <= today) return { perm: `${likelyLead({ passed })} decided by ${day(last)}.` };
     const range = earliestDate && latestDate ? (earliestDate <= today ? `, and by ${day(latestDate)}` : `, between ${day(earliestDate)} and ${day(latestDate)}`) : "";
-    return { perm: `Likely decided around ${day(estimatedDate)}${range}.` };
+    return { perm: `${likelyLead({ passed })} decided around ${day(estimatedDate)}${range}.` };
   }
   if (e.step === "pwd") {
     if (e.pwd.passed) return { pwd: PWD_PASSED_LINE };

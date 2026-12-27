@@ -681,13 +681,13 @@ export async function searchEntities(
 /* Estimate                                                            */
 /* ------------------------------------------------------------------ */
 
-/** One wage request's date, as its own page gives it (src/lib/pwdCaseEstimate.ts): a day with a range, or a month. */
 /** How near an estimated day is, in the site's own words; null while it's far off. */
 const howNear = (w: ExpectedWindow, today: string): string | null => {
   const stage = expectedStage(w, today);
   return stage && STAGE_WORDS[stage];
 };
 
+/** One wage request's date, as its own page gives it (src/lib/pwdCaseEstimate.ts): a day with a range, or a month. */
 async function readWageRequestEstimate(caseNumber: string, today: string): Promise<ReadResult<Record<string, unknown>>> {
   const url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
   const [row, disclosed] = await Promise.all([

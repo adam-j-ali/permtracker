@@ -128,6 +128,8 @@ interface DeadlineReminder {
   ownFiling?: boolean;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
+  /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
+  ownWords?: boolean;
   deadlineDate: string; // ISO date string
   daysUntilDeadline: number;
   /** What a notice about the person's own case is kept as told by (lib/caseNotices.ts). */
@@ -302,6 +304,7 @@ export const getCasesNeedingReminders = internalQuery({
               ...(requestNotice ? { requestNotice } : {}),
               ...((requestForm || requestNotice) && isOwnFilingRequest(caseDoc.caseBasis, { form: requestForm, notice: requestNotice }) ? { ownFiling: true } : {}),
               ...(journalAd ? { journalAd } : {}),
+              ...(switches.ownWords ? { ownWords: true } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,
               employerName: caseDoc.employerName,
@@ -1076,7 +1079,8 @@ export const getDeadlinesForDigest = internalQuery({
             deadlineType: type,
             ...(requestForm ? { requestForm } : {}),
             ...(requestNotice ? { requestNotice } : {}),
-              ...(journalAd ? { journalAd } : {}),
+            ...(journalAd ? { journalAd } : {}),
+            ...(switches.ownWords ? { ownWords: true } : {}),
             deadlineDate: date,
             daysUntil,
           });

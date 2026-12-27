@@ -4,7 +4,7 @@
  * One deadline opens on what it is and how far off, with its day large and a button to the case. Several open on the
  * count and the most urgent one, then every row, most urgent first, each its own link. No ask of any kind goes in here.
  */
-import { BigDate, DeadlineList, distance, EmailLayout, Greeting, MainButton, Para, Small, URGENCY_TINT } from "./components";
+import { BigDate, CloseLines, DeadlineList, distance, EmailLayout, Greeting, MainButton, Para, Small, URGENCY_TINT } from "./components";
 import { caseInSentence } from "../../convex/lib/caseLabel";
 import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
 import { SITE_URL } from "../../convex/lib/links";
@@ -27,8 +27,8 @@ export function DeadlineDigest({ userName, items, baseUrl = SITE_URL, settingsUr
   const words = digestItemWords(items);
   const first = items[0];
   const only = items.length === 1 ? first! : null;
-  // A single hearing or notice has a headline of its own ("An immigration court hearing is coming up"); a plain
-  // deadline's is only a count, so its own name and distance say more.
+  // A single hearing or notice has a headline of its own ("An immigration court hearing is coming up"), and so has a
+  // date with its own title; a plain deadline's is only a count, so its own name and distance say more.
   const counted = /^1 (deadline|case date)\b/.test(words.headline);
   const caseUrl = (i: DeadlineDigestItem) => `${baseUrl}/cases/${i.caseId}`;
   return (
@@ -37,20 +37,21 @@ export function DeadlineDigest({ userName, items, baseUrl = SITE_URL, settingsUr
       settingsUrl={settingsUrl}
       hero={{
         title: only && counted ? `${only.deadlineType}: ${distance(only.daysUntil)}` : words.headline,
-        line: only ? caseInSentence(only, "Your case") : first ? `Most urgent: ${first.deadlineType}, ${distance(first.daysUntil)}.` : undefined,
+        line: only ? caseInSentence(only, "Your case") : first && !first.title ? `Most urgent: ${first.deadlineType}, ${distance(first.daysUntil)}.` : undefined,
         tint: first ? URGENCY_TINT[first.urgency] : "blue",
       }}
     >
       <Greeting name={userName} />
       {only ? (
         <>
-          <BigDate deadlineDate={only.deadlineDate} daysUntil={counted ? undefined : only.daysUntil} />
-          {counted ? null : <Para>{only.deadlineType}</Para>}
+          <BigDate deadlineDate={only.deadlineDate} daysUntil={counted || only.title ? undefined : only.daysUntil} />
+          {counted || only.title ? null : <Para>{only.deadlineType}</Para>}
           {only.note ? <Para>{only.note}</Para> : null}
         </>
       ) : (
         <DeadlineList items={items.map((i) => ({ ...i, what: caseInSentence(i, "Your case"), href: caseUrl(i) }))} />
       )}
+      <CloseLines items={items} />
       <MainButton href={only ? caseUrl(only) : `${baseUrl}/dashboard`}>{only ? "Open this case" : "View all cases"}</MainButton>
       {termNotes(items.flatMap((i) => [i.deadlineType, i.note])).map((note) => (
         <Small key={note}>{note}</Small>

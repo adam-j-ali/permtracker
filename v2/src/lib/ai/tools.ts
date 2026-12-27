@@ -1589,4 +1589,4 @@ export const LcaWagesInputSchema = z.object({
 export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
 export const MyRoadInputSchema = z.object({});
-export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";
+export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, when their PERM can be filed, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";

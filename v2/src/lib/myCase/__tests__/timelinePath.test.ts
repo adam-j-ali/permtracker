@@ -93,8 +93,8 @@ describe("the timeline as a path", () => {
     expect(p.steps[1]!.gap).toBe(51);
     const status = p.steps[2]!;
     expect(status.events.map((e) => [e.phrase, e.ahead])).toEqual([
-      ["Status started", false],
-      ["Status ends", true],
+      ["H-1B status started", false],
+      ["H-1B status ends", true],
       ["Six-year limit", true],
     ]);
   });

@@ -26,7 +26,7 @@ export interface DeadlineSwitches {
   i539?: boolean;
   /** A PERM's next wage review and supervised recruitment (dolReviewSteps.ts). */
   dolReview?: boolean;
-  /** The days worked out from a case's recruitment (recruitmentRemindersFor). */
+  /** The days worked out from a case's recruitment (permRemindersFor). */
   recruitment?: boolean;
 }
 
@@ -42,12 +42,15 @@ const RECRUITMENT_DEADLINES: ReadonlySet<string> = new Set<DeadlineType>([
 ]);
 
 /**
- * Whether an account is emailed about its cases' recruitment. A person who said the case is their own, whose employer
- * runs it, only once OWN_RECRUITMENT_REMINDERS_OPEN is "on". Everyone else always: an account that gave no role, or
- * "Other", may be the one who has to act on the day.
+ * How an account's reminders treat its PERM's days. A person who said the case is their own, whose employer runs it, is
+ * emailed about recruitment only once OWN_RECRUITMENT_REMINDERS_OPEN is "on", and from then in their own words
+ * (perm/deadlines/ownCaseWords.ts). Everyone else always, in the words of the one who does the steps: an account that
+ * gave no role, or "Other", may be the one who has to act on the day.
  */
-function recruitmentRemindersFor(profile: Pick<SideProfile, "jobTitle"> | null | undefined): boolean {
-  return audienceOf(profile?.jobTitle) !== "own-case" || process.env.OWN_RECRUITMENT_REMINDERS_OPEN === "on";
+function permRemindersFor(profile: Pick<SideProfile, "jobTitle"> | null | undefined): { recruitment: boolean; ownWords: boolean } {
+  const ownCase = audienceOf(profile?.jobTitle) === "own-case";
+  const open = process.env.OWN_RECRUITMENT_REMINDERS_OPEN === "on";
+  return { recruitment: !ownCase || open, ownWords: ownCase && open };
 }
 
 interface SavedFactSwitches {
@@ -55,13 +58,14 @@ interface SavedFactSwitches {
   opt: boolean;
 }
 
-/** What an account's emails may name: those two, and its recruitment. */
+/** What an account's emails may name: those two, and its recruitment. `ownWords` says a PERM's days as the person waiting on it reads them. */
 export interface EmailedDeadlineSwitches extends SavedFactSwitches {
   recruitment: boolean;
+  ownWords: boolean;
 }
 
 export function emailedDeadlineSwitches(user: SavedFactAccount | null | undefined, profile: Pick<SideProfile, "jobTitle"> | null | undefined): EmailedDeadlineSwitches {
-  return { ...savedFactSwitches(user), recruitment: recruitmentRemindersFor(profile) };
+  return { ...savedFactSwitches(user), ...permRemindersFor(profile) };
 }
 
 /** The two switches that also wait for the account itself: its OPT days, and its first day to file the N-400. */

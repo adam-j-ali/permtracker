@@ -8,7 +8,8 @@ import { withoutCourtDetails } from "@convex/lib/courtHearings";
 import { longDate, monthYear } from "@convex/lib/months";
 import { greenCardPathOf } from "@convex/lib/perm";
 import { i539AnswerDue } from "@convex/lib/i539";
-import { i485Filed } from "@convex/lib/perm/filed";
+import { eta9089Filed, i485Filed } from "@convex/lib/perm/filed";
+import { caseRoadView } from "@convex/lib/road/caseRoadView";
 import { bulletinLineOf, hasNoGreenCard, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { requestsLeft } from "@convex/lib/perm/openRequests";
 import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
@@ -34,6 +35,7 @@ import type { MyReceiptsPayload } from "@/lib/myReceipts";
 import { casePriorityDate, estimatePriorityDate, type ChartKind } from "@/lib/perm";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { rangeText } from "@/lib/greenCardLine";
+import { recruitmentAnswer } from "@/lib/recruitment/answer";
 import { softFail } from "@/lib/softRead";
 import { SITE_URL } from "@/lib/constants/site";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
@@ -119,6 +121,14 @@ export function requestWords(c: HomeCaseInput, today: string): string {
   const answered = entries.map((e) => e.responseSubmittedDate ?? "").sort().at(-1);
   if (!answered) return "This case holds a request with no answer saved, and nothing is due on it: USCIS has decided that form since.";
   return `This case's request was answered on ${longDate(answered) ?? answered}. No other is saved.`;
+}
+
+/** When the PERM can be filed, as the case page answers it (lib/recruitment/answer.ts), or null once it's in, or on a road without one. */
+export function permFilingWords(c: HomeCaseInput, today: string): string | null {
+  const perm = caseRoadView(c as never).find((s) => s.id === "perm");
+  if (!perm || perm.state === "done" || eta9089Filed(c as never)) return null;
+  const { line, notes } = recruitmentAnswer({ ...c }, today);
+  return [line, ...notes].join(" ");
 }
 
 /** The home's answers in the shape the assistant reads: words and dates, no case or receipt number. */
@@ -296,7 +306,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     asOf: today,
     page: PAGE,
     data: {
-      ...(main ? { requestForEvidence: requestWords(main, today) } : {}),
+      ...(main ? { requestForEvidence: requestWords(main, today), whenThePermCanBeFiled: permFilingWords(main, today) } : {}),
       ...(main ? withWhatDecides(homeWords(home), main, priority) : homeWords(home)),
       ...(main
         ? {

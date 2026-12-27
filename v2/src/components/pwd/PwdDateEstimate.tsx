@@ -51,6 +51,8 @@ export function PwdDateEstimate({
   const future = ok && filed > today;
   const est = ok && !future ? estimatePwdDay({ filingDate: filed, today, queue: data.queue, measuredRange: data.measuredRange }) : null;
   const dated = est && est.kind === "estimate" ? est : null;
+  const expected = dated && pwdExpected(dated);
+  const stage = expectedStage(expected, today);
   // That day's requests: how many were filed and how many DOL has finished.
   const sameDay = ok ? filedByDay.find(([d]) => d === filed)?.[1] ?? null : null;
   const waitingThatDay = ok ? data.queue.byDay.find(([d]) => d === filed)?.[1] ?? 0 : 0;
@@ -74,7 +76,7 @@ export function PwdDateEstimate({
             <p className="font-heading text-3xl font-bold leading-tight">
               {finished ? "That day's requests are all decided" : dated.passed ? "DOL has reached that day" : `Around ${weekdayName(dated.date)}, ${longDate(dated.date)}`}
             </p>{" "}
-            {finished ? null : <ExpectedSign w={pwdExpected(dated)} today={today} className="mt-2" />}{" "}
+            {finished ? null : <ExpectedSign w={dated.passed ? null : expected} stage={stage} today={today} className="mt-2" />}{" "}
             <p className="mt-2 text-base text-soft">
               {finished
                 ? "Yours should be too. Find it above by the employer's name, or ask whoever filed it for the determination."
@@ -99,7 +101,7 @@ export function PwdDateEstimate({
                 toLabel="Estimate"
                 today={today}
                 leftWord="to go"
-                leftFill={stageFill(expectedStage(pwdExpected(dated), today))}
+                leftFill={stageFill(stage)}
                 emptyHint="Pick the day it was filed"
                 // The ruler ends at the estimate, so only the earliest date sits on it; the latest is in the sentence above.
                 marks={[{ at: dated.earliest, label: "Earliest" }]}

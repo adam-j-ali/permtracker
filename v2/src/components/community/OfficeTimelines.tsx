@@ -180,7 +180,7 @@ export function OfficeTimelines({
         office={office.code}
         sharePath={sharePath}
         shareLabel={`${office.name}'s timelines`}
-        progress={view && view.total > 0 && view.shared < view.opensAt ? shareProgress(view.shared, view.opensAt, "this office's list") : undefined}
+        progress={view && view.total > 0 && view.shared < view.opensAt ? shareProgress(view, "this office's list") : undefined}
         className="mt-4 max-w-3xl"
       />
 
