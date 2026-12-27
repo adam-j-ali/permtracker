@@ -650,9 +650,8 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   if (q.visas.length && omit !== "visa_class") {
     // Beside an occupation a visa is a test on each of its cases: a visa's own index holds up to a million (Dec 27 2026:
     // one occupation's PERM wage requests read 84,616 pages through it).
-    const visas = q.visas.map((v) => v.toUpperCase());
-    if (q.socs.length && omit !== "soc_group") add(`+visa_class IN (${marks(visas)})`, ...visas);
-    else attribute("visa_class", visas);
+    if (q.socs.length && omit !== "soc_group") add(`+visa_class IN (${marks(q.visas)})`, ...q.visas);
+    else attribute("visa_class", q.visas);
   }
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
@@ -898,7 +897,7 @@ function countsWhere(q: SearchQuery, omit?: FacetField, plus: "" | "+" = ""): { 
   };
   anyOf("program", q.programs);
   anyOf("status_group", q.groups);
-  anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
+  anyOf("visa_class", q.visas);
   anyOf("form", q.forms);
   if (q.receivedFrom) {
     parts.push(`${plus}filed_on >= ?`);
@@ -1634,7 +1633,7 @@ function dailyWhere(q: SearchQuery, lens: Lens, table: IndexTable): { clause: st
   // The table's key starts with the program, so a search of every program names them all: one short read each.
   anyOf("program", q.programs.length ? q.programs : HELD[table]);
   if (q.groups.length) anyOf("status_group", q.groups);
-  if (q.visas.length) anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
+  if (q.visas.length) anyOf("visa_class", q.visas);
   const [from, to] = lens === "filed" ? [q.filedFrom, q.filedTo] : [q.decidedFrom, q.decidedTo];
   if (from) {
     parts.push("day >= ?");

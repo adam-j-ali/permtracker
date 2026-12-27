@@ -82,6 +82,10 @@ export const LCA_VISAS: readonly { key: "h1b" | "e3" | "h1b1Chile" | "h1b1Singap
   { key: "h1b1Chile", dol: "H-1B1 Chile", label: "H-1B1 (Chile)" },
   { key: "h1b1Singapore", dol: "H-1B1 Singapore", label: "H-1B1 (Singapore)" },
 ];
+const LCA_SPELLINGS = new Map(LCA_VISAS.map((v) => [v.dol.toUpperCase(), v.dol]));
+
+/** A visa class typed in any case as DOL's files print it: capitals, but for the LCA's own names for a country's visa. */
+export const visaAsPrinted = (typed: string): string => LCA_SPELLINGS.get(typed.toUpperCase()) ?? typed.toUpperCase();
 
 /** One aggregate row, as the read layer's SQL names it. libSQL may return numbers as strings. */
 export interface LcaProfileRow {

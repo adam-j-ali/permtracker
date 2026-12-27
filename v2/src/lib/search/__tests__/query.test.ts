@@ -101,6 +101,12 @@ describe("parseSearch", () => {
     expect(parseSearch(p("state=CA,ca&state=CA")).query.states).toEqual(["CA"]);
   });
 
+  it("reads a visa typed in any case as DOL prints it, the LCA's own names for a country's visa too", () => {
+    const picked = parseSearch(p("visa=e-3%20australian,H-1B1%20CHILE,h-1b1%20Singapore,h-1b1,not%20in%20usa")).query;
+    expect(picked.visas).toEqual(["E-3 Australian", "H-1B1 Chile", "H-1B1 Singapore", "H-1B1", "NOT IN USA"]);
+    expect(parseSearch(searchToParams(picked)).query.visas).toEqual(picked.visas);
+  });
+
   it("reads changed from, changed to and the change's days, and refuses a move to the same status", () => {
     const { query, refused } = parseSearch(p("changed_from=Analyst%20Review&changed_to=certified,denied&changed_start=2026-11&changed_end=2026-11-30"));
     expect(query).toMatchObject({

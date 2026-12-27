@@ -73,7 +73,7 @@ const SEARCHES: [Partial<SearchQuery>, SlimLead | null][] = [
   [{ text: "engineer", programs: ["perm", "cw1"], groups: ["approved", "waiting"] }, "words"],
   [{ text: "beta worker", filedFrom: "2025-01-03", filedTo: "2026-02-05" }, "words"],
   [{ text: "engineer", states: ["CA", "NOT IN USA"], socs: ["15-1252"], withheld: WITHHELD }, "words"],
-  [{ text: "engineer", employers: ["acme-corp"], visas: ["h-1b"] }, "words"],
+  [{ text: "engineer", employers: ["acme-corp"], visas: ["H-1B"] }, "words"],
   [{ employers: ["acme-corp"], programs: ["pwd"] }, "names"],
   [{ employers: ["acme-corp", "beta-llc"], socs: ["45-2092"], decidedFrom: "2025-02-01" }, "names"],
   [{ firms: ["fragrant-llp"], groups: ["denied", "approved"], states: ["TX"] }, "names"],

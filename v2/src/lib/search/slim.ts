@@ -79,7 +79,7 @@ export function slimTerms(q: SearchQuery, table: IndexTable): { terms: string[];
   anyOf("status_group", q.groups.map((g) => codes.status_group[g]));
   anyOf("state", q.states);
   anyOf("soc", q.socs.map((s) => Number(s.replace("-", ""))));
-  anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
+  anyOf("visa_class", q.visas);
   bound("filed", ">=", day(q.filedFrom));
   bound("filed", "<=", day(q.filedTo));
   bound("decided", ">=", day(q.decidedFrom));
