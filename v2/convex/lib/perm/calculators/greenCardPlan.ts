@@ -501,15 +501,27 @@ function queueBasis(q: QueueDating, what: string): string {
 /** A milestone's name inside a sentence: its label without the note in brackets. */
 const nameOf = (label: string) => label.replace(/ \(.*\)$/, '');
 
+/**
+ * Whether `later` can only happen once `earlier` has. The order they're listed in, but for one pair: in the US the I-485
+ * may go in while the I-140 is still pending (8 CFR 245.2(a)(2)(i)(B)), so its day says nothing about the approval's.
+ */
+function comesAfter(later: Milestone, earlier: Milestone, route: GreenCardRoute): boolean {
+  if (route === 'aos' && earlier === 'i140Approved' && later === 'i485Filed') return false;
+  return MILESTONE_ORDER.indexOf(earlier) < MILESTONE_ORDER.indexOf(later);
+}
+
 /** Dates the reader gave that can't go together, in plain words. */
-function checkKnown(known: PlanInput['known']): string[] {
+function checkKnown(known: PlanInput['known'], route: GreenCardRoute): string[] {
   const out: string[] = [];
-  const given = MILESTONES.filter((m) => known[m.key]);
-  for (let i = 1; i < given.length; i++) {
-    const a = given[i - 1]!;
-    const b = given[i]!;
-    if (known[b.key]! < known[a.key]!) {
-      out.push(`${nameOf(b.label)} (${shortDate(known[b.key])}) is before ${nameOf(a.label)} (${shortDate(known[a.key])}).`);
+  for (const b of MILESTONES) {
+    const on = known[b.key];
+    if (!on) continue;
+    // The latest saved day this one has to follow.
+    const a = MILESTONES.filter((m) => known[m.key] && comesAfter(b.key, m.key, route))
+      .sort((x, y) => (known[x.key]! < known[y.key]! ? -1 : 1))
+      .pop();
+    if (a && on < known[a.key]!) {
+      out.push(`${nameOf(b.label)} (${shortDate(on)}) is before ${nameOf(a.label)} (${shortDate(known[a.key])}).`);
     }
   }
   const cert = known.permCertified;
@@ -529,14 +541,13 @@ function insideFilingDays(r: DayRange, { soonest, closes }: NonNullable<PlanInpu
   return { low: hold(r.low), mid: hold(r.mid), high: hold(r.high) };
 }
 
-/** An estimate never lands after a date the reader gave for a later milestone. */
-function holdUnderKnown(at: Record<Milestone, DayRange | null>, known: PlanInput['known']): void {
-  let ceiling: string | null = null;
-  for (let i = MILESTONE_ORDER.length - 1; i >= 0; i--) {
-    const m = MILESTONE_ORDER[i]!;
+/** An estimate never lands after a date the reader gave for a milestone that has to follow it. */
+function holdUnderKnown(at: Record<Milestone, DayRange | null>, known: PlanInput['known'], route: GreenCardRoute): void {
+  for (const m of MILESTONE_ORDER) {
     const r = at[m];
-    if (known[m]) ceiling = known[m]!;
-    else if (r && ceiling) at[m] = { low: earlier(r.low, ceiling), mid: earlier(r.mid, ceiling), high: earlier(r.high, ceiling) };
+    if (!r || known[m]) continue;
+    const ceiling = MILESTONE_ORDER.flatMap((k) => (known[k] && comesAfter(k, m, route) ? [known[k]!] : [])).sort()[0];
+    if (ceiling) at[m] = { low: earlier(r.low, ceiling), mid: earlier(r.mid, ceiling), high: earlier(r.high, ceiling) };
   }
 }
 
@@ -545,7 +556,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
   const route: GreenCardRoute = input.route ?? 'aos';
   const stages = planStages(route);
   const last: PlanStage = route === 'cp' ? 'consular' : 'i485';
-  const problems = checkKnown(known);
+  const problems = checkKnown(known, route);
   const knownSet = new Set(MILESTONE_ORDER.filter((k) => known[k]));
   const first = MILESTONE_ORDER.find((k) => known[k]) ?? null;
   // With nothing known the plan starts at the wage request, on the day it'll be filed.
@@ -584,7 +595,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
   const settle = (m: Milestone): boolean => {
     const r = at[m];
     const idx = MILESTONE_ORDER.indexOf(m);
-    if (known[m] || idx > reachedIdx) return false;
+    if (known[m] || idx > reachedIdx || (idx < reachedIdx && !comesAfter(input.reached!, m, route))) return false;
     // The step the case stands at is today even when nothing measured dates it, or every step after it goes blank.
     if (idx === reachedIdx) at[m] = fixed(today);
     else if (!r) return false;
@@ -661,7 +672,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
           ? `Premium processing, ${PREMIUM_I140_BUSINESS_DAYS} business days`
           : "USCIS's medians and its 80% figure";
   }
-  holdUnderKnown(at, known);
+  holdUnderKnown(at, known, route);
 
   // The bulletin: the cutoff has to pass the priority date, by its pace or by the people ahead.
   const cell = paceOf(figures, `${input.category}|${input.country}`);
@@ -710,7 +721,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
       : route === 'cp'
         ? "NVC's document review this week, then the consulate's interview wait, an assumption"
         : "USCIS's employment-based medians, the last four quarters";
-  holdUnderKnown(at, known);
+  holdUnderKnown(at, known, route);
 
   // Every step, end to end: the ones before the first date the reader gave are done.
   const state = (start: DayRange, end: DayRange | null): StepState =>
