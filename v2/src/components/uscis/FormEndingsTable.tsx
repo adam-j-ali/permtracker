@@ -9,6 +9,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { formEndings, OTHER_FORMS } from "@/lib/uscis/formEndings";
 import type { SampleMonthsDoc } from "@/lib/uscisSample";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 
 const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Still open", "Cases checked"] as const;
 // A phone keeps approved and still open as columns; the rest print under the form's name.
@@ -23,7 +24,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
       <SectionFold headingId="how-cases-ended-h" title={"How each form\u2019s cases have ended"} foldOnWide line={`Approved, denied and still open for ${rows.length} forms, as of ${formatAsOf(doc.as_of)}.`}>
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>
-          {`The online cases our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
+          {`The ${withIoeNumbers("cases")} our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
         </KeepWhole>
       </p>{" "}
       <ScrollBox label="How each form's cases have ended" className="mt-4">

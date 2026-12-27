@@ -180,13 +180,13 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_receipt_sample",
     title: "Get approval shares from our USCIS receipt sample",
     description:
-      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every online receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. ${W.noWholeReceipt}`,
+      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. ${W.noWholeReceipt}`,
     ops: { getReceiptBlocks: { by: "block" }, getReceiptBlock: { by: "block" }, getReceiptMonths: { by: "month" } },
     pick: (a) => (a.block ? "getReceiptBlock" : a.by === "month" ? "getReceiptMonths" : "getReceiptBlocks"),
     selector: { name: "by", required: false, description: "block when left out.", enum: ["block", "month"] },
     words: {
       form: "Like I-485, the default, or I-765.",
-      near: "An online block (IOE09366): only the 10 either side.",
+      near: "An IOE block (IOE09366): only the 10 either side.",
       block: "One block: IOE and five digits, or a center's letters with six digits (EAC359021) or a year and day (SRC25304).",
     },
     example: { form: "I-485" },

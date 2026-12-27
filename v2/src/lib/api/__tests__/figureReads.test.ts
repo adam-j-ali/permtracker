@@ -632,7 +632,7 @@ describe("the receipt-number sample", () => {
     fits("getReceiptBlock", r);
     if (!r.ok) return;
     expect(r.data).toMatchObject({ block: "EAC359021", series: "lockbox", numbers: 10_000, estimated: false, forms: [], employmentBasedI485: null });
-    expect(r.data.countsNote).toMatch(/hasn't reached this paper block yet/);
+    expect(r.data.countsNote).toMatch(/hasn't reached this one yet/);
     expect(r.data.countsNote).toMatch(/no estimated share/);
     // The neighbours come from the stored counts of the same run: a block with none is passed over.
     expect(r.data).toMatchObject({ before: "EAC359020", after: "EAC359024" });

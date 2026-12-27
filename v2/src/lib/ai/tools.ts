@@ -1546,7 +1546,7 @@ export const ReceiptSampleInputSchema = z.object({
     .string()
     .max(12)
     .optional()
-    .describe('A receipt block: IOE and five digits online (IOE09366), or a paper one (EAC359021, SRC25304). Never a whole receipt number.'),
+    .describe('A receipt block: IOE and five digits (IOE09366), or a service center one (EAC359021, SRC25304). Never a whole receipt number.'),
   form: z.string().max(12).optional().describe('A USCIS form, like I-485 or I-765. I-485 when left out.'),
   byMonth: z.boolean().optional().describe('True for the shares by the month USCIS received the cases instead of by block.'),
 });

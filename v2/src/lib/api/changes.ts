@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.28.1",
+    date: "2026-12-27",
+    changes: [
+      "/uscis/receipt-blocks, /uscis/receipt-blocks/{block} and /uscis/receipt-months: our descriptions called receipt numbers that start with IOE online filings. USCIS gives them to some cases filed on paper too, so the descriptions now say IOE numbers. The series value is still online. No figure changed.",
+    ],
+  },
+  {
     version: "1.28.0",
     date: "2026-12-26",
     changes: [

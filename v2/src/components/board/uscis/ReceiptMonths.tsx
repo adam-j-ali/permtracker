@@ -11,10 +11,11 @@ import { MonthTable } from "@/components/uscis/MonthTable";
 import type { BoardBar, BoardGrain } from "@/lib/boardMonths";
 import { periodLabel, periodOf } from "@/lib/search/periods";
 import { openedMonths, RECEIPT_GRAINS, receiptMonthBars, type PackedBlocks, type PackedForm, type PackedLine } from "@/lib/uscisMonthBars";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 
 /**
  * The USCIS board's receipt months (/uscis-receipt-blocks#receipt-months): one form at a time, every month the sample
- * counted in full as a bar of how its online cases stand now, by month or quarter, each set against the period before
+ * counted in full as a bar of how its IOE numbers stand now, by month or quarter, each set against the period before
  * or a year earlier, the month USCIS has reached in lime; then a month opened in place to its receipt blocks, and the
  * month table's shares (with their margins, for a month the sample drew from). One picker sets the form for all three.
  * The bars are built here from the
@@ -33,7 +34,7 @@ const monthLabel = (m: string) => periodLabel(periodOf(`${m}-01`, "month"));
 
 function schemeFor(f: PackedForm): MonthBarsScheme {
   return {
-    nouns: `online ${f.form}s`,
+    nouns: withIoeNumbers(`${f.form}s`),
     parts: {
       filed: [
         { key: "certified", text: "Approved" },
@@ -81,7 +82,7 @@ export function ReceiptMonths({ forms, blocks, table, today }: ReceiptMonthsProp
                 // The outlined bar is a month counted in full; a month the sample drew from has no bar of its own.
                 f.months.some(([m, a, c, w, o]) => m === f.front && a + c + w + o > 0) ? ", outlined on the bars" : ""
               }.`
-            : `${f.name}: no month has half its online cases decided yet.`,
+            : `${f.name}: no month has half its ${withIoeNumbers("cases")} decided yet.`,
         )}
       </p>{" "}
       {f.mix ? (

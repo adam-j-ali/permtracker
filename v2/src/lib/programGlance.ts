@@ -9,6 +9,7 @@
  */
 
 import { longDate, monthYear } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { Cutoff } from "@/lib/perm";
 import { cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
 import { formatDay } from "@/lib/dolFormat";
@@ -242,9 +243,9 @@ export function awaitingTile(read: Read<{ asOf: string; total: number | null; in
   );
 }
 
-/** The online I-485 month USCIS has decided at least half of, from our sample (the receipt blocks page's lede). */
+/** The month USCIS has decided at least half of, for I-485s with IOE numbers in our sample (the receipt blocks page's lede). */
 export function receiptsTile(read: Read<{ month: string; asOf: string } | null>): GlanceTile | null {
-  return glanceTile(read, { id: "glance-receipts", program: "Receipts", claim: "the newest month of online I-485s USCIS has decided at least half of", href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" }, (d) =>
+  return glanceTile(read, { id: "glance-receipts", program: "Receipts", claim: `the newest month USCIS has decided at least half of, for ${withIoeNumbers("I-485s")}`, href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" }, (d) =>
     d && monthYear(d.month) ? { figure: monthYear(d.month)!, when: `Our sample of USCIS's case status, ${formatDay(d.asOf) ?? d.asOf}` } : null,
   );
 }

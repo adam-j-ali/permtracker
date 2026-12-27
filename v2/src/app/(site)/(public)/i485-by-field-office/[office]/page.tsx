@@ -1240,13 +1240,13 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         {sample && sampleShown ? (
           <section id="sample" className="mt-12 scroll-mt-24" aria-labelledby="sample-h">
             <h2 id="sample-h" className={SECTION_TITLE}>
-              <KeepWhole>{"How far USCIS has got with online I-485s"}</KeepWhole>
+              <KeepWhole>{"How far USCIS has got with I-485s"}</KeepWhole>
             </h2>{" "}
             <div className="mt-5">
               <SampleMonthProgress
                 doc={sample}
                 form="I-485"
-                note="The sample can't tell which office holds a case, so these are every office's online I-485s together, not this center's alone."
+                note="The sample can't tell which office holds a case, so these are every office's together, not this center's alone."
               />
             </div>{" "}
             <FinePrint summary="Where this comes from" className="mt-3">

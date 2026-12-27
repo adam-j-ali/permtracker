@@ -97,7 +97,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     term: "Receipt block",
     slug: "receipt-block",
     definition:
-      "Our name for a run of USCIS receipt numbers next to each other: 100,000 online (IOE) numbers, or 10,000 paper ones. PERM Tracker counts how the cases in each block are moving. USCIS doesn't publish results by block.",
+      "Our name for a run of USCIS receipt numbers next to each other: 100,000 IOE numbers, or 10,000 service center numbers (EAC, LIN and the rest). PERM Tracker counts how the cases in each block are moving. USCIS doesn't publish results by block.",
     see: [{ label: "USCIS receipt blocks", href: "/uscis-receipt-blocks" }],
   },
   {

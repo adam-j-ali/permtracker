@@ -17,7 +17,7 @@ export { longWaitsAnswer, longWaitsQuestion };
 export const LONG_WAITS_ID = "over-a-year";
 
 /**
- * "How many people have been waiting over a year, and is there something I can do?" One form's online cases still open,
+ * "How many people have been waiting over a year, and is there something I can do?" One form's IOE numbers still open,
  * the ones filed over a year ago as the gauge's filled part, and the two steps someone that late can take.
  */
 export function LongWaits({

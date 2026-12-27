@@ -188,7 +188,7 @@ describe("people like you, from the receipt's own month", () => {
       today: TODAY,
     })!;
     expect(h.peers).toMatchObject({
-      line: "38% of the I-485s filed online in May 2026 are decided. Yours is among the 62% still waiting.",
+      line: "38% of the I-485s with IOE numbers filed in May 2026 are decided. Yours is among the 62% still waiting.",
       share: 0.38,
       standing: "waiting",
       href: "/uscis-processing-times/i-485",
@@ -199,7 +199,7 @@ describe("people like you, from the receipt's own month", () => {
   it("puts an approved receipt ahead of the ones still waiting, and names a sampled month as a draw", () => {
     const approved = { ...watched, status: "Case Was Approved", group: "approved" };
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", approved)], figures: { [I485]: withCohort(I485, "I-485", 0.38, false) }, alerts: [], today: TODAY })!;
-    expect(h.peers!.line).toBe("38% of the I-485s filed online in May 2026 are decided. Yours is among them, ahead of the 62% still waiting.");
+    expect(h.peers!.line).toBe("38% of the I-485s with IOE numbers filed in May 2026 are decided. Yours is among them, ahead of the 62% still waiting.");
     expect(h.peers!.standing).toBe("ahead");
     expect(h.peers!.rows[0]!.text).toMatch(/^A random [0-9,]+ of the cases filed that month/);
   });
@@ -207,12 +207,12 @@ describe("people like you, from the receipt's own month", () => {
   it("never calls a denied receipt ahead of anyone", () => {
     const denied = { ...watched, status: "Case Was Denied", group: "denied" };
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", denied)], figures: { [I485]: withCohort(I485, "I-485", 0.38) }, alerts: [], today: TODAY })!;
-    expect(h.peers).toMatchObject({ line: "38% of the I-485s filed online in May 2026 are decided. Yours is among them.", standing: "decided" });
+    expect(h.peers).toMatchObject({ line: "38% of the I-485s with IOE numbers filed in May 2026 are decided. Yours is among them.", standing: "decided" });
   });
 
   it("says a waiting receipt is still waiting when every counted case of its month is decided", () => {
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", watched)], figures: { [I485]: withCohort(I485, "I-485", 1) }, alerts: [], today: TODAY })!;
-    expect(h.peers).toMatchObject({ line: "100% of the I-485s filed online in May 2026 are decided. Yours is still waiting.", standing: "waiting" });
+    expect(h.peers).toMatchObject({ line: "100% of the I-485s with IOE numbers filed in May 2026 are decided. Yours is still waiting.", standing: "waiting" });
   });
 
   it("is nothing without a receipt month on record", () => {
@@ -262,7 +262,7 @@ describe("people like you, on an EB-5 case", () => {
       alerts: [],
       today: TODAY,
     })!;
-    expect(h.peers).toMatchObject({ line: expect.stringContaining("10% of the I-526Es filed online in May 2026"), href: "/uscis-processing-times/i-526e" });
+    expect(h.peers).toMatchObject({ line: expect.stringContaining("10% of the I-526Es with IOE numbers filed in May 2026"), href: "/uscis-processing-times/i-526e" });
   });
 });
 
@@ -505,7 +505,7 @@ describe("which case each line is for, when the account holds more than one", ()
     // Assert
     expect(h.whose).toEqual({ title: "Your case", named: false });
     expect(numberOf(h, R.kin)?.whose).toEqual({ title, named: false });
-    expect(h.peers?.line ?? "").not.toMatch(/I-485s filed online/);
+    expect(h.peers?.line ?? "").not.toMatch(/I-485s with IOE numbers/);
     expect(h.doNow).toBeNull();
   });
 

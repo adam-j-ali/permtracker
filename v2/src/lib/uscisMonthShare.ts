@@ -17,6 +17,7 @@
  */
 
 import { ISO_MONTH_RE, monthYear } from "@convex/lib/months";
+import { IOE_NUMBERS } from "@convex/lib/receiptWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -51,11 +52,11 @@ export function formMonthRow(doc: SampleMonthsDoc, form: string, month: string):
   return monthProgress(doc, form, Number.POSITIVE_INFINITY).find((r) => r.month === month) ?? null;
 }
 
-/** "I-765 cases filed online in April 2026": the heading of the picture, the card and the text. */
+/** "I-765 cases filed in April 2026 (IOE numbers)": the heading of the picture, the card and the text. */
 export function formMonthTitle(form: string, month: string): string {
   const label = ISO_MONTH_RE.test(month) ? monthYear(month) : null;
   if (!label) throw new Error(`not a receipt month: ${month}`);
-  return `${form} cases filed online in ${label}`;
+  return `${form} cases filed in ${label} (${IOE_NUMBERS})`;
 }
 
 /** What a month of a mixed form counts, and where the page gives one kind's own figures. */

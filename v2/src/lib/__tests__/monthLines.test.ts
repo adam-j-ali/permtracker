@@ -15,7 +15,7 @@ describe("how a filing month empties out", () => {
     const got = monthLine(lines, "2026-03")!;
     expect(got.headline).toBe("61 of 100 filed in March 2026 are still waiting, 4 fewer than a month ago.");
     expect(got.before).toEqual({ month: "2025-03", line: "Of those filed a year earlier, in March 2025, it's 35 of 100." });
-    expect(got.basis).toBe("Counted from 1,000 online I-485s, as of January 10, 2027.");
+    expect(got.basis).toBe("Counted from 1,000 I-485s with IOE numbers, as of January 10, 2027.");
     expect(got.points.at(-1)).toEqual({ week: "2027-01-10", now: 61, before: 35 });
   });
 

@@ -13,7 +13,7 @@ describe("monthRowLine", () => {
   const doc = { as_of: "2026-12-24" } as never;
 
   it("says a month older than the listed rows", () => {
-    expect(monthRowLine(doc, "I-130", "2025-10")).toMatch(/^October 2025: 41% approved and 58% still open, of 100 online I-130s we checked, as of /);
+    expect(monthRowLine(doc, "I-130", "2025-10")).toMatch(/^October 2025: 41% approved and 58% still open, of 100 I-130s with IOE numbers we checked, as of /);
   });
 
   it("says nothing for a month the sample holds no figure for", () => {

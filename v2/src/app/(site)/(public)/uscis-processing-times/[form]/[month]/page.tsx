@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ISO_MONTH_RE, monthYear } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { formPage } from "@/lib/uscisForms";
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { page, month } = await sharedMonth(params);
   const title = formMonthTitle(page.form, month);
   // No figure: a preview keeps these words for weeks. The text people paste carries the figures, with their day.
-  const description = `Where the online ${page.form} cases filed in ${monthYear(month)} stand: approved, denied or closed, and still open, from our large sample of USCIS receipts.`;
+  const description = `Where the ${withIoeNumbers(`${page.form} cases`)} filed in ${monthYear(month)} stand: approved, denied or closed, and still open, from our large sample of USCIS receipts.`;
   return {
     title,
     description,

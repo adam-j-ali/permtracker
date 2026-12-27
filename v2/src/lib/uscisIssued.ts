@@ -1,7 +1,7 @@
 /**
- * Online receipts USCIS issues a day, from the sample's census (Batch 3, Nov 25 2026).
+ * IOE receipts USCIS issues a day, from the sample's census (Batch 3, Nov 25 2026).
  *
- * Online (IOE) numbers aren't issued in the order cases are received, so a day's receipts can't be counted by received
+ * IOE numbers aren't issued in the order cases are received, so a day's receipts can't be counted by received
  * day. The census walks each online block up to the newest issued number every day; the cases it finds between two
  * walks that each reached that edge are the cases issued in between (counted in the sample's own export, loaded as
  * perm_docs 'uscis_sample_issued'). One walk's span can be a few overnight hours, when few people file, so the figure

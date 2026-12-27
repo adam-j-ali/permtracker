@@ -231,7 +231,7 @@ describe("describeTypedReceipt: one reading for every box a receipt is typed in 
   });
 
   it("adds the year and the series as they arrive, and stops counting once it's whole", () => {
-    expect(describeTypedReceipt("IOE09")).toEqual({ tone: "info", text: "USCIS online filing (ELIS), filed online. 8 more digits." });
+    expect(describeTypedReceipt("IOE09")).toEqual({ tone: "info", text: "USCIS's electronic system (ELIS). 8 more digits." });
     expect(describeTypedReceipt("EAC2112312345")?.text).toBe("Vermont Service Center, fiscal year 2021. Look it up for the rest.");
     expect(describeTypedReceipt("EAC2190012345")?.text).toBe("Vermont Service Center, fiscal year 2021, a lockbox number. Look it up for the rest.");
   });

@@ -9,6 +9,7 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { mixNote } from "@/lib/uscisMonthShare";
 import { monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { MONTH_NAMES } from "@convex/lib/months";
+import { IOE_NUMBERS, withIoeNumbers } from "@convex/lib/receiptWords";
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 
@@ -42,13 +43,13 @@ export async function UscisSampleNow({ form }: { form: string }) {
       <p className="text-lg font-semibold leading-relaxed">
         {keepWhole(
           reached
-            ? `USCIS has decided at least half the online ${form}s filed through ${monthWords(reached.reached.month)}: ${progressShare(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} checked cases.`
-            : `No month has half its online ${form}s decided yet, among months with 30 or more cases in our sample.`,
+            ? `USCIS has decided at least half the ${withIoeNumbers(`${form}s`)} filed through ${monthWords(reached.reached.month)}: ${progressShare(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} checked cases.`
+            : `No month has half its ${withIoeNumbers(`${form}s`)} decided yet, among months with 30 or more cases in our sample.`,
         )}
       </p>{" "}
       <figcaption className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {keepWhole(
-          `From our large sample of USCIS receipts, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. Online (IOE) filings only.${mix ? ` ${mix}` : ""}`,
+          `From our large sample of USCIS receipts, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. ${IOE_NUMBERS} only.${mix ? ` ${mix}` : ""}`,
         )}{" "}
         <Link href={href} className="link">
           {keepWhole(`Every filing month for the ${form}`)}

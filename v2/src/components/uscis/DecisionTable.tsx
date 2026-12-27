@@ -9,9 +9,9 @@ import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { DECISION_COLUMNS, type ShownDecision } from "@/lib/uscisDecisions";
 
-/** The days a block's cases were received, as one short phrase; "Paper filing" for a number with no online block. */
+/** The days a block's cases were received, as one short phrase, or that they aren't known (a service center number's). */
 export function receivedWords(r: Pick<ShownDecision, "receivedFrom" | "receivedTo">): string {
-  if (!r.receivedFrom || !r.receivedTo) return "Paper filing";
+  if (!r.receivedFrom || !r.receivedTo) return "Received day not known";
   const from = formatAsOf(r.receivedFrom) ?? r.receivedFrom;
   return r.receivedFrom === r.receivedTo ? from : `${from} to ${formatAsOf(r.receivedTo) ?? r.receivedTo}`;
 }

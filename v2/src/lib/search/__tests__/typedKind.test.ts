@@ -12,7 +12,7 @@ describe("a number read as it's typed", () => {
     ["A-23001-0001", "perm", "PERM case, in the older form. 1 more digit."],
     ["P-100-2612", "wage", "Wage request. 7 more digits."],
     ["P-400-26125", "wage", "H-2B wage request from May 2026. 6 more digits."],
-    ["IOE09", "receipt", "USCIS receipt, filed online. 8 more digits."],
+    ["IOE09", "receipt", "USCIS receipt, in USCIS's electronic system. 8 more digits."],
     ["LIN 35", "receipt", "USCIS receipt from the Nebraska Service Center. 8 more digits."],
   ])("reads %s", (typed, kind, says) => {
     expect(readTyped(typed)).toEqual({ kind, says });

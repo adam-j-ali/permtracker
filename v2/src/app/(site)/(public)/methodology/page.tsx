@@ -35,6 +35,7 @@ import { formatInt } from "@/lib/format";
 import { MAX_BAND_DAYS, type PassedRange } from "@/lib/perm";
 import { passedRangeText } from "@/lib/rangeCoverage";
 import { PERM_PASSED_AHEAD } from "@convex/lib/expectedStage";
+import { IOE_NOT_HOW_FILED, IOE_SOURCE } from "@convex/lib/receiptWords";
 import { SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
@@ -576,7 +577,17 @@ export default async function MethodologyPage() {
             <li>A block whose every number we checked is a count, with no margin.</li>{" "}
             <li>A receipt number typed into the lookup can join the sample, and it&apos;s counted apart.</li>{" "}
             <li>Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.</li>{" "}
-            <li>Paper filings at the service centers aren&apos;t in these shares yet. They&apos;re online filings only.</li>
+            <li>
+              The shares by filing month count IOE numbers only. Service center numbers (EAC, LIN and the rest) have
+              shares by block, once the sample covers the block.
+            </li>{" "}
+            <li>
+              {IOE_NOT_HOW_FILED}{" "}
+              <a href={IOE_SOURCE} target="_blank" rel="noopener noreferrer" className="link">
+                USCIS&apos;s account page
+              </a>{" "}
+              says so.
+            </li>
             </ul>
           </div>{" "}
           <div className="border-t-2 border-border pt-4">

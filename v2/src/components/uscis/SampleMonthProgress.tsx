@@ -19,6 +19,7 @@ import {
 } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { MONTH_NAMES } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 
 /** How many columns the chart draws at most: the newest months that have a share to show. */
 const COLUMNS = 12;
@@ -40,8 +41,8 @@ const MONTH_NOTE: Partial<Record<string, string>> = {
 /** How many filed that month are still open, in words: a count where every number was checked, else the share of those checked. */
 const stillOpen = (r: MonthProgress, form: string, dated: string) =>
   (r.counts
-    ? `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)}, ${formatInt(r.counts.open)} (${shareOf(r.open, r.counted)}) were still open on ${dated}. We checked every one.`
-    : `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)} that we checked, ${shareOf(r.open, r.counted)} were still open on ${dated}.`) + (MONTH_NOTE[r.month] ?? "");
+    ? `Of the ${formatInt(r.counted)} ${withIoeNumbers(`${form}s`)} filed in ${monthWords(r.month)}, ${formatInt(r.counts.open)} (${shareOf(r.open, r.counted)}) were still open on ${dated}. We checked every one.`
+    : `Of the ${formatInt(r.counted)} ${withIoeNumbers(`${form}s`)} filed in ${monthWords(r.month)} that we checked, ${shareOf(r.open, r.counted)} were still open on ${dated}.`) + (MONTH_NOTE[r.month] ?? "");
 
 const tip = (r: MonthProgress) =>
   [
@@ -62,7 +63,7 @@ export function monthHasRow(doc: SampleMonthsDoc, form: string, month: string): 
 export function monthRowLine(doc: SampleMonthsDoc, form: string, month: string): string | null {
   const r = formMonthRow(doc, form, month);
   if (!r) return null;
-  const counted = r.full ? `of ${formatInt(r.counted)} online ${form}s, every one checked` : `of ${formatInt(r.counted)} online ${form}s we checked`;
+  const counted = r.full ? `of ${formatInt(r.counted)} ${withIoeNumbers(`${form}s`)}, every one checked` : `of ${formatInt(r.counted)} ${withIoeNumbers(`${form}s`)} we checked`;
   return `${monthWords(month)}: ${shareOf(r.approved, r.counted)} approved and ${shareOf(r.open, r.counted)} still open, ${counted}, as of ${formatAsOf(doc.as_of) ?? doc.as_of}.`;
 }
 
@@ -73,7 +74,7 @@ const decidedOf = (r: MonthProgress) => 1 - r.open;
 const agoWords = (n: number) => `${n} ${n === 1 ? "month" : "months"} ago`;
 
 /**
- * Which filing months USCIS is deciding, for one form's online cases (Nov 30 2026, replacing three cards of the newest
+ * Which filing months USCIS is deciding, for one form's IOE numbers (Nov 30 2026, replacing three cards of the newest
  * months alone, which always read low because their cases had barely started): how many of the newest half-decided
  * month still wait, then a column per month, how many of every 100 are decided, the newest at the right. Every month's
  * outcomes are written out in the list under it.
@@ -104,7 +105,7 @@ export function SampleMonthProgress({
   mix?: SampleMix | null;
   /** What the marked month's row says under its count: the page's own facts for someone who filed that month. */
   markedNote?: ReactNode;
-  /** For a form filed on paper: what its months are counted from, in place of the online sample's words. */
+  /** For a form with service center numbers: what its months are counted from, in place of the IOE sample's words. */
   paper?: { source: string; how: string };
   /** How much of USCIS's own total these months hold, and why the decisions have no such figure yet (uscisCoverage). */
   coverage?: { line: string; decisions: string | null } | null;
@@ -113,7 +114,7 @@ export function SampleMonthProgress({
   if (rows.length === 0) return null;
   const reached = monthReached(rows);
   const dated = formatAsOf(doc.as_of);
-  const which = `${paper ? "" : "online "}${form}s`;
+  const which = paper ? `${form}s` : withIoeNumbers(`${form}s`);
   const shareFor = (r: MonthProgress): ReceiptMonthShareProps | null => {
     if (!share || !dated || r.counted <= 0) return null;
     const s = buildFormMonthShare({ form, slug: share.slug, row: r, asOf: doc.as_of, mix });
@@ -204,7 +205,7 @@ export function SampleMonthProgress({
           <ColumnChart
             className="mt-3 max-w-3xl"
             tone="green"
-            label={`${paper ? "" : "Online "}${form}s decided of every 100 filed, by filing month`}
+            label={`${which} decided of every 100 filed, by filing month`}
             unit="Decided of every 100"
             format={(n) => `${Math.round(n)}`}
             showMax={false}
@@ -235,7 +236,7 @@ export function SampleMonthProgress({
       {/* What is counted and when stays open under the chart; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
-          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Online (IOE) ${form}s only: paper filings aren't in these months. ${note ? `${note} ` : ""}From our large sample of USCIS receipts, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
+          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Only ${which} are in these months. ${note ? `${note} ` : ""}From our large sample of USCIS receipts, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
         )}{" "}
         <Link href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block

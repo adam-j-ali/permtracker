@@ -5,6 +5,7 @@
  */
 import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { daysBetween } from "@convex/lib/time";
 import { meetsFloor } from "@/lib/floors";
 
@@ -81,7 +82,7 @@ export function monthLine(lines: FormMonthLines, month: string): MonthLine | nul
   return {
     month,
     headline: `${of100(open, cases)} filed in ${filed} ${open === cases ? "are all" : "are"} still waiting${moved(lines, row)}.`,
-    basis: `Counted from ${formatInt(cases)} online ${lines.form}s, as of ${longDate(asOf)}.`,
+    basis: `Counted from ${formatInt(cases)} ${withIoeNumbers(`${lines.form}s`)}, as of ${longDate(asOf)}.`,
     before: earlier ? { month: earlier[0], line: `Of those filed a year earlier, in ${monthYear(earlier[0])}, it's ${lowerFirst(of100(earlier[2].at(-1) ?? 0, earlier[1]))}.` } : null,
     points: lines.weeks.map((week, i) => ({
       week,

@@ -14,8 +14,8 @@ Five datasets, each in `<slug>-<snapshot day>/` under the output folder:
   `daily_decisions` series scripts/build_daily_decisions.py counts, added up by month);
 - pwd-requests-waiting: PERM prevailing wage requests waiting by receipt month, as DOL's processing-times page
   printed the counts on each date (the readings' wage backlog table);
-- uscis-online-decided-by-month: the USCIS receipt sample's shares by form and receipt month for online filings, from
-  perm_docs 'uscis_sample_months' (shares and counts only).
+- uscis-online-decided-by-month: the USCIS receipt sample's shares by form and receipt month for IOE numbers, from
+  perm_docs 'uscis_sample_months' (shares and counts only). The slug and the title are the published deposit's.
 
 Each folder holds the data as CSV (and Parquet when pyarrow is installed), a README in plain words, CITATION.cff, a
 Zenodo metadata file (.zenodo.json) and SHA256SUMS. The snapshot day (Eastern) is in the folder's and the data file's
@@ -636,14 +636,14 @@ SPECS: dict[str, Spec] = {s.slug: s for s in (
     Spec(
         slug="uscis-online-decided-by-month",
         title="USCIS online filings decided, by form and receipt month (sample)",
-        summary="For each USCIS form filed online, and each month USCIS received the filings, how many cases USCIS's "
-                "public Case Status page shows as approved, denied, closed, withdrawn or still open. Each is given as "
-                "a count and a share, and the decided and approved shares carry a 95% range. No receipt number and no "
-                "single case is in this file.",
+        summary="For each USCIS form's cases whose receipt numbers start with IOE, and each month USCIS received them, "
+                "how many cases USCIS's public Case Status page shows as approved, denied, closed, withdrawn or still "
+                "open. Each is given as a count and a share, and the decided and approved shares carry a 95% range. No "
+                "receipt number and no single case is in this file.",
         columns=(
             Column("receipt_month", "month", "The month USCIS received the filings, YYYY-MM."),
             Column("form", "text", "The USCIS form: I-485, I-765, N-400 and so on."),
-            Column("counted_in_full", "bool", "It's true where every online receipt number in the month's range was "
+            Column("counted_in_full", "bool", "It's true where every IOE receipt number in the month's range was "
                                               "checked, so the shares are counts with no range. It's false where the "
                                               "month was sampled, so the shares are estimates."),
             Column("cases", "count", "Cases of this form the sample holds for the month. The next seven columns add up "
@@ -673,13 +673,13 @@ SPECS: dict[str, Spec] = {s.slug: s for s in (
         source_url="https://egov.uscis.gov/",
         site_page=f"{SITE}/uscis-receipt-blocks",
         keywords=("USCIS", "case status", "processing times", "I-485", "I-765", "immigration", "green card",
-                  "online filing"),
+                  "receipt number"),
         made=(
             "Each day we check a spread of receipt numbers on USCIS's public Case Status page and record the status "
             "it shows. Numbers are drawn at random across each month's range, and the newest numbers are also checked "
-            "one by one. A number counts once, at the newest status we saw for it. We then count each month's online "
-            "cases by form and status.",
-            "A month is counted in full once every online receipt number in its range has been checked: its shares "
+            "one by one. A number counts once, at the newest status we saw for it. We then count each month's cases "
+            "by form and status.",
+            "A month is counted in full once every IOE receipt number in its range has been checked: its shares "
             "are then counts. Before that, a month is sampled, each share is weighted to the size of each part of the "
             "month's range, and it comes with a 95% margin.",
         ),
@@ -688,8 +688,9 @@ SPECS: dict[str, Spec] = {s.slug: s for s in (
             "time.",
             "A decided case's page shows only the day of the decision, so its receipt month comes from the receipt "
             "numbers around it.",
-            "It covers online (IOE) filings only. Paper filings at the service centers move at their own pace and "
-            "aren't here.",
+            "It covers receipt numbers that start with IOE only. Those that start with a service center's letters (EAC, "
+            "LIN and the rest) aren't here. An IOE number doesn't show how a case was filed: USCIS gives them to some "
+            "cases filed on paper too.",
             "In a sampled month the counts are the cases checked, and the shares are weighted, so a share isn't the "
             "count divided by the cases.",
             "A month's decided share climbs as the month ages, so the newest months read low. The month the sample is "

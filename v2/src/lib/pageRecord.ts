@@ -101,7 +101,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 109,
     llms: "data",
     about:
-      "Type a receipt number or block, online (IOE) or paper (EAC, WAC, LIN, SRC, NBC, MSC, YSC), to see how cases filed near it are moving: the share of each online block's sampled cases USCIS shows as approved, per form, with a 95% margin, the newest block where approvals appear, and each paper block's cases checked so far by status. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From a large sample of USCIS receipts. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
+      "Type a receipt number or block, an IOE number or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC), to see how cases filed near it are moving: the share of each IOE block's sampled cases USCIS shows as approved, per form, with a 95% margin, the newest block where approvals appear, and each service center block's cases checked so far by status. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From a large sample of USCIS receipts. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
   },
   {
     path: "/uscis-case-status",
@@ -813,7 +813,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, service center (online or a paper lockbox) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
+      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
   },
   {
     path: "/uscis-first-in-first-out",

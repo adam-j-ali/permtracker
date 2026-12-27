@@ -71,6 +71,7 @@ import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
+import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
@@ -226,7 +227,7 @@ export function CenterPick({ uid, form, set }: { uid: string; form: TimelineInpu
       </select>
       <p id={`${uid}-i485-center-hint`} className="mt-1.5 text-sm text-muted-foreground">
         The receipt&apos;s first three letters name it: LIN Nebraska, SRC Texas, EAC Vermont, WAC California, YSC Potomac,
-        MSC or NBC the National Benefits Center. IOE means it was filed online and names none.
+        MSC or NBC the National Benefits Center. IOE is {IOE_SYSTEM} and names none.
       </p>
     </div>
   );
