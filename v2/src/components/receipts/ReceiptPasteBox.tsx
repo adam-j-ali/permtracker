@@ -8,13 +8,14 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { api } from "@convex/_generated/api";
 import { MAX_PASTED_RECEIPTS, MAX_RECEIPTS_A_PASTE, receiptsInText } from "@convex/lib/receiptPaste";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
+import { cn } from "@/lib/utils";
 import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 type Room = NonNullable<FunctionReturnType<typeof api.receiptPaste.room>>;
@@ -35,7 +36,16 @@ export function pasteSaid(r: Reply, email: string): string {
     .join(" ");
 }
 
-export function ReceiptPasteBox({ room }: { room: Room }) {
+export function ReceiptPasteBox({
+  room,
+  className,
+  children,
+}: {
+  room: Room;
+  className?: string;
+  /** At the end of the opened part. */
+  children?: ReactNode;
+}) {
   const add = useMutation(api.receiptPaste.add);
   const boxId = useId();
   const hintId = useId();
@@ -62,7 +72,7 @@ export function ReceiptPasteBox({ room }: { room: Room }) {
   };
 
   return (
-    <details className="group/paste border-t border-border px-5 py-1">
+    <details className={cn("group/paste border-t border-border px-5 py-1 first:border-t-0", className)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
         <span>Follow many receipts by email</span>{" "}
         <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-4 shrink-0 fold-caret" />
@@ -104,7 +114,8 @@ export function ReceiptPasteBox({ room }: { room: Room }) {
           </p>{" "}
           <p className="mt-3 text-sm text-muted-foreground">Save a number on a case at any time, and it moves to that case with its emails still on.</p>
         </div>
-      )}
+      )}{" "}
+      {children}
     </details>
   );
 }

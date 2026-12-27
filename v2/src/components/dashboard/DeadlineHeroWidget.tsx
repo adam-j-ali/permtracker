@@ -125,7 +125,7 @@ function NoCasesPanel(): ReactNode {
 export function DeadlineHeroLoadingSkeleton(): ReactNode {
   return (
     <section className="object" aria-busy={true} aria-label="Deadlines">
-      <WidgetHeader title="Deadlines" />
+      <WidgetHeader title="Deadlines" boxed />
       <div className="p-5">
         <Skeleton variant="line" className="h-7 w-full max-w-xl" />
         <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
@@ -166,7 +166,7 @@ export default function DeadlineHeroWidget(): ReactNode {
       {data.overdue.length > 0 ? (
         <div data-testid="deadlines-late-strip" aria-hidden="true" className="h-1.5 bg-destructive" />
       ) : null}
-      <WidgetHeader id="deadlines-title" title="Deadlines" count={noCases ? undefined : total} action={
+      <WidgetHeader boxed id="deadlines-title" title="Deadlines" count={noCases ? undefined : total} action={
           <span className="flex flex-wrap items-center justify-end gap-x-4">
             <PrintWeek items={[...data.overdue, ...data.thisWeek]} />{" "}
             <WidgetLink href="/calendar">Calendar</WidgetLink>

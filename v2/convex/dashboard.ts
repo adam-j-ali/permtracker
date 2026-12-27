@@ -24,6 +24,7 @@ import {
   mapDeadlineType,
 } from "./lib/dashboardHelpers";
 import { easternDay } from "./lib/time";
+import { lastStepOf } from "./lib/lastStep";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { needsStepFigures } from "../src/lib/caseRoadView";
 import { pastDol, waitsOnDol } from "../src/lib/dolWait";
@@ -464,6 +465,7 @@ export const getRecentActivity = query({
       .slice(0, RECENT_ACTIVITY_SHOWN);
 
     // Build RecentActivityItem array
+    const today = easternDay();
     return recentCases.map((c) => ({
       id: c._id,
       caseNumber: c.caseNumber,
@@ -472,8 +474,9 @@ export const getRecentActivity = query({
       ...givenNameOf(c),
       ...((ownTitle) => (ownTitle ? { ownTitle } : {}))(ownTitleAlone(c)),
       positionTitle: c.positionTitle,
-      // Added, until something on it changes; what changed isn't kept, so nothing is said of it.
+      // Added, until something on it changes. After that, the last step its own dates hold.
       ...(c.updatedAt <= c.createdAt ? { action: "Added" } : {}),
+      ...((lastStep) => (lastStep ? { lastStep } : {}))(lastStepOf(c, today)),
       timestamp: c.updatedAt ?? c._creationTime,
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,

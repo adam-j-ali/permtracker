@@ -37,7 +37,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { checkStamp } from "@/lib/live";
 import { formName, reachedLine, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
-import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
+import { WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
 import { PendingLink } from "@/components/ui/pending-link";
 import { FoldCaret } from "@/components/data/Fold";
@@ -161,8 +161,8 @@ type Followed = NonNullable<FunctionReturnType<typeof api.caseReceipts.mine>>["f
 /** Receipts the account's address follows by email that no saved case holds: each with its status and its page. */
 function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
   return (
-    <div className="border-t-2 border-border px-5 pb-4 pt-3">
-      <h3 className="text-sm font-bold">Followed by email{" "}</h3>{" "}
+    <div className="border-t-2 border-border px-3 pb-3 pt-3 first:border-t-0 sm:px-4">
+      <h3 className="text-base font-bold">Followed by email{" "}</h3>{" "}
       <PagedList listClassName="divide-y divide-border" items={followed} noun="receipts" label="Receipts followed by email" render={(f) => (
           <li key={f.receipt} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
             <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4" data-private>
@@ -192,37 +192,46 @@ export default function MyReceiptsWidget(): ReactNode {
   if (!list || (receipts.length === 0 && followed.length === 0 && !room)) return null;
   const state: FiguresState = failed ? "failed" : data ? "ready" : "loading";
   const sampleUnreadable = data?.unreadable.includes("sample") ?? false;
+  // Several numbers at once: the search box takes a pasted list. With the paste box, it sits inside it: one way in for
+  // one receipt (the heading's link), one for many.
+  const several = (
+    <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
+      Look up several numbers at once
+    </PendingLink>
+  );
   return (
-    <section id="my-receipts" aria-labelledby="my-receipts-title" className={WIDGET_CONTAINER_CLASSES}>
+    <section id="my-receipts" aria-labelledby="my-receipts-title">
       <WidgetHeader
         id="my-receipts-title"
         title="Your receipts"
-        count={receipts.length + followed.length}
-        action={<WidgetLink href="/uscis-case-status">Check another receipt</WidgetLink>}
+        count={receipts.length + followed.length || undefined}
+        action={<WidgetLink href="/uscis-case-status">Check or follow a receipt</WidgetLink>}
       />
-      {receipts.length > 0 ? (
-        <PagedList listClassName="divide-y divide-border px-5" items={receipts} noun="receipts" label="Your receipts" render={(item) => (
-            <MyReceiptRow
-              key={`${item.caseId}:${item.receipt}`}
-              item={item}
-              figures={data?.figures[item.receipt]}
-              state={state}
-              sampleUnreadable={sampleUnreadable}
-              canWatch={list.canWatch}
-              road={data?.roads?.[item.receipt]}
-              steps={data?.steps ?? null}
-            />
-          )} />
-      ) : null}
-      {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
-      {room ? <ReceiptPasteBox room={room} /> : null}{" "}
-      <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" offer={receipts.length === 0 || receipts.some((r) => r.watch.state !== "on")} />{" "}
-      {/* Several numbers at once: the search box takes a pasted list. */}
-      <p className="border-t border-border px-5 py-1 text-sm">
-        <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
-          Look up several numbers at once
-        </PendingLink>
-      </p>
+      <div className="border-2 border-border bg-card">
+        {receipts.length > 0 ? (
+          <PagedList className="px-3 sm:px-4" listClassName="divide-y divide-border" items={receipts} noun="receipts" label="Your receipts" render={(item) => (
+              <MyReceiptRow
+                key={`${item.caseId}:${item.receipt}`}
+                item={item}
+                figures={data?.figures[item.receipt]}
+                state={state}
+                sampleUnreadable={sampleUnreadable}
+                canWatch={list.canWatch}
+                road={data?.roads?.[item.receipt]}
+                steps={data?.steps ?? null}
+              />
+            )} />
+        ) : null}
+        {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
+        {room ? (
+          <ReceiptPasteBox room={room} className="px-3 sm:px-4">
+            <p className="border-t border-border py-1 text-sm">{several}</p>
+          </ReceiptPasteBox>
+        ) : (
+          <p className="border-t border-border px-3 py-1 text-sm sm:px-4">{several}</p>
+        )}
+      </div>{" "}
+      <ReceiptCadenceLine className="mt-3 text-sm text-muted-foreground" offer={false} />
     </section>
   );
 }
