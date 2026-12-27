@@ -267,7 +267,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           ) : null}
         </div>
       </section>{" "}
-      <section aria-label="PERM right now" className="border-b-3 border-border">
+      <section aria-label="PERM right now" className="border-b-3 border-border bg-tint">
         <div className={`mx-auto ${HOME_WIDTH} px-4 pb-12 sm:px-8 sm:pb-16`}>
           {/* The pictures stand across the line between the two grounds. */}
           <HomeTasks className="relative z-10 -mt-8" /> <HeroSteps className="mt-6" />{" "}
