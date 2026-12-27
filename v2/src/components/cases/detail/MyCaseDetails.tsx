@@ -900,6 +900,7 @@ function RoadStep({
         ) : null}{" "}
         {trend ? <TrendChip trend={trend} className="mr-5 mt-3" /> : null}{" "}
         {road?.usual ? <StepUsualLine figure={`Usually ${road.usual.figure}`} source={road.usual.source} className={cn(leg && "mt-3")} /> : null}{" "}
+        {road?.waitsOn ? <StepUsualLine figure={road.waitsOn} source={null} /> : null}{" "}
         {road?.beside?.c.when === "ahead" ? <StepUsualLine figure={aheadWords(road.beside.c, road.beside.lead)} source={besideWords(road.beside.c)} /> : null}{" "}
         {!opened && coming.length > 0 ? <Facts caseId={caseId} of={step.title} fields={coming} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-4" /> : null}{" "}
         {lineCard && caseData ? (
