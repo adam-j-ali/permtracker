@@ -39,6 +39,7 @@ const NOT_A_NAME: Record<string, Record<string, string>> = {
   "src/lib/wageLevelEstimate.ts": { "${o.jobZone}": "a Job Zone's number" },
   "convex/lib/bulletinPushWords.ts": { "${line}": "a visa bulletin line" },
   "src/lib/ai/undoActions.ts": { "${params.role}": "spouse or child" },
+  "src/lib/stepPeers.ts": { "${COUNTRY_WORDS[country]}": "one of the four countries with their own visa bulletin line" },
   "src/lib/dailyUpdate.ts": { "${weekday}": "a day of the week", "${next}": "a day of the week" },
   "convex/lib/dolPlace.ts": { '${role === "spouse" ? "spouse" : "child"}': "spouse or child" },
   "convex/lib/perm/calculators/priorityDate.ts": { "${petitionFormOf(c)}": "a form's number" },

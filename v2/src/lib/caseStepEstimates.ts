@@ -672,6 +672,16 @@ function reportsStand(s: ReportedStep | null | undefined, posted: OfficialTime |
   return !posted || !s || typeof s.p90 !== "number" || s.p90 >= posted.min * DAYS_PER_MONTH;
 }
 
+/**
+ * The same rule for a comparison (src/lib/stepPeers.ts): whether people who reported this step may stand for a case.
+ * `ownOffice`: they're the people at the case's own office, held against that office's own time where USCIS posts one.
+ * An I-130 whose category isn't known has no time to hold them against, and no comparison.
+ */
+export function reportsAgree(step: "i130" | "i140" | "i485" | "ead" | "ap", p90: number, ownOffice: boolean, figures: StepFiguresPayload, c: EstimateCaseDates): boolean {
+  const posted = step === "i485" && ownOffice ? officeOwnTime(figures, c) : officialTimeFor(step, figures, c);
+  return posted ? p90 >= posted.min * DAYS_PER_MONTH : step !== "i130";
+}
+
 /** USCIS's posted I-485 time for the case's category at its very office; null where it posts one for every office together. */
 function officeOwnTime(figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
   const row = i485PostedRow(c as Record<string, unknown>);

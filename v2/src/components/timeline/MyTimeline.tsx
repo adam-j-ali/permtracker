@@ -12,6 +12,7 @@ import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { TrendChip } from "@/components/data/FigureRow";
 import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
+import { TimelineSummary, type SummaryStep } from "@/components/timeline/TimelineSummary";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { useStepPeers } from "@/hooks/useStepPeers";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
@@ -21,15 +22,15 @@ import { dayPicture, stepPicture } from "@/lib/dayPictures";
 import { restingLabel, roadWindowWords, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
-import { daysByStep, legOf, likelyWords, type Leg, type LegStop } from "@/lib/myCase/timelineLegs";
+import { daysByStep, legOf, roadStretches, likelyWords, type Leg, type LegStop } from "@/lib/myCase/timelineLegs";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathEvent, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { forCase, type CaseName } from "@/lib/myCase/whose";
 import { dayCount, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { monthsText, stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
 import { besideStep, decidedOn, pathGlance } from "@/lib/stepBesideRoad";
-import { comparePosted, postedStepOf, postedTimeOf, type PostedComparison } from "@/lib/stepPosted";
-import { aheadDays, compareStep, finishedTogether, inUnits, monthStanding, type PeerCase, type PeerStep, type StepComparison } from "@/lib/stepPeers";
+import { comparePosted, paperPosted, postedPace, postedStepOf, postedTimeOf, type PostedComparison } from "@/lib/stepPosted";
+import { aheadDays, compareStep, finishedTogether, inUnits, monthStanding, paceWords, type PeerCase, type PeerStep, type StepComparison } from "@/lib/stepPeers";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +67,8 @@ export function MyTimeline({
   title = "Your timeline",
   titlePrivate = false,
   of = null,
+  view = "steps",
+  onOpen,
 }: {
   caseData: Record<string, unknown>;
   today: string;
@@ -79,6 +82,10 @@ export function MyTimeline({
   titlePrivate?: boolean;
   /** Which case this is, under a title that doesn't say, when the account keeps more than one. */
   of?: CaseName | null;
+  /** Every step in full, or the whole road on one screen (TimelineSummary). */
+  view?: "steps" | "summary";
+  /** A step pressed in the summary, by its row's id in the full view. */
+  onOpen?: (rowId: string) => void;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
   // A TPS, DACA, naturalization, O-1 or OPT road has no green card at its end: its own words when it rests
@@ -106,7 +113,7 @@ export function MyTimeline({
   const peers = useStepPeers(!timeline && !ownForm, caseData.caseBasis);
   const own = caseData as PeerCase;
   const hereAt = glance.here?.index ?? -1;
-  const beside = path.steps.map((s) => (timeline || ownForm ? null : besideStep(s, path, hereAt, own, peers, today)));
+  const beside = path.steps.map((s) => (timeline || ownForm ? null : besideStep(s, path, hereAt, own, peers, figures, today)));
   // Where too few people reported the step, USCIS's posted time for the case's own form, category and office.
   const posted = path.steps.map((s, i): PostedComparison | null =>
     timeline || beside[i] || (s.state !== "now" && s.state !== "done") ? null : comparePosted(s.key, s.state, caseData, figures, today, decidedOn(s)),
@@ -125,7 +132,7 @@ export function MyTimeline({
     if (!c || c.when !== "ahead") return {};
     const before = path.steps[i - 1];
     const days = before && window && windowRow === before.key && (s.key === "petition" || s.key === "card") ? aheadDays(c, window, today) : null;
-    const faster = s.key === "petition" && c.unit === "day" && caseData.caseBasis !== "family" ? compareStep("petition", "ahead", { ...own, i140PremiumProcessing: true }, peers, today) : null;
+    const faster = s.key === "petition" && c.unit === "day" && caseData.caseBasis !== "family" ? compareStep("petition", "ahead", { ...own, i140PremiumProcessing: true }, peers, figures, today) : null;
     return {
       lead: s.key === "undecided" ? "If you file an I-485" : null,
       dates: days ? { ...days, supposing: s.key === "petition" ? `If it's filed the day your ${before!.title} is decided` : "If your I-485 is approved on time" } : null,
@@ -135,6 +142,47 @@ export function MyTimeline({
   const H = heading;
   const Step = heading === "h1" ? "h2" : "h3";
   const caseId = typeof caseData._id === "string" ? caseData._id : null;
+  const rowId = (key: string) => `step-${caseId ?? "case"}-${key}`;
+  if (view === "summary" && t.events.length > 0) {
+    const { estimate, soon, soonWords, here } = nextOf(glance, path, window);
+    const at = glance.here?.index ?? -1;
+    const month = at >= 0 && beside[at]?.when === "now" ? monthStanding(path.steps[at]!.key as PeerStep, own, { corpus, figures }) : null;
+    const pace = at >= 0 && beside[at]?.when === "now" ? paceWords(beside[at]!, month) : null;
+    const since = glance.since;
+    const parts = roadStretches(path, today);
+    const total = parts.reduce((sum, p) => sum + p.days, 0);
+    return (
+      <TimelineSummary
+        label={title}
+        first={heading === "h1"}
+        heading={
+          <H className={cn("font-heading text-2xl font-bold leading-tight", heading === "h1" && "sm:text-3xl")} {...(titlePrivate ? { "data-private": true } : {})}>
+            <KeepWhole>{title}</KeepWhole>
+          </H>
+        }
+        under={
+          of ? (
+            <p className="text-base leading-tight text-muted-foreground" {...(of.named ? { "data-private": true } : {})}>
+              <KeepWhole>{forCase(of)}</KeepWhole>
+            </p>
+          ) : null
+        }
+        total={total > 0 ? `${dayCount(total)} ${glance.finished ? "in all" : "so far"}` : null}
+        since={glance.first && !glance.finished ? day(glance.first.date) : null}
+        next={[
+          ...(estimate && here ? [{ key: "likely", term: estimateTerm(estimate, today), value: estimateValue(estimate, today), note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: true }] : []),
+          ...(soon ? [{ key: "soon", term: soonWords, value: day(soon.date), note: `in ${dayCount(soon.inDays)}`, picture: dayPicture(soonWords), likely: false }] : []),
+          ...(!estimate && !soon && here && since ? [{ key: "here", term: here.state === "stopped" ? `${here.title} denied` : here.title, value: here.state === "stopped" ? day(since.date) : `${dayCount(since.days)} so far`, note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: false }] : []),
+        ]}
+        parts={[
+          ...parts.map((p, i) => ({ key: String(i), days: p.days, color: p.step < 0 ? null : colorOf(path.steps[p.step]!.key) })),
+          ...(estimate && estimate.to > today ? [{ key: "likely", days: daysBetween(today, estimate.to), color: null, likely: true }] : []),
+        ]}
+        steps={path.steps.map((s, i) => summaryStep(s, legs[i]!, { here: s.key === hereKey, behind: i < hereAt, beside: beside[i] ?? null, posted: posted[i] ?? null, usual: usualOf(s) ?? postedAhead(s, i), color: colorOf(s.key) }))}
+        onOpen={(key) => onOpen?.(rowId(key))}
+      />
+    );
+  }
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -191,13 +239,19 @@ export function MyTimeline({
             {path.steps.map((s, i) => (
               <LegRow
                 key={s.key}
+                id={rowId(s.key)}
                 s={s}
                 leg={legs[i]!}
                 usual={beside[i] || posted[i] ? null : (usualOf(s) ?? postedAhead(s, i))}
                 posted={posted[i] ?? null}
                 editHref={caseId ? `/cases/${caseId}/edit?field=i485FieldOffice` : null}
                 beside={beside[i] ? { c: beside[i]!, month: s.state === "now" ? monthStanding(s.key as PeerStep, own, { corpus, figures }) : null, ...aheadOf(s, i) } : null}
-                onTheWay={(field) => (field && s.key === "adjustment" && ON_THE_WAY[field] ? compareStep(ON_THE_WAY[field]!, "done", own, peers, today) : null)}
+                onTheWay={(field, days) => {
+                  const step = field && s.key === "adjustment" ? ON_THE_WAY[field] : undefined;
+                  if (!step) return null;
+                  const c = compareStep(step, "done", own, peers, figures, today);
+                  return c ? stopPace(c) : (step === "ead" || step === "ap") && days !== null ? PAPER_PACE[paperPosted(step, days, caseData, figures) ?? "none"] : null;
+                }}
                 window={windowRow === s.key ? window : null}
                 here={hereKey === s.key}
                 behind={glance.here !== null && i < glance.here.index && s.state === "ahead"}
@@ -215,6 +269,65 @@ export function MyTimeline({
 }
 
 type BesideProps = Parameters<typeof StepBeside>[0];
+
+const estimateTerm = (w: RoadWindow, today: string): string => (w.to < today ? "Was likely by" : (windowSourceWords(w, day) ?? likelyWords(w, today)));
+const estimateValue = (w: RoadWindow, today: string): string => windowSpan(w, today).replace(/^Was likely by /, "");
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** What's next on the road: the likely days of the step they're at, and the nearest date already set. */
+function nextOf(glance: RoadGlance, path: TimelinePath, window: RoadWindow | null) {
+  const here = glance.here ? path.steps[glance.here.index]! : null;
+  // A date on the step they're at reads in its own words ("Interview"); one on another step says its step.
+  const soon = glance.comingUp;
+  const soonWords = soon ? (here && soon.step === here.title ? (here.events.find((e) => e.date === soon.date)?.label ?? soon.label) : soon.label) : "";
+  // The estimate is said in the answer only when it's for the step they're at; its leg draws it on its own line.
+  return { here, soon, soonWords, estimate: window && here && WINDOW_STEP[window.step] === here.key ? window : null };
+}
+
+/** A step as the summary draws it: its days, its dates and, once it's over, how that compares, in a few words each. */
+function summaryStep(s: PathStep, leg: Leg, { here, behind, beside, posted, usual, color }: { here: boolean; behind: boolean; beside: StepComparison | null; posted: PostedComparison | null; usual: StepUsual | null; color: string }): SummaryStep {
+  const from = leg.start?.date ?? null;
+  const to = leg.end?.date ?? null;
+  const soon = leg.ahead[0];
+  return {
+    key: s.key,
+    title: s.title,
+    state: s.state,
+    here,
+    picture: pictureOf(s),
+    color,
+    days: leg.days === null ? null : dayCount(leg.days),
+    running: leg.open,
+    dates: from ? shortSpan(from, to, leg.open) : null,
+    note:
+      s.state !== "ahead" ? null
+      : behind ? "No date saved"
+      : soon ? `${soon.label} ${day(soon.date)}`
+      : beside ? `Usually about ${inUnits(beside.median, beside)}`
+      : usual ? `Usually ${usual.figure}`
+      : null,
+    pace: s.state === "done" ? donePace(beside, posted) : null,
+  };
+}
+
+/** The two days as few words as they take: a year said once when both are in it, else the months on a phone and the days where there's room. */
+function shortSpan(from: string, to: string | null, open: boolean): NonNullable<SummaryStep["dates"]> {
+  if (!to) return { brief: open ? `Since ${day(from)}` : day(from) };
+  if (from.slice(0, 4) === to.slice(0, 4)) return { brief: `${day(from).replace(/, \d{4}$/, "")} to ${day(to)}` };
+  const month = (iso: string) => day(iso).replace(/ \d{1,2},/, "");
+  return { brief: `${month(from)} to ${month(to)}`, full: `${day(from)} to ${day(to)}` };
+}
+
+function donePace(beside: StepComparison | null, posted: PostedComparison | null): SummaryStep["pace"] {
+  const you = beside?.you;
+  if (you) {
+    if (you.pace === "usual") return { text: "Like most", tone: "level" };
+    const quick = you.pace === "quick";
+    return { text: beside.unit === "day" ? `${dayCount(Math.abs(you.gap))} ${quick ? "faster" : "slower"}` : quick ? "Faster" : "Slower", tone: quick ? "good" : "bad" };
+  }
+  if (!posted?.posted) return null;
+  return { within: { text: "Usual time", tone: "level" as const }, some: null, past: { text: "Past usual time", tone: "bad" as const } }[postedPace(posted.days, posted.posted)];
+}
 
 /** The one next thing, in its own block: what it is over when it is. */
 function NextBlock({ picture, term, children, className }: { picture: ReturnType<typeof dayPicture>; term: string; children: ReactNode; className?: string }) {
@@ -240,11 +353,7 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
   const since = glance.since;
   // The step's own first date reads in its own words ("Filed Jun 3, 2026"); a date from the step before says its step.
   const sinceWords = since ? (since.own && here ? (here.events.find((e) => e.date === since.date)?.label ?? since.label) : since.label) : null;
-  // A date on the step they're at reads in its own words ("Interview"); one on another step says its step.
-  const soon = glance.comingUp;
-  const soonWords = soon ? (here && soon.step === here.title ? (here.events.find((e) => e.date === soon.date)?.label ?? soon.label) : soon.label) : "";
-  // The estimate is said in the answer only when it's for the step they're at; its leg draws it on its own line.
-  const estimate = window && here && WINDOW_STEP[window.step] === here.key ? window : null;
+  const { estimate, soon, soonWords } = nextOf(glance, path, window);
   const parts = daysByStep(path, today, here ? here.key : null);
   // One part is no split: a status with a day it ends shows what's used of it and what's left, and anything else no ring.
   const ends = parts.length === 1 && hereLeg?.open && hereLeg.days !== null ? (hereLeg.ahead.find((e) => /\bends?\b|expires/i.test(e.label)) ?? null) : null;
@@ -275,16 +384,17 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
         {estimate || soon ? (
           <ul className="mt-6 space-y-3">
             {estimate ? (
-              <NextBlock picture={here ? pictureOf(here) : "month"} term={estimate.to < today ? "Was likely by" : (windowSourceWords(estimate, day) ?? likelyWords(estimate, today))} className="bg-chart-waiting text-foreground">
+              <NextBlock picture={here ? pictureOf(here) : "month"} term={estimateTerm(estimate, today)} className="bg-chart-waiting text-foreground">
                 <span className="font-heading text-xl font-bold leading-tight sm:text-2xl">
-                  <KeepWhole>{windowSpan(estimate, today).replace(/^Was likely by /, "")}</KeepWhole>
+                  <KeepWhole>{estimateValue(estimate, today)}</KeepWhole>
                 </span>
               </NextBlock>
             ) : null}{" "}
             {soon ? (
               <NextBlock picture={dayPicture(soonWords)} term={soonWords} className="bg-card">
                 <span className="whitespace-nowrap font-heading text-xl font-bold leading-tight sm:text-2xl">{day(soon.date)}</span>
-                <span className="whitespace-nowrap text-soft">{`, in ${dayCount(soon.inDays)}`}</span>
+                {", "}
+                <span className="whitespace-nowrap text-soft">{`in ${dayCount(soon.inDays)}`}</span>
               </NextBlock>
             ) : null}
           </ul>
@@ -347,11 +457,11 @@ const CHIP: Record<PathStep["state"], { word: string; className: string }> = {
   ahead: { word: "Ahead", className: "border-dashed bg-card text-soft" },
 };
 
-function LegRow({ s, leg, usual, beside, posted, editHref, onTheWay, window, here, behind, last, color, today, Heading }: { s: PathStep; leg: Leg; usual: StepUsual | null; beside: BesideProps | null; posted: PostedComparison | null; /** Where the case's details are edited. */ editHref: string | null; onTheWay: (field: string | undefined) => StepComparison | null; window: RoadWindow | null; here: boolean; /** Before the step they're at, with no date saved. */ behind: boolean; last: boolean; color: string; today: string; Heading: "h2" | "h3" }) {
+function LegRow({ id, s, leg, usual, beside, posted, editHref, onTheWay, window, here, behind, last, color, today, Heading }: { s: PathStep; leg: Leg; usual: StepUsual | null; beside: BesideProps | null; posted: PostedComparison | null; /** Where the case's details are edited. */ editHref: string | null; onTheWay: (field: string | undefined, days: number | null) => StopPace | null; window: RoadWindow | null; here: boolean; /** Before the step they're at, with no date saved. */ behind: boolean; last: boolean; color: string; today: string; Heading: "h2" | "h3"; id: string }) {
   const ahead = s.state === "ahead";
   const chip = here && s.state === "now" ? { word: "You're here", className: "bg-primary text-primary-foreground" } : behind ? { ...CHIP.ahead, word: "No date saved" } : CHIP[s.state];
   return (
-    <li aria-current={s.state === "now" ? "step" : undefined}>
+    <li id={id} tabIndex={-1} className="scroll-mt-20 focus:outline-none" aria-current={s.state === "now" ? "step" : undefined}>
       {" "}
       {s.gap ? (
         <p className="ml-9 border-l-4 border-dotted border-foreground/45 py-3 pl-5 text-base text-soft sm:ml-12">
@@ -399,7 +509,7 @@ function LegRow({ s, leg, usual, beside, posted, editHref, onTheWay, window, her
             {leg.stops.length > 0 || leg.ahead.length > 0 ? (
               <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", (leg.start || usual || beside || posted) && "mt-5", (beside || posted) && "border-t-2 border-foreground/15 pt-5")}>
                 {leg.stops.map((e) => (
-                  <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} c={onTheWay(e.field)} />
+                  <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} pace={onTheWay(e.field, e.day)} />
                 ))}
                 {leg.ahead.map((e) => (
                   <Stop key={`${e.label}-${e.date}`} e={e} note={`in ${dayCount(daysBetween(today, e.date))}`} coming />
@@ -418,9 +528,26 @@ function LegRow({ s, leg, usual, beside, posted, editHref, onTheWay, window, her
   );
 }
 
+/** How a day on the way compares, in a few words. */
+interface StopPace {
+  text: string;
+  tone: string;
+}
+const PAPER_PACE: Record<"within" | "past" | "none", StopPace | null> = {
+  within: { text: "Within USCIS's usual time", tone: "text-data-good-ink" },
+  past: { text: "Longer than USCIS's usual time", tone: "text-data-bad-ink" },
+  none: null,
+};
+function stopPace(c: StepComparison): StopPace | null {
+  const you = c.you;
+  if (!you) return null;
+  if (you.pace === "usual" || !you.tenths) return { text: "About as long as most", tone: "text-soft" };
+  const quick = you.pace === "quick";
+  return { text: `${quick ? "Faster" : "Slower"} than ${you.tenths.of10} in 10 people`, tone: quick ? "text-data-good-ink" : "text-data-bad-ink" };
+}
+
 /** One thing that happened on the way, or is still to come, with its own picture. */
-function Stop({ e, note, coming = false, c = null }: { e: PathEvent | LegStop; note: string | null; coming?: boolean; /** The day beside everyone else's same day. */ c?: StepComparison | null }) {
-  const you = c?.you ?? null;
+function Stop({ e, note, coming = false, pace = null }: { e: PathEvent | LegStop; note: string | null; coming?: boolean; /** The day beside everyone else's same day. */ pace?: StopPace | null }) {
   return (
     <>
       {" "}
@@ -437,9 +564,9 @@ function Stop({ e, note, coming = false, c = null }: { e: PathEvent | LegStop; n
               <span className="whitespace-nowrap">{note}</span>
             </> : null}
           </span>{" "}
-          {you ? (
-            <span className={cn("block text-sm font-semibold", you.pace === "quick" ? "text-data-good-ink" : you.pace === "slow" ? "text-data-bad-ink" : "text-soft")}>
-              {you.pace === "usual" || !you.tenths ? "About as long as most" : `${you.pace === "quick" ? "Faster" : "Slower"} than ${you.tenths.of10} in 10 people`}
+          {pace ? (
+            <span className={cn("block text-sm font-semibold", pace.tone)}>
+              <KeepWhole>{pace.text}</KeepWhole>
             </span>
           ) : null}
         </span>

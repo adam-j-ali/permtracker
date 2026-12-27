@@ -7,8 +7,8 @@ import { caseNameOf, heldCases, type WhoseRow } from "@/lib/myCase/whose";
 import { rowNameParts } from "@convex/lib/caseWhose";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeftIcon, ChartBarHorizontalIcon, ListChecksIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { onTimeline } from "@convex/lib/timelineShow";
@@ -24,7 +24,7 @@ import { TimelineLegendCompact } from "@/components/timeline/TimelineLegend";
 import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline/CaseSelectionModal";
 import { PageHeading } from "../components/PageHeading";
 import { MyTimeline } from "@/components/timeline/MyTimeline";
-import { ViewToggle } from "@/components/tools/ViewToggle";
+import { PageViewToggle, type PageViewOption } from "@/components/tools/ViewToggle";
 import type { UsualFigures } from "@/lib/greenCard/stepUsual";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
@@ -39,6 +39,14 @@ import type { TimeRange } from "@convex/lib/timelineRange";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import type { Stage } from "@/lib/timeline/types";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
+
+export type TimelineView = "chart" | "summary" | "steps";
+const VIEWS: readonly PageViewOption<TimelineView>[] = [
+  { value: "chart", label: "Every case", icon: <ChartBarHorizontalIcon weight="bold" /> },
+  { value: "summary", label: "At a glance", icon: <SquaresFourIcon weight="bold" /> },
+  { value: "steps", label: "Step by step", icon: <ListChecksIcon weight="bold" /> },
+];
 
 /**
  * The timeline while it loads, in the page's own frame: the controls row and
@@ -74,26 +82,39 @@ export function TimelineSkeleton() {
 }
 
 /**
- * Every case on one chart first, on both sides. Someone waiting on their own green card has their own road by date
- * (MyTimeline) on the other half of one switch, in the same place on both. Until the account's side is read, the page's
- * own loading shape. `usual`: how long DOL's two steps take, read with the page. `steps`: a link that asked for their road.
+ * Every case on one chart first, on both sides. Someone waiting on their own green card has their own road (MyTimeline)
+ * under the same switch, in the same place on all three: on one screen, and step by step. The address holds which one
+ * is open, so a refresh and a link keep it. Until the account's side is read, the page's own loading shape. `usual`:
+ * how long DOL's two steps take, read with the page.
  */
-export function TimelinePageClient({ usual = null, steps = false }: { usual?: UsualFigures | null; steps?: boolean }) {
+export function TimelinePageClient({ usual = null, view: asked = "chart" }: { usual?: UsualFigures | null; view?: TimelineView }) {
   const onboarding = useOnboardingOptional();
   const side = onboarding?.side ?? null;
-  const [everyCase, setEveryCase] = useState(!steps);
+  const [view, setView] = useState<TimelineView>(asked);
+  /** The step pressed in the summary, by its row's id: the full view opens on it. */
+  const [opened, setOpened] = useState<string | null>(null);
+  const show = (v: TimelineView, row: string | null = null) => {
+    setView(v);
+    setOpened(row);
+    window.history.replaceState(null, "", v === "chart" ? "/timeline" : `/timeline?view=${v}`);
+  };
+  useEffect(() => {
+    const row = view === "steps" && opened ? document.getElementById(opened) : null;
+    row?.scrollIntoView({ block: "start" });
+    row?.focus({ preventScroll: true });
+  }, [view, opened]);
   if (onboarding && side === null) return <TimelineSkeleton />;
   if (side === "waiting") {
     return (
       <>
-        <ViewToggle
+        <PageViewToggle
           label="How the timeline is drawn"
-          value={everyCase ? "chart" : "steps"}
-          options={[{ value: "chart", label: "Every case" }, { value: "steps", label: "Step by step" }]}
-          onChange={(v) => setEveryCase(v === "chart")}
-          className="mb-5"
+          value={view}
+          options={VIEWS}
+          onChange={(v) => show(v)}
+          className={cn("short:-mt-3 short:mb-3 short:w-84", view === "summary" ? "mb-3 sm:mb-5" : "mb-5")}
         />{" "}
-        {everyCase ? <CaseManagerTimeline /> : <WaitingTimeline usual={usual} />}
+        {view === "chart" ? <CaseManagerTimeline /> : <WaitingTimeline usual={usual} view={view} onOpen={(row) => show("steps", row)} />}
       </>
     );
   }
@@ -101,7 +122,7 @@ export function TimelinePageClient({ usual = null, steps = false }: { usual?: Us
 }
 
 /** Every live case the account keeps, each its own timeline: the person's road, their other cases, then the family's. */
-function WaitingTimeline({ usual }: { usual: UsualFigures | null }) {
+function WaitingTimeline({ usual, view, onOpen }: { usual: UsualFigures | null; view: "summary" | "steps"; onOpen: (rowId: string) => void }) {
   const cases = useQuery(api.cases.list, {});
   // The notices the person's own USCIS account lists, on their road's steps beside its own dates.
   const accountNotices = useAccountNotices();
@@ -134,6 +155,8 @@ function WaitingTimeline({ usual }: { usual: UsualFigures | null }) {
             titlePrivate={i > 0 && name.named}
             of={i === 0 && many ? name : null}
             plan={usual}
+            view={view}
+            onOpen={onOpen}
           />
         );
       })}

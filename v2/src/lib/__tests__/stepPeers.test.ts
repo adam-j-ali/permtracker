@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { petitionPostedKey, petitionPostedRow } from "../caseInquiry";
+import type { StepFiguresPayload } from "../caseStepEstimates";
 import {
   MARKS,
   aheadDays,
@@ -45,7 +47,9 @@ const PEERS: StepPeersPayload = {
   },
   premium: { cell: cell(400, -10), from: "2026-11-16", to: "2026-12-13" },
 };
-const go = (step: Parameters<typeof compareStep>[0], when: Parameters<typeof compareStep>[1], c: PeerCase) => compareStep(step, when, c, PEERS, TODAY);
+/** USCIS posts nothing here that contradicts anyone: the rule that holds reports against it has its own tests below. */
+const FIGURES = { steps: { i485: { official: null, community: null }, ead: { official: null, community: null }, ap: { official: null, community: null } } } as unknown as StepFiguresPayload;
+const go = (step: Parameters<typeof compareStep>[0], when: Parameters<typeof compareStep>[1], c: PeerCase) => compareStep(step, when, c, PEERS, FIGURES, TODAY);
 
 describe("who a step is set beside", () => {
   it("takes the closest group with enough people, then the time closest to the person's own", () => {
@@ -90,7 +94,7 @@ describe("who a step is set beside", () => {
     expect(go("consulate", "now", { consularPost: "ciudad-juarez", nvcDocumentarilyCompleteDate: "2026-06-01", consularInterviewDate: "2026-11-01" })).toBeNull();
     expect(go("consulate", "now", { consularPost: "ciudad-juarez", nvcDocumentarilyCompleteDate: "2026-06-01" })).toMatchObject({ who: "people who had their visa interview at Ciudad Juarez" });
     expect(go("consulate", "now", { consularPost: "london", nvcDocumentarilyCompleteDate: "2026-06-01" })).toBeNull();
-    expect(compareStep("perm", "now", { eta9089FilingDate: "2026-02-02" }, null, TODAY)).toBeNull();
+    expect(compareStep("perm", "now", { eta9089FilingDate: "2026-02-02" }, null, FIGURES, TODAY)).toBeNull();
   });
 });
 
@@ -125,9 +129,9 @@ describe("where the person's days fall", () => {
     expect(besideWords(done)).toBe("Compared with everyone whose PERM was filed in February 2025 (9,000 cases).");
     const now = go("adjustment", "now", { i485FilingDate: "2026-08-20" })!;
     expect(now.bars?.bars.find((b) => b.you)?.from).toBe(100);
-    expect([paceWords(now), paceDetail(now)]).toEqual(["Still within the usual wait", "7 in 10 waited longer than you have so far."]);
+    expect([paceWords(now), paceDetail(now)]).toEqual(["Still within the usual wait", "Of the people already done, 7 in 10 waited longer than you have so far."]);
     const ahead = go("adjustment", "ahead", {})!;
-    expect([paceWords(ahead), paceDetail(ahead)]).toEqual(["Usually about 150 days", "The slowest 1 in 10 took 190 days or more."]);
+    expect([paceWords(ahead), paceDetail(ahead)]).toEqual(["Usually about 150 days", null]);
   });
 });
 
@@ -160,4 +164,56 @@ it("reads the filing month's share for the case's own form", () => {
   const sampled = (open?: number) => ({ steps: { i485: { measured: { asOf: "2026-12-25", months: [{ month: "2026-06", counted: 38248, share: 0.32, low: 0.31, high: 0.33, open }] } } } }) as never;
   expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled(0.6) })).toEqual({ who: "online I-485s filed in June 2026", share: 0.4, approved: 0.32, counted: 38248, whole: false });
   expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled() })).toBeNull();
+});
+
+describe("people's reports held against USCIS's posted time", () => {
+  const months = (min: number, max: number) => ({ min, max, postedOn: "2026-12-15", where: "field offices" });
+  const cellOf = (p90: number): PeerCell => [100, MARKS.map((m) => Math.round((m / 90) * p90))] as unknown as PeerCell;
+  const peers = (id: string, groups: Record<string, number>): StepPeersPayload => ({ ...PEERS, steps: { [id]: Object.fromEntries(Object.entries(groups).map(([k, p90]) => [k, { r6: cellOf(p90) }])) } });
+  const figures = (f: object) => ({ ...FIGURES, ...f }) as unknown as StepFiguresPayload;
+  const family = { caseBasis: "family", familyCategory: "IR" } as unknown as PeerCase;
+
+  it("never sets a family petition beside reports USCIS's quickest time rules out, or one whose time isn't known", () => {
+    const reports = peers("i130", { "": 505 });
+    const c = { ...family, i130FilingDate: "2026-02-01" };
+    const key = petitionPostedKey(petitionPostedRow(c as never)!);
+    // A posted time the reports agree with lets them speak, so the refusals below are the rule's own.
+    expect(compareStep("petition", "now", c, reports, figures({ petitions: { [key]: months(12, 16) } }), TODAY)).toMatchObject({ p90: 505 });
+    for (const f of [figures({ petitions: { [key]: months(27.5, 50.5) } }), figures({}), null]) {
+      expect(compareStep("petition", "now", c, reports, f, TODAY)).toBeNull();
+      expect(compareStep("petition", "ahead", c, reports, f, TODAY)).toBeNull();
+    }
+  });
+
+  it("passes over an office's own people when that office's time contradicts them, and never says a slow office is quick", () => {
+    const reports = peers("i485-gc", { "": 464, "office:SFV": 200 });
+    const c = { ...family, i485FilingDate: "2026-02-01", i485FieldOffice: "SFV" };
+    const at = (min: number) => compareStep("adjustment", "now", c, reports, figures({ i485Posted: { "131A-FAM": months(10, 35.5), "131A-FAM|SFV": months(min, min) } }), TODAY);
+    expect(at(6)).toMatchObject({ p90: 200 });
+    // 12 months rules out the office's people and leaves everyone's; 20 months rules out both.
+    expect(at(12)).toMatchObject({ p90: 464 });
+    expect(at(20)).toBeNull();
+  });
+
+  it("keeps an employment I-485's people: one time for every field office says nothing against one quick office", () => {
+    const reports = peers("i485-gc", { "": 359, "office:SFV": 150 });
+    const posted = figures({ i485Posted: { "131A": months(11, 47.5), "131A|FOD": months(11, 11) } });
+    expect(compareStep("adjustment", "now", { i485FilingDate: "2026-06-01", i485FieldOffice: "SFV" }, reports, posted, TODAY)).toMatchObject({ p90: 150 });
+    expect(compareStep("adjustment", "now", { i485FilingDate: "2026-06-01" }, reports, posted, TODAY)).toMatchObject({ p90: 359 });
+  });
+
+  it("never compares a work permit or travel document with reports far under the posted time", () => {
+    const steps = { ...peers("i485-ead", { "": 292 }).steps, ...peers("i485-ap", { "": 348 }).steps };
+    const posted = figures({ steps: { ...FIGURES.steps, ead: { official: months(16, 16), community: null }, ap: { official: months(16, 16), community: null } } });
+    const c = { i485FilingDate: "2026-02-01", eadApprovalDate: "2026-06-01", apApprovalDate: "2026-07-01" };
+    for (const step of ["ead", "ap"] as const) expect(compareStep(step, "done", c, { ...PEERS, steps }, posted, TODAY)).toBeNull();
+  });
+});
+
+it("calls a long wait shared, never slow, while most who filed the same month still wait", () => {
+  const now = go("adjustment", "now", { i485FilingDate: "2025-12-01" })!;
+  const month = (share: number) => ({ who: "online I-485s filed in December 2025", share, approved: share, counted: 900, whole: false });
+  expect(now.you?.pace).toBe("slow");
+  expect(paceWords(now, month(0.3))).toBe("Most are still waiting, like you");
+  expect(paceWords(now, month(0.6))).toBe("Longer than most so far");
 });

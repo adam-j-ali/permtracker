@@ -117,12 +117,18 @@ export interface StepDays {
   between: boolean;
 }
 
+/** A stretch of the road in order: the step it was at, by its place on the path, or -1 between two steps. */
+export interface RoadStretch {
+  step: number;
+  days: number;
+}
+
 /**
- * Where the days so far went: every day from the road's first date to today (or its last, once it's finished) counted
+ * The days so far in the order they passed: every day from the road's first date to today (or its last, once it's finished) counted
  * once. A day two steps share goes to the later one, the step the road was at; a day no step was pending is between
  * steps. So the parts add up to the whole.
  */
-export function daysByStep(path: TimelinePath, today: string, hereKey: string | null): StepDays[] {
+export function roadStretches(path: TimelinePath, today: string): RoadStretch[] {
   const past = path.steps.flatMap((s) => s.events.filter((e) => !e.ahead).map((e) => e.date)).sort();
   if (past.length === 0) return [];
   const legs = path.steps.map((s) => {
@@ -133,15 +139,24 @@ export function daysByStep(path: TimelinePath, today: string, hereKey: string | 
   const from = [past[0]!, ...legs.flatMap((l) => (l ? [l.from] : []))].sort()[0]!;
   const to = path.steps.some((s) => s.state === "now") ? today : [past.at(-1)!, ...legs.flatMap((l) => (l ? [l.to] : []))].sort().at(-1)!;
   const cuts = [...new Set([from, to, ...legs.flatMap((l) => (l ? [l.from, l.to] : []))])].filter((d) => d >= from && d <= to).sort();
-  const days = new Map<number, number>();
+  const stretches: RoadStretch[] = [];
   cuts.slice(0, -1).forEach((a, i) => {
     const b = cuts[i + 1]!;
     let at = -1;
     legs.forEach((l, n) => {
       if (l && l.from <= a && l.to >= b) at = n;
     });
-    days.set(at, (days.get(at) ?? 0) + daysBetween(a, b));
+    const last = stretches.at(-1);
+    if (last?.step === at) last.days += daysBetween(a, b);
+    else stretches.push({ step: at, days: daysBetween(a, b) });
   });
+  return stretches;
+}
+
+/** Where the days so far went, a part for each step in the path's order, with the days between steps last. */
+export function daysByStep(path: TimelinePath, today: string, hereKey: string | null): StepDays[] {
+  const days = new Map<number, number>();
+  for (const s of roadStretches(path, today)) days.set(s.step, (days.get(s.step) ?? 0) + s.days);
   return [
     ...path.steps.flatMap((s, n) => {
       const spent = days.get(n) ?? 0;

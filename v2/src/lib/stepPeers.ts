@@ -17,7 +17,7 @@ import { businessDaysLeft, i140PremiumCounts } from "@convex/lib/perm/calculator
 import { daysBetween } from "@convex/lib/time";
 
 import type { AppCaseCorpus } from "./db/appCaseCorpus";
-import { REPORTED_MIN_PEOPLE, type EstimateCaseDates, type SampleMonthFigure, type StepFiguresPayload } from "./caseStepEstimates";
+import { REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleMonthFigure, type StepFiguresPayload } from "./caseStepEstimates";
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
@@ -220,6 +220,17 @@ function windowsFor(end: string | null, today: string | null): string[] {
 const at = (cell: PeerCell, mark: (typeof MARKS)[number]): number => cell[1][MARKS.indexOf(mark)]!;
 const sound = (cell: PeerCell | undefined): cell is PeerCell => !!cell && cell[0] >= REPORTED_MIN_PEOPLE && cell[1].length === MARKS.length;
 
+/**
+ * Whether the people who reported a step may stand for this case. They lean to the quick ones, so where USCIS posts a
+ * time for the same thing they're held against it (reportsAgree): 505 days for nine in ten reported I-130s, against
+ * 27.5 months for USCIS's quickest category, would call a fast case slow. Nothing is said before those times are read.
+ */
+function mayStandFor(step: PeerStep, cell: PeerCell, group: Group, c: PeerCase, figures: StepFiguresPayload | null): boolean {
+  const form = step === "petition" ? (c.caseBasis === "family" ? "i130" : "i140") : step === "adjustment" ? "i485" : step === "ead" || step === "ap" ? step : null;
+  if (!form) return true;
+  return figures !== null && reportsAgree(form, at(cell, 90), group.key.startsWith("office:"), figures, c);
+}
+
 /** Where the person's days fall among a group's. A day on a mark is neither past it nor short of it. */
 export function standingIn(cell: PeerCell, days: number): NonNullable<StepComparison["you"]> {
   const tens = MARKS.filter((m) => m % 10 === 0);
@@ -254,7 +265,7 @@ function compared(cell: PeerCell, group: Pick<StepComparison, "when" | "who" | "
  * The step beside the closest people there are enough of, or null: nothing to match, too few people, dates in the
  * wrong order, or a finished step with one of its days missing.
  */
-export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: StepPeersPayload | null, today: string): StepComparison | null {
+export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: StepPeersPayload | null, figures: StepFiguresPayload | null, today: string): StepComparison | null {
   const track = peers ? trackOf(step, c) : null;
   if (!peers || !track) return null;
   const { from, unit, people } = track;
@@ -296,7 +307,7 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   for (const g of groupsOf({ ...track, people }, c)) {
     for (const w of windows) {
       const cell = cells[g.key]?.[w];
-      if (sound(cell)) return compared(cell, { when, source: "reports", unit, counted, who: g.who, time: windowWords(w) }, days, cell[2]);
+      if (sound(cell) && mayStandFor(step, cell, g, c, figures)) return compared(cell, { when, source: "reports", unit, counted, who: g.who, time: windowWords(w) }, days, cell[2]);
     }
   }
   return null;
@@ -340,30 +351,32 @@ export const inUnits = (n: number, c: Pick<StepComparison, "unit">): string => p
 
 /**
  * How a step under way is going. The people who filed the same month stood in line together, so once three in four of
- * them have an answer this wait is a long one, whatever the people finishing now took.
+ * them have an answer this wait is a long one, whatever the people finishing now took. While most of them still wait,
+ * it isn't: the people already done are the quick ones of that line.
  */
-export function paceNow(c: StepComparison, month: MonthStanding | null): "long" | "usual" | "within" {
+export function paceNow(c: StepComparison, month: MonthStanding | null): "long" | "together" | "usual" | "within" {
   if (month && month.share >= 0.75) return "long";
-  if (c.you?.pace === "slow") return "long";
+  if (c.you?.pace === "slow") return month && month.share < 0.5 ? "together" : "long";
   return c.you && c.you.days < c.median ? "within" : "usual";
 }
 
 /** The comparison's answer in a few words: "Faster than most", "About as long as most". */
 export function paceWords(c: StepComparison, month: MonthStanding | null = null): string {
   if (!c.you) return `Usually about ${plural(c.median, c.unit)}`;
-  if (c.when === "now") return { long: "Longer than most so far", within: "Still within the usual wait", usual: "About as long as most" }[paceNow(c, month)];
+  if (c.when === "now") return { long: "Longer than most so far", together: "Most are still waiting, like you", within: "Still within the usual wait", usual: "About as long as most" }[paceNow(c, month)];
   return c.you.pace === "quick" ? "Faster than most" : c.you.pace === "slow" ? "Slower than most" : "About as long as most";
 }
 
-/** The sentence under it, with the figure: how far from the typical wait, and how many took longer or shorter. */
-export function paceDetail(c: StepComparison, month: MonthStanding | null = null): string {
-  if (!c.you) return `The slowest 1 in 10 took ${plural(c.p90, c.unit)} or more.`;
+/** The sentence under it, with the figure: how far from the typical wait, and how many took longer or shorter. Null for a step ahead, whose bars say it. */
+export function paceDetail(c: StepComparison, month: MonthStanding | null = null): string | null {
+  if (!c.you) return null;
   const { gap, tenths } = c.you;
   if (c.when === "now") {
     if (month && month.share >= 0.75 && c.you.pace !== "slow") return `${shareWords(month)} of the ${month.who} have an answer.`;
-    if (tenths?.side === "longer") return `${tenths.of10} in 10 waited longer than you have so far.`;
-    if (tenths) return `${tenths.of10} in 10 were done sooner than this.`;
-    return `Half were done within ${plural(c.median, c.unit)}.`;
+    const done = c.source === "dol" ? "Of the cases already decided" : "Of the people already done";
+    if (tenths?.side === "longer") return `${done}, ${tenths.of10} in 10 waited longer than you have so far.`;
+    if (tenths) return `${done}, ${tenths.of10} in 10 took less time than this.`;
+    return `${done}, half took ${plural(c.median, c.unit)} or less.`;
   }
   const by = gap === 0 ? "The same as the typical wait" : `${plural(Math.abs(gap), c.unit)} ${gap < 0 ? "faster" : "slower"} than the typical wait`;
   if (!tenths) return `${by}.`;

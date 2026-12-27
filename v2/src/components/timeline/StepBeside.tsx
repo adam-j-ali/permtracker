@@ -95,11 +95,13 @@ export function StepBeside({
       <div className={cn("grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0", (!c.bars || ring) && "@2xl:grid-cols-2")}>
         <div>
           {c.you ? <TrendChip trend={paceTrend(c, month)} className="text-base" /> : <p className="font-heading text-lg font-bold leading-tight"><KeepWhole>{lead ? `${lead}, usually about ${inUnits(c.median, c)}` : paceWords(c)}</KeepWhole></p>}{" "}
-          <p className={cn("leading-snug", c.you ? "mt-2" : "mt-1")}>
-            <KeepWhole>{paceDetail(c, month)}</KeepWhole>
-          </p>{" "}
+          {c.you ? (
+            <p className="mt-2 leading-snug">
+              <KeepWhole>{paceDetail(c, month) ?? ""}</KeepWhole>
+            </p>
+          ) : null}{" "}
           {c.when === "now" && c.you?.tenths ? (
-            <p className="mt-1 leading-snug">{`Half were done within ${inUnits(c.median, c)}, and 9 in 10 within ${formatInt(c.p90)}.`}</p>
+            <p className="mt-1 leading-snug">{`Half took ${inUnits(c.median, c)} or less, and 9 in 10 took ${formatInt(c.p90)} or less.`}</p>
           ) : null}{" "}
           {dates ? (
             <p className="mt-2 leading-snug">

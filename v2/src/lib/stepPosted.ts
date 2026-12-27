@@ -79,3 +79,12 @@ export function comparePosted(key: string, when: "now" | "done", c: Record<strin
 export function postedPace(days: number, { low, high }: { low: number; high: number }): "within" | "some" | "past" {
   return days > high ? "past" : days > low ? "some" : "within";
 }
+
+/**
+ * A paper approved while the I-485 was pending (its work permit or travel document), beside USCIS's posted time for it:
+ * within the usual time or past it. Null when USCIS posts none, or the figures aren't read.
+ */
+export function paperPosted(step: "ead" | "ap", days: number, c: Record<string, unknown>, figures: StepFiguresPayload | null): "within" | "past" | null {
+  const time = figures ? officialTimeFor(step, figures, c as EstimateCaseDates) : null;
+  return time ? (days <= time.max * DAYS_PER_MONTH_2DP ? "within" : "past") : null;
+}

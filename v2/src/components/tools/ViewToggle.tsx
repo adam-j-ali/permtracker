@@ -15,7 +15,7 @@
  * rather than a form value being submitted.
  */
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -23,6 +23,56 @@ import { keepWhole } from "@/components/ui/keep-whole";
 export interface ViewToggleOption<T extends string> {
   value: T;
   label: string;
+}
+
+export interface PageViewOption<T extends string> extends ViewToggleOption<T> {
+  /** What this view looks like, drawn small: decoration beside the label. */
+  icon: ReactNode;
+}
+
+/**
+ * The same choice when it changes the whole page: equal parts across a phone, each with its icon over its name, the
+ * picked one filled in lime. The fill slides to the one pressed, unless the reader asked for less motion.
+ */
+export function PageViewToggle<T extends string>({ label, value, options, onChange, className }: Omit<ViewToggleProps<T>, "options"> & { options: readonly PageViewOption<T>[] }) {
+  const at = Math.max(0, options.findIndex((o) => o.value === value));
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn("relative grid w-full border-2 border-foreground bg-card shadow-hard-sm sm:w-fit", className)}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none"
+        style={{ width: `${100 / options.length}%`, transform: `translateX(${at * 100}%)` }}
+      />
+      {options.map((o, i) => {
+        const active = i === at;
+        return (
+          <Fragment key={o.value}>
+            {" "}
+            <button
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(o.value)}
+              className={cn(
+                "relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1 text-sm font-semibold leading-tight focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:gap-2 sm:px-5 sm:text-base short:min-h-10.5 short:px-2 short:text-sm",
+                i > 0 && "border-l-2 border-foreground",
+                active ? "text-primary-foreground" : "text-foreground hover:bg-tint",
+              )}
+            >
+              <span aria-hidden="true" className="[&>svg]:size-5 sm:[&>svg]:size-5.5 short:hidden">
+                {o.icon}
+              </span>{" "}
+              <span className="whitespace-nowrap">{keepWhole(o.label)}</span>
+            </button>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
 }
 
 export interface ViewToggleProps<T extends string> {

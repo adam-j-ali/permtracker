@@ -28,11 +28,11 @@ export function pathGlance(path: TimelinePath, today: string): RoadGlance {
  * beside only at DOL, whose days count every decision. While neither path is picked, the I-485's people stand in: most
  * people waiting on a job's green card file one. A step behind the person that holds no dates is never compared.
  */
-export function besideStep(s: PathStep, path: TimelinePath, hereAt: number, c: PeerCase, peers: StepPeersPayload | null, today: string): StepComparison | null {
+export function besideStep(s: PathStep, path: TimelinePath, hereAt: number, c: PeerCase, peers: StepPeersPayload | null, figures: StepFiguresPayload | null, today: string): StepComparison | null {
   const key = s.key === "undecided" ? "adjustment" : s.key;
   if (!BESIDE.has(key) || (s.key === "card" && !path.steps.some((x) => x.key === "adjustment"))) return null;
   if ((s.state === "ahead" && path.steps.indexOf(s) < hereAt) || (s.state === "stopped" && s.key !== "perm")) return null;
-  return compareStep(key as PeerStep, s.state === "stopped" ? "done" : s.state, c, peers, today);
+  return compareStep(key as PeerStep, s.state === "stopped" ? "done" : s.state, c, peers, figures, today);
 }
 
 /** The step's last date that has come: the decision's, on a step that's over. */
@@ -56,7 +56,7 @@ export function hereBeside(
   const at = pathGlance(path, today).here;
   const s = at ? path.steps[at.index]! : null;
   if (!s || s.state !== "now") return null;
-  const beside = hasNoGreenCard(c) ? null : besideStep(s, path, at!.index, c as PeerCase, peers, today);
+  const beside = hasNoGreenCard(c) ? null : besideStep(s, path, at!.index, c as PeerCase, peers, figures, today);
   const posted = beside ? null : comparePosted(s.key, "now", c, figures, today, null);
   if (!beside && !posted) return null;
   return { title: s.title, beside, month: beside ? monthStanding(s.key as PeerStep, c as PeerCase, { corpus, figures }) : null, posted };
