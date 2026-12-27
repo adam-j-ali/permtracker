@@ -12,7 +12,7 @@ import { isSunday, isISODateString } from "@/lib/forms/case-form-schema";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { GREEN_CARD_DATE_FIELDS } from "@convex/lib/perm/greenCard";
-import { JOB_ORDER_MIN_DAYS, secondAdInJournal } from "@/lib/perm";
+import { JOB_ORDER_MIN_DAYS, secondAdInJournal, SUNDAY_ADS_MIN_GAP_DAYS } from "@/lib/perm";
 
 export interface FieldValidation {
   error?: string;
@@ -121,7 +121,7 @@ export function validateDateField(
   if (field === "sundayAdSecondDate" && !journal && formValues.sundayAdFirstDate) {
     const first = new Date(formValues.sundayAdFirstDate + "T00:00:00");
     const calendarDays = differenceInCalendarDays(date, first);
-    if (calendarDays < 7) {
+    if (calendarDays < SUNDAY_ADS_MIN_GAP_DAYS) {
       return { error: "Second Sunday ad must be at least 1 week after the first." };
     }
   }

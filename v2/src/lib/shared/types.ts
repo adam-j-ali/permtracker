@@ -9,7 +9,7 @@
  * - src/lib/timeline/types.ts
  * - src/lib/calendar/types.ts
  * - src/components/cases/detail/RFIRFESection.tsx
- * - src/components/forms/sections/RecruitmentSection.tsx
+ * - src/components/forms/sections/ExtraStepsFields.tsx
  */
 
 // Relative, as convex/ reads this file too and has no @convex alias.

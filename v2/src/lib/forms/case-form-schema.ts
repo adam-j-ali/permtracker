@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { format, parseISO } from 'date-fns';
 import type { Id } from '@convex/_generated/dataModel';
+import { formatInt } from '@convex/lib/format';
 import { isSocCode } from '@convex/lib/socCode';
 import { inWords } from '@convex/lib/perm/utils/validation';
 import { INPUT_LIMITS } from '@convex/lib/validation';
@@ -150,15 +151,21 @@ const noteSchema = z.object({
   dueDate: optionalIsoDateSchema, // Optional due date for task-like notes
 });
 
+/** The most characters each recruitment text holds; the box that takes it says so near the limit (CharLimit). */
+export const PUBLICATION_NAME_MAX = 200;
+export const METHOD_DESCRIPTION_MAX = 1000;
+/** One airing of a radio or television ad. */
+export const AIRING_DESCRIPTION_MAX = 500;
+
 const subEntrySchema = z.object({
   date: z.string().refine((val) => !val || isISODateString(val), { message: ISO_DATE_MESSAGE }),
-  description: z.string().max(500, 'Description must be 500 characters or less').optional(),
+  description: z.string().max(AIRING_DESCRIPTION_MAX, `Description must be ${AIRING_DESCRIPTION_MAX} characters or less`).optional(),
 });
 
 const additionalRecruitmentMethodSchema = z.object({
   method: z.string().min(1, 'Method is required').max(200, 'Method must be 200 characters or less'),
   date: z.string().refine((val) => !val || isISODateString(val), { message: ISO_DATE_MESSAGE }), // Empty for date-range/sub-entry methods
-  description: z.string().max(1000, 'Description must be 1,000 characters or less').optional(),
+  description: z.string().max(METHOD_DESCRIPTION_MAX, `Description must be ${formatInt(METHOD_DESCRIPTION_MAX)} characters or less`).optional(),
   startDate: optionalIsoDateSchema,
   endDate: optionalIsoDateSchema,
   subEntries: z.array(subEntrySchema).optional(),
@@ -284,8 +291,8 @@ export const caseFormSchema = z
     // A Sunday too, unless it's a professional journal ad: validateSecondAd, below, knows which
     sundayAdSecondDate: optionalIsoDateSchema,
     sundayAdSecondInJournal: z.boolean().optional(),
-    sundayAdJournalName: z.string().max(200, 'Journal name must be 200 characters or less').optional(),
-    sundayAdNewspaper: z.string().max(200, 'Newspaper name must be 200 characters or less').optional(),
+    sundayAdJournalName: z.string().max(PUBLICATION_NAME_MAX, `Journal name must be ${PUBLICATION_NAME_MAX} characters or less`).optional(),
+    sundayAdNewspaper: z.string().max(PUBLICATION_NAME_MAX, `Newspaper name must be ${PUBLICATION_NAME_MAX} characters or less`).optional(),
 
     // Recruitment - Additional Methods
     additionalRecruitmentStartDate: optionalIsoDateSchema,

@@ -421,38 +421,6 @@ export function usePWDSection(props?: {
 }
 
 /**
- * useRecruitmentSection - Hook for RecruitmentSection component
- */
-export function useRecruitmentSection(props?: {
-  values?: Partial<CaseFormData>;
-  errors?: Record<string, string>;
-  autoCalculatedFields?: Set<string>;
-  dateConstraints?: Record<string, DateConstraint>;
-  validationStates?: Record<string, ValidationState>;
-  fieldDisabledStates?: Record<string, FieldDisabledState>;
-  onChange?: FormFieldChangeHandler;
-  onDateChange?: (field: string, value: string) => void;
-  onBlur?: (field: string, value: string | undefined) => void;
-}) {
-  const context = useFormSectionContextOptional();
-
-  // Default no-op handler that satisfies the generic type
-  const noopOnChange: FormFieldChangeHandler = () => {};
-
-  return {
-    values: props?.values || context?.formData || {},
-    errors: props?.errors || context?.errors || {},
-    autoCalculatedFields: props?.autoCalculatedFields || context?.autoCalculatedFields || new Set(),
-    dateConstraints: props?.dateConstraints || context?.dateConstraints || {},
-    validationStates: props?.validationStates || context?.validationStates || {},
-    fieldDisabledStates: props?.fieldDisabledStates || context?.fieldDisabledStates || {},
-    onChange: props?.onChange || context?.onChange || noopOnChange,
-    onDateChange: props?.onDateChange || context?.onDateChange || (() => {}),
-    onBlur: props?.onBlur || context?.onBlur || (() => {}),
-  };
-}
-
-/**
  * useETA9089Section - Hook for ETA9089Section component
  */
 export function useETA9089Section(props?: {
