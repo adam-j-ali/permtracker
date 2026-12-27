@@ -189,7 +189,7 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI1
   employerName: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
-  /** The client and DOL's case number, sent only for a case with no name and no employer to go by (lib/caseWhose.ts). */
+  /** The client, and DOL's case number on a case with no name and no employer to go by (lib/caseWhose.ts). */
   beneficiaryIdentifier?: string;
   caseNumber?: string;
   /** The kind of case, which names one with no employer. */
