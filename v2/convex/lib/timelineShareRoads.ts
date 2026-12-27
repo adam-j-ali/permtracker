@@ -22,7 +22,7 @@ import { isCaseType, type CaseType } from "./perm/workVisa";
 export type RoadKind = CaseBasis | Exclude<CaseType, "green-card">;
 
 /** Why a road kind has no shared timeline. */
-const PERSONAL = "Its Privacy Policy line keeps its details to the person's own case, never a public figure.";
+const PERSONAL = "A saved case of this kind fills no timeline by its road: its dates count only as the account's switch says (convex/lib/countedFacts.ts).";
 const WORK_VISA = "A work visa case: the green card timelines hold none of its steps.";
 
 /** Each road kind's shared timeline: the green card timelines on its basis, or none, with why. */
