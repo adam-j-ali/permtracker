@@ -5,6 +5,7 @@
  */
 
 import type { CompareAnswer, SeriesPoint } from "@/lib/search/engine";
+import type { LcaPay } from "@/lib/lcaPay";
 import type { CourtRow, NameDim } from "@/lib/search/courts";
 import type { RecordAnswer } from "@/lib/search/records";
 import type { StatusGroup } from "@/lib/search/query";
@@ -78,6 +79,8 @@ export interface SearchCase {
   visa?: string | null;
   wage?: number | null;
   wageUnit?: string | null;
+  /** An LCA's place and pay beyond the index's own, where DOL's file holds it. */
+  lca?: LcaPay;
   /**
    * When DOL's live record last saw its status change (an Eastern day), for a wage request, LCA or seasonal case the
    * record holds; `sinceOrEarlier` when it hasn't changed since the record first saw the case.

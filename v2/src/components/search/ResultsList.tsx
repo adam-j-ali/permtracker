@@ -20,6 +20,7 @@ import { MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { statusShown } from "@/lib/search/words";
 import { prettyStatus } from "@/lib/statusTone";
+import { worksitePhrase } from "@/lib/seasonalDetails";
 import { seasonalForm } from "@/lib/seasonalForms";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatWage } from "@/lib/wageFormat";
@@ -138,6 +139,12 @@ function Firm({ c }: { c: SearchCase }) {
 }
 
 /** What DOL's file says of the job: its occupation, worksite, law firm and visa class, each with the filter's name. */
+/** "Austin, Texas"; the state alone where the list has no city. */
+function worksiteOf(c: SearchCase): string | null {
+  const city = worksitePhrase(c.lca?.city ?? null, null, null);
+  return [city, c.state ? US_STATE_NAMES[c.state] || c.state : null].filter(Boolean).join(", ") || null;
+}
+
 function Details({ c, socNames }: { c: SearchCase; socNames: Record<string, string> }) {
   if (isReceipt(c)) {
     return (
@@ -148,7 +155,7 @@ function Details({ c, socNames }: { c: SearchCase; socNames: Record<string, stri
     );
   }
   const occupation = c.soc ? socNames[c.soc] || c.soc : null;
-  const place = c.state ? US_STATE_NAMES[c.state] || c.state : null;
+  const place = worksiteOf(c);
   return (
     <>
       {occupation ? <span className="block text-sm">{keepWhole(`Occupation: ${occupation}`)}</span> : null}{" "}
@@ -171,6 +178,14 @@ function AsFiled({ c }: { c: SearchCase }) {
       <YearlyPayNote wage={c.wage} unit={c.wageUnit} short />
     </span>
   );
+}
+
+/** The least an LCA's employer may pay for the job there, beside the wage it offers. */
+function Prevailing({ c }: { c: SearchCase }) {
+  const wage = formatWage(c.lca?.prevailing, c.lca?.prevailingUnit);
+  return wage ? (
+    <span className="block text-sm font-normal text-soft">{keepWhole(`Prevailing wage: ${wage}${c.lca?.level ? `, Level ${c.lca.level}` : ""}`)}</span>
+  ) : null;
 }
 
 /** On a search about moves: the move that matched this case, in its program's words, and its day. */
@@ -387,7 +402,9 @@ export function ResultsList({
               <Since c={c} />{" "}
               {isReceipt(c) ? <ReceiptNotes c={c} /> : null}{" "}
               <Firm c={c} />{" "}
+              {c.lca && worksiteOf(c) ? <span className="block text-sm text-soft">{`Worksite: ${worksiteOf(c)}`}</span> : null}{" "}
               <AsFiled c={c} />{" "}
+              <Prevailing c={c} />{" "}
               <Moved c={c} />{" "}
               <Sources list={c.sources} />{" "}
             </li>
@@ -494,6 +511,7 @@ export function ResultsList({
                     <td className={cn(TD, "text-right font-mono tabular-nums")}>
                       {c.wageYearly !== null ? formatDollars(c.wageYearly) : ""}{" "}
                       <AsFiled c={c} />{" "}
+                      <Prevailing c={c} />{" "}
                     </td>
                   </tr>
                 </Fragment>

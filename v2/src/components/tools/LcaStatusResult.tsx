@@ -9,8 +9,7 @@ import { DolUnanswered } from "@/components/tools/DolUnanswered";
 import { lookupLcaCaseOutcome, lookupLcaDisclosed, lookupLcaRecord, type LcaDisclosedRow, type LcaRecordDetail } from "@/lib/db/lcaCasesTypes";
 import { naicsTitle } from "@/lib/naicsTitles";
 import { OLD_LCA_NUMBER_RE } from "@/lib/flagCaseNumber";
-import { formatWage } from "@/lib/wageFormat";
-import { YearlyPayNote } from "@/components/data/YearlyPayNote";
+import { LcaPayLater, LcaPlaceAndPay } from "@/components/lca/LcaPlaceAndPay";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import { AnswerPanel } from "@/components/tools/Insight";
 import { PageSection } from "@/components/data/PageSection";
@@ -40,9 +39,6 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * business days, so "where does it sit in the line" is not the question;
  * "is it certified yet, and is this the employer and title I expected" is.
  */
-
-
-
 
 /** What each LCA status means, in a sentence. */
 function statusMeaning(status: string): string {
@@ -106,31 +102,48 @@ function employerLink(name: string | null) {
 }
 
 /**
- * The decided record from DOL's quarterly LCA file: what the live endpoint never says. A few LCAs cite the
+ * Where the job is and what it pays, from the quarterly file; while DOL has published neither, that in words. A read
+ * that failed (`undefined`) shows nothing: it isn't "not published".
+ */
+function PlaceAndPay({ d, detail }: { d: LcaDisclosedRow | null | undefined; detail: LcaRecordDetail | null }) {
+  if (d === undefined) return null;
+  return (
+    <PageSection title="Place and pay" lede={d ? "What the employer told DOL it will pay, and where the job is." : undefined}>
+      {d ? (
+        <LcaPlaceAndPay
+          pay={{
+            // Either read fills a field the other lacks.
+            city: d.worksiteCity ?? detail?.worksiteCity ?? null,
+            county: detail?.worksiteCounty ?? null,
+            state: d.worksiteState,
+            wage: d.wage,
+            wageUnit: d.wageUnit,
+            prevailing: detail?.prevailingWage ?? null,
+            prevailingUnit: detail?.prevailingUnit ?? null,
+            level: detail?.level ?? null,
+          }}
+        />
+      ) : (
+        <LcaPayLater className="max-w-[65ch]" />
+      )}
+    </PageSection>
+  );
+}
+
+/**
+ * The rest of the decided record in DOL's quarterly LCA file, which the live endpoint never says. A few LCAs cite the
  * wage request their wage came from, and that one links to its own page.
  */
 function Disclosed({ d, detail }: { d: LcaDisclosedRow; detail: LcaRecordDetail | null }) {
-  const wage = formatWage(d.wage, d.wageUnit);
   const wageRequest = detail?.wageRequest ?? null;
-  const prevailing = detail ? formatWage(detail.prevailingWage, detail.prevailingUnit) : null;
-  // How far the offer sits above the prevailing wage, only when both are in the same unit.
-  const above =
-    detail?.prevailingWage && d.wage && detail.prevailingUnit && d.wageUnit && detail.prevailingUnit.toUpperCase() === d.wageUnit.toUpperCase() && d.wage >= detail.prevailingWage
-      ? Math.round((d.wage / detail.prevailingWage - 1) * 100)
-      : null;
   // Either read fills a field the other lacks.
   const firm = d.attorneyName ? { name: d.attorneyName, slug: d.attorneySlug } : detail?.attorneyName ? { name: detail.attorneyName, slug: detail.attorneySlug } : null;
   const industry = naicsTitle(d.naics ?? detail?.naics);
-  const place = [d.worksiteCity ?? detail?.worksiteCity, detail?.worksiteCounty ? `${detail.worksiteCounty} County` : null, d.worksiteState].filter(Boolean).join(", ");
   const answer = (v: boolean | null | undefined) => (v === true ? "Yes" : v === false ? "No" : null);
   return (
-    <PageSection title="DOL's record" lede="From DOL's quarterly disclosure file: the wage and the job, which the live record never says.">
-      {wage ? <p className="font-heading text-3xl font-bold sm:text-4xl">{wage}</p> : null}{" "}
-      <YearlyPayNote wage={d.wage} unit={d.wageUnit} />{" "}
+    <PageSection title="More in DOL's file" lede="The job, the petition it's for and the employer's answers.">
       <RecordList
-        className="mt-6"
         rows={[
-          { label: wage ? "Wage offered" : "Wage", value: wage ?? "Not in the file" },
           ...(d.socTitle || d.socCode
             ? [
                 {
@@ -144,13 +157,7 @@ function Disclosed({ d, detail }: { d: LcaDisclosedRow; detail: LcaRecordDetail 
                 },
               ]
             : []),
-          ...(prevailing
-            ? [{ label: "Prevailing wage", value: `${prevailing}${detail?.level ? `, Level ${detail.level}` : ""}${above !== null ? `; the offer is ${above}% above it` : ""}` }]
-            : detail?.level
-              ? [{ label: "Prevailing wage level", value: `Level ${detail.level}` }]
-              : []),
           ...(detail?.prevailingSource ? [{ label: "Prevailing wage from", value: detail.prevailingSource }] : []),
-          ...(place ? [{ label: "Worksite", value: place }] : []),
           ...(d.visaClass ? [{ label: "Visa class", value: d.visaClass }] : []),
           ...(detail?.workers ? [{ label: "Workers", value: String(detail.workers) }] : []),
           ...(detail?.kinds.length ? [{ label: "Kind of petition", value: detail.kinds.join("; ") }] : []),
@@ -219,7 +226,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
     lookupLcaCaseOutcome(caseNumber, { discover: !OLD_LCA_NUMBER_RE.test(caseNumber.trim().toUpperCase()) }).catch(
       softFail("LcaStatusResult.lookupLcaCaseOutcome", { row: null, dolMiss: "records" as const }),
     ),
-    lookupLcaDisclosed(caseNumber).catch(softFail("LcaStatusResult.lookupLcaDisclosed", null)),
+    lookupLcaDisclosed(caseNumber).catch(softFail("LcaStatusResult.lookupLcaDisclosed", undefined)),
     // The record stands without these rows, so a failed read is recorded and the rows are left out.
     lookupLcaRecord(caseNumber).catch(softFail("LcaStatusResult.lookupLcaRecord", null)),
   ]);
@@ -257,7 +264,8 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
             {prettyStatus(disclosed.status)}
           </b>
           . Its live case system didn&apos;t return the number, so the record below is from the quarterly file.
-        </AnswerPanel>
+        </AnswerPanel>{" "}
+        <PlaceAndPay d={disclosed} detail={detail} />{" "}
         <AfterLca caseNumber={disclosed.caseNumber} status={disclosed.status} begins={detail?.begins ?? null} />{" "}
         <Disclosed d={disclosed} detail={detail} />
         <PageSection title="The record">
@@ -340,6 +348,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
         {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.filingDate} drawn={span !== null} /> : null}
       </AnswerPanel>
 
+      <PlaceAndPay d={disclosed} detail={detail} />{" "}
       {row.isFinal ? <AfterLca caseNumber={row.caseNumber} status={row.status} begins={detail?.begins ?? null} /> : null}{" "}
       {disclosed ? <Disclosed d={disclosed} detail={detail} /> : null}
 

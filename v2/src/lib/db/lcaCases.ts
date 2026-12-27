@@ -1,7 +1,8 @@
 import "server-only";
 import { wageRequestNumber } from "@/lib/caseLinks";
 import { LCA_NUMBER_RE } from "@/lib/flagCaseNumber";
-import { one } from "./client";
+import type { LcaPay } from "@/lib/lcaPay";
+import { one, rows } from "./client";
 import { withFirmPages } from "./entityLinks";
 import { makeFlagProgram } from "./flagCases";
 
@@ -98,6 +99,45 @@ const cell = (v: unknown) => (v == null || String(v).trim() === "" ? null : Stri
 const count = (v: unknown) => (cell(v) === null || !Number.isFinite(Number(v)) ? null : Number(v));
 const yes = (v: unknown) => (cell(v) === null ? null : /^(y|yes|true|1)$/i.test(String(v).trim()));
 
+/** The older files' table not loaded is "none there"; any other failed read throws. */
+const noneIfNoTable =
+  <T>(none: T) =>
+  (err: unknown): T => {
+    if (/no such table/i.test(err instanceof Error ? err.message : String(err))) return none;
+    throw err;
+  };
+
+/**
+ * Each LCA's place and pay by its number, for a page of them: the current files, then the older ones for the rest. An
+ * LCA neither holds has none, which is every one still waiting: DOL prints them only in the file.
+ */
+export async function readLcaPay(numbers: readonly string[]): Promise<Map<string, LcaPay>> {
+  const out = new Map<string, LcaPay>();
+  const read = async (table: string, asked: readonly string[]) => {
+    if (asked.length === 0) return;
+    const got = await rows<Record<string, unknown>>(
+      `SELECT case_number, wage, wage_unit, worksite_city, worksite_county, worksite_state, pw_wage, pw_unit, wage_level
+         FROM ${table} WHERE case_number IN (${asked.map(() => "?").join(", ")})`,
+      [...asked],
+    ).catch(noneIfNoTable([] as Record<string, unknown>[]));
+    for (const r of got) {
+      out.set(String(r.case_number), {
+        city: cell(r.worksite_city),
+        county: cell(r.worksite_county),
+        state: cell(r.worksite_state),
+        wage: count(r.wage),
+        wageUnit: cell(r.wage_unit),
+        prevailing: count(r.pw_wage),
+        prevailingUnit: cell(r.pw_unit),
+        level: cell(r.wage_level),
+      });
+    }
+  };
+  await read("lca_cases", numbers);
+  await read("lca_cases_history", numbers.filter((n) => !out.has(n)));
+  return out;
+}
+
 export async function lookupLcaRecord(input: string): Promise<LcaRecordDetail | null> {
   const caseNumber = lca.normalise(input);
   if (!caseNumber) return null;
@@ -107,10 +147,7 @@ export async function lookupLcaRecord(input: string): Promise<LcaRecordDetail | 
   const r =
     (await one<Record<string, unknown>>(`SELECT ${cols} FROM lca_cases WHERE case_number = ? LIMIT 1`, [caseNumber])) ??
     (await one<Record<string, unknown>>(`SELECT ${cols} FROM lca_cases_history WHERE case_number = ? LIMIT 1`, [caseNumber]).catch(
-      (err: unknown) => {
-        if (/no such table/i.test(err instanceof Error ? err.message : String(err))) return null;
-        throw err;
-      },
+      noneIfNoTable(null),
     ));
   if (!r) return null;
   const other = [cell(r.pw_other_source), cell(r.pw_survey_publisher), cell(r.pw_survey_name)].filter(Boolean).join(", ");

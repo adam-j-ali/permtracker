@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { dolCarriedFields, fillsFromDol, type DolCarried, type DolCarriedFields } from "@/lib/dolCarried";
+import { dolCarriedFields, fillsFromDol, type DolCarriedFields } from "@/lib/dolCarried";
+import { askDolRecord } from "@/lib/dolRecordAnswer";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 
 /** Puts one of DOL's facts in its box: a day or a name as text, a wage as a number. */
@@ -36,10 +37,9 @@ export function useDolRecordFill(values: Readonly<Record<string, unknown>>, onFi
   async function fill(number: string) {
     setBusy(true);
     setSaid(null);
-    try {
-      const r = await fetch(`/api/my-road/record?case=${encodeURIComponent(numberOnRecord(number))}`);
-      if (!r.ok) throw new Error(`record ${r.status}`);
-      const { record, fromDol } = (await r.json()) as { record: DolCarried; fromDol: boolean };
+    const got = await askDolRecord(numberOnRecord(number));
+    if (got) {
+      const { record, fromDol } = got;
       const empty = (field: string) => [undefined, null, ""].includes(held.current[field] as string | null | undefined);
       const found = Object.entries(dolCarriedFields(record)).filter(([field, value]) => !NUMBERS.includes(field) && value !== undefined && empty(field));
       for (const [field, value] of found) onFill(field as keyof DolCarriedFields, value as string | number);
@@ -51,11 +51,10 @@ export function useDolRecordFill(values: Readonly<Record<string, unknown>>, onFi
             ? `Filled in ${n} ${n === 1 ? "field" : "fields"} from DOL's record. Check them before you save.`
             : "Everything DOL's record holds for this number is already in the form.",
       );
-    } catch {
+    } else {
       setSaid("DOL's record couldn't be read just now. Try again in a minute.");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return { busy, said, fill };
