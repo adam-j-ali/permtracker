@@ -2,7 +2,7 @@
 title: "Your priority date retrogressed after you filed: what happens now"
 description: "The visa bulletin moved back after your I-485 went in. The application stays pending, and your work permit and travel document continue. What changes."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/priority-date-retrogressed-after-filing.webp"
 imageAlt: "Red hibiscus flowers in front of the curved entrance of the Harry S Truman Building, the State Department's headquarters, which publishes the visa bulletin"
@@ -20,35 +20,58 @@ If your priority date retrogresses after you file the I-485, the application sta
 
 Your work permit and travel document stay available. PERM Tracker's free [visa bulletin by category](/visa-bulletin/categories) shows how your line's cutoff has moved.
 
-<Callout type="info" title="Two things USCIS says plainly">
-"An immigrant visa must be available to the applicant both at the time of filing and at the time of adjudication." And: if the date "no longer meets the cut-off date published in the Visa Bulletin, due to retrogression, his or her case must be held in abeyance until a visa once again becomes available." Both are from USCIS's [visa retrogression page](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates/visa-retrogression).
-</Callout>
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "Your date is current, so you file", note: "The I-485 goes in" },
+    { picture: "month", words: "The cutoff moves back", note: "The visa bulletin's date is now earlier than yours" },
+    { picture: "queue", words: "USCIS holds the case", note: "It stays pending" },
+    { picture: "stamp", words: "Your date is current again", note: "USCIS can decide it" }
+  ]}
+/>
+
+USCIS says it plainly on its [visa retrogression page](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates/visa-retrogression). "An immigrant visa must be available to the applicant both at the time of filing and at the time of adjudication." If your date falls behind the cutoff, the "case must be held in abeyance until a visa once again becomes available."
 
 ## What stays, and what changes
 
 Your I-485 stays pending, your priority date doesn't change, and you can keep applying for a work permit and travel document. USCIS can't approve the case until your date is current again.
 
-<ComparisonTable
-  headers={["", "After retrogression", "Source"]}
-  rows={[
-    ["Your I-485", "Stays pending. USCIS can't approve it until your date is current again", "USCIS retrogression page"],
-    ["Where it's held", "At the service center where you filed if no interview is needed. After an interview, at the National Benefits Center", "USCIS retrogression page"],
-    ["Work permit (EAD)", "You can keep applying for it on the pending I-485", "USCIS retrogression page, 8 CFR 274a.12(c)(9)"],
-    ["Travel (advance parole)", "You can keep applying for it. Leaving without it abandons the I-485, unless you return in valid H-1B or L-1 status to the same employer", "8 CFR 245.2(a)(4)(ii)"],
-    ["Changing jobs", "Once the I-485 has been pending 180 days, a same or similar job can carry it", "INA 204(j), 8 CFR 245.25"],
-    ["Your priority date", "Unchanged. The cutoff moved, your date didn't", "8 CFR 204.5(d)"]
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "Your I-485: still pending", note: "USCIS can't approve it until your date is current again" },
+    { picture: "date", words: "Your priority date: unchanged", note: "The cutoff moved, your date didn't" },
+    { picture: "card", words: "Work permit: you can still apply", note: "On the pending I-485" },
+    { picture: "plane", words: "Travel document: you can still apply", note: "Leaving without one can abandon the I-485" },
+    { picture: "practice", words: "Changing jobs: still possible", note: "Once the I-485 has been pending 180 days, a same or similar job can carry it" }
   ]}
+  note="In order: USCIS's retrogression page; 8 CFR 204.5(d); 8 CFR 274a.12(c)(9); 8 CFR 245.2(a)(4)(ii); INA 204(j) and 8 CFR 245.25."
 />
+
+Where the case is held depends on the interview. With none needed, it stays at the service center where you filed. After one, it's held at the National Benefits Center.
 
 USCIS's page says people who filed before retrogression "can generally apply for" employment authorization on Form I-765 and permission to travel on Form I-131.
 
 ## The two points to plan around
 
-The first is the work permit renewal. A long hold means more EAD renewals, and since October 30, 2025 a renewal no longer extends your old card while it waits. File each renewal as early as USCIS allows. The [EAD renewal guide](/guides/ead-renewal-no-automatic-extension) gives the dates.
+Two things need a plan while the case is held: renewing the work permit, and any trip abroad.
 
-The second is travel. On advance parole, the I-485 isn't abandoned if you were "previously granted advance parole by the Service for such absences, and was inspected and paroled upon returning" (8 CFR 245.2(a)(4)(ii)(B)). H-1B and L-1 holders returning to the same employer with a valid visa are covered too ((a)(4)(ii)(C)).
+**The work permit renewal.** A long hold means more EAD renewals, and since October 30, 2025 a renewal no longer extends your old card while it waits. File each renewal as early as USCIS allows. The [EAD renewal guide](/guides/ead-renewal-no-automatic-extension) gives the dates.
 
-Before any trip, read the alert on USCIS's [I-131 page](https://www.uscis.gov/i-131) about the Board of Immigration Appeals decision in Matter of Delcarmen-Lara. Since August 14, 2026, a trip on advance parole counts as a departure for someone with more than 180 days of unlawful presence, which can bar them for 3 or 10 years. [USCIS's Policy Manual](https://www.uscis.gov/policy-manual/volume-8-part-o-chapter-5) has had the rule since December 18.
+**Travel.** What happens to the I-485 depends on how you come back:
+
+<Fork
+  ask="How are you coming back?"
+  ways={[
+    { when: "On advance parole", then: "The I-485 stays", note: "Granted before you left, and you're inspected and paroled in on return", tint: "good", picture: "plane" },
+    { when: "In H-1B or L-1 status", then: "The I-485 stays", note: "Returning to the same employer, with a valid visa", tint: "good", picture: "passport" },
+    { when: "Neither", then: "The I-485 is abandoned", note: "Leaving ended it", tint: "bad", picture: "globe" }
+  ]}
+  note="8 CFR 245.2(a)(4)(ii), paragraph (B) for advance parole and (C) for H-1B and L-1."
+/>
+
+Before any trip, read the alert on USCIS's [I-131 page](https://www.uscis.gov/i-131) about the Board of Immigration Appeals decision in Matter of Delcarmen-Lara.
+
+Since August 14, 2026, a trip on advance parole counts as a departure for someone with more than 180 days of unlawful presence, which can bar them for 3 or 10 years. [USCIS's Policy Manual](https://www.uscis.gov/policy-manual/volume-8-part-o-chapter-5) has had the rule since December 18.
 
 ## Will the date come back?
 
@@ -66,20 +89,15 @@ None of these forecasts a month. Where the site prints a pace measured from past
 
 Leave the I-485 alone, keep your address and any status current, and contact USCIS if you've heard nothing within 30 days of your date being current again.
 
-<StepByStep>
-  <Step number={1} title="Do nothing to the I-485">
-    It doesn't need refiling, and withdrawing it would cost you its filing date and the 180 days toward portability.
-  </Step>
-  <Step number={2} title="Keep your address current with USCIS">
-    USCIS may send a request for evidence or an interview notice while the case is held. A missed notice is the real risk here.
-  </Step>
-  <Step number={3} title="Keep your status if you have one">
-    An H-1B kept current means a gap in the EAD doesn't stop you working for the H-1B employer.
-  </Step>
-  <Step number={4} title="When the date is current again">
-    USCIS says that if you haven't heard from it "within 30 days of your visa availability", contact the USCIS Contact Center.
-  </Step>
-</StepByStep>
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "Do nothing to the I-485", note: "It doesn't need refiling. Withdrawing it would cost you its filing date and the 180 days toward changing jobs" },
+    { picture: "map", words: "Keep your address current with USCIS", note: "It may send a request for evidence or an interview notice while the case is held. A missed notice is the real risk here" },
+    { picture: "shield", words: "Keep your status, if you have one", note: "With H-1B kept current, a gap in the EAD doesn't stop you working for the H-1B employer" },
+    { picture: "phone", words: "Current again? Give it 30 days", note: "If you haven't heard \"within 30 days of your visa availability\", contact the USCIS Contact Center" }
+  ]}
+/>
 
 **If a child is close to 21**, ask the attorney about the Child Status Protection Act now. How long the bulletin keeps a date back can change a child's CSPA age, and USCIS's Policy Manual, Volume 7, Part A, Chapter 7 sets out how it's counted. The [CSPA age calculator](/tools/cspa-age-calculator) works it out from your dates.
 
@@ -89,9 +107,9 @@ Nothing here is legal advice. The attorney on the case can say how the hold affe
 
 It can't tell you when your line will be current again, whether USCIS will need anything more, or whether the next bulletin moves back further.
 
-- It can't say when your line will be current again. The State Department sets each month's cutoffs, and the bulletin carries no forecast that holds.
-- It can't say whether USCIS will need anything more. A held case can still get a request for evidence.
-- The next bulletin can move back further, and the bulletin gives no warning beyond its own notes.
+- The State Department sets each month's cutoffs, and the bulletin carries no forecast that holds.
+- A held case can still get a request for evidence.
+- The next bulletin can move back further, with no warning beyond its own notes.
 
 ## Related
 

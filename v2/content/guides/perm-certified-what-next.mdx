@@ -2,7 +2,7 @@
 title: "PERM certified: what happens next, and the date that matters"
 description: "Your PERM was certified. The I-140 deadline DOL printed and your priority date, what the visa bulletin decides, and what to ask the attorney."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-certified-what-next.webp"
 imageAlt: "A fountain in front of the entrance to the Frances Perkins Building, with DEPARTMENT OF LABOR lettered above the doors"
@@ -20,22 +20,32 @@ After PERM certification, the employer has to file the I-140 with USCIS before t
 
 That's within 180 calendar days of certification, and each certified form prints its own expiration date. PERM Tracker's free [green card timeline](/tools/green-card-timeline) dates each step from your certification date, with the fees.
 
-<Callout type="important" title="The one date that can't slip">
-The employer has to file the I-140 with USCIS before the certification expires. The regulation says a certification "expires if not filed in support of a Form I-140 petition with the Department of Homeland Security within 180 calendar days of the date the Department of Labor granted the certification" (20 CFR 656.30(b)(1)). Each certified form carries its own expiration date. Go by that printed date.
-</Callout>
+<DayLine
+  title="The one date that can't slip"
+  start="Certified Monday, March 2, 2026"
+  open
+  spans={[
+    { to: 180, tick: "Aug 28", when: "Up to Friday, August 28, 2026", what: "The I-140 has to be filed in here. That's the date printed on the form, 179 days after certification.", tint: "good" },
+    { to: 250, when: "After that", what: "The certification has expired, and it can't support an I-140.", tint: "bad" }
+  ]}
+  note="An example. Each certified form carries its own expiration date: go by that printed date."
+/>
+
+The regulation says a certification "expires if not filed in support of a Form I-140 petition with the Department of Homeland Security within 180 calendar days of the date the Department of Labor granted the certification" (20 CFR 656.30(b)(1)).
 
 ## What certification gives you
 
 Certification gives you a labor certification the employer can use for an I-140 until the expiration date printed on it. Your priority date was fixed earlier, on the PERM's filing date.
 
-<ComparisonTable
-  headers={["Piece", "Where it stands now", "The rule"]}
-  rows={[
-    ["The labor certification", "Granted. Usable for an I-140 until the expiration date printed on it", "20 CFR 656.30(b)(1)"],
-    ["Your priority date", "Fixed already: the day DOL accepted the PERM for processing", "8 CFR 204.5(d)"],
-    ["The I-140", "Not filed yet. The employer files it, with the certification attached", "8 CFR 204.5(k)(4) and (l)(3)"],
-    ["The I-485 (green card application)", "Waits for the I-140 and for your date on the visa bulletin", "8 CFR 245.2(a)(2)"]
+<StopsFigure
+  loose
+  stops={[
+    { picture: "stamp", words: "The labor certification: granted", note: "Good for an I-140 until the expiration date printed on it" },
+    { picture: "date", words: "Your priority date: fixed already", note: "The day DOL accepted the PERM for processing" },
+    { picture: "certificate", words: "The I-140: not filed yet", note: "The employer files it, with the certification attached" },
+    { picture: "card", words: "The I-485: waits", note: "For the I-140, and for your date on the visa bulletin. It's the green card application" }
   ]}
+  note="In order: 20 CFR 656.30(b)(1); 8 CFR 204.5(d); 8 CFR 204.5(k)(4) and (l)(3); 8 CFR 245.2(a)(2)."
 />
 
 The priority date is easy to misplace. It's the PERM's own filing date, and it has been yours since the day the case was filed. The certification and the I-140 don't set it. That's the date you compare against the visa bulletin from here on.
@@ -44,28 +54,36 @@ The priority date is easy to misplace. It's the PERM's own filing date, and it h
 
 The employer files the I-140 before the printed expiration date, USCIS decides it, and the visa bulletin decides when the I-485 can go in.
 
-<StepByStep>
-  <Step number={1} title="The employer files the I-140">
-    Before the printed expiration date, which falls 179 days after the certification date: a case certified Monday, March 2, 2026 carries Friday, August 28, 2026. The filing is the employer's, so ask the attorney for the planned date and for a copy of the receipt when it arrives.
-  </Step>
-  <Step number={2} title="USCIS decides the I-140">
-    Ordinary processing or premium processing. USCIS's premium page guarantees action within "15 business days for most classifications", with 45 for E13 managers and national interest waivers. The [USCIS processing times page](/uscis-processing-times) shows the ordinary wait from USCIS's own quarterly figures, and the [I-140 processing time](/uscis-processing-times/i-140) page adds reported cases and [the queue by category](/uscis-processing-times/i-140#queue).
-  </Step>
-  <Step number={3} title="The visa bulletin decides when the I-485 can go in">
-    If your priority date is current on the chart USCIS names for that month, the I-485 can be filed with the I-140 or after it (8 CFR 245.2(a)(2)(i)(B)). If it isn't, the I-140 goes in alone and the I-485 waits. For October 2026, USCIS told employment-based applicants to use the Dates for Filing chart.
-  </Step>
-  <Step number={4} title="The I-485, then the work permit and travel document">
-    A pending I-485 is the basis for an EAD and advance parole. Renewals of that EAD no longer extend automatically, so the [EAD guide](/guides/ead-renewal-no-automatic-extension) covers when to file.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "employer", words: "The employer files the I-140", note: "Before the printed expiration date" },
+    { picture: "certificate", words: "USCIS decides it", note: "Ordinary or premium processing" },
+    { picture: "month", words: "The visa bulletin opens the I-485", note: "Once your priority date is current on the chart USCIS names that month" },
+    { picture: "plane", words: "The work permit and travel document", note: "Both rest on a pending I-485" }
+  ]}
+/>
+
+**The I-140 filing** is the employer's. Ask the attorney for the planned date, and for a copy of the receipt when it arrives.
+
+**The I-140 decision** can be hurried. USCIS's premium page guarantees action within "15 business days for most classifications", with 45 for E13 managers and national interest waivers. The [USCIS processing times page](/uscis-processing-times) shows the ordinary wait from USCIS's own quarterly figures. The [I-140 processing time](/uscis-processing-times/i-140) page adds reported cases and [the queue by category](/uscis-processing-times/i-140#queue).
+
+**The I-485** can be filed with the I-140 or after it while your date is current (8 CFR 245.2(a)(2)(i)(B)). If it isn't, the I-140 goes in alone and the I-485 waits. For October 2026, USCIS told employment-based applicants to use the Dates for Filing chart.
+
+**The work permit** no longer extends automatically when you renew it, so the [EAD guide](/guides/ead-renewal-no-automatic-extension) covers when to file.
 
 ## Your status may later read CERTIFIED - EXPIRED
 
 It's a calendar event. DOL changes the status 180 days after certification whether or not an I-140 went in, so on its own it says nothing about your I-140.
 
-<Callout type="info" title="This is a calendar event">
-DOL changes a certified case to CERTIFIED - EXPIRED once the 180 days pass. On our reading (DOL publishes no note on it) that happens whether or not an I-140 went in. DOL grants the certification and USCIS receives the I-140. Nothing suggests DOL is told when one arrives. If the employer filed in time, the I-140 is unaffected. The [status dictionary](/perm-case-statuses) has the full entry.
-</Callout>
+<Fork
+  ask="Did the I-140 go in on time?"
+  ways={[
+    { when: "Yes", then: "The I-140 is unaffected", note: "The status is about the calendar, and it can change all the same", tint: "good", picture: "certificate" },
+    { when: "No", then: "The certification has expired", note: "It can't support an I-140 any more", tint: "bad", picture: "wait" }
+  ]}
+/>
+
+DOL publishes no note on this status, so that's our reading. DOL grants the certification and USCIS receives the I-140, and nothing suggests DOL is told when one arrives. The [status dictionary](/perm-case-statuses) has the full entry.
 
 ## Where you stand on the line
 
@@ -79,7 +97,20 @@ None of them forecasts a month for you. The site doesn't guess one, and its [sco
 
 ## If you're on an H-1B
 
-An I-140 changes what's possible for your status. Once it's approved and your date is held back only by the per-country limit, a new H-1B petition can ask for three-year extensions past the six-year limit (8 CFR 214.2(h)(13)(iii)(E)). Until then, a PERM filed at least 365 days earlier already allows one-year extensions (8 CFR 214.2(h)(13)(iii)(D)). The [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) works through both with dates.
+An I-140 changes what's possible for your status past the six-year limit. The PERM alone already does something.
+
+<SideBySide
+  sides={[
+    { name: "One year at a time", picture: "folder" },
+    { name: "Three years at a time", picture: "certificate" }
+  ]}
+  rows={[
+    { what: "What it needs", cells: ["A PERM filed at least 365 days earlier", "An approved I-140, with your date held back only by the per-country limit"] }
+  ]}
+  note="8 CFR 214.2(h)(13)(iii)(D) for one year; (h)(13)(iii)(E) for three."
+/>
+
+The [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) works through both with dates.
 
 ## What to ask the attorney
 
