@@ -14,7 +14,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, PRIORITY_DATE_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
@@ -64,6 +64,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: AFTER_CARD_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
+  },
+  {
+    name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",
+    on: PRIORITY_DATE_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "Your priority date, if you give it. We use it only in totals over at least five people, such as how far the cases with a " +
+        "priority date near yours have got. It’s never on a timeline’s row in the public lists.",
+    ),
   },
   {
     name: "HELD_STATUS_OPEN (the status held while waiting, in totals alone)",
@@ -215,6 +224,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: 'id="email-alerts"',
     says: phrase("If you follow an employer's H-1B filings, we keep your email address and the employer"),
+  },
+  {
+    name: "JOBS_FOLLOW_OPEN (emails about an employer's open jobs)",
+    // A Convex setting (convex/lib/jobsFollow.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="email-alerts"',
+    says: phrase(
+      "If you follow an employer's open jobs, we keep your email address, the employer, how often you want to hear, and the job title and state if you pick them, " +
+        "to email you when it posts new ones. You can stop it from any email or your email settings.",
+    ),
   },
   {
     name: "H4_STATUS_OPEN (a spouse's or child's H-4 status beside the H-1B)",

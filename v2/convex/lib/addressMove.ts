@@ -13,6 +13,7 @@ import type { MutationCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
 import type { AlertKind } from "./alertKinds";
 import { bulletinStopped } from "./bulletinDate";
+import { followStopped } from "./followRow";
 import { consentKey } from "./policyConsentStore";
 import { RECEIPTS, ratingKey } from "../alertRatings";
 import { alertUsePurpose, alertUseValidator } from "./alertUses";
@@ -60,7 +61,7 @@ const FOLLOWS = {
   caseStatusAlerts: { kind: "case", same: (r: Doc<"caseStatusAlerts">) => r.caseNumber, stop: () => ({ pendingCaseNumber: undefined }) },
   dolQueueAlerts: { kind: "queue", same: (r: Doc<"dolQueueAlerts">) => r.queue ?? "perm", stop: () => ({ pendingFilingMonth: undefined }) },
   bulletinAlerts: { kind: "bulletin", same: (r: Doc<"bulletinAlerts">) => `${r.category}|${r.country}|${r.chart ?? ""}`, stop: bulletinStopped },
-  employerAlerts: { kind: "employer", same: (r: Doc<"employerAlerts">) => r.slug, stop: () => ({ pendingSlug: undefined, pendingName: undefined }) },
+  employerAlerts: { kind: "employer", same: (r: Doc<"employerAlerts">) => r.slug, stop: followStopped },
   blockAlerts: { kind: "block", same: (r: Doc<"blockAlerts">) => `${r.block}|${r.form ?? ""}`, stop: () => ({ pendingBlock: undefined, pendingForm: undefined }) },
   monthAlerts: { kind: "month", same: (r: Doc<"monthAlerts">) => r.form, stop: () => ({ pendingMonth: undefined, confirmationOwed: undefined }) },
   postedAlerts: { kind: "posted", same: (r: Doc<"postedAlerts">) => `${r.form}|${r.office ?? ""}`, stop: () => ({ pending: undefined, confirmationOwed: undefined }) },

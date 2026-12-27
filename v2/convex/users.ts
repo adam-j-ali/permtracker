@@ -19,6 +19,7 @@ import { checkAndRecordRateLimit, RATE_LIMITS } from "./lib/rateLimit";
 import { codeFlowV } from "./lib/turnstilePass";
 import { RESET_CODE_PROVIDER } from "./lib/authCodeTtl";
 import { formatDateForNotification } from "./lib/formatDate";
+import { scheduleEveryCaseSync } from "./lib/calendarSyncHelpers";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
 import { ACCOUNT_DELETION_DAYS } from "../src/lib/auth/session";
@@ -765,6 +766,11 @@ export const updateUserProfile = mutation({
         userId,
         eventSchemaFields: [...new Set(switchedOff.flatMap(slotsForPreference))],
       });
+    }
+    // One switched on puts the dates already saved on it, a few seconds later, so a row of switches is one sync.
+    const isOn = updatedProfile ? calendarPreferencesOf(updatedProfile) : wasOn;
+    if ((args.calendarSyncEnabled === true && !profile.calendarSyncEnabled) || CALENDAR_SYNC_PREFERENCES.some((pref) => isOn[pref] && !wasOn[pref])) {
+      await scheduleEveryCaseSync(ctx, userId, 5_000);
     }
 
     return profile._id;

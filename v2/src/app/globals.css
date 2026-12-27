@@ -12,6 +12,14 @@
 @source not "../../tests";
 
 @custom-variant dark (&:is(.dark *));
+/* Room for a row of things side by side: a computer or a tablet on its side, and most phones on theirs. */
+@custom-variant across {
+  @media (min-width: 64rem), (max-height: 500px) and (min-width: 48rem) {
+    @slot;
+  }
+}
+/* A phone on its side: wide, and too short for anything tall. After `across`, so its sizes win there. */
+@custom-variant short (@media (max-height: 500px) and (min-width: 40rem));
 
 /* Values the scroll stages write every frame (src/components/scroll/useScrollStage.ts and its callers). Registered
    as non-inherited, so a write restyles the one element that reads it, never its whole subtree: unregistered, the

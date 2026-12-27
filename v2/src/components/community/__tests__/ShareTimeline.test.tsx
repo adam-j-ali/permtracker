@@ -74,6 +74,21 @@ const cards = (question: RegExp) =>
 
 
 describe("ShareTimeline", () => {
+  it("is opened by the page's own link to it, and by no other link", () => {
+    const { container } = render(
+      <>
+        <a href="#share">Add your priority date</a>
+        <a href="#elsewhere">Another part</a>
+        {el()}
+      </>,
+    );
+    const fold = container.querySelector("details");
+    fireEvent.click(screen.getByText("Another part"));
+    expect(fold?.open).toBe(false);
+    fireEvent.click(screen.getByText("Add your priority date"));
+    expect(fold?.open).toBe(true);
+  });
+
   it("renders nothing when the build has no backend to post to", async () => {
     vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "");
     const { container } = render(el());

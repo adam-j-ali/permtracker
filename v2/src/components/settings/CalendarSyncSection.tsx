@@ -175,6 +175,8 @@ interface ConnectionStatusBadgeProps {
   connected: boolean;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
+
 function ConnectionStatusBadge({ connected }: ConnectionStatusBadgeProps) {
   return connected ? <ToneBadge tone="good">Connected</ToneBadge> : <ToneBadge tone="flat">Not connected</ToneBadge>;
 }
@@ -343,7 +345,7 @@ export default function CalendarSyncSection({
 
   // Sync All loading state
   const [isSyncingAll, setIsSyncingAll] = useState(false);
-  const [syncProgress, setSyncProgress] = useState<{ synced: number; total: number } | null>(null);
+  const [syncProgress, setSyncProgress] = useState<{ synced: number; events: number } | null>(null);
   const [syncElapsedSeconds, setSyncElapsedSeconds] = useState(0);
   const syncTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -365,7 +367,7 @@ export default function CalendarSyncSection({
   // Until the counts load, each row says it's counting (and its button waits) instead of a zero.
   const countsLoading = syncEligibleRaw === undefined || casesWithEventsRaw === undefined;
   const syncEligibleCount = syncEligibleRaw ?? 0;
-  const casesWithEvents = casesWithEventsRaw ?? { caseCount: 0, estimatedEventCount: 0 };
+  const casesWithEvents = casesWithEventsRaw ?? { caseCount: 0, estimatedEventCount: 0, ahead: 0 };
 
   // Handle OAuth callback query params
   useEffect(() => {
@@ -450,16 +452,15 @@ export default function CalendarSyncSection({
         throw new Error(result.error || "Sync failed");
       }
 
-      setSyncProgress({ synced: result.synced, total: result.total });
+      const events = result.events ?? 0;
+      setSyncProgress({ synced: result.synced, events });
 
-      if (result.total === 0) {
-        toast.info("No cases to sync");
-      } else if (result.failed === 0) {
-        toast.success(`Synced ${result.synced} case${result.synced !== 1 ? "s" : ""} to calendar`);
+      if (result.failed > 0) {
+        toast.warning(`${plural(result.failed, "case")} couldn’t be put on your calendar. Try again in a minute.`);
+      } else if (events === 0) {
+        toast.info("No date ahead to put on your calendar yet");
       } else {
-        toast.warning(
-          `Synced ${result.synced}/${result.total} cases. ${result.failed} failed.`
-        );
+        toast.success(`${plural(events, "date")} on your calendar`);
       }
     } catch (error) {
       console.error("Failed to sync all cases:", error);
@@ -627,8 +628,6 @@ export default function CalendarSyncSection({
   // Determine if sub-toggles should be disabled
   const subTogglesDisabled = !masterEnabled || !isConnected;
 
-  const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
-
   /** What's on the calendar now, in one line: what a running job is doing first, then what's there. */
   const standing = isSyncingAll
     ? `Syncing ${plural(syncEligibleCount, "case")} to calendar...`
@@ -640,9 +639,17 @@ export default function CalendarSyncSection({
           ? "Counting your dates…"
           : casesWithEvents.estimatedEventCount > 0
             ? `${plural(casesWithEvents.estimatedEventCount, "date")} from ${plural(casesWithEvents.caseCount, "case")} on your calendar`
-            : syncEligibleCount > 0
-              ? `${plural(syncEligibleCount, "case")} ready to sync`
-              : "A case's dates go on your calendar as soon as you save them.";
+            : !masterEnabled
+              ? "Calendar sync is off"
+              : casesWithEvents.ahead > 0
+                ? `${plural(casesWithEvents.ahead, "date")} to put on your calendar`
+                : syncEligibleCount > 0
+                  ? "No date ahead yet"
+                  : "A case's dates go on your calendar as soon as you save them.";
+
+  // A sync with nothing on the calendar and nothing to put there would press and do nothing.
+  const canSync = masterEnabled && casesWithEvents.estimatedEventCount + casesWithEvents.ahead > 0;
+  const waitsForDate = masterEnabled && !countsLoading && !canSync && syncEligibleCount > 0;
 
   const group = (
     title: string,
@@ -681,6 +688,11 @@ export default function CalendarSyncSection({
               <>
                 <div>
                   <p className="font-heading text-xl font-bold">{keepWhole(standing)}</p>{" "}
+                  {waitsForDate ? (
+                    <p className="mt-1 text-base text-soft">
+                      When {syncEligibleCount === 1 ? "your case" : "one of your cases"} gets a deadline, it goes on your calendar by itself.
+                    </p>
+                  ) : null}{" "}
                   {connectedEmail ? (
                     <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]" data-private>
                       {connectedEmail}
@@ -708,11 +720,11 @@ export default function CalendarSyncSection({
                     }
                   />
                 ) : null}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                  {masterEnabled ? (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 empty:hidden">
+                  {canSync || isSyncingAll ? (
                     <Button
                       onClick={handleSyncAll}
-                      disabled={isSyncingAll || syncEligibleCount === 0}
+                      disabled={isSyncingAll}
                       loading={isSyncingAll}
                       loadingText="Syncing..."
                     >
@@ -721,7 +733,7 @@ export default function CalendarSyncSection({
                     </Button>
                   ) : null}
                   {syncProgress && !isSyncingAll ? (
-                    <p className="text-sm text-muted-foreground">{`Last sync: ${syncProgress.synced}/${syncProgress.total} cases synced`}</p>
+                    <p className="text-sm text-muted-foreground">{`Just synced: ${plural(syncProgress.events, "date")} from ${plural(syncProgress.synced, "case")}`}</p>
                   ) : null}
                 </div>
               </>

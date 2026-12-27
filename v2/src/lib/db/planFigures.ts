@@ -17,6 +17,7 @@ import {
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import type { IvCell } from "@/lib/consular/scheduling";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
+import type { UsualFigures } from "@/lib/greenCard/stepUsual";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { shortDate } from "@convex/lib/months";
@@ -244,3 +245,15 @@ export const getPlanReading = cache(async (): Promise<PlanReading> => {
   };
   return { figures, standing, sources, consulates, asOf };
 });
+
+/** How long the cases DOL decided on its last working day had waited, for its two steps: what a signed-in timeline says a step usually takes. */
+export async function getUsualFigures(): Promise<UsualFigures> {
+  const [perm, pwd] = await Promise.all([
+    getPermBoard().catch(softFail("usualFigures.getPermBoard", null)),
+    getPwdBoard().catch(softFail("usualFigures.getPwdBoard", null)),
+  ]);
+  return {
+    figures: { spans: { perm: perm?.span ? waitSpanOf(perm.span, perm.day) : null, pwd: pwd?.span ? waitSpanOf(pwd.span, pwd.day) : null } },
+    asOf: { perm: perm?.day ?? null, pwd: pwd?.day ?? null },
+  };
+}

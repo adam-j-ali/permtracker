@@ -38,6 +38,8 @@ import {
   HELD_STATUS_OPEN,
   HELD_STATUSES,
   METRIC_MIN_N,
+  PRIORITY_DATE_OPEN,
+  takesPriorityDate,
   takesHeldStatus,
   NOID_OPEN,
   NVC_ROW_OPEN,
@@ -206,6 +208,7 @@ function extrasFor(route: string, basis: Basis, form: TimelineInput): typeof EXT
   const ids = (kind: FigureDate["kind"]) => figure.filter((f) => f.kind === kind).map((f) => f.id);
   return [
     ...EXTRAS.filter((x) => !(x.employment && basis === "family")),
+    ...(PRIORITY_DATE_OPEN && takesPriorityDate(form) ? [{ key: "priorityDate", label: "Your priority date", picture: "date" as const, fields: ["priorityDate" as const] }] : []),
     ...(HELD_STATUS_OPEN && takesHeldStatus({ category: form.category, route }) ? [{ key: "heldStatus", label: "The status you hold while you wait", picture: "passport" as const, fields: ["heldStatus" as const] }] : []),
     ...(ids("denial").length ? [{ key: "denial", label: "A denial from USCIS", picture: "email" as const, fields: ids("denial") }] : []),
     ...(ids("interview").length ? [{ key: "i130Interview", label: "An interview on the I-130", picture: "find" as const, fields: ids("interview") }] : []),
@@ -959,6 +962,28 @@ export function TimelineQuestions({
         );
       case "filedBy":
         return choices("filedBy", "Who filed it", FILERS, form.filedBy, (v) => choose("filedBy", v), skipChip("Not saying", () => skipChoice("filedBy")), DETAIL_HELP);
+      case "priorityDate":
+        return (
+          <div>
+            <label htmlFor={`${uid}-priorityDate`} className={questionCls}>
+              Your priority date
+            </label>{" "}
+            <p id={`${uid}-priorityDate-hint`} className={helpCls}>
+              <KeepWhole>
+                {`Your ${family ? "I-130" : "I-140"} notice has it. It's used only in totals over at least ${METRIC_MIN_N} people, never on your timeline's row.`}
+              </KeepWhole>
+            </p>{" "}
+            <DateInput
+              id={`${uid}-priorityDate`}
+              data-q
+              data-private
+              aria-describedby={`${uid}-priorityDate-hint`}
+              value={form.priorityDate ?? ""}
+              onChange={(e) => set("priorityDate", e.target.value || null)}
+              className="mt-5 max-w-xs"
+            />
+          </div>
+        );
       case "heldStatus":
         return menu("heldStatus", "The status you hold while you wait", HELD_STATUSES, "Not saying", `Leave it if yours isn't here. It's used only in totals over at least ${METRIC_MIN_N} people, never on your timeline's row.`);
       case "extras":
@@ -1154,6 +1179,8 @@ export function TimelineQuestions({
         return row("Your work is mostly", label(WORK_SECTORS, form.workSector));
       case "filedBy":
         return row("Who filed it", label(FILERS, form.filedBy));
+      case "priorityDate":
+        return row("Priority date", dayOf("priorityDate"), `${uid}-priorityDate`);
       case "heldStatus":
         return row("Status you hold", label(HELD_STATUSES, form.heldStatus), `${uid}-heldStatus`);
       case "extras":

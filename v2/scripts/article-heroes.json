@@ -2209,5 +2209,10 @@
     "drawing": "plug",
     "credit": "Drawing: PERM Tracker",
     "alt": "A plug going into a socket"
+  },
+  "changelog/how-each-step-compares": {
+    "drawing": "family",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two adults and a child"
   }
 }

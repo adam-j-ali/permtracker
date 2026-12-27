@@ -14,6 +14,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
 import { bulletinStopped } from "./bulletinDate";
+import { followStopped } from "./followRow";
 import { deleteWatchesFor } from "./uscisWatchStore";
 
 /**
@@ -62,11 +63,7 @@ export async function turnOffAlerts(ctx: MutationCtx, email: string, now: number
     .withIndex("by_email", (q) => q.eq("email", email))
     .collect()) {
     if (row.unsubscribedAt === undefined || row.pendingSlug !== undefined) {
-      await ctx.db.patch(row._id, {
-        unsubscribedAt: row.unsubscribedAt ?? now,
-        pendingSlug: undefined,
-        pendingName: undefined,
-      });
+      await ctx.db.patch(row._id, followStopped(row.unsubscribedAt ?? now));
       changed += 1;
     }
   }

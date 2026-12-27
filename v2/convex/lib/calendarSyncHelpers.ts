@@ -87,6 +87,19 @@ export async function scheduleCalendarSync(
 }
 
 /**
+ * Put every saved case's dates on the calendar: once it's connected, and once a switch goes on. Only the newest one asked
+ * for runs, so three switches pressed in a row are one sync and two never write the same case at once. Nothing is
+ * scheduled while the calendar isn't connected or its sync is off.
+ */
+export async function scheduleEveryCaseSync(ctx: MutationCtx, userId: Id<"users">, delayMs = 0): Promise<void> {
+  const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
+  if (!profile?.googleCalendarConnected || !profile.calendarSyncEnabled) return;
+  const at = Math.max(Date.now(), (profile.calendarResyncAt ?? 0) + 1);
+  await ctx.db.patch(profile._id, { calendarResyncAt: at });
+  await ctx.scheduler.runAfter(delayMs, internal.googleCalendarActions.syncEveryCase, { userId, at });
+}
+
+/**
  * Schedule calendar sync for multiple cases
  *
  * Useful when bulk operations affect multiple cases (e.g., status changes).

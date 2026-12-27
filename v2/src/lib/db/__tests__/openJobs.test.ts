@@ -25,17 +25,18 @@ db.exec(`CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug
   CREATE TABLE sponsor_index (slug TEXT PRIMARY KEY, name TEXT, perm_recent INTEGER, latest_filed TEXT, debarred INTEGER, parts TEXT);
   CREATE INDEX sponsor_index_find ON sponsor_index (slug, perm_recent, debarred, latest_filed, name);`);
 
+const LISTS = "(employer_slug, system, board, name, main, listed)";
 const EMPLOYERS: [slug: string, name: string | null, debarred: number][] = [["acme", "Acme Inc", 0], ["quiet-co", "Quiet Co", 0], ["barred", "Barred LLC", 1], ["never-filed", null, 0]];
 for (const [slug, name, debarred] of EMPLOYERS) {
-  db.prepare("INSERT INTO job_lists VALUES (?, 'lever', ?, ?, 1, 1)").run(slug, `${slug}-jobs`, slug);
+  db.prepare(`INSERT INTO job_lists ${LISTS} VALUES (?, 'lever', ?, ?, 1, 1)`).run(slug, `${slug}-jobs`, slug);
   db.prepare("INSERT INTO employer_page_map VALUES (?, ?, 'perm')").run(slug, slug);
   if (name) db.prepare("INSERT INTO sponsor_index VALUES (?, ?, 3, '2026-11-02', ?, '{}')").run(slug, name, debarred);
 }
 // A list two employers share, the second of them withheld.
-db.exec("INSERT INTO job_lists VALUES ('acme', 'lever', 'shared-jobs', 'x', 1, 1), ('quiet-co', 'lever', 'shared-jobs', 'x', 0, 1)");
+db.exec(`INSERT INTO job_lists ${LISTS} VALUES ('acme', 'lever', 'shared-jobs', 'x', 1, 1), ('quiet-co', 'lever', 'shared-jobs', 'x', 0, 1)`);
 let id = 0;
 const job = (title: string, o: { board?: string; states?: string; us?: number | null; sponsor?: string | null; open?: number; read?: string } = {}) =>
-  db.prepare("INSERT INTO job_openings VALUES ('lever', ?, ?, ?, 'x', ?, ?, '2026-12-01', ?, ?, ?, '2026-12-01', ?, 1)")
+  db.prepare("INSERT INTO job_openings (system, board, job_id, title, place, states, us, posted, url, sponsor, open, first_day, read_day, read_at) VALUES ('lever', ?, ?, ?, 'x', ?, ?, '2026-12-01', ?, ?, ?, '2026-12-01', ?, 1)")
     .run(`${o.board ?? "acme"}-jobs`, String(++id), title, o.states ?? ",CA,", o.us === undefined ? 1 : o.us, `https://jobs.example/${id}`, o.sponsor ?? null, o.open ?? 1, o.read ?? TODAY);
 job("Software Engineer", { sponsor: "yes" });
 job("Senior Engineering Manager (AI/ML)", { states: ",NY,remote,", sponsor: "no" });

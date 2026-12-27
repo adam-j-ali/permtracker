@@ -12,6 +12,7 @@ export const WINDOW_STEP: Partial<Record<CaseRoadStepId, MyRoadStep["key"]>> = {
   i130: "petition",
   i140: "petition",
   i485: "adjustment",
+  consular: "consulate",
   tpsBiometrics: "tpsBiometrics",
   tpsWorkPermit: "tpsWorkPermit",
   tpsDecision: "tpsDecision",

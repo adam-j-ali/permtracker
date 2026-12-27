@@ -18,6 +18,10 @@ Two documents, one per queue:
   write, not a day's work, and is left out (the decision feed's own rule).
 * perm_docs['pwd_wait_trend']: PERM wage requests (visa class PERM) in DOL's
   published PW files, received to first determination, withdrawals left out.
+* perm_docs['step_waits']: both waits by the month a case was FILED, for a
+  person's own finished step beside everyone who filed the same month, and by
+  the month DOL decided, for a filing month too new to have finished
+  (`step_waits` below; src/lib/stepPeers.ts reads it).
 * Each employer, law firm and job over the last 12 months (`entity_times`,
   below): the same two waits per entity page, written to perm_entities, with
   the same figures for every case in that window in perm_docs['entity_times'].
@@ -29,12 +33,13 @@ too few decisions is left out, never filled.
 Run after the nightly full sweep (the PERM document's sweep months move every
 day) and after a PW disclosure load; everything is rewritten each time.
 
-    python3 scripts/build_wait_trends.py [--only perm|pwd|entity] [--dry-run]
+    python3 scripts/build_wait_trends.py [--only perm|pwd|steps|entity] [--dry-run]
 """
 from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import json
 import pathlib
 import sys
@@ -45,13 +50,15 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, counted_slices, dicts_of, et_today, query_rows, record_run, write_doc,
+    Database, add_missing_columns, counted_slices, dicts_of, et_today, query_rows, read_doc, record_run, write_doc,
 )
 from lib_case_index import soc_group  # noqa: E402
 from lib_days import days_between  # noqa: E402
+from lib_reported_summary import histogram  # noqa: E402
+from lib_step_peers import marks  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 from ingest_case_status_direct import (  # noqa: E402
-    BULK_WRITE_ROWS, FINAL_STATUSES, SOURCE, observed_day,
+    BULK_WRITE_ROWS, FINAL_STATUSES, HISTORY_MONTH_DAYS, SOURCE, observed_day,
 )
 
 SCRIPT = "build_wait_trends.py"
@@ -208,6 +215,18 @@ def pwd_decided_sql(db: Database) -> str:
 PWD_COUNTED_SQL = "upper(visa_class) = 'PERM' AND upper(case_status) NOT LIKE 'WITHDRAWN%'"
 
 
+@functools.lru_cache(maxsize=1)
+def watched_decisions(db: Database) -> tuple[list, set[int]]:
+    """Each case's first decision our own sweep saw since LIVE_FROM (changed_at ms, case number, filing day), and the
+    stamps that were catch-up writes. Read once a run: the trend and the waits by filing month both count from it."""
+    since_ms = et_midnight_ms(f"{LIVE_FROM}-01")
+    decided, decided_args = FIRST_DECISION_WHERE
+    return query_rows(db, f"""
+        SELECT e.changed_at, e.case_number, s.filing_date
+          FROM perm_case_events e JOIN perm_case_status s ON s.case_number = e.case_number
+         WHERE e.changed_at >= ? AND {decided}""", [since_ms, *decided_args]), bulk_stamps(db, since_ms)
+
+
 def perm_trend(db: Database) -> dict | None:
     files = query_rows(db, f"""
         WITH f AS (SELECT substr(decision_date, 1, 7) AS m, days AS d
@@ -224,13 +243,7 @@ def perm_trend(db: Database) -> dict | None:
     # A month the files hold only part of (the last one, when DOL's quarter
     # ends mid-month) is still a whole month of their decisions; the sweep
     # picks up from the month after.
-    since_ms = et_midnight_ms(f"{LIVE_FROM}-01")
-    decided, decided_args = FIRST_DECISION_WHERE
-    decisions = query_rows(db, f"""
-        SELECT e.changed_at, e.case_number, s.filing_date
-          FROM perm_case_events e JOIN perm_case_status s ON s.case_number = e.case_number
-         WHERE e.changed_at >= ? AND {decided}""", [since_ms, *decided_args])
-    bulk = bulk_stamps(db, since_ms)
+    decisions, bulk = watched_decisions(db)
     today = et_today()
     months += live_months(decisions, bulk, today, files_end)
     return {"asOf": today, "filesThrough": str(through)[:10], "liveFrom": LIVE_FROM,
@@ -252,6 +265,125 @@ def pwd_trend(db: Database) -> dict | None:
     if not months or not through:
         return None
     return {"asOf": et_today(), "filesThrough": str(through)[:10], "minCases": MIN_MONTH_CASES, "months": months}
+
+
+# ---------------------------------------------------------------------------
+# A person's own finished step beside everyone who started it the same month
+# ---------------------------------------------------------------------------
+
+STEP_WAITS_DOC = "step_waits"
+# A month's group is at least this many cases; every month since DOL's files print a received day has thousands.
+STEP_MONTH_CASES = 100
+# A filing month is finished once nine in ten of its decided cases took this many days less than it has had, and (for
+# PERM, where our sweep counts them) no more than one in ten still waits. Before that its decided cases are only its
+# fastest, and beside them anyone looks slow.
+WHOLE_ROOM_DAYS = 30
+WHOLE_WAITING_SHARE = 0.1
+# The months of decisions kept, for a step whose filing month isn't finished.
+DECIDED_MONTHS = 24
+# The first filing month kept: DOL's first file with a received day covers decisions from October 2014.
+FILED_FROM = "2014-10"
+# DOL's older files' counts by filing month (ingest_case_status_direct.HISTORY_MONTH_DAYS), without a case perm_cases holds.
+HISTORY_FILED_TABLE = HISTORY_MONTH_DAYS
+
+
+def month_end(m: str) -> str:
+    y, mo = int(m[:4]), int(m[5:7])
+    return (datetime.date(y + mo // 12, mo % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat()
+
+
+def filed_months(filed: dict[str, list[int]], through: str, waiting: dict[str, tuple[int, int]]) -> dict[str, list]:
+    """Pure: {filing month: [cases, days at each of MARKS]} for each month that has finished. `waiting` is a month's
+    (still waiting, received), where our sweep counts them."""
+    out = {}
+    for m, days in sorted(filed.items()):
+        if m < FILED_FROM or len(days) < STEP_MONTH_CASES:
+            continue
+        at = marks(days)
+        still, total = waiting.get(m, (0, 0))
+        if at[-1] + WHOLE_ROOM_DAYS > (days_between(month_end(m), through) or 0) or (total and still / total > WHOLE_WAITING_SHARE):
+            continue
+        out[m] = [len(days), at]
+    return out
+
+
+def decided_months(decided: dict[str, list[int]], through: str) -> tuple[dict[str, list], dict | None]:
+    """Pure: the last DECIDED_MONTHS months of decisions the same way, and the newest whole one with its bars."""
+    kept = {m: d for m, d in sorted(decided.items())[-DECIDED_MONTHS:] if len(d) >= STEP_MONTH_CASES}
+    out = {m: [len(d), marks(d)] for m, d in kept.items()}
+    whole = [m for m in kept if month_end(m) <= through]
+    if not whole:
+        return out, None
+    bins = histogram(kept[whole[-1]])
+    return out, {"m": whole[-1], "bars": [bins["width"], *bins["counts"]]}
+
+
+def spread(rows: Iterable, filed: dict[str, list[int]], decided: dict[str, list[int]]) -> None:
+    """Pure: adds (filing month, decision month, days, cases) rows to the days of each month; a None month is skipped."""
+    for f, d, days, n in rows:
+        if days is None or int(days) < 0:
+            continue
+        for into, m in ((filed, f), (decided, d)):
+            if m:
+                into[str(m)].extend([int(days)] * int(n))
+
+
+def waiting_by_month(census: dict) -> dict[str, tuple[int, int]]:
+    """Pure: {filing month: (still waiting, received)} from our daily count of DOL's cases (write_live_census)."""
+    out: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for r in census.get("matrix") or []:
+        out[str(r["month"])][0] += 0 if int(r["is_final"]) else int(r["n"])
+        out[str(r["month"])][1] += int(r["n"])
+    return {m: (still, total) for m, (still, total) in out.items()}
+
+
+def day_slices(db: Database, table: str, col: str) -> Iterable[tuple[str, list]]:
+    """Every dated row of `table` as conditions on `col`, its first day to its last, each a bounded number of rows."""
+    first, last = (str(query_rows(db, f"SELECT {end}({col}) FROM {table} WHERE {col} > ''")[0][0] or "")[:10] for end in ("MIN", "MAX"))
+    return counted_slices(db, table, col, first, last) if first and last else ()
+
+
+def step_waits(db: Database) -> dict | None:
+    """How long PERM and the PERM wage request took, by the month each case was filed and by the month DOL decided it."""
+    perm_f, perm_d = defaultdict(list), defaultdict(list)
+    # Every case DOL's files hold, a slice of rows at a time (counted_slices), so no one read holds up a page's.
+    for cond, args in day_slices(db, "perm_cases", "decision_date"):
+        spread(query_rows(db, f"""
+            SELECT substr(received_date, 1, 7), substr(decision_date, 1, 7), days, COUNT(*) FROM perm_cases
+             WHERE {cond} AND days IS NOT NULL AND received_date > '' AND upper(status) NOT LIKE 'WITHDRAWN%'
+             GROUP BY 1, 2, 3""", args), perm_f, perm_d)
+    if query_rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [HISTORY_FILED_TABLE]):
+        spread(query_rows(db, f"SELECT m, NULL, days, n FROM {HISTORY_FILED_TABLE} WHERE m >= ?", [FILED_FROM]), perm_f, perm_d)
+    perm_through = query_rows(db, "SELECT MAX(decision_date) FROM perm_cases")[0][0]
+    pwd_decided = pwd_decided_sql(db)
+    pwd_f, pwd_d = defaultdict(list), defaultdict(list)
+    pwd_through = ""
+    for cond, args in day_slices(db, "pwd_cases", "received_date"):
+        found = query_rows(db, f"""
+            SELECT substr(received_date, 1, 7), substr({pwd_decided}, 1, 7),
+                   CAST(julianday(substr({pwd_decided}, 1, 10)) - julianday(substr(received_date, 1, 10)) AS INTEGER), COUNT(*),
+                   MAX(substr({pwd_decided}, 1, 10))
+              FROM pwd_cases WHERE {cond} AND {PWD_COUNTED_SQL} AND {pwd_decided} IS NOT NULL
+             GROUP BY 1, 2, 3""", args)
+        spread([r[:4] for r in found], pwd_f, pwd_d)
+        # The file's last decision, from the same slices: asked of the whole table it takes ten seconds.
+        pwd_through = max([pwd_through, *(str(r[4]) for r in found)])
+    if not perm_f or not pwd_f or not perm_through or not pwd_through:
+        return None
+    # The days after DOL's files end are our own sweep's, dated by the day DOL worked.
+    files_end, last = str(perm_through)[:10], str(perm_through)[:10]
+    for row, day, days in first_decisions(*watched_decisions(db)):
+        if day > files_end:
+            perm_f[str(row[2])[:7]].append(days)
+            perm_d[day[:7]].append(days)
+            last = max(last, day)
+    waiting = waiting_by_month(read_doc(db, "live_census") or {})
+    out: dict = {"asOf": et_today()}
+    for name, by_filed, by_decided, through, still in (("perm", perm_f, perm_d, last, waiting),
+                                                       ("pwd", pwd_f, pwd_d, str(pwd_through)[:10], {})):
+        months, now = decided_months(by_decided, through)
+        out[name] = {"through": through, "filed": filed_months(by_filed, through, still), "decided": months, "now": now}
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -617,7 +749,7 @@ def entity_times(db: Database, dry_run: bool = False) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--only", choices=["perm", "pwd", "entity"])
+    ap.add_argument("--only", choices=["perm", "pwd", "steps", "entity"])
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     db = Database()
@@ -637,6 +769,19 @@ def main() -> int:
             wrote += 1
         live = sum(1 for m in doc["months"] if m["from"] == "sweep")
         notes.append(f"{key}: {len(doc['months'])} months, {live} from the sweep, files through {doc['filesThrough']}")
+    if a.only in (None, "steps"):
+        doc = step_waits(db)
+        if doc is None:
+            unmeasured = True
+            notes.append(f"{STEP_WAITS_DOC}: read nothing to measure, the stored one stays")
+        else:
+            body = json.dumps(doc, separators=(",", ":"))
+            if a.dry_run:
+                print(body)
+            else:
+                write_doc(db, STEP_WAITS_DOC, body)
+                wrote += 1
+            notes.append(f"{STEP_WAITS_DOC}: PERM {len(doc['perm']['filed'])} filing months, wage requests {len(doc['pwd']['filed'])}")
     if a.only in (None, "entity"):
         # The monthly documents above are written whatever happens here; a failure here still ends the run red.
         try:

@@ -1,9 +1,11 @@
 /**
- * The confirmation for following an employer, a law firm, an employer's H-1B filings or an immigration court. What the
- * follow sends, and how often at most, stands above the button in the follow's own words (convex/lib/followKinds.ts).
+ * The confirmation for following an employer, a law firm, an employer's H-1B filings or open jobs, or an immigration
+ * court. What the follow sends, and how often at most, stands above the button in the follow's own words
+ * (convex/lib/followKinds.ts).
  */
 import { promiseOf, type FollowKind } from "../../convex/lib/followKinds";
-import { ConfirmEmail, Facts, Para } from "./components";
+import { jobsAsked, jobsLimit, jobsPicked, type UnreadFilter } from "../../convex/lib/jobsFollow";
+import { ConfirmEmail, Facts, Para, Picked } from "./components";
 import type { EmailPicture } from "./components";
 
 export interface EmployerAlertConfirmProps {
@@ -13,8 +15,10 @@ export interface EmployerAlertConfirmProps {
   confirmUrl: string;
   /** Which size of follow the click confirms: bulk moves, or every case. The email must say which. */
   scope?: "group" | "each";
-  /** What the click follows: an employer's PERM cases, a law firm, an employer's H-1B filings, or a court. */
+  /** What the click follows: an employer's PERM cases, a law firm, an employer's H-1B filings or open jobs, or a court. */
   kind?: FollowKind;
+  /** For open jobs: the state picked, and that a title was. Its words aren't here, because the address may be a stranger's. */
+  jobs?: UnreadFilter;
   /**
    * Other employers the same click confirms, as they should read ("Acme Corp (every case)"): the ones asked for
    * inside this address's ten minutes after an earlier confirmation. Named above the button, because a click is
@@ -42,11 +46,13 @@ const KINDS: Record<FollowKind, { label: string; button: string; picture: EmailP
   firm: { label: "Law firm to follow", button: "Follow this law firm", picture: "practice", asked: "this law firm", line: "Its results, four times a year at most." },
   h1b: { label: "Employer to follow", button: "Follow its H-1B filings", picture: "employer", asked: "this employer’s H-1B filings", line: "Once a week at most." },
   court: { label: "Court to follow", button: "Follow this court", picture: "gavel", asked: "this court", line: "Its figures, once a month at most." },
+  jobs: { label: "Employer to follow", button: "Follow its new jobs", picture: "employer", asked: "this employer’s open jobs" },
 };
 
 function preview(kind: FollowKind, name: string, each: boolean): string {
   if (kind === "firm") return `Confirm to follow ${name}, and we’ll email you when DOL’s quarterly file adds PERM cases it filed.`;
   if (kind === "h1b") return `Confirm to follow H-1B filings by ${name}, and we’ll email you after a week it files new ones.`;
+  if (kind === "jobs") return `Confirm to follow new jobs at ${name}, and we’ll email you ${each ? "once a day" : "once a week"} at most, when it posts some.`;
   if (kind === "court") return `Confirm to follow the ${name}, and we’ll email you when its cases waiting or its median wait move.`;
   return each
     ? `Confirm to follow ${name}, and we’ll email you each time the status of one of its PERM cases changes.`
@@ -58,6 +64,7 @@ export function EmployerAlertConfirm({
   confirmUrl,
   scope = "group",
   kind = "employer",
+  jobs,
   alsoEmployers = [],
   includesNews = false,
   includesNewsletter = false,
@@ -69,16 +76,19 @@ export function EmployerAlertConfirm({
       previewText={preview(kind, employerName, each)}
       footerText={`This address was entered to follow ${kind === "court" ? "the " : ""}${employerName} on PERM Tracker. It isn’t confirmed yet.`}
       title="Confirm your follow"
-      line={kind === "employer" ? (each ? "Its PERM cases, case by case." : "Its PERM cases, when DOL moves them as a group.") : words.line}
+      line={kind === "employer" ? (each ? "Its PERM cases, case by case." : "Its PERM cases, when DOL moves them as a group.") : kind === "jobs" ? `Its new jobs, once a ${each ? "day" : "week"} at most.` : words.line}
       picture={words.picture}
       includesNews={includesNews}
       includesNewsletter={includesNewsletter}
       button={words.button}
       confirmUrl={confirmUrl}
     >
-      <Facts rows={[{ label: words.label, value: employerName }]} />
+      {jobs ? null : <Facts rows={[{ label: words.label, value: employerName }]} />}
+      {jobs ? <Picked sentence={jobsAsked(employerName, jobs)} picks={jobsPicked(employerName, jobs)} /> : null}
       <Para>
-        {kind !== "employer"
+        {jobs
+          ? jobsLimit(scope)
+          : kind !== "employer"
           ? `You asked to follow ${words.asked}. ${promiseOf(kind, scope)}`
           : each
             ? "Confirm and we’ll email you each time the status of one of its PERM cases changes: a certification, a denial, a request for information, a hold, a withdrawal or an appeal. We look for changes twice a day, so that’s two emails a day at most, on days something changed."

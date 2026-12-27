@@ -151,6 +151,22 @@ export const takesHeldStatus = (t: { category?: string | null; route?: string | 
   Boolean(t.category) && basisOf(t.category) === "employment" && t.route !== "consular";
 
 /**
+ * Whether a timeline may give its priority date, for "People with your priority date" and nothing else. On only while the
+ * Privacy Policy's "Timelines You Share" prints the sentence that names it, which this same switch prints
+ * (policy-covers-switches.test.ts): totals over at least five people, never on a timeline's row. It's kept as `priorityDate`,
+ * handed back to its author alone, and goes to the server's figures as its month, on one timeline a person
+ * (communityTimelines.exportForMerge, FIGURE_FIELDS in scripts/lib_reported_cases.py). While off, the form doesn't ask, the
+ * HTTP layer drops it, every save refuses it, and no read hands one back.
+ */
+export const PRIORITY_DATE_OPEN = true as boolean;
+
+/** The oldest priority date a timeline takes (PD_FLOOR in scripts/lib_reported_summary.py): older lines than a step's own days reach. */
+export const PRIORITY_DATE_FROM = "1995-01-01";
+
+/** Whether the visa bulletin has a line for it: a green card category, and no immediate relative's, which waits on none. */
+export const takesPriorityDate = (t: { category?: string | null }): boolean => t.category !== "family-ir" && CATEGORIES.some((c) => c.id === t.category);
+
+/**
  * The six service centers that can hold an I-485, by USCIS's own code, read from the same office list (a center has
  * no state). The receipt's first letters name the one that took it in (src/lib/uscis/receipt.ts).
  */
@@ -230,12 +246,12 @@ export const takesWorkDetails = (category: string | null | undefined): category 
   (WORK_DETAIL_CATEGORIES as readonly string[]).includes(category ?? "");
 
 /**
- * The form as it may be sent: once its category or road is no longer one that takes the three details or the status held,
- * they leave it, so nothing the person can't see on a screen is posted. A form without them comes back as it was, the
+ * The form as it may be sent: once its category or road is no longer one that takes the three details, the status held or a
+ * priority date, they leave it, so nothing the person can't see on a screen is posted. A form without them comes back as it was, the
  * same object.
  */
 export function withoutStrayDetails(form: TimelineInput): TimelineInput {
-  const stray = [...(takesWorkDetails(form.category) ? [] : WORK_DETAILS), ...(takesHeldStatus(form) ? [] : (["heldStatus"] as const))].filter((k) => form[k] !== undefined);
+  const stray = [...(takesWorkDetails(form.category) ? [] : WORK_DETAILS), ...(takesHeldStatus(form) ? [] : (["heldStatus"] as const)), ...(takesPriorityDate(form) ? [] : (["priorityDate"] as const))].filter((k) => form[k] !== undefined);
   if (stray.length === 0) return form;
   const out = { ...form };
   for (const k of stray) delete out[k];
@@ -738,6 +754,8 @@ export interface TimelineInput {
   consulate?: string | null;
   /** The status held while the case waits (HELD_STATUSES), for totals alone (HELD_STATUS_OPEN). */
   heldStatus?: string | null;
+  /** The priority date, for the totals by priority date alone (PRIORITY_DATE_OPEN). */
+  priorityDate?: string | null;
   /** The service center that took the I-485 in, by USCIS's code (I485_CENTERS). */
   i485Center?: string | null;
   i130FiledOn?: string | null;
@@ -831,6 +849,7 @@ export interface TimelineFields {
   fieldOffice?: string;
   consulate?: string;
   heldStatus?: HeldStatusId;
+  priorityDate?: string;
   i485Center?: string;
   i130FiledOn?: string;
   i130ApprovedOn?: string;
@@ -915,16 +934,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | "rfeNotice" | "consulate" | "heldStatus" | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | "rfeNotice" | "consulate" | "heldStatus" | "priorityDate" | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
  * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details, the figure dates and an asylum timeline's fields, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN, heldStatusOpen: boolean = HELD_STATUS_OPEN): readonly TimelineTextField[] {
-  if (!noidOpen && !consulateOpen && !heldStatusOpen && !open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(noidOpen ? (["rfeNotice"] as const) : []), ...(consulateOpen ? (["consulate"] as const) : []), ...(heldStatusOpen ? (["heldStatus"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN, heldStatusOpen: boolean = HELD_STATUS_OPEN, priorityOpen: boolean = PRIORITY_DATE_OPEN): readonly TimelineTextField[] {
+  if (!noidOpen && !consulateOpen && !heldStatusOpen && !priorityOpen && !open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(noidOpen ? (["rfeNotice"] as const) : []), ...(consulateOpen ? (["consulate"] as const) : []), ...(heldStatusOpen ? (["heldStatus"] as const) : []), ...(priorityOpen ? (["priorityDate"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -1005,6 +1024,8 @@ export type TimelineProblem =
   | { code: "consulate-only"; field: FigureDateId | "holdReason" | "consulate" }
   | { code: "consulate-held" }
   | { code: "held-status-held" }
+  | { code: "priority-date" }
+  | { code: "priority-date-held" }
   | { code: "asylum-order"; field: AsylumDateId }
   | { code: "asylum-outcome-alone" }
   | { code: "after-card-order"; field: AfterCardDateId }
@@ -1021,13 +1042,13 @@ function pick<T extends { id: string }>(list: readonly T[], raw: unknown): T["id
   return hit ? hit.id : null;
 }
 
-function isoOrUndefined(raw: unknown, today: string): string | undefined | null {
+function isoOrUndefined(raw: unknown, today: string, from: string = EARLIEST_DAY): string | undefined | null {
   if (raw === undefined || raw === null || raw === "") return undefined;
   if (typeof raw !== "string" || raw.length !== 10 || !ISO.test(raw)) return null;
   // A real day only: JavaScript rolls "2025-02-30" into March 2, so the day must come back as itself.
   const at = new Date(`${raw}T00:00:00Z`);
   if (Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== raw) return null;
-  if (raw < EARLIEST_DAY || raw > today) return null;
+  if (raw < from || raw > today) return null;
   return raw;
 }
 
@@ -1049,7 +1070,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN, heldStatusOpen: boolean = HELD_STATUS_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN, heldStatusOpen: boolean = HELD_STATUS_OPEN, priorityOpen: boolean = PRIORITY_DATE_OPEN): ValidationResult {
   if (afterCardOpen && isAfterCard(input.category)) return validateAfterCard(input, input.category, today);
   if (asylumOpen && input.category === ASYLUM_CATEGORY.id) return validateAsylum(input, today);
   const out: TimelineFields = { public: input.public === true };
@@ -1100,6 +1121,14 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   if (out.heldStatus !== undefined && !heldStatusOpen) {
     return { ok: false, code: "held-status-held", message: "A timeline can't keep the status you hold yet." };
   }
+  const priority = isoOrUndefined(input.priorityDate, today, PRIORITY_DATE_FROM);
+  if (priority !== undefined && !priorityOpen) {
+    return { ok: false, code: "priority-date-held", message: "A timeline can't keep your priority date yet." };
+  }
+  if (priority === null) {
+    return { ok: false, code: "priority-date", message: `Enter your priority date as YYYY-MM-DD, from ${PRIORITY_DATE_FROM.slice(0, 4)} on and not in the future.` };
+  }
+  if (priority && takesPriorityDate(out)) out.priorityDate = priority;
   if (!noidOpen && (out.rfeNotice !== undefined || (Array.isArray(input.moreRfes) && input.moreRfes.some((e) => e?.notice)))) {
     return { ok: false, code: "notice-held", message: "A timeline can't keep which kind of notice it was yet." };
   }

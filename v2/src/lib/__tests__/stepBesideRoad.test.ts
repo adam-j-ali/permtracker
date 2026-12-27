@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+
+import type { StepFiguresPayload } from "../caseStepEstimates";
+import { hereBeside } from "../stepBesideRoad";
+
+const TODAY = "2026-12-26";
+const months = [{ month: "2026-07", counted: 15000, share: 0.02, low: 0.01, high: 0.03, open: 0.98 }];
+const figures = { steps: { n400: { measured: { asOf: "2026-12-25", months } } }, k1: { min: 14, max: 14, postedOn: "2026-12-15", where: "SCOPS" } } as unknown as StepFiguresPayload;
+const at = (c: Record<string, unknown>) => hereBeside(c, TODAY, { peers: null, corpus: null, figures });
+
+describe("the step a case is at, compared", () => {
+  it("counts a petition on another road from its filing, beside USCIS's posted time", () => {
+    const h = at({ caseBasis: "k1", k1FilingDate: "2026-02-10" })!;
+    expect([h.beside, h.posted?.days, h.posted?.posted?.time.max]).toEqual([null, 319, 14]);
+  });
+
+  it("follows a naturalization to its interview", () => {
+    expect(at({ caseBasis: "n400", n400FilingDate: "2026-07-10", n400BiometricsDate: "2026-08-05" })).toMatchObject({ title: "Interview", posted: { days: 169, month: { counted: 15000 } } });
+  });
+
+  it("says nothing of a road that's over, denied, or not begun", () => {
+    expect(at({ caseBasis: "k1", k1FilingDate: "2026-02-10", k1DenialDate: "2026-11-02" })).toBeNull();
+    expect(at({ caseBasis: "k1" })).toBeNull();
+  });
+});

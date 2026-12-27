@@ -641,6 +641,11 @@ def main() -> int:
     check(d_by["gc"]["n"] == 0, "a denial is never counted as a green card")
     typos = [pd_case(0, priority_date=d, i485_receipt=ago(40)) for d in ("0019-01-04", "1986-05-02", "2099-01-01")]
     months = {c["month"] for c in rs.priority_date_view(typos + eads, TODAY)["cohorts"]}
+    # The month a timeline's author gave here joins by fives, beside a public line too, and its newest month with it.
+    gave = lambda n: [{**{k: v for k, v in c.items() if k != "priority_date"}, "priority_given": str(c["priority_date"])[:7]} for c in (eads * 9)[:n]]  # noqa: E731
+    alone = rs.priority_date_view(eads[:1], TODAY)["cohorts"]
+    check(rs.priority_date_view(eads[:1], TODAY, gave(4))["cohorts"] == alone, "four people who gave theirs change nothing beside one public report")
+    check(rs.priority_date_view(eads[:1], TODAY, gave(5))["cohorts"][0]["people"] == alone[0]["people"] + 5, "five do")
     check(months == {"2024-11"}, f"a priority date before 1995 or after today is a typo, in no line: {sorted(months)}")
 
     # The account updates people saw (Dec 21 2026): each person once per form and code, at the first; days from the

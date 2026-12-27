@@ -8,7 +8,8 @@
  * which runs in Node.js runtime.
  */
 
-import { internalQuery, internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalQuery, internalMutation, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
 import { calendarSyncCase } from "./lib/caseDates";
@@ -42,24 +43,19 @@ export const getCaseForCalendarSync = internalQuery({
   },
 });
 
-/**
- * Get user calendar preferences
- *
- * Internal query to fetch user's calendar sync preferences.
- * Returns default preferences if profile not found.
- */
+/** The person's calendar switches as the sync reads them: the defaults with no profile, and only what they've allowed. */
+export async function calendarPreferencesFor(ctx: QueryCtx, userId: Id<"users">): Promise<UserCalendarPreferences> {
+  const profile = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_user_id", (q) => q.eq("userId", userId))
+    .unique();
+  const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
+  return savedFactCalendars(prefs, await ctx.db.get("users", userId));
+}
+
 export const getUserCalendarPreferences = internalQuery({
   args: { userId: v.id("users") },
-  handler: async (ctx, args): Promise<UserCalendarPreferences> => {
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user_id", (q) => q.eq("userId", args.userId))
-      .unique();
-
-    // Defaults if no profile found.
-    const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
-    return savedFactCalendars(prefs, await ctx.db.get(args.userId));
-  },
+  handler: (ctx, args): Promise<UserCalendarPreferences> => calendarPreferencesFor(ctx, args.userId),
 });
 
 /**
@@ -185,14 +181,39 @@ export const updateCaseCalendarEventIds = internalMutation({
       stem_validation_due: v.optional(v.string()),
       stem_evaluation_due: v.optional(v.string()),
     }),
+    /** The ids the sync started from: when the case holds others by now, or is gone, nothing is stored. */
+    was: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, args): Promise<void> => {
+  returns: v.boolean(),
+  handler: async (ctx, args): Promise<boolean> => {
+    if (args.was) {
+      const now = await ctx.db.get("cases", args.caseId);
+      const ids = (o: Record<string, string | undefined>) => JSON.stringify(Object.entries(o).filter(([, id]) => id).sort());
+      if (!now || now.deletedAt || ids(now.calendarEventIds ?? {}) !== ids(args.was)) return false;
+    }
     // Bookkeeping, not a change to the case: updatedAt stays, or every sync
     // would read as an edit (the weekly summary's "recent updates", a waiting
     // chat card refused as stale).
     await ctx.db.patch(args.caseId, {
       calendarEventIds: args.calendarEventIds,
     });
+    return true;
+  },
+});
+
+/**
+ * Mark the newest job over every case (a sync of them all, or a clearing), so an older one still running stops before its
+ * next case (googleCalendarActions.syncEach). Returns the mark.
+ */
+export const markCalendarJob = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.union(v.number(), v.null()),
+  handler: async (ctx, args): Promise<number | null> => {
+    const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", args.userId)).unique();
+    if (!profile) return null;
+    const at = Math.max(Date.now(), (profile.calendarResyncAt ?? 0) + 1);
+    await ctx.db.patch(profile._id, { calendarResyncAt: at });
+    return at;
   },
 });
 

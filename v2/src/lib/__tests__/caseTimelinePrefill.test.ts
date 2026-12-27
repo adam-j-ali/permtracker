@@ -50,6 +50,13 @@ describe("timelineFromCase", () => {
     });
   });
 
+  it("never fills in the priority date, the status held or a consulate, which a person gives here themselves or not at all", () => {
+    const saved = { ebCategory: "EB-2", greenCardPath: "consular", i140FilingDate: "2025-01-10", i140PriorityDate: "2023-04-17", priorityDate: "2023-04-17", nonimmigrantStatus: "H-1B", heldStatus: "h1b", consularPost: "mumbai" };
+    const out = timelineFromCase(saved as Parameters<typeof timelineFromCase>[0], TODAY);
+    for (const k of ["priorityDate", "heldStatus", "consulate"]) expect(out).not.toHaveProperty(k);
+    expect(JSON.stringify(out)).not.toContain("2023-04");
+  });
+
   it("reads each category the community form knows, from the subclass or the older I-140 category", () => {
     const cat = (c: Parameters<typeof timelineFromCase>[0]) => timelineFromCase(c, TODAY).category;
     expect(cat({ ebCategory: "EB-1B" })).toBe("eb1");

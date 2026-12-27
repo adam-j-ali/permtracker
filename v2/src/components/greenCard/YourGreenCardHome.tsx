@@ -19,12 +19,14 @@ import { useConsularScheduling } from "@/hooks/useConsularScheduling";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
+import { useHereBeside } from "@/hooks/useHereBeside";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
 import type { GreenCardHomeData, HomeNumber } from "@/lib/greenCard/home";
+import type { HereBeside } from "@/lib/stepBesideRoad";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
@@ -125,6 +127,8 @@ export function YourGreenCardHome({
   const inquiries = useCaseInquiries(roadCase as unknown as Record<string, unknown> | null);
   // The visa bulletin read for each case's line: the road's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(ownCases);
+  // The step the road's case is at, beside the people in the same step: never the sample case's.
+  const here = useHereBeside(roadCase && roadCase.isSample !== true ? withVisa(roadCase as unknown as Record<string, unknown>) : null, today, stepFigures, server?.corpus ?? null);
   // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
   const onboarding = useOnboardingOptional();
   // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
@@ -173,6 +177,7 @@ export function YourGreenCardHome({
       onTour={onTour}
       headingAs={headingAs}
       mapAbove={mapAbove}
+      here={here}
       roadKey={roadKey}
       todaySlot={todaySlot}
       answerSlot={answerSlot}
@@ -193,6 +198,7 @@ function Tracked({
   onTour,
   headingAs,
   mapAbove = false,
+  here = null,
   roadKey = null,
   todaySlot = null,
   answerSlot = null,
@@ -207,6 +213,7 @@ function Tracked({
   onTour?: () => void;
   headingAs: "h1" | "h2";
   mapAbove?: boolean;
+  here?: HereBeside | null;
   roadKey?: string | null;
   todaySlot?: HTMLElement | null;
 }) {
@@ -234,6 +241,7 @@ function Tracked({
         headingAs={headingAs}
         onTour={onTour}
         mapAbove={mapAbove}
+        here={here}
         roadKey={roadKey}
         answerSlot={home.sample === true ? null : answerSlot}
         alertsSlot={alertsSlot}

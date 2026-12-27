@@ -52,7 +52,7 @@ function caseWindow(c: CalendarCase, w: RoadWindow | null | undefined, today: st
 function together(windows: readonly CaseWindow[]): CaseWindow[] {
   const same = new Map<string, CaseWindow>();
   for (const x of windows) {
-    const key = [x.w.step, x.w.from, x.w.to, x.w.likely, x.w.source, x.step.started].join("|");
+    const key = [x.w.step, x.w.from, x.w.to, x.w.likely, x.w.source, x.w.started ?? x.step.started].join("|");
     const held = same.get(key);
     same.set(key, held ? { ...held, cases: [...held.cases, ...x.cases] } : x);
   }

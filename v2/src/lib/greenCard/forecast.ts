@@ -13,7 +13,7 @@ import type { NvcReading } from "@/lib/nvcTimes";
 import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
 import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
-import { nvcOwnDay, type NvcOwnDay } from "@/lib/nvcOwnDay";
+import { nvcOwnDay, nvcStartedAs, type NvcOwnDay } from "@/lib/nvcOwnDay";
 import { percentBehind } from "@/lib/queueAhead";
 import {
   buildPlan,
@@ -40,13 +40,14 @@ import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/gre
 import { dolFiledDays, type DolWaitCase } from "@/lib/dolWait";
 import { casePlaceHref } from "@/lib/placeInLine";
 import { PLAN_CATEGORIES, type PlanAnswer, type PlanCategory, type PlanCountry, type PlanQuery } from "@/lib/planQuery";
-import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
+import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
 import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 import type { HomeCaseInput } from "./build";
-import { compareBrief, compareLine, daysInMonths, monthsInDays, monthWindow, windowFromToday, type HomeFact, type HomeNextStep, type HomeNumber, type HomePlace, type UsualTime } from "./home";
+import { dolUsual, I140_KIND, LEGACY_I140_KIND, monthsText, stepUsual } from "./stepUsual";
+import { compareBrief, compareLine, monthsInDays, monthWindow, windowFromToday, type HomeFact, type HomeNextStep, type HomeNumber, type HomePlace, type UsualTime } from "./home";
 import type { StepWindow } from "./window";
 
 /**
@@ -402,7 +403,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     nvc = nvcOwnDay(main, input.nvc, today);
     if (nvc) nowLine = nvc.line;
     if (nvc && !nvc.reach.reached)
-      nowWindow = { started: nvc.sent, startedAs: nvc.key === "cases" ? "Received" : "Sent", from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
+      nowWindow = { started: nvc.sent, startedAs: nvcStartedAs(nvc.key), from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
   }
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   if (!nowLine && nowId && dol.step !== nowId) {
@@ -662,27 +663,6 @@ export function decisionOnCase(c: HomeCaseInput | null, field: string | undefine
   return null;
 }
 
-/** The I-140's kind as USCIS posts its time, by the case's category: its subtype code and the category it sits in. */
-const I140_KIND: Record<string, { category: Exclude<I140Category, "">; code?: string }> = {
-  "EB-1A": { category: "EB-1", code: "E11" },
-  "EB-1B": { category: "EB-1", code: "E12" },
-  "EB-1C": { category: "EB-1", code: "E13" },
-  "EB-2": { category: "EB-2", code: "E21" },
-  "EB-2-NIW": { category: "EB-2-NIW", code: "NIW" },
-  "EB-3-professional": { category: "EB-3", code: "E31" },
-  "EB-3-skilled": { category: "EB-3", code: "E31" },
-  "EB-3-other": { category: "EB-3", code: "EW3" },
-};
-/** The older, coarser category: its kind is known only for EB-2 and the waiver; EB-1 and EB-3 keep their range. */
-const LEGACY_I140_KIND: Record<string, { category: Exclude<I140Category, "">; code?: string }> = {
-  "EB-1": { category: "EB-1" },
-  "EB-2": { category: "EB-2", code: "E21" },
-  "EB-2-NIW": { category: "EB-2-NIW", code: "NIW" },
-  "EB-3": { category: "EB-3" },
-};
-
-const monthsText = (low: number, high: number) => (low === high ? `${high} ${high === 1 ? "month" : "months"}` : `${low} to ${high} months`);
-
 /** USCIS's posted time for an I-140 like the case's: its kind's 80% figure, premium processing's days when paid. */
 function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null {
   const kind = (c?.ebCategory && I140_KIND[c.ebCategory]) || (c?.i140Category && LEGACY_I140_KIND[c.i140Category]) || null;
@@ -724,53 +704,6 @@ function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null, c
   const r = set.community;
   if (r && r.p25 !== null && r.p75 !== null) {
     return { kind: "range", low: r.p25, high: r.p75, of: `that the middle half of the ${formatInt(r.n)} cases people reported in ${windowText(r.windowDays)} took` };
-  }
-  return null;
-}
-
-/** The usual for a DOL step: how long the cases DOL decided on its last working day had waited, 8 in 10 of them. */
-function dolUsual(step: "perm" | "pwd", plan: HomePlanFigures | null | undefined): UsualTime | null {
-  const span = plan?.figures.spans[step];
-  const asOf = plan?.asOf[step];
-  if (!span || !asOf) return null;
-  const what = step === "perm" ? "PERM cases DOL decided" : "wage requests DOL determined";
-  return { kind: "range", low: span.low, high: span.high, of: `that 8 in 10 of the ${what} on ${dayWords(asOf)} had waited` };
-}
-
-/**
- * How long a step still ahead usually takes, for one no date can be given for yet: DOL's newest decisions, USCIS's
- * posted time for the case's own kind (both the green card's kinds a PERM can end in while it has none), and the days
- * people reported their card took in the mail. Nothing for a step nothing dated is known about.
- */
-function stepUsual(id: CaseRoadStepId, f: CaseFields, { plan, stepFigures, main }: Pick<ForecastInput, "plan" | "stepFigures" | "main">): HomeNextStep["usual"] {
-  if (id === "pwd" || id === "perm") {
-    const u = dolUsual(id, plan);
-    const asOf = plan?.asOf[id];
-    if (u?.kind !== "range" || !asOf) return null;
-    return { figure: `${formatInt(Math.round(u.low))} to ${formatInt(Math.round(u.high))} days`, source: `For 8 in 10 of the ${id === "perm" ? "PERM cases DOL decided" : "wage requests DOL determined"} on ${dayWords(asOf)}` };
-  }
-  if (id === "i140" && caseRoadOf(f) === "perm" && !isFamilyBased(f)) {
-    if (i140PremiumCounts(f)) return null;
-    const known = (f.ebCategory && I140_KIND[f.ebCategory]) || (f.i140Category && LEGACY_I140_KIND[f.i140Category]) || null;
-    const categories = known ? [known.category] : (["EB-2", "EB-3"] as const);
-    // The kinds a PERM can end in: a Schedule A nurse's petition needs none, and its long wait isn't this road's.
-    const kinds = categories.flatMap((c) => getI140ProcessingTime(c)?.subtypes ?? []).filter((k) => k.code !== "NUR" && (!known?.code || k.code === known.code));
-    if (kinds.length === 0) return null;
-    const months = kinds.map((k) => k.months80);
-    return { figure: `within ${monthsText(Math.min(...months), Math.max(...months))}`, source: `For 8 in 10 ${categories.join(" and ")} I-140s (USCIS's posted time, ${dayWords(PROCESSING_TIMES_AS_OF)})` };
-  }
-  if (id === "i485") {
-    const o = stepFigures ? officialTimeFor("i485", stepFigures, main as EstimateCaseDates) : null;
-    if (o) return { figure: `within ${monthsText(o.min, o.max)}`, source: `For 8 in 10 ${postedGroup("i485", main as EstimateCaseDates)} (USCIS's posted time, ${dayWords(o.postedOn)})` };
-    const span = isFamilyBased(f) ? null : plan?.figures.spans.i485;
-    if (!span) return null;
-    const [low, high] = [daysInMonths(span.low), daysInMonths(span.high)];
-    return { figure: monthsText(low, high), source: "USCIS's employment-based medians, the last four quarters" };
-  }
-  if (id === "card" && greenCardPathOf(f) !== "consular") {
-    const mail = stepFigures?.cardMail;
-    if (!mail || mail.median === null) return null;
-    return { figure: `about ${mail.median} days after the approval`, source: `The middle of ${formatInt(mail.n)} cases people reported in ${windowText(mail.windowDays)}` };
   }
   return null;
 }

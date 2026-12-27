@@ -14,6 +14,7 @@
  * - OAuth callback handling
  */
 
+import { getFunctionName } from "convex/server";
 import { ConvexError } from "convex/values";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
@@ -40,7 +41,7 @@ vi.mock("convex/react", () => ({
     const callIndex = useActionCallCount++;
     return callIndex % 2 === 0 ? mockSyncAllCases : mockClearAllEvents;
   },
-  useQuery: () => mockUseQuery(),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0]) => mockUseQuery(getFunctionName(ref)),
 }));
 
 // Mock Next.js navigation
@@ -120,6 +121,7 @@ describe("CalendarSyncSection", () => {
       total: 5,
       synced: 5,
       failed: 0,
+      events: 12,
     });
     mockClearAllEvents.mockResolvedValue({
       success: true,
@@ -127,8 +129,8 @@ describe("CalendarSyncSection", () => {
       casesCleaned: 3,
       errors: 0,
     });
-    // Mock useQuery to return sync-eligible count (used by component)
-    mockUseQuery.mockReturnValue(5);
+    // Five cases with 12 dates to put on, none on yet.
+    mockUseQuery.mockImplementation((name: string) => (name.endsWith("getCasesWithEventsCount") ? { caseCount: 0, estimatedEventCount: 0, ahead: 12 } : 5));
     mockFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true }),
@@ -609,6 +611,15 @@ describe("CalendarSyncSection", () => {
       });
     });
 
+    it("offers no sync when no case has a date ahead, and says one goes on by itself", () => {
+      mockUseQuery.mockImplementation((name: string) => (name.endsWith("getCasesWithEventsCount") ? { caseCount: 0, estimatedEventCount: 0, ahead: 0 } : 1));
+      renderWithProviders(<CalendarSyncSection profile={enabledProfile} />);
+
+      expect(screen.getByText("No date ahead yet")).toBeInTheDocument();
+      expect(screen.getByText(/When your case gets a deadline, it goes on your calendar by itself/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Sync all/i })).not.toBeInTheDocument();
+    });
+
     it("hides Sync All button when not connected", () => {
       renderWithProviders(
         <CalendarSyncSection profile={enabledNotConnectedProfile} />
@@ -649,11 +660,11 @@ describe("CalendarSyncSection", () => {
       await user.click(syncButton);
 
       await waitFor(() => {
-        expect(mockToastSuccess).toHaveBeenCalledWith("Synced 5 cases to calendar");
+        expect(mockToastSuccess).toHaveBeenCalledWith("12 dates on your calendar");
       });
     });
 
-    it("shows info toast when no cases to sync", async () => {
+    it("says when there was no date to put on", async () => {
       mockSyncAllCases.mockResolvedValueOnce({
         success: true,
         total: 0,
@@ -669,7 +680,7 @@ describe("CalendarSyncSection", () => {
       await user.click(syncButton);
 
       await waitFor(() => {
-        expect(mockToastInfo).toHaveBeenCalledWith("No cases to sync");
+        expect(mockToastInfo).toHaveBeenCalledWith("No date ahead to put on your calendar yet");
       });
     });
 
@@ -714,7 +725,7 @@ describe("CalendarSyncSection", () => {
       });
     });
 
-    it("displays sync progress after successful sync", async () => {
+    it("says what the sync put on", async () => {
       const user = userEvent.setup();
       renderWithProviders(
         <CalendarSyncSection profile={enabledProfile} />
@@ -724,7 +735,7 @@ describe("CalendarSyncSection", () => {
       await user.click(syncButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/Last sync: 5\/5 cases synced/i)).toBeInTheDocument();
+        expect(screen.getByText("Just synced: 12 dates from 5 cases")).toBeInTheDocument();
       });
     });
   });
@@ -818,6 +829,7 @@ describe("CalendarSyncSection", () => {
         total: 5,
         synced: 5,
         failed: 0,
+        events: 24,
       });
       const user = userEvent.setup();
       renderWithProviders(

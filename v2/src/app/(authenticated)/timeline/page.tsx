@@ -19,6 +19,7 @@
 
 import type { Metadata } from "next";
 import { CaseCorpus } from "@/components/app/CaseCorpus";
+import { getUsualFigures } from "@/lib/db/planFigures";
 import { TimelinePageClient } from "./TimelinePageClient";
 
 export const metadata: Metadata = {
@@ -26,10 +27,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function TimelinePage() {
+/** `?view=summary` opens the waiting side on its own road at a glance, `?view=steps` step by step. */
+export default async function TimelinePage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
+  const [usual, { view }] = await Promise.all([getUsualFigures(), searchParams]);
   return (
     <CaseCorpus page="timeline">
-      <TimelinePageClient />
+      <TimelinePageClient usual={usual} view={view === "steps" || view === "summary" ? view : "chart"} />
     </CaseCorpus>
   );
 }

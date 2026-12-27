@@ -17,7 +17,8 @@ import { formatInt } from "@/lib/format";
 import { formatMonthRange } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
-import { postedStanding, reportedGroupOf, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { postedStanding, reportedGroupOf, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { POSTED_STEP } from "@/lib/postedSteps";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { NvcReading } from "@/lib/nvcTimes";
 import type { EmployerMove } from "@/lib/employerStages";
@@ -392,16 +393,6 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
   };
 }
 
-/** The form USCIS is deciding at each step, for its posted time. A step of the road after the decision has none. */
-const POSTED_STEP: Readonly<Record<string, EstimateStep>> = {
-  i130: "i130", i140: "i140", i485: "i485",
-  tpsBiometrics: "i821", tpsDecision: "i821", tpsWorkPermit: "tpsEad",
-  dacaBiometrics: "i821d", dacaDecision: "i821d", dacaWorkPermit: "dacaEad",
-  n400Biometrics: "n400", n400Interview: "n400", n400Decision: "n400",
-  i751Biometrics: "i751", i751Interview: "i751", i751Decision: "i751",
-  o1Decision: "o1", optDecision: "opt", h4Decision: "h4", h4StayDecision: "h4Stay", k1Decision: "k1", k1GreenCard: "i485",
-};
-
 /**
  * With too few people's reports to compare a case with (an EB-1 or EB-5 petition, a thin lane, a naturalization), the
  * time USCIS posts for the case's own form and category, named as USCIS's: every pending filing gets an answer. Not for
@@ -525,7 +516,7 @@ export interface HomeFollowState {
   uscisAlerts: readonly { receipt: string; confirmed: boolean; active: boolean }[];
   queueAlerts: readonly { filingMonth: string; confirmed: boolean; active: boolean }[];
   bulletinAlerts: readonly { category: string; country: string; chart?: AlertChart; confirmed: boolean; active: boolean }[];
-  employerAlerts: readonly { slug?: string; employerName: string; confirmed: boolean; active: boolean }[];
+  employerAlerts: readonly { slug?: string; employerName: string; scope?: "group" | "each"; jobTitle?: string; jobState?: string; confirmed: boolean; active: boolean }[];
   blockAlerts: readonly { block: string; confirmed: boolean; active: boolean }[];
   monthAlerts?: readonly { form: string; month: string; confirmed: boolean; active: boolean }[];
   postedAlerts?: readonly { what: string; confirmed: boolean; active: boolean }[];
@@ -562,7 +553,7 @@ export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeA
           a.confirmed,
         ),
       ),
-    ...state.employerAlerts.filter((a) => a.active).map((a) => one(namedFollow(a.slug ?? "", a.employerName) ?? a.employerName, a.confirmed)),
+    ...state.employerAlerts.filter((a) => a.active).map((a) => one(namedFollow(a.slug ?? "", a.employerName, a) ?? a.employerName, a.confirmed)),
     ...state.blockAlerts.filter((a) => a.active).map((a) => one(a.block === DAILY_MOVES ? "Receipt blocks that moved, daily" : `Receipt block ${a.block}`, a.confirmed)),
     ...(state.monthAlerts ?? []).filter((a) => a.active).map((a) => one(formMonthWords(a.form, a.month), a.confirmed)),
     ...(state.postedAlerts ?? []).filter((a) => a.active).map((a) => one(`USCIS's posted time for ${a.what}`, a.confirmed)),

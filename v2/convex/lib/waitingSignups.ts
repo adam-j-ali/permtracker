@@ -10,6 +10,8 @@
  * The words are the ones the next-day reminder uses (convex/confirmReminder.ts), so the two name a request one way.
  */
 import { followKind } from "./followKinds";
+import { NOTHING_STAGED, samePicks, stagedPicks } from "./followRow";
+import { filterUnread } from "./jobsFollow";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
@@ -19,7 +21,6 @@ import { longDate, monthYear } from "./months";
 import { consulateOfKey, formMonthWords } from "./monthAlerts";
 import { groupWords } from "./policyAlerts";
 import { followWords } from "./postedAlerts";
-import { followScope } from "../../src/lib/employerCaseMoves";
 import { makeUnsubscribeToken, type TokenPurpose } from "./unsubscribeToken";
 import { deleteWatch, watchesFor } from "./uscisWatchStore";
 
@@ -54,6 +55,8 @@ export const SIGNUP_WORDS = {
   employer: (r: Doc<"employerAlerts">) => {
     const name = r.pendingName ?? r.employerName;
     const kind = followKind(r.pendingSlug ?? r.slug);
+    // The next-day reminder prints these too, and its address isn't confirmed: the typed title stays out of it.
+    if (kind === "jobs") return `New jobs at ${name}${filterUnread({ titled: r.pendingJobTitle !== undefined, state: r.pendingJobState })}`;
     return kind === "firm" ? `DOL's quarterly results for ${name}` : kind === "h1b" ? `New H-1B filings by ${name}` : kind === "court" ? `The cases waiting at the ${name}` : `Case updates at ${name}`;
   },
   block: (r: Doc<"blockAlerts">) => {
@@ -85,7 +88,7 @@ const waits = {
     neverAnswered(r) ||
     (isLive(r) ? r.pendingPriorityDate !== undefined && r.pendingPriorityDate !== r.priorityDate : r.pendingSeries !== undefined),
   employer: (r: Doc<"employerAlerts">) =>
-    r.pendingSlug !== undefined && !(isLive(r) && r.pendingSlug === r.slug && followScope(r.pendingScope) === followScope(r.scope)),
+    r.pendingSlug !== undefined && !(isLive(r) && r.pendingSlug === r.slug && samePicks(stagedPicks(r), r)),
   block: (r: Doc<"blockAlerts">) => r.pendingBlock !== undefined && !(isLive(r) && r.pendingBlock === r.block && r.pendingForm === r.form),
   month: (r: Doc<"monthAlerts">) => r.pendingMonth !== undefined && !(isLive(r) && r.pendingMonth === r.month),
   posted: (r: Doc<"postedAlerts">) => r.pending === true && !isLive(r),
@@ -165,7 +168,7 @@ export async function removeWaiting(ctx: MutationCtx, email: string, kind: Waiti
     if (r) await ctx.db.patch(r._id, { pendingSeries: undefined, pendingPriorityDate: undefined, ...stop(r) });
   } else if (kind === "employer") {
     const r = mine(await of(ctx, "employerAlerts", email), waits.employer);
-    if (r) await ctx.db.patch(r._id, { pendingSlug: undefined, pendingName: undefined, pendingScope: undefined, confirmationOwed: undefined, ...stop(r) });
+    if (r) await ctx.db.patch(r._id, { ...NOTHING_STAGED, ...(isLive(r) ? {} : { jobTitle: undefined, jobState: undefined }), ...stop(r) });
   } else if (kind === "block") {
     const r = mine(await of(ctx, "blockAlerts", email), waits.block);
     if (r) await ctx.db.patch(r._id, { pendingBlock: undefined, pendingForm: undefined, confirmationOwed: undefined, ...stop(r) });

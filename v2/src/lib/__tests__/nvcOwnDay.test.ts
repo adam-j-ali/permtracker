@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { NO_GREEN_CARD_BASES } from "@convex/lib/perm/greenCard";
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { NVC_NEWS_DAYS, nvcNewlyReached, nvcOwnDay, nvcReachedOn, nvcWaitOf } from "../nvcOwnDay";
+import { NVC_NEWS_DAYS, nvcNewlyReached, nvcOwnDay, nvcReachedOn, nvcWaitOf, nvcWindow } from "../nvcOwnDay";
 import { NVC_STEPS, nvcReaches } from "../nvcTimes";
 
 const TODAY = "2026-12-24";
@@ -47,6 +47,15 @@ describe("what a case waits on NVC for", () => {
 });
 
 describe("what the case is told", () => {
+  it("is a window of those same days, until NVC is there or its last day has passed", () => {
+    const own = nvcOwnDay(sent, READINGS, TODAY)!;
+    const reach = own.reach as Extract<typeof own.reach, { reached: false }>;
+    expect(nvcWindow(own, TODAY)).toMatchObject({ step: "consular", basis: "nvc", from: reach.from, likely: reach.on, to: reach.to, started: "2026-11-01", startedAs: "Sent" });
+    expect(nvcWindow(own, reach.to)).not.toBeNull();
+    expect(nvcWindow(own, addDaysToISO(reach.to, 1))).toBeNull();
+    expect(nvcWindow(nvcOwnDay({ ...sent, ds260SubmittedDate: "2026-10-01" }, READINGS, TODAY), TODAY)).toBeNull();
+  });
+
   it("gives the day nvcReaches gives, before NVC gets there", () => {
     const own = nvcOwnDay(sent, READINGS, TODAY)!;
     expect(own.reach).toEqual(nvcReaches(documents, "2026-11-01", READINGS));

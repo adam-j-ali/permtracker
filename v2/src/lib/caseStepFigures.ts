@@ -24,7 +24,7 @@ import { PETITION_KINDS } from "@convex/lib/petitionKind";
 import { officeByCode } from "@/lib/uscisOffices";
 import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
 import { h4EadTimes, isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
-import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { monthProgress, monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
 
@@ -348,10 +348,11 @@ function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigur
   if (!sample) return null;
   // The month the sample is dated in is still filling: its share reads low, so it's left out, as on the form pages.
   const filling = sample.as_of.slice(0, 7);
+  const open = new Map(monthProgress(sample, SAMPLE_FORM[step], MONTHS_SENT).map((m) => [m.month, m.open]));
   const months = monthRows(sample, SAMPLE_FORM[step])
     .filter((r) => r.month < filling && r.counted > 0)
     .slice(0, MONTHS_SENT)
-    .map((r) => ({ month: r.month, counted: r.counted, share: r.approved.share, low: r.approved.low, high: r.approved.high }));
+    .map((r) => ({ month: r.month, counted: r.counted, share: r.approved.share, low: r.approved.low, high: r.approved.high, open: open.get(r.month) }));
   return months.length ? { asOf: sample.as_of, months } : null;
 }
 

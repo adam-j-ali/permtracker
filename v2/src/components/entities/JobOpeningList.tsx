@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 
@@ -9,6 +9,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import type { JobOpening } from "@/lib/db/jobOpenings";
 import { formatInt } from "@/lib/format";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { OPEN_FOR_DAYS } from "@convex/lib/jobMatch";
 import { longDate, shortDate } from "@convex/lib/months";
 import { dayNumber, easternDay } from "@convex/lib/time";
 
@@ -18,21 +19,24 @@ const SPONSOR = { yes: "The posting says it sponsors visas.", no: "The posting s
 
 /**
  * The page is kept after it's drawn, so the reader's own day drops a list read
- * more than three days before (OPEN_FOR_DAYS in src/lib/openJobs.ts).
+ * more than three days before (OPEN_FOR_DAYS).
  */
 export function JobOpeningList({
   openings,
   total,
   drawnOn,
   className,
+  children,
 }: {
   openings: JobOpening[];
   total: number;
   drawnOn: string;
   className?: string;
+  /** The follow form, under the list and gone with it: a list we haven't read lately can't be followed either. */
+  children?: ReactNode;
 }) {
   const today = useSyncExternalStore(noChange, () => easternDay(), () => drawnOn);
-  const open = openings.filter((o) => dayNumber(today) - dayNumber(o.readDay) <= 3);
+  const open = openings.filter((o) => dayNumber(today) - dayNumber(o.readDay) <= OPEN_FOR_DAYS);
   if (!open.length) return null;
   const read = open.map((o) => o.readDay).sort()[0]!;
   const lists = [...new Set(open.map((o) => o.list))];
@@ -70,7 +74,8 @@ export function JobOpeningList({
       <ListPages listId="job-openings" total={open.length} perPage={PAGE} phonePerPage={PAGE} paramKey="jobs" noun="jobs" />{" "}
       <Link href="/sponsor-finder?view=jobs" className="link mt-3 inline-flex min-h-11 items-center text-base">
         Open jobs at other employers that have filed PERM
-      </Link>
+      </Link>{" "}
+      {children}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { shortDate } from "@convex/lib/months";
 /** What kind of day this is: USCIS's posted time with the day it was posted, premium's clock, or our estimate. */
 function windowNote(w: RoadWindow): string {
   if (w.basis === "premium") return "Premium processing's clock: the day USCIS must act by, unless it asks for evidence";
+  if (w.basis === "nvc") return "An estimate at this week's pace, not a set day";
   const posted = windowSourceWords(w, (d) => shortDate(d) ?? d);
   return posted ? `${posted}: a time for most cases, not a set day` : "An estimate, not a set day";
 }
@@ -38,7 +39,7 @@ export function StepWindowAnswer({
         <KeepWhole>{figure}</KeepWhole>
       </p>{" "}
       {range ? <p className="mt-1 text-base">{range}</p> : null}{" "}
-      <WindowBar w={{ started: step.started, from: w.from, to: w.to, likely: w.likely ?? null }} today={today} className="mt-3 max-w-xl" />{" "}
+      <WindowBar w={{ started: w.started ?? step.started, startedAs: w.startedAs, from: w.from, to: w.to, likely: w.likely ?? null }} today={today} className="mt-3 max-w-xl" />{" "}
       <p className="mt-2 text-sm text-muted-foreground">
         <KeepWhole>{windowNote(w)}</KeepWhole>
       </p>

@@ -262,6 +262,16 @@ export function ShareTimeline({
     setCodeNote("");
   };
 
+  // The page's own links to the form open it, not only an address it was reached by.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (link?.hash === `#${opensOn ?? id}` && link.pathname === window.location.pathname) setOpen(true);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [opensOn, id]);
+
   useEffect(() => {
     if (window.location.hash === `#${opensOn ?? id}`) setOpen(true);
     let startKind: TimelineKind | null = onlyKind;

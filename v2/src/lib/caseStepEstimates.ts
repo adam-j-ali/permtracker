@@ -53,6 +53,8 @@ export interface SampleMonthFigure {
   share: number;
   low: number;
   high: number;
+  /** Still waiting, or on an evidence request; absent on an answer kept from before it was sent. */
+  open?: number;
 }
 
 export interface ReportedStep {
@@ -611,6 +613,9 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   return figures.steps[step]?.official ?? null;
 }
 
+/** The day a step's form was filed, where its posted time starts. */
+export const filedOn = (step: EstimateStep, c: EstimateCaseDates): string | null => caseClock(step, c).filed;
+
 /** A pending step's days since its filing beside USCIS's posted time for it; null when it's decided, undated or not posted. */
 export function postedStanding(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, today: string): { days: number; time: OfficialTime } | null {
   const { filed, decided } = caseClock(step, c);
@@ -665,6 +670,16 @@ function reportedSpan(s: ReportedStep | null | undefined, start: string | null, 
  */
 function reportsStand(s: ReportedStep | null | undefined, posted: OfficialTime | null | undefined): boolean {
   return !posted || !s || typeof s.p90 !== "number" || s.p90 >= posted.min * DAYS_PER_MONTH;
+}
+
+/**
+ * The same rule for a comparison (src/lib/stepPeers.ts): whether people who reported this step may stand for a case.
+ * `ownOffice`: they're the people at the case's own office, held against that office's own time where USCIS posts one.
+ * An I-130 whose category isn't known has no time to hold them against, and no comparison.
+ */
+export function reportsAgree(step: "i130" | "i140" | "i485" | "ead" | "ap", p90: number, ownOffice: boolean, figures: StepFiguresPayload, c: EstimateCaseDates): boolean {
+  const posted = step === "i485" && ownOffice ? officeOwnTime(figures, c) : officialTimeFor(step, figures, c);
+  return posted ? p90 >= posted.min * DAYS_PER_MONTH : step !== "i130";
 }
 
 /** USCIS's posted I-485 time for the case's category at its very office; null where it posts one for every office together. */

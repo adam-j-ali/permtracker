@@ -28,10 +28,10 @@ import { TimelinePageClient } from "../TimelinePageClient";
 describe("the waiting side's step by step timeline", () => {
   it("draws every live case, the road first and the family last, never the sample or a closed one", () => {
     render(<TimelinePageClient />);
-    fireEvent.click(screen.getByRole("button", { name: /Your road, step by step/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Step by step" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your timeline");
     expect(screen.getByText("For your green card through a job")).toBeInTheDocument();
-    const names = screen.getAllByRole("region", { name: /, step by step$/ }).map((r) => r.getAttribute("aria-label")?.replace(", step by step", ""));
+    const names = screen.getAllByRole("list", { name: /, step by step$/ }).map((r) => r.getAttribute("aria-label")?.replace(", step by step", ""));
     expect(names).toEqual(["Your timeline", "Your K-1 fiancé(e) visa", "Your green card through family", "Your H-1B", "Your H-2B", "Your child's case"]);
   });
 });
