@@ -11,7 +11,7 @@ build_datasets.py writes citable packages from government records and our totals
   the same rows and CSV lines here;
 * the licence: one setting changes every README, CITATION.cff and .zenodo.json, and the non-commercial choice is the
   licence src/lib/openData.ts offers;
-* the checksums: SHA256SUMS lists every other file with its true hash.
+* the checksums: SHA256SUMS lists every other published file with its true hash.
 
 Run: python3 scripts/test_build_datasets.py
 """
@@ -201,8 +201,9 @@ for folder in folders:
     check({"README.md", "CITATION.cff", ".zenodo.json", "SHA256SUMS", f"{folder.name}.csv"} <= names,
           f"{spec.slug}: every file is there")
     sums = (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
-    check(sorted(line.split("  ")[1] for line in sums) == sorted(names - {"SHA256SUMS"}),
-          f"{spec.slug}: SHA256SUMS lists every other file")
+    check(sorted(line.split("  ")[1] for line in sums) == sorted(names - {"SHA256SUMS", ".zenodo.json"}),
+          f"{spec.slug}: SHA256SUMS lists every other published file")
+    check(".zenodo.json" not in (folder / "README.md").read_text(encoding="utf-8"), f"{spec.slug}: the README names no file a reader doesn't get")
     check(all(hashlib.sha256((folder / f).read_bytes()).hexdigest() == h for h, f in (s.split("  ") for s in sums)),
           f"{spec.slug}: every checksum is true")
 

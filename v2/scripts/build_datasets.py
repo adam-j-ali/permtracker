@@ -856,7 +856,6 @@ def readme_text(spec: Spec, facts: Facts, rows: int, snapshot: str, lic: dict, d
                 else "the same data as Parquet, for tools that read typed columns")
         lines.append(f"- `{name}`: {what}.")
     lines += ["- `CITATION.cff`: how to cite this dataset, in the Citation File Format.",
-              "- `.zenodo.json`: this dataset's description for Zenodo.",
               "- `SHA256SUMS`: a SHA-256 checksum for every other file here.",
               "", "## Columns", "", "| Column | What it is |", "| --- | --- |"]
     lines += [f"| `{c.name}` | {' '.join(filter(None, (c.what, facts.column_notes.get(c.name))))} |"
@@ -969,7 +968,8 @@ def write_package(out_root: pathlib.Path, spec: Spec, rows: list[dict], facts: F
     }
     for name, text in texts.items():
         (folder / name).write_bytes(text.encode("utf-8"))
-    listed = sorted([*data_files, *texts])
+    # Zenodo reads .zenodo.json for the record's page and doesn't publish it, so the files a reader gets never name it.
+    listed = sorted([*data_files, *(name for name in texts if name != ".zenodo.json")])
     (folder / "SHA256SUMS").write_text("".join(f"{sha256_of(folder / f)}  {f}\n" for f in listed), encoding="utf-8")
     return folder
 
