@@ -63,7 +63,7 @@ export interface CaseFormStateOptions {
   initialData?: CaseFormInitialData;
   onSuccess: (formDataOrCaseId: CaseFormData | Id<"cases">) => void | Promise<void>;
   /** A save that was refused, once what's wrong is on the form. */
-  onRefused: () => void;
+  onRefused: (fields: readonly string[]) => void;
   savedMessage?: string;
   /** Whether a save leaves the page. One that stays keeps asking about unsaved changes after it, and doesn't hold Back. */
   leavesOnSave?: boolean;
