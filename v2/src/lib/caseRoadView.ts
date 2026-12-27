@@ -13,6 +13,25 @@ import { lowerFirst } from "@convex/lib/format";
 
 export * from "@convex/lib/road/caseRoadView";
 
+/** The steps whose names don't sit in a sentence as they are. */
+const STEP_WORDS: Record<string, string> = {
+  pwd: "the wage request",
+  recruitment: "recruitment",
+  perm: "PERM",
+  asylum: "the asylum application",
+  consular: "the consulate",
+  card: "your card",
+  k1Nvc: "the National Visa Center",
+};
+
+/** A road's step inside a sentence, as the home and setup both say it: "You're at the I-140", "at the biometrics step". */
+export function stepInSentence(step: { id: string; name: string }): string {
+  const words = STEP_WORDS[step.id];
+  if (words) return words;
+  // A form's or a visa's own name stands alone; ordinary words are named as a step.
+  return /^[A-Z][A-Z0-9-]/.test(step.name) && !step.name.includes(" or ") ? `the ${step.name}` : `the ${lowerFirst(step.name)} step`;
+}
+
 /**
  * The lines under a pending I-130, I-140 and I-485 on the road: each one's best window (bestWindow: premium's own
  * clock, then the people in the I-140's lane, then USCIS's posted time for its kind; the I-130's reporters, then its

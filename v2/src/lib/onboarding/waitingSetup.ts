@@ -39,10 +39,10 @@ export interface SetupProgress {
  * first, the home last, the screens between them asked in turn.
  */
 /**
- * `leftInStage`: questions still to answer inside the stage, the current one included. The last stage can hold two or
- * three optional questions, and each one read "Last one" (Dec 20 2026); with it the words count them down.
+ * `count`: the questions themselves, where a stage can hold more than one (waitingCount). Without it each stage between
+ * the account and the home is one question.
  */
-export function setupProgress(stage: string, within = 0, stages: readonly string[] = SETUP_STAGES, leftInStage?: number): SetupProgress {
+export function setupProgress(stage: string, within = 0, stages: readonly string[] = SETUP_STAGES, count?: SetupCount): SetupProgress {
   const total = stages.length;
   const last = stages[total - 1];
   // A stage the list doesn't hold is read as its first question, so the bar is never empty.
@@ -52,10 +52,29 @@ export function setupProgress(stage: string, within = 0, stages: readonly string
   const share = (done + PRE_STARTED + (1 - PRE_STARTED) * step) / total;
   const asked = stages.slice(1, -1);
   const at = done;
-  const left = asked.length - at + 1;
-  const counted = left === 1 && leftInStage !== undefined && leftInStage > 1 ? leftInStage : left;
-  const words = at === 1 ? "Account made" : counted === 1 ? "Last one" : `${counted} to go`;
-  return { share, done: done / total, words, question: { at, of: asked.length } };
+  const left = count ? count.left : asked.length - at + 1;
+  const words = at === 1 ? "Account made" : left === 0 ? "Almost done" : left === 1 ? "Last one" : `${left} to go`;
+  return { share, done: done / total, words, question: count ? count.question : { at, of: asked.length } };
+}
+
+export interface SetupCount {
+  /** Questions still to answer, this one included. */
+  left: number;
+  /** Which question this is; null on a screen that asks nothing (the person's own road). */
+  question: { at: number; of: number } | null;
+}
+
+/**
+ * The waiting side's questions, counted down so the number never goes back up: what they're waiting on, a number, then
+ * `asks` optional ones. Until the road says how many it still lacks, the most it can ask is counted. `at` is the
+ * optional question's own place, from 0.
+ */
+export function waitingCount(screen: "goal" | "number" | "answer" | "line", asks = MAX_SETUP_ASKS, at = 0): SetupCount {
+  const of = 2 + asks;
+  if (screen === "goal") return { left: of, question: { at: 1, of } };
+  if (screen === "number") return { left: of - 1, question: { at: 2, of } };
+  if (screen === "answer") return { left: asks, question: null };
+  return { left: asks - at, question: { at: 3 + at, of } };
 }
 
 /**

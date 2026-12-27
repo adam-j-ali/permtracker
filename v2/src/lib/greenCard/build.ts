@@ -1,6 +1,6 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
-import { asylumNextStep, caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { asylumNextStep, caseRoadView, stepAt, stepInSentence, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
@@ -155,16 +155,6 @@ function receiptsRoad(receipts: readonly HomeReceiptInput[], figures: Readonly<R
 function withReceiptReadings(c: HomeCaseInput, receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): HomeCaseInput {
   const held = receipts.flatMap((r) => (r.caseId === c._id && r.field ? [{ receipt: r.receipt, field: r.field, r }] : []));
   return held.length > 0 ? readingsOn(c, held, figures) : c;
-}
-
-/** The step in the page's first sentence: "You're at the I-140". */
-function inSentence(step: RoadViewStep): string {
-  if (step.id === "visa") return "the visa availability step";
-  if (step.id === "recruitment") return "recruitment";
-  if (step.id === "card") return "your card";
-  if (step.id === "consular") return "the consulate";
-  if (step.id === "pwd") return "the wage request";
-  return step.id === "perm" ? "PERM" : `the ${step.name}`;
 }
 
 const TINT_OF_DOL: [RegExp, string][] = [
@@ -495,7 +485,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const watched = numbers.filter((n) => input.caseMail && n.kind === "case" && n.alert === "on" && !input.alerts.some((a) => a.label.endsWith(` ${n.number}`)));
   return {
     firstName: input.firstName ?? null,
-    now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
+    now: { stepName: nowStep ? stepInSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
     numbers,
     peers:

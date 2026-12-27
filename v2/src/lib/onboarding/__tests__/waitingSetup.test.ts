@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MANAGING_STAGES, MAX_SETUP_ASKS, setupAsks, setupProgress, setupStart } from "../waitingSetup";
+import { MANAGING_STAGES, MAX_SETUP_ASKS, setupAsks, setupProgress, setupStart, waitingCount } from "../waitingSetup";
 
 /**
  * Setup for someone waiting on their own green card: a bar that is never empty and fills only at the end, and after
@@ -40,6 +40,25 @@ describe("setupProgress: the bar starts part full and fills only at the end", ()
     expect(setupProgress("line").words).toBe("Last one");
     expect(setupProgress("home").words).toBe("All set");
     expect(setupProgress("home").question).toBeNull();
+  });
+
+  it("counts the questions left on the waiting side, and the count never goes back up", () => {
+    for (let asks = 0; asks <= MAX_SETUP_ASKS; asks++) {
+      const counts = [
+        waitingCount("goal"),
+        waitingCount("number"),
+        waitingCount("answer", asks),
+        ...Array.from({ length: asks }, (_, at) => waitingCount("line", asks, at)),
+      ];
+      const lefts = counts.map((c) => c.left);
+      for (let i = 1; i < lefts.length; i++) expect(lefts[i]!, `${asks} asked`).toBeLessThanOrEqual(lefts[i - 1]!);
+      // The last question asked is the one that says so, and the road itself is no question.
+      if (asks > 0) expect(counts.at(-1)).toEqual({ left: 1, question: { at: 2 + asks, of: 2 + asks } });
+      expect(counts[2]!.question).toBeNull();
+    }
+    expect(setupProgress("line", 0, undefined, waitingCount("answer", 2)).words).toBe("2 to go");
+    expect(setupProgress("line", 0.6, undefined, waitingCount("line", 2, 1)).words).toBe("Last one");
+    expect(setupProgress("line", 0, undefined, waitingCount("answer", 0)).words).toBe("Almost done");
   });
 
   it("draws the case manager's stages the same way: the account made, then the job, the cases, the preview, the dashboard", () => {
