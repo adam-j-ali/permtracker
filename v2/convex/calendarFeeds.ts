@@ -17,6 +17,7 @@ import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import { calendarPreferencesFor } from "./googleCalendarSync";
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
@@ -24,10 +25,8 @@ import { caseTitle } from "./lib/caseLabel";
 import { caseNameOf, isOwnRow } from "./lib/caseWhose";
 import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { formatCalendarEvent } from "./lib/calendarHelpers";
-import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN, calendarPreferencesOf } from "./lib/calendarTypes";
-import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
+import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "./lib/calendarTypes";
 import { icsCalendar, icsStamp, type IcsEvent } from "./lib/ics";
-import { savedFactCalendars } from "./lib/switchedDeadlines";
 
 /** The token's length in base62 characters: about 238 bits. */
 export const FEED_TOKEN_LENGTH = 40;
@@ -153,9 +152,7 @@ export const feedEvents = internalQuery({
     if (!feed || (await lockedByAdmin(ctx, feed.userId))) return null;
     const c = await ownedCase(ctx, feed.userId, feed.caseId);
     if (!c) return null;
-    const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", feed.userId)).unique();
-    const chosen = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
-    const prefs = savedFactCalendars(chosen, await ctx.db.get("users", feed.userId));
+    const prefs = await calendarPreferencesFor(ctx, feed.userId);
     // The address is its own choice: it serves the case whether or not the case is on Google sync.
     const data = { ...calendarSyncCase(c), calendarSyncEnabled: true };
     const { events } = extractCalendarEvents(data, prefs, undefined, { appointments: APPOINTMENT_SYNC_OPEN });

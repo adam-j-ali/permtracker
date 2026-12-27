@@ -441,6 +441,9 @@ export interface CalendarEventInput {
 
   /** The petition's own form when it isn't the I-140 (petitionFormOf), which names its events */
   petitionForm?: string;
+
+  /** The calendar is of someone waiting on the case (perm/deadlines/ownCaseWords.ts), which words its PERM's deadlines */
+  ownCase?: boolean;
 }
 
 /** An event passed on whole: every field named, so one added above can't be dropped on the way to Google. */
@@ -656,6 +659,8 @@ export interface UserCalendarPreferences {
    * is no. Its Biometrics and Interviews switches still decide each.
    */
   uscisAppointments?: boolean;
+  /** The account is on the waiting side (audience.ts sideOf), so its events are worded for the person waiting. */
+  ownCase?: boolean;
 }
 
 /**
@@ -666,7 +671,7 @@ export interface UserCalendarPreferences {
  */
 export function calendarPreferencesOf(
   p: Partial<Record<"calendarSyncEnabled" | CalendarSyncPreference, boolean | undefined>>,
-): Required<Omit<UserCalendarPreferences, "uscisAppointments">> {
+): Required<Omit<UserCalendarPreferences, "uscisAppointments" | "ownCase">> {
   return {
     calendarSyncEnabled: p.calendarSyncEnabled !== false,
     calendarSyncPwd: p.calendarSyncPwd !== false,

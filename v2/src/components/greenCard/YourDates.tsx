@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
+import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
 import { caseTitle } from "@convex/lib/caseLabel";
 
@@ -20,10 +21,12 @@ const SHOWN = 3;
 /** A date this near, or late, is said before the figures (WaitingHome). */
 export const SOON_DAYS = 30;
 
-/** Every date on the person's cases, the earliest first. */
+/** Every date on the person's cases, in the waiting side's words, the earliest first. */
 export function datesOf(groups: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later"> | undefined | null): DeadlineItem[] {
   if (!groups) return [];
-  return [...groups.overdue, ...groups.thisWeek, ...groups.thisMonth, ...groups.later].sort((a, b) => a.daysUntil - b.daysUntil);
+  return [...groups.overdue, ...groups.thisWeek, ...groups.thisMonth, ...groups.later]
+    .map((d) => ({ ...d, label: ownCaseDeadlineLabel(d.type, d.label) }))
+    .sort((a, b) => a.daysUntil - b.daysUntil);
 }
 
 /** How far a date is, as people say it: days up to two months, then months, then years. */

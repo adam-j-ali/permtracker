@@ -13,6 +13,7 @@
  */
 
 import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
+import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { differenceInDays, parseISO } from "date-fns";
 import {
@@ -378,11 +379,12 @@ function deadlineToCalendarEvent(
   // A petition's request is kept as the I-140's, whichever form the petition is.
   const rfeForm = named === "I-140" ? petitionFormOf(caseData) : named;
   const notice = type === "rfeDue" ? deadline.requestNotice : undefined;
+  const usual = deadline.journalAd ? deadline.label : DEADLINE_TYPE_LABELS[type];
   const label = notice
     ? entryTitle ? `${entryTitle} (${requestNoun(notice, rfeForm)})` : requestDueLabel(notice, rfeForm)
     : rfeForm
     ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
-    : deadline.journalAd ? deadline.label : entryTitle || DEADLINE_TYPE_LABELS[type];
+    : entryTitle || (caseData.ownCase ? ownCaseDeadlineLabel(deadline.type, usual) : usual);
 
   return createCalendarEvent({
     id: generateEventId(caseData._id as string, type, deadline.date),

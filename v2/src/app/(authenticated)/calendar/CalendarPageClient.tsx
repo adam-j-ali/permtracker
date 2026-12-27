@@ -277,8 +277,8 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         ...(own?.ownName ? { ownName: own.ownName } : {}),
       });
 
-      // Every field the row carries, as the event mapper reads it
-      const calendarCaseData = toCalendarCaseData(caseData);
+      // Every field the row carries, as the event mapper reads it, worded for the person waiting on it where one is
+      const calendarCaseData = { ...toCalendarCaseData(caseData), ...(own ? { ownCase: true } : {}) };
 
       // Someone waiting knows whose case it is, and a shared one says who shares it: theirs carry those names. A firm's
       // carries the person, so two cases at one employer are told apart.

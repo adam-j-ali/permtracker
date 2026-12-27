@@ -11,6 +11,7 @@
 import type { Id } from "./_generated/dataModel";
 import { internalQuery, internalMutation, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { sideOf } from "./lib/audience";
 import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
 import { calendarSyncCase } from "./lib/caseDates";
 import { calendarPreferencesOf } from "./lib/calendarTypes";
@@ -43,14 +44,14 @@ export const getCaseForCalendarSync = internalQuery({
   },
 });
 
-/** The person's calendar switches as the sync reads them: the defaults with no profile, and only what they've allowed. */
+/** The person's calendar switches as the sync reads them: the defaults with no profile, only what they've allowed, and which side they're on. */
 export async function calendarPreferencesFor(ctx: QueryCtx, userId: Id<"users">): Promise<UserCalendarPreferences> {
   const profile = await ctx.db
     .query("userProfiles")
     .withIndex("by_user_id", (q) => q.eq("userId", userId))
     .unique();
   const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
-  return savedFactCalendars(prefs, await ctx.db.get("users", userId));
+  return { ...savedFactCalendars(prefs, await ctx.db.get("users", userId)), ownCase: sideOf(profile) === "waiting" };
 }
 
 export const getUserCalendarPreferences = internalQuery({

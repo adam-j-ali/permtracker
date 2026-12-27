@@ -130,7 +130,8 @@ function createEventInput(
   date: string,
   entryId?: string,
   journalAd?: boolean,
-  requestNotice?: RequestNotice
+  requestNotice?: RequestNotice,
+  ownCase?: boolean
 ): CalendarEventInput {
   return {
     eventType,
@@ -145,6 +146,7 @@ function createEventInput(
     ...(journalAd ? { journalAd } : {}),
     ...(requestNotice ? { requestNotice } : {}),
     ...(petitionFormOf(caseData) !== "I-140" ? { petitionForm: petitionFormOf(caseData) } : {}),
+    ...(ownCase ? { ownCase } : {}),
   };
 }
 
@@ -234,7 +236,7 @@ export function extractCalendarEvents(
     }
 
     // Add the event
-    events.push(createEventInput(caseData, eventType, date, entryId, journalAd, requestNotice));
+    events.push(createEventInput(caseData, eventType, date, entryId, journalAd, requestNotice, preferences.ownCase));
     return true;
   };
 
