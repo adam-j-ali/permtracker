@@ -53,12 +53,19 @@ COUNTS = {"2026-09-03": 170_000, "2026-10-05": 165_000, "2026-11-09": 168_500}
 
 
 def test_a_new_i485_count_goes_with_its_change_and_a_day_nobody_recorded_never_does():
-    [item] = pu.count_items({"2026-11-09": "2026-12-20", "2026-10-05": "2026-10-26", "2026-12-07": "2026-12-20"}, COUNTS, "2026-12-21")
+    [item] = pu.count_items({"posted": {"2026-11-09": "2026-12-20", "2026-10-05": "2026-10-26", "2026-12-07": "2026-12-20"}}, COUNTS, "2026-12-21")
     assert item == {"documentNumber": "i485-inventory-2026-11-09", "type": "I-485 inventory", "day": "2026-12-20", "url": pu.COUNT_PAGE,
                     "title": "168,500 employment-based I-485s were pending on November 9, 2026, up from 165,000 on October 5, 2026"}
 
 
+def test_a_count_whose_file_came_short_is_never_compared():
+    posted = {"2026-11-09": "2026-12-20", "2026-10-05": "2026-12-20"}
+    titles = [i["title"] for i in pu.count_items({"posted": posted, "short": {"2026-10-05": []}}, COUNTS, "2026-12-21")]
+    assert titles == ["168,500 employment-based I-485s were pending on November 9, 2026, down from 170,000 on September 3, 2026",
+                      "165,000 employment-based I-485s were pending on October 5, 2026"]
+
+
 def test_a_count_is_news_for_two_weeks_after_uscis_posted_it():
     def sent_on(today: str) -> int:
-        return len(pu.count_items({"2026-11-09": "2026-12-01"}, COUNTS, today))
+        return len(pu.count_items({"posted": {"2026-11-09": "2026-12-01"}}, COUNTS, today))
     assert [sent_on(d) for d in ("2026-11-30", "2026-12-01", "2026-12-15", "2026-12-16")] == [0, 1, 1, 0]

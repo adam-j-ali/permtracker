@@ -36,7 +36,7 @@ import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
-import { i485Releases, type I485Release } from "@/lib/i485/releases";
+import { i485Releases, type I485Release, type I485Total, type ShortCount } from "@/lib/i485/releases";
 import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
@@ -920,21 +920,25 @@ export async function getI485Options(): Promise<
   return [...byCountry.entries()].map(([country, categories]) => ({ country, categories }));
 }
 
-/** Month-over-month movement in the whole pending inventory. */
-export async function getI485Trend(): Promise<
-  { asOf: string; total: number; available: number; awaiting: number }[]
-> {
+/** What the loader keeps beside the inventory: the day each release came out, and the releases whose file came short. */
+const releaseRecord = cache(async () => await doc<{ posted?: Record<string, string>; short?: Record<string, ShortCount[]> }>("i485_releases"));
+
+/** The whole pending inventory, release by release, oldest first. */
+export async function getI485Trend(): Promise<(I485Total & { available: number; awaiting: number })[]> {
   // USCIS reports two pending statuses: a visa number already available, and
   // awaiting one. Both are ahead of the reader; the split is what the trend
   // chart shows, because "available but unadjudicated" is the backlog USCIS
   // owns and "awaiting" is the one the bulletin owns.
-  const r = await rows<{ as_of: string; status: string; total: number }>(
-    `SELECT as_of, status, coalesce(sum(count), 0) AS total
-       FROM i485_inventory GROUP BY as_of, status ORDER BY as_of`,
-  );
-  const by = new Map<string, { asOf: string; total: number; available: number; awaiting: number }>();
+  const [r, record] = await Promise.all([
+    rows<{ as_of: string; status: string; total: number }>(
+      `SELECT as_of, status, coalesce(sum(count), 0) AS total
+         FROM i485_inventory GROUP BY as_of, status ORDER BY as_of`,
+    ),
+    releaseRecord(),
+  ]);
+  const by = new Map<string, I485Total & { available: number; awaiting: number }>();
   for (const x of r) {
-    const row = by.get(x.as_of) ?? { asOf: x.as_of, total: 0, available: 0, awaiting: 0 };
+    const row = by.get(x.as_of) ?? { asOf: x.as_of, total: 0, available: 0, awaiting: 0, short: record?.short?.[x.as_of] };
     const n = Number(x.total) || 0;
     row.total += n;
     if (x.status === "available") row.available += n;
@@ -946,8 +950,7 @@ export async function getI485Trend(): Promise<
 
 /** When USCIS posted each inventory release, newest first; none until the loader has read a posting day. */
 export async function getI485Releases(): Promise<I485Release[]> {
-  const held = await doc<{ posted: Record<string, string> }>("i485_releases");
-  return i485Releases(held?.posted ?? {});
+  return i485Releases((await releaseRecord())?.posted ?? {});
 }
 
 /**

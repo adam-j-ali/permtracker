@@ -46,6 +46,7 @@ import { getDailyMoves, getDecisionLetters, getFiledMonths, getFormDecisions, ge
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
+import { shortNote } from "@/lib/i485/releases";
 import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { getPostedBefore, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
@@ -825,7 +826,7 @@ export async function readUscisI485(): Promise<ReadResult<Record<string, unknown
     ]);
     settle(4);
     const prev = offices?.previous?.empPendingByCode ?? null;
-    const points = (trend ?? []).map((t) => ({ asOf: t.asOf.slice(0, 10), pending: t.total, visaAvailable: t.available, awaitingVisa: t.awaiting }));
+    const points = (trend ?? []).map((t) => ({ asOf: t.asOf.slice(0, 10), pending: t.total, visaAvailable: t.available, awaitingVisa: t.awaiting, ...(t.short?.length ? { note: shortNote(t)! } : {}) }));
     const data = {
       byOffice: offices
         ? {

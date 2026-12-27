@@ -66,15 +66,17 @@ def printed(day: str) -> str:
     return f"{d:%B} {d.day}, {d.year}"
 
 
-def count_items(posted: dict[str, str], totals: dict[str, int], today: str) -> list[dict]:
-    """USCIS's counts of pending I-485s it posted in the last FRESH_DAYS, each against the count before it."""
-    held = sorted(totals)
+def count_items(releases: dict, totals: dict[str, int], today: str) -> list[dict]:
+    """USCIS's counts of pending I-485s it posted in the last FRESH_DAYS, each against the last whole count before it: a
+    count whose file came short (short_counts, scripts/ingest_i485_inventory.py) is compared with nothing."""
+    short = releases.get("short", {})
+    whole = [d for d in sorted(totals) if d not in short]
     out = []
-    for as_of, day in posted.items():
+    for as_of, day in releases.get("posted", {}).items():
         age = days_between(day, today)
         if as_of not in totals or age is None or not 0 <= age <= FRESH_DAYS:
             continue
-        before = held[held.index(as_of) - 1] if held.index(as_of) else None
+        before = max((d for d in whole if d < as_of), default=None) if as_of in whole else None
         title = f"{totals[as_of]:,} employment-based I-485s were pending on {printed(as_of)}"
         if before:
             way = "up" if totals[as_of] >= totals[before] else "down"
@@ -94,7 +96,7 @@ def main(argv: list[str]) -> int:
         "SELECT document_number, type, title, html_url, publication_date, status, first_seen_at FROM policy_notices "
         "WHERE first_seen_at >= ?", [now_ms - SEEN_DAYS * DAY_MS])
     totals = {str(a): int(n) for a, n in query_rows(db, "SELECT as_of, sum(count) FROM i485_inventory GROUP BY as_of")}
-    items = news_items(rows, now_ms) + count_items((read_doc(db, "i485_releases") or {}).get("posted", {}), totals, today_et().isoformat())
+    items = news_items(rows, now_ms) + count_items(read_doc(db, "i485_releases") or {}, totals, today_et().isoformat())
     if argv == ["--dry"]:
         for i in items:
             print(f"{i['day']} {i['type']}: {i['title'][:90]}")

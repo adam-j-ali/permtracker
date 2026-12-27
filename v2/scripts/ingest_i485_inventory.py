@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import os
 import pathlib
 import re
@@ -321,18 +322,40 @@ def posted_days(db: Database) -> dict[str, str]:
     return dict((read_doc(db, RELEASES_DOC) or {}).get("posted", {}))
 
 
-def store_posted(db: Database, posted: dict[str, str]) -> None:
-    """Add this run's posting days to the ones held. The first day seen for a count stands: a file USCIS corrects later
-    carries the correction's day, and the question is when the count came out."""
-    held = posted_days(db)
-    write_doc(db, RELEASES_DOC, {"posted": {**posted, **held}})
+# A category smaller than this swings on a few hundred cases, so it's never called short.
+SHORT_FLOOR = 1_000
+
+
+def short_counts(by_release: dict[str, dict[str, int]]) -> dict[str, list[dict]]:
+    """The releases where USCIS printed under half of a category's cases beside the release before and the one after
+    (the newest has only the one before): its file left most of them out, and nothing moved. October 2026 printed 2,798
+    EB-4 cases, between 47,372 and 69,054. A total from such a release is never compared with another."""
+    days = sorted(by_release)
+    out: dict[str, list[dict]] = {}
+    for i, day in enumerate(days[1:], start=1):
+        before = by_release[days[i - 1]]
+        after = by_release[days[i + 1]] if i + 1 < len(days) else None
+        for category, was in sorted(before.items()):
+            now = by_release[day].get(category, 0)
+            if was >= SHORT_FLOOR and now * 2 < was and (after is None or now * 2 < after.get(category, 0)):
+                out.setdefault(day, []).append({"category": category, "count": now, "before": was})
+    return out
+
+
+def store_releases(db: Database, posted: dict[str, str]) -> None:
+    """Add this run's posting days to the ones held, and mark the releases whose file came short. The first day seen for
+    a count stands: a file USCIS corrects later carries the correction's day, and the question is when it came out."""
+    by_release: dict[str, dict[str, int]] = {}
+    for as_of, category, n in query_rows(db, "SELECT as_of, category, sum(count) FROM i485_inventory GROUP BY as_of, category"):
+        by_release.setdefault(str(as_of), {})[str(category)] = int(n or 0)
+    write_doc(db, RELEASES_DOC, {"posted": {**posted, **posted_days(db)}, "short": short_counts(by_release)})
 
 
 def table_fingerprint(db: Database) -> tuple:
     """What the pages print, summed: a load that changes any of it changes this."""
     table = query_rows(db, "SELECT count(*), coalesce(sum(count), 0), coalesce(sum(suppressed), 0), max(as_of) "
                            "FROM i485_inventory")[0]
-    return (*(str(v) for v in table), tuple(sorted(posted_days(db).items())))
+    return (*(str(v) for v in table), json.dumps(read_doc(db, RELEASES_DOC), sort_keys=True))
 
 
 def note_if_changed(db: Database, before: tuple) -> bool:
@@ -390,7 +413,7 @@ def main() -> int:
 
     if not newest_as_of:
         raise SystemExit("stored nothing - refusing to report success")
-    store_posted(db, posted)
+    store_releases(db, posted)
     if newest_as_of not in posted_days(db):
         log(f"  WARNING: USCIS's page printed no day beside the {newest_as_of} count; the site leaves its posting day out")
 

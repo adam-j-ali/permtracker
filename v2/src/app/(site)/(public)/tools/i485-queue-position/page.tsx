@@ -34,7 +34,9 @@ import {
 import type { I485ChangeTable } from "@/lib/i485/change";
 import { pairKey, type I485CellTable } from "@/lib/i485/position";
 import { I485CountFollow } from "@/components/policy/I485CountFollow";
-import { releaseAnswer, type I485Release } from "@/lib/i485/releases";
+import { releaseAnswer, twoCounts, type I485Release, type I485Total } from "@/lib/i485/releases";
+import { getUscisMonthly } from "@/lib/db/uscisMonthly";
+import { leadLine, type UscisMonthly } from "@/lib/uscisMonthly";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { paceByLine } from "@/lib/perm";
@@ -163,11 +165,17 @@ const FAQS = [
   },
 ];
 
-/** Answered from the days USCIS posted its releases, so it's never a sentence about an old one. */
-const releaseFaq = (releases: readonly I485Release[]) => ({
-  q: "When does USCIS release the I-485 inventory?",
-  a: `${releaseAnswer(releases)} Every figure here carries the day USCIS counted. USCIS lists only its newest releases, so older ones come from the Internet Archive's copies of USCIS's own files, back to November 2022, and each new release is compared with the one before it.`,
-});
+/** Answered from the releases themselves, so neither is ever a sentence about an old one. */
+const releaseFaqs = (releases: readonly I485Release[], totals: readonly I485Total[], monthly: UscisMonthly | null) => {
+  const newest = totals.at(-1);
+  const counted = leadLine(monthly, "I-485")?.points.findLast((p) => p.pending !== null);
+  return [
+    { q: "When does USCIS release the I-485 inventory?", a: releaseAnswer(releases, totals) },
+    ...(newest && counted
+      ? [{ q: "Why does another USCIS report show a different number of pending I-485s?", a: twoCounts(newest, { month: counted.month, pending: counted.pending! }) }]
+      : []),
+  ];
+};
 
 export default async function PlaceInLinePage() {
   const [bulletins, board, uscis, check, snapshot] = await Promise.all([
@@ -179,15 +187,16 @@ export default async function PlaceInLinePage() {
     getBulletinCheck().catch(softFail("tools/i485-queue-position/page.getBulletinCheck", null)),
     getLineSnapshot(),
   ]);
-  const [cells, options, trend, freshness, change, releases] = await Promise.all([
+  const [cells, options, trend, freshness, change, releases, monthly] = await Promise.all([
     // Every inventory read is defaulted and recorded rather than allowed to throw: a frontend deployed ahead of its
     // data hits exactly this window, and the tool renders its own empty state from an empty table.
     getI485Cells().catch(softFail<I485CellTable>("tools/i485-queue-position/page.getI485Cells", {})),
     getI485Options().catch(softFail<{ country: string; categories: string[] }[]>("tools/i485-queue-position/page.getI485Options", [])),
-    getI485Trend().catch(softFail<{ asOf: string; total: number }[]>("tools/i485-queue-position/page.getI485Trend", [])),
+    getI485Trend().catch(softFail<I485Total[]>("tools/i485-queue-position/page.getI485Trend", [])),
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("tools/i485-queue-position/page.getFreshness", {})),
     getI485Change().catch(softFail<I485ChangeTable | null>("tools/i485-queue-position/page.getI485Change", null)),
     getI485Releases().catch(softFail<I485Release[]>("tools/i485-queue-position/page.getI485Releases", [])),
+    getUscisMonthly().catch(softFail("tools/i485-queue-position/page.getUscisMonthly", null)),
   ]);
 
   // The selector offers what the archive holds, computed here rather than declared: a hardcoded list offered lines
@@ -223,7 +232,7 @@ export default async function PlaceInLinePage() {
   // because filing hasn't opened for their date.
   const newestBulletin = bulletins[bulletins.length - 1] ?? null;
   const i485AsOf = freshness["i485-inventory"]?.asOf ?? null;
-  const faqs = [...FAQS, releaseFaq(releases)];
+  const faqs = [...FAQS, ...releaseFaqs(releases, trend, monthly)];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">

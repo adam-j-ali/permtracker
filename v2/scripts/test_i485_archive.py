@@ -66,13 +66,25 @@ def a_changed_load_says_so() -> None:
             db.execute("UPDATE i485_inventory SET count = 7 WHERE as_of = '2026-11-09'")
             check("so is a corrected count in a release already held", inv.note_if_changed(db, before), True)
             before = inv.table_fingerprint(db)
-            inv.store_posted(db, {"2026-11-09": "2026-12-01"})
+            inv.store_releases(db, {"2026-11-09": "2026-12-01"})
             check("so is a posting day learned for a count already held", inv.note_if_changed(db, before), True)
-            inv.store_posted(db, {"2026-11-09": "2026-12-15", "2026-10-05": "2026-10-26"})
+            inv.store_releases(db, {"2026-11-09": "2026-12-15", "2026-10-05": "2026-10-26"})
             check("a file corrected later keeps the day its count first came out", inv.posted_days(db),
                   {"2026-11-09": "2026-12-01", "2026-10-05": "2026-10-26"})
         finally:
             os.environ.pop("I485_CHANGED", None)
+
+
+def a_short_file_is_marked() -> None:
+    """A category printed at under half of both its neighbours is a file that came short; a line that fell and stayed down
+    is a real fall, and so is a small line's swing."""
+    def by(*eb4: int) -> dict[str, dict[str, int]]:
+        return {f"2026-0{i}-05": {"EB2": 100_000, "EB4": n} for i, n in enumerate(eb4, start=1)}
+    mark = {"category": "EB4", "count": 2_798, "before": 47_372}
+    check("a drop that came back is short", inv.short_counts(by(47_372, 2_798, 69_054)), {"2026-02-05": [mark]})
+    check("a fall that stayed is real", inv.short_counts(by(47_372, 2_798, 2_700)), {})
+    check("the newest is judged by the one before", inv.short_counts(by(47_000, 47_372, 2_798)), {"2026-03-05": [mark]})
+    check("a small line swings", inv.short_counts(by(900, 100, 900)), {})
 
 
 def each_file_reads_its_own_day() -> None:
@@ -89,6 +101,7 @@ def each_file_reads_its_own_day() -> None:
 
 def main() -> int:
     blank_country_takes_the_sheets()
+    a_short_file_is_marked()
     each_file_reads_its_own_day()
     a_changed_load_says_so()
     REPORTS = BASE.replace("/data/", "/reports/")
