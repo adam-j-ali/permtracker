@@ -770,6 +770,12 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"Once you accept, that case's dates also show in your own calendar, your Monday email and your account's " +
+                    "search. Only you see them there, and you can turn the Monday email off in Settings"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The shared page also says whether a visa number is available for the case this month. We work that " +
                     "out from the country of birth on the case, and the page shows only the answer, never the country"}
                 </KeepWhole>

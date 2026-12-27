@@ -234,6 +234,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("You can also suggest a date that's missing from that case.", "We delete a suggestion when the firm accepts it, when you take it back or when the link ends"),
   },
   {
+    name: "SHARED_DATES_OPEN (a case a firm shares, in the client's own calendar, Monday email and search)",
+    // A Convex setting (convex/lib/clientCaseLinks.ts sharedDatesOpen), so the text stays whatever it says.
+    on: true,
+    heading: "A Case a Law Firm Shares With You",
+    says: passage("Once you accept, that case's dates also show in your own calendar, your Monday email and your account's search.", "Only you see them there, and you can turn the Monday email off in Settings"),
+  },
+  {
     name: "PETITION_KIND_OPEN (which kind of petition an EB-4 or H-1B case is)",
     // A Convex setting (convex/lib/petitionKind.ts petitionKindOpen), so the text stays whatever it says.
     on: true,

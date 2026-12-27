@@ -3,7 +3,7 @@
  * and one button to the invitation's page. No other way into the app, and what happens if it's ignored.
  */
 import { EmailLayout, Facts, MainButton, Para, Small } from "./components";
-import { inviteOpening, inviterAtStart, whatInviterSees } from "../../convex/lib/clientCaseLinks";
+import { SHARED_DATES_SAID, inviteOpening, inviterAtStart, whatInviterSees } from "../../convex/lib/clientCaseLinks";
 
 export interface ClientCaseInviteProps {
   /** Who asked, as the email may show it (convex/lib/clientCaseLinks.ts, `clientInviterLabel`). */
@@ -20,9 +20,11 @@ export interface ClientCaseInviteProps {
   mayShow?: boolean;
   /** The reader may suggest a missing date (whatInviterSees). */
   maySuggest?: boolean;
+  /** The case's dates also show in the reader's calendar, Monday email and search (convex/lib/clientCaseLinks.ts sharedDatesOpen). */
+  showsDates?: boolean;
 }
 
-export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false, mayShow = false, maySuggest = false }: ClientCaseInviteProps) {
+export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false, mayShow = false, maySuggest = false, showsDates = false }: ClientCaseInviteProps) {
   const who = inviterAtStart(inviter);
   return (
     <EmailLayout
@@ -36,8 +38,9 @@ export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own
       <MainButton href={acceptUrl}>See the invitation</MainButton>
       <Para>
         Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on
-        email alerts for it. {whatInviterSees(who, mayShow, maySuggest)} Either of you can end the link at any time.
+        email alerts for it.{showsDates ? ` ${SHARED_DATES_SAID}` : ""}
       </Para>
+      <Para>{`${whatInviterSees(who, mayShow, maySuggest)} Either of you can end the link at any time.`}</Para>
       <Para>
         To accept, sign in to PERM Tracker with this email address, or make an account with it first. The link works until{" "}
         {worksUntil}.

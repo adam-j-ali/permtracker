@@ -166,6 +166,14 @@ function Summary({ digestContent, baseUrl, reminders }: PartProps) {
         ]}
       />
       <MainButton href={`${baseUrl}/cases`}>View all cases</MainButton>
+      {digestContent.shared?.length ? (
+        <Section>
+          <PartTitle big>Cases shared with you</PartTitle>
+          {digestContent.shared.map((road) => (
+            <Road key={road.href} road={road} baseUrl={baseUrl} named />
+          ))}
+        </Section>
+      ) : null}
       <EmployersWeek lines={digestContent.employers} />
       {digestContent.nvc ? (
         <Section>
@@ -222,6 +230,7 @@ function Road({ road, baseUrl, named }: { road: DigestRoad; baseUrl: string; nam
   return (
     <Section style={styles.road}>
       {named ? <PartTitle>{road.title}</PartTitle> : null}
+      {road.from ? <Small>{road.from}</Small> : null}
       {named && road.step ? <Para>{road.step}</Para> : null}
       {road.track ? <RoadBar {...road.track} /> : null}
       {road.moves.length > 0 ? <ItemList items={road.moves.map((title) => ({ mark: STATUS_BLOCK.good.fill, title }))} /> : null}

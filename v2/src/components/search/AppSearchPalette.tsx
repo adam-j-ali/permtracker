@@ -27,6 +27,8 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { sharedCasePath } from "@convex/lib/clientCaseLinks";
+import { sharedMatching } from "@/lib/search/sharedCases";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** Cases shown in the box; the cases page holds every match. */
@@ -70,6 +72,10 @@ export function AppSearchPalette({
     api.cases.listFiltered,
     open && searching ? { searchQuery: q, pageSize: CASES_SHOWN, page: 1 } : "skip",
   );
+
+  // The cases a firm shares with this account, matched on the words and numbers its shared page shows.
+  const shared = useQuery(api.clientCaseLinks.sharedDates, open && searching ? {} : "skip");
+  const sharedMatches = React.useMemo(() => (searching ? sharedMatching(shared ?? [], q) : []), [shared, searching, q]);
 
   const appLinks = appPages(useOnboardingOptional()?.side === "waiting");
   const pages = q ? appLinks.filter((p) => fuzzyScore(q, p.label) >= PAGE_MATCH_MIN) : appLinks;
@@ -140,7 +146,7 @@ export function AppSearchPalette({
                 />
               </div>
             )}
-            {searching && (
+            {searching && !(result?.cases.length === 0 && sharedMatches.length > 0) && (
               <Command.Group heading="Your cases" className={GROUP}>
                 {result === undefined ? (
                   <p className="px-3 py-2.5 text-sm text-muted-foreground">Searching your cases...</p>
@@ -170,6 +176,20 @@ export function AppSearchPalette({
                     )}
                   </>
                 )}
+              </Command.Group>
+            )}
+
+            {sharedMatches.length > 0 && (
+              <Command.Group heading="Cases shared with you" className={GROUP}>
+                {sharedMatches.map((s) => (
+                  <Command.Item key={s.linkId} value={`shared-${s.linkId}`} onSelect={() => go(sharedCasePath(s.linkId), s.title)} className={ROW}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium" data-private>{s.title}</span>{" "}
+                      <span className="block truncate text-sm text-muted-foreground" data-private>{`Shared by ${s.sharedBy}`}</span>
+                    </span>{" "}
+                    <span className="shrink-0 text-sm text-muted-foreground">{progressChipText(s.case.progressStatus)}</span>
+                  </Command.Item>
+                ))}
               </Command.Group>
             )}
 

@@ -40,7 +40,7 @@ import { AutoClosure } from "../src/emails/AutoClosure";
 import { WeeklyDigest } from "../src/emails/WeeklyDigest";
 import { DeadlineDigest } from "../src/emails/DeadlineDigest";
 import { ReengagementNudge } from "../src/emails/ReengagementNudge";
-import { digestSubject, type DigestContent } from "./lib/digestHelpers";
+import { digestSubject, type DigestContent, type DigestRoad } from "./lib/digestHelpers";
 import type { DigestData } from "./lib/newsletterCompose";
 import { foldValidator } from "./lib/newsletterValidators";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
@@ -440,6 +440,7 @@ const digestRoadValidator = v.object({
   title: v.string(),
   step: v.union(v.string(), v.null()),
   track: v.optional(roadTrackValidator),
+  from: v.optional(v.string()),
   moves: v.array(v.string()),
   href: v.string(),
   employer: v.optional(v.array(v.string())),
@@ -464,6 +465,7 @@ const digestContentValidator = v.object({
   // No longer written (a quiet week says nothing about being quiet); optional so a summary scheduled before still runs.
   emptyMessage: v.optional(v.string()),
   roads: v.optional(v.array(digestRoadValidator)),
+  shared: v.optional(v.array(digestRoadValidator)),
   employers: v.optional(v.array(v.string())),
   nvc: v.optional(v.string()),
 });
@@ -484,6 +486,8 @@ export const sendWeeklyDigestEmail = internalAction({
     remindersJob: v.optional(v.id("_scheduled_functions")),
     /** Whose employers' week the content carries: their answer is read again before it goes (convex/employerWeek.ts). */
     employersFor: v.optional(v.id("users")),
+    /** Whose shared cases the content carries: a link that has ended since leaves its case out (clientCaseLinks.sharedPagesOf). */
+    sharedFor: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
     // Guard: verify user still exists before sending digest
@@ -513,6 +517,24 @@ export const sendWeeklyDigestEmail = internalAction({
           })
         : false;
       if (!allowed) delete digestContent.employers;
+    }
+
+    // A shared case goes only while its link stands; one that can't be read leaves them out. With nothing else to say,
+    // the email doesn't go.
+    if (args.sharedFor) {
+      const pages = await ctx.runQuery(internal.clientCaseLinks.sharedPagesOf, { userId: args.sharedFor }).catch(async (error: unknown) => {
+        await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.shared", error);
+        return [];
+      });
+      const still = new Set(pages);
+      const kept = (list: DigestRoad[] | undefined) => (list ?? []).filter((r) => !r.from || still.has(r.href));
+      const roads = kept(digestContent.roads);
+      const shared = kept(digestContent.shared);
+      if (roads.length + shared.length === 0 && digestContent.stats.totalActiveCases === 0) return;
+      if (roads.length > 0) digestContent.roads = roads;
+      else delete digestContent.roads;
+      if (shared.length > 0) digestContent.shared = shared;
+      else delete digestContent.shared;
     }
 
     // The week's bulletin digest, while it's still the issue going out on Tuesday. An issue that can't be read, or

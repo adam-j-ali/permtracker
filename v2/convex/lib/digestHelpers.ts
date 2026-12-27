@@ -88,6 +88,8 @@ export interface DigestRoad {
   step: string | null;
   /** How far along it is, drawn as one bar; left out for a road that isn't on a step now, or that stopped on one. */
   track?: DigestRoadTrack;
+  /** Who shares it, for a case a firm keeps for the reader and shared with them ("Shared by Dana Lee."). */
+  from?: string;
   /** This week's moves on the road, each one plain sentence, oldest first. */
   moves: string[];
   /** The road's own page, "/cases/<id>". */
@@ -135,6 +137,11 @@ export interface DigestContent {
    * drops the case manager's tiles. Absent, the email is the case manager's, exactly as before.
    */
   roads?: DigestRoad[];
+  /**
+   * The cases a firm shared with someone managing cases of their own, under their summary. Someone waiting has them
+   * among their `roads`.
+   */
+  shared?: DigestRoad[];
   /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
   employers?: string[];
   /** A manager's cases waiting on the National Visa Center (nvcDayNotice.ts nvcWeekLine); left out when none are. */

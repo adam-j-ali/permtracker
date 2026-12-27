@@ -86,3 +86,38 @@ describe("a season's own case by date", () => {
     expect(ownVisaTimeline(H1B, TODAY).events.length).toBeGreaterThan(0);
   });
 });
+
+describe("a case a firm shares, on the account's calendar", () => {
+  const SHARED = {
+    linkId: "link1", title: "Acme Corp", sharedBy: "Dana Lee", acceptedAt: 9,
+    case: { employerName: "Acme Corp", positionTitle: "Engineer", caseStatus: "eta9089", progressStatus: "filed", caseNumber: "G-100-26001-123456", caseBasis: "employment", eta9089FilingDate: "2026-06-01", rfiEntries: [{ id: "a", receivedDate: "2026-12-05", responseDueDate: "2027-01-08", createdAt: 1 }], rfeEntries: [] },
+  };
+
+  it("puts its days beside the account's own, named by the firm, opening the shared page, never for Google", () => {
+    const got = accountCalendar([PERM], [], TODAY, [SHARED]);
+    const mine = [...got.ahead, ...got.past].filter((d) => d.caseId === "link1");
+    expect(mine.map((d) => d.date).sort()).toEqual(["2026-06-01", "2027-01-08"]);
+    for (const d of mine) expect(d).toMatchObject({ href: "/cases/shared/link1", exportable: false, of: { title: "Acme Corp, shared by Dana Lee" } });
+    // The account's own case is told apart from it by name.
+    expect(got.ahead.find((d) => d.caseId === "perm")!.of?.title).toBe("Your case");
+  });
+
+  it("shows on its own when the account keeps no case, and never once the firm closed it", () => {
+    expect(accountCalendar([], [], TODAY, [SHARED]).cases.map((c) => c.id)).toEqual(["link1"]);
+    expect(accountCalendar([], [], TODAY, [{ ...SHARED, case: { ...SHARED.case, caseStatus: "closed" } }]).cases).toEqual([]);
+  });
+
+  it("says a day once when the account keeps the same filing, and both when the two disagree", () => {
+    const own = { ...PERM, caseNumber: "g10026001123456", eta9089FilingDate: "2026-06-01", rfiEntries: [] };
+    expect(accountCalendar([own], [], TODAY, [SHARED]).past.map((d) => d.caseId)).toEqual(["perm"]);
+    const differs = accountCalendar([{ ...own, eta9089FilingDate: "2026-06-02" }], [], TODAY, [SHARED]);
+    expect(seen(differs.past).map(([id, date]) => [id, date])).toEqual([["perm", "2026-06-02"], ["link1", "2026-06-01"]]);
+    // Another filing on the same day is another case.
+    expect(accountCalendar([{ ...own, caseNumber: "G-100-26001-999999" }], [], TODAY, [SHARED]).past).toHaveLength(2);
+  });
+
+  it("never dates a pending I-485 whose visa number it can't read, the country staying with the firm", () => {
+    const i485 = { ...SHARED, case: { ...SHARED.case, caseStatus: "i485", i485FilingDate: "2026-07-01", rfiEntries: [] } };
+    expect(accountCalendar([], [], TODAY, [i485]).cases[0]!.row.visaUnread).toBe(true);
+  });
+});

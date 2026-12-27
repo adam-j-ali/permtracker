@@ -35,7 +35,7 @@ export function NextDue({ events }: { events: readonly CalendarEvent[] }) {
           const { what, employer } = splitEventTitle(e);
           return (
             <li key={e.id}>
-              <NavLink href={`/cases/${e.caseId}`} showLoading={false} className="flex h-full items-center bg-tint p-3 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+              <NavLink href={e.href ?? `/cases/${e.caseId}`} showLoading={false} className="flex h-full items-center bg-tint p-3 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
                 <div className="w-full min-w-0">
                   <DeadlineCountdown deadline={format(e.start, "yyyy-MM-dd")} label={what} />{" "}
                   {employer ? (

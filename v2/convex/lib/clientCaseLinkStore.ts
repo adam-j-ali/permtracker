@@ -7,7 +7,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { disableForEmail } from "../emailPrefs";
-import { ENDED_KEEP_MS, LIVE_LINKS_PER_CASE } from "./clientCaseLinks";
+import { CLIENT_LINK_OPEN, clientReadsWhole, ENDED_KEEP_MS, LIVE_LINKS_PER_CASE, SHARED_CASES_MAX, sharedDatesOpen } from "./clientCaseLinks";
 import { suggestionsWaiting } from "./suggestedDates";
 
 /**
@@ -26,6 +26,28 @@ export async function linkedCase(
   const owner = await ctx.db.get("users", row.ownerId);
   if (!owner || owner.deletedAt !== undefined) return null;
   return caseDoc;
+}
+
+/**
+ * The cases whose dates join the client's own calendar, Monday email and search: the ones a firm shared with them and
+ * they accepted, newest first. None while SHARED_DATES_OPEN is off, and never one a person shared of their own
+ * (`ownShare`), which the policy's line isn't about. A case the client's page can't read whole (a work visa's, or one
+ * made an asylum, TPS or DACA case since) is left out, so no step of it is ever guessed at.
+ */
+export async function casesSharedIn(ctx: QueryCtx, clientId: Id<"users">): Promise<{ row: Doc<"clientCaseLinks">; caseDoc: Doc<"cases"> }[]> {
+  if (!CLIENT_LINK_OPEN || !sharedDatesOpen()) return [];
+  const rows = await ctx.db
+    .query("clientCaseLinks")
+    .withIndex("by_clientId", (q) => q.eq("clientId", clientId))
+    .order("desc")
+    .take(SHARED_CASES_MAX);
+  const out: { row: Doc<"clientCaseLinks">; caseDoc: Doc<"cases"> }[] = [];
+  for (const row of rows) {
+    if (row.status !== "accepted" || row.ownShare === true) continue;
+    const caseDoc = await linkedCase(ctx, row);
+    if (caseDoc && clientReadsWhole(caseDoc)) out.push({ row, caseDoc });
+  }
+  return out;
 }
 
 /** The address an account's alerts go to, as the case alerts store it; null for an account without one. */

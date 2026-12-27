@@ -24,6 +24,7 @@ import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import type { EmailedEstimate } from "./emailedEstimate";
 import { h1bSteps } from "./road/h1bSteps";
 import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadNameOf, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
+import { takesVisaNumber } from "./road/visaFinalAction";
 import { shortDate } from "./months";
 import type { DolLines } from "./dolCheck";
 import { dolPlaceLine } from "./dolPlace";
@@ -220,6 +221,68 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     });
   }
   return rows;
+}
+
+/** A case a firm shares with the reader, as its page reads it (clientCaseView), with that page and who shares it. */
+export interface SharedDigestCase {
+  case: RoadCase;
+  title: string;
+  sharedBy: string;
+  href: string;
+}
+
+/**
+ * The cases a firm shared with the reader, each as a road of the Monday email: the step it's on, the week's dated
+ * moves, the days ahead (AHEAD_DAYS), where DOL is and the week's notices. Never "This case was updated": what the firm
+ * changed may be something the reader's page doesn't show. The country of birth stays with the firm, so a case that takes
+ * a visa number is read as if the bulletin couldn't be (`visaUnread`): its visa step stays open and its pending I-485 is
+ * never dated here.
+ */
+export function sharedRoadRowsOf(
+  shared: readonly SharedDigestCase[],
+  today: string,
+  posted: UscisPosted | null = null,
+  news: readonly WeekNotice[] = [],
+  dolLines: DolLines | null = null,
+): DigestRoadRow[] {
+  return shared
+    .filter((s) => s.case.caseStatus !== "closed")
+    .map((s) => {
+      const c = (takesVisaNumber(s.case) ? { ...s.case, visaUnread: true } : s.case) as DigestRoadCase;
+      const place = dolPlaceLine(c, dolLines, today);
+      const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
+      const notes = [...(place ? [place] : []), ...roadDaysAhead(c, today), ...(ask ? [ask] : []), ...roadNewsLines(c as unknown as Record<string, unknown>, news)];
+      const number = (c as { caseNumber?: unknown }).caseNumber;
+      const decision = roadDecisionOf(c);
+      const track = roadTrackOf(c);
+      return {
+        title: s.title,
+        from: `Shared by ${s.sharedBy}.`,
+        step: nowStepLabel(c),
+        ...(track ? { track } : {}),
+        moves: roadMovesThisWeek(c, today),
+        href: s.href,
+        ...(notes.length > 0 ? { notes } : {}),
+        caseNumber: typeof number === "string" && number.trim() !== "" ? number.trim() : null,
+        ...(decision ? { decision } : {}),
+      };
+    });
+}
+
+/** How far ahead a shared case's dates are named, as the reader's own deadlines are (getDeadlinesForDigest). */
+const AHEAD_DAYS = 14;
+
+/** The road's own days to come within two weeks (an interview, say), soonest first, one sentence each. */
+function roadDaysAhead(c: RoadCase, today: string): string[] {
+  return caseRoadView(forEmail(c))
+    // An interview and the biometrics are named by their step ("I-485 interview").
+    .flatMap((s) => s.events.map((e) => (/^(Interview|Biometrics)$/.test(e.label) ? { ...e, label: `${s.name} ${lowerFirst(e.label)}` } : e)))
+    .filter((e) => {
+      const away = daysBetween(today, e.date);
+      return away > 0 && away <= AHEAD_DAYS;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((e) => `Coming up: ${e.label}, ${formatWeekdayDay(e.date) ?? e.date}.`);
 }
 
 /** A step's note that adds nothing beside its name. */
