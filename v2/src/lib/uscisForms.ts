@@ -82,6 +82,9 @@ const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole gr
 const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
 // The forms a marriage to a citizen runs through: the three roads, their forms in order and their fees.
 const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: K-1, spouse visa or green card in the US" };
+// The form a sponsored spouse fills in for the I-130.
+const I130A = { href: "/guides/form-i-130a", label: "Form I-130A: what your spouse fills in, and who signs it" };
+const DERIVED = { href: "/guides/naturalized-or-derived-citizen", label: "Naturalized or derived citizen: which one you are" };
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
@@ -296,7 +299,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "other", label: "Every other relative", inSentence: "I-130s for every other relative", titles: ["Petition for Alien Relative (All Other Relative)"] },
       { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
-    links: [MARRIAGE, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, HUB],
+    links: [MARRIAGE, I130A, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, HUB],
     terms: "i-130 i130 family petition relative spouse parent processing time backlog pending waiting how many",
   },
   {
@@ -514,9 +517,9 @@ export const FORM_PAGES: readonly FormPage[] = [
     slug: "n-600",
     form: "N-600",
     name: "Application for Certificate of Citizenship",
-    who: "Filed for a Certificate of Citizenship by someone who became a citizen through a U.S. citizen parent, or by a parent or guardian for a child under 14.",
+    who: "Filed for a Certificate of Citizenship by someone who became a citizen through a U.S. citizen parent, or by a parent or guardian for a child under 18.",
     lines: [{ key: "all", label: "Every N-600", inSentence: "N-600s", titles: ["Application for Certificate of Citizenship"] }],
-    links: [LOOKUP, HUB],
+    links: [DERIVED, LOOKUP, HUB],
     terms: "n-600 n600 certificate of citizenship citizen parent child proof processing time backlog pending waiting how many",
   },
   {

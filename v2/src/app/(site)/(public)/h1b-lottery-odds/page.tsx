@@ -132,8 +132,9 @@ const ROADS: { name: string; who: string; cap: string; files: string; links: { h
     name: "An H-1B1",
     who: "Citizens of Chile and Singapore in a specialty occupation.",
     cap: "1,400 a year for Chile and 5,400 for Singapore, set aside from the H-1B's 65,000.",
-    files: "Inside the US, Form I-129 asks for a change or extension of status.",
+    files: "From abroad, you apply at a US consulate once the employer has a certified Labor Condition Application. Inside the US, Form I-129 asks for a change or extension of status.",
     links: [
+      { href: "/guides/h-1b1-visa", label: "How the H-1B1 works" },
       { href: `${USCIS}/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season`, label: "USCIS on the H-1B1 set-aside" },
       { href: "https://www.uscis.gov/i-129", label: "USCIS on Form I-129" },
     ],

@@ -233,6 +233,8 @@ export function articleStage(slug: string, category: string | undefined, href?: 
   if (has("nvc", "ds-260", "immigrant-visa", "visa-integrity", "consulate", "consular")) return "consular";
   if (has("i485", "i-485", "ead", "advance-parole", "i693", "i-693", "waiting-on-your-green-card")) return "i485";
   if (has("i140", "i-140")) return "i140";
+  if (has("i-130a")) return "family";
+  if (has("derived-citizen")) return "after";
   if (has("uscis", "receipt-number")) return "uscis";
   if (has("opt")) return "students";
   if (has("lca", "h2a", "h2b", "cw1", "weighted-lottery")) return "dol";
@@ -242,7 +244,8 @@ export function articleStage(slug: string, category: string | undefined, href?: 
   if (category === "wages") return "pwd";
   // Last, so an article already matched above keeps its step; an address naming PERM stays on PERM.
   if (has("immigration-court", "court-case", "judge", "asylum", "tps", "daca")) return "protected";
-  if (has("h1b", "h-1b", "h4", "l1", "o1", "tn") && !has("perm")) return "dol";
+  if (has("o-1b")) return "nonimmigrant";
+  if (has("h1b", "h-1b", "h-1b1", "h4", "l1", "o1", "tn") && !has("perm")) return "dol";
   return "perm";
 }
 

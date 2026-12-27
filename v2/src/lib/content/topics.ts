@@ -31,6 +31,7 @@ export const TOPICS: Record<Exclude<ContentType, "changelog">, readonly Topic[]>
     { id: "wages", label: "Wages, wage requests and LCAs", blurb: "Prevailing wage requests, H-1B labor condition applications and what jobs pay.", picture: "coins" },
     { id: "employers", label: "Employers and law firms", blurb: "Reading a sponsor's or a firm's record, and what a layoff changes.", picture: "employer" },
     { id: "green-card", label: "After PERM: I-140 to green card", blurb: "The visa bulletin, USCIS forms and the wait for a visa number.", picture: "card" },
+    { id: "work-visas", label: "Work visas: H-1B and O-1", blurb: "The temporary visas people work on, with or without a green card case.", picture: "passport" },
     { id: "seasonal", label: "H-2A, H-2B and CW-1", blurb: "Seasonal and island work visas on the same DOL system.", picture: "crate" },
   ],
   blog: [
