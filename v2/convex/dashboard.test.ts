@@ -571,6 +571,45 @@ describe("dashboard.getSummary", () => {
 
 // dashboard.getRecentActivity Tests (5 tests)
 
+describe("dashboard.getWaitingCases", () => {
+  setupSchedulerTests();
+
+  test("is empty when not signed in", async () => {
+    expect(await createTestContext().query(api.dashboard.getWaitingCases, {})).toEqual([]);
+  });
+
+  test("sends the account's own cases that wait on DOL or USCIS, and never the employer's FEIN or a note", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    const other = await createAuthenticatedContext(t, "User B");
+    const waiting = { ...fixtures.pwd.pwdWorking(), pwdFilingDate: daysAgo(40), employerName: "Waiting LLC", notes: [{ id: "n", content: "Call HR", createdAt: 1, status: "pending" as const }] };
+    const id = await auth.mutation(api.cases.create, waiting);
+    await t.run((ctx) => ctx.db.patch(id, { employerFein: "sealed" }));
+    await auth.mutation(api.cases.create, { ...fixtures.pwd.pwdWorking(), employerName: "Nothing Filed LLC" });
+    await other.mutation(api.cases.create, { ...waiting, employerName: "Someone Else LLC" });
+    await finishScheduledFunctions(t);
+
+    const rows = await auth.query(api.dashboard.getWaitingCases, {});
+    expect(rows.map((r) => r.employerName)).toEqual(["Waiting LLC"]);
+    expect(rows[0]).not.toHaveProperty("employerFein");
+    expect(rows[0]).not.toHaveProperty("notes");
+  });
+
+  test("leaves out a closed case, the sample and a duplicate, which wait on nothing", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    const add = (n: number) => auth.mutation(api.cases.create, { ...fixtures.pwd.pwdWorking(), pwdFilingDate: daysAgo(40), employerName: `Employer ${n}` });
+    const ids = [await add(1), await add(2), await add(3), await add(4)];
+    await finishScheduledFunctions(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(ids[0]!, { caseStatus: "closed" });
+      await ctx.db.patch(ids[1]!, { isSample: true });
+      await ctx.db.patch(ids[2]!, { duplicateOf: ids[3]! });
+    });
+    expect((await auth.query(api.dashboard.getWaitingCases, {})).map((r) => r.employerName)).toEqual(["Employer 4"]);
+  });
+});
+
 describe("dashboard.getRecentActivity", () => {
   // Set up fake timers for scheduler tests
   setupSchedulerTests();

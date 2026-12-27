@@ -19,9 +19,9 @@ describe("dashboardOrder", () => {
     expect(order.at(-1)).toBe("countAsk");
   });
 
-  it("opens the managing side on the deadlines, with the stage counts above the long receipt and follow lists", () => {
+  it("opens the managing side on the deadlines and then the decisions coming, with the stage counts above the long receipt and follow lists", () => {
     const order = dashboardOrder("managing");
-    expect(order[0]).toBe("deadlines");
+    expect(order.slice(0, 2)).toEqual(["deadlines", "decisions"]);
     expect(order.indexOf("summary")).toBeLessThan(order.indexOf("receipts"));
     expect(order.indexOf("activity")).toBeLessThan(order.indexOf("watches"));
   });
@@ -36,7 +36,7 @@ describe("dashboardOrder", () => {
     // The waiting side has no Getting started list: its home starts with adding a case number.
     expect(waiting).not.toContain("onboarding");
     expect([...waiting].filter((p) => p !== "home").sort()).toEqual(
-      [...managing].filter((p) => !["deadlines", "summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
+      [...managing].filter((p) => !["deadlines", "decisions", "summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
     );
     expect(new Set(waiting).size).toBe(waiting.length);
   });
