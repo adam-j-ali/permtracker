@@ -379,6 +379,7 @@ describe('useSectionState', () => {
 
         expect(result.current.eta9089WindowStatus.isOpen).toBe(false);
         expect(result.current.sectionStates.eta9089.isEnabled).toBe(false);
+        expect(result.current.sectionStates.eta9089.disabledReason).toMatch(/^The wage determination expired Mar 10, 2024\. /);
         expect(result.current.eta9089WindowStatus.daysRemaining).toBe(0);
       });
     });

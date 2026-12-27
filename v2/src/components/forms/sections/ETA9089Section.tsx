@@ -10,7 +10,7 @@ import { FilingWindowIndicator, type FilingWindowData } from "@/components/forms
 import { FormField } from "@/components/forms/FormField";
 import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import { formatDateForDisplay, isRecruitmentComplete } from "@/lib/forms/date-constraints";
-import { calculateFilingWindow, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdFilingLimitFromCase } from "@/lib/perm";
+import { calculateFilingWindow, cantFileLine, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdFilingLimitFromCase } from "@/lib/perm";
 import { daysBetween, easternDay } from "@/lib/time";
 
 import { SupervisedRecruitmentFields } from "./DolReviewFields";
@@ -91,7 +91,8 @@ export function ETA9089Section({ reviewOpen = false }: { /** Whether a case may 
 
   return (
     <div className="@container space-y-4">
-      <FilingWindowIndicator window={filing} label="ETA 9089 filing window" />
+      {/* When it can't be filed on these dates, the section's own warning says why (useSectionState). */}
+      {cantFileLine(values) ? null : <FilingWindowIndicator window={filing} label="ETA 9089 filing window" />}
       {readyOn && filing.opensOn && readyOn > filing.opensOn && !values.eta9089FilingDate ? (
         <p className="text-sm text-muted-foreground">
           Ready to file from {formatDateForDisplay(readyOn)}, the day after the last recruitment step ends.

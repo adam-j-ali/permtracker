@@ -9,7 +9,7 @@
 import { differenceInDays, parseISO, format } from "date-fns";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { daysBetween, easternDay } from "@convex/lib/time";
-import { getLastRecruitmentDate, getReadyToFileDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
+import { cantFileLine, getLastRecruitmentDate, getReadyToFileDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -22,7 +22,7 @@ export type RecruitmentStatusType =
   | "waiting" // Must wait until 30 days passed
   | "ready" // In the 30-180 day filing window
   | "incomplete" // Missing mandatory recruitment steps
-  | "expired" // Past 180 days - must restart
+  | "cannot-file" // These dates leave no day to file on, or the last one has passed
   | "filed"; // The ETA 9089 went in; the window is settled
 
 /**
@@ -76,8 +76,9 @@ export interface ProfessionalMethodsStatus {
 export interface RecruitmentStatus {
   status: RecruitmentStatusType;
   message: string;
-  filingWindowOpens?: string; // ISO date
-  filingWindowCloses?: string; // ISO date
+  /** ISO dates, both left out when the first day to file would come after the last: there's no window to show. */
+  filingWindowOpens?: string;
+  filingWindowCloses?: string;
   daysUntilWindowOpens?: number;
   daysRemainingInWindow?: number;
   recruitmentEndDate?: string; // ISO date
@@ -336,6 +337,9 @@ export function calculateRecruitmentStatus(
       };
     }
 
+    const cantFile = cantFileLine(data, today);
+    if (cantFile) return { status: "cannot-file", message: cantFile };
+
     if (today < readyOn) {
       return {
         status: "waiting",
@@ -343,16 +347,9 @@ export function calculateRecruitmentStatus(
       };
     }
 
-    if (today <= windowClosesStr) {
-      return {
-        status: "ready",
-        message: `Ready to file. ${Math.max(0, daysRemainingInWindow)} days remaining`,
-      };
-    }
-
     return {
-      status: "expired",
-      message: "Filing window closed - must restart recruitment",
+      status: "ready",
+      message: `Ready to file. ${Math.max(0, daysRemainingInWindow)} days remaining`,
     };
   };
 
@@ -361,8 +358,7 @@ export function calculateRecruitmentStatus(
   return {
     status,
     message,
-    filingWindowOpens: windowOpensStr,
-    filingWindowCloses: windowClosesStr,
+    ...(readyOn <= windowClosesStr ? { filingWindowOpens: windowOpensStr, filingWindowCloses: windowClosesStr } : {}),
     daysUntilWindowOpens: Math.max(0, daysUntilWindowOpens),
     daysRemainingInWindow: Math.max(0, daysRemainingInWindow),
     recruitmentEndDate,
@@ -376,7 +372,7 @@ export function calculateRecruitmentStatus(
  *
  * @param opensDate - ISO date when window opens
  * @param closesDate - ISO date when window closes
- * @returns Formatted string like "Jan 31, 2026 - Jun 30, 2026"
+ * @returns Formatted string like "Jan 31, 2026 to Jun 30, 2026"
  */
 export function formatFilingWindowRange(
   opensDate: string,
@@ -384,5 +380,5 @@ export function formatFilingWindowRange(
 ): string {
   const opens = format(parseISO(opensDate), "MMM d, yyyy");
   const closes = format(parseISO(closesDate), "MMM d, yyyy");
-  return `${opens} - ${closes}`;
+  return `${opens} to ${closes}`;
 }

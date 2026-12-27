@@ -90,7 +90,7 @@ describe("the recruitment window on the case page", () => {
     expect(screen.getAllByText("Done")).toHaveLength(1);
     expect(document.body.textContent).toContain("12 business days, May 4 to May 19, 2026");
     expect(screen.queryByText("Complete")).toBeNull();
-    expect(document.body.textContent).toContain("(Projected)");
+    expect(document.body.textContent).toContain("(projected)");
     unmount();
     vi.setSystemTime(new Date("2026-05-20T16:00:00Z"));
     show(DONE);

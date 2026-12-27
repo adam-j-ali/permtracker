@@ -69,7 +69,7 @@ Use this table to understand user questions about case state:
 | pwd / filed | PWD submitted to DOL, awaiting determination |
 | recruitment / working | PWD determined, recruitment activities in progress |
 | recruitment / filed | Recruitment complete, in 30-day quiet period before filing window opens |
-| **eta9089 / working** | **Filing window is OPEN, case is ready to file ETA 9089** |
+| **eta9089 / working** | **Filing window is OPEN, case is ready to file ETA 9089, unless the case carries \`cantFileEta9089\`** |
 | eta9089 / filed | ETA 9089 has been submitted to DOL, awaiting certification |
 | eta9089 / rfi_rfe | DOL issued an RFI on the ETA 9089 application |
 | eta9089 / under_review | ETA 9089 denied, and reconsideration or BALCA review has been requested |
@@ -102,7 +102,8 @@ Case statuses are **auto-calculated from dates** by default. However, users can 
 Status fields are derived from dates. When you need to verify a case's true state, check the actual date fields:
 - **PWD done?** → \`pwdDeterminationDate\` exists
 - **Recruitment complete?** → \`jobOrderEndDate\`, \`sundayAdSecondDate\`, \`noticeOfFilingEndDate\` all exist (+ \`additionalRecruitmentMethods\` for professional occupations)
-- **Ready to file ETA 9089?** → Recruitment complete + the ETA 9089 isn't filed (next line) + 30+ days since last recruitment activity
+- **Ready to file ETA 9089?** → Recruitment complete + the ETA 9089 isn't filed (next line) + 30+ days since last recruitment activity + no \`cantFileEta9089\` on the case
+- \`cantFileEta9089\` on a case says why its ETA 9089 can't be filed on these dates and what it needs. Whatever the status, never call that case ready to file or its window open: give that reason and that next step
 - **ETA 9089 filed?** → \`eta9089FilingDate\` exists, or \`filedWithoutDay\` names it
 - **ETA 9089 certified?** → \`eta9089CertificationDate\` exists
 - **ETA 9089 denied?** → \`eta9089DenialDate\` exists and \`eta9089CertificationDate\` doesn't (a certification after a denial means it was reversed)

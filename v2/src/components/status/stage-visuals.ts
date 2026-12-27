@@ -131,10 +131,21 @@ export const STAGE_VISUALS: Record<CaseStatus, StageVisual> = {
 /** The four working stages, in filing order. */
 export const PERM_PATH: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140"];
 
+/** An H-1B or H-2 case's colours: one stage of its own, which is no step of a green card. */
+export const WORK_VISA_COLORS = {
+  fill: "bg-stage-work-visa",
+  onFill: "text-background",
+  ink: "text-stage-work-visa",
+  border: "border-stage-work-visa",
+} as const;
+
+/** A road with no I-485 (asylum, TPS and the rest), named by its kind in the page's ink. */
+const OWN_KIND_COLORS = { fill: "bg-foreground", onFill: "text-background", ink: "text-foreground", border: "border-foreground" } as const;
+
 /**
- * The visual a case's tab or chip shows: its stage for a green card case, or its kind in ink (not a stage colour) for a
- * case with no such stage: an H-1B or H-2 case, and a road with no I-485 (ownKindTag). A closed case keeps the closed
- * visual, and a complete one of those roads the complete visual.
+ * The visual a case's tab or chip shows: its stage for a green card case, or its kind for a case with no such stage: an
+ * H-1B or H-2 case, and a road with no I-485 (ownKindTag). A closed case keeps the closed visual, and a complete one of
+ * those roads the complete visual.
  */
 export function caseStageVisual(c: {
   caseStatus: CaseStatus;
@@ -148,13 +159,5 @@ export function caseStageVisual(c: {
   if (c.caseStatus === "closed") return STAGE_VISUALS[c.caseStatus];
   const label = kind !== "green-card" ? CASE_TYPE_LABELS[kind] : c.caseStatus === "complete" ? null : ownKindTag(c);
   if (label === null) return STAGE_VISUALS[c.caseStatus];
-  return {
-    label,
-    code: label,
-    fill: "bg-foreground",
-    onFill: "text-background",
-    ink: "text-foreground",
-    border: "border-foreground",
-    icon: BriefcaseIcon,
-  };
+  return { label, code: label, icon: BriefcaseIcon, ...(kind !== "green-card" ? WORK_VISA_COLORS : OWN_KIND_COLORS) };
 }

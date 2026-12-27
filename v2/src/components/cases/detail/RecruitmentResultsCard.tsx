@@ -25,6 +25,7 @@ import type { CaseDetailData } from "./case-detail-types";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
+import { getFirstRecruitmentDate, recruitmentStanding } from "@/lib/perm";
 
 // ============================================================================
 // TYPES
@@ -82,13 +83,13 @@ const STATUS_CONFIG: Record<
     iconCls: "text-primary",
     label: "Filed",
   },
-  expired: {
+  "cannot-file": {
     icon: XCircleIcon,
     bg: "bg-data-bad/10",
     border: "border-data-bad",
     text: "text-data-bad-ink",
     iconCls: "text-data-bad-ink",
-    label: "Expired",
+    label: "Can't be filed as the dates stand",
   },
 };
 
@@ -142,6 +143,9 @@ export function RecruitmentResultsCard({
   const isCustom = !!caseData.recruitmentSummaryCustom;
 
   const config = STATUS_CONFIG[status.status];
+  // The same two days as the Recruitment tab: the last step's end, the last additional one included.
+  const firstDay = getFirstRecruitmentDate(caseData);
+  const lastDay = recruitmentStanding(caseData).overOn;
   const StatusIcon = config.icon;
 
   // Handlers
@@ -411,10 +415,8 @@ export function RecruitmentResultsCard({
           </div>
           <div className="field-cell">
             <div className="fc-label">Recruitment period</div>
-            <div className="fc-val num">
-              {status.recruitmentEndDate
-                ? `${fmtISOShort(caseData.recruitmentStartDate)} to ${fmtISOShort(status.recruitmentEndDate)}`
-                : fmtISODate(caseData.recruitmentStartDate)}
+            <div className="fc-val tabular-nums">
+              {firstDay && lastDay ? `${fmtISOShort(firstDay)} to ${fmtISOShort(lastDay)}` : firstDay ? `Since ${fmtISODate(firstDay)}` : "-"}
             </div>
           </div>
         </div>

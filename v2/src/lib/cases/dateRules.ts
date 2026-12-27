@@ -7,11 +7,11 @@ import {
   FILING_WINDOW_WAIT_DAYS,
   PWD_RECRUITMENT_BUFFER_DAYS,
   RECRUITMENT_WINDOW_DAYS,
+  notBegunLine,
 } from "@/lib/perm";
 import { formatDays } from "@/lib/format";
 import { daysBetween } from "@convex/lib/time";
-import { longDate, shortDate } from "@convex/lib/months";
-import type { FilingWindow } from "@/lib/perm";
+import { shortDate } from "@convex/lib/months";
 
 /** The filing window when the wage determination's expiry can still close it early. */
 export const FILING_WINDOW_RULE_LIMITED = `Opens ${FILING_WINDOW_WAIT_DAYS} days after the last ad. Closes ${FILING_WINDOW_CLOSE_DAYS} days after the first, or sooner when the wage determination expires first.`;
@@ -29,23 +29,8 @@ export const QUIET_PERIOD_RULE = `The ETA 9089 can be filed once ${FILING_WINDOW
 export function recruitmentBeginRule(expires: string, today: string, { count = false }: { count?: boolean } = {}): string {
   const left = daysBetween(today, expires);
   const day = shortDate(expires) ?? expires;
-  if (left < 0) {
-    return `The PWD expired ${day}, and no recruitment step is entered. If the first one began by then, enter its date. If not, the case needs a new wage determination.`;
-  }
+  if (left < 0) return notBegunLine(expires);
   return `Recruitment has to begin by ${day}, when the PWD expires${count ? ` (${left === 0 ? "today" : formatDays(left)})` : ""}.`;
-}
-
-/**
- * An ETA 9089 not filed whose window no longer takes one, or null while it can still be filed. A wage determination that
- * closed it has expired with recruitment never begun inside it, so it takes a new one (20 CFR 656.40(c)); else the first
- * step is over 180 days old and recruitment starts again (20 CFR 656.17(e)). `ready` is the first day it could go in.
- */
-export function filingWindowShut(window: FilingWindow, ready: string, today: string): string | null {
-  const closed = window.closes < today;
-  const needs = `the case needs ${closed && window.isPwdLimited ? "a new wage determination" : "new recruitment"}`;
-  const closes = `${closed ? "closed" : "closes"} ${longDate(window.closes)}`;
-  if (ready > window.closes) return `The ETA 9089 could go in from ${longDate(ready)}, and its filing window ${closes}, so ${needs}.`;
-  return closed ? `The filing window ${closes}. If the ETA 9089 went in by then, add its filing day. If not, ${needs}.` : null;
 }
 
 /** `firstDay`, when the reader can't see it beside the sentence. */

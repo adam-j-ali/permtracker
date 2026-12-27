@@ -204,23 +204,27 @@ describe("calculateNextAction", () => {
     vi.setSystemTime(new Date("2025-08-15T16:00:00Z"));
     expect(calculateNextAction(ready)).toMatchObject({
       action: "Plan the next step",
-      description: "The filing window closed August 14, 2025. If the ETA 9089 went in by then, add its filing day. If not, the case needs new recruitment.",
+      description: "The filing window closed Aug 14, 2025, 180 days after the first recruitment step. If the ETA 9089 was filed by then, add its filing day. If not, the case needs new recruitment.",
       urgency: "overdue",
     });
   });
 
-  it("asks for a new wage determination when recruitment never began inside the expired one", () => {
-    const outside = { ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089" as const, pwdDeterminationDate: "2025-02-20", pwdExpirationDate: "2025-05-21" };
-    expect(calculateNextAction(outside)!.description).toBe(
-      "The filing window closed May 21, 2025. If the ETA 9089 went in by then, add its filing day. If not, the case needs a new wage determination.",
-    );
+  it("asks for a new wage determination, and never the next recruitment step, when recruitment began after the old one expired", () => {
+    const outside = { ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089" as const, pwdDeterminationDate: "2024-08-01", pwdExpirationDate: "2025-01-31" };
+    const next = {
+      action: "Plan the next step",
+      description:
+        "The wage determination expired Jan 31, 2025, before recruitment began on Feb 15, 2025, so the ETA 9089 can't be filed on it. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Aug 14, 2025.",
+    };
+    expect(calculateNextAction(outside)).toMatchObject(next);
+    expect(calculateNextAction({ ...outside, caseStatus: "recruitment", sundayAdSecondDate: undefined })).toMatchObject(next);
   });
 
   it("never sends a case to file whose quiet period outlasts its window", () => {
     // The last ad ran 156 days after the first step: 30 more is past the 180th day.
     const late = { ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089" as const, sundayAdSecondDate: "2025-07-20", sundayAdFirstDate: "2025-07-13" };
     vi.setSystemTime(new Date("2025-08-01T16:00:00Z"));
-    expect(calculateNextAction(late)).toMatchObject({ action: "Plan the next step", description: expect.stringMatching(/^The ETA 9089 could go in from August 19, 2025, and its filing window closes August 14, 2025, so the case needs new recruitment\.$/) });
+    expect(calculateNextAction(late)).toMatchObject({ action: "Plan the next step", description: "These dates leave no day to file the ETA 9089. The first would be Aug 19, 2025, and the last is Aug 14, 2025. The case needs new recruitment." });
   });
 
   // I-140 stage

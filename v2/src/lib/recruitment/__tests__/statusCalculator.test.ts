@@ -417,8 +417,8 @@ describe("calculateRecruitmentStatus", () => {
     });
   });
 
-  describe("expired status - past 180 days from first recruitment", () => {
-    it("returns expired after 180 days from first recruitment", () => {
+  describe("cannot-file status - past 180 days from first recruitment", () => {
+    it("returns cannot-file after 180 days from first recruitment", () => {
       // First recruitment March 1, 2024
       // Window closes August 28, 2024 (first + 180)
       vi.setSystemTime(new Date("2024-08-29T12:00:00")); // 1 day after window closes
@@ -435,12 +435,11 @@ describe("calculateRecruitmentStatus", () => {
 
       const result = calculateRecruitmentStatus(data);
 
-      expect(result.status).toBe("expired");
-      expect(result.message).toContain("Filing window closed");
-      expect(result.message).toContain("must restart recruitment");
+      expect(result.status).toBe("cannot-file");
+      expect(result.message).toMatch(/^The filing window closed .* the case needs new recruitment\.$/);
     });
 
-    it("returns expired well after 180 days", () => {
+    it("returns cannot-file well after 180 days", () => {
       // Recruitment ends March 31, 2024
       vi.setSystemTime(new Date("2025-01-01T12:00:00")); // ~9 months later
 
@@ -448,7 +447,7 @@ describe("calculateRecruitmentStatus", () => {
 
       const result = calculateRecruitmentStatus(data);
 
-      expect(result.status).toBe("expired");
+      expect(result.status).toBe("cannot-file");
     });
   });
 
@@ -517,7 +516,7 @@ describe("calculateRecruitmentStatus", () => {
       expect(result.daysRemainingInWindow).toBe(46); // June 30 - May 15 = 46 days
     });
 
-    it("returns expired when past PWD expiration even if within 180 days", () => {
+    it("returns cannot-file when past PWD expiration even if within 180 days", () => {
       // First recruitment March 1, 2024
       // Normal window would close August 28, 2024 (first + 180)
       // But PWD expires June 30, 2024
@@ -536,7 +535,7 @@ describe("calculateRecruitmentStatus", () => {
 
       const result = calculateRecruitmentStatus(data);
 
-      expect(result.status).toBe("expired");
+      expect(result.status).toBe("cannot-file");
     });
 
     it("uses 180-day window when PWD expiration is later", () => {
@@ -908,7 +907,7 @@ describe("calculateRecruitmentStatus", () => {
 
       const result = calculateRecruitmentStatus(data);
 
-      expect(result.status).toBe("expired");
+      expect(result.status).toBe("cannot-file");
       expect(result.daysRemainingInWindow).toBe(0);
     });
   });
@@ -918,19 +917,19 @@ describe("formatFilingWindowRange", () => {
   it("formats date range correctly", () => {
     const result = formatFilingWindowRange("2024-04-30", "2024-09-27");
 
-    expect(result).toBe("Apr 30, 2024 - Sep 27, 2024");
+    expect(result).toBe("Apr 30, 2024 to Sep 27, 2024");
   });
 
   it("handles same month dates", () => {
     const result = formatFilingWindowRange("2024-06-01", "2024-06-30");
 
-    expect(result).toBe("Jun 1, 2024 - Jun 30, 2024");
+    expect(result).toBe("Jun 1, 2024 to Jun 30, 2024");
   });
 
   it("handles year-spanning dates", () => {
     const result = formatFilingWindowRange("2024-12-01", "2025-02-28");
 
-    expect(result).toBe("Dec 1, 2024 - Feb 28, 2025");
+    expect(result).toBe("Dec 1, 2024 to Feb 28, 2025");
   });
 });
 

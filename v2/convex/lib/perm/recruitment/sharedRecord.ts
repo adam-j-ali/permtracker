@@ -38,7 +38,7 @@ export interface SharedRecruitmentRecord {
   employerName: string;
   positionTitle: string;
   steps: SharedStep[];
-  /** The ETA 9089 filing window, when either end is known. */
+  /** The ETA 9089 filing window, when either end is known: none when the first day to file would come after the last. */
   filingWindow: { opens: string | null; closes: string | null } | null;
   applicants: SharedApplicant[];
 }
@@ -105,7 +105,7 @@ export function sharedRecruitmentRecord(c: SharedCaseFields, applicants: readonl
     employerName: c.employerName,
     positionTitle: c.positionTitle,
     steps,
-    filingWindow: opens || closes ? { opens, closes } : null,
+    filingWindow: (opens || closes) && !(opens && closes && opens > closes) ? { opens, closes } : null,
     applicants: applicants.map((a) => {
       const reason = a.reason?.trim();
       return {

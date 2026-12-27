@@ -13,10 +13,10 @@ import { NoticeCalendar } from "./recruitment/NoticeCalendar";
 import { SameMonthLine } from "./recruitment/SameMonthLine";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
 import { parseISO, differenceInDays } from "date-fns";
-import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon } from "@phosphor-icons/react";
+import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon, WarningIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { countBusinessDays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdBearingFromCase, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
+import { cantFileLine, countBusinessDays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdBearingFromCase, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
@@ -63,7 +63,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const out = (day: string | null | undefined) => !!day && day <= today;
   // Every step over, the last additional one included: it may run inside the quiet period, so it's left out of the
   // window's dates and still has to end.
-  const { over: recruitmentComplete, overOn: recruitmentOver, finishBy: recruitWindow } = recruitmentStanding(caseData, today);
+  const { over: recruitmentComplete, overOn: recruitmentOver, finishBy: recruitWindow, noDayToFile } = recruitmentStanding(caseData, today);
   const noticeDays =
     caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate
       ? countBusinessDays(caseData.noticeOfFilingStartDate, caseData.noticeOfFilingEndDate)
@@ -90,7 +90,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
       ? PWD_LIMITED_RULE
       : [recruitmentCompleteRule(), pwdBearingFromCase(caseData) === "began-inside" ? BEGAN_INSIDE_RULE : ""].filter(Boolean).join(" ");
 
-  const readyToFile = getReadyToFileDate(caseData) ?? null;
+  const readyToFile = noDayToFile ? null : getReadyToFileDate(caseData);
+  const cantFile = cantFileLine(caseData);
 
   return (
     <div className="space-y-6">
@@ -373,14 +374,14 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
             </div>
             <div className="field-cell">
               <div className="fc-label flex items-center gap-1">
-                Recruitment Period{!recruitmentComplete && recruitStartDate && " (Projected)"}
+                Recruitment period{!recruitmentComplete && recruitStartDate && " (projected)"}
                 {recruitStartDate && (
                   <RuleHint label="About the recruitment period" className={recruitmentComplete ? "text-primary-text" : "text-data-warn-ink"}>
                     <p>{recruitmentComplete ? FINAL_DATES : PROJECTED_DATES}</p>
                   </RuleHint>
                 )}
               </div>
-              <div className="fc-val num">
+              <div className="fc-val tabular-nums">
                 {recruitStartDate && recruitEndDate
                   ? `${fmtISOShort(recruitStartDate)} to ${fmtISOShort(recruitmentOver ?? recruitEndDate)}`
                   : "-"}
@@ -396,11 +397,17 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                   </RuleHint>
                 )}
               </div>
-              <div className="fc-val num">
-                {readyToFile ? fmtISODate(readyToFile) : "-"}
+              <div className="fc-val tabular-nums">
+                {noDayToFile ? "No day on these dates" : fmtISODate(readyToFile)}
               </div>
             </div>
           </div>
+          {cantFile ? (
+            <div className="detail-status-bar">
+              <WarningIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-data-bad-ink" />
+              <span>{cantFile}</span>
+            </div>
+          ) : null}
           {(caseData.recruitmentNotes || caseData.recruitmentSummaryCustom) && (
             <div style={{ padding: "16px 20px" }}>
               <div style={{ fontSize: "0.875rem", color: "var(--muted-foreground)", marginBottom: 6 }}>Result</div>
@@ -418,7 +425,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           caseId={caseData._id}
           steps={steps}
           documents={(caseData.documents ?? []).map((d) => ({ id: d.id, name: d.name, url: d.url, ...(d.step ? { step: d.step } : {}) }))}
-          filingWindowOpens={caseData.filingWindowOpens ?? null}
+          filingWindowOpens={(!noDayToFile && caseData.filingWindowOpens) || null}
           filed={eta9089Filed(caseData)}
           onUpload={onUpload}
         />

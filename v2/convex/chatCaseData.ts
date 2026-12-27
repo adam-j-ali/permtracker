@@ -19,6 +19,7 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { filedWithoutDay } from "./lib/perm/filed";
+import { cantFileLine } from "./lib/perm/recruitment/filingShut";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
@@ -501,9 +502,12 @@ export const queryCases = query({
       const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
       // A filing the case knows by its number alone, so the assistant doesn't read a missing day as a missing filing.
       const undated = filedWithoutDay(withoutPersonalOnlyDetails(c));
+      // The case page's own sentence, so the answer never calls a window open that isn't. A closed case has no next filing.
+      const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
       const filed = {
         deadlines: deadlinesInWords(c, todayISO, args.deadlineWithinDays),
         ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),
+        ...(cantFile ? { cantFileEta9089: cantFile } : {}),
       };
       // An H-1B or H-2 case has no PERM stage: the one its row keeps would read as waiting on a prevailing wage.
       if (caseTypeOf(c) !== "green-card" && c.caseStatus !== "closed") {

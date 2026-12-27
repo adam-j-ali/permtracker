@@ -32,6 +32,7 @@ import { useScrollToToday } from "@/lib/timeline/useScrollToToday";
 import { TimelineHeader } from "./TimelineHeader";
 import { TimelineRow } from "./TimelineRow";
 import type { Id } from "@convex/_generated/dataModel";
+import type { CaseType } from "@convex/lib/perm/workVisa";
 
 // ============================================================================
 // Types
@@ -57,7 +58,7 @@ interface TimelineCaseData extends GreenCardDates {
   beneficiaryIdentifier?: string;
   caseNumber?: string;
   /** The kind of case, which names one with no employer. */
-  caseType?: string;
+  caseType?: CaseType;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

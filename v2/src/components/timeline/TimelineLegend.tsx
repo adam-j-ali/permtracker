@@ -19,7 +19,7 @@
 import type { ReactNode } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { STAGE_COLORS as SHARED_STAGE_COLORS, type Stage } from "@/lib/timeline/types";
+import { STAGE_COLORS as SHARED_STAGE_COLORS, WORK_VISA_STAGE_NAME, type Stage } from "@/lib/timeline/types";
 
 interface StageColor {
   name: string;
@@ -36,6 +36,7 @@ const STAGE_NAMES: Partial<Record<Stage, string>> = {
   i140: "I-140",
   i485: "I-485",
   consular: "Consular processing",
+  workVisa: WORK_VISA_STAGE_NAME,
   other: "Other cases",
 };
 

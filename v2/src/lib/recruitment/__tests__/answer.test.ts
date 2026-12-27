@@ -47,6 +47,15 @@ describe("what a person's own case says about recruitment", () => {
     expect(recruitmentAnswer({ ...DAYS, sundayAdSecondDate: "2027-01-24" }, "2027-01-25").kind).toBe("trouble");
   });
 
+  it("never offers a day to file on a wage determination that ended before recruitment began", () => {
+    const late = { ...DAYS, pwdDeterminationDate: "2026-04-20", pwdExpirationDate: "2026-07-19", isProfessionalOccupation: true };
+    expect(recruitmentAnswer(late, "2026-09-10")).toEqual({
+      kind: "trouble",
+      line: "Your wage determination ended Jul 19, 2026, before recruitment began on Aug 3, 2026, so your PERM can't be filed on it.",
+      notes: ["Your employer needs a new wage determination, and has to recruit again unless your PERM is filed by Jan 30, 2027.", "Check each day with your law firm."],
+    });
+  });
+
   it("asks nothing about a PERM that's filed, whatever is missing", () => {
     expect(recruitmentAnswer({ eta9089FilingDate: "2026-10-20" }, "2026-12-01").kind).toBe("filed");
     expect(recruitmentAnswer({ ...DAYS, sundayAdSecondDate: undefined, eta9089FilingDate: "2026-10-20" }, "2026-12-01").kind).toBe("filed");

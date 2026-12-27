@@ -89,7 +89,7 @@ describe("an H-1B or H-2 date on the calendar grid", () => {
     caseStatus: "pwd",
   });
 
-  it("is drawn in the ink, never a PERM stage's colour, and its summary names the stage H-1B and H-2", async () => {
+  it("is drawn in its own colour, never a PERM stage's colour, and its summary names the stage H-1B and H-2", async () => {
     // Arrange
     const user = userEvent.setup();
     render(<CalendarEvent {...({ event: h2b, title: h2b.title } as unknown as EventProps<CalendarEventType>)} />);
@@ -97,7 +97,7 @@ describe("an H-1B or H-2 date on the calendar grid", () => {
     await user.tab();
     // Assert
     const link = screen.getByRole("link", { name: /H-2B filing closes: Acme Farms/ });
-    expect(link.style.getPropertyValue("--event-color")).toBe("var(--foreground)");
+    expect(link.style.getPropertyValue("--event-color")).toBe("var(--stage-work-visa)");
     const names = await screen.findAllByText((_, el) => el?.tagName === "DD" && el.textContent === "H-1B and H-2");
     expect(names.length).toBeGreaterThan(0);
     expect(screen.queryByText("workVisa")).not.toBeInTheDocument();

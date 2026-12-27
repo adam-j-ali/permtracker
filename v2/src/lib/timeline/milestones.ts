@@ -7,11 +7,10 @@
  * Uses centralized deadline supersession logic from lib/perm/deadlines.
  */
 
-import { addDays, parseISO } from "date-fns";
-import { format } from "date-fns";
-import { eta9089Filed, filingNumbersOf, i140Filed } from "@convex/lib/perm/filed";
+import { eta9089Filed, i140Filed } from "@convex/lib/perm/filed";
 import { caseBasisOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { dolRequestsLeft, requestsLeft } from "@convex/lib/perm/openRequests";
+import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { daysBetween } from "@convex/lib/time";
 import {
   MILESTONE_CONFIG,
@@ -24,17 +23,13 @@ import {
   type AdditionalRecruitmentMethod,
 } from "./types";
 import {
-  getFirstRecruitmentDate,
-  getLastRecruitmentDate,
+  buildDeadlineInput,
   getReadyToFileDate,
-  FILING_WINDOW_WAIT_DAYS,
-  FILING_WINDOW_CLOSE_DAYS,
   isDeadlineActive,
   needsLaborCertification,
   namedRfeForm,
   requestNoun,
   rfeFormOf,
-  type CaseDataForDeadlines,
   secondAdInJournal,
 } from "../perm";
 
@@ -59,7 +54,7 @@ import { getMethodLabel } from "../recruitment/resultsGenerator";
  *
  * Returns milestones for:
  * - All 12 static PERM milestones (PWD, Recruitment, ETA 9089, I-140)
- * - Calculated milestones (Ready to File, Recruitment Expires) if ETA 9089 not filed
+ * - The first and last day to file the ETA 9089, worked out from the recruitment, until it's filed
  * - Active RFI/RFE deadline milestones
  *
  * @param caseData - Case data with date fields
@@ -72,40 +67,11 @@ import { getMethodLabel } from "../recruitment/resultsGenerator";
  *   sundayAdFirstDate: "2024-03-03",
  * });
  */
-/**
- * Convert CaseWithDates to CaseDataForDeadlines for supersession checks.
- * This bridges the timeline types with the centralized perm/deadlines module.
- *
- * Note: CaseWithDates doesn't include caseStatus/deletedAt because timeline
- * is only shown for active cases (closed/deleted are filtered at a higher level).
- */
-function toCaseDataForDeadlines(caseData: CaseWithDates): CaseDataForDeadlines {
-  return {
-    // Note: caseStatus and deletedAt not available in CaseWithDates
-    // Timeline is only shown for active cases, so these are implicitly "not closed/deleted"
-    pwdExpirationDate: caseData.pwdExpirationDate || undefined,
-    eta9089FilingDate: caseData.eta9089FilingDate || undefined,
-    eta9089CertificationDate: caseData.eta9089CertificationDate || undefined,
-    eta9089ExpirationDate: caseData.eta9089ExpirationDate || undefined,
-    eta9089DenialDate: caseData.eta9089DenialDate || undefined,
-    i140FilingDate: caseData.i140FilingDate || undefined,
-    ...filingNumbersOf(caseData),
-    // Recruitment fields needed for isRecruitmentComplete check (filing window gate)
-    sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
-    sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
-    jobOrderStartDate: caseData.jobOrderStartDate || undefined,
-    jobOrderEndDate: caseData.jobOrderEndDate || undefined,
-    noticeOfFilingStartDate: caseData.noticeOfFilingStartDate || undefined,
-    noticeOfFilingEndDate: caseData.noticeOfFilingEndDate || undefined,
-    isProfessionalOccupation: caseData.isProfessionalOccupation || undefined,
-    additionalRecruitmentMethods: caseData.additionalRecruitmentMethods || undefined,
-  };
-}
-
 /** A case off the PERM and family roads: its own dates, and the day an open request for evidence is due. */
 function ownMilestones(caseData: CaseWithDates): Milestone[] {
+  const stage = caseTypeOf(caseData) === "green-card" ? "other" : "workVisa";
   const own = (caseData.ownDates ?? []).map(
-    ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage: "other", color: STAGE_COLORS.other, isCalculated: false }),
+    ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage, color: STAGE_COLORS[stage], isCalculated: false }),
   );
   return [...own, ...extractRfeDeadlines(requestsLeft(caseData, caseData.rfeEntries ?? []), "")].sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -138,40 +104,30 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
     }
   }
 
-  // Add calculated milestones only if filing window deadlines are still active
-  // Uses centralized supersession logic from perm/deadlines module
-  const permCaseData = toCaseDataForDeadlines(caseData);
-  const filingWindowActive = isDeadlineActive("filing_window_opens", permCaseData).isActive;
-
-  if (filingWindowActive) {
-    // Calculate Ready to File date (30 days after recruitment ends)
-    // Uses eta9089 stage since it marks when ETA 9089 filing window opens
-    const readyToFileDate = calculateReadyToFileDate(caseData);
-    if (readyToFileDate) {
-      milestones.push({
-        field: "readyToFile",
-        label: "Ready to file",
-        date: readyToFileDate,
-        stage: "eta9089",
-        color: STAGE_COLORS.eta9089,
-        isCalculated: true,
-      });
-    }
-
-    // Calculate Recruitment Expires date (180 days from first recruitment step)
-    // Uses eta9089 stage since it marks when ETA 9089 filing window closes
-    const recruitmentExpiresDate = calculateRecruitmentExpiresDate(caseData);
-    if (recruitmentExpiresDate) {
-      milestones.push({
-        field: "recruitmentExpires",
-        label: "Filing deadline",
-        date: recruitmentExpiresDate,
-        stage: "eta9089",
-        color: STAGE_COLORS.eta9089,
-        isCalculated: true,
-      });
-    }
+  // The days worked out from the recruitment, each only while it still applies (the calendar's and the reminders' rule).
+  const deadlines = buildDeadlineInput(caseData);
+  const readyToFileDate = calculateReadyToFileDate(caseData);
+  if (readyToFileDate && isDeadlineActive("filing_window_opens", deadlines).isActive) {
+    milestones.push({
+      field: "readyToFile",
+      label: "Ready to file",
+      date: readyToFileDate,
+      stage: "eta9089",
+      color: STAGE_COLORS.eta9089,
+      isCalculated: true,
+    });
   }
+  if (deadlines.filingWindowCloses && isDeadlineActive("filing_window_closes", deadlines).isActive) {
+    milestones.push({
+      field: "recruitmentExpires",
+      label: "Filing deadline",
+      date: deadlines.filingWindowCloses,
+      stage: "eta9089",
+      color: STAGE_COLORS.eta9089,
+      isCalculated: true,
+    });
+  }
+
 
   // Extract additional recruitment method dates (only if isProfessionalOccupation)
   if (caseData.isProfessionalOccupation && caseData.additionalRecruitmentMethods) {
@@ -252,23 +208,18 @@ export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
     });
   }
 
-  // Filing Window (opens → Filing Deadline) — calculated range
-  const permCaseData = toCaseDataForDeadlines(caseData);
-  const filingWindowActive = isDeadlineActive("filing_window_opens", permCaseData).isActive;
-  if (filingWindowActive) {
-    const opens = filingWindowOpensOn(caseData);
-    const expiresDate = calculateRecruitmentExpiresDate(caseData);
-    if (opens && expiresDate) {
-      rangeBars.push({
-        field: "filingWindow",
-        label: "Filing window",
-        startDate: opens,
-        endDate: expiresDate,
-        stage: "eta9089",
-        color: STAGE_COLORS.eta9089,
-        isCalculated: true,
-      });
-    }
+  // Filing window (its first day to its last), when there is one
+  const deadlines = buildDeadlineInput(caseData);
+  if (deadlines.filingWindowOpens && deadlines.filingWindowCloses && isDeadlineActive("filing_window_opens", deadlines).isActive) {
+    rangeBars.push({
+      field: "filingWindow",
+      label: "Filing window",
+      startDate: deadlines.filingWindowOpens,
+      endDate: deadlines.filingWindowCloses,
+      stage: "eta9089",
+      color: STAGE_COLORS.eta9089,
+      isCalculated: true,
+    });
   }
 
   // ETA 9089 Certification Validity (certification → expiration: the I-140 is due by then)
@@ -366,48 +317,6 @@ export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string
  */
 export function calculateReadyToFileDate(caseData: CaseWithDates): string | null {
   return getReadyToFileDate(caseData) ?? null;
-}
-
-/** The day the filing window opens: 30 days after recruitment, the last additional step left out. */
-function filingWindowOpensOn(caseData: CaseWithDates): string | null {
-  const last = getLastRecruitmentDate(caseData, caseData.isProfessionalOccupation ?? false);
-  return last ? format(addDays(parseISO(last), FILING_WINDOW_WAIT_DAYS), "yyyy-MM-dd") : null;
-}
-
-/**
- * Calculate when recruitment expires (filing window closes).
- *
- * Recruitment Expires = 180 days from first recruitment step.
- * Uses canonical getFirstRecruitmentDate() from lib/perm.
- *
- * @param caseData - Case data with recruitment date fields
- * @returns ISO date string or null if no recruitment dates exist
- */
-export function calculateRecruitmentExpiresDate(
-  caseData: CaseWithDates
-): string | null {
-  // Use canonical function from lib/perm
-  // Convert null to undefined for lib/perm compatibility
-  const firstRecruitmentDate = getFirstRecruitmentDate({
-    sundayAdFirstDate: caseData.sundayAdFirstDate ?? undefined,
-    sundayAdSecondDate: caseData.sundayAdSecondDate ?? undefined,
-    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
-    jobOrderStartDate: caseData.jobOrderStartDate ?? undefined,
-    noticeOfFilingStartDate: caseData.noticeOfFilingStartDate ?? undefined,
-    isProfessionalOccupation: caseData.isProfessionalOccupation,
-    additionalRecruitmentStartDate: caseData.additionalRecruitmentStartDate,
-    additionalRecruitmentMethods: caseData.additionalRecruitmentMethods,
-  });
-
-  if (!firstRecruitmentDate) {
-    return null;
-  }
-
-  // Recruitment expires 180 days from first step
-  const recruitmentStart = parseISO(firstRecruitmentDate);
-  const expiresDate = addDays(recruitmentStart, FILING_WINDOW_CLOSE_DAYS);
-
-  return format(expiresDate, "yyyy-MM-dd");
 }
 
 // ============================================================================

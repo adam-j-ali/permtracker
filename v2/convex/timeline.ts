@@ -18,6 +18,7 @@ import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { caseDeadlineDates, caseGreenCardDates, caseI130Interview, type CaseDeadlineDates, type CaseGreenCardDates, type CaseI130Interview } from "./lib/caseDates";
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
+import type { CaseType } from "./lib/perm/workVisa";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
 import { rowNameParts } from "./lib/caseWhose";
@@ -193,7 +194,7 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI1
   beneficiaryIdentifier?: string;
   caseNumber?: string;
   /** The kind of case, which names one with no employer. */
-  caseType?: string;
+  caseType?: CaseType;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

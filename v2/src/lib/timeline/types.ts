@@ -9,6 +9,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import { LATER_DECISION_LABELS, type LaterDecisionFacts } from "@convex/lib/laterDecisions";
 import type { CaseBasis, EbCategory } from "@convex/lib/perm/greenCard";
+import type { CaseType } from "@convex/lib/perm/workVisa";
 
 // Re-export shared types for convenience
 export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
@@ -18,9 +19,9 @@ export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/
 // ============================================================================
 
 /**
- * Stage types for timeline milestones.
- * The PERM and family roads' steps, an RFI or RFE, and "other" for every date of a case of another kind (an asylum,
- * TPS, DACA, citizenship, O-1, OPT, H-4, K-1, I-751, H-1B or H-2 case), drawn in the ink.
+ * What colours a date on the timeline and the calendar: the PERM and family roads' steps, an RFI or RFE, "workVisa"
+ * for an H-1B or H-2 case, and "other" for a case of any other kind (asylum, TPS, DACA, citizenship, O-1, OPT, H-4,
+ * K-1 or I-751).
  * Calculated milestones use the "eta9089" stage, since they relate to the
  * ETA 9089 filing window.
  */
@@ -35,12 +36,17 @@ export type Stage =
   | "complete"
   | "rfi"
   | "rfe"
+  | "workVisa"
   | "other";
+
+/** The name the legends, the filters and an event's summary give the H-1B and H-2 stage. */
+export const WORK_VISA_STAGE_NAME = "H-1B and H-2";
 
 /**
  * Stage colours for the timeline and the calendar, as hex because callers
  * append alpha digits. They are the --stage-* values in globals.css, one set
- * for the whole app, so a stage shows in one colour everywhere.
+ * for the whole app, so a stage shows in one colour everywhere. The last two are tokens, darker on the light page and
+ * paler on the dark one, and never take an alpha.
  */
 export const STAGE_COLORS: Record<Stage, string> = {
   pwd: "#0066FF",
@@ -53,7 +59,8 @@ export const STAGE_COLORS: Record<Stage, string> = {
   complete: "#2ECC40",
   rfi: "#DC2626",
   rfe: "#DC2626",
-  other: "#18181B",
+  workVisa: "var(--stage-work-visa)",
+  other: "var(--muted-foreground)",
 } as const;
 
 /**
@@ -71,7 +78,8 @@ export const STAGE_ON_FILL: Record<Stage, string> = {
   complete: "#000000",
   rfi: "#FFFFFF",
   rfe: "#FFFFFF",
-  other: "#FFFFFF",
+  workVisa: "var(--background)",
+  other: "var(--background)",
 } as const;
 
 // ============================================================================
@@ -236,6 +244,8 @@ export interface CaseWithDates extends LaterDecisionFacts {
    * labor certification shows none of the PERM dates it may have kept (extractMilestones).
    */
   caseBasis?: CaseBasis | null;
+  /** An H-1B or H-2 case's dates take the work visa stage. */
+  caseType?: CaseType | null;
   ebCategory?: EbCategory | null;
 
   _id?: Id<"cases">;

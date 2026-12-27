@@ -264,7 +264,7 @@ describe('ETA9089Section', () => {
       vi.useRealTimers();
     });
 
-    it('shows "Closed" status when filing window has passed', () => {
+    it("draws no window once the last day to file has passed: the section's own warning says why", () => {
       const recruitmentStartDate = new Date('2024-01-01'); // First recruitment
       const recruitmentEndDate = new Date('2024-01-01');
       const pwdExpiration = new Date('2024-12-31');
@@ -288,9 +288,7 @@ describe('ETA9089Section', () => {
 
       renderETA9089Section(values);
 
-      // FilingWindowIndicator may have multiple elements matching "closed" - use getAllByText
-      const closedElements = screen.getAllByText(/closed/i);
-      expect(closedElements.length).toBeGreaterThan(0);
+      expect(screen.queryByText("ETA 9089 filing window")).not.toBeInTheDocument();
 
       vi.useRealTimers();
     });

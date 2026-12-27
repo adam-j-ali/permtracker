@@ -5,7 +5,6 @@ import {
   extractRangeBars,
   extractStepSpans,
   calculateReadyToFileDate,
-  calculateRecruitmentExpiresDate,
   extractRfiDeadlines,
   extractRfeDeadlines,
 } from "../milestones";
@@ -147,6 +146,26 @@ describe("extractMilestones", () => {
       // 180 days from first sunday ad (2024-03-03)
       const expectedDate = formatDate(addDays(toDate("2024-03-03"), 180));
       expect(recruitmentExpires?.date).toBe(expectedDate);
+    });
+
+    // Recruitment from Mar 1 to 31, 2024: the window opens Apr 30, and its own last day is Aug 28.
+    it("ends the filing window on the wage determination's expiry while that limits the case, and draws none when it never opens", () => {
+      const steps: CaseWithDates = {
+        jobOrderStartDate: "2024-03-01",
+        jobOrderEndDate: "2024-03-31",
+        sundayAdFirstDate: "2024-03-10",
+        sundayAdSecondDate: "2024-03-17",
+        noticeOfFilingStartDate: "2024-03-01",
+        noticeOfFilingEndDate: "2024-03-15",
+      };
+      const drawn = (c: CaseWithDates) => [
+        extractRangeBars(c).filter((b) => b.field === "filingWindow").map((b) => [b.startDate, b.endDate]),
+        extractMilestones(c).filter((m) => m.isCalculated).map((m) => [m.label, m.date]),
+      ];
+      const beganBefore = { ...steps, pwdDeterminationDate: "2024-04-02", pwdExpirationDate: "2024-07-01" };
+      expect(drawn(beganBefore)).toEqual([[["2024-04-30", "2024-07-01"]], [["Ready to file", "2024-04-30"], ["Filing deadline", "2024-07-01"]]]);
+      const beganAfter = { ...steps, pwdDeterminationDate: "2023-08-01", pwdExpirationDate: "2024-01-31" };
+      expect(drawn(beganAfter)).toEqual([[], [["Filing deadline", "2024-01-31"]]]);
     });
 
     it("should skip calculated milestones when ETA 9089 filed", () => {
@@ -379,64 +398,6 @@ describe("calculateReadyToFileDate", () => {
   });
 });
 
-describe("calculateRecruitmentExpiresDate", () => {
-  it("should return null with no recruitment start dates", () => {
-    const caseData: CaseWithDates = {};
-
-    const result = calculateRecruitmentExpiresDate(caseData);
-
-    expect(result).toBeNull();
-  });
-
-  it("should calculate from sundayAdFirstDate when earliest", () => {
-    const caseData: CaseWithDates = {
-      sundayAdFirstDate: "2024-03-03",
-      jobOrderStartDate: "2024-03-15",
-    };
-
-    const result = calculateRecruitmentExpiresDate(caseData);
-
-    // 180 days from 2024-03-03
-    const expected = formatDate(addDays(toDate("2024-03-03"), 180));
-    expect(result).toBe(expected);
-  });
-
-  it("should calculate from jobOrderStartDate when earliest", () => {
-    const caseData: CaseWithDates = {
-      sundayAdFirstDate: "2024-03-15",
-      jobOrderStartDate: "2024-03-01",
-    };
-
-    const result = calculateRecruitmentExpiresDate(caseData);
-
-    // 180 days from 2024-03-01
-    const expected = formatDate(addDays(toDate("2024-03-01"), 180));
-    expect(result).toBe(expected);
-  });
-
-  it("should handle only sundayAdFirstDate present", () => {
-    const caseData: CaseWithDates = {
-      sundayAdFirstDate: "2024-03-03",
-    };
-
-    const result = calculateRecruitmentExpiresDate(caseData);
-
-    const expected = formatDate(addDays(toDate("2024-03-03"), 180));
-    expect(result).toBe(expected);
-  });
-
-  it("should handle only jobOrderStartDate present", () => {
-    const caseData: CaseWithDates = {
-      jobOrderStartDate: "2024-03-01",
-    };
-
-    const result = calculateRecruitmentExpiresDate(caseData);
-
-    const expected = formatDate(addDays(toDate("2024-03-01"), 180));
-    expect(result).toBe(expected);
-  });
-});
-
 describe("extractRfiDeadlines", () => {
   it("should extract active RFI with due date", () => {
     const entries: RfiEntry[] = [
@@ -612,7 +573,7 @@ describe("extractStepSpans", () => {
 });
 
 describe("a case off the PERM and family roads", () => {
-  it("draws its own dates in the ink and the day an open request is due, never the PERM days it may still hold", () => {
+  it("draws its own dates and the day an open request is due, never the PERM days it may still hold, an H-1B's in the work visa colour", () => {
     const marks = extractMilestones({
       eta9089FilingDate: "2024-05-04",
       ownDates: [{ label: "I-589 filed", date: "2026-03-04" }],
@@ -622,5 +583,7 @@ describe("a case off the PERM and family roads", () => {
       ["I-589 filed", "2026-03-04", "other"],
       ["RFE due", "2026-07-24", "rfe"],
     ]);
+    const h1b = extractMilestones({ caseType: "h1b", ownDates: [{ label: "LCA filed", date: "2026-03-04" }] });
+    expect(h1b.map((m) => [m.stage, m.color])).toEqual([["workVisa", "var(--stage-work-visa)"]]);
   });
 });

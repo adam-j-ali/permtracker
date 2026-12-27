@@ -60,7 +60,7 @@ describe("the filing window on the case page and the edit page", () => {
   it.each(Object.entries(CASES))("is the same first and last day: %s", (_name, c) => {
     const window = calculateFilingWindowFromCase(c)!;
     const range = formatFilingWindowRange(window.opens, window.closes);
-    const [first, last] = range.split(" - ") as [string, string];
+    const [first, last] = range.split(" to ") as [string, string];
 
     const card = renderWithProviders(<RecruitmentResultsCard caseData={c as unknown as CaseDetailData} onSaveCustomText={vi.fn()} />);
     expect(card.container.textContent).toContain(range);

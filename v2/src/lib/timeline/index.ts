@@ -24,7 +24,6 @@ export {
   extractRangeBars,
   extractStepSpans,
   calculateReadyToFileDate,
-  calculateRecruitmentExpiresDate,
   extractRfiDeadlines,
   extractRfeDeadlines,
 } from "./milestones";
