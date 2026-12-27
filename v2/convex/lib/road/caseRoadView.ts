@@ -321,7 +321,7 @@ const OWN_FILING_DECISION: Partial<Record<CaseRoadStepId, RfeEntryForm>> = {
  * travel document's ride on the I-485's step, or on the work permit's own step on a road that has one. One naming none
  * sits on the USCIS step it falls in by its date.
  */
-function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: string }[] {
+export function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: string }[] {
   const out: { label: string; date: string }[] = [];
   const push = (e: Entry, word: string) => {
     // A notice of intent to deny or revoke stands where the request's word does (rfeForms.ts requestNoun).

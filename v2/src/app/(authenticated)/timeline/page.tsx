@@ -19,6 +19,7 @@
 
 import type { Metadata } from "next";
 import { CaseCorpus } from "@/components/app/CaseCorpus";
+import { getUsualFigures } from "@/lib/db/planFigures";
 import { TimelinePageClient } from "./TimelinePageClient";
 
 export const metadata: Metadata = {
@@ -26,10 +27,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function TimelinePage() {
+export default async function TimelinePage() {
+  const usual = await getUsualFigures();
   return (
     <CaseCorpus page="timeline">
-      <TimelinePageClient />
+      <TimelinePageClient usual={usual} />
     </CaseCorpus>
   );
 }

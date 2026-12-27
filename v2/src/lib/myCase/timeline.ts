@@ -17,6 +17,7 @@ import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 import { petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { REQUEST_NOTICE_NAMES } from "@convex/lib/perm/rfeForms";
+import { noticeEvents, type CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { h1bRequests } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
@@ -134,6 +135,20 @@ function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): T
   return [];
 }
 
+/** The one road's step for a timeline row whose own id differs. */
+const ROAD_STEP = (key: MyRoadStep["key"], family: boolean): CaseRoadStepId =>
+  key === "petition" ? (family ? "i130" : "i140") : key === "adjustment" ? "i485" : (key as CaseRoadStepId);
+
+/**
+ * What the agency asked on the way (DOL's request for information, USCIS's request for evidence) and the day it was
+ * answered, by the one road's own rule: marks on the step's row, since the calendar has its own list of them. A request
+ * the person's USCIS account lists the same day is said once, as theirs.
+ */
+function requestMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
+  const listed = new Set(accountMarks(c, key).map((m) => m.date));
+  return noticeEvents(c as Parameters<typeof noticeEvents>[0], ROAD_STEP(key, c.caseBasis === "family")).filter((e) => !listed.has(e.date));
+}
+
 /**
  * The updates saved from the person's own USCIS account for each receipt on a step (`accountUpdates`, placed by
  * src/lib/uscis/accountUpdates.ts): beside the step, never among its dates, so a run of them never moves the road's
@@ -166,6 +181,7 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
         .filter((d) => d.value && d !== denied && (!span || !bar || (d.field !== span[0] && d.field !== span[1])))
         .map((d) => ({ label: d.label, date: d.value as string })),
       ...accountMarks(c, s.key),
+      ...requestMarks(c, s.key),
       ...designationMarks(c, s.key),
     ].sort((a, b) => a.date.localeCompare(b.date));
     const updates = stepUpdates(c, s);
@@ -376,7 +392,8 @@ export function timelinePath(t: MyTimeline, today: string, { until }: { until?: 
       })
       .sort((a, b) => a.date.localeCompare(b.date));
 
-    let span: PathSpan | null = r.bar ? { ...r.bar, days: daysBetween(r.bar.start, r.bar.end), derived: false } : null;
+    // Two typed days in the wrong order are dates on their step, never a stretch of minus so many days.
+    let span: PathSpan | null = r.bar && r.bar.end >= r.bar.start ? { ...r.bar, days: daysBetween(r.bar.start, r.bar.end), derived: false } : null;
     if (!span && r.key === "line" && (r.state === "now" || r.state === "done")) {
       const start = lastBefore(today);
       const end = r.state === "now" ? today : start ? firstAfter(t.rows.slice(i + 1), start) : null;

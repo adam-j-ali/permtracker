@@ -8,7 +8,7 @@ import { rowNameParts } from "@convex/lib/caseWhose";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeftIcon, PathIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { onTimeline } from "@convex/lib/timelineShow";
@@ -24,6 +24,9 @@ import { TimelineLegendCompact } from "@/components/timeline/TimelineLegend";
 import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline/CaseSelectionModal";
 import { PageHeading } from "../components/PageHeading";
 import { MyTimeline } from "@/components/timeline/MyTimeline";
+import { ViewToggle } from "@/components/tools/ViewToggle";
+import { useStepFigures } from "@/hooks/useStepFigures";
+import type { UsualFigures } from "@/lib/greenCard/stepUsual";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
@@ -73,24 +76,25 @@ export function TimelineSkeleton() {
 
 /**
  * Every case on one chart first, on both sides. Someone waiting on their own green card has their own road by date
- * (MyTimeline) one tap away, and a way back to the chart from it. Until the account's side is read, the page's own
- * loading shape.
+ * (MyTimeline) on the other half of one switch, in the same place on both. Until the account's side is read, the page's
+ * own loading shape. `usual`: how long DOL's two steps take, read with the page.
  */
-export function TimelinePageClient() {
+export function TimelinePageClient({ usual = null }: { usual?: UsualFigures | null }) {
   const onboarding = useOnboardingOptional();
   const side = onboarding?.side ?? null;
   const [everyCase, setEveryCase] = useState(true);
   if (onboarding && side === null) return <TimelineSkeleton />;
-  if (side === "waiting" && !everyCase) return <WaitingTimeline onShowAll={() => setEveryCase(true)} />;
   if (side === "waiting") {
     return (
       <>
-        <p className="mb-4">
-          <button type="button" onClick={() => setEveryCase(false)} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-            <PathIcon className="size-5" weight="bold" aria-hidden="true" /> Your road, step by step
-          </button>
-        </p>
-        <CaseManagerTimeline />
+        <ViewToggle
+          label="How the timeline is drawn"
+          value={everyCase ? "chart" : "steps"}
+          options={[{ value: "chart", label: "Every case" }, { value: "steps", label: "Step by step" }]}
+          onChange={(v) => setEveryCase(v === "chart")}
+          className="mb-5"
+        />{" "}
+        {everyCase ? <CaseManagerTimeline /> : <WaitingTimeline usual={usual} />}
       </>
     );
   }
@@ -98,8 +102,10 @@ export function TimelinePageClient() {
 }
 
 /** Every live case the account keeps, each its own timeline: the person's road, their other cases, then the family's. */
-function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
+function WaitingTimeline({ usual }: { usual: UsualFigures | null }) {
   const cases = useQuery(api.cases.list, {});
+  // USCIS's posted times, for the steps that are its own.
+  const { figures: stepFigures } = useStepFigures();
   // The notices the person's own USCIS account lists, on their road's steps beside its own dates.
   const accountNotices = useAccountNotices();
   // The updates they saved from their USCIS account, each under the receipt on the step that holds it.
@@ -130,7 +136,7 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
             title={i === 0 ? "Your timeline" : name.title}
             titlePrivate={i > 0 && name.named}
             of={i === 0 && many ? name : null}
-            onShowAll={i === 0 ? onShowAll : undefined}
+            usual={{ plan: usual, stepFigures }}
           />
         );
       })}
