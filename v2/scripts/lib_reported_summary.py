@@ -21,7 +21,7 @@ import statistics
 import unicodedata
 from collections import Counter
 
-from lib_reported_cases import on_the_road
+from lib_reported_cases import HELD_STATUSES, on_the_road
 from lib_shares import approved_share_of_decisions
 from lib_wilson import wilson_interval
 
@@ -1750,6 +1750,38 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
     return {"builtOn": today.isoformat(), "all": everyone, "offices": offices, "outcomes": outcomes, "lastDecisions": last}
 
 
+# A public sheet's own words for a status, by the family the share form offers (lib_reported_cases.HELD_STATUSES).
+HELD_WORDS = (("h1b", "H1B"), ("h4", "H4"), ("l", "L[12][AB]?"), ("f", "F[12]"), ("j", "J[12]"), ("o", "O[13]"), ("tn", "T[ND]"), ("e", "E[123]"))
+
+
+def held_status(c: dict) -> str | None:
+    """The status a person held while they waited: their pick on the timeline they shared here, else what a public sheet's
+    row says. None for a status the form doesn't offer (TPS, a visitor's), which no figure here names."""
+    said = str(c.get("nonimmigrant_status") or "").upper().replace("-", "")
+    return c.get("held_status") or next((k for k, words in HELD_WORDS if re.match(rf"{words}\b", said)), None)
+
+
+def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict]) -> list[dict]:
+    """Employment-based cases by the status held while they waited: the days from the I-485's filing to its approval over
+    the last year, and how many of the people who shared a timeline here and have an I-140 or an I-485 decided had a
+    request for evidence (the form asks; a public sheet mostly doesn't say, so its rows are in no such count). Each only
+    over FLOOR people or more, and `quiet`, who are one timeline a person, join by fives."""
+    step = next(s for s in STEPS if s["id"] == "i485-gc")
+    out = []
+    for status in HELD_STATUSES:
+        shown, more = ([c for c in rows if case_basis(c) == "employment" and held_status(c) == status] for rows in (cases, quiet))
+        recent = lambda rows: sorted((e, d) for e, d in spans(rows, step) if 0 <= (today - e).days < WIDE_DAYS)  # noqa: E731
+        took = [d for _, d in recent(shown)] + [d for _, d in fives(recent(more))]
+        decided = lambda c: min((c[f"{x}_decided"] for x in ("i140", "i485") if c.get(f"{x}_decided") and c.get(f"{x}_decision") in ("approved", "denied")), default=None)  # noqa: E731
+        asked = fives(sorted((c for c in more if c.get("held_rfe") and decided(c)), key=lambda c: (decided(c), c["held_rfe"])))
+        if len(took) < FLOOR and not asked:
+            continue
+        p25, median, p75 = _quartiles(took) if len(took) >= FLOOR else (None, None, None)
+        out.append({"id": status, "n": len(took) if median is not None else None, "median": median, "p25": p25, "p75": p75,
+                    "asked": len(asked) or None, "rfes": sum(1 for c in asked if c["held_rfe"] == "yes") if asked else None})
+    return out
+
+
 def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
     """Notices of intent to deny on an I-140 or an I-485, counted apart from requests for evidence: how many are
     reported, how many have a decision since, and how many of those were approved. A person can report one on each form,
@@ -1787,6 +1819,7 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
            "priority-dates": priority_date_view(listed, today, quiet)}
     # Both forms and both kinds of case, as the page's section on requests for evidence covers them.
     out["all"]["noids"] = noid_outcomes(listed, quiet)
+    out["all"]["heldStatuses"] = held_status_view(listed, today, quiet)
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
     out["centers"] = center_summaries(listed, today, quiet)
     out[STEP_PLACES_KEY] = step_places(listed, today, quiet)

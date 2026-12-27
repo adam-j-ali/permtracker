@@ -14,7 +14,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
@@ -64,6 +64,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: AFTER_CARD_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
+  },
+  {
+    name: "HELD_STATUS_OPEN (the status held while waiting, in totals alone)",
+    on: HELD_STATUS_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "The status you hold while you wait, picked from a short list (such as H-1B, L-1 or F-1), if you say so. We use it only in " +
+        "totals over at least five people, never on a timeline’s row.",
+    ),
   },
   {
     // In the same line as the one above, so "the USCIS office" is an I-751's or an N-400's (after-card-timeline-reach.test.ts).
