@@ -291,8 +291,15 @@ export interface RoadWindow {
   from: string;
   to: string;
   source: "estimate" | "posted" | "reported";
-  /** What dated it exactly, for scoring each kind (convex/estimateRecords.ts): DOL's line model, or bestWindow's basis. */
-  basis?: "line" | WindowBasis;
+  /**
+   * What dated it exactly, for scoring each kind (convex/estimateRecords.ts): DOL's line model, or bestWindow's basis.
+   * "nvc" is the day the National Visa Center should reach the case (src/lib/nvcOwnDay.ts), which ends no step.
+   */
+  basis?: "line" | WindowBasis | "nvc";
+  /** The day its wait began, where that isn't the step's own first day. */
+  started?: string;
+  /** What happened that day, over the bar's first day, where it isn't a filing. */
+  startedAs?: string;
   /** On a window from USCIS's posted time, the day USCIS posted it. */
   postedOn?: string;
   /** The likeliest day in it, where the estimate names one (DOL's line). */

@@ -13,6 +13,7 @@ import { dayNumber, daysBetween } from "@convex/lib/time";
 import { restingLabel, roadWindowWords, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
+import { NVC_REACHES } from "@/lib/nvcOwnDay";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { forCase, type CaseName } from "@/lib/myCase/whose";
@@ -148,7 +149,7 @@ function Answer({ heading, title, glance, path, window, finished, today }: { hea
   if (window && here && WINDOW_STEP[window.step] === here.key) {
     facts.push({
       key: "window",
-      term: windowSourceWords(window, day) ?? (window.to < today ? "Decision" : "Likely decided"),
+      term: window.basis === "nvc" ? NVC_REACHES : (windowSourceWords(window, day) ?? (window.to < today ? "Decision" : "Likely decided")),
       body: <span className="font-mono font-bold">{roadWindowWords(window, day, today)}</span>,
     });
   }
@@ -327,7 +328,7 @@ function PathRow({
             // Named on the span itself: moved left by its own share of its place, so it stays on the row.
             <div className="relative mt-2 h-5 text-sm font-semibold">
               <span className="absolute whitespace-nowrap" style={{ left: `${(at(window.from) + at(window.to)) / 2}%`, transform: `translateX(-${(at(window.from) + at(window.to)) / 2}%)` }}>
-                {window.to < today ? "Was likely" : "Likely"}
+                {window.basis === "nvc" ? "NVC reaches it" : window.to < today ? "Was likely" : "Likely"}
               </span>
             </div>
           ) : null}{" "}

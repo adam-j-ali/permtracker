@@ -16,11 +16,11 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const pic = windowPicture(w, today);
   if (!pic) return null;
   const day = (d: string) => shortDate(d) ?? d;
-  // A label near an end of the bar hangs inward, so it never runs off the card on a phone.
+  // "Today" near an end of the bar hangs inward, so it never runs off the card on a phone. A longer label is moved left
+  // by its own share of the bar's width that it stands at, which keeps it inside wherever its day is.
   const anchor = (at: number) => (at < 18 ? "translate-x-0" : at > 82 ? "-translate-x-full" : "-translate-x-1/2");
   const words = windowWords(w, pic, today);
-  // With no likeliest day the shaded span is named itself. Moving a label left by its own share of the bar's width
-  // that it stands at keeps it inside the card wherever the span is.
+  // With no likeliest day the shaded span is named itself.
   const mid = (pic.from + pic.to) / 2;
   const [from, to] = windowDays(w);
   // The bar's ends, each only when the line above hasn't just printed that day.
@@ -61,8 +61,8 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
         <div className="relative mt-1 min-h-6 text-sm text-muted-foreground">
           {pic.likely !== null ? (
             <span
-              className={cn("absolute top-0 whitespace-nowrap font-mono text-foreground", anchor(pic.likely))}
-              style={{ left: `${pic.likely}%` }}
+              className="absolute top-0 whitespace-nowrap font-mono text-foreground"
+              style={{ left: `${pic.likely}%`, transform: `translateX(-${pic.likely}%)` }}
             >
               {likelyLabel(w.likely!, today)}
             </span>

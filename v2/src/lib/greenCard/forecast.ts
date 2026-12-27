@@ -13,7 +13,7 @@ import type { NvcReading } from "@/lib/nvcTimes";
 import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
 import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
-import { nvcOwnDay, type NvcOwnDay } from "@/lib/nvcOwnDay";
+import { nvcOwnDay, nvcStartedAs, type NvcOwnDay } from "@/lib/nvcOwnDay";
 import { percentBehind } from "@/lib/queueAhead";
 import {
   buildPlan,
@@ -402,7 +402,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     nvc = nvcOwnDay(main, input.nvc, today);
     if (nvc) nowLine = nvc.line;
     if (nvc && !nvc.reach.reached)
-      nowWindow = { started: nvc.sent, startedAs: nvc.key === "cases" ? "Received" : "Sent", from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
+      nowWindow = { started: nvc.sent, startedAs: nvcStartedAs(nvc.key), from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
   }
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   if (!nowLine && nowId && dol.step !== nowId) {

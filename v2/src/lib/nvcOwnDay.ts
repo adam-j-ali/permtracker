@@ -10,6 +10,7 @@ import { NO_GREEN_CARD_BASES, greenCardPathOf, type GreenCardFields } from "@con
 import { daysBetween } from "@convex/lib/time";
 import { longDate } from "@convex/lib/months";
 import type { FigureTrend } from "@/components/data/FigureRow";
+import type { RoadWindow } from "@/lib/caseRoadView";
 import { nvcDirection } from "@/lib/nvcDirection";
 import { NVC_STEPS, NVC_TIMES_PATH, nvcReaches, nvcWeeks, type NvcReach, type NvcReading, type NvcStep } from "@/lib/nvcTimes";
 
@@ -72,6 +73,18 @@ export interface NvcOwnDay {
 }
 
 const day = (iso: string) => longDate(iso) ?? iso;
+
+/** What that day is, over the day itself, on every page that prints one. */
+export const NVC_REACHES = "NVC reaches your case";
+
+/** The same answer as a window, for the pages that list one a case; null once NVC is there, or its days have passed. */
+export function nvcWindow(own: NvcOwnDay | null, today: string): RoadWindow | null {
+  if (!own || own.reach.reached || own.reach.to < today) return null;
+  return { step: "consular", from: own.reach.from, to: own.reach.to, likely: own.reach.on, source: "estimate", basis: "nvc", started: own.sent, startedAs: nvcStartedAs(own.key) };
+}
+
+/** What the case's own day was, over the bar that starts on it. */
+export const nvcStartedAs = (key: NvcOwnStep): string => (key === "cases" ? "Received" : "Sent");
 
 /** The case's answer from the weekly readings (newest first), or null when it's waiting on nothing they can date. */
 export function nvcOwnDay(caseData: object, readings: readonly NvcReading[], today: string): NvcOwnDay | null {
