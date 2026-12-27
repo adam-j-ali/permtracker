@@ -16,6 +16,7 @@ const STORED: ChecksInput = {
     rfiClock: { test: { judged: 199, decided: 149, typicalMissDays: 4, insideShare: 0.392 } },
   },
   range: { share: 0.668, judged: 41091, kind: "out-of-sample" },
+  passedRange: { judged: 9265, inside: 8283, cases: 5012 },
   pwd: { decided: 9911, typicalMissDays: 1, within7Share: 0.987, through: "2026-11-03" },
   bulletin: { readers: 1853, reached: 1500, typicalMissMonths: 7.7, withinQuarterShare: 0.23 },
   seasonal: { "H-2A": { share: 0.528, cases: 43601 }, "CW-1": { share: 0.58, cases: 1200 } },
@@ -31,7 +32,7 @@ describe("estimateChecks", () => {
 
   it("gives a row for every check that has something to quote, in reading order", () => {
     expect(estimateChecks(STORED).map((r) => r.key)).toEqual([
-      "perm-line", "perm-range", "perm-passed", "perm-rfi", "pwd-day", "bulletin", "h2a", "cw1",
+      "perm-line", "perm-range", "perm-passed", "perm-passed-range", "perm-rfi", "pwd-day", "bulletin", "h2a", "cw1",
     ]);
   });
 
@@ -42,6 +43,7 @@ describe("estimateChecks", () => {
       basis: "10,119 cases DOL decided from October 14 to November 3, 2026, each dated as the line stood on the first day",
     });
     expect(by["perm-passed"]!.result).toBe('At least 9 days off, where answering "today" was at least 3 days');
+    expect(by["perm-passed-range"]).toMatchObject({ result: "89% decided inside it", basis: "5,012 such cases, checked once their 60 days had gone by" });
     expect(by["perm-rfi"]!.result).toBe("4 days typically, 39% inside the range");
     expect(by["pwd-day"]!.result).toBe("1 day typically, 99% within a week");
     expect(by["bulletin"]!.result).toBe("7.7 months typically, 23% within a quarter");

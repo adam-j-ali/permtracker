@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { printedRangeCheck } from "@/lib/rangeCoverage";
+import { passedRangeOf, printedRangeCheck } from "@/lib/rangeCoverage";
 import { estimateChecks, type CheckRow } from "@/lib/scorecard/checks";
 import { getBulletinCheck } from "./bulletinCheck";
 import { getNextStartGrade } from "./monthStarts";
@@ -26,6 +26,7 @@ export const getEstimateChecks = cache(async (): Promise<CheckRow[]> => {
   return estimateChecks({
     perm,
     range: printedRangeCheck(perm),
+    passedRange: passedRangeOf(perm?.passedRange),
     pwd: pwd?.tested ?? null,
     // A year past the cutoff: the distance the green card line tool quotes too.
     bulletin: bulletin?.[365] ?? null,

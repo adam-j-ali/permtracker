@@ -32,9 +32,9 @@ DOL's published average. `passed` re-measures that rule weekly against the two
 it replaced or could: DOL's average (filed + its average days) and the cases
 ahead at the pace. A case still waiting at END counts as late by at least END
 minus its date; a case that left the line another way (an RFI, a hold, a
-withdrawal) is not on this clock and is left out. `passedRange` follows the
-same cases from each weekly start day to the day 8 in 10 of them were decided,
-the last day the site prints, and tests it on start days it wasn't drawn from.
+withdrawal) is not on this clock and is left out. `passedRange` counts how many
+of the passed cases DOL decided inside the range the site prints for them, the
+next MAX_BAND_DAYS days, on every weekly start day that many days old.
 
 Read-only unless `--write`, which stores the summary in
 `perm_docs['estimator_backtest']` for /estimate-scorecard.
@@ -55,7 +55,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib_db import ET, Database, query_rows, write_doc  # noqa: E402
+from lib_db import ET, Database, query_rows, rowid_slices, write_doc  # noqa: E402
 from lib_pace_walk import days_for, year_end_days  # noqa: E402
 from lib_perm_line import line_on  # noqa: E402
 import ingest_case_status_direct as c  # noqa: E402
@@ -111,20 +111,6 @@ def frontier_at(db: Database, t0: date) -> tuple[str | None, int | None]:
         # DOL's page prints no month from Oct 31 2026; our own check's month as the census stood on t0.
         month = line_on(db, query_rows, t0.isoformat())
     return month, (int(avg) if avg else None)
-
-
-def first_moves(db: Database, t0: date) -> dict[str, tuple[date, str, bool]]:
-    """Each case's first status change on or after t0: (day, new status, final)."""
-    t0_ms = int(datetime(t0.year, t0.month, t0.day, tzinfo=ET).timestamp() * 1000)
-    return {
-        r[0]: (datetime.fromtimestamp(int(r[3]) / 1000, ET).date(), (r[1] or "").upper(), bool(int(r[2] or 0)))
-        for r in query_rows(
-            db,
-            "SELECT case_number, to_status, to_final, MIN(changed_at) FROM perm_case_events "
-            "WHERE changed_at >= ? AND source = ? GROUP BY case_number",
-            [t0_ms, c.SOURCE],
-        )
-    }
 
 
 def straggler_rate(cases_lo: list[dict], moves_lo: dict[str, tuple[date, str, bool]],
@@ -281,55 +267,16 @@ def coverage(bands: dict[str, tuple[date, date]], decided: dict[str, date], how:
     return {"judged": len(judged), "insideShare": round(inside / len(judged), 3) if judged else None}
 
 
-def rebuild(db: Database, t0: date) -> tuple[list[dict], dict[str, date]]:
-    t0_ms = int(datetime(t0.year, t0.month, t0.day, tzinfo=ET).timestamp() * 1000)
-    first_after = {
-        r[0]: (r[1], r[2])
-        for r in query_rows(
-            db,
-            "SELECT case_number, from_status, MIN(changed_at) FROM perm_case_events "
-            "WHERE changed_at >= ? AND source = ? GROUP BY case_number",
-            [t0_ms, c.SOURCE],
-        )
-    }
-    decided_at = {
-        r[0]: datetime.fromtimestamp(int(r[1]) / 1000, ET).date()
-        for r in query_rows(
-            db,
-            "SELECT case_number, MIN(changed_at) FROM perm_case_events WHERE changed_at >= ? "
-            "AND source = ? AND to_final = 1 AND from_status NOT LIKE 'CERTIFIED%' "
-            "AND from_status NOT LIKE 'DENIED%' AND from_status NOT LIKE 'WITHDRAWN%' "
-            "GROUP BY case_number",
-            [t0_ms, c.SOURCE],
-        )
-    }
-    cases = []
-    for cn, fd, cur, isf, ini in query_rows(
-        db,
-        # The employer's first two letters, for rival C's alphabetical order
-        # (two, because a name can start with a quote or a space).
-        "SELECT case_number, filing_date, current_status, is_final, upper(substr(trim(employer_name), 1, 2)) "
-        "FROM perm_case_status WHERE filing_date >= '2015-01-01' AND filing_date < ?",
-        [(t0 + timedelta(days=1)).isoformat()],
-    ):
-        st0 = ((first_after[cn][0] if cn in first_after else cur) or "").upper()
-        # Pending on T0 means its status that day was not final. "Final now or
-        # decided later" is not enough: a certification that expired after T0
-        # logs a final event after T0 without having been pending.
-        if is_final_status(st0) or not fd:
-            continue
-        cases.append({"cn": cn, "fd": fd, "m": fd[:7], "st0": st0, "l": initial_of(ini)})
-    return cases, decided_at
+def start_ms(d: date) -> int:
+    """The first moment of an Eastern day, as the event log stamps it."""
+    return int(datetime(d.year, d.month, d.day, tzinfo=ET).timestamp() * 1000)
 
 
 class Record:
-    """The status table and the event log read ONCE, then rebuilt as of any start day.
+    """The status table and the event log read ONCE, in slices, then rebuilt as of any start day in memory.
 
-    `rebuild` asks the database again for every start day; testing a dozen of
-    them each night would read the 430,000-row status table a dozen times.
-    This reads it once, and the events since the earliest start day once, and
-    answers `at(t0)` in memory with exactly rebuild's rules (pinned by
-    test_backtest_queue.py)."""
+    Asking the database for each start day would read the 430,000-row status table a dozen times a night. The slices
+    keep each statement short: the pages read the same database."""
 
     def __init__(self, status_rows: list, event_rows: list):
         self.status = [(cn, fd, (cur or "").upper(), initial_of(ini)) for cn, fd, cur, _isf, ini in status_rows
@@ -341,23 +288,39 @@ class Record:
 
     @classmethod
     def load(cls, db: Database, earliest: date) -> "Record":
-        e_ms = int(datetime(earliest.year, earliest.month, earliest.day, tzinfo=ET).timestamp() * 1000)
-        status = query_rows(
+        # The employer's first two letters, for rival C's alphabetical order (two, because a name can start with a
+        # quote or a space).
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+        status = [r for where, args in rowid_slices(db, "perm_case_status") for r in query_rows(
             db,
             "SELECT case_number, filing_date, current_status, is_final, upper(substr(trim(employer_name), 1, 2)) "
-            "FROM perm_case_status WHERE filing_date >= '2015-01-01' AND filing_date < '2099-01-01'",
-            [],
-        )
-        events = query_rows(
+            f"FROM perm_case_status WHERE {where} AND filing_date >= '2015-01-01' AND filing_date < '2099-01-01'",
+            args,
+        )]
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+        events = [r for where, args in rowid_slices(db, "perm_case_events") for r in query_rows(
             db,
             "SELECT case_number, from_status, to_status, to_final, changed_at FROM perm_case_events "
-            "WHERE changed_at >= ? AND source = ?",
-            [e_ms, c.SOURCE],
-        )
+            f"WHERE {where} AND changed_at >= ? AND source = ?",
+            [*args, start_ms(earliest), c.SOURCE],
+        )]
         return cls(status, events)
 
+    def first_moves(self, t0: date) -> dict[str, tuple[date, str, bool]]:
+        """Each case's first status change on or after t0: (day, new status, final)."""
+        out, t0_ms = {}, start_ms(t0)
+        for cn, evs in self.events.items():
+            first = next((e for e in evs if e[0] >= t0_ms), None)
+            if first:
+                out[cn] = (datetime.fromtimestamp(first[0] / 1000, ET).date(), first[2], bool(first[3]))
+        return out
+
     def at(self, t0: date) -> tuple[list[dict], dict[str, date], dict[str, str]]:
-        t0_ms = int(datetime(t0.year, t0.month, t0.day, tzinfo=ET).timestamp() * 1000)
+        """The cases pending on t0, the day DOL decided each after it, and what each decision was.
+
+        Pending means its status that day was not final. "Final now or decided later" is not enough: a certification
+        that expired after t0 logs a final event after t0 without having been pending."""
+        t0_ms = start_ms(t0)
         limit = (t0 + timedelta(days=1)).isoformat()
         cases, decided, how = [], {}, {}
         for cn, fd, cur, ini in self.status:
@@ -373,23 +336,6 @@ class Record:
                     how[cn] = to
                     break
         return cases, decided, how
-
-
-def decided_how(db: Database, t0: date) -> dict[str, str]:
-    """The status each case's first decision after t0 went TO. A withdrawal is
-    the employer's act, so the range test leaves it out like the scorecard."""
-    t0_ms = int(datetime(t0.year, t0.month, t0.day, tzinfo=ET).timestamp() * 1000)
-    return {
-        r[0]: (r[1] or "").upper()
-        for r in query_rows(
-            db,
-            "SELECT case_number, to_status, MIN(changed_at) FROM perm_case_events WHERE changed_at >= ? "
-            "AND source = ? AND to_final = 1 AND from_status NOT LIKE 'CERTIFIED%' "
-            "AND from_status NOT LIKE 'DENIED%' AND from_status NOT LIKE 'WITHDRAWN%' "
-            "GROUP BY case_number",
-            [t0_ms, c.SOURCE],
-        )
-    }
 
 
 def initial_of(prefix: str | None) -> str:
@@ -707,13 +653,13 @@ def survival_pct(pairs: list[tuple[date, date | None]], asof: date, p: int) -> i
     return None
 
 
-# ---- the last day of a case DOL's queue has passed (Dec 27 2026) -----------------
-# Its date is the rate DOL is deciding that group at. The rate also gave its last day, "eight in ten within 20 days",
-# and that held 62% of 15,332 (start days Sep 28 to Nov 23 2026): it treats every case alike, and the ones left behind
-# are slower. So the last day is measured by following them, from each weekly start day to their decisions. A case that
-# goes to an RFI or a hold on the way stays in the count, since it was given the date too; a withdrawal is left out.
-PASSED_PCT = 80
-# PERM_PASSED_AHEAD in convex/lib/expectedStage.ts; test_backtest_queue.py holds them equal.
+# ---- the range of a case DOL's queue has passed (Dec 27 2026) --------------------
+# Its date is the rate DOL is deciding that group at, and its range is the widest the site prints, the next
+# MAX_BAND_DAYS days. The rate gave the range its last day before, "eight in ten within 20 days", and that held 62% of
+# 15,332 (start days Sep 28 to Nov 23 2026): the rate treats every case alike, and the ones left behind are slower.
+# The share decided inside is counted from the same cases, never typed. A case that goes to an RFI or a hold on the
+# way stays in the count, since it was given the range too; a withdrawal is left out.
+# PASSED_AHEAD is PERM_PASSED_AHEAD in convex/lib/expectedStage.ts; test_backtest_queue.py holds them equal.
 PASSED_AHEAD = 2_000
 
 
@@ -727,30 +673,14 @@ def passed_group(cases: list[dict], decided: dict[str, date], how: dict[str, str
             and not withdrew(x["cn"], decided, how, end)}
 
 
-def passed_last_day(groups: list[tuple[date, dict[str, date | None]]], asof: date) -> tuple[int, float] | None:
-    """(the day by which PASSED_PCT of the followed cases were decided, their share), or the widest day the site prints
-    with the share decided by then when that day is further out."""
-    pairs = [(t, d) for t, g in groups for d in g.values()]
-    last = min(survival_pct(pairs, asof, PASSED_PCT) or MAX_BAND_DAYS, MAX_BAND_DAYS)
-    ended, followed = ended_by(pairs, asof, last)
-    return (last, round(ended / followed, 3)) if followed >= MIN_FOLLOWED else None
-
-
 def passed_range(groups: list[tuple[date, dict[str, date | None]]], end: date) -> dict | None:
-    """The last day the site prints, and how the same measure held on start days it wasn't drawn from, each judged once
-    its own last day has come."""
-    now = passed_last_day(groups, end)
-    if not now:
+    """Of the passed cases followed for the whole range, how many DOL decided inside it. A case is judged once for
+    each start day it was waiting on; `cases` counts it once."""
+    inside, judged = ended_by([(t, d) for t, g in groups for d in g.values()], end, MAX_BAND_DAYS)
+    if judged < MIN_FOLLOWED:
         return None
-    judged = held = 0
-    for i, (t, g) in enumerate(groups):
-        then = passed_last_day(groups[:i], t)
-        if then and (end - t).days >= then[0]:
-            judged += len(g)
-            held += sum(1 for d in g.values() if d is not None and (d - t).days <= then[0])
-    return {"lastDay": now[0], "share": now[1],
-            "cases": len({cn for t, g in groups if (end - t).days >= now[0] for cn in g}),
-            "judged": judged, "heldShare": round(held / judged, 3) if judged else None}
+    return {"lastDay": MAX_BAND_DAYS, "inside": inside, "judged": judged,
+            "cases": len({cn for t, g in groups if (end - t).days >= MAX_BAND_DAYS for cn in g})}
 
 
 def rfi_clock(follow: list[dict], asof: date) -> dict | None:
@@ -827,8 +757,14 @@ def main() -> int:
     if pace is None:
         print("::warning::backtest: fewer than 14 days of decisions before T0; nothing scored")
         return 0
-    cases, decided = rebuild(db, t0)
-    how = decided_how(db, t0)
+    # The passed cases' rate is measured over the two weeks before t0, so the record starts there at the latest.
+    lo = t0 - timedelta(days=14)
+    starts, t = [], end - timedelta(days=14)
+    while len(starts) < MAX_START_DAYS and pace_before(db, t) is not None:
+        starts.append(t)
+        t -= timedelta(days=7)
+    rec = Record.load(db, min([lo, *starts]))
+    cases, decided, how = rec.at(t0)
     window = (end - t0).days
     current, ahead = printed(cases, t0, pace, True, True)
     everyone, _ = printed(cases, t0, pace, False, False)
@@ -851,22 +787,14 @@ def main() -> int:
     }
     frontier, avg_days = frontier_at(db, t0)
     if frontier:
-        lo = t0 - timedelta(days=14)
-        cases_lo, _ = rebuild(db, lo)
-        rate = straggler_rate(cases_lo, first_moves(db, lo), lo, t0, frontier)
+        rate = straggler_rate(rec.at(lo)[0], rec.first_moves(lo), lo, t0, frontier)
         week = t0 - timedelta(days=7)
-        cases_week, _ = rebuild(db, week)
-        week_rate = straggler_rate(cases_week, first_moves(db, week), week, t0, frontier)
-        result["passed"] = passed_section(cases, first_moves(db, t0), t0, end, frontier, avg_days, rate, pace, week_rate)
+        week_rate = straggler_rate(rec.at(week)[0], rec.first_moves(week), week, t0, frontier)
+        result["passed"] = passed_section(cases, rec.first_moves(t0), t0, end, frontier, avg_days, rate, pace, week_rate)
     # Every weekly start day the record can test, oldest first, each scored
     # with the range the start days before it measured (out of sample). The
     # model the site reads pools the last month of start days.
-    starts, t = [], end - timedelta(days=14)
-    while len(starts) < MAX_START_DAYS and pace_before(db, t) is not None:
-        starts.append(t)
-        t -= timedelta(days=7)
     runs, model = [], None
-    rec = Record.load(db, min(starts)) if starts else None
     for t in sorted(starts):
         r = origin_run(db, rec, t, end, model)
         if r is None:

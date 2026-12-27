@@ -10,6 +10,7 @@ import {
   type CaseEstimate as Estimate,
   type CaseEstimateInput,
 } from "@/lib/caseEstimate";
+import { passedRangeHeld } from "@/lib/rangeCoverage";
 import { formatAsOf } from "@/lib/dolFormat";
 import { daysBetween } from "@convex/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -168,7 +169,7 @@ export function CaseEstimatePanel({
                 : est.modelId === "rfi-clock"
                   ? "Going by how RFIs have gone, between "
                 : est.modelId === "stragglers"
-                  ? "DOL has already passed this filing month. Going by how long cases like that have taken since, between "
+                  ? `DOL has already passed this filing month. ${passedRangeHeld(est.held)}: between `
                   : "Between "}
             <b>{fmtDate(est.earliestDate)}</b> and <b>{fmtDate(est.latestDate)}</b>.{" "}
           </>

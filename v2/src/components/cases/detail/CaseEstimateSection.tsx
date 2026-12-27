@@ -47,6 +47,7 @@ import { daysBetween, easternDay } from "@/lib/time";
 import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { caseStepEstimate, caseStepInputOf, waitsOnDol } from "@/lib/caseStepEstimate";
 import { holidayLine, type CaseEstimate } from "@/lib/caseEstimate";
+import { passedRangeHeld } from "@/lib/rangeCoverage";
 import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
@@ -112,7 +113,7 @@ function rangeCaption(est: Extract<CaseEstimate, { kind: "date" }>): string {
     case "rfi-clock":
       return "going by how RFIs have gone";
     case "stragglers":
-      return "going by cases DOL had passed";
+      return passedRangeHeld(est.held);
     default:
       return "";
   }

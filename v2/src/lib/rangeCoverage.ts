@@ -4,8 +4,8 @@
  * the rules; the reader is src/lib/db/rangeCoverage.ts.
  */
 
-import { formatInt, formatShareOf } from "@/lib/format";
-import { SERVED_MIN_JUDGED, type MeasuredBucket, type PassedRange, type RangeCoverage } from "@/lib/perm";
+import { formatInt } from "@/lib/format";
+import { MAX_BAND_DAYS, SERVED_MIN_JUDGED, type MeasuredBucket, type PassedRange, type RangeCoverage } from "@/lib/perm";
 
 /*
  * NO FALLBACK ON AGE (owner, Oct 8 2026). The newest measurement is always
@@ -42,26 +42,24 @@ function bucketsOf(raw: unknown): MeasuredBucket[] {
   return out;
 }
 
-function passedOf(raw: Partial<Record<keyof PassedRange, Num>> | null | undefined): PassedRange | null {
-  const { lastDay, share, cases, judged, heldShare } = raw ?? {};
-  if (!isNum(lastDay) || !isNum(share) || !isNum(cases) || !isNum(judged)) return null;
-  if (lastDay < 1 || share <= 0 || share > 1 || cases < 1) return null;
-  return { lastDay, share, cases, judged, heldShare: isNum(heldShare) ? heldShare : null };
+/** The passed cases' check, when it judged the range the site prints now and enough cases to quote. */
+export function passedRangeOf(raw: BacktestRangeFields["passedRange"]): PassedRange | null {
+  const { lastDay, judged, inside, cases } = raw ?? {};
+  if (lastDay !== MAX_BAND_DAYS || !isNum(judged) || !isNum(inside) || !isNum(cases)) return null;
+  if (judged < SERVED_MIN_JUDGED || inside < 0 || inside > judged || cases < 1) return null;
+  return { judged, inside, cases };
 }
 
-/** How long cases DOL's queue had passed went on to take, in a sentence. */
-export function passedRangeText(p: PassedRange): string {
-  return `Of ${formatInt(p.cases)} cases still in review after DOL passed their month, ${formatShareOf(p.share, 1)} were decided in the next ${p.lastDay} days.`;
-}
+/** "8 in 10", rounded down, so the words never claim more than the check held. */
+const inTen = (p: PassedRange) => `${Math.floor((10 * p.inside) / p.judged)} in 10`;
 
-/** The same, with how it held on cases it wasn't drawn from once there are enough of them. */
-export function passedRangeCaveat(p: PassedRange): string {
-  const held =
-    p.heldShare !== null && p.judged >= SERVED_MIN_JUDGED
-      ? ` Tested on ${formatInt(p.judged)} cases the range wasn't drawn from, ${formatShareOf(p.heldShare, 1)} were decided inside it.`
-      : "";
-  return passedRangeText(p) + held;
-}
+/** How often the range held for a case like the reader's, for beside its days; what the range is until that's checked. */
+export const passedRangeHeld = (p: PassedRange | undefined) =>
+  p ? `${inTen(p)} cases like this were decided within ${MAX_BAND_DAYS} days` : `The range is the next ${MAX_BAND_DAYS} days`;
+
+/** The same with what it was counted on, for an explanation or a page with no case. */
+export const passedRangeText = (p: PassedRange) =>
+  `Of ${formatInt(p.cases)} cases still in review after DOL passed their month, ${inTen(p)} were decided within ${MAX_BAND_DAYS} days.`;
 
 export function parseRangeCoverage(json: string): RangeCoverage | null {
   try {
@@ -71,7 +69,7 @@ export function parseRangeCoverage(json: string): RangeCoverage | null {
       rangeCoverage?: { judged?: number; insideShare?: number | null } | null;
       rangeModel?: { buckets?: unknown; judgeDays?: number } | null;
       servedRange?: { judged?: number; insideShare?: number | null; stuckShare?: number | null } | null;
-      passedRange?: Partial<Record<keyof PassedRange, Num>> | null;
+      passedRange?: BacktestRangeFields["passedRange"];
     };
     const judged = d.rangeCoverage?.judged ?? 0;
     const inside = d.rangeCoverage?.insideShare;
@@ -93,7 +91,7 @@ export function parseRangeCoverage(json: string): RangeCoverage | null {
           ? { judged: s.judged, insideShare: s.insideShare, stuckShare: s.stuckShare }
           : null;
     }
-    const passed = passedOf(d.passedRange);
+    const passed = passedRangeOf(d.passedRange);
     if (passed) out.passed = passed;
     return out;
   } catch {
@@ -106,6 +104,7 @@ export interface BacktestRangeFields {
   rangeCoverage?: { judged: number; insideShare: number | null } | null;
   rangeModel?: { buckets?: unknown; judgeDays?: number } | null;
   servedRange?: { judged?: number; insideShare?: number | null; stuckShare?: number | null } | null;
+  passedRange?: ({ lastDay?: number } & Partial<PassedRange>) | null;
 }
 
 /** How often the range the site prints near the front held, and on what. */

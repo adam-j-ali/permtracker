@@ -475,6 +475,18 @@ def counted_slices(db, table: str, col: str, first: str, last: str,
             yield f"{col} >= ? AND {col} < ?", [start, hi]
 
 
+def rowid_slices(db, table: str, budget: int = SLICE_ROWS) -> Iterator[tuple[str, list]]:
+    """Every row of `table` as conditions that each hold at most `budget` rows, for a script that needs the whole table
+    without holding the page reads beside it: `rowid >= ? AND rowid < ?`, end to end. `table` is the caller's constant."""
+    # Two reads, since SQLite finds only one end at a time without opening every row.
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    first, last = (query_rows(db, f"SELECT {end}(rowid) FROM {table}", [])[0][0] for end in ("MIN", "MAX"))
+    if first is None:
+        return
+    for a in range(int(first), int(last) + 1, budget):
+        yield "rowid >= ? AND rowid < ?", [a, a + budget]
+
+
 def _cut_day(db, table: str, col: str, day: str, n: int, budget: int) -> Iterator[tuple[str, list]]:
     """One crowded day as row-id ranges of `budget` rows, each bound read off the index at its offset."""
     def rowid_at(offset: int) -> int:

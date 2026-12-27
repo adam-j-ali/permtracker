@@ -30,6 +30,11 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { getDisclosureStats, getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
+import { getRangeCoverage } from "@/lib/db/rangeCoverage";
+import { formatInt } from "@/lib/format";
+import { MAX_BAND_DAYS, type PassedRange } from "@/lib/perm";
+import { passedRangeText } from "@/lib/rangeCoverage";
+import { PERM_PASSED_AHEAD } from "@convex/lib/expectedStage";
 import { SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
@@ -104,12 +109,22 @@ const SPREAD = [
  * population a median ran over. Each row names the page, the operation and the
  * denominator, because the denominator is where these things go wrong.
  */
-const TRACE: {
+interface Traced {
   figure: string;
   where: { href: string; label: string };
   how: string;
   population: string;
-}[] = [
+}
+
+/** The range a case DOL's queue has passed is given, with how often it has held, as the nightly check left it. */
+const passedRangeTraced = (held: PassedRange | undefined): Traced => ({
+  figure: "Range for a PERM case DOL's queue has passed",
+  where: { href: "/estimate-scorecard", label: "Estimate scorecard" },
+  how: `The next ${MAX_BAND_DAYS} days, the widest range we give for any PERM. Once a case's ${MAX_BAND_DAYS} days have gone by, we count whether DOL decided it in them, and that share is printed beside the range.${held ? ` ${passedRangeText(held)}` : ""}`,
+  population: `Cases still in analyst review with DOL already on a later filing month, and ${formatInt(PERM_PASSED_AHEAD)} or fewer cases ahead. One the employer withdrew is left out, and one that went to an audit or a request for information counts.`,
+});
+
+const TRACE: Traced[] = [
   {
     figure: "Analyst review queue month",
     where: { href: "/perm-queue#wait", label: "Processing times" },
@@ -276,9 +291,10 @@ const SOURCES = [
 ] as const;
 
 export default async function MethodologyPage() {
-  // The status table is a section the page can live without: a failed read leaves it out.
-  const [stats, freshness] = await Promise.all([
+  // The status table and the measured range are parts the page can live without: a failed read leaves them out.
+  const [stats, coverage, freshness] = await Promise.all([
     getDisclosureStats(),
+    getRangeCoverage().catch(softFail("methodology.getRangeCoverage", null)),
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("methodology.getFreshness", {})),
   ]);
   const corpus = stats?.uniqueCases ?? null;
@@ -440,7 +456,7 @@ export default async function MethodologyPage() {
             search and opens on demand; the figure and where it lives are the
             row a reader scans. Measured 2026-09-13: this page was 87% prose. */}
         <DisclosureList
-          items={TRACE.map((t) => ({
+          items={[...TRACE, passedRangeTraced(coverage?.passed)].map((t) => ({
             term: t.figure,
             hint: t.where.label,
             body: (

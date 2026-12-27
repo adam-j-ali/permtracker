@@ -914,6 +914,8 @@ export interface EstimatorBacktest {
   /** The measured ranges by distance and their out-of-sample test (src/lib/rangeCoverage.ts reads them). */
   rangeModel?: BacktestRangeFields["rangeModel"];
   servedRange?: BacktestRangeFields["servedRange"];
+  /** The range given to a case DOL's queue has passed, checked (passedRangeOf reads it). */
+  passedRange?: BacktestRangeFields["passedRange"];
   /**
    * Cases DOL's line had already passed, dated by the measured rate DOL finishes them, beside DOL's own average
    * (scripts/backtest_queue.py, "passed"). Read only through `estimateChecks`, which checks every number.

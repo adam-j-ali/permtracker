@@ -6,9 +6,10 @@ from datetime import date
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from datetime import datetime, timedelta
 from lib_sqlite_shim import SqliteTurso
+from lib_db import query_rows, rowid_slices
 import ingest_case_status_direct as core
 from backtest_queue import (rfi_followups, ET, HORIZON_BUCKETS, MAX_BAND_DAYS, ATTORNEY_SLOW_DAYS, bound_range, rfi_clock, rfi_dates, survival_pct, RANGE_MIN_DECIDED, RANGE_ORIGINS_KEPT, Record, band, coverage,
-                            days_in_month, is_final_status, near_set, PASSED_AHEAD, passed_group, passed_last_day,
+                            days_in_month, is_final_status, near_set, PASSED_AHEAD, passed_group,
                             passed_range, passed_section, predict, printed, range_model,
                             range_samples, rival_c, score, score_floor, served_coverage, served_range,
                             straggler_rate)
@@ -162,6 +163,21 @@ check(how == {"cert": "CERTIFIED", "wd": "WITHDRAWN"}, "and what it went to")
 check(by["back"]["l"] == "E", "the employer's initial skips a leading quote")
 got2, dec2, _ = rec.at(date(2026, 9, 26))
 check("cert" not in {x["cn"] for x in got2} and "cert" not in dec2, "a case decided before a later T0 is not pending then")
+check(rec.first_moves(date(2026, 9, 21))["back"] == (date(2026, 9, 22), "ANALYST REVIEW", False) and "exp" not in rec.first_moves(date(2026, 9, 21)),
+      "a case's first move on or after a day, whatever it moved to")
+
+# Read from the tables in slices, the record is the same one.
+tables = SqliteTurso()
+tables.script(["CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER, employer_name TEXT)",
+               "CREATE TABLE perm_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT, to_status TEXT, to_final INTEGER, source TEXT)"])
+tables.conn.executemany("INSERT INTO perm_case_status VALUES (?,?,?,?,?)", status)
+tables.conn.executemany("INSERT INTO perm_case_events VALUES (?,?,?,?,?,?)",
+                        [(cn, at, fr, to, tf, core.SOURCE) for cn, fr, to, tf, at in events] + [("rfi", ms(date(2026, 9, 27)), "RFI ISSUED", "DENIED", 1, "elsewhere")])
+check(Record.load(tables, date(2026, 9, 1)).at(T0) == (got, dec, how), "read from the tables, our own checks only, the same record")
+got_rows = [r[0] for w, a in rowid_slices(tables, "perm_case_status", 3) for r in query_rows(tables, f"SELECT case_number FROM perm_case_status WHERE {w}", a)]
+check(got_rows == [s[0] for s in status], "slices of three hold every row once, in order")
+tables.conn.execute("DELETE FROM perm_case_events")
+check(list(rowid_slices(tables, "perm_case_events")) == [], "an empty table has no slices")
 
 # ---- the measured range ----------------------------------------------------
 END = date(2026, 10, 7)
@@ -238,10 +254,12 @@ for i in range(300):
 check(survival_pct([(start, start + timedelta(days=5))] * 60, asof, 50) == 5, "the day half the watched starts had ended")
 check(survival_pct([(start, None)] * 10, asof, 50) is None, "too few watched: no reading")
 
-# ---- the last day of a case DOL's queue has passed ------------------------------
+# ---- the range of a case DOL's queue has passed ------------------------------
 import re
 ts = (pathlib.Path(__file__).resolve().parent.parent / "convex/lib/expectedStage.ts").read_text()
 check(int(re.search(r"PERM_PASSED_AHEAD = ([\d_]+)", ts).group(1)) == PASSED_AHEAD, "the site's own count of cases ahead")
+ts = (pathlib.Path(__file__).resolve().parent.parent / "convex/lib/perm/calculators/decisionPace.ts").read_text()
+check(int(re.search(r"MAX_BAND_DAYS = (\d+)", ts).group(1)) == MAX_BAND_DAYS, "the site's own widest range")
 s0 = date(2026, 9, 14)
 line = [{"cn": cn, "fd": "2025-11-04", "m": m, "st0": st} for cn, m, st in
         (("in", "2025-11", "ANALYST REVIEW"), ("front", "2025-12", "ANALYST REVIEW"), ("rfi", "2025-11", "RFI ISSUED"),
@@ -253,19 +271,14 @@ check(grp == {"in": s0 + timedelta(days=3), "after": None},
 check(passed_group(line, {}, {}, {"in": 5}, None, s0) == {}, "no month from DOL, nobody has been passed")
 def week(t, *days):
     return (t, {f"{t}-{i}": t + timedelta(days=d) if d is not None else None for i, d in enumerate(days)})
-# 100 followed 70 days: 60 decided by day 5, 25 more by day 40, 15 still waiting. 8 in 10 is day 40.
-one = week(s0, *([5] * 60 + [40] * 25 + [None] * 15))
-check(passed_last_day([one], s0 + timedelta(days=70)) == (40, 0.85), "the day 8 in 10 of the followed cases were decided")
-check(passed_last_day([one], s0 + timedelta(days=30)) is None, "nobody followed that far yet: no last day")
-slow = week(s0, *([5] * 60 + [None] * 40))
-check(passed_last_day([slow], s0 + timedelta(days=70)) == (MAX_BAND_DAYS, 0.6), "never past the widest range, with its own share")
-two = week(s0 + timedelta(days=49), *([10] * 50 + [45] * 50))
-pr = passed_range([one, two], s0 + timedelta(days=91))
-check(pr["judged"] == 100 and pr["heldShare"] == 0.5, "the second week is judged by the day the first week gave it: 40")
-# Day 40 is 135 of 200 over both; the second week has been followed 42 days, so from day 43 the first speaks alone.
-check((pr["lastDay"], pr["share"]) == (43, 0.85), "today's day counts each week only as far as it's been followed")
-check(pr["cases"] == 100, "only the cases followed that far are counted")
-check(passed_range([week(s0, *([5] * 60 + [None] * 40))], s0 + timedelta(days=30)) is None, "too short a record prints none")
+# Followed 70 days: 60 decided by day 5, 25 more by day 40, 5 on day 61, 10 still waiting. The later week is too new.
+old, new = week(s0, *([5] * 60 + [40] * 25 + [61] * 5 + [None] * 10)), week(s0 + timedelta(days=49), *([10] * 100))
+check(passed_range([old, new], s0 + timedelta(days=70)) == {"lastDay": MAX_BAND_DAYS, "inside": 85, "judged": 100, "cases": 100},
+      "only cases whose whole range has gone by are judged, and one decided the day after it is outside")
+again = (s0 + timedelta(days=7), {cn: d for cn, d in old[1].items() if d is None or d > s0 + timedelta(days=7)})
+pr = passed_range([old, again], s0 + timedelta(days=70))
+check((pr["judged"], pr["cases"]) == (140, 100), "a case waiting on two start days is judged on each, and counted once")
+check(passed_range([new], s0 + timedelta(days=70)) is None, "too short a record says nothing")
 clk = rfi_clock(follow, asof)
 check(clk and clk["leaveDays"]["p50"] == 31, "cases leave RFI on day 31 of our record")
 check(clk and clk["afterLeaveDays"]["p50"] in (4, 5), "decided a few days after leaving")

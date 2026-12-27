@@ -395,6 +395,7 @@ export {
   // Callers must render every model returned, with its own label and source,
   // rather than picking one and presenting it as the answer.
   boundISO,
+  MAX_BAND_DAYS,
   estimateQueueDecision,
   measureFrontierAdvance,
   measureFrontierAdvanceRange,

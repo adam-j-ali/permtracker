@@ -21,7 +21,7 @@ const STRAGGLERS = {
 };
 const COVERAGE = {
   insideShare: 0.3, judged: 8000, within7Share: 0.8, through: "2026-08-17",
-  passed: { lastDay: 46, share: 0.805, cases: 9012, judged: 3630, heldShare: 0.653 },
+  passed: { judged: 9265, inside: 8283, cases: 5012 },
 };
 const MONTHS = [
   { filingMonth: "2025-08", total: 9000, pending: 1041, decided: 7959, decidedPct: 88, analystReview: 527 },

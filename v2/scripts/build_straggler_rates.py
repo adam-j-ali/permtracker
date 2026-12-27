@@ -121,7 +121,7 @@ def measure(db, now_ms: int | None = None) -> dict | None:
         "otherExits": other,
         "dailyRate": round(rate, 5),
         "medianDays": days_for(rate, 0.5),
-        # Unread by the site since Dec 27 2026 (the last day comes from backtest_queue.py's passedRange), but a release
+        # Unread by the site since Dec 27 2026 (the range is the widest the site prints), but a release
         # from before then gives no date without it: drop it once that release can't come back.
         "p80Days": days_for(rate, 0.8),
     }

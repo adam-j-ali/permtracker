@@ -14,12 +14,13 @@
  * because these docs are written by Python and a renamed field must read as "no check", not as NaN.
  */
 
-import { formatInt, formatShare } from "@/lib/format";
+import { formatInt, formatShare, formatShareOf } from "@/lib/format";
+import { MAX_BAND_DAYS, type PassedRange } from "@/lib/perm";
 import { COUNT_RULE_SET, type StartGrade } from "@/lib/monthStart";
 import { longDate, monthYear } from "@convex/lib/months";
 
 export interface CheckRow {
-  key: "perm-line" | "perm-range" | "perm-passed" | "perm-rfi" | "perm-month-start" | "pwd-day" | "bulletin" | "h2a" | "h2b" | "cw1";
+  key: "perm-line" | "perm-range" | "perm-passed" | "perm-passed-range" | "perm-rfi" | "perm-month-start" | "pwd-day" | "bulletin" | "h2a" | "h2b" | "cw1";
   /** What's estimated, as a reader would ask it. */
   estimate: string;
   /** The result, short: "3 days", "87% within a week". */
@@ -50,6 +51,8 @@ export interface ChecksInput {
   } | null;
   /** The printed range near the front (printedRangeCheck in src/lib/rangeCoverage.ts). */
   range?: { share: number; judged: number; kind: "out-of-sample" | "in-sample" | "pace-rule" } | null;
+  /** The range given to a case the line has passed (passedRangeOf in src/lib/rangeCoverage.ts). */
+  passedRange?: PassedRange | null;
   /** The wage-request day's newest tested start day (src/lib/pwdDay.ts `tested`). */
   pwd?: { decided: number; typicalMissDays: number; within7Share: number | null; through: string } | null;
   /** The bulletin backtest a year past the cutoff (src/lib/bulletinCheck.ts, gap 365). */
@@ -68,7 +71,7 @@ export function dayRange(from: string, to: string): string {
 }
 
 /** The PERM rows, for a guide about PERM dates alone. */
-export const PERM_CHECKS: readonly CheckRow["key"][] = ["perm-line", "perm-range", "perm-passed", "perm-rfi", "perm-month-start"];
+export const PERM_CHECKS: readonly CheckRow["key"][] = ["perm-line", "perm-range", "perm-passed", "perm-passed-range", "perm-rfi", "perm-month-start"];
 
 export function estimateChecks(input: ChecksInput): CheckRow[] {
   const out: CheckRow[] = [];
@@ -117,6 +120,16 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
       estimate: "When DOL decides a PERM case its line has already passed",
       result: `At least ${days(rateFloor)} off${nowFloor !== null ? `, where answering "today" was at least ${days(nowFloor)}` : ""}`,
       basis: `${formatInt(rateCases)} such cases, the ones still waiting counted at the days they're late${t0 && end ? `, ${dayRange(String(p?.t0), String(p?.end))}` : ""}`,
+    });
+  }
+
+  const passed = input.passedRange ?? null;
+  if (passed) {
+    out.push({
+      key: "perm-passed-range",
+      estimate: `The range given with that date, the next ${MAX_BAND_DAYS} days`,
+      result: `${formatShareOf(passed.inside, passed.judged)} decided inside it`,
+      basis: `${formatInt(passed.cases)} such cases, checked once their ${MAX_BAND_DAYS} days had gone by`,
     });
   }
 

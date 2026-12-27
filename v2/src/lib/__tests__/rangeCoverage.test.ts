@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseRangeCoverage, passedRangeCaveat, passedRangeText } from "../rangeCoverage";
+import { MAX_BAND_DAYS, SERVED_MIN_JUDGED } from "@/lib/perm";
+import { parseRangeCoverage, passedRangeHeld, passedRangeText } from "../rangeCoverage";
 
 const DOC = JSON.stringify({
   end: "2026-10-04",
@@ -22,22 +23,29 @@ describe("parseRangeCoverage", () => {
     expect(parseRangeCoverage(DOC)).toEqual(expect.objectContaining({ judged: 8023, through: "2026-10-04" }));
   });
 
-  const PASSED = { lastDay: 46, share: 0.805, cases: 9012, judged: 3630, heldShare: 0.653 };
+  const PASSED = { judged: 9265, inside: 8283, cases: 5012 };
+  const STORED = { ...PASSED, lastDay: MAX_BAND_DAYS };
   const withPassed = (passedRange: unknown) => parseRangeCoverage(JSON.stringify({ ...JSON.parse(DOC), passedRange }))?.passed;
 
-  it("reads the passed cases' last day, and nothing from a broken one", () => {
-    expect(withPassed(PASSED)).toEqual(PASSED);
-    expect(withPassed({ ...PASSED, heldShare: null })?.heldShare).toBeNull();
-    for (const bad of [null, { ...PASSED, lastDay: 0 }, { ...PASSED, share: 1.2 }, { ...PASSED, cases: 0 }, { lastDay: 46 }]) {
+  it("reads the passed cases' check only when it judged the range the site prints, on enough cases", () => {
+    expect(withPassed(STORED)).toEqual(PASSED);
+    for (const bad of [
+      null,
+      PASSED,
+      { ...STORED, lastDay: MAX_BAND_DAYS - 1 },
+      { ...STORED, inside: STORED.judged + 1 },
+      { ...STORED, judged: SERVED_MIN_JUDGED - 1, inside: 1 },
+      { ...STORED, cases: 0 },
+    ]) {
       expect(withPassed(bad)).toBeUndefined();
     }
   });
 
-  it("quotes how the last day held only once enough cases tested it", () => {
-    expect(passedRangeText(PASSED)).toContain("Of 9,012 cases");
-    expect(passedRangeText(PASSED)).toContain("in the next 46 days");
-    expect(passedRangeCaveat(PASSED)).toContain("Tested on 3,630 cases the range wasn't drawn from, 65%");
-    expect(passedRangeCaveat({ ...PASSED, judged: 999 })).toBe(passedRangeText(PASSED));
+  it("rounds the share down, so the words never claim more than the check held", () => {
+    expect(passedRangeHeld(PASSED)).toBe("8 in 10 cases like this were decided within 60 days"); // 89.4%
+    expect(passedRangeHeld({ ...PASSED, judged: 1000, inside: 900 })).toMatch(/^9 in 10 /);
+    expect(passedRangeText(PASSED)).toMatch(/^Of 5,012 cases .* 8 in 10 were decided within 60 days\.$/);
+    expect(passedRangeHeld(undefined)).toBe("The range is the next 60 days");
   });
 
   const MODEL = JSON.stringify({

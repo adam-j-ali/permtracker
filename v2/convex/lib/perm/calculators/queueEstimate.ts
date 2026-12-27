@@ -156,17 +156,14 @@ export interface MeasuredBucket extends MeasuredRangeRow {
   stuckShare: number | null;
 }
 
-/** How long the cases DOL's queue had passed took to be decided, followed from weekly start days (backtest_queue.py). */
+/** How often DOL decided a case its queue had passed inside the range such a case is given (scripts/backtest_queue.py). */
 export interface PassedRange {
-  /** The day by which 8 in 10 of them were decided, counted from the start day; never past the widest range. */
-  lastDay: number;
-  /** Share decided by then, 0 to 1. */
-  share: number;
-  /** Cases followed at least that long. */
-  cases: number;
-  /** Cases on start days the last day wasn't drawn from, and the share of them decided by it. */
+  /** Cases judged once their whole range had gone by, once for each start day they were waiting on. */
   judged: number;
-  heldShare: number | null;
+  /** How many of those DOL decided inside it. */
+  inside: number;
+  /** The same cases, each counted once. */
+  cases: number;
 }
 
 /** The backtest's measurement of the printed range, as the caveat quotes it. */
