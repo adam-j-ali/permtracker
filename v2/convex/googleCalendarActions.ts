@@ -888,14 +888,22 @@ export const syncCaseCalendarEvents = internalAction({
         }
       }
 
-      // 7. Update case with new event IDs
-      await ctx.runMutation(
+      // 7. Update case with new event IDs. When something else wrote the case's ids meanwhile (a second sync, a clearing,
+      // the case deleted), these events have no place to be kept by, so they come off again.
+      const kept = await ctx.runMutation(
         internal.googleCalendarSync.updateCaseCalendarEventIds,
         {
           caseId,
           calendarEventIds: Object.fromEntries(CALENDAR_EVENT_SLOTS.map((slot) => [slot, newEventIds[slot]])),
+          was: Object.fromEntries(Object.entries(existingEventIds ?? {}).filter((e): e is [string, string] => typeof e[1] === "string")),
         }
       );
+      if (!kept) {
+        for (const eventId of Object.values(newEventIds)) {
+          if (eventId) await ctx.runAction(internal.googleCalendarActions.deleteCalendarEvent, { userId, eventId });
+        }
+        eventsCreated = 0;
+      }
 
       log.info('Synced case', { resourceId: caseId, eventsDeleted, eventsCreated });
 
@@ -989,6 +997,9 @@ export const clearAllCalendarEvents = internalAction({
     const { userId } = args;
 
     try {
+      // A sync of every case still running stops here, or it would put dates back behind the clearing.
+      await ctx.runMutation(internal.googleCalendarSync.markCalendarJob, { userId });
+
       // 1. Get valid access token (will refresh if expired)
       const accessToken = await ctx.runAction(
         internal.googleCalendarActions.getValidAccessToken,
@@ -1196,10 +1207,20 @@ export const clearAllEvents = action({
   },
 });
 
-/** Sync these cases one after another, about ten a second at most, well under Google's limit. */
-async function syncEach(ctx: ActionCtx, userId: Id<"users">, caseIds: Id<"cases">[]): Promise<{ synced: number; failed: number; events: number }> {
+/** Whether the job marked `at` is still the newest over this person's calendar, which is still connected and on. */
+async function stillNewest(ctx: ActionCtx, userId: Id<"users">, at: number | null): Promise<boolean> {
+  const now = await ctx.runQuery(internal.googleAuth.shouldSyncCalendar, { userId });
+  return now.shouldSync && at !== null && now.resyncAt === at;
+}
+
+/**
+ * Sync these cases one after another, about ten a second at most, well under Google's limit. It stops before the next
+ * case once the calendar is cleared or disconnected, or a newer sync starts, so nothing is put back after either.
+ */
+async function syncEach(ctx: ActionCtx, userId: Id<"users">, caseIds: Id<"cases">[], at: number | null): Promise<{ synced: number; failed: number; events: number }> {
   const sum = { synced: 0, failed: 0, events: 0 };
   for (const caseId of caseIds) {
+    if (!(await stillNewest(ctx, userId, at))) break;
     try {
       const result = await ctx.runAction(internal.googleCalendarActions.syncCaseCalendarEvents, { userId, caseId });
       sum.events += result.eventsCreated;
@@ -1229,14 +1250,13 @@ const EVERY_CASE_PART = 60;
 export const syncEveryCase = internalAction({
   args: { userId: v.id("users"), at: v.number(), left: v.optional(v.array(v.id("cases"))) },
   handler: async (ctx, args): Promise<void> => {
-    const eligibility = await ctx.runQuery(internal.googleAuth.shouldSyncCalendar, { userId: args.userId });
-    if (!eligibility.shouldSync || eligibility.resyncAt !== args.at) return;
+    if (!(await stillNewest(ctx, args.userId, args.at))) return;
     const all: Id<"cases">[] =
       args.left ??
       (await ctx.runQuery(internal.cases.listForSync, { userId: args.userId }))
         .filter((c: { calendarSyncEnabled?: boolean }) => c.calendarSyncEnabled !== false)
         .map((c: { _id: Id<"cases"> }) => c._id);
-    await syncEach(ctx, args.userId, all.slice(0, EVERY_CASE_PART));
+    await syncEach(ctx, args.userId, all.slice(0, EVERY_CASE_PART), args.at);
     const left = all.slice(EVERY_CASE_PART);
     if (left.length > 0) await ctx.scheduler.runAfter(0, internal.googleCalendarActions.syncEveryCase, { ...args, left });
   },
@@ -1293,7 +1313,8 @@ export const syncAllCases = action({
     }
 
     // 4. Sync each case
-    const { synced, failed, events } = await syncEach(ctx, userId, casesToSync.map((c: { _id: Id<"cases"> }) => c._id));
+    const at = await ctx.runMutation(internal.googleCalendarSync.markCalendarJob, { userId });
+    const { synced, failed, events } = await syncEach(ctx, userId, casesToSync.map((c: { _id: Id<"cases"> }) => c._id), at);
 
     log.info('Bulk sync complete', { synced, total: casesToSync.length, failed });
 

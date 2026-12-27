@@ -72,3 +72,30 @@ describe("the dates already saved go on a calendar", () => {
     expect((await user.query(api.cases.getCasesWithEventsCount, {})).ahead).toBeLessThan(ahead);
   });
 });
+
+describe("two jobs over one calendar", () => {
+  it("a newer one outranks an older one even in the same millisecond, and a sync that lost the case stores nothing", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-01T15:00:00Z") });
+    try {
+      const t = createTestContext();
+      const user = await createAuthenticatedContext(t);
+      await t.run((ctx) => ctx.db.insert("userProfiles", { ...buildDefaultProfile(user.userId), googleCalendarConnected: true }));
+      const mark = () => t.mutation(internal.googleCalendarSync.markCalendarJob, { userId: user.userId });
+      const [first, second] = [await mark(), await mark()];
+      expect(second).toBeGreaterThan(first!);
+      expect((await t.query(internal.googleAuth.shouldSyncCalendar, { userId: user.userId })).resyncAt).toBe(second);
+
+      const caseId = await user.mutation(api.cases.create, { employerName: "Test Employer Inc", positionTitle: "Engineer", beneficiaryIdentifier: "JD", caseStatus: "eta9089", progressStatus: "filed" });
+      const store = (rfi: string, was: Record<string, string>) => t.mutation(internal.googleCalendarSync.updateCaseCalendarEventIds, { caseId, calendarEventIds: { rfi_due: rfi }, was });
+      const stored = async () => (await t.run((ctx) => ctx.db.get(caseId)))?.calendarEventIds;
+      expect(await store("one", {})).toBe(true);
+      expect(await store("late", {})).toBe(false);
+      expect(await stored()).toEqual({ rfi_due: "one" });
+      expect(await store("two", { rfi_due: "one" })).toBe(true);
+      await t.run((ctx) => ctx.db.patch(caseId, { deletedAt: Date.now() }));
+      expect(await store("three", { rfi_due: "two" })).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

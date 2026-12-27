@@ -181,14 +181,39 @@ export const updateCaseCalendarEventIds = internalMutation({
       stem_validation_due: v.optional(v.string()),
       stem_evaluation_due: v.optional(v.string()),
     }),
+    /** The ids the sync started from: when the case holds others by now, or is gone, nothing is stored. */
+    was: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, args): Promise<void> => {
+  returns: v.boolean(),
+  handler: async (ctx, args): Promise<boolean> => {
+    if (args.was) {
+      const now = await ctx.db.get("cases", args.caseId);
+      const ids = (o: Record<string, string | undefined>) => JSON.stringify(Object.entries(o).filter(([, id]) => id).sort());
+      if (!now || now.deletedAt || ids(now.calendarEventIds ?? {}) !== ids(args.was)) return false;
+    }
     // Bookkeeping, not a change to the case: updatedAt stays, or every sync
     // would read as an edit (the weekly summary's "recent updates", a waiting
     // chat card refused as stale).
     await ctx.db.patch(args.caseId, {
       calendarEventIds: args.calendarEventIds,
     });
+    return true;
+  },
+});
+
+/**
+ * Mark the newest job over every case (a sync of them all, or a clearing), so an older one still running stops before its
+ * next case (googleCalendarActions.syncEach). Returns the mark.
+ */
+export const markCalendarJob = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.union(v.number(), v.null()),
+  handler: async (ctx, args): Promise<number | null> => {
+    const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", args.userId)).unique();
+    if (!profile) return null;
+    const at = Math.max(Date.now(), (profile.calendarResyncAt ?? 0) + 1);
+    await ctx.db.patch(profile._id, { calendarResyncAt: at });
+    return at;
   },
 });
 

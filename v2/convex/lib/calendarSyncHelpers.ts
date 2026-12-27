@@ -94,7 +94,7 @@ export async function scheduleCalendarSync(
 export async function scheduleEveryCaseSync(ctx: MutationCtx, userId: Id<"users">, delayMs = 0): Promise<void> {
   const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
   if (!profile?.googleCalendarConnected || !profile.calendarSyncEnabled) return;
-  const at = Date.now();
+  const at = Math.max(Date.now(), (profile.calendarResyncAt ?? 0) + 1);
   await ctx.db.patch(profile._id, { calendarResyncAt: at });
   await ctx.scheduler.runAfter(delayMs, internal.googleCalendarActions.syncEveryCase, { userId, at });
 }
