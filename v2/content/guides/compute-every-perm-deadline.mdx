@@ -2,7 +2,7 @@
 title: "Compute every PERM deadline from one date"
 description: "Enter the prevailing wage determination date and your recruitment dates to get every dependent PERM deadline, including the cap hand arithmetic misses."
 date: "2026-09-03"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/compute-every-perm-deadline.webp"
 imageAlt: "The PERM deadline calculator: every date in a case computed from the wage determination and recruitment dates"
@@ -14,9 +14,9 @@ seoDescription: "How each PERM date follows from your wage determination date, t
 published: true
 ---
 
-This walkthrough shows how each PERM date follows from the date on your prevailing wage determination. Nothing here is a forecast. These are fixed rules in [20 CFR 656](https://www.ecfr.gov/current/title-20/chapter-V/part-656), so a wrong date here is an arithmetic error rather than a bad guess about DOL.
+Every PERM date follows from the date on your prevailing wage determination. Nothing here is a forecast: these are fixed rules in [20 CFR 656](https://www.ecfr.gov/current/title-20/chapter-V/part-656), so a wrong date is an arithmetic error.
 
-This walks through getting them from PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator), which can copy every date or add it to a calendar. It also covers what the calculator deliberately refuses to tell you.
+PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) does the arithmetic, and it can copy every date or add it to a calendar. This walkthrough shows where each date comes from, and what the calculator deliberately refuses to tell you.
 
 ## Where the determination date comes from
 
@@ -38,21 +38,13 @@ No account is needed for that, and a case filed this week works too.
 
 You enter up to three dates: the determination date, which is required, and the first and last recruitment steps, which are optional.
 
-<StepByStep>
-
-<Step title="The determination date">
-It's the only required input. On its own it gives you the date the determination expires, which is the day recruitment has to begin by.
-</Step>
-
-<Step title="The first recruitment step">
-It's optional, but the recruitment deadlines and the close of the filing window all hang off this one.
-</Step>
-
-<Step title="The last recruitment step">
-It's optional, and it's needed only for the date the filing window opens. That date runs from the end of recruitment rather than the start.
-</Step>
-
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "The determination date", note: "Required. On its own it gives the day the determination expires, which is the day recruitment has to begin by" },
+    { picture: "news", words: "The first recruitment step", note: "Optional. The recruitment deadlines and the close of the filing window run from it" },
+    { picture: "stamp", words: "The last recruitment step", note: "Optional. The day the filing window opens runs from this one" }
+  ]}
+/>
 
 <ScreenshotFigure
   src="/images/content/shots/deadline-calculator.webp"
@@ -66,26 +58,47 @@ It's optional, and it's needed only for the date the filing window opens. That d
 
 ## What comes back
 
-Each date is measured from recruitment. The wage expiry adds a second cap only when recruitment began before the determination was issued, and then the tool shows the earlier of the two.
+Each date is counted from your first recruitment step, except the day the filing window opens, which comes 30 days after your last one.
 
-| The date | Measured from recruitment | Also capped by the wage expiry, if recruitment began before the determination |
-|---|---|---|
-| Wage determination expires | not applicable | this is the expiry, under 656.40(c) |
-| State job order must start by | first step plus 120 days | 60 days before the expiry |
-| First Sunday advertisement by | first step plus 143 days, rounded back to a Sunday | 37 days before the expiry |
-| Notice of filing must be posted by | first step plus 150 days | 30 days before the expiry |
-| ETA-9089 filing window opens | last step plus 30 days | not applicable |
-| ETA-9089 filing window closes | first step plus 180 days | the expiry itself |
+<BarsFigure
+  label="The latest day for each, from your first step"
+  max={180}
+  bars={[
+    { label: "State job order must start by", sub: "Wage cap: 60 days before it expires", value: 120, text: "Day 120", tone: "blue" },
+    { label: "Notice of filing must be posted by", sub: "Wage cap: about 44 days before it expires", value: 136, text: "About day 136", tone: "blue" },
+    { label: "First Sunday advertisement by", sub: "Wage cap: 37 days before it expires", value: 143, text: "Day 143", tone: "blue" },
+    { label: "Filing window closes", sub: "Wage cap: the day it expires", value: 180, text: "Day 180", tone: "green" }
+  ]}
+  counted="The wage cap applies only if recruitment began before the determination was issued, and then the earlier date wins. The ad's day is rounded back to a Sunday. The notice has to go up 10 business days before day 150, so holidays move it."
+/>
 
-The wage expiry isn't a fixed number of days, which is why it can't be done in your head. Under [656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40), a determination issued in July is good until 30 June of the following year. One issued in January is good until 30 June of that same year, and one issued in May lasts about 90 days. The same employer with the same job can get very different amounts of room.
+The wage expiry isn't a fixed number of days, which is why it can't be done in your head. It depends on when the determination was issued ([656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40)):
+
+<BarsFigure
+  label="How long a determination lasts"
+  bars={[
+    { label: "Issued in July", sub: "Good until June 30 of the following year", value: 12, text: "About a year", tone: "green" },
+    { label: "Issued in January", sub: "Good until June 30 of that same year", value: 6, text: "About 6 months", tone: "blue" },
+    { label: "Issued in May", sub: "June 30 is too close, so it gets 90 days", value: 3, text: "About 90 days", tone: "yellow" }
+  ]}
+  counted="The same employer with the same job can get very different amounts of room."
+/>
 
 ## When the wage expiry closes the window
 
-[20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40) asks employers to "file their applications or begin the recruitment period" while the determination is valid. Either one is enough. So when the first recruitment step falls on or after the determination date and on or before its expiry, the filing window closes 180 days after that first step, even if that's after the determination expires.
+The wage expiry closes the window early in one case: recruitment that began before the determination was issued.
+
+<Fork
+  ask="Did recruitment begin before the determination was issued?"
+  ways={[
+    { when: "No", then: "180 days after the first step", note: "Even if that's after the determination expires, as long as recruitment began by the expiry", tint: "good", picture: "stamp" },
+    { when: "Yes", then: "The expiry, if it comes sooner", note: "The window closes at the earlier of the two, and the tool says so on the date itself", tint: "wait", picture: "wait" }
+  ]}
+/>
+
+[20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40) asks employers to "file their applications or begin the recruitment period" while the determination is valid. Either one is enough.
 
 The Board of Alien Labor Certification Appeals read the rule this way en banc in *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011). For this purpose, the notice of filing doesn't count as beginning recruitment. The [prevailing wage expiry guide](/guides/file-perm-after-prevailing-wage-expires) sets out both Board decisions, and the [worked example](/guides/perm-filing-window-worked-example) runs a whole case through the dates.
-
-The wage expiry closes the window early in one case: recruitment that began before the determination was issued. Then the window closes at the earlier of 180 days after the first step and the determination's expiry, and the tool says so on the date itself.
 
 The tool asks for the determination date, so it knows which case you're in. Check with the attorney on the case before relying on a filing after the expiry.
 
@@ -93,11 +106,16 @@ We've changed this rule twice. The calculator once ignored the wage expiry altog
 
 ## When it warns instead of answering
 
-Some combinations of dates can't make a valid timeline, and computing them quietly would hide the problem. Three cases get a warning band above the dates rather than below:
+Some combinations of dates can't make a valid timeline, and computing them quietly would hide the problem. Three cases get a warning band above the dates:
 
-- The first recruitment step falls after the determination expired. Recruitment has to begin while the determination is valid, so nothing computed from it can support a filing.
-- The last step is earlier than the first. The window is withheld entirely here, because reversed dates still produce plausible looking output.
-- The window opens after it closes. The 30-day quiet period runs past the filing deadline, so as entered there's no day on which the case could be filed.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "wait", words: "The first step comes after the expiry", note: "Recruitment has to begin while the determination is valid, so nothing computed from it can support a filing" },
+    { picture: "date", words: "The last step comes before the first", note: "The filing window isn't shown at all, because reversed dates still produce plausible looking output" },
+    { picture: "month", words: "The window opens after it closes", note: "The 30-day quiet period runs past the filing deadline, so there's no day on which the case could be filed" }
+  ]}
+/>
 
 The warnings sit above the results on purpose. A date computed from suspect input shouldn't read as more authoritative than the doubt about the input.
 
