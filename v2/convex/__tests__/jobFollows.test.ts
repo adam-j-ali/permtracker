@@ -432,6 +432,26 @@ describe("the email", () => {
     expect(html).toContain("https://jobs.example/");
   });
 
+  it("names a job posted in several places once, with its places, and counts it once", async () => {
+    const t = createTestContext();
+    const id = await follow(t);
+    const last = Date.now() - 500;
+    for (const place of ["Reno, NV", "Austin, TX", "Boston, MA", "Denver, CO", "Miami, FL"]) job("Field Technician", { place, first: place.startsWith("Miami") ? last : undefined });
+    job("Controls Engineer");
+    await run(t);
+    const { subject, text, html } = sends[0]!;
+    expect(subject).toBe(`2 new jobs at ${NAME}`);
+    expect(text.match(/Field Technician/g)).toHaveLength(1);
+    expect(text).toContain("Field Technician (Austin, TX; Boston, MA; Denver, CO and 2 more places, posted ");
+    // Its postings are listed on the employer's page; a job in one place links its own.
+    const link = (title: string) => text.split("\n")[text.split("\n").findIndex((l) => l.startsWith(title)) + 1];
+    expect(link("Field Technician")).toMatch(/#jobs-h$/);
+    expect(link("Controls Engineer")).toBe(`https://jobs.example/${made}`);
+    expect(html).toContain("and 2 more places");
+    // Told through the newest of all its postings, so none of them comes back as news.
+    expect((await t.run((ctx) => ctx.db.get(id)))!.caseToldThrough).toBeGreaterThanOrEqual(last);
+  });
+
   it("claims no filing an employer didn't make, and counts in words that agree", () => {
     expect(jobsClosing(0)).not.toContain("last 12 months");
     expect(jobsClosing(1)).toContain("It filed 1 PERM case in the last 12 months.");

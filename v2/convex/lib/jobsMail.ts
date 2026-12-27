@@ -7,7 +7,7 @@ import type { FollowScope } from "../../src/lib/employerCaseMoves";
 import type { AlertSummary } from "./alertDelivery";
 import { formatInt, upperFirst } from "./format";
 import { SAYS_SPONSOR } from "./jobMatch";
-import { filterWords, jobsClosing, jobsFollowFooter, jobsLine, newJobs, type JobFilter, type NewJob } from "./jobsFollow";
+import { filterWords, jobPlacesLine, jobsClosing, jobsFollowFooter, jobsLine, newJobs, type JobFilter, type NewJob } from "./jobsFollow";
 import { longDate, monthDay } from "./months";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 
@@ -49,13 +49,14 @@ export function newJobsMail(a: {
   const kept = filterWords(a.filter).trim();
   const since = `new since ${dayWords(a.since)}`;
   const line = `${upperFirst(kept ? `${kept}, ${since}` : since)}.`;
+  const all = openJobsUrl(a.pageUrl);
   const items = a.jobs.map((j) => {
     const says = j.sponsor ?? "unsaid";
-    const place = j.place ?? "State not clear";
-    return { place, posted: monthDay(j.posted), title: j.title, href: j.url, says: `${SAYS_SPONSOR[says]}.`, tint: SPONSOR_TINT[says] };
+    // A job open in several places has a posting for each, which the employer's page lists.
+    const href = j.places.length === 1 ? j.places[0]!.url : all;
+    return { place: jobPlacesLine(j.places), posted: monthDay(j.posted), title: j.title, href, says: `${SAYS_SPONSOR[says]}.`, tint: SPONSOR_TINT[says] };
   });
   const rest = a.total - items.length;
-  const all = openJobsUrl(a.pageUrl);
   const closing = jobsClosing(a.permRecent);
   const more = `And ${formatInt(rest)} more on its page`;
   return {
