@@ -76,7 +76,7 @@ describe("the detail dates and the interview answer", () => {
 describe("how biometrics went", () => {
   const save = (over: Record<string, unknown>, open = true) => validateTimeline({ ...base, ...over }, TODAY, true, open);
 
-  it("is refused by every save and left out of the fields read while its switch is off", () => {
+  it("is taken now, and would be refused and left out of the fields read with its switch off", () => {
     expect(BIOMETRICS_OUTCOME_OPEN).toBe(true);
     expect(save({ biometrics: "reused" }, false)).toMatchObject({ ok: false, code: "biometrics-held" });
     expect(timelineTextFields(true, false)).not.toContain("biometrics");
@@ -99,8 +99,8 @@ describe("how biometrics went", () => {
 describe("who the interview was for", () => {
   const save = (over: Record<string, unknown>, open = true) => validateTimeline({ ...base, ...over }, TODAY, true, true, true, true, true, open);
 
-  it("is refused by every save and left out of the fields read while its switch is off", () => {
-    expect(INTERVIEW_FOR_OPEN).toBe(false);
+  it("is taken now, and would be refused and left out of the fields read with its switch off", () => {
+    expect(INTERVIEW_FOR_OPEN).toBe(true);
     expect(save({ interview: "held", interviewFor: "family" }, false)).toMatchObject({ ok: false, code: "interview-for-held" });
     expect(timelineTextFields(true, true, true, false)).not.toContain("interviewFor");
     expect(timelineTextFields(true, true, true, true)).toContain("interviewFor");
@@ -127,7 +127,7 @@ describe("one interview for the I-130 and the I-485", () => {
     return r.ok ? r.value.interviewCovered : "refused";
   };
 
-  it("is refused by every save and left out of the fields read while its switch is off", () => {
+  it("is taken now, and would be refused and left out of the fields read with its switch off", () => {
     expect(save({}, false)).toMatchObject({ ok: false, code: "interview-covered-held" });
     expect(timelineTextFields(true, true, true, false, [], false)).not.toContain("interviewCovered");
     expect(timelineTextFields(false, false, false, false, [], true)).toContain("interviewCovered");
