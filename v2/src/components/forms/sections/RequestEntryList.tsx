@@ -6,6 +6,7 @@ import { PlusIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/reac
 import { Button } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { RequestEntry, requestCopy } from "./RequestEntry";
+import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
 import { useRequestEntryArray, useRequestFacts, type RequestKind, type RequestListEntry } from "@/components/forms/CaseFormContext";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
@@ -135,7 +136,11 @@ export function RequestEntryList({
   quietWhenEmpty = false,
 }: RequestEntryListProps) {
   const { label, name, agency } = requestCopy(kind, form);
+  const own = useFormSectionContextOptional()?.side === "own";
   const adds = `${label}${kind === "rfe" && LATER_DECISIONS_OPEN ? " or notice" : ""}`;
+  const words = own
+    ? { add: `Add a question from ${agency}`, wait: "Add the day this one was answered before you add another." }
+    : { add: `Add ${adds}`, wait: `Submit or remove existing ${label} first` };
   const { entries, total, addEntry, removeEntry } = useRequestEntryArray(kind, form);
   const onForm = kind === "rfe" && form ? form : null;
 
@@ -147,8 +152,8 @@ export function RequestEntryList({
   // An active entry of this list's own, from the LIVE watched values: one open request per form.
   // One its form's decision ended doesn't hold up the next (openRequests.ts).
   const facts = useRequestFacts();
-  const own = (watchedEntries ?? []).filter((e) => !!e && (!onForm || rfeFormOf(e as { form?: string }) === onForm));
-  const hasActiveEntry = (kind === "rfi" ? dolRequestsLeft(facts, own) : requestsLeft(facts, own)).some((e) => !e.responseSubmittedDate);
+  const ofForm = (watchedEntries ?? []).filter((e) => !!e && (!onForm || rfeFormOf(e as { form?: string }) === onForm));
+  const hasActiveEntry = (kind === "rfi" ? dolRequestsLeft(facts, ofForm) : requestsLeft(facts, ofForm)).some((e) => !e.responseSubmittedDate);
 
   // Generate a sort key that only changes when sorting-relevant data changes
   // This prevents re-sorting on every keystroke
@@ -193,13 +198,13 @@ export function RequestEntryList({
           className="gap-1.5"
         >
           <PlusIcon className="h-4 w-4" />
-          <KeepWhole>{`Add ${adds}`}</KeepWhole>
+          <KeepWhole>{words.add}</KeepWhole>
         </Button>
 
         {hasActiveEntry && (
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground" title={`Add a response submitted date to the existing ${label} before adding another`}>
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground" title={own ? undefined : `Add a response submitted date to the existing ${label} before adding another`}>
             <AlertCircle className="h-4 w-4" />
-            <span>{keepWhole(`Submit or remove existing ${label} first`)}</span>
+            <span>{keepWhole(words.wait)}</span>
           </div>
         )}
 

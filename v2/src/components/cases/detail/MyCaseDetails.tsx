@@ -49,6 +49,7 @@ import { StepWordsNote } from "./StepWordsNote";
 import { PetitionKindTime } from "./PetitionKindTime";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { PermReviewsAsk } from "./PermReviewsAsk";
+import { PermStepRows } from "./PermStepRows";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { VisaStatusCard } from "./VisaStatusCard";
@@ -100,6 +101,7 @@ import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
 import { numberOf, NUMBER_LOOKS } from "@/lib/flagCaseNumber";
 import { tileId, type MyCaseField } from "@/lib/myCase/fields";
+import type { LookupEmployer } from "@/lib/api/employerLookup";
 import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS, i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf } from "@/lib/recruitment/guide";
@@ -152,7 +154,7 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 import { StepRfe } from "./StepRfe";
 import { YourMonths, YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
-import { Fold } from "@/components/greenCard/LaneAnswer";
+import { Fold } from "@/components/ui/fold";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -510,9 +512,12 @@ export function MyCaseDetails({
   answer = null,
   after = null,
   editing = 0,
+  employer = null,
 }: {
   caseId: Id<"cases">;
   caseData: Record<string, unknown>;
+  /** The employer's public page, when its name matches exactly (useEmployerPage), for its layoff notices. */
+  employer?: LookupEmployer | null;
   /** How often Edit was pressed (useEditJump): every step then shows its dates, ready to change. */
   editing?: number;
   /** When DOL likely decides the step the person is at (the case page's estimate), first on the page. */
@@ -620,6 +625,7 @@ export function MyCaseDetails({
                 key={s.key}
                 caseId={caseId}
                 caseData={roadData}
+                employer={employer}
                 editing={editing}
                 // The line's card shows while the person waits on it, and once it's current until the next step starts.
                 lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
@@ -1114,7 +1120,9 @@ function RoadStep({
   answered = false,
   today,
   editing = 0,
+  employer,
 }: {
+  employer: LookupEmployer | null;
   /** How often Edit was pressed: each press opens the step's dates. */
   editing?: number;
   /** The page's first card already says when this step should end (StepAnswerCard). */
@@ -1330,6 +1338,7 @@ function RoadStep({
         {shown || expanded ? (
           <div id={panelId}>
             {step.key === "recruitment" && caseData ? <RecruitmentRows caseData={caseData} /> : tiles}{" "}
+            {step.key === "perm" && caseData ? <PermStepRows caseData={caseData} employer={employer} /> : null}{" "}
             {rfeForm && caseData ? <StepRfe caseId={caseId} caseData={caseData} form={rfeForm} /> : null}
           </div>
         ) : null}{" "}

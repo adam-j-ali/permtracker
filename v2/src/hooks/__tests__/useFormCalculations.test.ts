@@ -423,6 +423,14 @@ describe('useFormCalculations', () => {
   // ============================================================================
 
   describe('Cascade Behavior', () => {
+    it("leaves an empty day that depends on the changed one as it was, so putting the change back leaves nothing to save", () => {
+      const { result } = renderHook(() => useFormCalculations(createFormData({ eta9089FilingDate: '2026-01-21' }), setFormData));
+      act(() => {
+        result.current.triggerCalculation('eta9089FilingDate', '2025-10-23');
+      });
+      for (const [written] of setFormData.mock.calls) expect(written.eta9089CertificationDate).toBeUndefined();
+    });
+
     it('clears pwdExpirationDate when pwdDeterminationDate is cleared (persists as empty string)', () => {
       const formData = createFormData({
         pwdDeterminationDate: undefined,

@@ -781,6 +781,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 caseId={caseId}
                 caseData={caseData as unknown as Record<string, unknown>}
                 editing={editing}
+                employer={employerPage}
                 answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
                 after={
                   <>

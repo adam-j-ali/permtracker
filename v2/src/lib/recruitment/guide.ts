@@ -3,13 +3,14 @@
  * the case page, the guide's progress and address, and where a mistake sends the person all read this list. The part of
  * the case form that draws each one is named beside the guide itself (recruitmentGuide/GuidePanel.tsx).
  */
-import { PWD_REVIEW_FIELDS } from "@convex/lib/dolReviewSteps";
+import { PWD_REVIEW_FIELDS, SUPERVISED_FIELDS } from "@convex/lib/dolReviewSteps";
 import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import { PERM_AUDIT_DAYS, PERM_DENIAL_DAYS } from "@/lib/myCase/permDays";
 import { ADDITIONAL_STEPS_REQUIRED, JOB_ORDER_MIN_DAYS, NOTICE_MIN_BUSINESS_DAYS, type RecruitmentPartKey } from "@/lib/perm";
 
-export type GuidePageKey = "the-job" | "wage-request" | "job-order" | "sunday-ads" | "notice" | "extra-steps" | "filing-days";
+export type GuidePageKey = "the-job" | "wage-request" | "job-order" | "sunday-ads" | "notice" | "extra-steps" | "filing-days" | "perm";
 
 export interface GuidePage {
   key: GuidePageKey;
@@ -89,10 +90,21 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
   },
 ];
 
-export const guidePage = (key: string | null): GuidePage | undefined => GUIDE_PAGES.find((p) => p.key === key);
+/** The PERM itself, opened from its own step on the road: what comes after recruitment, so it's no page of the run above. */
+export const PERM_PAGE: GuidePage = {
+  key: "perm",
+  title: "Your PERM",
+  about: "The form your employer files with DOL once recruitment ends. DOL calls it ETA 9089.",
+  picture: "stamp",
+  fields: ["eta9089FilingDate", "eta9089CertificationDate", "eta9089ExpirationDate", ...PERM_AUDIT_DAYS, "rfiEntries", ...PERM_DENIAL_DAYS, ...SUPERVISED_FIELDS],
+};
+
+const ALL_PAGES: readonly GuidePage[] = [...GUIDE_PAGES, PERM_PAGE];
+
+export const guidePage = (key: string | null): GuidePage | undefined => ALL_PAGES.find((p) => p.key === key);
 
 /** The page a field is on, by its name or its path ("additionalRecruitmentMethods.0.date"). */
 export function guidePageOf(field: string): GuidePage | undefined {
   const name = field.split(".")[0];
-  return GUIDE_PAGES.find((p) => (p.fields as readonly string[]).includes(name!));
+  return ALL_PAGES.find((p) => (p.fields as readonly string[]).includes(name!));
 }

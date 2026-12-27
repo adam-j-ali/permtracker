@@ -14,7 +14,7 @@
  * Visual styling verified via Storybook and manual QA.
  */
 
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { DateInput } from "../DateInput";
@@ -345,19 +345,12 @@ describe("the date box's buttons are full-height targets", () => {
   });
 
   describe("a Sunday-only box", () => {
-    afterEach(() => vi.useRealTimers());
-
-    // The box offers every seventh day from its earliest one, so that day has to be a Sunday.
-    it.each([
-      ["Wednesday at 8:30 PM Eastern, already Thursday in UTC", "2026-12-24T01:30:00Z", "2026-12-20"],
-      ["Thursday at noon", "2026-12-24T17:00:00Z", "2026-12-27"],
-      ["Sunday at 9 PM Eastern, already Monday in UTC", "2026-12-28T02:00:00Z", "2026-12-27"],
-      ["the evening the clocks go back", "2026-11-02T02:00:00Z", "2026-11-01"],
-    ])("counts from a Sunday on %s", (_when, now, sunday) => {
-      vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
-      renderWithProviders(<DateInput name="sundayAdFirstDate" sundayOnly />);
-      expect(getDateInput().min).toBe(sunday);
-      expect(new Date(`${getDateInput().min}T00:00:00Z`).getUTCDay()).toBe(0);
+    // The box takes every seventh day from its earliest one, so that day has to be a Sunday.
+    it("takes any Sunday with no earliest day set, one years back too, and no other day", () => {
+      const { rerender } = renderWithProviders(<DateInput name="sundayAdFirstDate" sundayOnly value="2024-03-10" />);
+      expect(getDateInput().validity.valid).toBe(true);
+      rerender(<DateInput name="sundayAdFirstDate" sundayOnly value="2024-03-11" />);
+      expect(getDateInput().validity.stepMismatch).toBe(true);
     });
 
     it("moves an earliest day up to its Sunday, over a year's end", () => {

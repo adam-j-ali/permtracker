@@ -7,6 +7,7 @@ import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import { Input } from "@/components/ui/input";
 import { recruitmentDaysOf } from "@/lib/perm";
 import { cn } from "@/lib/utils";
+import { eta9089Filed } from "@convex/lib/perm/filed";
 
 import { ExtraSteps, ProfessionalQuestion } from "./ExtraStepsFields";
 import { JobStateField } from "./JobFields";
@@ -57,7 +58,7 @@ export function RecruitmentSection() {
   return (
     <div className="@container space-y-4">
       <div className="space-y-6">
-        <RecruitmentDeadlineIndicator days={recruitmentDaysOf(formData)} />
+        <RecruitmentDeadlineIndicator days={recruitmentDaysOf(formData)} filed={eta9089Filed(formData)} />
         <FieldGroup title="Sunday newspaper ads">
           <FieldRow className="md:grid-cols-3">
             <SundayAdDates />
