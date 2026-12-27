@@ -372,7 +372,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     term: "I-693",
     slug: "i-693",
     definition:
-      "The medical examination report a civil surgeon signs for the I-485. One signed on or after November 1, 2023 no longer expires. USCIS charges nothing for the form, but the civil surgeon charges for the exam.",
+      "The medical examination report a civil surgeon signs for the I-485. It has to be filed with the I-485, and one signed on or after November 1, 2023 stays valid while that application is pending. USCIS charges nothing for the form, but the civil surgeon charges for the exam.",
     see: [{ label: "The I-693 medical exam", href: "/guides/i693-medical-exam" }],
   },
   {

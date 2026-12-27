@@ -1,7 +1,8 @@
 ---
 title: "The I-693 medical exam: when, who, and how long it lasts"
-description: "The immigration medical exam every adjustment applicant needs: who can do it, when, the 2023 validity rule, and where USCIS lists civil surgeons."
+description: "The immigration medical exam for a green card: why it goes in with the I-485, who can do it, how long it's good for, and where USCIS lists doctors."
 date: "2026-09-08"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i693-medical-exam.webp"
 imageAlt: "The first page of Form I-693, the Report of Immigration Medical Examination and Vaccination Record"
@@ -10,77 +11,122 @@ imageSource: "https://www.uscis.gov/sites/default/files/document/forms/i-693.pdf
 tags: ["i-485", "i-693", "medical-exam", "civil-surgeon", "adjustment-of-status", "how-to"]
 category: "green-card"
 seoTitle: "I-693 Medical Exam: Validity and Timing"
-seoDescription: "What the I-693 medical exam is, who can perform it, when to have it done, the validity rule since November 2023, and USCIS's own civil surgeon locator."
+seoDescription: "The I-693 medical exam has to go in with your I-485. Who can do the exam, how long the form stays valid, when to book it, and USCIS's list of doctors."
 published: true
 ---
 
-Every adjustment-of-status applicant files a medical examination report, Form I-693, before USCIS can approve the I-485. It's the one step in an employment green card that isn't about the job, the queue or a priority date, and it has its own rules about who can do it and how long the result lasts. Those rules changed in 2023 and a lot of what's written about them online is from before the change.
+Form I-693 is the immigration medical exam, and it has to go in the same package as your I-485. Since December 2, 2024, USCIS may reject an I-485 that comes without it.
 
-PERM Tracker's free [green card timeline](/tools/green-card-timeline) dates the I-485 step the exam goes with, using today's DOL and USCIS figures.
-
-Everything below is from USCIS's Policy Manual, Volume 8, Part B, Chapter 4, read on September 8, 2026. Where a rule has a date, the date is USCIS's.
-
-## Who can do the exam
-
-Only a physician USCIS has designated as a civil surgeon may perform the exam and sign the form inside the United States. USCIS designates doctors of medicine and doctors of osteopathy who hold a current licence. A family doctor who isn't designated can't sign an I-693, however good the exam.
-
-The exam covers what the health-related grounds of inadmissibility ask about: a physical, a review of vaccination records against the required list, and screening for the conditions the CDC's technical instructions name. The surgeon seals the completed form in an envelope. Don't open it. USCIS wants it sealed.
-
-Applicants outside the United States going through a consulate have their exam with a panel physician instead, arranged through the consulate. That's a different process, and this guide doesn't cover it.
-
-## How long the form is valid
-
-This is the rule that changed, and the one to check the date on when reading anything else.
-
-<ComparisonTable
-  headers={["Signed by the civil surgeon", "How long it's good for", "Source"]}
-  rows={[
-    ["On or after November 1, 2023", "For the whole time the application it's filed with is pending. It doesn't expire.", "Policy Manual 8 B 4, validity of Form I-693 signed on or after November 1, 2023"],
-    ["Before November 1, 2023", "Two years from the signature date.", "Policy Manual 8 B 4, validity of Form I-693 signed before November 1, 2023"],
+<StopsFigure
+  stops={[
+    { picture: "interview", words: "Have the exam", note: "With a USCIS civil surgeon" },
+    { picture: "email", words: "Take the form", note: "Signed, in a sealed envelope" },
+    { picture: "stamp", words: "File both together", note: "The I-693 with the I-485" }
   ]}
 />
 
-The old 60-day rule was removed on March 31, 2023. It required the signature to be no more than 60 days before the I-485 was filed. A page that still tells you to time the exam inside a 60-day window before filing is describing a rule that no longer exists.
+PERM Tracker's free [green card timeline](/tools/green-card-timeline) dates the I-485 step the exam goes with, using today's DOL and USCIS figures.
 
-One caution that follows from the new rule: "for the whole time the application is pending" attaches the form to that application. An I-693 filed with an I-485 that's later denied or withdrawn doesn't carry over to a new one.
+The rules here come from USCIS's [Form I-693 page](https://www.uscis.gov/i-693) and its [Policy Manual, Volume 8, Part B, Chapter 4](https://www.uscis.gov/policy-manual/volume-8-part-b-chapter-4), read on December 27, 2026.
+
+## Sending it with the I-485
+
+What you do with the envelope depends on whether you file the I-485 by mail or online.
+
+<SideBySide
+  sides={[
+    { name: "By mail", picture: "email" },
+    { name: "Online", picture: "phone" }
+  ]}
+  rows={[
+    { what: "The envelope", cells: ["Leave it sealed", "Open it"] },
+    { what: "The form", cells: ["It goes in the I-485 package, in that envelope", "Upload it with the I-485"] },
+    { what: "Afterwards", cells: ["The original is with USCIS", "Keep the original and its envelope until USCIS decides. An officer may ask for them"] }
+  ]}
+/>
+
+Don't take the form from the doctor unless it's in a sealed envelope. If USCIS rejects a mailed package and sends the envelope back opened, you can file again with it. Put in a copy of the rejection notice.
+
+Some people who already had the exam abroad, such as refugees and K visa holders, send only part of the form. The [form's page](https://www.uscis.gov/i-693) lists who.
+
+## Who can do the exam
+
+Inside the United States, only a doctor USCIS has designated as a civil surgeon can do the exam and sign the form.
+
+<Fork
+  ask="Where are you applying from?"
+  ways={[
+    { when: "In the U.S.", then: "A civil surgeon", note: "A doctor of medicine or osteopathy, licensed and designated by USCIS. A family doctor who isn't designated can't sign", picture: "certificate" },
+    { when: "Abroad", then: "A panel physician", note: "Arranged through the consulate. It's a different process, and this guide doesn't cover it", picture: "globe" }
+  ]}
+/>
+
+The exam covers what the health rules for a green card ask about:
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "interview", words: "A physical exam" },
+    { picture: "folder", words: "Your vaccination records", note: "Checked against the required list" },
+    { picture: "find", words: "Screening", note: "For the conditions named in the CDC's instructions to doctors" }
+  ]}
+/>
+
+## How long the form is valid
+
+A form signed on or after November 1, 2023 is good for as long as the application it was filed with is pending.
+
+<Fork
+  ask="When did the civil surgeon sign it?"
+  ways={[
+    { when: "Nov 1, 2023 or later", then: "Good while that application is pending", note: "If the application is denied or withdrawn, a new one needs a new form", tint: "good", picture: "certificate" },
+    { when: "Before that", then: "Two years from the signature", note: "The last of those two years ended on October 31, 2025", tint: "bad", picture: "wait" }
+  ]}
+  note="USCIS Policy Manual, Volume 8, Part B, Chapter 4. Certain Afghan nationals have their own rule there."
+/>
+
+The rule has changed several times, so check the date on anything else you read about it.
+
+- Until June 11, 2025, a form signed since November 2023 was good indefinitely, for a later application too. It isn't any more.
+- The old 60-day rule, which limited how long before filing the doctor could sign, was removed on March 31, 2023.
 
 ## When to have it done
 
-Book it once filing is in sight, a month or two ahead, to miss the rush that follows a bulletin advance.
+Have the exam once filing is in sight, early enough to hold the form on the day you file.
 
-<StepByStep>
-  <Step title="Know which filing chart applies to you">
-    An I-485 can only be filed when your priority date is current on the chart USCIS designates that month. Until then there's nothing to attach the exam to. The [next visa bulletin page](/visa-bulletin) shows what the bulletin usually does in a given month, and [Your place in the green card line](/tools/i485-queue-position#i485-ahead) shows the inventory ahead of your date.
-  </Step>
-  <Step title="Book the exam once filing is in sight">
-    Because a form signed on or after November 1, 2023 lasts as long as the application is pending, there's no longer a reason to wait until the last weeks before filing. Booking a month or two ahead avoids the rush that follows a bulletin advance, when every applicant in a category becomes eligible at once.
-  </Step>
-  <Step title="Bring your vaccination records">
-    Missing records mean the surgeon either finds the record, gives the vaccine, or documents a waiver reason. Each of those is a second visit or a fee, and the form can't be completed without them.
-  </Step>
-  <Step title="File it with the I-485 if you can">
-    USCIS accepts the I-693 with the initial filing or later by request. Filing it with the I-485 avoids a Request for Evidence for the medical, which is one of the most common RFEs on an employment-based adjustment.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "month", words: "See that your date is close", note: "An I-485 can go in only when your priority date is current on the chart USCIS names that month" },
+    { picture: "date", words: "Book a month or two ahead", note: "When a bulletin moves forward, everyone it reaches needs the exam at once" },
+    { picture: "folder", words: "Bring your vaccination records", note: "Without them the doctor has to find the record, give the vaccine or write down why it's waived, which can mean another visit or fee" }
+  ]}
+/>
+
+The [visa bulletin page](/visa-bulletin) shows which chart USCIS is using, and [Your place in the green card line](/tools/i485-queue-position#i485-ahead) shows how many people are ahead of your date.
+
+Check the edition on the bottom of the form too. If the doctor signed on or after July 3, 2025, USCIS accepts only the edition dated 01/20/25.
 
 ## Finding a civil surgeon
 
-USCIS runs the only authoritative list, and it changes weekly: doctors are added and removed, and a doctor who was designated last year may not be now. The list is behind USCIS's search form, [Find a Civil Surgeon](https://www.uscis.gov/tools/find-a-civil-surgeon), which takes an address, city, state or ZIP code and can filter by language spoken.
+USCIS runs the only official list: [Find a Civil Surgeon](https://www.uscis.gov/tools/find-a-civil-surgeon). It takes an address, city, state or ZIP code, and can filter by language spoken.
 
-This site doesn't keep a copy of that list. A copy that's a week stale would send people to doctors who are no longer designated. Use the locator, and confirm with the office when booking that the physician is still a USCIS-designated civil surgeon. The receptionist will know the phrase.
+Doctors are added and removed, so one who was designated last year may not be now. That's why this site doesn't keep a copy. When you book, ask the office to confirm the doctor is still a USCIS-designated civil surgeon.
 
 ## What it costs
 
-There's no USCIS fee for the I-693 itself. The civil surgeon sets the fee for the exam, and any vaccines or lab work needed are charged on top. Prices vary widely by city and practice. Ask for the total for the exam, the vaccines you're missing and the required tests before you book, because the I-693 isn't covered by most health insurance.
+USCIS charges nothing for the I-693 itself. The civil surgeon sets the price of the exam, and vaccines and lab work can be charged on top.
+
+Prices vary. Before you book, ask for the total: the exam, the vaccines you're missing and the required tests. Ask your health insurance what it covers, if anything.
 
 ## What this can't tell you
 
 This site can't pick a surgeon for you, judge your vaccination record, cover a consular exam or say whether USCIS will ask for a new one.
 
-- This site can't tell you which surgeon to choose. It holds no reviews, prices or wait times for civil surgeons and doesn't rank them.
-- Whether your vaccination record will be accepted is the surgeon's determination against the CDC's instructions.
-- It doesn't cover your consular exam. Panel physicians and the consular medical are a different process with different validity.
-- It can't say whether USCIS will ask for a new exam. USCIS can, in a Request for Evidence, if the form on file was signed under the old rule and has aged out.
+- It holds no reviews, prices or wait times for civil surgeons and doesn't rank them.
+- Whether your vaccination record is accepted is the surgeon's decision, made against the CDC's instructions.
+- An officer can ask for a new form if there's reason to believe your health has changed, or that the form doesn't reflect it.
+
+Nothing here is legal advice. The attorney on the case knows which form edition and which filing day apply to you.
 
 ## Related
 
