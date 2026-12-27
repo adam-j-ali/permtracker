@@ -8,9 +8,9 @@
  *
  * Plain module: the unit project tests it.
  */
+import { CENTER_NUMBERS } from "@convex/lib/receiptWords";
 import { formatInt, formatShareOf } from "@convex/lib/format";
 import { isMonthForm, MONTH_FORMS } from "@convex/lib/monthAlerts";
-import { HELD_COUNTED_CASES as COUNTED_CASES } from "@convex/lib/heldMailWords";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { ApprovalsAsk } from "@convex/lib/telegramApprovals";
 import type { LookupFound } from "@convex/lib/telegramLookup";
@@ -22,7 +22,7 @@ import type { SampleMonthsDoc } from "@/lib/uscisSample";
 import { paceOf, paceSentence as stopSentence, paceTitle, type FormPaceDoc } from "@/lib/formPace";
 import { newestWithheld, waitSentence, waitsOf, weekBeforeSentence, weekWait, type WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { monthPace, paceSentence, settledThrough, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { COUNTED_CASES, monthPace, paceSentence, settledThrough, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
 
 /** How many of the busiest filing months a message names; the page draws them all. */
 const BUSIEST = 3;
@@ -155,7 +155,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
     return {
       found: true,
       title: `${form} approvals`,
-      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), ...(await movesLines(read, ask, null)), "From our large sample of USCIS receipts, paper filings only."],
+      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), ...(await movesLines(read, ask, null)), `From our large sample of USCIS receipts, ${CENTER_NUMBERS} only.`],
       link: { label: `Every filing month of the ${form}`, path: `/uscis-processing-times/${form.toLowerCase()}#your-month` },
     };
   }

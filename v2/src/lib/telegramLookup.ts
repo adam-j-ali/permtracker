@@ -20,7 +20,6 @@
 
 import { FUZZY_MATCH_MIN, normalizeText, rankFuzzy } from "@convex/lib/fuzzy";
 import { formatInt, lowerFirst } from "@convex/lib/format";
-import { heldIoeForms, heldMonthTitle } from "@convex/lib/heldMailWords";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, type ConsularPause } from "@/lib/consular/facts";
@@ -332,7 +331,7 @@ export function formLately(form: string, r: { pair: PostedPair | null; sample: S
   const week = weekPair(r.weeks, form);
   return [
     moves && moves.moved.length > 0 ? movesSentence(form, moves, day) : null,
-    waits ? longWaitsAnswer(form, waits, 12, heldIoeForms(form)) : null,
+    waits ? longWaitsAnswer(form, waits) : null,
     week && r.weeks ? weekSentence(week, day(r.weeks.to)) : null,
     ...(form === "I-765" ? studentLines(r.reported ?? null) : []),
   ].filter((x): x is string => x !== null);
@@ -406,7 +405,7 @@ export function filingMonthAnswer(form: string, month: string, sample: SampleMon
   const note = mixNote(page);
   return {
     found: true,
-    title: heldMonthTitle(form, month),
+    title: share.title,
     lines: [
       ...share.parts.map((p) => monthPartLine(p, share.range)),
       share.basis,

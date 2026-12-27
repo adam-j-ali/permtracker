@@ -35,11 +35,6 @@ const claimsIn = (text: string) =>
  * below, so nothing stays excused after its words change.
  */
 const LEFT: Record<string, { why: string; says: RegExp }> = {
-  "convex/lib/heldMailWords.ts": { why: "the emails' and the bot's words, until new ones are approved", says: /online and paper numbers alike/ },
-  "convex/lib/monthAlerts.ts": { why: "the month follow's emails and the rows that name it, until new words are approved", says: /s filed online in/ },
-  "convex/lib/telegramWords.ts": { why: "the bot's words, until new ones are approved", says: /the month you filed it online/ },
-  "src/emails/FollowConfirm.tsx": { why: "the month follow's email, shown with those words in its preview", says: /filed online in/ },
-  "src/lib/telegramApprovals.ts": { why: "the bot's words, until new ones are approved", says: /paper filings only/ },
   "src/lib/api/changes.ts": { why: "the API's dated history, and the entry that corrects it", says: /online cases/ },
   "src/lib/openData.ts": { why: "the published dataset's own title", says: /USCIS online filings decided/ },
   "src/app/(site)/(public)/terms/page.tsx": { why: "legal text, which names the published dataset", says: /USCIS online filings decided/ },
