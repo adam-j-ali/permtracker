@@ -435,6 +435,18 @@ function gavel() {
   return s + `<g data-spot-lift="0 -8">${hammer}</g>`;
 }
 
+/** A courthouse; the lime column is the one nearest the pointer. */
+function court() {
+  const roof = mix(AMBER, INK, 0.08);
+  let s = shadow(-10, -4, 84, 60) + box(-6, 0, 0, 76, 54, 5, STONE) + box(-2, 0, 5, 68, 47, 5, STONE) + box(4, 2, 10, 56, 24, 36, mix(BLUE, WHITE, 0.55));
+  s += faceY(26, 24, 40, 10, 34, mix(BLUE, INK, 0.35), 1.4) + faceY(26, 9, 17, 18, 32, YELLOW, 1.1) + faceY(26, 47, 55, 18, 32, YELLOW, 1.1);
+  const column = (x, colour) => box(x - 4.5, 32, 10, 9, 9, 3, colour, 1.3) + drum(x, 36.5, 13, 3, 29, colour, 1.4) + box(x - 4.5, 32, 42, 9, 9, 3, colour, 1.3);
+  s += [5, 23, 41, 59].map((x, i) => column(x, WHITE) + place(column(x, LIME), i === 1)).join("") + box(-2, 0, 45, 68, 44, 7, YELLOW);
+  const slope = (x, colour) => poly([[x, 0, 52], [x, 44, 52], [32, 44, 73], [32, 0, 73]], colour);
+  s += slope(-2, mix(roof, WHITE, 0.32)) + slope(66, mix(roof, INK, 0.2));
+  return s + poly([[-2, 44, 52], [66, 44, 52], [32, 44, 73]], roof) + poly([[10, 44, 54.5], [54, 44, 54.5], [32, 44, 68]], mix(YELLOW, WHITE, 0.45), 1.2);
+}
+
 /** A graduation cap with a lime tassel. */
 function cap() {
   const navy = { top: mix(BLUE, INK, 0.35), left: mix(BLUE, INK, 0.55), right: mix(BLUE, INK, 0.68) };
@@ -586,6 +598,7 @@ const PICTURES = [
   { name: "podium", act: "show-near", body: podium, ground: SKY_GROUND },
   { name: "news", act: "lift", body: news, ground: BLUE_GROUND },
   { name: "gavel", act: "lift", body: gavel, ground: SKY_GROUND },
+  { name: "court", act: "show-near", body: court, ground: SKY_GROUND },
   { name: "cap", act: "lift", body: cap, ground: AMBER_GROUND },
   { name: "plane", act: "follow", body: plane, ground: SKY_GROUND },
   { name: "belongings", act: "lift", body: belongings, ground: YELLOW_GROUND },

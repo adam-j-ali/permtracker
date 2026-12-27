@@ -66,7 +66,7 @@ export default async function ImmigrationCourtsPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
-        <PagePicture name="gavel" />{" "}
+        <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The court figures from EOIR&apos;s case file aren&apos;t in yet.</p>
       </div>
@@ -117,7 +117,7 @@ export default async function ImmigrationCourtsPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
-        <PagePicture name="gavel" />{" "}
+        <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {answer}

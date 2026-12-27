@@ -60,7 +60,7 @@ export default async function CourtDecisionsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <header className="max-w-3xl pt-8 sm:pt-10">
-        <PagePicture name="gavel" />{" "}
+        <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court decisions</h1>{" "}
         {answer ? (
           <p className="mt-4 text-lg leading-relaxed" data-answer="">

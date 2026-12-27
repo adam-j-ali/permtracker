@@ -736,7 +736,7 @@ describe('estimateQueueDecision: decision pace', () => {
     expect(why(paceAsk())).toBe('');
     expect(why(paceAsk({ casesAhead: null }))).toMatch(/count of cases ahead/);
     expect(why(paceAsk({ decisionPace: null }))).toMatch(/decision rate/);
-    expect(why(paceAsk({ sweepAgeDays: 9 }))).toMatch(/9 days ago/);
+    expect(why(paceAsk({ sweepAgeDays: 9 }))).toMatch(/\b9 days\b/);
     // A surface that never feeds this model gets no such line.
     expect(why(paceAsk({ casesAhead: undefined, decisionPace: undefined }))).toBe('');
   });

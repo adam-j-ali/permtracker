@@ -142,7 +142,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
       <CrumbData path={courtHref(c)} name={name} />{" "}
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
-        <PagePicture name="gavel" />{" "}
+        <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${c.rank === 1 ? `the most of any of the ${courts.length} courts` : `the ${ordinal(c.rank)} most of ${courts.length} courts`}. It decided ${formatInt(decided)} in FY${fy}.`}
