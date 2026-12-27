@@ -120,6 +120,12 @@ export interface I130Month {
   halfDays: number | null;
 }
 
+/** Of the approved I-485s whose report says how the interview went, how many came without one: from 5 people. */
+export interface InterviewShare {
+  answered: number;
+  waived: number;
+}
+
 /** A figure beside the case, worked out like a step (ReportedSummary.side). */
 export interface SideFigure extends Omit<StepFigure, "group"> {
   group: "side";
@@ -137,6 +143,8 @@ export interface ReportedSummary {
    */
   side?: SideFigure[];
   waiting: WaitingSummary;
+  /** Null under 5 people who say. Absent before Dec 27 2026. */
+  interviews?: InterviewShare | null;
   i140: I140Summary[];
   /** Notices of intent to deny on an I-140 or I-485, never among the RFEs: null under 5, its outcomes null under 5 decided. Absent before Dec 26 2026, and on the family summary. */
   noids?: { reported: number; decided: number | null; approved: number | null } | null;
@@ -159,6 +167,8 @@ export interface PlaceSummary {
   /** The I-140 rows of the cases here, one a kind of premium (scripts/lib_reported_summary.py CENTER_STEPS). */
   i140Steps?: StepFigure[];
   waiting?: WaitingSummary;
+  /** An office's own, as ReportedSummary's. */
+  interviews?: InterviewShare | null;
 }
 
 /** "the last 6 months" or "the last 12 months". */

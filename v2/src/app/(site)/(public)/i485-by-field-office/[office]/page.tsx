@@ -37,6 +37,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
+import { InterviewShares } from "@/components/community/InterviewShares";
 import { OfficeReportedCases } from "@/components/community/OfficeReportedCases";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { PlaceSteps } from "@/components/community/PlaceSteps";
@@ -96,7 +97,7 @@ import { formatInt, formatDays } from "@/lib/format";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { WhoIsWaiting } from "@/components/community/TimelineBoard";
 import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
-import { stepTrend, windowText, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
+import { stepTrend, windowText, type InterviewShare, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -599,6 +600,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const empAnswer = postedMonths !== null || answerSteps.length > 0;
   const famAnswer = ownNow !== null || famAnswerSteps.length > 0;
   const answerShown = empAnswer || famAnswer || n400Now !== null;
+  /** One group's green cards here that came without an interview. */
+  const interviewsHere = (group: "employment-based" | "family-based", share: InterviewShare): ReactNode => {
+    const id = `${group}-interviews`;
+    return (
+      <section id={id} className="mt-8 scroll-mt-24" aria-labelledby={`${id}-h`}>
+        <h2 id={`${id}-h`} className={SECTION_TITLE}>{`Interviews for ${group} green cards`}</h2>{" "}
+        <InterviewShares className="mt-3" groups={[{ group, share }]} at={theOffice(office)} />
+      </section>
+    );
+  };
+
   /** A reported step's card on the first screen, its median as people here report it. */
   const stepCard = (s: StepFigure, who: string) => (
     <Fragment key={s.id}>
@@ -867,6 +879,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </OfficeGroupPanel>
         ) : null}{" "}
 
+        {summary?.interviews ? (
+          <OfficeGroupPanel groups={["employment"]}>{interviewsHere("employment-based", summary.interviews)}</OfficeGroupPanel>
+        ) : null}{" "}
+
         {shareText && shareFact ? (
           <OfficeGroupPanel groups={["employment", "family"]}>
             <ShareLine
@@ -1098,7 +1114,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   ) : null}
                 </FinePrint>
               </section>
-            ) : null}
+            ) : null}{" "}
+
+            {famSummary?.interviews ? interviewsHere("family-based", famSummary.interviews) : null}{" "}
 
             {ownNow ? (
               <PhonePart row title="The processing time USCIS posts" line={`${monthsPhrase(ownNow[1])} for family-based I-485s, in USCIS's ${day(ownNow[0])} posting.`}>

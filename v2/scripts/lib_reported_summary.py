@@ -833,6 +833,7 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment", quie
             # Under the floor, a work permit from asylum, TPS or parole, an I-130's interview or a consulate's step after its own, isn't named at all, not even as "too few".
             "side": [f for s in SIDE_STEPS if (f := figure(s))["median"] is not None or s not in QUIET_SIDE],
             "waiting": waiting(own, today, hidden), "i140": i140_figures(own, today, hidden),
+            "interviews": interview_share(own, hidden),
             **({"i130Months": i130_months(own, today, hidden)} if family else {})}
 
 
@@ -919,7 +920,8 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False, qu
     out = {}
     for code, (group, more, n) in joined(own(cases), own(quiet)).items():
         figure = lambda s: step_figure(group, s, today, more)  # noqa: E731,B023
-        out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today)}
+        out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today),
+                     "interviews": interview_share(group, more)}
         if not family:
             out[code]["i140Steps"] = [figure(s) for s in CENTER_STEPS]
     return out
@@ -1856,6 +1858,29 @@ def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
     known = [e for es in decided for e in es]
     enough = len(decided) >= FLOOR
     return {"reported": sum(map(len, reported)), "decided": len(known) if enough else None, "approved": known.count("approved") if enough else None}
+
+
+def interview_share(cases: list[dict], quiet: list[dict]) -> dict | None:
+    """Of the approved I-485s whose report says how the interview went, how many USCIS approved without one: None until
+    FLOOR people say. `quiet` join each answer by fives, so neither count, nor the one less the other, singles one out."""
+    def waived(c: dict) -> bool | None:
+        """Whether an approval came without an interview, or None when its report doesn't say or gives both answers. One set
+        for after the approval was never held."""
+        decided, met = c.get("i485_decided"), c.get("interview")
+        if not decided or not _approved(c, "i485_decided"):
+            return None
+        if met:
+            size = min(len(met), len(decided))  # a month and a day compare as months
+            return False if c.get("interview_how") != "waived" and met[:size] <= decided[:size] else None
+        return c["interview_how"] == "waived" if c.get("interview_how") else None
+
+    def count(answer: bool) -> int:
+        said = lambda rows: sum(waived(c) is answer for c in rows)  # noqa: E731
+        return said(cases) + whole_fives(said(quiet))
+
+    without = count(True)
+    answered = without + count(False)
+    return {"answered": answered, "waived": without} if answered >= FLOOR else None
 
 
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,

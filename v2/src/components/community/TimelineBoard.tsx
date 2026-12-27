@@ -617,16 +617,6 @@ export function CoveredInterviewLine({ n }: { n: number | undefined }) {
   );
 }
 
-/** Of the green cards that say how the interview went, how many came without one, once METRIC_MIN_N say. */
-export function InterviewLine({ r }: { r: { answered: number; waived: number } | null }) {
-  if (!r || r.answered < METRIC_MIN_N) return null;
-  return (
-    <p className="max-w-3xl text-base leading-relaxed">
-      {`Of the ${r.answered.toLocaleString("en-US")} green cards whose timelines say how the interview went, ${r.waived.toLocaleString("en-US")} came without one.`}
-    </p>
-  );
-}
-
 export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; waiting: number } }) {
   if (r.reported === 0) return null;
   const n = (x: number, one: string, many: string) => `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;

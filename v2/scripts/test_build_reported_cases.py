@@ -176,6 +176,17 @@ def main() -> int:
     check([refused[k] for k in ("i140_decided", "i140_decision", "i485_decided", "i485_decision")] == ["2026-06-01", "denied", "2026-07-01", "denied"],
           f"a denial is a denial, never an approval: {refused['i140_decision']}, {refused['i485_decision']}")
     check(b.timeline_record({**tl, "i130InterviewOn": "2026-05-01"})["i130_interview"] == "2026-05-01", "an I-130's own interview")
+    how = lambda **k: b.timeline_record({**tl, "interviewOn": None, **k}).get("interview_how")  # noqa: E731
+    check([how(interview="waived"), how(interview="held"), how(), how(interview="held", interviewOn="2026-07-01"),
+           how(interview="waived", route="consular")] == ["waived", "held", None, None, None],
+          "a timeline's answer about its interview, only where no day says it was held and never for a consulate's")
+    told = {**tl, "interviewOn": None, "interview": "waived"}
+    posted = {"source": "reddit", "key": "c9", "person": "h9", "as_of": "2026-11-04", "i485_receipt": "2026-06-12",
+              "i485_decided": "2026-11-03", "i485_decision": "approved", "interview_how": "waived"}
+    once, _ = b.build_cases({"timelines": [told], "posts": [posted]})
+    check(len(once) == 1 and once[0]["figures"]["interview_how"] == "waived", "a post and a timeline that both say so are one case")
+    kept, _ = b.build_cases({"timelines": [{**told, "public": False}]})
+    check(kept[0]["figures"]["interview_how"] == "waived" and b.case_row(kept[0], 1)["interview_how"] is None, "a private one's answer counts and is stored nowhere")
     quiet = [{"category": "Family", "i130_receipt": "2025-06-01", "i130_interview": "2026-03-01"}] * 4
     named = lambda cs: {s["id"] for s in rs.summarize(cs, b.dt.date(2026, 11, 20), basis="family")["side"]}  # noqa: E731
     check("i130-interview" not in named(quiet) and "i130-interview" in named(quiet + quiet[:1]), "its figure isn't named under five cases")

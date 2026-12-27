@@ -248,6 +248,27 @@ def main() -> int:
     check(rs.noid_outcomes(noid("approved", 5), said[:4]) == {"reported": 5, "decided": 5, "approved": 5}, "and four more people add nothing")
     part = noid("approved", 3, i485_noid_end="denied") + noid(None, 3)
     check(rs.noid_outcomes(part, []) == {"reported": 9, "decided": None, "approved": None}, "six decided by three people are no outcome")
+
+    # How many green cards came without an interview: only of the reports that say, from five people.
+    met = lambda n=1, **k: [i485(200, 100, category="EB-2", interview=ago(120), **k)] * n  # noqa: E731
+    waived = lambda n=1, **k: [i485(200, 100, category="EB-2", interview_how="waived", **k)] * n  # noqa: E731
+    check(rs.interview_share(met(3) + waived(1), []) is None, "four people who say are no figure")
+    check(rs.interview_share(met(3) + waived(2) + [i485(200, 100)] * 9, []) == {"answered": 5, "waived": 2},
+          "five are, and a green card whose report doesn't say is in neither count")
+    unsaid = [{**met()[0], "i485_decision": "denied"}, {**met()[0], "i485_decided": None}, {**met()[0], "interview_how": "waived"},
+              {**met()[0], "interview": ago(90)}, {**met()[0], "interview": TODAY.isoformat()[:7]}]
+    check(rs.interview_share(met(5) + unsaid, []) == {"answered": 5, "waived": 0},
+          "nor is a denial, an open case, one that gives both answers, or an interview set for after the approval")
+    told = [i485(200, 100, interview_how="held"), i485(200, 100, interview=ago(100)[:7])]
+    check(rs.interview_share(met(3) + told, []) == {"answered": 5, "waived": 0}, "held with no day is held, and so is one in the month of the approval")
+    check(rs.interview_share(met(4), waived(4)) is None, "four nobody listed never lift four to a figure")
+    check(rs.interview_share(met(5), met(9) + waived(6)) == {"answered": 15, "waived": 5}, "each answer nobody listed joins by fives")
+    here = [{**c, "office": "TAM"} for c in met(7) + waived(4)]
+    kin = [{**c, "category": "Family"} for c in here[:9]]
+    s = rs.all_summaries(here + kin + waived(3), TODAY)
+    check([s[k]["interviews"] for k in ("all", "family", "office:TAM", "office-family:TAM")]
+          == [{"answered": 14, "waived": 7}, {"answered": 9, "waived": 2}, {"answered": 11, "waived": 4}, {"answered": 9, "waived": 2}],
+          "each group and each office counts its own")
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
             "i485_rfe_issued": ago(100), "i485_rfe_answered": ago(60), "i485_decided": ago(20), "i485_decision": "approved"}
     days = lambda sid, c=both: [d for _, d in rs.spans([c], side(sid))]  # noqa: E731
