@@ -5,7 +5,8 @@ import { longDate } from "@convex/lib/months";
 
 /**
  * A bar a day since checking began. Each state has its own mark and its own words, never a colour alone: solid for
- * every check answered, striped for some missed, a dashed outline for not checked. A phone shows the newest 30 days.
+ * every check answered, striped for some missed, a dashed outline for not checked. A phone shows the newest 30 days, and
+ * under 30 the bars keep the width they have then, with their days named together.
  */
 const MARK: Record<DayState, { bar: string; words: string }> = {
   answered: { bar: "border-t-2 border-data-good-ink bg-chart-green", words: "Every check answered" },
@@ -13,6 +14,7 @@ const MARK: Record<DayState, { bar: string; words: string }> = {
   unchecked: { bar: "border-2 border-dashed border-input", words: "Not checked" },
 };
 
+const MONTH = 30;
 const formatDay = (day: string): string => longDate(day) ?? day;
 
 function tip(d: DayView): string {
@@ -25,6 +27,7 @@ export function UptimeHistory({ history }: { history: History }) {
   const { days, since, checks, answered, percent } = history;
   const label = "Whether the site answered, by day";
   const missed = days.filter((d) => d.state === "missed").length;
+  const last = days[days.length - 1]!.day;
   return (
     <div>
       <p className="text-base leading-relaxed text-soft">
@@ -33,15 +36,19 @@ export function UptimeHistory({ history }: { history: History }) {
       <ChartTips label={label} className="mt-4">
         <div className="flex h-16 items-stretch gap-[2px]" role="img" aria-label={`${label}: ${missed} of ${days.length} days had a missed check.`}>
           {days.map((d, i) => (
-            <div key={d.day} data-tip={tip(d)} className={`min-w-0 flex-1 ${MARK[d.state].bar} ${i < days.length - 30 ? "max-sm:hidden" : ""}`} />
+            <div key={d.day} data-tip={tip(d)} className={`min-w-0 max-w-7 flex-1 ${MARK[d.state].bar} ${i < days.length - MONTH ? "max-sm:hidden" : ""}`} />
           ))}
         </div>
       </ChartTips>{" "}
-      <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
-        <span className="max-sm:hidden">{formatDay(since)}</span>{" "}
-        <span className="sm:hidden">{formatDay(days[Math.max(0, days.length - 30)]!.day)}</span>{" "}
-        <span>{formatDay(days[days.length - 1]!.day)}</span>
-      </div>{" "}
+      {days.length < MONTH ? (
+        <p className="mt-2 text-sm tabular-nums text-muted-foreground">{since === last ? formatDay(last) : `${formatDay(since)} to ${formatDay(last)}`}</p>
+      ) : (
+        <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
+          <span className="max-sm:hidden">{formatDay(since)}</span>{" "}
+          <span className="sm:hidden">{formatDay(days[days.length - MONTH]!.day)}</span>{" "}
+          <span>{formatDay(last)}</span>
+        </div>
+      )}{" "}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Key">
         {(Object.keys(MARK) as DayState[]).map((state) => (
           <li key={state} className="flex items-center gap-2">

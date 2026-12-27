@@ -310,7 +310,7 @@ export function PagedTable({
         />
       ) : null}
       {columns?.some((c) => c.fold) ? <ColumnsSortBox columns={columns} header={header} onPick={pick} className="mb-3" /> : null}{" "}
-      <ScrollBox label={label} className={boxClassName}>
+      <ScrollBox cue label={label} className={boxClassName}>
         <table className={tableClassName}>
           {caption}
           {columns ? (

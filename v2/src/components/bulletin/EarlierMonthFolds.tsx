@@ -85,12 +85,12 @@ export function EarlierMonthFolds({
               <CaretDownIcon className="h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
             </span>
           </summary>{" "}
-          <ScrollBox cue label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-3 sm:p-4">
+          <ScrollBox cue label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-2 sm:p-4">
             <table className="w-full border-t-2 border-[var(--object-border)] text-sm xl:min-w-[720px]">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>
-                  <th className="p-3 text-left text-sm">Country{" "}</th>
-                  <th className="p-3 text-left text-sm">Cutoff, {newest}{" "}</th>
+                  <th className="px-2 py-3 text-left text-sm sm:p-3">Country{" "}</th>
+                  <th className="px-2 py-3 text-left text-sm sm:p-3">Cutoff, {newest}{" "}</th>
                   <th className="p-3 text-left text-sm max-sm:hidden">Earlier {month}s{" "}</th>
                   <th className="p-3 text-left text-sm max-sm:hidden">Each one{" "}</th>
                   {showAhead ? <th className="p-3 text-left text-sm max-sm:hidden">Ahead of the cutoff{" "}</th> : null}
@@ -130,7 +130,7 @@ export function EarlierMonthFolds({
                         );
                   return (
                     <tr key={r.country} className="border-t-2 border-border align-top">
-                      <td className="p-3 font-semibold">
+                      <td className="px-2 py-3 font-semibold sm:p-3">
                         {COUNTRY_LABEL[r.country]}{" "}
                         <FoldedFigures
                           wrap
@@ -142,7 +142,7 @@ export function EarlierMonthFolds({
                           ]}
                         />
                       </td>
-                      <td className="p-3 font-mono">{cutoffLabel(r.cutoff)}{" "}</td>
+                      <td className="px-2 py-3 font-mono sm:p-3">{cutoffLabel(r.cutoff)}{" "}</td>
                       <td className="p-3 max-sm:hidden">
                         {summary}
                       {" "}</td>
