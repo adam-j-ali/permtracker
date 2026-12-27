@@ -2,7 +2,7 @@
 title: "The PERM filing window, worked on real dates"
 description: "How to work out a PERM filing window from your recruitment dates: the day it opens, the day it closes, and what changes if recruitment began before a PWD."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-filing-window-worked-example.webp"
 imageAlt: "The PERM deadline calculator with the example's dates: the filing window opens June 5, 2026 and closes October 3, 2026"
@@ -16,25 +16,30 @@ published: true
 
 The PERM filing window opens 30 days after the last mandatory recruitment step ends and closes 180 days after the first began.
 
-The wage determination's expiry can close it earlier, but only when recruitment didn't begin inside its validity period. PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) runs the same calculation on your own dates.
+<FilingWindowFigure />
 
-<Callout type="info" title="The window in one line">
-It opens 30 days after the last mandatory recruitment step ends, and closes 180 days after the first step began. The wage determination's expiry closes it earlier only when recruitment didn't begin inside the determination's validity period.
-</Callout>
+The wage determination's expiry can close it earlier, but only when recruitment didn't begin inside its validity period. PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) runs the same calculation on your own dates.
 
 ## The rules behind each date
 
 Three dates frame the filing: the last mandatory step opens the window, the first recruitment step sets when it closes, and the notice of filing follows its own rule.
 
-<ComparisonTable
-  headers={["Date", "What sets it", "The rule"]}
-  rows={[
-    ["Window opens", "The last mandatory step: the 30-day job order and the two Sunday ads", "\"at least 30 days, but no more than 180 days, before the filing\" (20 C.F.R. § 656.17(e)(1)(i) (2025))"],
-    ["Window closes", "The first recruitment step, including a professional job's additional steps", "mandatory steps \"no more than 180 days\" before filing (§ 656.17(e)(1)(i)); additional steps likewise (§ 656.17(e)(1)(ii))"],
-    ["Notice of filing", "Posted 10 consecutive business days", "\"between 30 and 180 days before filing\" (§ 656.10(d)(3)(iv))"],
-    ["Wage determination expiry", "The validity period printed on the determination", "file \"or begin the recruitment period\" inside it (§ 656.40(c))"]
+<StopsFigure
+  stops={[
+    { picture: "plug", words: "The window opens", note: "30 days after the last mandatory step: the 30-day job order and the two Sunday ads" },
+    { picture: "wait", words: "The window closes", note: "180 days after the first step, a professional job's additional steps included" },
+    { picture: "bell", words: "The notice of filing", note: "Posted 10 consecutive business days, between 30 and 180 days before filing" },
+    { picture: "coins", words: "The wage determination", note: "The employer has to file or begin recruitment by the expiry date printed on it" }
   ]}
 />
+
+<FinePrint summary="The rules, word for word">
+
+- The window opens and closes on the mandatory steps: "at least 30 days, but no more than 180 days, before the filing" (20 C.F.R. § 656.17(e)(1)(i) (2025)). Additional steps have the same outer limit (§ 656.17(e)(1)(ii)).
+- The notice of filing is posted "between 30 and 180 days before filing" (§ 656.10(d)(3)(iv)).
+- The employer has to file "or begin the recruitment period" inside the determination's validity period (§ 656.40(c)).
+
+</FinePrint>
 
 For a professional job, three additional steps come on top of the mandatory ones, and one of them may fall inside the last 30 days before filing. So the latest additional step doesn't hold the window shut, but all three count toward the 180 days.
 
@@ -42,51 +47,60 @@ For a professional job, three additional steps come on top of the mandatory ones
 
 The example is a professional job. The wage determination is dated March 10, 2026, and expires June 30, 2026.
 
-<ComparisonTable
-  headers={["Step", "Dates"]}
+<DateRows
+  from="2026-03-10"
+  to="2026-10-03"
+  lines={[
+    { on: "2026-06-05", label: "the window opens" },
+    { on: "2026-10-03", label: "the window closes" }
+  ]}
   rows={[
-    ["Job order with the state workforce agency", "April 6 to May 6, 2026"],
-    ["Sunday ads", "April 12 and April 19, 2026"],
-    ["Notice of filing", "April 6 to April 17, 2026"],
-    ["Employer's website", "April 6 to May 6, 2026"],
-    ["Job search website", "April 6 to May 6, 2026"],
-    ["Local newspaper", "May 3, 2026"]
+    { label: "The wage determination is valid", on: "2026-03-10", until: "2026-06-30", tint: "aside" },
+    { label: "Job order with the state workforce agency", on: "2026-04-06", until: "2026-05-06", note: "The last mandatory step to end", tint: "wait" },
+    { label: "First Sunday ad", on: "2026-04-12", tint: "wait" },
+    { label: "Second Sunday ad", on: "2026-04-19", tint: "wait" },
+    { label: "Notice of filing", on: "2026-04-06", until: "2026-04-17", tint: "wait" },
+    { label: "The employer's website, and a job search website", on: "2026-04-06", until: "2026-05-06", tint: "wait" },
+    { label: "Local newspaper", on: "2026-05-03", tint: "wait" },
+    { label: "The PERM can be filed", on: "2026-06-05", until: "2026-10-03", tint: "good" }
   ]}
 />
 
-<StepByStep>
-<Step number={1} title="Find the last day the mandatory steps ran">
-The job order ends May 6, after the second Sunday ad (April 19) and the notice (April 17). So the last day is May 6, 2026.
-</Step>
-<Step number={2} title="Add 30 days: the window opens">
-May 6 plus 30 days is June 5, 2026. Filing before then is too early.
-</Step>
-<Step number={3} title="Find the first day any step began">
-The job order, the notice and two of the additional steps all began April 6, 2026.
-</Step>
-<Step number={4} title="Add 180 days: the window closes">
-April 6 plus 180 days is October 3, 2026, the last day to file on this recruitment.
-</Step>
-<Step number={5} title="Check the wage determination">
-The first step (April 6) falls between the determination date (March 10) and its expiry (June 30). Recruitment began inside the validity period, so the expiry doesn't close the window. It stays open from June 5 through October 3, about three months after the determination expires.
-</Step>
-</StepByStep>
+Two sums give the two edges.
+
+<SideBySide
+  sides={[
+    { name: "It opens", picture: "plug" },
+    { name: "It closes", picture: "wait" }
+  ]}
+  rows={[
+    { what: "Start from", cells: ["May 6, when the last mandatory step ended", "April 6, when the first steps began"] },
+    { what: "Add", cells: ["30 days", "180 days"] },
+    { what: "The date", cells: [{ text: "June 5, 2026", tint: "good" }, { text: "October 3, 2026", tint: "wait" }] },
+    { what: "What it means", cells: ["Filing before then is too early", "The last day to file on this recruitment"] }
+  ]}
+/>
+
+Then check the wage determination. The first step, on April 6, falls between its date (March 10) and its expiry (June 30). So the expiry doesn't close the window, which stays open about three months after the determination runs out.
 
 ## If recruitment began before the determination was issued
 
 If recruitment began before the determination was issued, the wage can't be used for filing after the PWD expiration date.
 
-<ComparisonTable
-  headers={["When recruitment began", "Window opens", "Window closes", "Why"]}
-  rows={[
-    ["Inside the validity period (example above)", "June 5, 2026", "October 3, 2026", "Section 656.40(c) is met by beginning recruitment, so the 180-day rule alone closes it"],
-    ["Before the determination date", "June 5, 2026", "The PWD expiration date", <>File inside the validity period (<em>Karl Storz</em>)</>],
-    ["After the expiry", "-", "-", "This determination can't be used, so request a new one"],
-    ["Determination date not known", "June 5, 2026", "The PWD expiration date", "PERM Tracker takes the stricter reading until the date is entered"]
+<Fork
+  ask="When did recruitment begin?"
+  ways={[
+    { when: "While the wage was valid", then: "The window closes October 3", note: "As in the example above. Beginning recruitment meets section 656.40(c), so only the 180 days close it", tint: "good", picture: "news" },
+    { when: "Before DOL issued the wage", then: "It closes June 30", note: "The day the determination expires", tint: "wait", picture: "wait" },
+    { when: "After the wage expired", then: "There's no window", note: "This determination can't be used, so request a new one", tint: "bad", picture: "coins" },
+    { when: "You don't know its date", then: "We show June 30", note: "PERM Tracker takes the stricter reading until the date is entered", tint: "wait", picture: "find" }
   ]}
+  note="The first two windows open on June 5, 2026 either way."
 />
 
-The second row is the one that catches cases. In *Karl Storz Endoscopy-America*, No. 2011-PER-00040, slip op. at 15-16 (BALCA Dec. 1, 2011) (en banc), the Board of Alien Labor Certification Appeals held that "begin the recruitment" means conducting the first recruitment step. It also held that an employer who starts before receiving its determination "must file its application within the PWD validity period."
+The second one is what catches cases. In *Karl Storz Endoscopy-America*, No. 2011-PER-00040, slip op. at 15-16 (BALCA Dec. 1, 2011) (en banc), the Board of Alien Labor Certification Appeals held that "begin the recruitment" means conducting the first recruitment step.
+
+It also held that an employer who starts before receiving its determination "must file its application within the PWD validity period."
 
 The [prevailing wage expiry guide](/guides/file-perm-after-prevailing-wage-expires) walks through that decision and a 2015 one that went the other way.
 
@@ -98,8 +112,8 @@ The [PERM deadline calculator](/tools/perm-deadline-calculator) takes the determ
 
 Two things the calculation can't settle for you:
 
-- One is when a step really began. It's usually the date on the job order or the ad, but an ongoing step such as an employee referral program begins when employees learn of the opening. That point decided *Mphasis Corp.*, No. 2011-PER-00207, slip op. at 3 (BALCA Aug. 10, 2015).
-- The other is weekends and holidays. Part 656 says nothing about a deadline that falls on one, so don't count on the next business day: file before the last day.
+- When a step really began. It's usually the date on the job order or the ad, but an ongoing step such as an employee referral program begins when employees learn of the opening. That point decided *Mphasis Corp.*, No. 2011-PER-00207, slip op. at 3 (BALCA Aug. 10, 2015).
+- Weekends and holidays. Part 656 says nothing about a deadline that falls on one, so don't count on the next business day: file before the last day.
 
 Nothing here is legal advice. Check the dates with the attorney on the case.
 
