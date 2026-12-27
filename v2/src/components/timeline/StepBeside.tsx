@@ -10,14 +10,13 @@ import type { SourceKind } from "@/lib/sourceKind";
 import { aheadWords, besideWords, inUnits, paceDetail, paceNow, paceWords, shareWords, type MonthStanding, type StepComparison } from "@/lib/stepPeers";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthsText } from "@/lib/greenCard/stepUsual";
+import { windowDays } from "@/lib/greenCard/window";
 import { postedPace, type PostedComparison } from "@/lib/stepPosted";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
 
 const KIND: Record<StepComparison["source"], SourceKind> = { dol: "official", reports: "community", sample: "measured" };
 const day = (iso: string) => shortDate(iso) ?? iso;
-/** "Mar 21 to Apr 9, 2027": a year said once when both days are in it. */
-const span = ({ from, to }: { from: string; to: string }) => `${from.slice(0, 4) === to.slice(0, 4) ? day(from).replace(/, \d{4}$/, "") : day(from)} to ${day(to)}`;
 
 /** Which way the person's days run against everyone's, and whether that's good: fewer days is. */
 export function paceTrend(c: StepComparison, month: MonthStanding | null = null): FigureTrend {
@@ -107,7 +106,7 @@ export function StepBeside({
             <p className="mt-2 leading-snug">
               <KeepWhole>{dates.supposing}</KeepWhole>
               {", that's about "}
-              <span className="font-bold">{span(dates)}</span>.
+              <span className="font-bold">{dates.from === dates.to ? day(dates.to) : windowDays(dates).join(" to ")}</span>.
             </p>
           ) : null}{" "}
           {also ? (

@@ -196,7 +196,7 @@ const I907_NAME = `${STEP_DETAIL_LABELS.i907ReceiptNumber}, if it has its own`;
 
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
-  "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
+  "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485ReceiptDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
   "eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadDenialDate", "eadReceivedDate", "apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apDenialDate", "apReceivedDate",
 ] as const;
 
@@ -256,6 +256,11 @@ export function myCaseRoad(
   };
   // A denial is never asked for: its day shows on its step only once the case holds it.
   const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
+  // The day a form was filed; where a law firm kept only the day USCIS received it, that day too.
+  const filed = (form: "i130" | "i140" | "i485"): MyCaseField[] => [
+    one(`${form}FilingDate`, "date", "Filed"),
+    ...(!val(`${form}FilingDate`) && val(`${form}ReceiptDate`) ? [one(`${form}ReceiptDate`, "date", "Received by USCIS")] : []),
+  ];
   // A day decided later (convex/lib/laterDecisions.ts), asked for only when its step can have it.
   const later = (field: LaterDecisionField, name = LATER_DECISION_LABELS[field]): MyCaseField[] => (laterDecisionOffered(field, c, "road") ? [one(field, "date", name)] : []);
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
@@ -380,7 +385,7 @@ export function myCaseRoad(
           title: "I-130",
           numbers: [one("i130ReceiptNumber", "number", "I-130 receipt number")],
           dates: [
-            one("i130FilingDate", "date", "Filed"),
+            ...filed("i130"),
             // USCIS interviews only some I-130s, so it's offered while the petition waits, never asked.
             ...(val("i130InterviewDate") || (details && val("i130FilingDate") && !val("i130ApprovalDate") && !val("i130DenialDate")) ? [one("i130InterviewDate", "date", "Interview, if USCIS set one")] : []),
             one("i130ApprovalDate", "date", "Approved"),
@@ -402,7 +407,7 @@ export function myCaseRoad(
               : []),
           ],
           dates: [
-            one("i140FilingDate", "date", "Filed"),
+            ...filed("i140"),
             // Premium asked for after filing: its clock counts from the day USCIS received the I-907. Asked only once
             // premium is a yes, and shown while a day is kept.
             ...(form === "I-140" && (val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate"))
@@ -436,7 +441,7 @@ export function myCaseRoad(
         one("i485FieldOffice", "office", "Field office"),
       ],
       dates: [
-        one("i485FilingDate", "date", "Filed"),
+        ...filed("i485"),
         one("i485BiometricsDate", "date", "Fingerprints"),
         one("i485TransferDate", "date", "Moved to a field office"),
         one("i485InterviewDate", "date", "Interview"),
