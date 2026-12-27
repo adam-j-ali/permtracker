@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { ExpectedSign } from "@/components/data/ExpectedSign";
+import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { DateInput } from "@/components/forms/DateInput";
 import { CaseFinder } from "@/components/tools/CaseFinder";
 import { DateRuler } from "@/components/tools/DateRuler";
@@ -12,7 +12,7 @@ import { formatInt } from "@/lib/format";
 import { estimatePwdDay } from "@/lib/perm";
 import { pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
 import { easternDay } from "@/lib/time";
-import { pwdExpected } from "@convex/lib/expectedStage";
+import { expectedStage, pwdExpected } from "@convex/lib/expectedStage";
 import { longDate, weekdayName } from "@convex/lib/months";
 
 /** This estimate is the wage request's, so its finder looks through wage requests alone. */
@@ -99,6 +99,7 @@ export function PwdDateEstimate({
                 toLabel="Estimate"
                 today={today}
                 leftWord="to go"
+                leftFill={stageFill(expectedStage(pwdExpected(dated), today))}
                 emptyHint="Pick the day it was filed"
                 // The ruler ends at the estimate, so only the earliest date sits on it; the latest is in the sentence above.
                 marks={[{ at: dated.earliest, label: "Earliest" }]}
