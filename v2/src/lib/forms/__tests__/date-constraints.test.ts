@@ -553,6 +553,18 @@ describe("getMethodDateConstraints", () => {
     expect(r1.date.max).toBe(expectedMax180);
   });
 
+  it("tells a person which rule sets each last day", () => {
+    const whyOf = (values: Parameters<typeof getMethodDateConstraints>[0], index: number) =>
+      (getMethodDateConstraints(values, "single-date", undefined, index) as { date: { why?: string } }).date.why;
+    expect(whyOf(baseValues, 0)).toContain("180 days from the first step");
+    expect(whyOf(baseValues, 1)).toContain("the last day to file");
+    // Recruitment that began before the wage determination was valid is held to its last day (20 CFR 656.40(c)).
+    const heldToWage = { ...baseValues, pwdDeterminationDate: "2024-02-10", pwdExpirationDate: "2024-06-01" };
+    expect(getMethodDateConstraints(heldToWage, "single-date", undefined, 1)).toMatchObject({ date: { max: "2024-06-01" } });
+    expect(whyOf(heldToWage, 0)).toContain("before your wage determination ends");
+    expect(whyOf(heldToWage, 1)).toContain("when your wage determination ends");
+  });
+
   it("single method is always special", () => {
     const singleMethod = {
       ...baseValues,
