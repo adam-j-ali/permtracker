@@ -460,6 +460,13 @@ describe("tablesFor", () => {
 });
 
 describe("planSeries", () => {
+  it("reads a short range through its own days when the bars count by the other date", () => {
+    const month = { programs: ["perm" as const], filedFrom: "2026-03-01", filedTo: "2026-03-31" };
+    expect(planSeries(q(month), "month", "decided", "case_search").sql).toMatch(/\+program IN \(\?\) AND filed_on >= \?/);
+    // Past a year the program's own cases may be the fewer.
+    expect(planSeries(q({ ...month, filedTo: "2027-06-30" }), "month", "decided", "case_search").sql).toMatch(/ program IN \(\?\)/);
+  });
+
   it("counts each period's cases by status group, by the filing date or the decision date", () => {
     const filed = planSeries(q({ programs: ["perm"], filedFrom: "2026-01-01", filedTo: "2026-12-31" }), "month", "filed", "case_search");
     const rows = db.prepare(filed.sql).all(...filed.args) as { start: string; status_group: string; n: number }[];

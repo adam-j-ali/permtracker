@@ -32,10 +32,11 @@ describe("the day USCIS received a case", () => {
       const plan = planList(q, "uscis_receipts", false, false, false, walk);
       for (const [sql, args] of [[plan.countSql, plan.countArgs], [plan.sql, plan.args]] as const) {
         const steps = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(args as never[])).map((r) => String(r.detail));
-        // The form's number, and the words of the page's own receipts, are each looked up by key.
-        const [read, ...lookedUp] = steps.filter((s) => !/^(?:SCALAR|CORRELATED SCALAR) SUBQUERY/.test(s));
-        expect(read).toMatch(/uscis_receipts_received \(received>\? AND received<\?\)/);
-        for (const step of lookedUp) expect(step).toMatch(/^SEARCH uscis_receipts_words USING/);
+        // The receipts are found on the day's index, and only the page's own are then read, by their numbers.
+        const receipts = steps.filter((s) => /^(?:SEARCH|SCAN) p\b/.test(s));
+        expect(receipts.filter((s) => !/PRIMARY KEY \(number=\?\)/.test(s))).toEqual([expect.stringMatching(/COVERING INDEX uscis_receipts_received \(received>\? AND received<\?\)/)]);
+        // The form's number, and the words of the page's receipts, are each looked up by key.
+        for (const step of steps.filter((s) => s.includes("uscis_receipts_words"))) expect(step).toMatch(/^SEARCH uscis_receipts_words USING/);
       }
     }
   });

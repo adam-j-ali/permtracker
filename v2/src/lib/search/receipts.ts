@@ -60,6 +60,13 @@ export const groupNumber = (group: keyof typeof codes.status_group): number => c
 /** One form's number, as SQL taking the form. */
 export const FORM_SQL = `(SELECT id FROM ${WORDS} WHERE list = 'form' AND word = ?)`;
 
-/** The numbers of USCIS's own words whatever their capitals, as SQL taking `n` of them. */
-export const statusesSql = (n: number): string =>
-  `(SELECT id FROM ${WORDS} WHERE list = 'status' AND word COLLATE NOCASE IN (${Array.from({ length: n }, () => "?").join(", ")}))`;
+/** `n` words of a list whatever their capitals, as SQL taking them. */
+const wordsOf = (list: "status" | "form", n: number): string =>
+  `FROM ${WORDS} WHERE list = '${list}' AND word COLLATE NOCASE IN (${Array.from({ length: n }, () => "?").join(", ")})`;
+
+/** The numbers of USCIS's own words for a status, as SQL taking `n` of them. */
+export const statusesSql = (n: number): string => `(SELECT id ${wordsOf("status", n)})`;
+
+/** Every number from the first of `n` words' own to the last, as SQL taking the words twice: where a walk of them runs. */
+export const spanSql = (list: "status" | "form", n: number): string =>
+  `BETWEEN (SELECT MIN(id) ${wordsOf(list, n)}) AND (SELECT MAX(id) ${wordsOf(list, n)})`;

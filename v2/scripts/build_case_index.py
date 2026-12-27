@@ -54,6 +54,7 @@ from lib_case_index import (  # noqa: E402
 from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
 import lib_packed_receipts as packed  # noqa: E402
+from lib_local_db import LocalDatabase, room  # noqa: E402
 from lib_status_groups import is_known_dol_word  # noqa: E402
 
 SCRIPT = "build_case_index.py"
@@ -126,21 +127,20 @@ def receipts_schema() -> dict[str, list[str]]:
 
 
 def receipt_index_ddl() -> list[str]:
-    """The receipts' indexes: each filter and sort leads one, with the receipt number that breaks a tie and the form
-    and status group a walk tests. A center or a block is a range of the receipt number, read on the primary key."""
+    """The receipts' indexes: each filter and sort leads one, with the receipt number that breaks a tie and the form,
+    status and status group a walk tests: a search of those alone, with one date or none, opens no receipt. A center or a
+    block is a range of the receipt number, read on the primary key."""
     return sort_index_ddl(RECEIPT_TABLE, "receipts")
 
 
 def index_ddl(table: str) -> list[str]:
     """The contract's indexes: the questions people ask, each with its range column last.
 
-    The eleven led by a field only DOL's cases carry (employer, firm, state, occupation, visa, the program-first
-    counts of the last three, and DOL's own status word) are partial, on that field being there: the 12.5 million USCIS receipts and people's reports have none, and a query naming the field
-    implies it isn't null, so SQLite still uses them. Every other index holds every row.
+    The ones led by a field only DOL's cases carry (employer, firm, state, occupation, visa, the program-first counts of
+    the last three, and DOL's own status word) are partial, on that field being there: people's reports have none, and a
+    query naming the field implies it isn't null, so SQLite still uses them. Every other index holds every row.
     """
     shapes = [
-        ("prog_grp_filed", "program, status_group, filed_on", ""),
-        ("prog_grp_decided", "program, status_group, decided_on", ""),
         ("grp_filed", "status_group, filed_on", ""),
         ("grp_decided", "status_group, decided_on", ""),
         # The date walks (Dec 2 2026): each carries every field a walk filters on and the case number that breaks a
@@ -151,23 +151,30 @@ def index_ddl(table: str) -> list[str]:
         ("firm_decided", "firm_slug, decided_on", "firm_slug IS NOT NULL"),
         ("state_grp_decided", "state, status_group, decided_on", "state IS NOT NULL"),
         ("soc_grp_decided", "soc_group, status_group, decided_on", "soc_group IS NOT NULL"),
-        ("prog_wage", "program, wage_yearly", ""),
-        # A state's, occupation's or visa's count by program and status, from the index alone (Dec 2 2026: PERM in
-        # California or Texas read 585,000 table rows to count them, 6.7 s cold; 0.03 s covered, 69 MB).
-        ("state_prog_grp", "state, program, status_group", "state IS NOT NULL"),
+        # An occupation's or visa's count by state, program and status, from the index alone.
         ("soc_state_prog_grp", "soc_group, state, program, status_group", "soc_group IS NOT NULL"),
         ("visa_state_prog_grp", "visa_class, state, program, status_group", "visa_class IS NOT NULL"),
-        # The panel's counts by state, occupation or visa within the picked programs (PERM's by state: 503 at 20 s live
-        # through prog_wage; 0.07 s covered).
-        ("prog_state_grp", "program, state, status_group", "state IS NOT NULL"),
-        ("prog_soc_grp", "program, soc_group, status_group", "soc_group IS NOT NULL"),
-        ("prog_visa_grp", "program, visa_class, status_group", "visa_class IS NOT NULL"),
         # One DOL status's counts by program and group (Dec 8 2026, live: a search filtered to one status counted by
         # reading every row, 20 s each, and queued the searches behind it). Timed again on the live file Dec 22 2026:
         # 0.008 s for RFI ISSUED (1,251 cases), 0.07 s for ANALYST REVIEW (68,307), 1.3 s for CERTIFIED (1.4 million).
         ("status_prog_grp", "status, program, status_group", "status IS NOT NULL"),
     ]
     if table == MAIN_TABLE:
+        # What a program picks. The LCAs are one program, so each of these would repeat an index above (Dec 27 2026:
+        # 1.8 GB of them).
+        shapes += [
+            ("prog_grp_filed", "program, status_group, filed_on", ""),
+            ("prog_grp_decided", "program, status_group, decided_on", ""),
+            ("prog_wage", "program, wage_yearly", ""),
+            # A state's count by program and status, from the index alone (Dec 2 2026: PERM in California or Texas read
+            # 585,000 table rows to count them, 6.7 s cold; 0.03 s covered, 69 MB).
+            ("state_prog_grp", "state, program, status_group", "state IS NOT NULL"),
+            # The panel's counts by state, occupation or visa within the picked programs (PERM's by state: 503 at 20 s
+            # live through prog_wage; 0.07 s covered).
+            ("prog_state_grp", "program, state, status_group", "state IS NOT NULL"),
+            ("prog_soc_grp", "program, soc_group, status_group", "soc_group IS NOT NULL"),
+            ("prog_visa_grp", "program, visa_class, status_group", "visa_class IS NOT NULL"),
+        ]
         # One program, status and state in filing order (Dec 23 2026: the approved PERM cases of California, newest
         # filing first, took over 0.7 s, walking every newer case). An LCA is decided in a week, so its walk is short.
         shapes.append(("prog_grp_state_filed", "program, status_group, state, filed_on", "state IS NOT NULL"))
@@ -723,6 +730,14 @@ def sync_moves(db, since_ms: int, watched_from_ms: int) -> int:
     return sum(int(query_rows(db, f"SELECT COUNT(*) FROM {t}_moves")[0][0]) - n for t, n in before.items())
 
 
+def check_room(db) -> None:
+    """Stop a part that adds gigabytes to the search's own file before the disk is short (lib_local_db.MIN_FREE_BYTES).
+    What's written stays, and the next run goes on from there."""
+    path = getattr(db, "search_path", None)
+    if path and (short := room(path)):
+        raise RuntimeError(short)
+
+
 def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: int, pause: float,
                unknown: Counter, start: str = "", stop: str | None = None, log=print) -> Tally:
     tally = Tally()
@@ -746,6 +761,8 @@ def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: 
         tally.stored += len(stored)
         gone_all += gone
         if not dry_run:
+            if changed and fam.target == RECEIPT_TABLE:
+                check_room(db)
             write(db, fam, changed, tally, pause)
         else:
             tally.written += len(changed)
@@ -811,7 +828,7 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
 COUNTED_BY: dict[str, tuple[str, ...]] = {
     MAIN_TABLE: ("program", "status_group", "visa_class"),
     LCA_TABLE: ("program", "status_group", "visa_class"),
-    RECEIPT_TABLE: ("program", "status_group", "form", "filed_on"),
+    RECEIPT_TABLE: ("program", "status_group", "form", "filed_on", "center"),
 }
 COUNT_TRIGGERS = ("cnt_ai", "cnt_ad", "cnt_au")
 
@@ -1016,6 +1033,11 @@ def build_index(db, name: str, log=print) -> bool:
 def build_indexes(db, log=print) -> None:
     """The contract's indexes, the words table and the counts table, one statement at a time, each one's time
     printed. For the night: an index over a big table holds the write lock while it builds."""
+    def make(sql: str) -> None:
+        check_room(db)
+        t = time.time()
+        db.execute(sql)
+        log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
     for table in (MAIN_TABLE, LCA_TABLE):
         had_text = table_exists(db, f"{table}_text")
         if had_text:
@@ -1023,9 +1045,7 @@ def build_indexes(db, log=print) -> None:
             if list(have) != list(TEXT_COLUMNS):
                 rebuild_text(db, table, log)
         for sql in index_ddl(table) + text_ddl(table):
-            t = time.time()
-            db.execute(sql)
-            log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
+            make(sql)
         for name in RETIRED_INDEXES:
             db.execute(f"DROP INDEX IF EXISTS {table}_{name}")
         if not had_text:
@@ -1036,19 +1056,13 @@ def build_indexes(db, log=print) -> None:
         build_slim(db, table, log)
         # The planner's statistics for this table (a sample of each index where the connection sets analysis_limit,
         # as lib_local_db.open_search_file does): its plans were measured with them (Dec 2 2026).
-        t = time.time()
-        db.execute(f"ANALYZE {table}")
-        log(f"  {time.time() - t:7.2f} s  ANALYZE {table}")
+        make(f"ANALYZE {table}")
     # The receipts' table (Dec 9 2026): its indexes, its counts and daily counts, no words table (a receipt has none).
     for sql in receipt_index_ddl():
-        t = time.time()
-        db.execute(sql)
-        log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
+        make(sql)
     build_counts(db, RECEIPT_TABLE, log)
     build_daily(db, RECEIPT_TABLE, log)
-    t = time.time()
-    db.execute(f"ANALYZE {packed.PACKED}")
-    log(f"  {time.time() - t:7.2f} s  ANALYZE {packed.PACKED}")
+    make(f"ANALYZE {packed.PACKED}")
 
 
 # Where DOL's live record writes each move, a first sighting included, per family (changed_at in milliseconds). A
@@ -1136,7 +1150,6 @@ def main(argv: list[str] | None = None, db=None) -> int:
     from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
 
     if args.local and db is None:
-        from lib_local_db import LocalDatabase  # noqa: PLC0415 - only a local build needs it
         d = pathlib.Path(args.local)
         missing = [n for n in ("main.db", "lca.db") if not (d / n).is_file()]
         if missing:

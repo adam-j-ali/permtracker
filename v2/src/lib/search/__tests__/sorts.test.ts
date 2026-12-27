@@ -162,7 +162,7 @@ describe("the plan a walk reads", () => {
     for (const sort of SORTS) {
       const plan = planList(q({ programs: ["uscis"], forms: ["I-485"], sort }), "uscis_receipts", false, false, false, true);
       const name = names[sortKeyOf(sort)];
-      expect(shown(main, plan), sort).toMatch(name ? new RegExp(`uscis_receipts_${name}\\b`) : /^SCAN p\b/);
+      expect(shown(main, plan), sort).toMatch(name ? new RegExp(`uscis_receipts_${name}\\b`) : /\| SCAN p \|/);
     }
   });
 
@@ -196,6 +196,17 @@ describe("the engine decides by the count", () => {
       const list = seen.find((s) => /^(SELECT \* FROM|WITH first_part)/.test(s))!;
       expect(/UNION ALL/.test(list), String(n)).toBe(walks);
     }
+  });
+
+  it("finds a block's receipts, or a range of days', through their own index however many, and walks the rest", async () => {
+    const walks = async (asked: Partial<SearchQuery>) => {
+      const seen: string[] = [];
+      await searchCases(q({ programs: ["uscis"], sort: "status-asc", ...asked }), fake(SORT_FETCH_MAX + 1, seen));
+      return seen.some((s) => /UNION ALL/.test(s));
+    };
+    expect(await walks({ blocks: ["IOE09"] })).toBe(false);
+    expect(await walks({ groups: ["denied"], receivedFrom: "2023-01" })).toBe(false);
+    expect(await walks({ groups: ["denied"] })).toBe(true);
   });
 
   it("keeps the default order, and says so, past the matches it can sort on the fly while the sort's own index isn't built", async () => {

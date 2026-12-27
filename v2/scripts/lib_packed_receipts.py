@@ -1,5 +1,5 @@
-"""The USCIS sample's receipts as the case index's file keeps them: small numbers, in 113 bytes a receipt with every
-index where the words took 374 (Dec 27 2026, 31 million receipts: 3.6 GB for 11.7).
+"""The USCIS sample's receipts as the case index's file keeps them: small numbers, in 122 bytes a receipt with every
+index where the words took 374 (Dec 27 2026, 31 million receipts: 3.8 GB for 11.7).
 
 `uscis_receipts_packed` holds each receipt once, by its number. `uscis_receipts` is the view every reader reads: the same
 receipts in words and days, beside the packed columns a search filters and sorts by. `uscis_receipts_words` holds each
@@ -85,8 +85,10 @@ UNPACKED: dict[str, str] = {
     "updated_at": "{r}.written * 1000",
     "received_on": _day("received"),
 }
+# A receipt's three letters, which the counts are kept by and no reader is shown as a column.
+_CENTER = f"substr({_TEXT}, 1, 3)"
 # The packed column each one a count reads comes from (a program has none: every row is USCIS's).
-PACKED_FROM = {"status_group": "grp", "form": "form_id", "filed_on": "filed", "decided_on": "decided"}
+PACKED_FROM = {"status_group": "grp", "form": "form_id", "filed_on": "filed", "decided_on": "decided", "center": "number"}
 
 # The packed columns, the number first. A word's number is NUMERIC: a whole one takes a byte or two, and a half
 # (number_between) is kept as it is.
@@ -102,7 +104,7 @@ _BARE = tuple(c for c in PACKED_COLUMNS if c not in UNPACKED)
 
 def unpacked(column: str, row: str) -> str:
     """The SQL that reads one of a receipt's columns from a packed row (`row`: an alias, or a trigger's new or old)."""
-    return UNPACKED[column].replace("{r}", row)
+    return (_CENTER if column == "center" else UNPACKED[column]).replace("{r}", row)
 
 
 def schema_ddl() -> list[str]:

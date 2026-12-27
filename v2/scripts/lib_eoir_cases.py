@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-import shutil
 import sqlite3
 from collections import Counter
 from pathlib import Path
@@ -57,10 +56,6 @@ INDEXED = ("court", "judge", "nationality")
 
 UNIX_DAY = dt.date(1970, 1, 1).toordinal()
 BATCH = 20_000
-GIB = 1 << 30
-# The server's own floor is 25 GB free (permtracker-prune); the file, its staging copy and the sort beside it come to
-# about 1.5 GB, so a build starts only with room for that and some to spare.
-MIN_FREE_BYTES = 28 * GIB
 CACHE_KIB = 131_072
 # Beside the live file while the next one is written: the new file, and the rows as they came.
 UNFINISHED = (".next", ".staged")
@@ -93,14 +88,6 @@ class Codes:
 
 def by_name(names: dict[str, str | None]) -> list[str]:
     return sorted((code for code in names if code), key=lambda code: ((names[code] or code).casefold(), code))
-
-
-def room(path: Path) -> str | None:
-    """Why there isn't room to build the file at `path`, or None."""
-    free = shutil.disk_usage(path.parent).free
-    if free >= MIN_FREE_BYTES:
-        return None
-    return f"{free / GIB:.1f} GB free beside {path}, under the {MIN_FREE_BYTES / GIB:.0f} GB the case file needs to start"
 
 
 def built_for(path: Path) -> str | None:

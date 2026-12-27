@@ -77,4 +77,16 @@ describe("a list of programs and statuses in date order", () => {
     expect(steps.join(" | ")).toMatch(/SEARCH case_search USING INDEX case_search_prog_grp_filed \(program=\? AND status_group=\?\)/);
     expect(steps.join(" | ")).toMatch(/LAST TERM OF ORDER BY/);
   });
+
+  it("never says an LCA's program, which every one of them is: their indexes start at the status", () => {
+    const lcas = (over: Partial<SearchQuery>) => planList({ ...EMPTY_QUERY, programs: ["lca"], ...over }, "lca_search");
+    const { sql } = lcas({ groups: ["approved"] });
+    expect(sql).toContain("INDEXED BY lca_search_grp_filed");
+    expect(sql).not.toMatch(/\bprogram IN/);
+    for (const over of [{ states: ["TX"] }, { wageMin: 100_000 }, { sort: "wage-desc" }, { filedFrom: "2026-01-01" }] as Partial<SearchQuery>[]) {
+      expect(lcas(over).sql, JSON.stringify(over)).not.toMatch(/\bprogram IN/);
+    }
+    // Asked for another program alone, the LCAs' table holds none.
+    expect(planList({ ...EMPTY_QUERY, programs: ["perm"] }, "lca_search").sql).toMatch(/WHERE 0\b/);
+  });
 });

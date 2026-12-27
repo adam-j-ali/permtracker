@@ -128,6 +128,7 @@ from typing import Callable, Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib_eoir_cases  # noqa: E402
+import lib_local_db  # noqa: E402
 from lib_db import (Database, insert_stmts, query_rows, read_doc, record_run, run_stmts,  # noqa: E402
                     stamp_freshness, write_doc)
 from lib_gov_data import discover_links, fetch, headers_for, log, robots_allowed  # noqa: E402
@@ -1279,7 +1280,7 @@ def run(rf: RangeFile, *, url: str, db, published: dict = PUBLISHED, max_rows: i
             record_run(db, SCRIPT, status="ok", rows_written=0, note=note, started_at=started)
             log(note)
             return 0
-        if cases_at is not None and (short := lib_eoir_cases.room(cases_at)):
+        if cases_at is not None and (short := lib_local_db.room(cases_at)):
             raise Refusal(short)
         doc, problems = load(zf, paths, as_of=as_of, source=source, published=published, max_rows=max_rows,
                              cases_at=cases_at)

@@ -465,7 +465,7 @@ def check_words_and_indexes() -> None:
           {f"case_search_{s['name']}" for s in bci.SORT_INDEXES["dol"]} <= idx, True)
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
-    check("and the same on the LCAs' half", lca_idx, 28)
+    check("and on the LCAs' half all but the eight that start with or stand for a program", lca_idx, 21)
     receipt_idx = {r[0] for r in ix.execute(f"SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = '{packed.PACKED}'")}
     check("and the receipts' seven on theirs", receipt_idx, {f"uscis_receipts_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
     check("with their counts and daily counts, and no words table (a receipt has none)",
@@ -608,7 +608,8 @@ def check_counts_table() -> None:
         return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, n FROM {table}_counts WHERE n > 0")}
 
     def truth(ix, table: str) -> dict:
-        key = ", ".join(f"COALESCE({c}, '')" for c in bci.COUNTED_BY[table])
+        # A receipt's center is its first three letters, no column of its own.
+        key = ", ".join("substr(case_number, 1, 3)" if c == "center" else f"COALESCE({c}, '')" for c in bci.COUNTED_BY[table])
         return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, COUNT(*) FROM {table} GROUP BY {key}")}
     db = seeded()
     run(db)
@@ -622,7 +623,7 @@ def check_counts_table() -> None:
     code, _ = run(db, "--indexes")
     check("--indexes counts each half, an older counts table replaced", (code, counted(ix, "case_search"), counted(ix, "lca_search")),
           (0, truth(ix, "case_search"), truth(ix, "lca_search")))
-    check("and the receipts by status group, form and received month", counted(ix, "uscis_receipts"), truth(ix, "uscis_receipts"))
+    check("and the receipts by status group, form, received month and center", counted(ix, "uscis_receipts"), truth(ix, "uscis_receipts"))
 
     # Dec 27 2026: each case's own few fields by its row id, which a search of words is counted and ordered from.
     codes = bci.SEARCH_CODES

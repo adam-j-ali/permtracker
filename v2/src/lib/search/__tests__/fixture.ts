@@ -92,9 +92,11 @@ function packReceipts(db: DatabaseSync, rows: readonly Row[]): void {
 export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search" | "uscis_receipts"; rows: Row[] }[]): void {
   for (const t of ["case_search", "lca_search"]) {
     db.exec(`CREATE TABLE ${t} (${COLUMNS})`);
-    // The two a list of programs and statuses names (plan.ts planByKind), as scripts/build_case_index.py index_ddl makes them.
-    db.exec(`CREATE INDEX ${t}_prog_grp_filed ON ${t} (program, status_group, filed_on)`);
-    db.exec(`CREATE INDEX ${t}_prog_grp_decided ON ${t} (program, status_group, decided_on)`);
+    // The two a list of programs and statuses names (plan.ts planByKind), as scripts/build_case_index.py index_ddl makes them:
+    // the LCAs, all one program, have none that lead with it.
+    for (const d of ["filed", "decided"]) {
+      db.exec(t === "lca_search" ? `CREATE INDEX ${t}_grp_${d} ON ${t} (status_group, ${d}_on)` : `CREATE INDEX ${t}_prog_grp_${d} ON ${t} (program, status_group, ${d}_on)`);
+    }
     db.exec(`CREATE INDEX ${t}_soc_grp_decided ON ${t} (soc_group, status_group, decided_on) WHERE soc_group IS NOT NULL`);
     // The two a date's range is read through (plan.ts throughDate).
     for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_walk_${d} ON ${t} (${d}_on, case_number, program, status_group, state, soc_group, visa_class)`);

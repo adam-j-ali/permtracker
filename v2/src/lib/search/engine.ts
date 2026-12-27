@@ -37,6 +37,8 @@ import {
   planSlimList,
   planSlimSorted,
   RANGE_FETCH_MAX,
+  RECEIPTS_FETCH_MAX,
+  receiptsFetched,
   rangeRowids,
   sortedHere,
   sortKeyOf,
@@ -267,8 +269,8 @@ function forTable(q: SearchQuery, table: IndexTable): SearchQuery {
 
 /**
  * A list in any order but DOL's dates (plan.ts planSorted, Dec 9 2026) walks its sort's own index past this many
- * matches when every filter is one that index holds (a DOL case's program and status group; a receipt's form, status
- * group and number), so each case the walk passes is tested from the index alone and a page of 25 reads a few hundred
+ * matches when every filter is one that index holds (a DOL case's program and status group; a receipt's form, status,
+ * status group and number), so each case the walk passes is tested from the index alone and a page of 25 reads a few hundred
  * index entries; under it, the few are fetched through their filters' own indexes and sorted.
  */
 export const SORT_WALK_FROM = 2000;
@@ -282,8 +284,17 @@ export const SORT_FETCH_MAX = 20_000;
 /** Whether every filter is one the sort's index holds beside the sort (scripts/build_case_index.py SORT_INDEXES). */
 function walkTestsFromIndex(q: SearchQuery, table: IndexTable): boolean {
   if (table !== "uscis_receipts") return countsOnly(q);
-  const covered: SearchQuery = { ...q, groups: [], forms: [], centers: [], blocks: [], programs: [] };
+  const covered: SearchQuery = { ...q, groups: [], statuses: [], forms: [], centers: [], blocks: [], programs: [] };
   return countsOnly(covered);
+}
+
+/** The most matches fetched through their filters and sorted: past it, the list walks its sort's own index. */
+function fetchMaxOf(q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): number {
+  if (receiptsFetched(q, table)) return RECEIPTS_FETCH_MAX;
+  if (walkTestsFromIndex(q, table)) return SORT_WALK_FROM;
+  // A short range's cases lie near each other in the file, so many more are fetched and sorted: a walk of a column
+  // that few of them have reads it whole (Dec 25 2026, live: a month of LCAs too new for DOL to have published a wage).
+  return rangeRowids(q, table, built) ? RANGE_FETCH_MAX : SORT_FETCH_MAX;
 }
 
 /** A list too long to sort on the fly, in an order whose own index isn't built yet (sortIndexes.ts). */
@@ -309,10 +320,7 @@ export async function listFor(
     // enough to sort.
     const fetched = slim ? planSlimSorted(q, table) : planList(q, table, false, false, false, false, names);
     const total = await readCount(fetched, q, table, read);
-    // A short range's cases lie near each other in the file, so many more are fetched and sorted: a walk of a column
-    // that few of them have reads it whole (Dec 25 2026, live: a month of LCAs too new for DOL to have published a wage).
-    const fetchMax = walkTestsFromIndex(q, table) ? SORT_WALK_FROM : rangeRowids(q, table, names) ? RANGE_FETCH_MAX : SORT_FETCH_MAX;
-    const walk = total > fetchMax;
+    const walk = total > fetchMaxOf(q, table, names);
     // Walking an index that isn't built would sort every match: the search keeps its default order instead.
     if (walk && names && !sortWalkBuilt(q, table, names)) throw new SortNotBuilt(SORT_NOT_BUILT);
     return { plan: walk ? planList(q, table, false, false, false, true, names) : fetched, total };
