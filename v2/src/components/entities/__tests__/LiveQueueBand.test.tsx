@@ -31,9 +31,7 @@ describe("LiveQueueBand", () => {
     // Scoped to the display figure. The number is echoed in the stage row and
     // twice in the caption, so an unscoped text query matches four nodes.
     expect(container.querySelector(".text-5xl")?.textContent).toBe("1,768");
-    expect(
-      screen.getByText("Waiting on a decision", { selector: "p" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Application On Hold")).toBeInTheDocument();
     // The tracker's own total isn't printed (the owner's call, Nov 1 2026):
     // the reader came for what is waiting, and the tracked total told them nothing they could use.
     expect(screen.queryByText(/1,769/)).not.toBeInTheDocument();
@@ -47,7 +45,7 @@ describe("LiveQueueBand", () => {
         asOf="2026-08-26"
       />,
     );
-    expect(screen.getByText("ANALYST REVIEW")).toBeInTheDocument();
+    expect(screen.getByText("Analyst Review")).toBeInTheDocument();
     expect(screen.getByText(/analyst has the application/i)).toBeInTheDocument();
   });
 
@@ -122,21 +120,27 @@ describe("LiveQueueBand", () => {
         asOf="2026-08-26"
       />,
     );
-    // The rules are scaled against the BIGGEST stage so a 1% stage is still
-    // visible, but the percentage beside each count is the true share and is
-    // what the reader is given to read.
+    // A 1% part is a sliver of the ring: the true share beside its count is what the reader is given to read.
     expect(screen.getByText("96%")).toBeInTheDocument();
     // formatShareOf, the one rule for shares: one decimal under 10%.
     expect(screen.getByText("3.0%")).toBeInTheDocument();
     expect(screen.getByText("1.0%")).toBeInTheDocument();
   });
 
-  it("keeps a word between a stage's count and its share", () => {
-    // Arrange, Act
-    const { container } = render(<LiveQueueBand pending={pending()} subject="sponsor" asOf="2026-08-26" />);
-    // Assert: a count and the share beside it, never one number welded to the other
-    const dd = [...container.querySelectorAll("dd")].find((d) => /%/.test(d.textContent ?? ""))!;
-    expect(dd.textContent).toMatch(/\d [<>]?\d+(\.\d)?%/);
+  it("keeps a space between a stage's share and its count", () => {
+    const stages = [{ status: "ANALYST REVIEW", n: 1700 }, { status: "RFI ISSUED", n: 68 }];
+    const { container } = render(<LiveQueueBand pending={pending({ stages })} subject="sponsor" asOf="2026-08-26" />);
+    const row = [...container.querySelectorAll("li")].find((li) => /%/.test(li.textContent ?? ""))!;
+    expect(row.textContent).toMatch(/Analyst Review 96% 1,700$/);
+  });
+
+  it("joins the seventh stage and after into one part, so the ring still adds up to every case waiting", () => {
+    const stages = ["ANALYST REVIEW", "RFI ISSUED", "APPLICATION ON HOLD", "AUDIT REVIEW", "SUPERVISED RECRUITMENT", "BALCA APPEALS", "NRM ISSUED"].map((status, i) => ({ status, n: 100 - i }));
+    const waiting = stages.reduce((n, s) => n + s.n, 0);
+    const { container } = render(<LiveQueueBand pending={pending({ pending: waiting, tracked: waiting, stages })} subject="sponsor" asOf="2026-08-26" />);
+    expect(container.querySelectorAll("svg path[data-tip]")).toHaveLength(6);
+    expect(screen.getByText("2 other stages")).toBeInTheDocument();
+    expect(screen.getByText("189")).toBeInTheDocument();
   });
 
   it("never sets a total beside the waiting count to subtract from", () => {

@@ -9,6 +9,7 @@ import { CalendarBlankIcon, FlagIcon, MapPinIcon, UsersThreeIcon } from "@phosph
 
 import { FactRows } from "@/components/data/FactRows";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
@@ -55,6 +56,8 @@ export const metadata: Metadata = withSocialCard(
 );
 
 const monthName = (key: string) => monthYear(key) ?? key;
+/** The groups' grounds, the largest first. */
+const GROUP_COLORS = ["var(--chart-blue)", "var(--chart-sage)", "var(--chart-orange)", "var(--chart-yellow)", "var(--chart-purple)"] as const;
 /** Each region's fill in the stacked columns, bottom first. */
 const REGION_FILLS: [string, string][] = [
   ["Southwest Land Border", "bg-chart-yellow"],
@@ -207,11 +210,14 @@ export default async function BorderEncountersPage() {
           source="CBP nationwide encounters"
           className="mt-10"
         >
-          <StackedBar
+          <RingChart
             label="CBP encounters by group over the last 12 months"
-            segments={groupParts}
-            tones={["bg-chart-blue", "bg-chart-yellow", "bg-chart-red", "bg-chart-green"]}
-          />
+            shares
+            className="max-w-2xl"
+            parts={groupParts.map((p, i) => ({ ...p, color: GROUP_COLORS[i % GROUP_COLORS.length]! }))}
+          >
+            <RingFigure figure={formatInt(yearTotal)} words="encounters" />
+          </RingChart>
         </FigurePlate>
       ) : null}{" "}
       {byLaw.length > 1 ? (

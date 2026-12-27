@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
-import { StackedBar } from "@/components/data/BarRows";
+import { groundColor, RingChart, RingFigure } from "@/components/data/RingChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { MonthDays, type WageDayTally } from "@/components/queue/MonthDays";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -75,7 +75,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
     waiting += d.waiting;
   }
   const outcomes = pwdMonthOutcomes(summary?.perm, month);
-  // One bar of the whole month: what's finished by how it ended, what's open by the status DOL shows, since in process
+  // One ring of the whole month: what's finished by how it ended, what's open by the status DOL shows, since in process
   // and waiting on an employer's answer are different waits.
   const closed = Object.fromEntries((outcomes ?? []).map((o) => [o.label, o.n]));
   const issued = closed["Issued"] ?? 0;
@@ -125,12 +125,14 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
           <p className="mt-2 text-base leading-relaxed">
             <KeepWhole>{`${formatInt(issued)} of ${formatInt(total)} have a wage (${formatShareOf(issued, total)}).`}</KeepWhole>
           </p>{" "}
-          <StackedBar
-            className="mt-4 [&_ul]:text-base"
+          <RingChart
+            className="mt-5 max-w-2xl"
             label={`PERM wage requests filed in ${label}, by how they stand`}
-            segments={parts.map(({ key, name, n }) => ({ key, label: name, value: n }))}
-            tones={parts.map((part) => part.tone)}
-          />{" "}
+            shares
+            parts={parts.map(({ key, name, n, tone }) => ({ key, label: name, value: n, color: groundColor(tone) }))}
+          >
+            <RingFigure figure={formatInt(total)} words="requests" />
+          </RingChart>{" "}
           <p className="mt-3 text-sm text-soft">
             <KeepWhole>PERM wage requests only, by our check of DOL&apos;s case-status service.</KeepWhole>
           </p>

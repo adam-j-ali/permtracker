@@ -518,7 +518,7 @@ export async function WaitSection() {
                   {waitYoy
                     ? `, against ${waitYoy.then.p50.toLocaleString("en-US")} for the cases decided a year before.`
                     : "."}{" "}
-                  Each column is a month of decisions, certified or denied.
+                  Certified and denied cases both count.
                 </>
               }
             >

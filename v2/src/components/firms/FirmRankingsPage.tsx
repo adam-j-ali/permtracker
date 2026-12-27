@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { BuildingsIcon, FilesIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
-import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -190,15 +191,18 @@ function bars(program: FirmProgram, list: readonly FirmRankRow[]): BarRow[] {
 function Split({ program, totals, fy, place }: { program: FirmProgram; totals: FirmPlaceTotals; fy: number; place: string }) {
   const s = filingSplit(totals);
   return (
-    <StackedBar
+    <RingChart
       label={`Who filed the ${PROGRAM[program].noun} in ${place}, FY${fy}`}
-      className="mt-6"
-      segments={[
-        { key: "top10", label: "The ten busiest firms", value: s.top10 },
-        { key: "others", label: "Every other firm", value: s.others },
-        { key: "unnamed", label: "No law firm named", value: s.unnamed },
+      shares
+      className="mt-8 max-w-2xl"
+      parts={[
+        { key: "top10", label: "The ten busiest firms", value: s.top10, color: "var(--chart-orange)" },
+        { key: "others", label: "Every other firm", value: s.others, color: "var(--chart-blue)" },
+        { key: "unnamed", label: "No law firm named", value: s.unnamed, color: "var(--chart-sage)" },
       ]}
-    />
+    >
+      <RingFigure figure={formatInt(s.all)} words={program === "perm" ? "decisions" : "LCAs"} />
+    </RingChart>
   );
 }
 

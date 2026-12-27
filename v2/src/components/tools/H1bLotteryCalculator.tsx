@@ -5,6 +5,8 @@ import { Fragment, useId, useMemo, useState } from "react";
 import { PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { Gauge } from "@/components/data/Gauge";
+import { RingFigure } from "@/components/data/RingChart";
 import { Label } from "@/components/ui/label";
 import { SelectedInFull } from "@/components/tools/SelectedInFull";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -358,8 +360,18 @@ export function H1bLotteryCalculator() {
             </div>{" "}
             <div className="bg-sage p-5 border-2 border-border">
               <p className="text-sm font-bold text-muted-foreground">DHS&apos;s estimated chance at that level</p>{" "}
-              <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{odds.percent.toFixed(1)}%</p>{" "}
-              <p className="mt-1 text-base">Against {WEIGHTED_ESTIMATE.randomPercent}% for everyone under the old random draw (the dashed line).</p>
+              <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3">
+                <Gauge
+                  className="max-w-40 shrink-0"
+                  share={odds.percent / 100}
+                  rest="var(--background)"
+                  label={`DHS's estimated chance at level ${assigned.level}: ${odds.percent.toFixed(1)}%`}
+                  tip={`Level ${assigned.level}\n${odds.percent.toFixed(1)}% estimated chance\n${WEIGHTED_ESTIMATE.randomPercent}% under the old random draw`}
+                >
+                  <RingFigure figure={`${odds.percent.toFixed(1)}%`} words="chance" />
+                </Gauge>{" "}
+                <p className="min-w-0 flex-1 basis-36 text-base leading-snug">Against {WEIGHTED_ESTIMATE.randomPercent}% for everyone under the old random draw (the dashed line below).</p>
+              </div>
             </div>
           </div>{" "}
           <LevelOdds assigned={assigned.level} />{" "}

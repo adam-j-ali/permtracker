@@ -262,3 +262,13 @@ export function newVersusTransfer(p: LcaProfile): { newN: number; transferN: num
   const transferN = p.kinds.find((k) => k.kind.key === "changeEmployer")?.n ?? 0;
   return newN + transferN > 0 ? { newN, transferN } : null;
 }
+
+/**
+ * Whether the six kinds can be drawn as one whole: at least two of them, adding up to the positions within 1%. An LCA
+ * can tick several boxes for one position, and where many do, the kinds overlap and aren't shares of anything.
+ */
+export function kindsMakeOneWhole(p: LcaProfile): boolean {
+  const kinds = p.kinds.filter((k) => k.n > 0);
+  const sum = kinds.reduce((n, k) => n + k.n, 0);
+  return kinds.length > 1 && Math.abs(sum - p.positions) <= p.positions * 0.01;
+}

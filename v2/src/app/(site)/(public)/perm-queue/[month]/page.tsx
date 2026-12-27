@@ -15,6 +15,7 @@ import {
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { SourceNote } from "@/components/queue/SourceNote";
 import { DecidedList, PendingCensus } from "@/components/queue/PendingCensus";
@@ -82,7 +83,6 @@ import { getRangeCoverage } from "@/lib/db/rangeCoverage";
 import { softFail } from "@/lib/softRead";
 import { NextStartLine } from "@/components/queue/NextMonthStart";
 import { getNextStart } from "@/lib/db/monthStarts";
-import { KeepWhole } from "@/components/ui/keep-whole";
 import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar } from "@/lib/todaySoFar";
 import { MonthToday } from "@/components/queue/MonthToday";
@@ -630,12 +630,12 @@ function dolPlace(month: string, dolMonth: string, asOfIso: string | null, check
  * chips' own: certified green, denied red, withdrawn purple, in DOL's line
  * yellow, out of order blue. The share picture paints the same hues.
  */
-const PART_FILL: Record<MonthPartKey, string> = {
-  certified: "bg-chart-green",
-  denied: "bg-chart-red",
-  withdrawn: "bg-chart-purple",
-  inLine: "bg-chart-yellow",
-  outside: "bg-chart-blue",
+const PART_COLOR: Record<MonthPartKey, string> = {
+  certified: "var(--chart-green)",
+  denied: "var(--chart-red)",
+  withdrawn: "var(--chart-purple)",
+  inLine: "var(--chart-yellow)",
+  outside: "var(--chart-blue)",
 };
 
 function MonthHeadline({
@@ -673,7 +673,7 @@ function MonthHeadline({
   duration?: CohortDuration | null;
 }) {
   // The month's share picture reads the same parts (lib/monthShare.ts).
-  const parts = monthParts(m).map((p) => ({ key: p.key, n: p.count, text: p.text, cls: PART_FILL[p.key] }));
+  const parts = monthParts(m).map((p) => ({ key: p.key, label: `${p.text[0]!.toUpperCase()}${p.text.slice(1)}`, value: p.count, color: PART_COLOR[p.key] }));
   return (
     <div className="mt-5">
       <p className="font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
@@ -696,28 +696,14 @@ function MonthHeadline({
           }, from DOL's yearly files.`}
         </p>
       ) : null}{" "}
-      <ChartTips label={`Applications filed in ${label}, by where they stand`} className="mt-5">
-        <div className="flex h-6 w-full border-input bg-card border" role="img" aria-label={parts.map((p) => `${formatInt(p.n)} ${p.text}`).join(", ")}>
-          {parts.map((p) => (
-            <span
-              key={p.key}
-              className={`block h-full border-r-2 border-foreground/50 last:border-r-0 ${p.cls}`}
-              style={{ width: `${(p.n / m.total) * 100}%` }}
-              data-tip={`${formatInt(p.n)} ${p.text}`}
-            />
-          ))}
-        </div>
-      </ChartTips>{" "}
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {parts.map((p) => (
-          <Fragment key={p.key}>{" "}
-          <li className="flex items-center gap-2">
-            <span className={`inline-block size-3 border border-input ${p.cls}`} aria-hidden="true" />{" "}
-            <KeepWhole>{`${formatInt(p.n)} ${p.text}`}</KeepWhole>
-          </li>
-          </Fragment>
-        ))}
-      </ul>{" "}
+      <RingChart
+        label={`Applications filed in ${label}, by where they stand`}
+        shares
+        className="mt-6 max-w-2xl"
+        parts={parts}
+      >
+        <RingFigure figure={formatInt(m.total)} words="filed" />
+      </RingChart>{" "}
       {/* One row of figures, the queue page's own (the owner's call, Oct 28 2026: no tiles that repeat the
           key above them): what's still waiting, where DOL's line is (lime: the reader's own
           question), when the line reaches this month's end, and what's filed ahead of it. */}

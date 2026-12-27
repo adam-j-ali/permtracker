@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
-import { StackedBar } from "@/components/data/BarRows";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { Tile } from "@/components/numbers/Tile";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
 import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
@@ -115,12 +115,12 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
   const mix = queue ? outcomeMix(queue) : null;
   const yoy = trend ? yearOnYear(trend) : null;
   const newest = trend ? [...trend.months].reverse().find((m) => !m.partial) : undefined;
-  // The requests that ended, by how: the bar under a share draws that share's own whole. The waiting ones are in words.
+  // The requests that ended, by how: the ring under a share draws that share's own whole. The waiting ones are in words.
   const outcomes = mix
     ? [
-        { key: "issued", label: "Determination issued", value: mix.issued },
-        { key: "other", label: "Returned or ended another way", value: mix.other },
-        { key: "withdrawn", label: "Withdrawn by the employer", value: mix.withdrawn },
+        { key: "issued", label: "Determination issued", value: mix.issued, color: "var(--chart-green)" },
+        { key: "other", label: "Returned or ended another way", value: mix.other, color: "var(--chart-sage)" },
+        { key: "withdrawn", label: "Withdrawn by the employer", value: mix.withdrawn, color: "var(--chart-purple)" },
       ]
     : [];
 
@@ -176,11 +176,9 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
             sub={`Every PERM wage request filed since ${longDate(mix.filedSince)}: ${formatInt(mix.closed)} ended, ${formatInt(mix.waiting)} still waiting, ${formatInt(mix.rfi)} waiting on the employer's answer to an RFI.`}
             foot={`Our check of DOL's case status, ${longDate(queue!.asOf)}.`}
           >
-            <StackedBar
-              label="How the PERM wage requests that ended, ended"
-              segments={outcomes}
-              tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple"]}
-            />
+            <RingChart label="How the PERM wage requests that ended, ended" shares parts={outcomes}>
+              <RingFigure figure={formatInt(mix.closed)} words="ended" />
+            </RingChart>
           </Tile>
         ) : null}{" "}
 

@@ -4,6 +4,7 @@ import { Fragment, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { Pagination, usePagedRows, LIST_SIZE_OPTIONS } from "@/components/ui/pagination";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
@@ -201,11 +202,10 @@ function Headline({ view, rows }: { view: H1bView; rows: H1bRankRow[] }) {
   if (!(c.whole > 0)) return null;
   const where = view.state === NATION ? "" : view.by === "lca" ? ` for jobs in ${placeName(view.state)}` : ` for employers in ${placeName(view.state)}`;
   const what = view.by === "lca" ? `H-1B LCAs DOL certified${where}` : `H-1B approvals by USCIS${where}`;
-  const seg = (n: number) => (c.whole > 0 ? Math.max(n > 0 ? 1 : 0, (n / c.whole) * 100) : 0);
   const bands = [
-    { key: "top", n: c.top, count: c.topCount, label: `The ${c.topCount} busiest`, swatch: "bg-primary" },
-    { key: "next", n: c.next, count: c.nextCount, label: `The next ${c.nextCount}`, swatch: "bg-chart-blue" },
-    { key: "rest", n: c.rest, count: c.restCount, label: `${formatInt(c.restCount)} other employers`, swatch: "bg-chart-sage" },
+    { key: "top", n: c.top, count: c.topCount, label: `The ${c.topCount} busiest`, color: "var(--chart-orange)" },
+    { key: "next", n: c.next, count: c.nextCount, label: `The next ${c.nextCount}`, color: "var(--chart-blue)" },
+    { key: "rest", n: c.rest, count: c.restCount, label: `${formatInt(c.restCount)} other employers`, color: "var(--chart-sage)" },
   ].filter((b) => b.n > 0);
   return (
     <section aria-label="The year in three figures" className="mt-8 bg-sage p-5 sm:p-6 border-2 border-border">
@@ -228,25 +228,14 @@ function Headline({ view, rows }: { view: H1bView; rows: H1bRankRow[] }) {
           </div>
         ) : null}
       </dl>{" "}
-      <div className="mt-6 flex h-7 border-input bg-background border" aria-hidden="true">
-        {bands.map((b, i) => (
-          <span
-            key={b.key}
-            className={`${b.swatch} ${i < bands.length - 1 ? "border-r-2 border-background" : ""}`}
-            style={{ width: `${seg(b.n)}%` }}
-          />
-        ))}
-      </div>{" "}
-      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {bands.map((b) => (
-          <li key={b.key} className="flex items-center gap-2">
-            <span className={`inline-block size-3.5 border border-input ${b.swatch}`} aria-hidden="true" />{" "}
-            <span>
-              {keepWhole(b.label)}: <span className="font-mono font-bold tabular-nums">{formatInt(b.n)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <RingChart
+        label={`${what}, by how busy the employer is`}
+        shares
+        className="mt-7 max-w-2xl"
+        parts={bands.map((b) => ({ key: b.key, label: b.label, value: b.n, color: b.color }))}
+      >
+        <RingFigure figure={formatInt(c.whole)} words={view.by === "lca" ? "LCAs" : "approvals"} />
+      </RingChart>
     </section>
   );
 }

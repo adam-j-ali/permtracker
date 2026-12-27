@@ -1,21 +1,21 @@
 import Link from "next/link";
 
-import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { ebSplitShown, pct, type EbSplit } from "@/lib/uscisEbSplit";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const PARTS = [
-  { key: "approved", word: "Approved", fill: "bg-chart-green" },
-  { key: "waiting", word: "Waiting", fill: "bg-chart-yellow" },
-  { key: "closed", word: "Denied or closed", fill: "bg-chart-red" },
+  { key: "approved", word: "Approved", color: "var(--chart-green)" },
+  { key: "waiting", word: "Waiting", color: "var(--chart-yellow)" },
+  { key: "closed", word: "Denied or closed", color: "var(--chart-red)" },
 ] as const;
 
 /**
  * A block's employment-based I-485s apart from the rest (plan N27 L), under its forms table: the I-485s filed with an
- * I-485J, as one bar in the status colours with each share's range, inferred from the receipt numbers and said so.
+ * I-485J, as a ring in the status colours with each share's range, inferred from the receipt numbers and said so.
  * Where the numbers don't settle it (or the block has no I-485J), the page says the status page never gives a basis
  * and points to USCIS's own employment-based and family figures by office.
  */
@@ -56,29 +56,24 @@ export function BlockEbSplit({
         <KeepWhole>{`Employment-based I-485s in ${block}`}</KeepWhole>
       </h2>{" "}
       <div className="mt-4 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
-        <p className="font-heading text-3xl font-bold">{`${pct(split.approved.share)} approved`}</p>{" "}
-        <ChartTips label={`Employment-based I-485s in ${block}, by outcome`} className="mt-3">
-          <div className="flex h-8 w-full border-2 border-foreground" role="img" aria-label={PARTS.map((p) => `${p.word} ${pct(split[p.key].share)}`).join(", ")}>
-            {PARTS.map((p) =>
-              split[p.key].share > 0 ? (
-                <span
-                  key={p.key}
-                  data-tip={`${p.word}\n${pct(split[p.key].share)}\nLikely ${pct(split[p.key].low)} to ${pct(split[p.key].high)}`}
-                  className={`h-full ${p.fill} border-r-2 border-foreground last:border-r-0`}
-                  style={{ width: `${split[p.key].share * 100}%` }}
-                />
-              ) : null,
-            )}
-          </div>
-        </ChartTips>{" "}
-        <ul className="mt-3 grid grid-cols-1 gap-1 text-sm sm:grid-cols-3 [&>*]:min-w-0">
-          {PARTS.map((p) => (
-            <li key={p.key} className="flex items-center gap-2">
-              <span aria-hidden="true" className={`h-3 w-3 shrink-0 border-2 border-foreground ${p.fill}`} />
-              <span>{`${p.word} ${pct(split[p.key].share)} (likely ${pct(split[p.key].low)} to ${pct(split[p.key].high)})`}</span>
-            </li>
-          ))}
-        </ul>{" "}
+        <RingChart
+          label={`Employment-based I-485s in ${block}, by outcome`}
+          say={pct}
+          className="mt-4"
+          parts={PARTS.map((p) => {
+            const { share, low, high } = split[p.key];
+            return {
+              key: p.key,
+              label: p.word,
+              value: share,
+              color: p.color,
+              note: `likely ${pct(low)} to ${pct(high)}`,
+              tip: `${p.word}\n${pct(share)}\nLikely ${pct(low)} to ${pct(high)}`,
+            };
+          })}
+        >
+          <RingFigure figure={pct(split.approved.share)} words="approved" />
+        </RingChart>{" "}
         <p className="mt-3 text-sm leading-relaxed">
           {`From the ${formatInt(split.paired)} of the block's ${formatInt(split.filedWithJ)} `}
           {keepWhole("I-485J")}
