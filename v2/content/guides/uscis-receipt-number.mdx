@@ -15,23 +15,54 @@ seoDescription: "What a USCIS receipt number's 13 characters mean, which prefixe
 published: true
 ---
 
-A USCIS receipt number looks like `IOE0000000000`. It's the one piece of text every later notice, every case status lookup and every call to USCIS keys on, and it's easy to confuse with the DOL case number that came before it. Type either into PERM Tracker's free [receipt number lookup](/uscis-case-status) and it says which one you have.
+A USCIS receipt number is three letters and ten digits, like `IOE0000000000`. It's how USCIS tracks one form you filed, and every later notice, status check and call asks for it.
+
+<MarkedPaper
+  paper="Form I-797C, the receipt notice"
+  boxes={[
+    { name: "Receipt number", value: "IOE0000000000", mark: "Three letters, ten digits, no hyphens", wide: true },
+    { name: "The form it's about", value: "I-485" },
+    { name: "Receipt date", value: "12/01/2026" }
+  ]}
+  note="An example. USCIS's pages don't describe the notice's layout."
+/>
+
+It's easy to confuse with the DOL case number that came before it, which looks like `G-100-26125-868956`. Type either into PERM Tracker's free [receipt number lookup](/uscis-case-status) and it says which one you have.
 
 ## What USCIS says it is
 
-USCIS defines the term in [its own glossary](https://www.uscis.gov/tools/glossary): "The receipt number is a unique 13-character identifier USCIS provides for each application or petition it receives. We use it to identify and track our cases. The receipt number consists of 3 letters, such as EAC, WAC, LIN, SRC, NBC, MSC or IOE, with 10 numbers. You can find it on notices of action USCIS has sent you."
+USCIS calls it "a unique 13-character identifier USCIS provides for each application or petition it receives."
 
-Three parts of that definition matter here.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "One number per form", note: "An I-140, an I-485, an I-765 and an I-131 filed together get four. When someone says \"your case was approved\", ask which number they were reading" },
+    { picture: "email", words: "It's printed on the notice", note: "Nobody has to work it out. If you don't have a notice, whoever filed the form has one" }
+  ]}
+/>
 
-- There's one receipt number per application or petition. An I-140, an I-485, an I-765 and an I-131 filed together get a receipt number each, four in all. When someone tells you "your case was approved", the first question is which number they were reading.
-- The number is three letters, then ten digits, with no hyphens. `IOE0000000000` is a receipt number. `G-100-26125-868956` isn't. That's a DOL PERM number, and it's explained in [the PERM case number format guide](/guides/perm-case-number-format).
-- The number is on the notice. Nobody has to derive it. If you don't have a notice, whoever filed the form has one.
+[USCIS's glossary](https://www.uscis.gov/tools/glossary) goes on: "We use it to identify and track our cases. The receipt number consists of 3 letters, such as EAC, WAC, LIN, SRC, NBC, MSC or IOE, with 10 numbers. You can find it on notices of action USCIS has sent you."
+
+A PERM case number is DOL's and has hyphens. [The PERM case number format guide](/guides/perm-case-number-format) explains it.
 
 ## The three letters
 
-USCIS names seven prefixes in the glossary and doesn't say what each stands for on that page. `IOE` is the one worth knowing. The I-140 form page (https://www.uscis.gov/i-140) describes an online-filed petition as a "pending Form I-140 (with a receipt number that begins with IOE)".
+`IOE` is the one worth knowing: it means you can follow the case in a USCIS online account.
 
-So an `IOE` number is a filing that went through the USCIS online system rather than the mail. The other six are the codes you'll see on mailed filings. USCIS's glossary lists them without mapping them to offices, and this guide won't map them either.
+<SideBySide
+  sides={[
+    { name: "IOE", picture: "phone" },
+    { name: "The other six", sub: "EAC, WAC, LIN, SRC, NBC, MSC", picture: "folder" }
+  ]}
+  rows={[
+    { what: "How the form was filed", cells: ["Online, or on paper", "On paper"] },
+    { what: "In a USCIS online account", cells: ["Status, notices, messages and uploads", "Status and history"] }
+  ]}
+/>
+
+An `IOE` number doesn't prove a form was filed online. USCIS writes to people who "did not file your case online but have a receipt number that begins with 'IOE'", and says the Online Access Code on their Account Access Notice adds the case to an account ([USCIS, How to Create a USCIS Online Account](https://www.uscis.gov/file-online/how-to-create-a-uscis-online-account), read December 27, 2026).
+
+The glossary lists the other six without saying which office each one stands for, and this guide won't map them either.
 
 ## The ten digits
 
@@ -41,13 +72,18 @@ It may be right, but it isn't documented. Nothing about your case depends on it.
 
 ## Does a lower number mean an earlier case?
 
-Usually, and one group of online numbers is the exception. USCIS doesn't say how it hands numbers out, so on December 23, 2026 we compared the received days printed on its own case status notices for numbers near each other.
+Usually, and numbers that start IOE8 or IOE9 are the exception.
 
-| Your number starts | In date order? | How close a case is to the numbers around it |
-|---|---|---|
-| IOE0 | Yes | Half the same day, nine in ten within two weeks |
-| EAC, LIN, SRC, WAC or MSC, inside one fiscal year's count | Yes | Half within four days, nine in ten within five weeks |
-| IOE8 or IOE9 | No | Half were more than a year from the next number we could date |
+<Fork
+  ask="How does your number start?"
+  ways={[
+    { when: "IOE0", then: "In date order", note: "Of the cases next to each other, half came in the same day and nine in ten within two weeks", tint: "good", picture: "queue" },
+    { when: "EAC, LIN, SRC, WAC or MSC", then: "In date order, inside one fiscal year's count", note: "Half within four days, nine in ten within five weeks", tint: "good", picture: "queue" },
+    { when: "IOE8 or IOE9", then: "Not in date order", note: "Half were more than a year from the next number we could date", tint: "bad", picture: "signpost" }
+  ]}
+/>
+
+USCIS doesn't say how it hands numbers out. On December 23, 2026 we compared the received days printed on its own case status notices for numbers near each other.
 
 So two IOE9 numbers next to each other can belong to cases filed years apart, and comparing yours with its neighbors tells you nothing about who filed first. These figures count only cases still showing as received, because that notice is the one that prints the day.
 
@@ -61,7 +97,20 @@ A gap between your numbers says nothing about your cases. The number next to you
 
 ## Where it sits on the notice
 
-Every USCIS notice is a Form I-797, and USCIS keeps [a page describing the variants](https://www.uscis.gov/forms/filing-guidance/form-i-797-types-and-functions) (last reviewed Jan 24, 2025). Form I-797 "is NOT a form you can fill out". USCIS issues it "to communicate with applicants/petitioners or convey an immigration benefit."
+Look for the field labeled Receipt Number on any USCIS notice. They're all versions of Form I-797, and you'll mostly see three.
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "email", words: "I-797C: we got your form", note: "The receipt. It's also used for biometrics, interviews, transfers and rejections" },
+    { picture: "find", words: "I-797E: send us more", note: "A request for evidence" },
+    { picture: "certificate", words: "I-797: approved", note: "It tells you USCIS received or approved a form. An approved worker petition can come as an I-797B" }
+  ]}
+/>
+
+<FinePrint summary="Every version, in USCIS's words">
+
+USCIS keeps [a page describing the variants](https://www.uscis.gov/forms/filing-guidance/form-i-797-types-and-functions) (last reviewed Jan 24, 2025). Form I-797 "is NOT a form you can fill out". USCIS issues it "to communicate with applicants/petitioners or convey an immigration benefit."
 
 | Notice | What USCIS says it's for |
 |---|---|
@@ -73,24 +122,53 @@ Every USCIS notice is a Form I-797, and USCIS keeps [a page describing the varia
 | I-797E | "Issued to request evidence." |
 | I-797F | "Transportation Letter. Issued overseas to allow applicants to travel." |
 
-The receipt notice you get first is an I-797C. USCIS's glossary says only that the number is on the notices of action, and the I-797 page doesn't describe the layout, so look for the field labeled Receipt Number. The same notice names the form it's about, and that form name is what tells you which of your filings the number belongs to. The number alone doesn't.
+</FinePrint>
+
+The same notice names the form it's about, and that name tells you which of your filings the number belongs to. The number alone doesn't.
 
 ## How soon the notice arrives
 
-USCIS prints one figure for a paper filing, and it's on a form. Form G-1145 is the one-page sheet that asks for a text or an email when a lockbox accepts a filing. It says "We will send the e-Notification within 24 hours after we accept your application."
+For a paper filing, USCIS says you'll have the notice within 10 days after it accepts your form.
 
-It goes on: "USCIS will also mail you a receipt notice (I-797C), which you will receive within 10 days after your application has been accepted" ([Form G-1145](https://www.uscis.gov/sites/default/files/document/forms/g-1145.pdf), edition 09/26/14). Both clocks start when USCIS accepts the filing. Its pages give no figure for the days between mailing a package and that acceptance.
+<DayLine
+  start="USCIS accepts your paper filing"
+  open
+  spans={[
+    { to: 3, when: "Within 24 hours", what: "A text or an email, if you put Form G-1145 in the package.", tint: "aside" },
+    { to: 10, tick: "Day 10", when: "Within 10 days", what: "The receipt notice, by mail.", tint: "good" },
+    { to: 30, tick: "Day 30", when: "Up to about 30 days", what: "Later than USCIS says, but it asks you to wait until about day 30.", tint: "wait" },
+    { to: 42, when: "After that", what: "Ask. Who depends on where you filed.", tint: "bad" }
+  ]}
+  note="Form G-1145, edition 09/26/14. The first stretch is drawn wider than a day so it can be read."
+/>
+
+The count starts when USCIS accepts the filing. Its pages give no figure for the days between mailing a package and that acceptance.
 
 Filed online, it's faster. "For most forms, you will immediately receive a receipt notice that contains your receipt number. For some forms, it may take up to 3 days to receive a receipt number." A paper copy follows by mail ([USCIS, Online Filing Options](https://www.uscis.gov/online-filing-options)).
 
-If nothing comes, USCIS draws the line at about 30 days. Its pages don't agree on which 30.
+If nothing comes, who you ask depends on where the form went.
 
-| Where it was filed | When USCIS says to ask | Who to ask |
-|---|---|---|
-| A service center or the National Benefits Center | "more than 30 days ago ... and have not yet received a receipt in the mail" | The Contact Center, per [While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending) |
-| A lockbox | "after 30 business days of processing" | lockboxsupport@uscis.dhs.gov, per [Lockbox Filing Information](https://www.uscis.gov/forms/filing-guidance/lockbox-filing-information) |
+<SideBySide
+  sides={[
+    { name: "A service center", sub: "Or the National Benefits Center" },
+    { name: "A lockbox" }
+  ]}
+  rows={[
+    { what: "When USCIS says to ask", cells: ["Filed \"more than 30 days ago\"", "\"After 30 business days of processing\""] },
+    { what: "Who to ask", cells: [<a key="c" className="link" href="https://www.uscis.gov/about-us/contact-us">The Contact Center</a>, <a key="l" className="link" href="mailto:lockboxsupport@uscis.dhs.gov">Lockbox Support, by email</a>] }
+  ]}
+/>
 
-USCIS's [contact page](https://www.uscis.gov/about-us/contact-us) words the lockbox case as "Filing more than 30 days ago and not yet receiving a receipt notice." So the same wait is printed as 30 days on one page and 30 business days on another. These pages were read on November 9, 2026.
+<FinePrint summary="USCIS's own words, and where its pages differ">
+
+- [Form G-1145](https://www.uscis.gov/sites/default/files/document/forms/g-1145.pdf): "We will send the e-Notification within 24 hours after we accept your application." It goes on: "USCIS will also mail you a receipt notice (I-797C), which you will receive within 10 days after your application has been accepted".
+- [While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending), for a service center or the National Benefits Center: "more than 30 days ago ... and have not yet received a receipt in the mail".
+- [Lockbox Filing Information](https://www.uscis.gov/forms/filing-guidance/lockbox-filing-information): "after 30 business days of processing", by email to lockboxsupport@uscis.dhs.gov.
+- USCIS's [contact page](https://www.uscis.gov/about-us/contact-us) words the lockbox case as "Filing more than 30 days ago and not yet receiving a receipt notice." So the same wait is 30 days on one page and 30 business days on another.
+
+These pages were read on November 9, 2026.
+
+</FinePrint>
 
 ## Telling your numbers apart
 

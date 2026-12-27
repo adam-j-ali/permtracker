@@ -2,7 +2,7 @@
 title: "Changing jobs after an I-140 approval: three dates decide it"
 description: "Can you change jobs once the I-140 is approved? Three 180-day dates decide what you keep: the certification, the I-140 approval, and the I-485 receipt."
 date: "2026-08-28"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/three-180-day-clocks.webp"
 imageAlt: "Three old hourglasses in turned wooden frames standing side by side"
@@ -19,53 +19,109 @@ You may be able to change jobs after your I-140 is approved, and three 180-day d
 
 Find your dates first, even if a layoff handed you the move. PERM Tracker's free [retention calculator](/tools/job-change-check#exact-days) works out the I-140 and I-485 clocks and says whether the priority date is kept.
 
-- From the certification date, a certified PERM has to be used for an I-140 within 180 days.
-- 180 days after the I-140 approval date, an employer's withdrawal can no longer revoke the approval.
-- 180 days after the I-485 receipt date, the case can move to a new job in the same or a similar occupation.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "certificate", words: "The certification date", note: "A certified PERM has to be used for an I-140 within 180 days" },
+    { picture: "stamp", words: "The I-140 approval date", note: "After 180 days, an employer's withdrawal can no longer revoke the approval" },
+    { picture: "card", words: "The I-485 receipt date", note: "After 180 days, the case can move to a new job in the same or a similar occupation" }
+  ]}
+/>
 
 A gap in status before you file the I-485 has a separate 180-day rule, [section 245(k)](/guides/section-245k-green-card-after-a-status-gap).
 
 ## If you leave now, what you keep
 
-Your case's stage when you leave decides what you keep. With the PERM still pending you keep nothing from this case. Once the I-140 is approved you keep its priority date for a new employer, and after 180 days a withdrawal no longer revokes the approval.
+Your case's stage when you leave decides what you keep, from nothing to the whole case.
 
-<ComparisonTable
-  headers={["Where your case is when you leave", "What you keep", "What starts over", "The rule"]}
-  rows={[
-    ["PERM pending, or certified with no I-140", "Nothing from this case. The PERM is the old employer's offer of a job", "A new employer files a new PERM, with a new priority date unless an earlier I-140 gives you one", "20 CFR 656.30(c)(2)"],
-    ["I-140 approved less than 180 days ago, no I-485 pending 180 days", "The priority date in every case, and the approval only if the old employer doesn't withdraw it", "The job offer", "8 CFR 205.1(a)(3)(iii)(C), 204.5(e)"],
-    ["I-140 approved 180 days or more ago", "The approval, and the priority date for a new employer's petition", "The PERM and I-140 at the new employer", "8 CFR 205.1(a)(3)(iii)(C), 204.5(e)"],
-    ["I-485 pending 180 days or more, I-140 approved", "The whole case, if the new job is same or similar", "Nothing, if USCIS accepts the new job on Supplement J", "INA 204(j), 8 CFR 245.25"]
+<Fork
+  ask="Where is your case when you leave?"
+  ways={[
+    { when: "PERM pending, or certified with no I-140", then: "You keep nothing from this case", note: "The PERM is the old employer's offer of a job. A new employer files a new one, with a new priority date unless an earlier I-140 gives you one", tint: "bad", picture: "folder" },
+    { when: "I-140 approved under 180 days", then: "You keep the priority date", note: "The approval too, if the old employer doesn't withdraw it or an I-485 has been pending 180 days. The job offer is gone", tint: "wait", picture: "wait" },
+    { when: "I-140 approved 180 days or more", then: "You keep the approval and its date", note: "For a new employer's petition. That employer files its own PERM and I-140", tint: "good", picture: "certificate" },
+    { when: "I-485 pending 180 days or more", then: "You keep the whole case", note: "With the I-140 approved, if the new job is same or similar and USCIS accepts it on Supplement J", tint: "good", picture: "card" }
   ]}
+  note="In order: 20 CFR 656.30(c)(2); 8 CFR 205.1(a)(3)(iii)(C) and 204.5(e) for the next two; INA 204(j) and 8 CFR 245.25."
 />
 
 ## Date one: the certification, good for 180 days
 
 A certification expires unless an I-140 is filed with it within 180 calendar days of the day DOL granted it.
 
-[20 CFR 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30) says an approved labor certification "expires if not filed in support of a Form I-140 petition with the Department of Homeland Security within 180 calendar days of the date the Department of Labor granted the certification." The certified form prints its last day, 179 days after the certification date. The regulation offers no extension.
+<DayLine
+  start="DOL certifies the PERM"
+  open
+  spans={[
+    { to: 180, tick: "Expires", when: "180 days, counting the day it's certified", what: "The I-140 has to be filed in here. The form prints the last day, 179 days after the certification date.", tint: "good" },
+    { to: 240, when: "Too late", what: "The certification has expired. The rule gives no extension.", tint: "bad" }
+  ]}
+/>
 
-A certification is tied to one job. It's "valid only for the particular job opportunity, the alien named on the original application ... and the area of intended employment" (656.30(c)(2)). So if you leave before the I-140 is approved, the new employer can't use it. Starting again costs a new prevailing wage, new recruitment, and another wait in DOL's queue, whose published average is <DolNow show="average" />.
+[20 CFR 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30) says it "expires if not filed in support of a Form I-140 petition with the Department of Homeland Security within 180 calendar days of the date the Department of Labor granted the certification."
+
+A certification is tied to one job. It's "valid only for the particular job opportunity, the alien named on the original application ... and the area of intended employment" (656.30(c)(2)). So if you leave before the I-140 is approved, the new employer can't use it.
+
+Starting again costs a new prevailing wage, new recruitment, and another wait in DOL's queue, whose published average is <DolNow show="average" />.
 
 ## Date two: the I-140 approval, protected after 180 days
+
+Once the I-140 has been approved 180 days, your old employer's withdrawal can't take the approval away.
+
+<DayLine
+  start="I-140 approved"
+  open
+  spans={[
+    { to: 180, tick: "Day 180", when: "Withdrawn before day 180", what: "The approval is revoked, unless the I-485 has already been pending 180 days.", tint: "bad" },
+    { to: 270, when: "Withdrawn later", what: "The approval stays, unless USCIS revokes it on other grounds.", tint: "good" }
+  ]}
+  note="8 CFR 205.1(a)(3)(iii)(C). The same split applies if the employer goes out of business, under (iii)(D)."
+/>
+
+<FinePrint summary="The rule, word for word">
 
 [8 CFR 205.1(a)(3)(iii)(C)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-205/section-205.1) is the rule. Automatic revocation follows a withdrawal "where the withdrawal is filed less than 180 days after approval of the employment-based preference petition, unless an associated adjustment of status application has been pending for 180 days or more."
 
 And a petition "withdrawn 180 days or more after its approval, or 180 days or more after the associated adjustment of status application has been filed, remains approved unless its approval is revoked on other grounds."
 
-Two triggers, either one enough: 180 days since the approval, or 180 days since the I-485 went in. The same split applies if the employer goes out of business ((iii)(D)).
+</FinePrint>
 
 Less survives than you might expect. The withdrawal rescinds the job offer, and you "must obtain a new employment-based preference petition" unless portability under date three applies. So a surviving I-140 keeps your place in line. It doesn't keep the job.
 
-The priority date is the best part of a surviving I-140. A new employer's PERM and I-140 can carry the date from an approved I-140 (8 CFR 204.5(e)(1)). It's lost only if USCIS revokes the approval for fraud or willful misrepresentation, a DOL revocation of the labor certification, an invalidation of it, or a material error (204.5(e)(2)).
+The priority date is the best part of a surviving I-140. A new employer's PERM and I-140 can carry the date from an approved I-140 (8 CFR 204.5(e)(1)).
+
+It's lost only if USCIS revokes the approval for one of four reasons (204.5(e)(2)):
+
+- fraud or willful misrepresentation
+- DOL revoking the labor certification
+- the labor certification being invalidated
+- a material error in the approval
 
 A withdrawal isn't one of the four. The [retention calculator](/tools/job-change-check#exact-days) runs your dates, and the [revocation guide](/guides/i140-revoked-before-after-180-days) goes through each case. What the new employer then files, in order, is in [priority date retention with a new employer](/guides/priority-date-retention-new-employer).
 
 ## Date three: the I-485 receipt, portable after 180 days
 
-This is the one that gives the worker something. Under INA 204(j), a petition for someone whose I-485 "has been filed and remained unadjudicated for 180 days or more shall remain valid with respect to a new job if the individual changes jobs or employers if the new job is in the same or a similar occupational classification as the job for which the petition was filed."
+This date protects the worker: once the I-485 has been pending 180 days, the case can move with you to a new job.
 
-[8 CFR 245.25](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-245/section-245.25) adds the conditions: the I-485 pending 180 days or more, and the I-140 approved (or pending, and approved later). The mechanics are a form, I-485 Supplement J, showing either that the original offer continues or that a new qualifying one exists. The [Supplement J guide](/guides/i485-vs-i485j-supplement-j) covers it.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "month", words: "The I-485 pending 180 days or more", note: "Counted from the receipt date" },
+    { picture: "stamp", words: "The I-140 approved", note: "Or pending now, and approved later" },
+    { picture: "practice", words: "A same or similar job", note: "Shown on I-485 Supplement J, which confirms the original offer or a new one" }
+  ]}
+  note="INA 204(j) and 8 CFR 245.25."
+/>
+
+<FinePrint summary="The law, word for word">
+
+Under INA 204(j), a petition for someone whose I-485 "has been filed and remained unadjudicated for 180 days or more shall remain valid with respect to a new job if the individual changes jobs or employers if the new job is in the same or a similar occupational classification as the job for which the petition was filed."
+
+[8 CFR 245.25](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-245/section-245.25) adds the conditions above.
+
+</FinePrint>
+
+The [Supplement J guide](/guides/i485-vs-i485j-supplement-j) covers the form.
 
 "Same or similar occupational classification" decides these cases, and USCIS judges it on the job's duties. That's the point where an individual case needs an attorney.
 
@@ -73,14 +129,9 @@ This is the one that gives the worker something. Under INA 204(j), a petition fo
 
 In this example the I-140 reaches 180 days approved on Saturday, October 17, 2026, and the I-485 reaches 180 days pending on Saturday, October 31, 2026.
 
-<I140ClocksFigure />
-
 Say your I-140 was approved on Monday, April 20, 2026, and your I-485 was received on Monday, May 4, 2026.
 
-| Date | What changes that day |
-|---|---|
-| Saturday, October 17, 2026 | The I-140 has been approved 180 days. A withdrawal from here on leaves it approved |
-| Saturday, October 31, 2026 | The I-485 has been pending 180 days. A same or similar job can carry the case |
+<I140ClocksFigure />
 
 Leave on November 2 and both protections hold. Leave on October 1 and neither does yet, so the timing of the move is worth a conversation with the attorney first.
 
