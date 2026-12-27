@@ -56,7 +56,14 @@ const STARTED = {
   employerPushAlerts: "browser",
 } as const satisfies Record<string, AlertKind>;
 
-type Counted = Pick<GrowthDay, "accounts" | "cases" | "alerts">;
+type Counted = Pick<GrowthDay, "accounts" | "cases" | "alerts"> & { receipts: NonNullable<GrowthDay["receipts"]> };
+
+async function countReceipts(ctx: MutationCtx, day: string): Promise<Counted["receipts"]> {
+  const { from, to } = easternDayBounds(day);
+  const count = async (table: "uscisTypedReceipts" | "blockRequests") =>
+    (await ctx.db.query(table).withIndex("by_firstAt", (q) => q.gte("firstAt", from).lt("firstAt", to)).take(DAY_READ)).length;
+  return { typed: await count("uscisTypedReceipts"), blocks: await count("blockRequests") };
+}
 
 async function countDay(ctx: MutationCtx, day: string): Promise<Counted> {
   const { from, to } = easternDayBounds(day);
@@ -91,6 +98,7 @@ async function countDay(ctx: MutationCtx, day: string): Promise<Counted> {
     accounts: accountsOf(profiles.map((p) => ({ at: p._creationTime, role: p.jobTitle }))),
     cases: { all: cases.length, people: new Set(cases.map((c) => c.userId)).size, byHour: byHour(cases.map((c) => c._creationTime)) },
     alerts: alertsOf(confirmed, asked, stopped),
+    receipts: await countReceipts(ctx, day),
   };
 }
 
@@ -118,7 +126,7 @@ export const countToday = internalMutation({
   },
 });
 
-/** Once, by hand, after this ships: every day from `from` to yesterday that has no row yet. */
+/** By hand: every day from `from` to yesterday that has no row yet, and the receipts of one counted before they were. */
 export const backfill = internalMutation({
   args: { from: v.string() },
   returns: v.null(),
@@ -127,7 +135,10 @@ export const backfill = internalMutation({
     const last = dayNumber(easternDay(now)) - 1;
     const first = dayNumber(from);
     for (let n = first; n <= Math.min(last, first + BACKFILL_STEP - 1); n++) {
-      if (!(await rowOf(ctx, dayFromNumber(n)))) await store(ctx, dayFromNumber(n), now);
+      const day = dayFromNumber(n);
+      const row = await rowOf(ctx, day);
+      if (!row) await store(ctx, day, now);
+      else if (!row.receipts) await ctx.db.patch(row._id, { receipts: await countReceipts(ctx, day) });
     }
     if (first + BACKFILL_STEP <= last) await ctx.scheduler.runAfter(0, internal.growth.backfill, { from: dayFromNumber(first + BACKFILL_STEP) });
     return null;
@@ -277,6 +288,7 @@ export const forAdmin = query({
         accounts: d.accounts,
         cases: d.cases,
         alerts: d.alerts,
+        receipts: d.receipts ?? null,
         visits: d.visits ?? null,
         people: d.people ?? null,
       })),

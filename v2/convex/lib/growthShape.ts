@@ -14,6 +14,8 @@ export interface GrowthDay {
   accounts: { all: number; practice: number; waiting: number; other: number; unsaid: number; byHour: number[] };
   cases: { all: number; people: number; byHour: number[] };
   alerts: { all: number; asked: number; stopped: number; byKind: Partial<Record<AlertKind, number>>; byHour: number[] };
+  /** USCIS receipts typed into the lookup for the first time, and receipt blocks somebody asked us to check. */
+  receipts: { typed: number; blocks: number } | null;
   visits: { views: number; lookups: number | null; receiptLookups: number | null; from: Partial<Record<VisitFrom, number>>; forms?: Partial<Record<AlertKind, AlertFormSteps>> } | null;
   people: { active7: number; active30: number; quiet30: number; total: number } | null;
 }

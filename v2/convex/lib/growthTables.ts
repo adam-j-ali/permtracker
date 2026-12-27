@@ -27,6 +27,8 @@ export const growthDays = defineTable({
   accounts: v.object({ all: v.number(), practice: v.number(), waiting: v.number(), other: v.number(), unsaid: v.number(), byHour: hours }),
   cases: v.object({ all: v.number(), people: v.number(), byHour: hours }),
   alerts: v.object({ all: v.number(), asked: v.number(), stopped: v.number(), byKind: v.record(v.string(), v.number()), byHour: hours }),
+  /** Absent on a day not counted since these were added. */
+  receipts: v.optional(v.object({ typed: v.number(), blocks: v.number() })),
   visits: v.optional(visitsValidator),
   people: v.optional(v.object({ active7: v.number(), active30: v.number(), quiet30: v.number(), total: v.number() })),
   countedAt: v.number(),

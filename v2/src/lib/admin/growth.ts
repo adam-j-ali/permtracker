@@ -82,7 +82,7 @@ export function headline(growth: Growth, key: HourlyKey): HeadlineFigure {
   };
 }
 
-export type ChartMetric = "accounts" | "cases" | "alerts" | "views" | "lookups" | "receipts";
+export type ChartMetric = "accounts" | "cases" | "alerts" | "views" | "lookups" | "receipts" | "typed" | "blocks";
 export type Grain = "day" | "week" | "month";
 export type Range = 7 | 30 | 90 | 365;
 
@@ -100,6 +100,10 @@ export function metricOf(row: GrowthDay, metric: ChartMetric): number | null {
       return row.visits?.lookups ?? null;
     case "receipts":
       return row.visits?.receiptLookups ?? null;
+    case "typed":
+      return row.receipts?.typed ?? null;
+    case "blocks":
+      return row.receipts?.blocks ?? null;
   }
 }
 
@@ -285,7 +289,7 @@ export function peopleChange(growth: Growth, ago: number): { now: GrowthDay["peo
 
 /** One line a day, newest first. A figure nobody read is an empty cell. */
 export function dailyCsv(growth: Growth): string {
-  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Page views", "Case lookups", "Receipt lookups", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
+  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Page views", "Case lookups", "Receipt lookups", "New receipts typed", "Blocks asked for", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
   const lines = [...growth.days].reverse().map((d) =>
     [
       d.day,
@@ -301,6 +305,8 @@ export function dailyCsv(growth: Growth): string {
       d.visits?.views,
       d.visits?.lookups,
       d.visits?.receiptLookups,
+      d.receipts?.typed,
+      d.receipts?.blocks,
       d.people?.active7,
       d.people?.active30,
       d.people?.quiet30,

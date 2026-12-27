@@ -28,8 +28,15 @@ const GROUPS = [
     label: "Visits",
     columns: [
       column("Case lookups", (r) => r.visits?.lookups ?? null),
-      column("Receipt lookups", (r) => r.visits?.receiptLookups ?? null),
       column("Page views", (r) => r.visits?.views ?? null),
+    ],
+  },
+  {
+    label: "USCIS receipts",
+    columns: [
+      column("Receipt lookups", (r) => r.visits?.receiptLookups ?? null),
+      column("New receipts typed", (r) => r.receipts?.typed ?? null),
+      column("Blocks asked for", (r) => r.receipts?.blocks ?? null),
     ],
   },
 ];

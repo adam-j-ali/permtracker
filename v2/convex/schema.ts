@@ -2916,6 +2916,7 @@ export default defineSchema({
     doneAt: v.optional(v.number()),
   })
     .index("by_block", ["block"])
+    .index("by_firstAt", ["firstAt"])
     .index("by_done", ["doneAt"]),
 
   /** The green card quiz's anonymous count (convex/quizResults.ts): one row per Eastern day, result (the codes that

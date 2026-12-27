@@ -12,6 +12,7 @@ function day(date: string, hours: Record<number, number> = {}): GrowthDay {
     accounts: { all, practice: 0, waiting: 0, other: 0, unsaid: all, byHour },
     cases: { all: 0, people: 0, byHour: Array(24).fill(0) },
     alerts: { all: 0, asked: 0, stopped: 0, byKind: {}, byHour: Array(24).fill(0) },
+    receipts: null,
     visits: null,
     people: null,
   };

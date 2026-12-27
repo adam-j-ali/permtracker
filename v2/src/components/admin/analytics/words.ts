@@ -10,6 +10,8 @@ export const METRIC: Record<ChartMetric, { label: string; unit: string }> = {
   views: { label: "Page views", unit: "page views" },
   lookups: { label: "Case lookups", unit: "case lookups" },
   receipts: { label: "Receipt lookups", unit: "receipt lookups" },
+  typed: { label: "New receipts", unit: "receipts typed for the first time" },
+  blocks: { label: "Blocks asked for", unit: "receipt blocks somebody asked us to check" },
 };
 
 export const ALERT_KIND: Record<AlertKind, string> = {
