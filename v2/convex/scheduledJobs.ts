@@ -102,7 +102,7 @@ import { savedFactUseFor } from "./lib/savedFactUses";
 import { SHOWN_NOTICE } from "./lib/policyNoticeMark";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
-import { savedFactSwitches, whileSwitchesOpen, type SavedFactSwitches } from "./lib/switchedDeadlines";
+import { emailedDeadlineSwitches, whileSwitchesOpen, type EmailedDeadlineSwitches } from "./lib/switchedDeadlines";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -207,7 +207,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses; nvcDay: boolean }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: EmailedDeadlineSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses; nvcDay: boolean }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -226,7 +226,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user), nvcDay: savedFactUseFor(user, "nvcDay") };
+      const account = { email, profile, switches: emailedDeadlineSwitches(user, profile), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user), nvcDay: savedFactUseFor(user, "nvcDay") };
       accounts.set(userId, account);
       return account;
     };
@@ -1061,7 +1061,7 @@ export const getDeadlinesForDigest = internalQuery({
       .collect();
 
     const deadlines: RawDeadlineData[] = [];
-    const switches = savedFactSwitches(await ctx.db.get(userId));
+    const switches = emailedDeadlineSwitches(await ctx.db.get(userId), userProfile);
 
     for (const caseDoc of cases) {
       const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string, journalAd?: boolean, requestNotice?: string) => {

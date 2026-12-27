@@ -33,7 +33,7 @@ import { caseRoadView, stepAt } from "./road/caseRoadView";
 import { ROAD } from "./road/steps";
 import { dayFromNumber, dayNumber, formatWeekdayDay } from "./time";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
-import { whileSwitchesOpen, type SavedFactSwitches } from "./switchedDeadlines";
+import { whileSwitchesOpen, type EmailedDeadlineSwitches } from "./switchedDeadlines";
 import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 
 /** Days from sign-up to the email. */
@@ -163,7 +163,7 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
 }
 
 /** The soonest deadline on or after today across the live cases, by the central rules. */
-function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: string | undefined, switches: SavedFactSwitches): DaySevenDeadline | null {
+function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: string | undefined, switches: EmailedDeadlineSwitches): DaySevenDeadline | null {
   let best: { date: string; type: string; form?: string; journalAd?: boolean; notice?: string; c: DaySevenCase } | null = null;
   for (const c of cases) {
     if (c.caseStatus === "closed") continue;
@@ -185,7 +185,7 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
 }
 
 /** The cases version: how many, the next deadline, and what we watch. */
-function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, timezone: string | undefined, switches: SavedFactSwitches): DaySevenBody {
+function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, timezone: string | undefined, switches: EmailedDeadlineSwitches): DaySevenBody {
   const watch: string[] = [];
   const checked = cases.filter((c) => c.caseStatus !== "closed" && dolChecked(c, prefs)).length;
   if (checked > 0) {
@@ -213,7 +213,7 @@ export function daySevenContent(args: {
   today: string;
   timezone?: string;
   /** Whether an OPT case's days and the N-400's first day may be named to this account (switchedDeadlines.ts). */
-  switches?: SavedFactSwitches;
+  switches?: EmailedDeadlineSwitches;
   /** Where DOL is in its lines (dolCheck.ts), for a road waiting there; unread, the line is left out. */
   dolLines?: DolLines | null;
 }): DaySevenContent | null {
@@ -225,7 +225,7 @@ export function daySevenContent(args: {
   return {
     side: args.side,
     name: args.name,
-    body: road ?? casesBody(real, args.prefs, args.today, args.timezone, args.switches ?? { n400: false, opt: false }),
+    body: road ?? casesBody(real, args.prefs, args.today, args.timezone, args.switches ?? { n400: false, opt: false, recruitment: false }),
   };
 }
 
