@@ -2,7 +2,7 @@
 title: "Tracking PERM cases in a spreadsheet: a template and its limits"
 description: "A free PERM spreadsheet template for every date a case runs on, with the formulas that work and the rules a spreadsheet gets wrong."
 date: "2026-11-09"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-case-tracking-spreadsheet.webp"
 imageAlt: "An account book from the 1830s open to two pages of dated, handwritten entries in ruled columns, kept by the painter John Carlin"
@@ -16,15 +16,36 @@ published: true
 
 A spreadsheet holds PERM dates well, but it breaks on the rules between them.
 
-Use a column for every date a case runs on, and check each derived date against the rule. PERM Tracker's free [case app for professionals](/for-attorneys) imports the sheet as a CSV file and works out every recruitment, filing and I-140 date.
+Use a column for every date a case runs on, type what DOL and the newspapers give you, and compute as little as you can. Three things trip a sheet up:
 
-<Callout type="info" title="The short answer">
-A spreadsheet holds the dates well. It breaks on the rules between them: the business days, the windows that depend on other windows, and a wage determination that limits the filing only in some cases. Type what DOL and the newspapers give you, compute as little as you can, and check every derived date against the rule.
-</Callout>
+<StopsFigure
+  loose
+  stops={[
+    { picture: "month", words: "Business days", note: "A federal holiday doesn't count" },
+    { picture: "date", words: "Windows that depend on other windows", note: "One late step moves the first day you can file" },
+    { picture: "coins", words: "The wage DOL sets", note: "It limits the filing only in some cases" }
+  ]}
+/>
+
+PERM Tracker's free [case app for professionals](/for-attorneys) imports the sheet as a CSV file and works out every recruitment, filing and I-140 date.
 
 ## The template
 
 [Download the template](/templates/perm-case-import-template.csv) as a CSV file. Excel, Google Sheets and Numbers all open it. Each row is one case, and each column is a date or a fact you type from a document.
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "employer", words: "From intake", note: "Employer, foreign worker, job title, SOC code, your own case number, and whether the job is professional" },
+    { picture: "coins", words: "From the wage determination", note: "Case number, filed, determined and expires, with the wage and its level" },
+    { picture: "news", words: "From the job order and the ads", note: "Job order start, end and state. Two Sunday ads and the newspaper" },
+    { picture: "bell", words: "From the posted notice", note: "Its first and last day" },
+    { picture: "gavel", words: "From DOL", note: "PERM case number, filed, audit, certified and denied" },
+    { picture: "email", words: "From USCIS", note: "I-140 filed, receipt number and approved" }
+  ]}
+/>
+
+<FinePrint summary="Every column, by name">
 
 <ComparisonTable
   headers={["Column", "What goes in it", "Where it comes from"]}
@@ -43,36 +64,48 @@ A spreadsheet holds the dates well. It breaks on the rules between them: the bus
   ]}
 />
 
+</FinePrint>
+
 Type dates as YYYY-MM-DD (2026-05-04). Every spreadsheet sorts that form correctly, and nobody reads it as the 5th of April.
 
 ## The formulas that hold up
 
 Some dates follow from others by a fixed count. These are the safe ones to compute, with the formula in Excel or Google Sheets. The cell names are examples.
 
-| Date | Rule | Formula |
-|---|---|---|
-| Job order end | 30 days, the start counted as day 1 ([20 C.F.R. § 656.17(e)(1)(i)(A)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17)) | `=L2+29` |
-| Second Sunday ad | A different Sunday from the first (§ 656.17(e)(1)(i)(B)) | `=O2+7`, then check it's a Sunday with `=WEEKDAY(P2)=1` |
-| Notice of filing end | At least 10 consecutive business days ([§ 656.10(d)(1)(ii)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10)) | `=WORKDAY(R2,10,Holidays)`, with a range named Holidays listing the federal holidays |
-| I-140 deadline | Within 180 calendar days of certification ([§ 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30)) | `=X2+179`, the day DOL prints as the last valid one |
+<MarkedPaper
+  paper="In Excel or Google Sheets"
+  boxes={[
+    { name: "Job order end: 30 days, the start counted as day 1", value: "=L2+29", wide: true },
+    { name: "Second Sunday ad: a different Sunday from the first", value: "=O2+7", wide: true },
+    { name: "Is that a Sunday?", value: "=WEEKDAY(P2)=1", wide: true },
+    { name: "Notice of filing end: at least 10 business days in a row", value: "=WORKDAY(R2,10,Holidays)", wide: true },
+    { name: "I-140 deadline: the day DOL prints as the last valid one", value: "=X2+179", wide: true }
+  ]}
+  note="Holidays is a named range listing the federal holidays."
+/>
+
+The rules, in the same order, are [20 C.F.R. § 656.17(e)(1)(i)(A)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17), § 656.17(e)(1)(i)(B), [§ 656.10(d)(1)(ii)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10) and [§ 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30), which gives 180 calendar days from certification.
 
 That `WORKDAY` formula gives the first business day after ten full ones, the same day this site's calculators use, so the notice is never a day short. Without a holiday list it counts a federal holiday as a working day, and the notice comes down too early.
 
 ## Where a spreadsheet breaks
 
-The filing window is where most sheets go wrong. The mandatory recruitment steps must be done "at least 30 days, but no more than 180 days, before the filing of the application" (§ 656.17(e)(1)(i)), and the notice must "be provided between 30 and 180 days before filing the application" (§ 656.10(d)(3)(iv)). That gives two dates for every case, and each one takes several columns to work out.
+The filing window is where most sheets go wrong, because both of its ends depend on several columns at once.
 
-<ComparisonTable
-  headers={["What the sheet has to know", "Why a formula gets it wrong"]}
-  rows={[
-    ["The window opens 30 days after the last mandatory step ends", "The last step is whichever of the job order, the second ad and the notice ended latest, so the formula needs MAX over three columns and breaks when one is blank"],
-    ["The window closes 180 days after the first step", "The first step is the earliest of several columns, and for a professional job the three extra steps count too"],
-    ["The wage determination can close it sooner", "Under [§ 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40) the employer must file or begin recruitment inside the validity period. The expiry limits the filing only when recruitment didn't begin inside it, which a MIN() formula can't see"],
-    ["One extra step can fall inside the last 30 days", "§ 656.17(e)(1)(ii) lets one of a professional job's three extra steps take place within 30 days of filing. A sheet that counts every step treats it as late"],
-    ["The determination's own expiry", "DOL prints it on the determination. Type that date rather than computing it, because the rule sets only a floor and a ceiling"],
-    ["What DOL decides, and when", "Nothing tells the sheet. A case can move to an audit or an RFI, or be certified, while the row still says filed"]
+<StopsFigure
+  loose
+  stops={[
+    { picture: "month", words: "When the window opens", note: "30 days after the last mandatory step ends: the job order, the second ad or the notice, whichever is latest. A MAX formula breaks when one is blank" },
+    { picture: "wait", words: "When it closes", note: "180 days after the first step, the earliest of several columns. A professional job's three extra steps count too" },
+    { picture: "coins", words: "Whether the wage closes it sooner", note: "The expiry limits the filing only when recruitment didn't begin inside the validity period. A MIN formula can't see that" },
+    { picture: "news", words: "The one late step that's allowed", note: "One of a professional job's three extra steps can fall within 30 days of filing. A sheet that counts every step treats it as late" },
+    { picture: "stamp", words: "The wage's own expiry", note: "Type the date DOL prints. The rule sets only a floor and a ceiling" },
+    { picture: "gavel", words: "What DOL decides", note: "A case can move to an audit or an RFI, or be certified, while the row still says filed" }
   ]}
+  note="In order: § 656.17(e)(1)(i) for the first two; § 656.40(c); § 656.17(e)(1)(ii)."
 />
+
+The mandatory steps must be done "at least 30 days, but no more than 180 days, before the filing of the application" (§ 656.17(e)(1)(i)), and the notice must "be provided between 30 and 180 days before filing the application" (§ 656.10(d)(3)(iv)). The wage rule is [§ 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40): the employer must file or begin recruitment inside the validity period.
 
 None of this is hard on one case. Across thirty cases, each with its own dates and its own professional flag, a sheet needs a long formula in every row and someone to keep checking it. And it can't email anyone the week a step is due.
 
@@ -80,20 +113,16 @@ None of this is hard on one case. Across thirty cases, each with its own dates a
 
 If the sheet has outgrown itself, the same columns import into the free case app. It reads each header, matches it to a case field and shows every case before anything is saved.
 
-<StepByStep>
-<Step number={1} title="Save the sheet as CSV">
-In Excel, File, Save As, then CSV UTF-8. In Google Sheets, File, Download, then Comma-separated values. In Numbers, File, Export To, then CSV.
-</Step>
-<Step number={2} title="Open the import">
-In the [case app](/for-attorneys), open Cases, then Import / export at the foot of the list, then Import cases, and choose the file. Headers like "PWD filed" and "First Sunday ad" match on their own, and so do the column names in the app's own CSV export.
-</Step>
-<Step number={3} title="Read the preview">
-Each case shows with its stage. A column the import can't place, a date it can't read or a case already in your list is named before you import, never dropped.
-</Step>
-<Step number={4} title="Check the dates it works out">
-Once the cases are in, the app works out each one's filing window and deadlines from your dates, and its reminders email the week a step is due.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "Save the sheet as CSV", note: "Excel: File, Save As, CSV UTF-8. Google Sheets: File, Download, Comma-separated values. Numbers: File, Export To, CSV" },
+    { picture: "phone", words: "Open the import", note: "Open Cases, then Import / export at the foot of the list, then Import cases, and choose the file" },
+    { picture: "find", words: "Read the preview", note: "Each case shows with its stage. A column it can't place, a date it can't read or a case you already have is named before you import, never dropped" },
+    { picture: "bell", words: "Check the dates it works out", note: "The app works out each case's filing window and deadlines, and emails you the week a step is due" }
+  ]}
+/>
+
+It's all in the [case app](/for-attorneys). Headers like "PWD filed" and "First Sunday ad" match on their own, and so do the column names in the app's own CSV export.
 
 ## What this can't tell you
 
