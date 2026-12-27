@@ -15,9 +15,8 @@ import { formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { bulletinCountryOf, chargeabilityOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { businessDaysLeft, i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
-import { getFirstRecruitmentStepForPwd } from "@convex/lib/perm/dates/pwdValidity";
 import { filingShut } from "@convex/lib/perm/recruitment/filingShut";
-import { recruitmentDaysOf } from "@convex/lib/perm/recruitment/standing";
+import { recruitmentBegan } from "@convex/lib/road/recruitmentDays";
 import { daysBetween } from "@convex/lib/time";
 
 import type { AppCaseCorpus } from "./db/appCaseCorpus";
@@ -146,9 +145,8 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
     case "pwd":
       return { from: isDay(c.pwdFilingDate), to: isDay(c.pwdDeterminationDate), unit: "day", people: { from: "dol", doc: "pwd" } };
     case "recruitment":
-      // DOL's form lists the recruitment steps' days and not the notice's, so the first day is counted without the notice.
       return {
-        from: isDay(getFirstRecruitmentStepForPwd(recruitmentDaysOf(c as Readonly<Record<string, unknown>>))),
+        from: isDay(recruitmentBegan(c)),
         to: isDay(c.eta9089FilingDate),
         unit: "day",
         counted: "Counted from the first recruitment step to the day the PERM was filed.",
