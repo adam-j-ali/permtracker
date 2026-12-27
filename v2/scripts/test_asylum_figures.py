@@ -40,8 +40,8 @@ def decided(granted: int, referred: int, denied: int) -> list[dict]:
 
 print("the numbers, as approved")
 check({k: v for k, v in rs.ASYLUM_RULES.items() if k != "_"} ==
-      {"minPeople": 5, "minOutside": 1, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7},
-      "5 people, 1 of them outside any one account, 20 decisions, 5 decisions up or down, 7 days")
+      {"minPeople": 5, "minOutside": 4, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7},
+      "5 people, 4 of them outside any one account, 20 decisions, 5 decisions up or down, 7 days")
 
 print("the waits")
 four, five = rs.asylum_view(people(4), DAY, None), rs.asylum_view(people(5), DAY, None)
