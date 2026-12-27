@@ -52,13 +52,12 @@ export function titleMatches(typed: string): SqlPart | null {
   };
 }
 
-/** What a posting's own words say about visa sponsorship, as the finder and the emails print it. */
+/** What a posting's own words say about visa sponsorship, as the finder and the emails print it. One that says neither gets no line. */
 export const SAYS_SPONSOR = {
   yes: "Says it sponsors visas",
   no: "Says it doesn't sponsor visas",
-  unsaid: "Doesn't say plainly if it sponsors",
 } as const;
-/** Said once for a list that prints that line only where a posting says something. */
+/** What no line means, said once beside the list. */
 export const NO_SPONSOR_LINE = "A job with no line about sponsorship has a posting that doesn't say plainly either way.";
 
 /** A mark in the job's own list of places: a state's code, or "remote". */

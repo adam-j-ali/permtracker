@@ -6,7 +6,7 @@ import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import type { FollowScope } from "../../src/lib/employerCaseMoves";
 import type { AlertSummary } from "./alertDelivery";
 import { formatInt, upperFirst } from "./format";
-import { SAYS_SPONSOR } from "./jobMatch";
+import { NO_SPONSOR_LINE, SAYS_SPONSOR } from "./jobMatch";
 import { filterWords, jobPlacesLine, jobsClosing, jobsFollowFooter, jobsLine, newJobs, type JobFilter, type NewJob } from "./jobsFollow";
 import { longDate, monthDay } from "./months";
 import { TEXT_LEGAL_LINE } from "./textFooter";
@@ -26,7 +26,12 @@ interface Ends {
 
 const SUBJECT_MAX = 78;
 const STOP = "Stop this alert";
-const SPONSOR_TINT = { yes: "good", no: "bad", unsaid: "flat" } as const;
+/** A job's mark and line by what its posting says about sponsorship. */
+const SPONSOR_LINE = {
+  yes: { tint: "good", body: `${SAYS_SPONSOR.yes}.` },
+  no: { tint: "bad", body: `${SAYS_SPONSOR.no}.` },
+  unsaid: { tint: "flat", body: undefined },
+} as const;
 
 /** "December 19". */
 const dayWords = (iso: string): string => (longDate(iso) ?? iso).replace(/, \d{4}$/, "");
@@ -51,13 +56,12 @@ export function newJobsMail(a: {
   const line = `${upperFirst(kept ? `${kept}, ${since}` : since)}.`;
   const all = openJobsUrl(a.pageUrl);
   const items = a.jobs.map((j) => {
-    const says = j.sponsor ?? "unsaid";
     // A job open in several places has a posting for each, which the employer's page lists.
     const href = j.places.length === 1 ? j.places[0]!.url : all;
-    return { place: jobPlacesLine(j.places), posted: monthDay(j.posted), title: j.title, href, says: `${SAYS_SPONSOR[says]}.`, tint: SPONSOR_TINT[says] };
+    return { place: jobPlacesLine(j.places), posted: monthDay(j.posted), title: j.title, href, ...SPONSOR_LINE[j.sponsor ?? "unsaid"] };
   });
   const rest = a.total - items.length;
-  const closing = jobsClosing(a.permRecent);
+  const small = [...(a.jobs.some((j) => !j.sponsor) ? [NO_SPONSOR_LINE] : []), jobsClosing(a.permRecent)];
   const more = `And ${formatInt(rest)} more on its page`;
   return {
     subject: title.slice(0, SUBJECT_MAX),
@@ -67,12 +71,12 @@ export function newJobsMail(a: {
       line,
       parts: [
         {
-          items: items.map((i) => ({ tint: i.tint, over: [i.place, i.posted ? `Posted ${i.posted}` : null].filter(Boolean).join(" · "), title: i.title, href: i.href, body: i.says })),
+          items: items.map(({ place, posted, ...i }) => ({ ...i, over: [place, posted ? `Posted ${posted}` : null].filter(Boolean).join(" · ") })),
           ...(rest > 0 ? { link: { href: all, label: more } } : {}),
         },
       ],
       button: { href: all, label: "See all its open jobs" },
-      small: [closing],
+      small,
       why: jobsFollowFooter(a.name, a.scope, a.filter),
       stops: [{ href: a.stopUrl, label: STOP }],
       prefsUrl: a.prefsUrl,
@@ -80,9 +84,9 @@ export function newJobsMail(a: {
     text: [
       `${title}. ${line}`,
       "",
-      ...items.flatMap((i) => [`${i.title} (${i.place}${i.posted ? `, posted ${i.posted}` : ""}). ${i.says}`, i.href, ""]),
+      ...items.flatMap((i) => [`${i.title} (${i.place}${i.posted ? `, posted ${i.posted}` : ""}).${i.body ? ` ${i.body}` : ""}`, i.href, ""]),
       ...(rest > 0 ? [`${more}.`, ""] : []),
-      closing,
+      small.join(" "),
       "",
       `See all its open jobs: ${all}`,
       "",
