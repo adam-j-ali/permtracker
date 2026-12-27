@@ -204,8 +204,8 @@ export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: s
     what: "The PERM prevailing wage requests still waiting at DOL, by the month DOL received them, reading by reading.",
   },
   {
-    title: "USCIS online filings decided",
-    doi: "10.5281/zenodo.25214486",
+    title: "USCIS cases decided",
+    doi: "10.5281/zenodo.25696884",
     what: "For each USCIS form's cases with IOE numbers, how many from each receipt month are decided, approved or still open, from our large sample of USCIS receipts.",
   },
 ];
