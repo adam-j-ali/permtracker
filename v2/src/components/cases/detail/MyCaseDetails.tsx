@@ -3,8 +3,6 @@
 import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { laterDenialOn } from "@convex/lib/laterDecisions";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
-import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { denialStanding, type DenialReviewInput, type DolReviewInput } from "@convex/lib/perm/calculators/denialReview";
 import type { PwdReviewInput } from "@convex/lib/perm/calculators/pwdReview";
@@ -64,7 +62,6 @@ import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
 import { useRouter } from "next/navigation";
-import { plainError } from "@/lib/caseWriteErrors";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
@@ -80,6 +77,7 @@ import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
+import { GoalPicker } from "@/components/onboarding/GoalPicker";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -619,12 +617,8 @@ function AskCard({
 
 /** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
 function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }) {
-  const setGoal = useMutation(api.myRoad.setGoal);
-  const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal);
   const router = useRouter();
   const headingId = useId();
-  const [busy, setBusy] = useState<Goal | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   return (
     <div role="group" aria-labelledby={headingId} className="object object-mine p-5 sm:p-7">
       <p id={headingId} className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
@@ -633,40 +627,11 @@ function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         <KeepWhole>{"It sets your road's steps. Not every case has a wage request or PERM."}</KeepWhole>
       </p>{" "}
-      <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-        {goals.map((choice) => (
-          <li key={choice.goal}>
-            <button
-              type="button"
-              disabled={busy !== null}
-              aria-busy={busy === choice.goal}
-              onClick={async () => {
-                setBusy(choice.goal);
-                setNote(null);
-                try {
-                  const r = await setGoal({ goal: choice.goal, caseId });
-                  if (!r.ok) setNote(r.message);
-                  // The person's H-1B is its own case, made when its first number is added on the home.
-                  else if (choice.goal === "h1b") pushWithProgress(router, "/cases/new");
-                } catch (e) {
-                  setNote(plainError(e, "That didn't save just now. Try again in a minute."));
-                } finally {
-                  setBusy(null);
-                }
-              }}
-              className="flex min-h-14 w-full items-center border-2 border-foreground bg-card px-4 py-3 text-left font-semibold transition-colors hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
-            >
-              <KeepWhole>{busy === choice.goal ? "Saving" : choice.label}</KeepWhole>
-            </button>
-          </li>
-        ))}
-      </ul>{" "}
+      {/* The person's H-1B is its own case, made when its first number is added on the home. */}
+      <GoalPicker caseId={caseId} onPicked={(g) => (g === "h1b" ? pushWithProgress(router, "/cases/new") : undefined)} className="mt-5" />{" "}
       <button type="button" onClick={onSkip} className="link mt-3 inline-flex min-h-11 items-center text-base">
         Skip for now
-      </button>{" "}
-      <p role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-3" : "sr-only")}>
-        {note ?? ""}
-      </p>
+      </button>
     </div>
   );
 }

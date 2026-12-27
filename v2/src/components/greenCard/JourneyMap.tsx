@@ -9,6 +9,7 @@ import { CaseActions } from "@/components/cases/CaseActions";
 import { BoldPicture, pictureGround } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { stepPicture } from "@/lib/dayPictures";
+import { lowerFirst } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type LaneState = "done" | "now" | "ahead" | "stopped";
@@ -210,7 +211,7 @@ function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; 
   const span = finished && firstDay && lastDay && lastDay > firstDay ? daysBetween(firstDay, lastDay) : null;
   const figure =
     days !== null && here
-      ? { n: days, words: `${days === 1 ? "day" : "days"} at ${here.name}` }
+      ? { n: days, words: `${days === 1 ? "day" : "days"} at the ${lowerFirst(here.name)} step` }
       : span !== null
         ? { n: span, words: "days, start to finish" }
         : null;

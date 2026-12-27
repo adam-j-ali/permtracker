@@ -16,7 +16,7 @@ import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
-import { formatInt, formatWholeShare } from "@/lib/format";
+import { formatInt, formatWholeShare, lowerFirst } from "@/lib/format";
 import { placeShows, placeWords, type HomePeers, type HomePlace } from "@/lib/greenCard/home";
 import {
   cutoffLine,
@@ -96,7 +96,7 @@ function HereCard({ here, peers, headingAs: H, moved }: { here: HereBeside; peer
     <article className="object p-5 sm:p-6 lg:col-span-full" data-compare="peers">
       <H className="font-heading text-lg font-bold">People like you</H>{" "}
       <p className="mt-1 text-base text-soft">
-        <KeepWhole>{`Your ${here.title}, beside other people's.`}</KeepWhole>
+        <KeepWhole>{`Your ${lowerFirst(here.title)}, beside other people's.`}</KeepWhole>
       </p>{" "}
       {here.beside ? <StepBeside c={here.beside} month={here.month} className="mt-5" /> : <StepPosted c={here.posted!} sinceFiling className="mt-5" />}{" "}
       {moved ? (
