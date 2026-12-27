@@ -547,6 +547,7 @@ PRECOMPUTED_DOCS = {
     "wage_filter_options": (100, "the PERM salary explorer's facets"),
     # Rebuilt with each PERM disclosure load (quarterly, checked monthly).
     "recruitment_summary": (100, "the national PERM recruitment page"),
+    "recruitment_waits": (100, "how a person's own recruitment compares with others who began the same month"),
     "alphabet": (100, "the employer-initial chart on /perm-queue (no longer in any estimate)"),
     # Rebuilt after every sweep, daily and weekly respectively.
     "recent_decision_wait": (3, "the employer pages' wait section and the fastest/slowest view"),
@@ -630,7 +631,7 @@ PRECOMPUTED_DOCS = {
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
                              "uscis_filed_months", "uscis_decision_letters", "uscis_open_odds",
                              "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed", "warn_filed_since",
-                             "step_waits", "i485_releases"})
+                             "step_waits", "i485_releases", "recruitment_waits"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100

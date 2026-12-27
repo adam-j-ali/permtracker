@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
-import { RECRUITMENT_MONTHS_URL, sameMonthLine, type RecruitmentMonth } from "@/lib/recruitmentMonths";
+import { RECRUITMENT_MONTHS_URL, sameMonthWords, type RecruitmentMonth } from "@/lib/recruitmentMonths";
 
 /**
  * How cases that recruited in the same month went, once a first step is on the case. The whole list is asked for, so
- * the case's own month never leaves the page. Nothing shows while it loads, or when it can't be read.
+ * the case's own month never leaves the page. Nothing shows while it loads, or when it can't be read. `drawn`: the days
+ * to filing are already drawn beside it, so only DOL's decisions are said.
  */
-export function SameMonthLine({ began }: { began: string | null | undefined }) {
+export function SameMonthLine({ began, drawn = false }: { began: string | null | undefined; drawn?: boolean }) {
   const [rows, setRows] = useState<readonly RecruitmentMonth[]>([]);
   const asked = Boolean(began);
   useEffect(() => {
@@ -27,6 +28,7 @@ export function SameMonthLine({ began }: { began: string | null | undefined }) {
       live = false;
     };
   }, [asked]);
-  const line = sameMonthLine(began, rows);
+  const said = sameMonthWords(began, rows);
+  const line = said ? [drawn ? null : said.filed, said.certified].filter(Boolean).join(" ") : null;
   return line ? <p className="text-base leading-relaxed text-muted-foreground">{keepWhole(line)}</p> : null;
 }
