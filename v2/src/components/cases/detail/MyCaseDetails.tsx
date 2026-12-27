@@ -134,10 +134,9 @@ import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { TrendChip } from "@/components/data/FigureRow";
-import { HERE_CHIP, LegLine, PICTURE_KEY, stepChip, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
+import { HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
 import { stepTrend } from "@/components/timeline/stepPace";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
-import { stepPicture } from "@/lib/dayPictures";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import { aheadWords, besideWords } from "@/lib/stepPeers";
 import { Facts, FieldEditor, FieldInput, RECEIPT_FIELDS, shown, Tile, useSaveField } from "./CaseField";
@@ -697,9 +696,9 @@ function CaughtUp({ caseId, caseData, nowStep }: { caseId: Id<"cases">; caseData
       ? nowStep.key === "asylum"
         ? nowStep.dates.some((d) => d.field === "asylumDecisionDate" && d.value)
           ? "We'll remind you before each court hearing you add."
-          : nowStep.dates.some((d) => d.field === "asylumInterviewDate" && d.value && d.value < easternDay())
-            ? null
-            : "We'll remind you before your interview."
+          : nowStep.dates.some((d) => d.field === "asylumInterviewDate" && d.value && d.value >= easternDay())
+            ? "We'll remind you before your interview."
+            : null
         : nowStep.key in OWN_ROAD_NEXT
           ? (OWN_ROAD_NEXT[nowStep.key] ?? null)
           : `We'll email you when your ${nowStep.title} moves.`
@@ -882,7 +881,7 @@ function RoadStep({
   );
   return (
     <StepFrame
-      picture={stepPicture({ key: PICTURE_KEY[step.key] ?? step.key, name: step.title })}
+      picture={pictureOf(step)}
       color={road?.color ?? "var(--chart-blue)"}
       title={step.title}
       Heading="h4"

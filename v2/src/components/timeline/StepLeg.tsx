@@ -13,6 +13,7 @@ import type { BoldPictureName } from "@/lib/boldPictures";
 import { roadWindowWords, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
 import { dayPicture, stepPicture } from "@/lib/dayPictures";
 import { tileId } from "@/lib/myCase/fields";
+import { roadStepId } from "@/lib/myCase/road";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { PathEvent, PathStep } from "@/lib/myCase/timeline";
 import { likelyWords, type Leg, type LegDay, type LegStop } from "@/lib/myCase/timelineLegs";
@@ -30,10 +31,8 @@ export const windowSpan = (w: RoadWindow, today: string): string => {
   return daysBetween(w.from, w.to) < 365 ? words.replace(/^(\w{3} \d{1,2}), \d{4} to /, "$1 to ") : words;
 };
 
-/** The timeline's own ids for the steps the site draws by the one road's (src/lib/dayPictures.ts). */
-export const PICTURE_KEY: Readonly<Record<string, string>> = { line: "visa", adjustment: "i485", consulate: "consular" };
-export const pictureOf = (s: PathStep) => stepPicture({ key: PICTURE_KEY[s.key] ?? s.key, name: s.title });
-
+/** A step's picture, by the one road's name for it: a family's petition is its I-130, a worker's the I-140. */
+export const pictureOf = (s: Pick<PathStep, "key" | "title">) => stepPicture({ key: roadStepId(s.key, s.title === "I-130") ?? s.key, name: s.title });
 
 export interface StepChip {
   word: string;

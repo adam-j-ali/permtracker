@@ -18,7 +18,7 @@ const RULES: readonly [RegExp, BoldPictureName][] = [
   [/passport|visa stamp|I-94|stay ends|status ends|work ends|expires with|visa issued/i, "passport"],
   [/travel document|advance parole|entered|entry|arriv|enter by/i, "plane"],
   [/work permit|green card ends|green card arriv|card (?:made|mailed|produced|received|expires)|I-765|I-90\b|\bEAD\b|conditional/i, "card"],
-  [/consulate|\bNVC\b|DS-260|embassy/i, "globe"],
+  [/consulate|\bNVC\b|National Visa Center|DS-260|embassy/i, "globe"],
   [/priority date|visa bulletin|visa number|current\b/i, "month"],
   [/medical/i, "safe"],
   [/wage|\bPWD\b/i, "coins"],
