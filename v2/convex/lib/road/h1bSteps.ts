@@ -56,13 +56,17 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   const lcaStatus = text(c.liveStatus);
   // USCIS takes no H-1B petition without a certified LCA, so a case with a petition is past it, unless DOL's own status
   // for the number says otherwise (a new LCA beside an older petition).
-  const petitioned = !!receipt || !!filed || !!approved || (!!start && start <= today);
+  const begun = !!start && start <= today;
+  const petitioned = !!receipt || !!filed || !!approved || begun;
   const lcaDone = !!certified || /CERTIFIED/i.test(lcaStatus ?? "") || (!lcaStatus && petitioned);
+  // A stay that has begun was approved first, whatever the case doesn't record. One recorded as filed and not yet
+  // approved is a later petition (an extension, a new employer), and stays open beside it.
+  const grantedBefore = begun && !receipt && !filed && !denied && !revoked;
   const raw = [
     { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: text(c.lcaFilingDate),
       note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lcaDone ? "Before the petition" : lca ? "Filed" : "Its number starts it" },
-    { key: "petition" as const, name: "I-129 petition", done: !!approved, open: !approved && (!!receipt || !!filed || !!denied || !!revoked), started: denied || revoked ? null : filed,
-      note: revoked ? `Approval revoked ${longDate(revoked)}` : denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
+    { key: "petition" as const, name: "I-129 petition", done: !!approved || grantedBefore, open: !approved && (!!receipt || !!filed || !!denied || !!revoked), started: denied || revoked ? null : filed,
+      note: revoked ? `Approval revoked ${longDate(revoked)}` : denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : grantedBefore ? "Before the stay began" : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
     { key: "status" as const, name: "In H-1B status", done: !denied && ((!!end && end < today) || (!!revoked && !!start && start <= revoked)), open: !denied && !revoked && !!start && start <= today && (!end || end >= today), started: start,
       note: denied ? "Ahead" : revoked ? (start && start <= revoked ? `From ${longDate(start)}` : "Ahead") : end ? `Through ${longDate(end)}` : start ? `From ${longDate(start)}` : "Ahead" },
   ];

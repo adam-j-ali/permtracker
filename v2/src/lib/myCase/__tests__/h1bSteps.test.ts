@@ -35,6 +35,12 @@ describe("the person's H-1B, step by step", () => {
     expect(states({ h1bFilingDate: "2026-03-01", lcaCaseNumber: "I-200-26001-520130", liveStatus: "IN PROCESS" })).toEqual(["now", "now", "ahead"]);
     expect(states({ lcaCaseNumber: "I-200-26001-520130", h1bStartDate: "2027-10-01" })).toEqual(["now", "ahead", "ahead"]);
   });
+  it("reads a stay that has begun as approved first, and a petition filed beside it as a later one", () => {
+    const inStatus = { h1bStartDate: "2024-07-09", h1bEndDate: "2027-06-14" };
+    expect(states(inStatus)).toEqual(["done", "done", "now"]);
+    expect(h1bSteps(inStatus, "2026-12-10")[1]!.note).toBe("Before the stay began");
+    expect(states({ ...inStatus, h1bFilingDate: "2026-12-01" })).toEqual(["done", "now", "now"]);
+  });
   it("starts at the LCA with nothing saved", () => {
     expect(states({})).toEqual(["now", "ahead", "ahead"]);
   });
