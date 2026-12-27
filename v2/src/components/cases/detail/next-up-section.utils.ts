@@ -223,33 +223,6 @@ function findActiveEntry<T extends ResponseEntry>(
 // ============================================================================
 
 /**
- * Get the current stage index based on case status.
- * pwd=0, recruitment=1, eta9089=2, i140=3, the I-485 or consulate=4, complete=5, closed=6
- */
-export function getStageIndex(status: CaseStatus): number {
-  switch (status) {
-    case "pwd":
-      return 0;
-    case "recruitment":
-      return 1;
-    case "eta9089":
-      return 2;
-    case "i130": // A family case's petition, at the I-140's place
-    case "i140":
-      return 3;
-    case "i485":
-    case "consular":
-      return 4; // One step, on either path
-    case "complete":
-      return 5;
-    case "closed":
-      return 6; // Beyond all stages
-    default:
-      return 0;
-  }
-}
-
-/**
  * The next step past the petition (the I-140, or a family case's I-130), or null when the case hasn't reached it:
  * the card's arrival, then the chosen (or dated) path, then the choice itself once the petition is approved. An
  * I-485 filed beside a pending petition counts.

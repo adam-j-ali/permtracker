@@ -33,7 +33,7 @@ describe("an H-1B case's overview", () => {
       />,
     );
     const ahead = screen.getByRole("region", { name: "What's ahead on this H-1B case" });
-    const rows = within(ahead).getAllByRole("listitem").map((li) => li.textContent);
+    const rows = within(within(ahead).getByRole("list", { name: "The days ahead" })).getAllByRole("listitem").map((li) => li.textContent);
     expect(rows[0]).toBe("Apr 1 2027 LCA filing opens in 76 days");
     expect(rows).toHaveLength(4);
     expect(rows[3]).toContain("Sep 30 2030 H-1B stay ends");

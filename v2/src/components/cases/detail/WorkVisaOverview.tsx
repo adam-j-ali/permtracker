@@ -15,6 +15,7 @@ import { PremiumNote } from "./PremiumNote";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { WorkVisaRfe } from "./WorkVisaRfe";
 
+import { RoadStations } from "@/components/greenCard/JourneyMap";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useEditJump } from "@/hooks/useEditJump";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
@@ -36,7 +37,10 @@ import { LcaClosedNote } from "./LcaClosedNote";
 import { LATER_DECISION_LABELS, laterDecisionOffered, petitionRevokedOn, type LaterDecisionFacts } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { PETITION_KIND_LABEL, petitionKindChoices, petitionKindOf } from "@convex/lib/petitionKind";
+import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { stepAfter } from "@/lib/stepAfter";
+import { shortDate } from "@convex/lib/months";
+import { h1bSteps } from "@convex/lib/road/h1bSteps";
 import { watchedNumberOf } from "@convex/lib/watchedNumber";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
@@ -200,11 +204,13 @@ export interface WorkVisaOverviewProps {
   kindOpen?: boolean;
   /** How often Edit was pressed on the person's own case (useEditJump). */
   editing?: number;
+  /** The reader's own case ("You're here"), or one they keep for someone else. */
+  mine?: boolean;
   /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
   children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, kindOpen = false, editing = 0, children }: WorkVisaOverviewProps) {
+export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, kindOpen = false, editing = 0, mine = false, children }: WorkVisaOverviewProps) {
   const holds = useEditJump(editing);
   const visaCase = { ...caseData, caseType: kind };
   // A saved wage request or job order an application may follow (convex/savedCaseMatches.ts tells of it).
@@ -213,6 +219,8 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
   // USCIS's premium day has its own note under the list: it isn't among the days sent to a calendar and reminded ahead.
   const ahead = workVisaDeadlines(visaCase, today).filter((d) => d.type !== "premium_action_due");
   const name = CASE_TYPE_LABELS[kind];
+  // The same steps the journey map and the lists draw.
+  const steps = kind === "h1b" ? h1bSteps(visaCase as Record<string, unknown>, today) : seasonalSteps(visaCase as Record<string, unknown>);
   // A fact whose switch is off shows only on a case that already holds it.
   const offered = (f: Field) =>
     f === "petitionKind" ? kindOpen || petitionKindOf(visaCase) !== null :
@@ -225,7 +233,13 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
         <h2 id="work-visa-ahead" className={CARD_TITLE}>
           {keepWhole(`What's ahead on this ${name} case`)}
         </h2>{" "}
-        <p className="mt-2 text-sm text-soft">
+        <RoadStations
+          steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.state, day: s.state === "now" ? shortDate(s.started) : null }))}
+          label={mine ? "Your case, step by step" : "The case, step by step"}
+          mine={mine}
+          className="mt-4"
+        />{" "}
+        <p className="mt-5 border-t-2 border-border pt-4 text-base text-soft">
           {keepWhole("Each one is on your calendar, and a reminder email comes before it.")}
         </p>{" "}
         {kind === "h1b" ? (
@@ -246,7 +260,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
             </Link>
           </p>
         ) : (
-          <ol className="mt-4 space-y-3">
+          <ol aria-label="The days ahead" className="mt-4 space-y-3">
             {ahead.map((d) => {
               const [mon, day, year] = fmtISODate(d.date).replace(",", "").split(" ");
               const tone = toneOf(d);

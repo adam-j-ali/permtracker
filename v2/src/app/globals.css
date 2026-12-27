@@ -1104,8 +1104,9 @@ details:not([open]) > summary .fold-caret,
    the row scrolls sideways, and a scroll box clips what hangs out of it: the
    rule showed under the tab (Oct 15 2026). */
 .section-tab-body { position: relative; margin-top: -2px; }
+/* On a phone the frame is thin, so the cards in it keep the screen's width. */
 .section-tab-content {
-  padding: 16px;
+  padding: 16px 8px;
   background: var(--folder);
   border: 2px solid var(--object-border);
 }

@@ -4,7 +4,7 @@
  * ones, and the words are the calendar's and the cases page's (windowBrief).
  */
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
-import { caseStepEstimate, caseStepInputOf, type CaseStepCase } from "@/lib/caseStepEstimate";
+import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { caseRoadView, roadEstimateWindow, type RoadWindow } from "@/lib/caseRoadView";
 import { stepEnd, windowBrief } from "@/lib/greenCard/answer";
@@ -29,6 +29,17 @@ const day = (iso: string): string => shortDate(iso) ?? iso;
 /** What windowBrief calls a case past its likely days. */
 const LONG = "Longer than most";
 
+/**
+ * A PERM the estimate can't date because DOL's line has gone past it: since when it has waited, as the dashboard's
+ * list and the case's own page say it. One at a stage no one can date (an appeal) is measured by its stage instead, and
+ * isn't running long.
+ */
+export function longWait(e: CaseStepResult): string | null {
+  const est = e.step === "perm" ? e.perm.estimate : null;
+  if (e.step !== "perm" || est?.kind !== "no-date" || est.age.of !== "this-case") return null;
+  return `Filed ${day(e.filingDate)}, ${est.age.days.toLocaleString("en-US")} days ago`;
+}
+
 /** The day a decision is listed by: its likeliest, else the last of its likely days. */
 const listedBy = (w: RoadWindow | null): string => w?.likely ?? w?.to ?? "";
 
@@ -42,13 +53,11 @@ export function decisionsAhead<T extends CaseStepCase & Record<string, unknown>>
   for (const c of rows) {
     const e = caseStepEstimate(caseStepInputOf(c, corpus, today));
     const road = caseRoadView(c as never);
-    const est = e.step === "perm" ? e.perm.estimate : null;
-    if (e.step === "perm" && est?.kind === "no-date") {
-      // A PERM the estimate can't date because DOL's line has gone past it. One at a stage no one can date (an appeal)
-      // is measured by its stage instead, and isn't running long.
-      if (est.age.of === "this-case") {
+    if (e.step === "perm" && e.perm.estimate?.kind === "no-date") {
+      const long = longWait(e);
+      if (long) {
         const name = road.find((s) => s.id === "perm")?.name ?? "PERM";
-        out.push({ c, agency: "DOL", what: stepEnd("perm", name), when: LONG, w: null, long: `Filed ${day(e.filingDate)}, ${est.age.days.toLocaleString("en-US")} days ago` });
+        out.push({ c, agency: "DOL", what: stepEnd("perm", name), when: LONG, w: null, long });
       }
       continue;
     }
