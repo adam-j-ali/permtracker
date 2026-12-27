@@ -2,7 +2,7 @@
 title: "Sunday ads and additional recruitment steps for PERM"
 description: "The job order, the two Sunday ads and the three additional steps 20 C.F.R. § 656.17(e) requires for a professional PERM, with the timing rule for each."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-sunday-ads-additional-recruitment-steps.webp"
 imageAlt: "Form ETA-9089's instructions for the Sunday ads and the additional recruitment steps"
@@ -17,23 +17,46 @@ published: true
 
 A professional PERM needs a job order, two print ads and three more recruitment steps chosen from a list of ten.
 
-Each has its own documentation, and the timing rule differs between the two groups. PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) works out the latest start for the job order and first Sunday ad.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "find", words: "One job order", note: "On the state's job bank for 30 days" },
+    { picture: "news", words: "Two Sunday ads", note: "On two different Sundays, in print" },
+    { picture: "signpost", words: "Three more steps", note: "Your pick from the rule's list of ten" }
+  ]}
+/>
+
+Each step has its own proof, and the timing rule differs between the two groups. PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) works out the latest start for the job order and first Sunday ad.
 
 <Callout type="info" title="The one rule most schedules get wrong">
-For the three additional steps: "Only one of the additional steps may consist solely of activity that took place within 30 days of the filing of the application. None of the steps may have taken place more than 180 days prior to filing the application." (20 C.F.R. § 656.17(e)(1)(ii) (2025))
+For the three additional steps: "Only one of the additional steps may consist solely of activity that took place within 30 days of the filing of the application. None of the steps may have taken place more than 180 days prior to filing the application." (20 C.F.R. § 656.17(e)(1)(ii) (2025))
 </Callout>
 
 ## The two mandatory steps
 
-A professional occupation is one "for which the attainment of a bachelor's or higher degree is a usual education requirement" (20 C.F.R. § 656.3). For it, § 656.17(e)(1)(i) makes a job order and two print ads mandatory, conducted "at least 30 days, but no more than 180 days, before the filing of the application."
+A professional job must have a job order and two print ads, all "at least 30 days, but no more than 180 days, before the filing of the application."
 
-<ComparisonTable
-  headers={["Step", "What the rule requires", "How it's documented", "Rule"]}
+A professional occupation is one "for which the attainment of a bachelor's or higher degree is a usual education requirement" (20 C.F.R. § 656.3).
+
+<SideBySide
+  sides={[
+    { name: "The job order", sub: "§ 656.17(e)(1)(i)(A)", picture: "find" },
+    { name: "Two Sunday ads", sub: "§ 656.17(e)(1)(i)(B)(1), (3)", picture: "news" }
+  ]}
   rows={[
-    ["SWA job order", "Placed with the State Workforce Agency serving the area of intended employment, for 30 days", "The start and end dates entered on the application", "§ 656.17(e)(1)(i)(A)"],
-    ["Two Sunday ads", "On two different Sundays, in the newspaper of general circulation in the area most appropriate to the occupation and the workers likely to apply", "Copies of the newspaper pages, or proof of publication from the newspaper", "§ 656.17(e)(1)(i)(B)(1), (3)"],
-    ["No Sunday edition", "In a rural area with no Sunday paper, the edition with the widest circulation", "The same", "§ 656.17(e)(1)(i)(B)(2)"],
-    ["Journal in place of one Sunday ad", "Allowed when the job requires experience and an advanced degree and a professional journal would normally be used", "A copy of the journal page", "§ 656.17(e)(1)(i)(B)(4)"]
+    { what: "Where", cells: ["The State Workforce Agency (SWA) serving the job's area", "The area's newspaper of general circulation that best fits the occupation and the workers likely to apply"] },
+    { what: "How long", cells: ["30 days", "Two different Sundays"] },
+    { what: "What proves it", cells: ["Its start and end dates, entered on the application", "Copies of the newspaper pages, or the newspaper's proof of publication"] }
+  ]}
+/>
+
+Two cases change the ads:
+
+<Fork
+  ask="When can an ad run somewhere else?"
+  ways={[
+    { when: "A rural area has no Sunday paper", then: "Use the edition with the widest circulation", note: "Proved the same way. § 656.17(e)(1)(i)(B)(2)", picture: "map" },
+    { when: "The job needs experience and an advanced degree", then: "A professional journal can replace one Sunday ad", note: "If a journal would normally be used. Keep a copy of the page. § 656.17(e)(1)(i)(B)(4)", picture: "cap" }
   ]}
 />
 
@@ -41,90 +64,115 @@ Section H.c of the ETA-9089 asks for the job order's start and end dates, whethe
 
 ## What every ad has to say
 
-Under § 656.17(f), an ad in a newspaper or professional journal must:
+Under § 656.17(f), an ad in a newspaper or professional journal has four things to include and three to leave out.
 
-1. Name the employer.
-2. Tell applicants to report or send resumes to the employer.
-3. Describe the vacancy specifically enough to tell U.S. workers what the job is.
-4. Give the geographic area with enough detail to show any travel and where the worker will likely have to live.
-5. Not list a wage below the prevailing wage.
-6. Not list requirements or duties beyond those on the ETA-9089.
-7. Not offer wages or terms less favorable than those offered to the foreign worker.
+<MarkedPaper
+  paper="An invented ad, with the four parts it needs"
+  boxes={[
+    { name: "1. The employer's name", value: "Example Software Inc.", wide: true },
+    { name: "2. The job, specific enough to tell U.S. workers what it is", value: "Software developer: builds and tests payroll applications", wide: true },
+    { name: "3. The area, any travel, and where the worker will likely have to live", value: "Columbus, Ohio. No travel", wide: true },
+    { name: "4. Where to report or send a resume", value: "Send a resume to jobs@example.com", wide: true }
+  ]}
+/>
 
-Check item 6 line by line against the form before the ad runs, because a published ad can't be edited afterward.
+<SideBySide
+  title="What it can't do"
+  sides={[
+    { name: "Wages and terms", picture: "coins" },
+    { name: "Requirements", picture: "folder" }
+  ]}
+  rows={[
+    { what: "Leave these out", cells: [{ text: "A wage below the prevailing wage, or wages or terms less favorable than those offered to the foreign worker", tint: "bad" }, { text: "Requirements or duties beyond those on the ETA-9089", tint: "bad" }] }
+  ]}
+/>
+
+Check the requirements line by line against the form before the ad runs, because a published ad can't be edited afterward.
 
 ## The ten additional steps, and how each is proved
 
-Pick three. Section H.d of the ETA-9089 records a start and end date for each one used.
+Pick three. Each has its own proof, and Section H.d of the ETA-9089 records a start and end date for each one used.
 
-<ComparisonTable
-  headers={["Step", "Documentation the rule names", "§ 656.17(e)(1)(ii)"]}
-  rows={[
-    ["Job fair", "Brochures advertising the fair, and newspaper ads naming the employer as a participant", "(A)"],
-    ["Employer's website", "Dated copies of the site's pages advertising the occupation", "(B)"],
-    ["Job search website", "Dated copies of the pages. Pages generated alongside the Sunday ads can serve", "(C)"],
-    ["On-campus recruiting", "The placement office's notice naming the employer and the interview date", "(D)"],
-    ["Trade or professional organization", "Copies of newsletter or journal pages carrying the ad", "(E)"],
-    ["Private employment firm", "Proof the firm recruited for the occupation, such as the contract and its ads", "(F)"],
-    ["Employee referral program with incentives", "Dated notices or memos advertising the program and its incentives", "(G)"],
-    ["Campus placement office", "A copy of the notice given to the office", "(H)"],
-    ["Local or ethnic newspaper", "A copy of the page carrying the ad", "(I)"],
-    ["Radio or television", "The ad's text and the station's written confirmation of when it aired", "(J)"]
+<StopsFigure
+  loose
+  stops={[
+    { picture: "map", words: "Job fair", note: "Brochures for the fair, and newspaper ads naming the employer as a participant. (A)" },
+    { picture: "globe", words: "Employer's website", note: "Dated copies of the pages advertising the occupation. (B)" },
+    { picture: "phone", words: "Job search website", note: "Dated copies of the pages. Pages generated alongside the Sunday ads can serve. (C)" },
+    { picture: "interview", words: "On-campus recruiting", note: "The placement office's notice naming the employer and the interview date. (D)" },
+    { picture: "practice", words: "Trade or professional organization", note: "Copies of newsletter or journal pages carrying the ad. (E)" },
+    { picture: "employer", words: "Private employment firm", note: "Proof it recruited for the occupation, such as the contract and its ads. (F)" },
+    { picture: "family", words: "Employee referral program with incentives", note: "Dated notices or memos advertising the program and its incentives. (G)" },
+    { picture: "cap", words: "Campus placement office", note: "A copy of the notice given to the office. (H)" },
+    { picture: "news", words: "Local or ethnic newspaper", note: "A copy of the page carrying the ad. (I)" },
+    { picture: "bell", words: "Radio or television", note: "The ad's text, and the station's written confirmation of when it aired. (J)" }
   ]}
+  note="The letters are the paragraphs of 20 C.F.R. § 656.17(e)(1)(ii)."
 />
 
 ## The timing, worked on dates
 
 Every step has to fall within the 180 days before filing. The mandatory steps also need to be at least 30 days before it, and one additional step may fall entirely inside those 30 days.
 
-<ComparisonTable
-  headers={["Group", "Earliest", "Latest", "Rule"]}
+<DayLine
+  start="180 days before filing"
+  spans={[
+    { to: 150, tick: "30 days before", when: "From 180 to 30 days before filing", what: "Every step can run here. The job order and both Sunday ads have to.", tint: "good" },
+    { to: 180, tick: "Filing", when: "The last 30 days", what: "Only one of the three additional steps may fall entirely in here.", tint: "wait" }
+  ]}
+  note="20 C.F.R. § 656.17(e)(1)(i) and (ii)."
+/>
+
+The 180 days count back from filing to the first of these steps: the job order, a Sunday ad or an additional step. The notice of filing isn't one of them. Its own rule, in § 656.10(d)(3)(iv), is that it must "Be provided between 30 and 180 days before filing the application."
+
+Here's an invented schedule for an employer that plans to file on Friday, May 15, 2026.
+
+<DateRows
+  title="Filing on May 15, 2026"
+  from="2026-02-15"
+  to="2026-05-15"
+  lines={[{ on: "2026-04-15", label: "is 30 days before filing. The 180-day line, November 16, 2025, is off to the left" }]}
   rows={[
-    ["Mandatory steps", "No more than 180 days before filing", "At least 30 days before filing", "§ 656.17(e)(1)(i)"],
-    ["Additional steps", "No more than 180 days before filing", "One of the three may fall entirely inside the 30 days before filing", "§ 656.17(e)(1)(ii)"]
+    { label: "Job order", on: "2026-03-02", until: "2026-04-01", tint: "good", note: "Inside both limits" },
+    { label: "First Sunday ad", on: "2026-03-08", tint: "good" },
+    { label: "Second Sunday ad", on: "2026-03-15", tint: "good", note: "A different Sunday, and well over 30 days before filing" },
+    { label: "Additional step 1: the employer's website", on: "2026-03-02", until: "2026-05-15", tint: "good", note: "It runs into the last 30 days but began before them, so it doesn't use up the one exception" },
+    { label: "Additional step 2: a job search website", on: "2026-03-09", until: "2026-04-08", tint: "good", note: "Over before the 30-day line" },
+    { label: "Additional step 3: a referral program memo", on: "2026-04-20", tint: "wait", note: "Entirely inside the last 30 days. That's the one step the rule allows there" },
+    { label: "A job fair", on: "2026-05-01", tint: "bad", note: "A second step inside the last 30 days, so it couldn't count as one of the three" }
   ]}
 />
 
-The 180 days count back from filing to the first of these steps: the job order, a Sunday ad or an additional step. The notice of filing isn't one of them. Its own rule, in § 656.10(d)(3)(iv), is that it must "Be provided between 30 and 180 days before filing the application."
-
-Say the employer plans to file on Friday, May 15, 2026. The 30-day line falls on Wednesday, April 15, 2026, and the 180-day line on Sunday, November 16, 2025.
-
-<StepByStep>
-<Step number={1} title="Job order: Monday, March 2 to Wednesday, April 1, 2026">
-Inside both limits. Counting 30 days from the job order's end date, the earliest filing date is Friday, May 1, 2026, so May 15 works.
-</Step>
-<Step number={2} title="Sunday ads: March 8 and March 15, 2026">
-Two different Sundays, both well over 30 days before filing.
-</Step>
-<Step number={3} title="Additional step 1: employer's website, March 2 to May 15">
-It runs into the last 30 days, but it doesn't consist solely of activity inside them, so it doesn't use up the one exception.
-</Step>
-<Step number={4} title="Additional step 2: job search website, March 9 to April 8">
-Over before the 30-day line.
-</Step>
-<Step number={5} title="Additional step 3: referral program memo dated Monday, April 20">
-Entirely inside the last 30 days. That's the one step the rule allows there. A job fair on Friday, May 1 would be a second, and it couldn't count as one of the three.
-</Step>
-</StepByStep>
-
-This example counts 30 days from the day the last mandatory step ended. The regulation says the steps must be "conducted" at least 30 days before filing, and the attorney on the case decides how to measure it.
+This example counts 30 days from the day the last mandatory step ended. The job order ended April 1, so the earliest filing date is Friday, May 1, 2026, and May 15 works. The regulation says the steps must be "conducted" at least 30 days before filing, and the attorney on the case decides how to measure it.
 
 ## A nonprofessional job is simpler
 
-For a nonprofessional occupation, § 656.17(e)(2) requires at a minimum the job order and two Sunday newspaper ads, on the same 30 and 180 day rule. The ten additional steps don't apply.
+For a nonprofessional occupation, § 656.17(e)(2) requires at a minimum the job order and two Sunday newspaper ads, on the same 30 and 180 day rule. The ten additional steps don't apply.
 
 ## What isn't settled yet
 
-DOL's PERM proposal (RIN 1205-AC29) was published on November 17, 2026, with a comment deadline of January 19, 2027 (91 Fed. Reg. 73916 (Nov. 17, 2026)). It would drop the newspaper ads and the list of additional steps, and ask for ads on the employer's own website and at least one other job site instead.
+DOL has proposed dropping the newspaper ads and the list of additional steps. Nothing changes until a final rule takes effect.
 
-Nothing changes until a final rule takes effect, so a case filed now still needs the two Sunday ads and the three steps. [What the proposal would change](/blog/proposed-perm-rule-rin-1205-ac29) sets it beside today's rules.
+<SideBySide
+  sides={[
+    { name: "Today's rule", sub: "What a case filed now needs" },
+    { name: "DOL's proposal", sub: "Published November 17, 2026" }
+  ]}
+  rows={[
+    { what: "Where the job is advertised", cells: ["Two Sunday newspaper ads and three additional steps", "The employer's own website and at least one other job site"] },
+    { what: "In force?", cells: [{ text: "Yes", tint: "good" }, { text: "Not yet. It has a comment deadline of January 19, 2027", tint: "wait" }] }
+  ]}
+  note="RIN 1205-AC29, 91 Fed. Reg. 73916 (Nov. 17, 2026)."
+/>
+
+[What the proposal would change](/blog/proposed-perm-rule-rin-1205-ac29) sets it beside today's rules.
 
 ## What this guide can't decide
 
-It can't decide which newspaper is "most appropriate to the occupation" for your job, or whether a one-day web posting counts the same as a month-long one.
+Two questions belong to the attorney on the case.
 
-- Which newspaper is "most appropriate to the occupation" for your job. That's a judgment about the area and the field, made by the attorney on the case. Nothing here is legal advice.
-- Whether a web posting that ran for one day counts the same as one that ran for a month. The rule asks for dated pages. How long they ran is the case's own question.
+- **Which newspaper is "most appropriate to the occupation"** for your job. That's a judgment about the area and the field. Nothing here is legal advice.
+- **Whether a web posting that ran for one day** counts the same as one that ran for a month. The rule asks for dated pages. How long they ran is the case's own question.
 
 ## Related
 

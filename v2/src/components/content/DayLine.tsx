@@ -22,6 +22,9 @@ export interface DaySpan {
 const EDGE = 12;
 const anchor = (at: number) => (at < EDGE ? "translate-x-0" : at > 100 - EDGE ? "-translate-x-full" : "-translate-x-1/2");
 
+/** Two labels nearer than this share of the line would touch on a phone, so the second drops a line. */
+const TICK_ROOM = 30;
+
 /** Narrower than this share of the line, a span has no room for its number; its colour and its row still say which it is. */
 const NUMBER_ROOM = 7;
 
@@ -37,6 +40,11 @@ export function DayLine({ start, spans, open = false, title, note }: { /** The e
   if (end <= 0) return null;
   const share = (n: number) => (n / end) * 100;
   const from = (i: number) => (i === 0 ? 0 : spans[i - 1]!.to);
+  const ticks = (open ? spans.slice(0, -1) : spans).filter((s) => s.tick).map((s) => ({ text: s.tick, at: share(s.to), low: false }));
+  ticks.forEach((t, i) => {
+    const before = ticks[i - 1];
+    t.low = before !== undefined && !before.low && t.at - before.at < TICK_ROOM;
+  });
   return (
     <ArticleFigure title={title} note={note} boxed>
       <p className="mb-1.5 text-sm font-semibold">{keepWhole(start)}</p>{" "}
@@ -62,16 +70,14 @@ export function DayLine({ start, spans, open = false, title, note }: { /** The e
             );
           })}
         </div>
-        <div className="relative mt-1 h-6 text-sm tabular-nums text-soft">
-          {spans.map((s, i) =>
-            s.tick && !(open && i === spans.length - 1) ? (
-              <Fragment key={s.when}>
-                <span className={cn("absolute whitespace-nowrap font-semibold text-foreground", anchor(share(s.to)))} style={{ left: `${share(s.to)}%` }}>
-                  {s.tick}
-                </span>{" "}
-              </Fragment>
-            ) : null,
-          )}
+        <div className={cn("relative mt-1 text-sm font-semibold tabular-nums", ticks.some((t) => t.low) ? "h-11" : "h-6")}>
+          {ticks.map((t) => (
+            <Fragment key={t.at}>
+              <span className={cn("absolute whitespace-nowrap", t.low && "top-5", anchor(t.at))} style={{ left: `${t.at}%` }}>
+                {t.text}
+              </span>{" "}
+            </Fragment>
+          ))}
         </div>
       </div>{" "}
       <ol className="mt-4 space-y-3">
