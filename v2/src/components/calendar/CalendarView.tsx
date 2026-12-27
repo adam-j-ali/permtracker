@@ -10,7 +10,6 @@
  * - Custom event rendering with urgency indicators
  * - Each event is a link to its case, with a summary on hover or focus (CalendarEvent); hiding a case from the
  *   calendar is in the filters
- * - Range change callback for future optimization
  * - Responsive: Mobile list view (<768px), full calendar (768px+)
  * - Toggle between list/calendar view on any screen size
  */
@@ -22,24 +21,28 @@ import { useCallback, useMemo, useState } from "react";
 import {
   Calendar,
   type View,
-  type DateRange,
   type Components,
 } from "react-big-calendar";
 import "react-big-calendar/lib/css/react-big-calendar.css";
+import { format } from "date-fns";
 
 import { localizer } from "@/lib/calendar/localizer";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
+import { dayCounts } from "@/lib/calendar/dayCounts";
 import { oneEventADay } from "@/lib/calendar/oneEventADay";
+import { viewSpan } from "@/lib/calendar/viewSpan";
 import { usePrivacyMaskOn } from "@/components/security/PrivacyMask";
 import type { CalendarEvent } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
 import { CalendarToolbar } from "./CalendarToolbar";
-import { CalendarListToggleContext } from "./calendar-view-context";
-import { CalendarMonthEvent, CalendarEvent as CalendarEventComponent } from "./CalendarEvent";
+import { CalendarDayCountsContext, CalendarListToggleContext, CalendarOpenDayContext } from "./calendar-view-context";
+import { MoreEntries, PhoneMonthDay } from "./MonthDay";
+import { DayList, WeekLists } from "./DayLists";
+import { CalendarMonthEvent } from "./CalendarEvent";
 import { CalendarMobileList } from "./CalendarMobileList";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { MOBILE_BREAKPOINT } from "@/hooks/useIsMobile";
+import { MOBILE_BREAKPOINT, useIsMobile } from "@/hooks/useIsMobile";
 import { GridNineIcon, ListIcon } from "@phosphor-icons/react/ssr";
 
 // ============================================================================
@@ -79,8 +82,6 @@ interface CalendarViewProps {
   events: CalendarEvent[];
   /** Map of case ID to case data, for the list view */
   caseDataMap?: CaseDataMap;
-  /** Callback when date range changes (for future optimization) */
-  onRangeChange?: (range: Date[] | { start: Date; end: Date }) => void;
   /** Default view (month, week, day) */
   defaultView?: View;
   /** Initial date to display */
@@ -94,10 +95,21 @@ interface CalendarViewProps {
 // Component
 // ============================================================================
 
+const dayWords = (d: Date) => format(d, "MMM d, yyyy");
+
+const FORMATS = { monthHeaderFormat: "MMMM yyyy" };
+/** The month is the library's; a week and a day are our own lists. */
+const VIEWS = { month: true, week: WeekLists, day: DayList };
+/** When an empty view is, by its first day. */
+const EMPTY_SPAN: Record<keyof typeof VIEWS, (from: Date) => string> = {
+  month: (from) => `in ${format(from, "MMMM")}`,
+  week: (from) => `in the week of ${dayWords(from)}`,
+  day: (from) => `on ${dayWords(from)}`,
+};
+
 export function CalendarView({
   events,
   caseDataMap,
-  onRangeChange,
   defaultView = "month",
   defaultDate = new Date(),
   forceViewMode,
@@ -117,6 +129,12 @@ export function CalendarView({
     setCurrentDate(newDate);
   }, []);
 
+  // A day whose square is full opens on its own
+  const openDay = useCallback((day: Date) => {
+    setCurrentDate(day);
+    setCurrentView("day");
+  }, []);
+
   // Handle view change (controlled)
   const handleViewChange = useCallback((newView: View) => {
     setCurrentView(newView);
@@ -134,54 +152,22 @@ export function CalendarView({
     });
   }, []);
 
+  // A phone's month counts what falls on each day, and a tap opens that day; everywhere else each entry is named.
+  const onPhone = useIsMobile();
+  const countDays = onPhone && currentView === "month";
+  const counts = useMemo(() => dayCounts(events), [events]);
+  // What's still open first on its day, so "+2 more" never hides a late deadline behind an ad that ran.
+  const openFirst = useMemo(() => [...events].sort((a, b) => Number(a.urgency === "done") - Number(b.urgency === "done")), [events]);
+
   // Calendar configuration - memoized for performance
-  const { views, customComponents } = useMemo(
+  const components = useMemo<Components<CalendarEvent, object>>(
     () => ({
-      views: ["month", "week", "day"] as View[],
-      customComponents: {
-        toolbar: CalendarToolbar,
-        event: CalendarEventComponent,
-        month: { event: CalendarMonthEvent },
-      } as Components<CalendarEvent, object>,
+      toolbar: CalendarToolbar,
+      event: CalendarMonthEvent,
+      showMore: MoreEntries,
+      ...(onPhone ? { month: { dateHeader: PhoneMonthDay } } : {}),
     }),
-    []
-  );
-
-  /**
-   * Handle range change - notify parent for future optimization.
-   */
-  const handleRangeChange = useCallback(
-    (range: Date[] | { start: Date; end: Date }) => {
-      onRangeChange?.(range);
-    },
-    [onRangeChange]
-  );
-
-  /**
-   * Format event title for display.
-   * Shows deadline type and abbreviated beneficiary name.
-   */
-  const formats = useMemo(
-    () => ({
-      eventTimeRangeFormat: () => "",
-      timeGutterFormat: "ha",
-      dayFormat: "EEE d",
-      monthHeaderFormat: "MMMM yyyy",
-      dayHeaderFormat: "EEEE, MMMM d, yyyy",
-      dayRangeHeaderFormat: ({ start, end }: DateRange) => {
-        const startStr = start.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-        });
-        const endStr = end.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
-        return `${startStr} - ${endStr}`;
-      },
-    }),
-    []
+    [onPhone]
   );
 
   // Determine effective view mode
@@ -194,15 +180,13 @@ export function CalendarView({
   const showCalendarView = effectiveViewMode === "calendar";
   const useResponsiveLayout = effectiveViewMode === null;
 
-  // A month with nothing due opened on an empty grid while the deadlines sat months ahead: it says so and offers the
-  // month of the next one. Only the day is named, never a case, so the screen-sharing mask has nothing to hide.
+  // A month, week or day with nothing on it opened on an empty grid while the deadlines sat months ahead: it says so and
+  // offers the next one's. Only the day is named, never a case, so the screen-sharing mask has nothing to hide.
   const nextLater = useMemo(() => {
-    if (currentView !== "month") return null;
-    const y = currentDate.getFullYear();
-    const m = currentDate.getMonth();
-    if (events.some((e) => e.start.getFullYear() === y && e.start.getMonth() === m)) return null;
-    const monthEnd = new Date(y, m + 1, 1);
-    return events.filter((e) => e.start >= monthEnd).sort((a, b) => a.start.getTime() - b.start.getTime())[0] ?? null;
+    const { from, to } = viewSpan(currentView, currentDate);
+    if (events.some((e) => e.start >= from && e.start < to)) return null;
+    const next = events.filter((e) => e.start >= to).sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.start;
+    return next ? { next, from } : null;
   }, [events, currentDate, currentView]);
 
   const listEvents = useMemo(() => oneEventADay(events), [events]);
@@ -210,35 +194,35 @@ export function CalendarView({
   const nextNote = nextLater ? (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
       <p>
-        {`Nothing due in ${currentDate.toLocaleDateString("en-US", { month: "long" })}. The next deadline is ${nextLater.start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.`}
+        {`Nothing due ${EMPTY_SPAN[currentView as keyof typeof VIEWS](nextLater.from)}. The next deadline is ${dayWords(nextLater.next)}.`}
       </p>{" "}
-      <Button variant="outline" className="min-h-11" onClick={() => setCurrentDate(nextLater.start)}>
-        {`Go to ${nextLater.start.toLocaleDateString("en-US", { month: "long", year: "numeric" })}`}
+      <Button variant="outline" className="min-h-11" onClick={() => setCurrentDate(nextLater.next)}>
+        {`Go to ${currentView === "month" ? format(nextLater.next, FORMATS.monthHeaderFormat) : dayWords(nextLater.next)}`}
       </Button>
     </div>
   ) : null;
   const grid = (
     <Calendar<CalendarEvent>
       localizer={localizer}
-      events={events}
-      views={views}
+      events={countDays ? [] : openFirst}
+      views={VIEWS}
       view={currentView}
       date={currentDate}
       onNavigate={handleNavigate}
       onView={handleViewChange}
-      components={customComponents}
-      onRangeChange={handleRangeChange}
-      formats={formats}
-      popup
+      components={components}
+      formats={FORMATS}
       selectable={false}
       tooltipAccessor={(event) => eventSentence(masked ? splitEventTitle(event).what : event.title, event)}
-      style={{ minHeight: 700 }}
+      style={{ minHeight: onPhone || currentView !== "month" ? undefined : 700 }}
     />
   );
 
   return (
     <CalendarListToggleContext.Provider value={handleViewModeToggle}>
-    <div className="w-full calendar-container">
+    <CalendarOpenDayContext.Provider value={openDay}>
+    <CalendarDayCountsContext.Provider value={counts}>
+    <div className="w-full calendar-container" data-counting={countDays || undefined}>
       {/* View mode toggle. On desktop the calendar's toolbar carries "List"
           itself, so this row shows on phones and in list view. Until the
           reader picks, a phone is already showing the list. */}
@@ -283,6 +267,8 @@ export function CalendarView({
       ) : null}
 
     </div>
+    </CalendarDayCountsContext.Provider>
+    </CalendarOpenDayContext.Provider>
     </CalendarListToggleContext.Provider>
   );
 }
