@@ -137,7 +137,7 @@ export interface RecordSet {
    * out. None for figures that name no one (a bulletin's cutoffs, USCIS's counts).
    */
   family?: "employer" | "firm";
-  /** The table its rows are read from (named when it isn't built yet). */
+  /** The table its rows are read from (named when it isn't built yet), or the name of a `from` that holds its own rows. */
   table: string;
   /** Columns its loader adds on its next run: until then a read says the list is being added, never fails. */
   pending?: readonly string[];

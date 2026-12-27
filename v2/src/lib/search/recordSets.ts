@@ -11,6 +11,7 @@
 
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
+import { ASYLUM_COUNTS, ASYLUM_COUNTS_SET } from "@/lib/asylumOfficeCounts";
 import { KIND_WORDS } from "@/lib/capExempt";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { ALL_CATEGORIES } from "@/lib/consular/issuanceCategories";
@@ -1095,6 +1096,46 @@ const I130_OFFICES: RecordSet = {
   bound: newestQuarter(["office", "state", "code"]),
   source:
     "From USCIS's quarterly I-130 data by field office and service center (FY2024 on): petitions for a relative received, approved and denied in the quarter and pending at its end, with immediate relatives of US citizens and the family preference categories apart. In some quarters USCIS holds back a count under 10 to protect privacy, and those cells are blank.",
+};
+
+/** One row an office and day, from the file the I-589's page reads: what an office did fills the last day's row alone. */
+const ASYLUM_OFFICES_FROM = `(SELECT column1 AS office, column2 AS as_of, column3 AS waiting, column4 AS filed, column5 AS finished,
+    column6 AS granted, column7 AS refused, column8 AS closed FROM (VALUES ${ASYLUM_COUNTS.offices
+      .flatMap((o) =>
+        Object.entries(o.waiting).map(([day, waiting]) => {
+          const { filed, finished, granted, refused, closed } = o.quarter;
+          const did = day === ASYLUM_COUNTS.end ? [filed, finished, granted, refused, closed] : Array<string>(5).fill("NULL");
+          return `('${o.name}', '${day}', ${[waiting, ...did].join(", ")})`;
+        }),
+      )
+      .join(", ")})) AS asylum_offices`;
+
+/** USCIS's I-589s at each asylum office, to the last day it published by office. */
+const ASYLUM_OFFICES_SET: RecordSet = {
+  key: ASYLUM_COUNTS_SET,
+  label: "Asylum cases by asylum office",
+  one: "office and day",
+  many: "offices and days",
+  shelf: USCIS,
+  table: "asylum_offices",
+  from: ASYLUM_OFFICES_FROM,
+  fields: [
+    { key: "office", label: "Asylum office", kind: "text", sql: "office", words: true, group: true },
+    { key: "as_of", label: "On this day", kind: "date", sql: "as_of" },
+    count("waiting", "I-589s waiting", { stock: "as_of", bands: PENDING_BANDS }),
+    count("filed", "Filed that quarter"),
+    count("finished", "Finished that quarter"),
+    count("granted", "Granted that quarter"),
+    count("refused", "Denied or sent to a judge that quarter"),
+    count("closed", "Closed that quarter"),
+  ],
+  title: "office",
+  rowLink: { path: "/uscis-processing-times/i-589" },
+  tie: ["as_of", "office"],
+  sort: { key: "as_of", dir: "desc" },
+  lead: ["as_of", "waiting", "filed", "granted"],
+  source:
+    "From USCIS's Asylum Division workbooks: the I-589s waiting at each asylum office on the last day of FY2022, of FY2023 and of December 2024, the last day USCIS has published by office, and what each office did in the quarter ending that December. It's history: an office's count today may be very different. Since January 1, 2024, USCIS counts a case as waiting until its decision is served.",
 };
 
 /** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
@@ -3243,6 +3284,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   I485_OFFICES,
   N400_OFFICES,
   I130_OFFICES,
+  ASYLUM_OFFICES_SET,
   I140_CLASS_COUNTRY,
   I485_INVENTORY,
   EB_AWAITING,

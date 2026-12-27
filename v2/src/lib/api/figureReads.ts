@@ -39,8 +39,7 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import asylumHistory from "@/lib/asylumOfficeHistory.json";
-import { ASYLUM_OFFICES } from "@/lib/asylumOffices";
+import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
@@ -905,8 +904,7 @@ export async function readUscisI130(): Promise<ReadResult<Record<string, unknown
   });
 }
 
-type AsylumCounts = (typeof asylumHistory)["all"];
-const asylumCounts = ({ waiting, quarter }: { waiting: Partial<AsylumCounts["waiting"]>; quarter: AsylumCounts["quarter"] }) => ({
+const asylumCounts = ({ waiting, quarter }: (typeof ASYLUM_COUNTS)["all"]) => ({
   waiting: Object.entries(waiting).map(([asOf, cases]) => ({ asOf, cases })),
   quarter: { filed: quarter.filed, finished: quarter.finished, granted: quarter.granted, deniedOrReferred: quarter.refused, closed: quarter.closed },
 });
@@ -924,12 +922,12 @@ export async function readUscisAsylum(): Promise<ReadResult<Record<string, unkno
       ok: true,
       data: {
         byOffice: {
-          from: asylumHistory.from,
-          to: asylumHistory.end,
-          readOn: asylumHistory.readOn,
-          sourceFile: asylumHistory.workbook,
-          all: asylumCounts(asylumHistory.all),
-          offices: asylumHistory.offices.map((o) => ({ id: o.id, name: ASYLUM_OFFICES.find((a) => a.id === o.id)?.name ?? o.id, ...asylumCounts(o) })),
+          from: ASYLUM_COUNTS.from,
+          to: ASYLUM_COUNTS.end,
+          readOn: ASYLUM_COUNTS.readOn,
+          sourceFile: ASYLUM_COUNTS.workbook,
+          all: asylumCounts(ASYLUM_COUNTS.all),
+          offices: ASYLUM_COUNTS.offices.map((o) => ({ id: o.id, name: o.name, ...asylumCounts(o) })),
         },
         reportedWaits: shared && {
           builtOn: shared.builtOn,
@@ -947,7 +945,7 @@ export async function readUscisAsylum(): Promise<ReadResult<Record<string, unkno
       },
       meta: {
         source: `${USCIS}: the asylum office workbook for October to December 2024, the newest it has published by office. reportedWaits is self-reported, from the asylum timelines people shared with PERM Tracker.`,
-        asOf: asylumHistory.end,
+        asOf: ASYLUM_COUNTS.end,
         url: `${SITE_URL}/uscis-processing-times/i-589`,
       },
     };

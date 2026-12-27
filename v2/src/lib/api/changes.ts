@@ -15,6 +15,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     date: "2026-12-27",
     changes: [
       "A new endpoint, /uscis/asylum: the I-589s waiting at each asylum office and what each office did, up to December 31, 2024, the last day USCIS has published by office. It also has how long each step took for people who shared an asylum timeline, as totals alone, null while too few have shared. Assistants have the same in get_uscis_figures, with about set to asylum.",
+      "The list /records/uscis-asylum-offices has the same office counts as rows, one for each office and day.",
     ],
   },
   {
