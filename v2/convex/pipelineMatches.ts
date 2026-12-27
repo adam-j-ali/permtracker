@@ -9,7 +9,8 @@
  * same job title: once per PERM, three at most, and nothing at all when the
  * employer has filed more than three for that title (convex/lib/pipelineMatch.ts
  * has the rules and the measurement behind them). An H-2B or CW-1 wage request and an H-2A job order are looked
- * after the same way, for the application that follows each (src/lib/stepAfter.ts), while SEASONAL_MATCHES_OPEN.
+ * after the same way, for the application that follows each (src/lib/stepAfter.ts), while SEASONAL_MATCHES_OPEN: a job
+ * order from its filing, since its application can go in before DOL approves it.
  *
  * ## Where the data comes from
  *
@@ -53,7 +54,7 @@ import { easternDay } from "./lib/time";
 import { matchCaseUrl, matchCaveat, matchLead, matchTitle } from "./lib/matchWords";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests, type WageRequest } from "./lib/pipelineMatchReads";
 import { MAX_CASES_PER_ADDRESS } from "./caseAlerts";
-import { awaitsNextStep, stepOf } from "../src/lib/stepAfter";
+import { looksForNext, stepOf } from "../src/lib/stepAfter";
 import { nextFilingCovered } from "./lib/alertUses";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 
@@ -71,7 +72,7 @@ function unsubscribeSecret(): string {
 /** The case page, and the same page at its alert form: one link for every channel (convex/lib/matchWords.ts). */
 export const casePageUrl = matchCaseUrl;
 
-/** Confirmed, live subscriptions to a filing DOL has finished with whose next step may follow (src/lib/stepAfter.ts). */
+/** Confirmed, live subscriptions to a filing whose next step is looked for now (src/lib/stepAfter.ts). */
 export const issuedWageWatches = internalQuery({
   args: { limit: v.number() },
   returns: v.array(
@@ -84,7 +85,7 @@ export const issuedWageWatches = internalQuery({
       .query("caseStatusAlerts")
       .withIndex("by_alert_sweep", (q) => q.eq("unsubscribedAt", undefined).eq("caseClosedAt", undefined))) {
       if (++read > SUBSCRIPTIONS_READ) break;
-      if (!row.confirmedAt || !row.lastSeenStatus || !awaitsNextStep(row.caseNumber, row.lastSeenStatus)) continue;
+      if (!row.confirmedAt || !row.lastSeenStatus || !looksForNext(row.caseNumber, row.lastSeenStatus)) continue;
       // A seasonal follow from before the policy named this waits for its owner's yes (convex/lib/alertUses.ts).
       if (!(await nextFilingCovered(ctx, row))) continue;
       out.push({ _id: row._id, email: row.email, caseNumber: row.caseNumber });
@@ -264,7 +265,7 @@ export const sweep = internalAction({
       const request = requests.get(watch.caseNumber);
       if (!request) continue;
       // A seasonal follow looks for as long as its form says (`windowDays`, src/lib/stepAfter.ts).
-      if (stepOf(watch.caseNumber)!.id !== "perm" && !matchWindowOpen(request.issuedOn, easternDay(), watch.caseNumber)) continue;
+      if (stepOf(watch.caseNumber)!.id !== "perm" && !matchWindowOpen(request.since, easternDay(), watch.caseNumber)) continue;
       const state = await ctx.runQuery(internal.pipelineMatches.toldAndWatched, {
         id: watch._id,
         email: watch.email,
@@ -312,7 +313,7 @@ export const sweep = internalAction({
         const prefsUrl = await prefsLink(watch.email, secret, `case:${watch._id}`);
         const employerName = request.employerName ?? send[0]!.employerName ?? "The employer";
         const jobTitle = request.jobTitle ?? send[0]!.jobTitle ?? "the same job";
-        const issuedOn = longDate(request.issuedOn) ?? request.issuedOn;
+        const from = { since: longDate(request.since) ?? request.since, acted: request.acted };
         const candidates = send.map((c) => ({
           caseNumber: c.caseNumber,
           employerName: c.employerName ?? employerName,
@@ -329,7 +330,7 @@ export const sweep = internalAction({
             pwdCaseNumber: watch.caseNumber,
             employerName,
             jobTitle,
-            issuedOn,
+            ...from,
             candidates,
             named,
             unsubscribeUrl,
@@ -337,7 +338,7 @@ export const sweep = internalAction({
           });
         });
         const one = candidates.length === 1;
-        const { first, was, application, applicationNoun } = stepOf(watch.caseNumber)!;
+        const { first, tie, application, applicationNoun } = stepOf(watch.caseNumber)!;
         const how = { named, count: candidates.length };
         const result = await deliverAlert(ctx, {
           email: watch.email,
@@ -348,12 +349,12 @@ export const sweep = internalAction({
           listUnsubscribe: unsubscribeUrl,
           summary: {
             title: candidates.map((c) => c.caseNumber).join(", "),
-            line: `${employerName} filed ${one ? application : `${candidates.length} ${applicationNoun}s`} for ${jobTitle} after your ${was}`,
+            line: `${employerName} filed ${one ? application : `${candidates.length} ${applicationNoun}s`} for ${jobTitle} ${tie}`,
             url: candidates[0]!.caseUrl,
             tone: "neutral",
           },
           text: [
-            `${matchLead({ pwdCaseNumber: watch.caseNumber, issuedOn, employerName, ...how })}:`,
+            `${matchLead({ pwdCaseNumber: watch.caseNumber, ...from, employerName, ...how })}:`,
             "",
             ...candidates.flatMap((c) => [
               `  ${c.caseNumber}, filed ${c.filedOn}`,

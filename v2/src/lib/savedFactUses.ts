@@ -102,7 +102,7 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
   },
   seasonalNext: {
     question: "Tell me when an application that may follow this filing shows up?",
-    how: "Once DOL acts on this wage request or job order, we'd look in its published records for the application that may follow it. It comes in your notifications.",
+    how: "We'd look in DOL's published records for the application that may follow it: once a wage is issued, or from the day a job order is filed. It comes in your notifications.",
     setting: "News of the application that may follow a wage request or job order",
   },
   permReviews: {

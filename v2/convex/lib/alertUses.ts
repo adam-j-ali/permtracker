@@ -128,7 +128,7 @@ export const ALERT_USE_PAGE: Readonly<Record<AlertUse, { title: string; ask: str
   },
   seasonalNext: {
     title: "Email you about the application that comes next?",
-    ask: "After DOL acts on an H-2B or CW-1 wage request or an H-2A job order you follow, we'd look in its published records for the application that may follow it, and email you about each one we find.",
+    ask: "Once DOL issues an H-2B or CW-1 wage you follow, and from the day an H-2A job order you follow is filed, we'd look in DOL's published records for the application that may follow it, and email you about each one we find.",
     done: "We'll email you when an application that may follow a wage request or job order you follow shows up.",
   },
 };

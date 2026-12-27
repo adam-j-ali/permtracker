@@ -1,5 +1,5 @@
 /**
- * What a next-step match says, after DOL issues a wage request someone follows or approves their job order
+ * What a next-step match says, after DOL issues a wage request someone follows, or of a job order they follow
  * (convex/lib/pipelineMatch.ts): the email (convex/pipelineMatches.ts, src/emails/PossiblePermMatch.tsx), the Telegram
  * message (convex/lib/telegramWords.ts), the browser notification (convex/casePushAlertsSweep.ts) and the account's
  * own notification (convex/savedCaseMatches.ts).
@@ -9,6 +9,7 @@
  * that, and still never says whose it is.
  */
 import type { NextFiling } from "./pipelineMatch";
+import type { WageRequest } from "./pipelineMatchReads";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 import type { PushMessage } from "./uscisPushWords";
@@ -18,14 +19,9 @@ import { stepAfter, stepOf, type StepAfter } from "../../src/lib/stepAfter";
 const BODY_MAX = 240;
 
 /** One filing that may follow a wage request or a job order, as the sweeps hand it to the words. */
-export interface MatchTold {
+export interface MatchTold extends Pick<WageRequest, "since" | "acted" | "employerName" | "jobTitle"> {
   /** The followed number: a wage request's, or a job order's. */
   pwdCaseNumber: string;
-  /** The day DOL's record showed the wage issued or the job order approved, "YYYY-MM-DD". */
-  issuedOn: string;
-  /** The followed filing's employer and title, from its own record; the match's stand in when absent. */
-  employerName: string | null;
-  jobTitle: string | null;
   candidate: NextFiling;
 }
 
@@ -50,21 +46,23 @@ export function matchTitle(caseNumber: string, how: { named?: boolean; count?: n
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
-/** What DOL did and what was filed after it, ending in a colon where the filings are listed under it. */
+/** What DOL did (or when a job order it hasn't approved was submitted) and what was filed, ending in a colon where the filings are listed under it. */
 export function matchLead(
-  m: { pwdCaseNumber: string; issuedOn: string; employerName: string; named?: boolean; count?: number },
+  m: { pwdCaseNumber: string; since: string; acted: boolean; employerName: string; named?: boolean; count?: number },
   how: { explain?: boolean } = {},
 ): string {
   const step = stepFor(m.pwdCaseNumber);
   const many = (m.count ?? 1) > 1;
   const what = many ? `${m.count} ${step.applicationNoun}s` : step.application;
-  const acted =
-    step.id === "h2a"
-      ? `DOL approved job order ${m.pwdCaseNumber} on ${m.issuedOn}.`
-      : `DOL issued the prevailing wage ${how.explain ? "(the wage DOL sets for the job) " : ""}for ${m.pwdCaseNumber} on ${m.issuedOn}.`;
+  const first =
+    step.id !== "h2a"
+      ? `DOL issued the prevailing wage ${how.explain ? "(the wage DOL sets for the job) " : ""}for ${m.pwdCaseNumber} on ${m.since}.`
+      : m.acted
+        ? `DOL approved job order ${m.pwdCaseNumber} on ${m.since}.`
+        : `Job order ${m.pwdCaseNumber} was submitted on ${m.since}.`;
   return m.named
-    ? `${acted} ${m.employerName} has filed ${what} that ${many ? "use" : "uses"} it`
-    : `${acted} Since then, ${m.employerName} has filed ${what} for the same job title`;
+    ? `${first} ${m.employerName} has filed ${what} that ${many ? "use" : "uses"} it`
+    : `${first} Since then, ${m.employerName} has filed ${what} for the same job title`;
 }
 
 /** Why it's only a possibility and what was compared, or, where DOL names the number, how we know. */
@@ -91,7 +89,7 @@ export function matchFooter(caseNumber: string): string {
   if (step.id === "perm") {
     return `You're watching ${caseNumber}. After DOL issues a PERM job's wage, we look for the PERM application that follows it. We tell you about three at most, and we stop if the employer files more than three for this job title.`;
   }
-  const look = `You're watching ${caseNumber}. After ${step.done}, we look for the ${step.applicationNoun} that follows it.`;
+  const look = `You're watching ${caseNumber}. ${step.done ? `After ${step.done}, we` : "We"} look for the ${step.applicationNoun} that follows it.`;
   return step.byTitle ? `${look} We tell you about three at most, and we stop if the employer files more than three for this job title.` : look;
 }
 
@@ -100,7 +98,7 @@ export function matchPromise(step: StepAfter): string {
   if (step.id === "perm") {
     return "When DOL issues the wage for a PERM job, we'll also look for the PERM application that follows it, and email you if one from the same employer for the same job shows up.";
   }
-  return `After ${step.done}, we'll also look for the ${step.applicationNoun} that follows it, and email you if one that may be yours shows up.`;
+  return `${step.done ? `After ${step.done}, we'll` : "We'll"} also look for the ${step.applicationNoun} that follows ${step.done ? "it" : `the ${step.first}`}, and email you if one that may be yours shows up.`;
 }
 
 /** What confirming these numbers adds about the next filing each also watches for, one sentence a step, or "". */
@@ -116,7 +114,7 @@ export function matchPromises(caseNumbers: readonly string[]): string {
 export function matchFacts(m: MatchTold) {
   return {
     employerName: m.employerName ?? m.candidate.employerName ?? "The employer",
-    issuedOn: longDate(m.issuedOn) ?? m.issuedOn,
+    since: longDate(m.since) ?? m.since,
     filedOn: longDate(m.candidate.filingDate) ?? m.candidate.filingDate,
     permEmployer: m.candidate.employerName ?? m.employerName ?? "The employer",
     permTitle: m.candidate.jobTitle ?? m.jobTitle ?? "the same job",
@@ -126,11 +124,15 @@ export function matchFacts(m: MatchTold) {
 export function matchPush(m: MatchTold): PushMessage {
   const f = matchFacts(m);
   const step = stepFor(m.pwdCaseNumber);
-  const acted =
-    step.id === "h2a" ? `DOL approved ${m.pwdCaseNumber} on ${f.issuedOn}.` : `DOL issued the wage for ${m.pwdCaseNumber} on ${f.issuedOn}.`;
+  const first =
+    step.id !== "h2a"
+      ? `DOL issued the wage for ${m.pwdCaseNumber} on ${f.since}.`
+      : m.acted
+        ? `DOL approved ${m.pwdCaseNumber} on ${f.since}.`
+        : `${m.pwdCaseNumber} was submitted on ${f.since}.`;
   const body = m.candidate.named
-    ? `${acted} ${f.employerName} filed ${step.application} that uses it, on ${f.filedOn}. Tap to open it.`
-    : `${acted} Since then, ${f.employerName} has filed ${step.application} for the same job, on ${f.filedOn}. DOL doesn't say whose it is yet. Tap to open it.`;
+    ? `${first} ${f.employerName} filed ${step.application} that uses it, on ${f.filedOn}. Tap to open it.`
+    : `${first} Since then, ${f.employerName} has filed ${step.application} for the same job, on ${f.filedOn}. DOL doesn't say whose it is yet. Tap to open it.`;
   return {
     title: matchTitle(m.pwdCaseNumber, { named: m.candidate.named }),
     body: body.length <= BODY_MAX ? body : `${body.slice(0, BODY_MAX - 1).trimEnd()}…`,

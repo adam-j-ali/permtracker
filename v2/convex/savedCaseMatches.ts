@@ -9,7 +9,7 @@
 import { v } from "convex/values";
 
 import { easternDay } from "./lib/time";
-import { awaitsNextStep, stepOf } from "../src/lib/stepAfter";
+import { looksForNext, stepOf } from "../src/lib/stepAfter";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
@@ -21,7 +21,7 @@ import { savedFactUseFor } from "./lib/savedFactUses";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { matchesToTell, REQUESTS_PER_RUN, wageRequests } from "./lib/pipelineMatchReads";
 
-/** Watched saved cases still on an issued wage request or approved job order, with what each was told and what its account holds. */
+/** Watched saved cases still on an issued wage request or a job order, with what each was told and what its account holds. */
 export const issuedSavedRequests = internalQuery({
   args: {},
   returns: v.array(v.object({ caseId: v.id("cases"), pwdCaseNumber: v.string(), told: v.array(v.string()), held: v.array(v.string()) })),
@@ -31,7 +31,7 @@ export const issuedSavedRequests = internalQuery({
     for (const r of rows) heldBy.set(r.userId, [...(heldBy.get(r.userId) ?? []), r.caseNumber]);
     const out: { caseId: Id<"cases">; pwdCaseNumber: string; told: string[]; held: string[] }[] = [];
     for (const r of rows) {
-      if (!r.liveStatus || !awaitsNextStep(r.caseNumber, r.liveStatus)) continue;
+      if (!r.liveStatus || !looksForNext(r.caseNumber, r.liveStatus)) continue;
       // A seasonal filing's: only for an account that allows it (convex/lib/savedFactUses.ts).
       if (stepOf(r.caseNumber)!.id !== "perm" && !savedFactUseFor(await ctx.db.get("users", r.userId), "seasonalNext")) continue;
       const told = await ctx.db.query("savedCaseMatches").withIndex("by_case", (q) => q.eq("caseId", r.caseId)).take(MATCH_CAP * 4);
@@ -89,18 +89,18 @@ export const sweep = internalAction({
     let told = 0;
     for (const c of cases) {
       const request = requests.get(c.pwdCaseNumber);
-      if (!request || !matchWindowOpen(request.issuedOn, today, c.pwdCaseNumber)) continue;
+      if (!request || !matchWindowOpen(request.since, today, c.pwdCaseNumber)) continue;
       const picks = await matchesToTell(request, { told: new Set(c.told), watched: new Set(c.held), toldCount: c.told.length });
       for (const candidate of picks) {
         const step = stepOf(c.pwdCaseNumber)!;
-        const f = matchFacts({ pwdCaseNumber: c.pwdCaseNumber, issuedOn: request.issuedOn, employerName: request.employerName, jobTitle: request.jobTitle, candidate });
+        const f = matchFacts({ ...request, pwdCaseNumber: c.pwdCaseNumber, candidate });
         const went = await ctx.runMutation(internal.savedCaseMatches.tell, {
           caseId: c.caseId,
           pwdCaseNumber: c.pwdCaseNumber,
           permCaseNumber: candidate.caseNumber,
           ownTitle: matchTitle(c.pwdCaseNumber, { named: candidate.named }),
           firmTitle: matchTitle(c.pwdCaseNumber, { named: candidate.named, firm: true }),
-          message: `${matchLead({ pwdCaseNumber: c.pwdCaseNumber, issuedOn: f.issuedOn, employerName: f.employerName, named: candidate.named })}: ${candidate.caseNumber}, filed ${f.filedOn}. ${
+          message: `${matchLead({ pwdCaseNumber: c.pwdCaseNumber, since: f.since, acted: request.acted, employerName: f.employerName, named: candidate.named })}: ${candidate.caseNumber}, filed ${f.filedOn}. ${
             candidate.named
               ? `DOL's record names your ${step.first} on this application.`
               : `${step.id === "perm" ? "DOL doesn't say which wage request it uses until it decides" : "We can't tell which wage request it uses"}, so check the number before you add it to the case.`

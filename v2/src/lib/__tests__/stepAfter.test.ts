@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SEASONAL_MATCHES_OPEN } from "@/lib/alertChannels";
-import { awaitsNextStep, stepAfter, stepOf } from "@/lib/stepAfter";
+import { awaitsNextStep, looksForNext, stepAfter, stepOf } from "@/lib/stepAfter";
 
 /** Which filing follows which (src/lib/stepAfter.ts), and that only the PERM's is told while the switch is off. */
 describe("the step after a DOL filing", () => {
@@ -23,6 +23,13 @@ describe("the step after a DOL filing", () => {
   it("waits only once DOL has finished well", () => {
     expect(awaitsNextStep("P-100-26118-846661", "DETERMINATION ISSUED")).toBe(true);
     expect(awaitsNextStep("P-100-26118-846661", "WITHDRAWN")).toBe(false);
+  });
+
+  it("looks from a job order's filing, and only once a wage is issued for the rest", () => {
+    expect(looksForNext("JO-A-300-26240-000101", "IN PROCESS")).toBe(SEASONAL_MATCHES_OPEN);
+    expect(looksForNext("P-400-26240-000101", "IN PROCESS")).toBe(false);
+    expect(looksForNext("P-100-26118-846661", "IN PROCESS")).toBe(false);
+    expect(looksForNext("G-100-26070-123456", "ANALYST REVIEW")).toBe(false);
   });
 
   it("tells only the PERM's while the seasonal switch is off", () => {
