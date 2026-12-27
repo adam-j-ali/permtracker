@@ -193,13 +193,31 @@ export function queryCapNote(totalCount: number | undefined, shown: number): str
   return `Showing ${shown.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} matching cases.`;
 }
 
+/** What to do about a list cut at its cap: the nearest deadlines are the ones asked for, any other cut is said. */
+function cutNote(note: string | undefined, shown: number, count: number, sortBy?: string): string {
+  if (!note) return '';
+  if (sortBy === 'deadline') {
+    return `These are the ${shown} with the nearest deadlines. Don't mention how many the list shows unless the person asked for every case.`;
+  }
+  return (
+    `The list stopped at ${shown} of ${count} matching cases. Say "showing ${shown} of ${count}" in your answer, ` +
+    'and offer to narrow it (by status, employer or deadline) or point them to the Cases page, which lists every case.'
+  );
+}
+
+/** How many of the listed cases have a deadline already past (each case's `deadlines` run soonest first). */
+const lateCases = (cases: readonly unknown[]) =>
+  cases.filter((c) => ((c as { deadlines?: { daysLeft?: number }[] } | null)?.deadlines?.[0]?.daysLeft ?? 0) < 0).length;
+
 /**
  * A case query's result, with a note when the list stopped at its cap.
  * `chatCaseData.queryCases` returns every match in `count` and at most
  * `limit` (default and maximum 100) in `cases`; without the note the model
- * gets the shorter list with nothing telling it to say so.
+ * gets the shorter list with nothing telling it to say so. A list asked for by nearest
+ * deadline holds the ones that matter first, so its cut isn't worth a sentence; a case
+ * whose deadline has passed always is, and the count keeps the model from skipping one.
  */
-export function annotateCaseQuery<T>(result: T): T & { note?: string; _ai_instruction?: string } {
+export function annotateCaseQuery<T>(result: T, sortBy?: string): T & { note?: string; _ai_instruction?: string } {
   type Annotated = T & { note?: string; _ai_instruction?: string };
   if (!result || typeof result !== 'object') return result as Annotated;
   const r = result as { cases?: unknown; count?: unknown; accountTruncated?: unknown };
@@ -211,17 +229,20 @@ export function annotateCaseQuery<T>(result: T): T & { note?: string; _ai_instru
     r.accountTruncated === true
       ? "This account holds more cases than one search covers, so the oldest weren't searched."
       : undefined;
-  if (!note && !accountNote) return result as Annotated;
+  const late = lateCases(r.cases);
+  if (!note && !accountNote && late === 0) return result as Annotated;
   const instructions = [
-    note
-      ? `The list stopped at ${r.cases.length} of ${r.count} matching cases. Say "showing ${r.cases.length} of ${r.count}" in your answer, ` +
-        'and offer to narrow it (by status, employer or deadline) or point them to the Cases page, which lists every case.'
+    late > 0
+      ? `${late} of the cases listed ${late === 1 ? 'has' : 'have'} a deadline already past (daysLeft below 0). When the question is about deadlines, ` +
+        `what's due or what comes first, name ${late === 1 ? 'it' : `all ${late}, the one past the longest first,`} with how many days ago, then the next one ahead.`
       : '',
+    cutNote(note, r.cases.length, r.count, sortBy),
     accountNote ? `Also say: "${accountNote}"` : '',
   ].filter(Boolean);
+  const said = [note, accountNote].filter(Boolean).join(' ');
   return {
     ...result,
-    note: [note, accountNote].filter(Boolean).join(' '),
+    ...(said ? { note: said } : {}),
     _ai_instruction: instructions.join(' '),
   };
 }
