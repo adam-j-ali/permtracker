@@ -194,7 +194,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Is there a PERM recruitment checklist?](https://permtracker.app/guides/perm-recruitment-checklist#mandatory-recruitment-activities-all-cases)
 - [What forces PERM recruitment to start over?](https://permtracker.app/guides/perm-recruitment-checklist#what-forces-a-restart)
 - [What does it mean when PERM recruitment fails?](https://permtracker.app/guides/perm-recruitment-failed-h1b-clock#what-failed-means)
-- [Which things on the ETA-9089 carry higher denial rates?](https://permtracker.app/guides/read-the-denial-and-audit-rates#what-the-three-form-questions-actually-show)
+- [Which things on the ETA-9089 carry higher denial rates?](https://permtracker.app/guides/read-the-denial-and-audit-rates#what-the-form-questions-actually-show)
 - [What are my chances of a PERM denial?](https://permtracker.app/guides/read-the-denial-and-audit-rates#why-theres-no-single-risk-score)
 - [Why do sites show different PERM averages?](https://permtracker.app/guides/reading-the-perm-data#the-average-and-why-it-disagrees-with-everyone)
 - [How many PERM cases are still waiting at DOL?](https://permtracker.app/perm-queue)

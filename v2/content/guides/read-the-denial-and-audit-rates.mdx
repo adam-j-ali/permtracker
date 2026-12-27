@@ -1,8 +1,8 @@
 ---
 title: "Read the denial and audit rates without over-reading them"
-description: "How to read the measured PERM denial rates and the review stage counts here, what the cohort sizes mean, and what neither one can tell you."
+description: "How to read the PERM denial rates and the review stage counts here, what the size of each group means, and what neither one can tell you."
 date: "2026-09-03"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/read-the-denial-and-audit-rates.webp"
 imageAlt: "What gets denied: DOL's denial rates by form question, job and worksite"
@@ -10,110 +10,130 @@ imageCredit: "Screenshot of permtracker.app, October 15, 2026"
 tags: ["denial-rates", "audits", "rfi", "perm", "dol", "how-to"]
 category: "employers"
 seoTitle: "PERM Denial Rates and Audit Rates, by Factor"
-seoDescription: "How to read PERM denial and audit rates without over-reading them, the cohort sizes behind each, and why we refuse to blend them into one score."
+seoDescription: "How to read PERM denial and audit rates without over-reading them, the group sizes behind each, and why we refuse to blend them into one score."
 published: true
 ---
 
-PERM Tracker has two pages about what goes wrong, both measured from DOL's own records: [denial rates](/perm-denial-risk) and [RFIs, audits and appeals](/perm-rfi-audit). They answer different questions, and both are easy to misread in opposite directions. This is how to read them.
+PERM Tracker has two pages about what goes wrong, both measured from DOL's own records: [denial rates](/perm-denial-risk) and [RFIs, audits and appeals](/perm-rfi-audit). An RFI is a request for information, a letter from DOL that needs an answer. The two pages answer different questions, and both are easy to misread.
 
 ## Start with the baseline, before the ranking
 
-In DOL's decided cases from October 2023 through June 2026, 11,357 of 355,130 were denied. That's 3.2%, and every other rate on the page was drawn against it. Withdrawn cases sit on neither side of that ratio, because a withdrawal is neither an approval nor a denial. Every rate in this guide comes from those same files. The [denial rates](/perm-denial-risk) page has moved on to DOL's newer files since, so its own figures are the current ones.
+DOL denied 3.2% of the PERM cases it decided from October 2023 through September 2026: 13,090 of 412,112. Every other rate on the page is drawn against that one.
 
-Read the baseline first. A 15% rate sounds alarming until you know the field is 3.2%, and it reads differently again once you see the group has 221 cases in it.
+Withdrawn cases are on neither side of it, because a withdrawal is neither an approval nor a denial. A 15% rate sounds alarming until you know the average is 3.2%, and it reads differently again when the group has only 144 cases in it.
 
-<ScreenshotFigure
-  src="/images/content/shots/denial-risk.webp"
-  alt="Denial rates by declared factor, each shown against the 3.2 percent field baseline"
-  caption="Every bar is drawn against the field line, so no rate is ever shown on its own."
-  step={1}
-  aspectRatio={1600 / 1025}
+## What the form questions actually show
+
+The ETA-9089, the PERM form itself, asks four things whose answers go with unusual denial rates. Three run above the average, and one runs below it.
+
+<BarsFigure
+  label="Share denied, by what the form declares"
+  bars={[
+    { label: "The position isn't full time", value: 56.1, text: "56.1%", tone: "red", sub: "253 of 451 decided cases" },
+    { label: "The worker owns part of the employer", value: 22.16, text: "22.2%", tone: "red", sub: "308 of 1,390" },
+    { label: "The worker is family to an owner or officer", value: 11.54, text: "11.5%", tone: "red", sub: "341 of 2,956" },
+    { label: "Every PERM case", value: 3.18, text: "3.2%", tone: "blue", sub: "13,090 of 412,112" },
+    { label: "The employer had a layoff", value: 1.91, text: "1.9%", tone: "green", sub: "297 of 15,534" }
+  ]}
+  counted="DOL's disclosure files, cases decided October 2023 through September 2026. The form used before June 2023 asked about ownership and family in one question, so its cases can count as ownership for either."
 />
 
-## What the three form questions actually show
+The high rates are dramatic and their groups are small. Together the four account for 9.2% of all denials.
 
-The ETA-9089 asks three things that carry unusual rates. All three appear with their populations, because the population is the point.
+The layoff answer is the more useful lesson. A layoff doesn't help a case. Declaring one means the employer has to notify the workers it laid off, and employers who reach that question are usually working through it with a lawyer. A rate that goes with an answer isn't caused by it.
 
-| What the form declares | Denial rate | Decided cases | Against the field |
-|---|---|---|---|
-| Position isn't full time | 54.29% | 396 | 17x |
-| Worker has an ownership interest | 21.02% | 1,308 | 6.6x |
-| Employer had a layoff | 0.55% | 10,222 | 0.2x |
+## The size of the group is most of the story
 
-Two things to take from that. The first two rates are dramatic and the groups are small. Together the three factors explain about 4.8% of all denials, so they're the sharpest signal on the page and account for almost none of the volume.
+A rate over a small group is mostly noise, so every rate prints the number of decided cases behind it and a 95% range: how far the rate could be off by chance alone.
 
-The third runs the other way, and it's the more useful lesson. Declaring a layoff goes with a below-average denial rate. Layoffs don't help a case. Declaring one triggers a notification requirement, and the employers who reach that question are already working through it with counsel. An association isn't a cause, and this is the cleanest example of that on the site.
-
-## Cohort size is most of the story
-
-Every rate prints the decided-case count behind it and a 95% range. Both are there for the same reason. A rate over a small group is mostly noise.
-
-The occupation and state rankings carry a minimum population you can change yourself. At 100 decided cases, 250 occupations and 54 states qualify, and moving the floor rearranges the leaderboard. That rearranging tells you how much of any ranking is real.
+The occupation and state lists let you set the smallest group they'll rank. At 100 decided cases, 250 occupations and 54 states and territories qualify. Move that number and the order changes, which tells you how much of any ranking is real.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/read-the-denial-and-audit-rates-by-occupation.webp"
-  alt="Denial rates by occupation for jobs with at least 100 decided cases, each bar marked against the field rate"
+  alt="Denial rates by occupation for jobs with at least 100 decided cases, each bar marked against the average"
   caption="Change the minimum and the list reorders, which is the point: a rate on a couple of hundred cases moves with every few denials."
   credit="Screenshot of permtracker.app, October 15, 2026"
   creditHref="/perm-denial-risk"
   aspectRatio={1600 / 1408}
-  step={2}
+  step={1}
 />
 
-Band width matters the same way. The highest offered-wage rate is 7.26%, at $40k to $50k, on 16,436 cases. Averaged into the five wide bands DOL's own reporting suggests, that peak vanishes inside a bucket reporting 5.22%. Neither number is wrong. The narrow one shows you something.
+The width of a group matters too. The highest rate by offered wage is 7.0%, at $40,000 to $50,000, on 19,431 cases. Put into five wide wage bands, that peak vanishes inside one showing 5.3%. Neither number is wrong, and the narrow one shows you something.
 
-Year matters too, and it moves a long way on nothing an applicant controls. FY2024 came in at 4.65%, FY2025 at 1.78%, FY2026 at 3.59%. A rate quoted without its year is worth little.
+The year moves a rate a long way on nothing an applicant controls, so a rate quoted without its year is worth little.
+
+<BarsFigure
+  label="Share of decided PERM cases denied, by federal fiscal year"
+  bars={[
+    { label: "2024", value: 4.65, text: "4.65%", tone: "blue", sub: "106,972 decided" },
+    { label: "2025", value: 1.78, text: "1.78%", tone: "blue", sub: "140,248 decided" },
+    { label: "2026", value: 3.41, text: "3.41%", tone: "blue", sub: "164,892 decided" }
+  ]}
+  counted="A federal fiscal year runs October through September. DOL's disclosure files, decisions through September 2026."
+/>
 
 ## Why there's no single risk score
 
-The factors aren't independent. Wage tracks occupation, occupation tracks employer, and employer tracks who files with counsel. Multiplying them together would produce one confident-looking number built on double counting.
+Because the factors overlap. Pay goes with occupation, occupation goes with employer, and employer goes with who files through a lawyer. Multiplying them would count the same thing twice and print one confident number.
 
-So the rates are published unblended, and the page says so above the bars. A single score would look more finished without being any more accurate.
+So the rates are published apart, and the page says so above the bars.
 
 ## How long cases have sat at each review stage
 
-The second page is a live count rather than a historical rate. On November 1, 2026, 7,182 of the 87,415 pending PERM cases were at something other than the ordinary queue, about 8%.
+The second page counts the cases still waiting. On December 27, 2026, 7,080 of the 75,950 pending PERM cases, 9.3%, were at something other than the ordinary queue.
 
 <ScreenshotFigure
   src="/images/content/shots/rfi-audit.webp"
   alt="The RFIs, audits and appeals page: open RFIs and when in the wait they arrive, above the count of cases at each review stage"
   caption="Counts come from DOL's own case status system. The quarterly disclosure files hold only decided cases, so none of this can be built from them."
-  step={3}
+  step={2}
   aspectRatio={1600 / 1025}
 />
 
-| Stage | Cases | Median days since filing | Middle 80% |
-|---|---|---|---|
-| Analyst review | 90,124 | 155 | 22 to 282 |
-| Application on hold | 1,855 | 181 | 157 to 198 |
-| RFI issued | 1,091 | 356 | 301 to 422 |
-| Reconsideration appeals | 2,340 | 433 | 378 to 552 |
-| BALCA appeals | 357 | 686 | 460 to 743 |
-| NORD issued | 121 | 691 | 657 to 735 |
+<BarsFigure
+  label="Days since filing for the middle case at each stage"
+  bars={[
+    { label: "Analyst review, the ordinary queue", value: 109, text: "109", tone: "blue", sub: "68,870 cases, most 19 to 202" },
+    { label: "RFI issued", value: 265, text: "265", tone: "yellow", sub: "659 cases, most 230 to 343" },
+    { label: "Application on hold", value: 332, text: "332", tone: "yellow", sub: "2,899 cases, most 123 to 361" },
+    { label: "Asked DOL to reconsider a denial", value: 545, text: "545", tone: "orange", sub: "2,493 cases, most 381 to 675" },
+    { label: "NORD issued: DOL refused to reconsider", value: 669, text: "669", tone: "orange", sub: "75 cases, most 600 to 723" },
+    { label: "On appeal at BALCA", value: 886, text: "886", tone: "orange", sub: "938 cases, most 696 to 1,108" }
+  ]}
+  counted="DOL's live case status, December 27, 2026. &quot;Most&quot; is the middle 80%. BALCA is the Labor Department's appeals board."
+/>
 
-Read that as a map of where in a case's life you find each stage. It doesn't say how long a stage lasts. Appeals sit late for a mechanical reason: a case can't reach BALCA without first being filed, reviewed and denied.
+Read that as a map of where in a case's life each stage comes. It doesn't say how long a stage lasts. Appeals sit late for a mechanical reason: a case can't reach BALCA without first being filed, reviewed and denied. The [stage pages](/perm-rfi-audit) carry today's counts.
 
-Treat the review counts in that table as a floor. When they were counted, the statuses in the 90,000-case analyst queue were older than the rest, so anything that had moved out of it was still counted there. The [stage pages](/perm-rfi-audit) carry today's counts.
+Each stage has its own page listing the cases that have waited longest, with the case number, employer and job title. DOL's live record leaves out the wage, the law firm and the worksite state, which arrive when DOL publishes the decided case.
 
-Each stage has its own page listing the cases that have waited longest, oldest filing first, with the case number, employer and job title DOL's live record carries. The wage, the law firm and the worksite state only arrive at publication, so they're absent there rather than blank.
-
-<Callout type="warning" title="One row is a single employer">
-Application on hold looks like a general condition and isn't. 1,831 of those 1,855 cases, about 99%, belong to one company. The page says so on the row. A stage count is only as general as the employers inside it.
+<Callout type="warning" title="One stage is mostly one employer">
+Application on hold looks like a general condition and isn't. One company filed 1,831 of the 2,899 cases there on December 27, 2026, or 63%, and 24 employer names account for all of them. A stage count is only as general as the employers inside it.
 </Callout>
 
 ## The two RFI outcome numbers, and which one you want
 
-Of 3,431 RFIs in the outcome tally, 1,799 ended in certification. That's 52.4% of every RFI issued. But 1,279 of them have no decision yet, so among the ones that reached a decision, 84% were certified.
+Of the RFIs that reached a decision, 86% were certified. Of every RFI issued, 57% have been so far. Both are true, and the first is the one that says how these cases usually end.
 
-Both are true. The first answers how many have ended. The second answers how these usually end. Half of the resolved ones took 33 days or less. That describes the group and isn't a schedule for any case in it.
+<BarsFigure
+  label="RFI cases that ended in certification"
+  max={100}
+  bars={[
+    { label: "Of the ones decided", value: 86.4, text: "86%", tone: "green", sub: "3,420 of 3,958" },
+    { label: "Of every one issued", value: 57.2, text: "57%", tone: "blue", sub: "3,420 of 5,978, with 2,020 still undecided" }
+  ]}
+  counted="A third party's tally up to August 27, 2026, and the RFIs we've watched since, through December 27, 2026."
+/>
+
+Half of the resolved ones took 33 days or less. That describes the group. It isn't a schedule for any case in it.
 
 ## What this can't tell you
 
-- It can't say whether your case gets an RFI or a denial. These are rates for named groups. Belonging to a group with a 9% rate doesn't make your case 9% likely.
+- It can't say whether your case gets an RFI or a denial. These are rates for named groups, and belonging to a group with a 9% rate doesn't make your case 9% likely.
 - It can't say why any case was denied, because DOL publishes the outcome without the reasoning.
-- It can't show whether RFIs are becoming more common. Our day-by-day record starts on August 30, 2026, which is too short to say.
-- It can't count how many PERM cases get audited. Our count of cases waiting on an audit response reads zero, which is a gap in the record, and we can source no published audit rate. DOL's processing times page showed an Audit Review queue until October 31, 2026, and now prints no audit figure.
-- The [queue estimator](/perm-queue) covers when your own case will be decided, and how close it lands is on the [estimate scorecard](/estimate-scorecard).
+- It can't show how RFIs compare with a year ago. Our day-by-day record starts on August 30, 2026.
+- It can't count how many PERM cases get audited. No case showed "Pending audit response" on any day we counted through December 26, 2026, which is a gap in the record, and DOL publishes no audit rate. Its processing times page showed an Audit Review queue until October 31, 2026, and prints none now.
+- It can't say when your own case will be decided. The [queue estimator](/perm-queue) covers that, and the [estimate scorecard](/estimate-scorecard) shows how close it lands.
 
 Denial rates come from DOL's quarterly disclosure files, so the newest decisions in them are a few months old, and the page names the day its data runs through. Stage counts come from DOL's case status system.
 

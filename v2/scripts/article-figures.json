@@ -12,13 +12,6 @@
    "bottom": 16
   }
  },
- "guides/ultimate-perm-guide-2026/perkins": {
-  "photo": {
-   "file": "frances-perkins-at-desk-harris-ewing.jpg"
-  },
-  "credit": "Photo: Harris & Ewing, Library of Congress",
-  "alt": "Frances Perkins, Secretary of Labor from 1933 to 1945, at her desk"
- },
  "blog/what-is-perm-labor-certification/stages": {
   "capture": {
    "url": "/glossary",
@@ -281,24 +274,6 @@
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
   "alt": "The record for I-203-26283-292932: Google LLC, Senior Software Engineer, filed October 10, 2026"
- },
- "guides/check-perm-received-without-receipt/employer-search": {
-  "capture": {
-   "url": "/perm-cases",
-   "clip": "from:Live from DOL's case-status service",
-   "maxHeight": 1000,
-   "wait": 4000,
-   "fill": [
-    {
-     "sel": "input[placeholder*=\"Case number or employer\"]",
-     "text": "Adobe",
-     "wait": 5000
-    }
-   ]
-  },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The live list of PERM filings newer than DOL's published files, searched for Adobe: case numbers, statuses, job titles and filing dates",
-  "phone": false
  },
  "guides/look-up-a-law-firm/firm-search": {
   "capture": {
@@ -817,19 +792,6 @@
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
   "alt": "The calendar on a phone as a list by week: an RFI response due October 8 and an expiry on October 15",
   "phone": false
- },
- "guides/ultimate-perm-guide-2026/notifications": {
-  "phone": {"alt": "Notifications: an I-140 filing due in 14 days and an RFI response due in 7 days"},
-  "capture": {
-   "url": "/iframe.html?viewMode=story&id=tour-app-pages--notifications",
-   "clock": "2026-10-01T15:00:00Z",
-   "ready": "#storybook-root main, #tour-capture",
-   "wait": 2500,
-   "clip": "sel:#storybook-root main",
-   "maxHeight": 800
-  },
-  "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "Notifications: an I-140 filing due in 14 days and an RFI response due in 7 days, with earlier reminders this month below"
  },
  "guides/dol-average-vs-your-wait/transitions": {
   "capture": {

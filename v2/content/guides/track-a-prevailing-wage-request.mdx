@@ -2,7 +2,7 @@
 title: "How to track a prevailing wage request by case number"
 description: "Paste a P- number and see the Department of Labor's current status for a prevailing wage request, pending ones included, plus the wage once it's issued."
 date: "2026-09-03"
-updated: "2026-12-21"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/track-a-prevailing-wage-request.webp"
 imageAlt: "Prevailing wage requests on permtracker.app: the requests waiting at DOL, the decided ones, and a search by employer"
@@ -15,21 +15,25 @@ featured: true
 published: true
 ---
 
-If you have a `P-` case number, you can check it in PERM Tracker's free [case status lookup](/perm-case-status), which shows DOL's own record. Pending requests included. Here's what you get and what you don't.
+If you have a `P-` case number, you can check it in PERM Tracker's free [case status lookup](/perm-case-status), which shows the Department of Labor's (DOL's) own record.
 
-<Callout type="info" title="A common myth, worth clearing up first">
-You'll read in a lot of places that DOL only shows prevailing wage cases to the public once they've been decided, so a pending request can't be tracked. That isn't right. DOL's case status system answers for pending requests too, and that's what this site reads.
-</Callout>
+You'll read in a lot of places that DOL only shows wage requests once they've been decided, so a pending one can't be tracked. That isn't right. DOL's case status system answers for pending requests too, and that's what this site reads.
 
 ## What a prevailing wage request is
 
-Before an employer can file a PERM application, it has to ask DOL what the job pays. That request is Form ETA-9141, and DOL's answer is the prevailing wage determination. It sets the minimum the employer must offer, and every date that follows is measured from it.
+Before an employer can file a PERM application, it has to ask DOL what the job pays. DOL's answer, called a prevailing wage determination, sets the least the employer can offer.
 
-The request gets its own case number, separate from the PERM case number that comes later. It starts with `P-100-`, like `P-100-26092-751498`.
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "The wage request", note: "Form ETA-9141. Its number starts P-100" },
+    { picture: "stamp", words: "DOL's answer", note: "The wage, and how long it's good for" },
+    { picture: "folder", words: "The PERM", note: "Form ETA-9089. A new number, starting G-100" }
+  ]}
+/>
 
 ## How long DOL is taking right now
 
-DOL publishes the month it's working on, shown live below, and its case-status record shows the same queue request by request.
+DOL publishes the month it's working on. Its case status record shows the same line request by request.
 
 <PwdQueueFigure />
 
@@ -37,30 +41,28 @@ DOL publishes the month it's working on, shown live below, and its case-status r
 <DolNow show="pwd" /> DOL's month covers requests using its standard OEWS wage survey, and its table is on its [processing times page](https://flag.dol.gov/processingtimes).
 </Callout>
 
-DOL publishes a month. Its case-status record shows the same queue by filing month, request by request, and it moves ahead of the published figure between updates. On October 16, 2026, the [wage request search](/pwd-cases) counted:
+The record moves ahead of the published month between updates. This is what the [wage request search](/pwd-cases) counted on December 27, 2026:
 
-<ComparisonTable
-  headers={["Filed in", "Decided", "Still waiting at DOL"]}
-  rows={[
-    ["April 2026", "16,884", "52"],
-    ["May 2026", "19,259", "77"],
-    ["June 2026", "17,524", "239"],
-    ["July 2026", "5,051", "11,644"],
-    ["August 2026", "507", "15,217"],
-    ["September 2026", "453", "14,656"],
-    ["October 2026, to the 16th", "154", "7,179"],
+<BarsFigure
+  label="PERM wage requests decided, by the month they were filed"
+  max={100}
+  bars={[
+    { label: "July 2026", value: 99.3, text: "99%", tone: "green", sub: "111 of 16,475 still waiting" },
+    { label: "August 2026", value: 99, text: "99%", tone: "green", sub: "152 of 15,521 still waiting" },
+    { label: "September 2026", value: 46.3, text: "46%", tone: "yellow", sub: "8,018 of 14,927 still waiting" },
+    { label: "October 2026", value: 2.7, text: "3%", tone: "yellow", sub: "13,164 of 13,526 still waiting" },
+    { label: "November 2026", value: 2.9, text: "3%", tone: "yellow", sub: "11,192 of 11,530 still waiting" }
   ]}
+  counted="Our check of DOL's case status, December 27, 2026. 44,534 PERM wage requests were waiting that day."
 />
 
-So June's requests are almost all decided, and DOL had already worked through about three in ten of July's. A request filed in August or later is still behind most of July. In all, 49,081 wage requests were waiting at DOL that day.
+So a few of July's and August's requests were still waiting, and DOL was partway through September's.
 
-For one request, the lookup goes further than the month. It counts the PERM wage requests filed before yours that DOL still has in process and divides by how many DOL decides on a working day, which gives an estimated day and a range. The site checks those days against what DOL then did. The [estimate scorecard's table of every check](/estimate-scorecard#every-h) shows how that check has come out so far.
-
-The [estimate scorecard](/estimate-scorecard) shows that check in full, with the day estimates written down each morning before DOL decides.
+For one request, the lookup goes further than the month. It counts the PERM wage requests filed before yours that DOL still has, and divides by how many DOL decides on a working day. That gives an estimated day and a range. The [estimate scorecard](/estimate-scorecard#every-h) shows how those days have come out, each written down before DOL decided.
 
 ## Look it up
 
-Paste the number into the [case status lookup](/perm-case-status). The same box takes PERM numbers, wage requests and H-1B labor condition applications, so you don't need to pick a tool first.
+Paste the number into the [case status lookup](/perm-case-status). The same box takes PERM numbers, wage requests and H-1B labor condition applications, and a request filed in the last few days works too.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/track-a-prevailing-wage-request-pending-request.webp"
@@ -72,11 +74,20 @@ Paste the number into the [case status lookup](/perm-case-status). The same box 
   step={1}
 />
 
-A request filed in the last few days works too.
-
 ## What comes back on a pending request
 
-For a request DOL hasn't decided yet, you get its current status, the employer, the job title, the filing date, and when the record was last checked. You also get where it sits in DOL's wage queue and an estimated day: the PERM wage requests filed before it that are still in process, over the rate our check has watched DOL finish them.
+You get everything DOL's record holds before a decision, plus an estimated day.
+
+<SideBySide
+  sides={[{ name: "Pending", picture: "wait" }, { name: "Decided", picture: "stamp" }]}
+  rows={[
+    { what: "Status, employer, job title and filing date", cells: [{ text: "Yes", tint: "good" }, { text: "Yes", tint: "good" }] },
+    { what: "Its place in line and an estimated day", cells: [{ text: "Yes", tint: "good" }, "Not needed"] },
+    { what: "The wage, the occupation and the worksite", cells: [{ text: "Not yet", tint: "wait" }, { text: "Yes", tint: "good" }] },
+    { what: "The day the wage runs out", cells: [{ text: "Not yet", tint: "wait" }, { text: "Yes", tint: "good" }] },
+    { what: "Where it's read", cells: ["DOL's case status system", "That, and DOL's quarterly files"] }
+  ]}
+/>
 
 <ScreenshotFigure
   src="/images/content/figures/guides/track-a-prevailing-wage-request-wage-queue-day.webp"
@@ -88,7 +99,9 @@ For a request DOL hasn't decided yet, you get its current status, the employer, 
   step={2}
 />
 
-There are two limits on the queue figures. DOL doesn't publish how fast it clears requests, so the day is our own measurement. It's tested against what DOL went on to do, and labelled as an estimate. DOL also runs two wage queues that move at different speeds: one for requests using the standard federal wage survey and one for everything else. A case record doesn't say which queue it's in, so both are shown.
+There are two limits on that day. DOL doesn't publish how fast it clears requests, so the speed is our own measurement, and the day is labelled as an estimate.
+
+DOL also runs two wage lines that move at different speeds: one for requests using the standard federal wage survey, called OEWS, and one for everything else. A case record doesn't say which line it's in, so both are shown.
 
 ## What comes back once it's decided
 
@@ -102,19 +115,25 @@ Once DOL issues the determination, you also get the part that matters most: the 
   aspectRatio={1600 / 903}
 />
 
-The validity date is worth understanding, because it isn't a fixed number of days. A determination issued in one part of the year expires at the end of that wage year, while one issued in another gets a set period. The [deadline calculator](/tools/perm-deadline-calculator) works the real rule out from the determination date.
+The validity date isn't a fixed number of days. It depends on the time of year DOL issued the determination.
+
+<Fork
+  ask="When did DOL issue it?"
+  ways={[
+    { when: "January 1 to April 1", then: "Good until June 30 that year", note: "3 to 6 months", tint: "flat" },
+    { when: "April 2 to June 30", then: "Good for 90 days", note: "The shortest the rule gives", tint: "wait" },
+    { when: "July 1 to December 31", then: "Good until June 30 the next year", note: "6 to 12 months", tint: "good" }
+  ]}
+  note="20 CFR 656.40(c) allows 90 days to 1 year. DOL's wage year ends on June 30."
+/>
+
+The [deadline calculator](/tools/perm-deadline-calculator) works yours out from the determination date.
 
 ## Where the two halves of the data come from
 
-DOL exposes wage requests twice, and neither source is enough on its own.
+DOL shows wage requests in two places, and neither is enough on its own. The lookup reads both and shows one record.
 
-| | DOL's case status system | DOL's quarterly disclosure files |
-|---|---|---|
-| Covers | anything DOL indexes, pending included | decided requests only |
-| How current | each status with its date | up to a quarter behind |
-| Includes the wage | no | yes, with occupation and worksite |
-
-So a pending request is visible through the first, and the wage arrives through the second. The lookup reads both and shows one record.
+Its case status system covers anything DOL indexes, pending requests included, with the day of each status and no wage. Its quarterly files hold decided requests only, up to a quarter behind, with the wage, the occupation and the worksite.
 
 ## If you don't have the number
 
@@ -122,13 +141,13 @@ The employer or its attorney has it, and asking is the quickest route. Failing t
 
 ## Hearing about it without checking
 
-On a pending request you can leave an email address and hear when DOL's status changes. It's one email per change, and the link in it stops the alerts. Nothing else gets sent.
+On a pending request you can leave an email address and hear when DOL's status changes. It's one email per change, and the link in it stops them.
 
 ## What this can't tell you
 
-- **Why** a determination came out at the level it did. DOL doesn't publish its reasoning.
-- Anything about a request DOL's system doesn't return, which includes very old filings.
-- The employer's internal plans. A wage determination is a legal step. It doesn't commit anyone to file the PERM.
+- It can't say why a determination came out at the level it did. DOL doesn't publish its reasoning.
+- It can't show a request DOL's system doesn't return, which includes very old filings.
+- It can't tell you the employer's plans. A wage determination is a legal step, and it doesn't commit anyone to file the PERM.
 
 ## Related
 

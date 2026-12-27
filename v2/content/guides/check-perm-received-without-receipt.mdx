@@ -2,7 +2,7 @@
 title: "Was my PERM received? How to check without a receipt"
 description: "No receipt, no case number, nobody answering. How to tell whether DOL has your PERM from its own index and the employer search, and what each result means."
 date: "2026-09-07"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/check-perm-received-without-receipt.webp"
 imageAlt: "Every decided PERM case on permtracker.app, with decisions per working day drawn as a line"
@@ -15,52 +15,39 @@ featured: true
 published: true
 ---
 
-The filing was supposed to go in weeks ago. You have no receipt and no case number, and the person who has both isn't answering. This guide is the order to check things in, what each result means, and the one thing no search can tell you. Start by searching the employer's name on PERM Tracker's free [case search](/case-search). It brings back the employer's PERM, wage request and LCA filings together, pending ones included.
+The filing was supposed to go in weeks ago, you have no case number, and the person who has it isn't answering. You can still check. Search the employer's name on PERM Tracker's free [case search](/case-search): it brings back the employer's PERM, wage request and LCA filings together, pending ones included.
 
 ## Who gets the receipt, and why it isn't you
 
-A PERM is filed by the employer, or by the attorney filing for the employer. When the Department of Labor receives it, DOL assigns a case number and the filing appears in the FLAG account of whoever filed it. The beneficiary isn't a party to the application and has no account, so the receipt lands with the employer or the attorney, and nothing is sent to you.
+The receipt goes to whoever filed the PERM, which is the employer or its attorney. You aren't a party to the application, so the Department of Labor (DOL) sends you nothing.
 
-That's why the question "was it received" so often has no answer for the person it matters most to. The filing is real, but its confirmation sits somewhere you can't see. The searches below read the same federal records the filer's account does.
+<StopsFigure
+  stops={[
+    { picture: "employer", words: "The employer files", note: "Or its attorney does" },
+    { picture: "email", words: "DOL gives it a case number", note: "In the account of whoever filed" },
+    { picture: "wait", words: "You get nothing", note: "Workers have no account with DOL" }
+  ]}
+/>
+
+So the filing can be real while its proof sits somewhere you can't see. The searches below read the same federal records.
 
 ## Three places a filing shows up, in order
 
 A filing shows up first in DOL's case-status index, then on this site, and only once it's decided in DOL's quarterly disclosure file.
 
-<ComparisonTable
-  headers={["Where", "What's in it", "How soon after filing", "Pending cases included?"]}
-  rows={[
-    ["DOL's case-status index", "Every case DOL has indexed, with its current status", "Days", "Yes"],
-    ["This site", "Every new filing DOL indexed", "Can take a day or so more", "Yes"],
-    ["DOL's quarterly disclosure file", "Decided cases only, with the wage and worksite", "Up to three months", "No"],
+<EventLine
+  kinds={[
+    { tint: "good", means: "Shows a pending case" },
+    { tint: "bad", means: "Never shows a pending case" }
+  ]}
+  events={[
+    { when: "Within days of filing", what: "DOL's case status index: every case it has indexed, with its current status.", tint: "good" },
+    { when: "Up to a day or so after that", what: "This site: every new filing DOL indexed.", tint: "good" },
+    { when: "Months later, once it's decided", what: "DOL's quarterly file: decided cases only, with the wage and the worksite.", tint: "bad" }
   ]}
 />
 
-The first two answer "was it received". The third never can: DOL's disclosure files hold only cases that have been decided, so a pending filing is absent from them by definition, however long ago it went in.
-
-<div className="scroll-box my-8 overflow-x-auto overscroll-x-none" role="region" aria-label="Chart: where a PERM filing appears after it's filed" tabIndex={0}>
-<svg viewBox="0 0 760 210" className="w-full min-w-[640px] text-foreground" role="img" aria-labelledby="filing-timeline-title">
-<title id="filing-timeline-title">Where a PERM filing appears after the day it's filed. It reaches DOL's index within days and this site up to a day or so after that. It reaches the quarterly file only once decided, up to three months later.</title>
-<line x1="40" y1="120" x2="720" y2="120" stroke="currentColor" strokeWidth="3" />
-<rect x="40" y="104" width="6" height="32" fill="currentColor" />
-<text x="40" y="80" fontSize="14" fontWeight="700" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">Filed</text>
-<text x="40" y="160" fontSize="13" fill="currentColor">Day 0. The case number</text>
-<text x="40" y="178" fontSize="13" fill="currentColor">encodes this date.</text>
-<rect x="200" y="98" width="150" height="44" fill="var(--primary)" stroke="currentColor" strokeWidth="3" />
-<text x="275" y="125" fontSize="14" fontWeight="700" textAnchor="middle" fill="#000000" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">In DOL's index</text>
-<text x="275" y="80" fontSize="13" textAnchor="middle" fill="currentColor">within days</text>
-<rect x="390" y="98" width="150" height="44" fill="var(--primary)" stroke="currentColor" strokeWidth="3" />
-<text x="465" y="125" fontSize="14" fontWeight="700" textAnchor="middle" fill="#000000" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">In our search</text>
-<text x="465" y="80" fontSize="13" textAnchor="middle" fill="currentColor">0 to 2 days later</text>
-<rect x="580" y="98" width="140" height="44" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="8 6" />
-<text x="650" y="125" fontSize="14" fontWeight="700" textAnchor="middle" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">Quarterly file</text>
-<text x="650" y="80" fontSize="13" textAnchor="middle" fill="currentColor">decided only, months</text>
-<text x="650" y="165" fontSize="13" textAnchor="middle" fill="currentColor">a pending case is</text>
-<text x="650" y="183" fontSize="13" textAnchor="middle" fill="currentColor">never in here</text>
-</svg>
-</div>
-
-The two lime boxes are the ones that can confirm a filing while it's still pending. The dashed box is where most "PERM data" on the internet comes from, and it's the wrong place to look for a receipt.
+The first two can tell you a PERM was received. The third can't: a pending filing is never in it, however long ago it went in. Most "PERM data" on the internet comes from that file.
 
 ## The check, step by step
 
@@ -81,16 +68,20 @@ Open the [case search](/case-search) and type the employer's name, the shorter t
 </Step>
 <Step number={2} title="Read the newest rows">
 
-Look for a PERM row (a `G-100-` number) whose filing month matches when you were told it went in. The job title and worksite state are on the row, so a company that files many cases is still readable. A status like "Analyst review" means DOL has received the case and is holding it in the queue.
+Look for a PERM row whose filing month matches the month you were told.
 
-<ScreenshotFigure
-  src="/images/content/figures/guides/check-perm-received-without-receipt-employer-search.webp"
-  alt="The live list of PERM filings newer than DOL's published files, searched for Adobe: case numbers, statuses, job titles and filing dates"
-  caption="Search the live list by employer and look for a row whose filing month matches. These are all cases at Adobe, filed in late September and early October 2026."
-  credit="Screenshot of permtracker.app, October 15, 2026"
-  creditHref="/perm-cases"
-  aspectRatio={1600 / 1408}
+<MarkedPaper
+  paper="One row in the search"
+  boxes={[
+    { name: "Case number", value: "G-100-26271-…", mark: "G-100 means a PERM. 26271 is the day it was filed: the 271st day of 2026", wide: true },
+    { name: "Filed", value: "Sep 28, 2026", mark: "The month you were told?" },
+    { name: "Status", value: "Analyst review", mark: "DOL has it, in the queue" },
+    { name: "Job title", value: "Software Engineer" },
+    { name: "Worksite", value: "Texas" }
+  ]}
 />
+
+The job title and the state tell one case from another at a company that files many.
 
 </Step>
 <Step number={3} title="If you do have a number, look it up directly">
@@ -113,30 +104,33 @@ A case number in hand skips the search. The [case status lookup](/perm-case-stat
 
 A row with a pending status means DOL has the case. No row is harder to read, and a number DOL's index returns nothing for is the one result worth a phone call.
 
-<Callout type="info" title="A row with a pending status">
-DOL has it. The filing month on the row is the month the case number encodes, which is the date DOL received it. From here [the backlog page](/perm-queue) shows which filing month is being decided now, [PERM processing times](/perm-queue#wait) shows DOL's posted average, and the row's own page estimates the wait.
-</Callout>
+<Fork
+  ask="What did the search show?"
+  ways={[
+    { when: "A row with a pending status", then: "DOL has it", note: "The filing month on the row is the month DOL received it", tint: "good" },
+    { when: "No row under the employer", then: "Search again in two days", note: "Try the shortest form of the name first", tint: "wait" },
+    { when: "A number with no result", then: "Call whoever gave it to you", note: "Read it back digit by digit", tint: "bad" }
+  ]}
+/>
 
-<Callout type="warning" title="No row under the employer, and no number">
-There are three possibilities, and the search can't tell them apart. The filing hasn't gone in yet, or it went in within the last day or two and isn't here yet. Or the employer filed under a spelling the search didn't match. Try the shortest form of the name first, then wait two days and search again before assuming the worst.
-</Callout>
+With a row, open its own page for an estimate of your wait. [The backlog page](/perm-queue) shows which filing month DOL is deciding now, and [PERM processing times](/perm-queue#wait) shows its posted average.
 
-<Callout type="info" title="You have a number and DOL's index returns nothing">
-That's the one result worth a phone call. DOL's index returns pending cases. So a number that resolves to nothing is mistyped or from a program the lookup doesn't cover. Otherwise, DOL never issued it. Read it back digit by digit to whoever gave it to you.
-</Callout>
+With no row, there are three possibilities and the search can't tell them apart: the filing hasn't gone in yet, it went in within the last day or two, or the employer filed under a spelling you didn't type.
+
+DOL's index returns pending cases, so a number that brings back nothing is mistyped, or belongs to a program the lookup doesn't cover. Otherwise DOL never issued it.
 
 ## If DOL's own site is down
 
-DOL's case status search goes offline for maintenance and went dark for weeks during the October 2025 shutdown. This site keeps its own copy of every case it has ever seen. So the employer search and the lookup keep answering, with the date shown. A case filed during an outage appears once DOL's index is back.
+DOL's case status search goes offline for maintenance, and it went dark for weeks during the October 2025 shutdown. This site keeps its own copy of every case it has seen, so the search and the lookup keep answering, with the date shown. A case filed during an outage appears once DOL's index is back.
 
 ## What this can't tell you
 
-This check can't tell you whether a filing is about to go in, which of several rows for the same job is yours, or whether a received case was filed correctly.
+It can't tell you whether a filing is about to go in, which of several rows is yours, or whether a case was filed correctly.
 
-- Whether a filing is about to go in. Nothing exists in any index until DOL receives it.
-- Which case is yours, when an employer filed several for the same job title in the same month. The row shows the job and the worksite. It doesn't show the beneficiary's name, because DOL doesn't publish it.
-- Anything DOL hasn't decided to show. A pending case shows the status DOL reports and nothing more.
-- Whether the case was filed correctly. Received only means DOL has it, and a received case can still be denied or audited.
+- A filing that hasn't gone in yet is in no index until DOL receives it.
+- An employer can file several cases for the same job title in the same month. The row shows the job and the worksite, and never the worker's name, because DOL doesn't publish it.
+- A pending case shows the status DOL reports and nothing more.
+- Received only means DOL has it. A received case can still be audited or denied.
 
 ## Related
 
