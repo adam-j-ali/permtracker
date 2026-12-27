@@ -3,11 +3,9 @@ import "server-only";
 import type { ReportedGroup } from "../reportedSummary";
 import { softFail } from "../softRead";
 import { parseDolWaits, parsePeerSteps, parseRecruitmentWaits, premiumPeers, type StepPeersPayload } from "../stepPeersRead";
-import { one } from "./client";
+import { doc } from "./publicData";
 import { getPeerGroups } from "./reportedSummary";
 import { getPremiumSpeed } from "./uscisSample";
-
-const getWaits = async (key: "step_waits" | "recruitment_waits"): Promise<string | null> => (await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = ?", [key]))?.json ?? null;
 
 /**
  * Everyone a road's steps can be set beside (src/lib/stepPeers.ts): the listed timelines' groups for the case's basis,
@@ -18,8 +16,8 @@ export async function getStepPeers(basis: ReportedGroup): Promise<StepPeersPaylo
   const own = basis === "employment";
   const [groups, waits, recruitment, premium] = await Promise.all([
     getPeerGroups(basis),
-    own ? getWaits("step_waits").catch(softFail("stepPeers.stepWaits", null)) : null,
-    own ? getWaits("recruitment_waits").catch(softFail("stepPeers.recruitmentWaits", null)) : null,
+    own ? doc<unknown>("step_waits").catch(softFail("stepPeers.stepWaits", null)) : null,
+    own ? doc<unknown>("recruitment_waits").catch(softFail("stepPeers.recruitmentWaits", null)) : null,
     own ? getPremiumSpeed().catch(softFail("stepPeers.premiumSpeed", null)) : null,
   ]);
   const read = parsePeerSteps(groups);
