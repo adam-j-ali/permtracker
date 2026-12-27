@@ -2204,5 +2204,10 @@
     "drawing": "podium",
     "credit": "Drawing: PERM Tracker",
     "alt": "A winners' podium with first place in green"
+  },
+  "changelog/your-law-firms-dates-in-your-calendar": {
+    "drawing": "plug",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A plug going into a socket"
   }
 }
