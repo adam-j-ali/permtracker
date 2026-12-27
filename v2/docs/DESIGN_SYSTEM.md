@@ -16,10 +16,10 @@ When this file and the code disagree, the code is right and this file is stale.
 2. **Objects and ground.** The few things that matter are objects (`.object`: a 2px
    ink edge and a 4px hard offset, `--object-border`, `--object-shadow`): the case
    lookup, a calculator's inputs and its answer, Next up, the deadline hub, a case
-   folder, the departures board. Nothing else has a box: notes, tiles, folds and
-   chart frames sit on the tint (`bg-tint`, no edge); tables and charts sit under
-   one ink rule. The hard shadow comes only from those named rules in
-   `globals.css`, never a class.
+   folder, the departures board. Around them, smaller things have the same ink edge
+   with a 2px offset (`shadow-hard-sm`): buttons, inputs, cards, notes (`ui/note.tsx`)
+   and figure tiles (`data/FigureRow.tsx`); a caveat's edge is amber. Folds and quiet
+   panels sit on the tint (`bg-tint`, no edge); tables and charts sit under one ink rule.
 3. **Lime is solid or an edge, never a wash.** Lime fills the main action and marks
    "now" or "you" (with ink on it, 9.8:1); a figure card holding a plain total takes the ink card,
    never lime (`lime-figures-mark-now-or-you.test.ts` lists the cards that keep lime); a lime edge (4px or more) can mark a
@@ -31,8 +31,8 @@ When this file and the code disagree, the code is right and this file is stale.
    things that are round by nature: dots, spinners, the switch.
 6. **Sentence case everywhere.** No `uppercase`, no wide letter spacing.
 7. **Mono only for case numbers, dates, the board and figures** in tables and ticks.
-8. **One moment of motion at most.** Objects and cards never lift or scale. Buttons
-   keep `button.tsx`'s one-pixel lift behind `motion-safe`. Everything clickable that
+8. **One moment of motion at most.** Objects and cards never move or scale; a card that
+   opens something grows a hard shadow under the pointer (`.lift`). Buttons keep `button.tsx`'s one-pixel lift behind `motion-safe`. Everything clickable that
    isn't a button changes colour or edge on hover and has a visible keyboard focus.
 9. **The floor:** 16px body, 14px smallest text, 4.5:1 text contrast (3:1 large),
    3:1 for anything a reader must see to understand (control outlines, chart
@@ -54,8 +54,8 @@ Light values here. The dark values are in the `.dark` block beside them.
 | `--foreground` | #141414 | #EDEDED | text level 1 (17.65:1) |
 | `--soft-foreground` | #3D3D3D | #C4C4C4 | text level 2 (10.41:1) |
 | `--muted-foreground` | #5E5E5E | #A3A3A3 | text level 3 (6.21:1) |
-| `--border` | #E5E5E5 | #2E2E2E | a line that only groups content |
-| `--input` | #858585 | #737373 | a line around a control, a chart mark (3:1 or better) |
+| `--border` | #141414 | #6B6B6B | a line that groups content: a card edge, a table rule, a divider |
+| `--input` | #141414 | #737373 | a line around a control, a chart mark (3:1 or better) |
 | `--primary` | #2ECC40 | #2ECC40 | the main action's fill |
 | `--primary-text` | #1A7A25 | #2ECC40 | green as text: links, focus, a chosen tab |
 | `--ring` | #1A7A25 | #2ECC40 | the keyboard focus ring |
@@ -63,8 +63,8 @@ Light values here. The dark values are in the `.dark` block beside them.
 - **Which line colour.** `border-border` for a line that groups (a card edge, a table
   rule, a divider). `border-input` around anything a person types into or presses,
   and `bg-input` for a chart mark that carries a value (a median, a split point, an
-  axis tick). The old `--border` was ink, so a mark drawn in it vanished when the
-  token lightened; that's why the distinction is written down.
+  axis tick). Both are ink in light today; they've differed before, and a mark drawn
+  in the wrong one vanished, so each keeps its own token.
 - **Status and data colours** (`--data-good`, `--data-warn`, `--data-bad`,
   `--data-none`, `--data-info`, each with an `-ink` twin for text) appear in charts,
   status dots and badges, never on chrome. Text set ON one of these fills is black in
@@ -86,14 +86,14 @@ surface in both themes.
 
 | Role | Class | Size |
 |---|---|---|
-| Display (homepage, hub H1) | `text-4xl` | 34 to 44px, fluid |
-| Title (page H1) | `text-3xl` | 28 to 32px, fluid |
-| Heading (H2) | `text-2xl` | 24px |
+| Display (homepage, hub H1) | `text-4xl` | 30 to 36px, fluid (`text-7xl`: 34 to 44px) |
+| Title (page H1) | `text-3xl` | 24 to 28px, fluid |
+| Heading (H2) | `text-2xl` | 22px |
 | Subheading (H3) | `text-lg` / `text-xl` | 18px |
 | Body | `text-base` | 16px |
 | Small (the floor) | `text-sm` | 14px |
 
-`text-xs` is mapped to 14px and `text-5xl` to `text-7xl` to the display size, so an
+`text-xs` is mapped to 14px and `text-5xl` and `text-6xl` to the display size, so an
 old class can't break the scale. Space Grotesk 700 for headings (`font-heading`),
 Inter for text, JetBrains Mono (`font-mono`) for numbers only. Headings are bold,
 never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
@@ -103,9 +103,9 @@ never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
 
 - Steps of 4, 8, 12, 16, 24, 32, 48, 64 and 96px. Blocks on a page sit 48px apart on
   a phone and 64px on a desktop. Cards have 16 or 24px inside.
-- Widths: text 68ch; single-job pages (the case lookup, calculators, articles,
-  settings) 960px; wide pages (data, entity pages, the dashboard, cases, calendar)
-  1200px.
+- Widths: text `max-w-prose` or `max-w-3xl`; single-job pages `max-w-5xl` (1024px);
+  wide pages (data, entity pages, the dashboard, cases, calendar) `max-w-7xl` (1280px),
+  with `max-w-6xl` between them.
 - **One page shape:** header, breadcrumb, title block (H1, a lede of 25 words or
   fewer), the answer panel, main sections (H2, then content; a box only around a
   figure, a form or a table), folded detail, one next step, at most three related
@@ -141,8 +141,8 @@ never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
 | `choiceVariants({ on })` | `ui/choice.ts` | every row of choices (filters, views, tabs on a page): the chosen one is solid lime with an ink edge and `aria-pressed`, at the same weight as the rest so picking never moves the row. |
 | step switch | `home/JobCodeTabs.tsx` | a few steps that each show one picture: one bar holding every choice, a single lime block that slides to the picked one, the rest plain and pressable (owner, Nov 2 2026: a column of cards, then a joined tab strip, didn't read as something you switch). Tabs pattern, left and right arrows. |
 | `.link` | `globals.css` | every text link: green ink, 1px underline, 2px on hover. Use `[&_a]:link` for links inside prose you don't render. |
-| `StatusBadge`, `ToneBadge` | `ui/badge.tsx` | a muted chip with a coloured square, holding DOL's status words as DOL prints them. |
-| `Input`, `Textarea`, `Switch`, `Checkbox` | `ui/` | 1px `--input` outline, 16px text at every width (iOS zooms below that). |
+| `ToneBadge`, `CaseStatusChip` | `ui/badge.tsx` | a status in its own words on the colour of what they mean (`TONE_FILL`, `CASE_STATUS_FILL`). `cases/LiveStatusChip.tsx` is the chip with a coloured square, for a case's live DOL status. |
+| `Input`, `Textarea`, `Switch`, `Checkbox` | `ui/` | an `--input` outline, 2px with a small hard shadow on the two text boxes and 1px on the switch and checkbox; a 2px `--ring` ring with a gap on keyboard focus; 16px text at every width (iOS zooms below that). |
 | `Dialog`, `Popover`, `DropdownMenu`, `Tooltip` | `ui/` | the only things with a shadow; they fade in 120 to 150ms. |
 | `Skeleton`, `.skeleton-pulse` | `ui/skeleton.tsx`, `globals.css` | each page's own loading shape at measured heights, with a quiet sweep. |
 | `FinePrint`, `MoreText`, `PageBasics` | `components/data/` | folded detail: a native `<details>`, so the words stay in the page for search and the palette. |
@@ -202,7 +202,7 @@ Nothing animates on load or on scroll. What moves, and why:
 | Hover, press | colour, underline or edge, 150ms; a button also lifts 1px | says the thing can be pressed |
 | Menus, dialogs, popovers | fade, 120 to 150ms | shows where a new layer came from |
 | Folds | the browser's own `<details>` | shows what opened |
-| Loading skeleton | a faint band, 2.8s cycle, starting after 0.4s | a fast load never sweeps, and a slow one doesn't look frozen |
+| Loading skeleton | a faint band, 2s cycle, starting after 0.2s | a fast load never sweeps, and a slow one doesn't look frozen |
 | Spinner | inside a working button | the button keeps its label and width |
 
 `MotionConfig reducedMotion="user"` wraps the site (`shared-providers.tsx`). Under

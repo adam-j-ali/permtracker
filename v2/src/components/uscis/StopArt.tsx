@@ -27,6 +27,7 @@ export type StopArtName =
 /** The colours, each a variable so a stop that's still ahead turns grey in one place. */
 const C = {
   ink: "var(--art-ink)",
+  line: "var(--art-line)",
   paper: "var(--art-paper)",
   blue: "var(--art-blue)",
   sky: "var(--art-sky)",
@@ -122,7 +123,7 @@ const PICTURES: Record<StopArtName, ReactNode> = {
       <path d="M51 22h22v48H51z" fill={C.blue} />
       <path d="M13 42h10M13 50h10M57 31h10M57 39h10M57 47h10" fill="none" />
       <path d="M22 14h20V8l12 9-12 9v-6H22z" fill={C.lime} />
-      <path d="M4 70h72" fill="none" />
+      <path d="M4 70h72" fill="none" stroke={C.line} />
     </>
   ),
   interview: (
@@ -133,12 +134,12 @@ const PICTURES: Record<StopArtName, ReactNode> = {
       <circle cx="20" cy="29" r="7.500" fill={C.skin} />
       <circle cx="60" cy="33" r="7.500" fill={C.skin2} />
       <path d="M6 54h68v8H6z" fill={C.amber} />
-      <path d="M14 62v10M66 62v10" fill="none" strokeWidth="4" />
+      <path d="M14 62v10M66 62v10" fill="none" stroke={C.line} strokeWidth="4" />
     </>
   ),
   processing: (
     <Page>
-      <path d="m57 62 11 11" fill="none" strokeWidth="6" />
+      <path d="m57 62 11 11" fill="none" stroke={C.line} strokeWidth="6" />
       <circle cx="49" cy="53" r="13" fill={C.sky} />
       <path d="M42 53h14M42 47.500h10M42 58.500h9" fill="none" strokeWidth="2" />
     </Page>

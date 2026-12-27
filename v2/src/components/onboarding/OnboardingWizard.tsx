@@ -76,7 +76,7 @@ export function OnboardingWizard() {
               "font-heading text-sm font-bold text-muted-foreground",
               "border-transparent transition-colors duration-150 border",
               "hover:border-border hover:bg-accent hover:text-foreground",
-              "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               "disabled:cursor-wait disabled:text-muted-foreground"
             )}
             // The waiting side gets no sample case (onboarding.createSampleCase), so its skip promises none.

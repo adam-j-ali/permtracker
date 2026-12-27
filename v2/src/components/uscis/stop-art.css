@@ -11,6 +11,12 @@
   --art-stone: #d5d2c8;
   --art-skin: #e9b68f;
   --art-skin2: #8f5f43;
+  /* A line drawn on the ground itself, where ink would vanish in the dark. */
+  --art-line: var(--art-ink);
+}
+
+.dark .stop-art {
+  --art-line: #ededed;
 }
 
 .stop-art-idle {
@@ -39,4 +45,5 @@
   --art-stone: #2c2c2c;
   --art-skin: #262626;
   --art-skin2: #3a3a3a;
+  --art-line: var(--art-ink);
 }
