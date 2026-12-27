@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
+import { calculateChanges } from "../lib/audit";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 const DAY = 86_400_000;
@@ -113,5 +114,14 @@ describe("the account's notifications after a sign-out", () => {
     const log = JSON.stringify(await t.run((ctx) => ctx.db.query("auditLogs").collect()));
     expect(log).toContain("pushSubscription");
     expect(log).not.toContain("fcm.googleapis.com");
+  });
+});
+
+describe("the change log", () => {
+  it("says a saved push address changed, and never holds one", () => {
+    const [change, ...more] = calculateChanges({ pushSubscription: saved(PHONE), timezone: "UTC" }, { pushSubscription: saved(LAPTOP), timezone: "UTC" });
+    expect(more).toEqual([]);
+    expect(change).toEqual({ field: "pushSubscription", oldValue: "[REDACTED]", newValue: "[REDACTED]" });
+    expect(calculateChanges({ pushSubscription: saved(PHONE) }, { pushSubscription: saved(PHONE) })).toEqual([]);
   });
 });

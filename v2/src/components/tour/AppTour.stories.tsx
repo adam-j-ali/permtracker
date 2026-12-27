@@ -269,7 +269,7 @@ const DIGEST = (fixtures as Record<string, unknown>)["tour:digest"] as Pick<Dead
 function DigestEmail() {
   const [html, setHtml] = useState("");
   useEffect(() => {
-    void render(<DeadlineDigest items={DIGEST.items} />).then(setHtml);
+    void render(<DeadlineDigest userName="Jordan" items={DIGEST.items} />).then(setHtml);
   }, []);
   return (
     <div id="tour-capture" className="w-[640px] bg-white">
