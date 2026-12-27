@@ -11,7 +11,8 @@ import Link from "next/link";
 import { GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { FactRows } from "@/components/data/FactRows";
-import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { DecisionEnds } from "@/components/courts/DecisionEnds";
+import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { throughFy } from "@/lib/eoirYears";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -26,7 +27,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { APPEALS_PATH } from "@/lib/eoirAppeals";
-import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
+import { COURTS_PATH, courtHref, fiscalYears, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { formatInt, formatShare } from "@/lib/format";
@@ -185,11 +186,7 @@ export default async function ImmigrationCourtsPage() {
         source="Justice Department, EOIR case data"
         className="mt-10"
       >
-        <StackedBar
-          label={`How the FY${fy} decisions ended`}
-          segments={outcomes.map((o) => ({ key: o.key, label: o.label, value: o.n }))}
-          tones={OUTCOMES.map((o) => o.tone)}
-        />
+        <DecisionEnds label={`How the FY${fy} decisions ended`} outcomes={outcomes} />
       </FigurePlate>{" "}
       <p className="mt-6 max-w-3xl text-base leading-relaxed">
         Every decision of the last ten years can be counted any way you pick: by court, judge, year, nationality,

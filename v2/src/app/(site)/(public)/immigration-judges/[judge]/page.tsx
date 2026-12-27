@@ -9,7 +9,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
-import { StackedBar } from "@/components/data/BarRows";
+import { DecisionEnds } from "@/components/courts/DecisionEnds";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -24,7 +24,7 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { APPEALS_PATH } from "@/lib/eoirAppeals";
-import { courtHref, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
+import { courtHref, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { judgeAllYears, judgeAsylum, judgeHref, judgesAt, judgeShares, judgeYears, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
 import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
@@ -171,11 +171,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <StackedBar
-            label={`How the FY${fy} decisions of Judge ${j.display} ended`}
-            segments={outcomes.map((o) => ({ key: o.key, label: o.label, value: o.n }))}
-            tones={OUTCOMES.map((o) => o.tone)}
-          />
+          <DecisionEnds label={`How the FY${fy} decisions of Judge ${j.display} ended`} outcomes={outcomes} />
         </FigurePlate>
       ) : null}{" "}
       {share ? (
