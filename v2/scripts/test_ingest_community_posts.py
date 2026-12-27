@@ -156,7 +156,8 @@ def main() -> int:
             rec = icp._record("a-chat", msg(70, text), day, {"kind": kind, "office": "SFV"}, post_dates.read_post(text, day, kind, "mdy") or {})
             check(set(rec) == {"source", "key", "as_of", "person"}, f"an asylum case's post gives a {kind} chat no day and no office: {rec}")
     for text in ("Asylum approved in 2021. I-485 RD 10/14/2025, GC approved 11/03/2026",
-                 "EB-2, my status is asylum pending. RD 10/14/2025, approved 11/03/2026", "RD 10/14/2025, approved 11/03/2026"):
+                 "EB-2, my status is asylum pending. RD 10/14/2025, approved 11/03/2026", "RD 10/14/2025, approved 11/03/2026",
+                 "We filed our green-card application, my spouse already had an asylum case. RD 10/14/2025, approved 11/03/2026"):
         check(icp._record("a-chat", msg(71, text), day, {"kind": "i485"}, gc).get("i485_decided") == "2026-11-03", f"still a green card case: {text}")
     try:
         icp._record("a-chat", msg(56, "x"), day, {"kind": "perm"}, {"perm_decided": "11/04/2026"})
