@@ -11,7 +11,9 @@ regresses:
      rt=, urt= and nc= fields), over the last hour;
   2. background pre-loads' share of requests (the defense log's flag);
   3. the database's costliest statements over the hour (sqld's admin stats,
-     the difference from the last run's snapshot);
+     the difference from the last run's snapshot), and the site's own reads,
+     which go straight to the files and never reach sqld (each copy of the
+     site logs its costliest once an hour, src/lib/db/readTally.ts);
   4. a 30-second CPU profile of the live first copy through its inspector
      (SIGUSR1), named from the build's own source maps: the hottest code, and
      for library code, the file of ours that called it;
@@ -344,6 +346,50 @@ def db_delta(now: dict[str, dict], prev: dict[str, dict] | None) -> tuple[list[d
                         "meanMs": round(d["ms"] / d["count"], 1), "rows": d["rows"]})
     out.sort(key=lambda r: -r["totalS"])
     return out, restarted
+
+
+# The words before the line each copy of the site writes once an hour for each database file
+# (src/lib/db/readTally.ts READS_LINE; test_perf.py holds the two equal).
+READS_LINE = "[db] reads by statement "
+READS_TOP = 8
+
+
+def site_read_lines(since: float) -> list[str]:
+    """The copies' lines since `since`, from their journal."""
+    out = subprocess.run(["journalctl", "-u", "permtracker-web@*", f"--since=@{int(since)}", "-o", "cat", "--no-pager",
+                          "-g", "^" + re.escape(READS_LINE)], capture_output=True, text=True, timeout=120)
+    # journalctl answers 1 when no line matches, which a copy started within the hour makes ordinary.
+    if out.returncode not in (0, 1):
+        raise RuntimeError(f"journalctl exit {out.returncode}: {out.stderr.strip()[:200]}")
+    return out.stdout.splitlines()
+
+
+def site_reads(lines: list[str]) -> dict[str, dict]:
+    """Pure: the copies' lines added up by database file, with each file's costliest statements in db_delta's shape."""
+    files: dict[str, dict] = {}
+    for line in lines:
+        if not line.startswith(READS_LINE):
+            continue
+        try:
+            got = json.loads(line[len(READS_LINE):])
+        except ValueError:
+            continue
+        f = files.setdefault(got["file"], {"reads": 0, "heldS": 0.0, "waitedS": 0.0, "by": {}})
+        f["reads"] += got["reads"]
+        f["heldS"] += got["heldS"]
+        f["waitedS"] += got["waitedS"]
+        for t in got["top"]:
+            s = f["by"].setdefault(t["sql"], {"sql": t["sql"], "runs": 0, "totalS": 0.0, "worstS": 0.0, "waitedS": 0.0})
+            s["runs"] += t["n"]
+            s["totalS"] += t["heldS"]
+            s["worstS"] = max(s["worstS"], t["worstS"])
+            s["waitedS"] += t["waitedS"]
+    for f in files.values():
+        f["heldS"], f["waitedS"] = round(f["heldS"], 1), round(f["waitedS"], 1)
+        rows = [{**s, "totalS": round(s["totalS"], 2), "waitedS": round(s["waitedS"], 2),
+                 "meanMs": round(s["totalS"] * 1000 / s["runs"], 1)} for s in f.pop("by").values()]
+        f["top"] = sorted(rows, key=lambda r: -r["totalS"])
+    return files
 
 
 # ── 4: the CPU profile ────────────────────────────────────────────────────
@@ -830,6 +876,11 @@ def main() -> int:
         db, restarted = db_delta(snap, prev)
     except Exception as e:  # noqa: BLE001
         errors["database"] = f"{type(e).__name__}: {e}"
+    reads: dict[str, dict] = {}
+    try:
+        reads = site_reads(site_read_lines(since))
+    except Exception as e:  # noqa: BLE001
+        errors["reads"] = f"{type(e).__name__}: {e}"
     if not a.no_profile:
         try:
             prof = take_profile()
@@ -840,7 +891,7 @@ def main() -> int:
             errors["profile"] = f"{type(e).__name__}: {e}"
 
     history = load_history()
-    warnings = judge(pages, pre, db, prof, history)
+    warnings = judge(pages, pre, (db or []) + [s for f in reads.values() for s in f["top"]], prof, history)
     db_total = round(sum(s["totalS"] for s in db), 1) if db is not None else None
     doc = {
         "window": {"from": int(since * 1000), "to": int(now * 1000)},
@@ -849,6 +900,7 @@ def main() -> int:
         "database": None if db is None else {"statements": len(db), "totalSeconds": db_total,
                                              "sinceRestart": restarted, "top": db[:8],
                                              "since": (snap or {}).get(WINDOW, {}).get("since") if restarted else None},
+        "reads": {name: {**f, "top": f["top"][:READS_TOP]} for name, f in reads.items()},
         "profile": prof,
         "warnings": warnings,
         "errors": errors,
@@ -886,7 +938,8 @@ def main() -> int:
            "cachedP50": (pages or {}).get("cached", {}).get("p50"),
            "preloadShare": (pre or {}).get("share"), "busyShare": (prof or {}).get("busyShare"),
            "topOurs": ((prof or {}).get("ours") or [{}])[0].get("what"),
-           "dbSeconds": db_total, "warnings": warnings, "errors": sorted(errors)}
+           "dbSeconds": db_total, "readers": {name: [f["reads"], f["heldS"], f["waitedS"]] for name, f in reads.items()},
+           "warnings": warnings, "errors": sorted(errors)}
     keep = [h for h in history if h.get("t", 0) > now - HISTORY_DAYS * 86400] + [row]
     tmp = HISTORY.with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(h) + "\n" for h in keep))
