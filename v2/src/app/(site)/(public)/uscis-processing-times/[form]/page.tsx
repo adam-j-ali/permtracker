@@ -90,6 +90,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { TpsCountryWaits } from "@/components/community/TpsCountryWaits";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
@@ -1021,7 +1022,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     </div>
   );
   // A form that comes after the green card has no step of its own on a timeline: it's one of the "Other papers" there.
-  const sharePaper = PAPER_SHARE.has(page.form) ? (
+  const sharePaper = ownForm || PAPER_SHARE.has(page.form) ? (
     <div className="mt-6 max-w-3xl">
       <p className="text-base leading-relaxed text-soft">
         <KeepWhole>{`Filed an ${page.form}? Add its days${ownForm ? "" : " under Other papers, with at least one date from your green card"}. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
@@ -1106,6 +1107,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           foldLine={saidLine}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
+          {page.form === "I-821" ? <TpsCountryWaits rows={summary?.tpsCountries} /> : null}{" "}
           {stepRows}{" "}
           {thinSteps.length ? (
             <div className="mt-3">

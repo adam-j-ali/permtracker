@@ -130,7 +130,7 @@ STATUS_STEPS = tuple(
         _s(f"ead-{k}-card", f"{name}, approved to the card in hand", f"ead_{k}_approved", f"ead_{k}_card", "side"),
     )
 )
-# Steps only saved cases that count (convex/lib/countedFacts.ts), or an I-751 or N-400 shared on its own
+# Steps only saved cases that count (convex/lib/countedFacts.ts), or a form shared on its own
 # (convex/lib/formTimeline.ts), give: a figure over everyone, under the floor unnamed, in no row or step of the search.
 SAVED_STEPS = (
     # What comes after the green card counts from whichever case holds it (`every`): how the card came changes neither wait.
@@ -142,12 +142,22 @@ SAVED_STEPS = (
     _s("n400-approved", "N-400, filed to approved", "n400_filed", "n400_approved", "side", every=True),
     _s("n400-denied", "N-400, filed to denied", "n400_filed", "n400_denied", "side", every=True),
     _s("i821", "TPS on Form I-821, filed to approved", "i821_filed", "i821_approved", "side"),
+    _s("i821-first", "TPS on Form I-821, a first time, filed to approved", "i821_filed", "i821_approved", "side", round=("i821_round", "first")),
+    _s("i821-renewal", "TPS on Form I-821, a re-registration, filed to approved", "i821_filed", "i821_approved", "side",
+       round=("i821_round", "renewal")),
     _s("i821-bio", "TPS on Form I-821, filed to biometrics", "i821_filed", "i821_biometrics", "side"),
+    _s("i821-rfe", "TPS on Form I-821, filed to a request for evidence", "i821_filed", "i821_rfe", "side"),
+    _s("i821-denied", "TPS on Form I-821, filed to denied", "i821_filed", "i821_denied", "side"),
     _s("i821d-bio", "DACA on Form I-821D, filed to biometrics", "i821d_filed", "i821d_biometrics", "side"),
     _s("i821d-first", "DACA on Form I-821D, a first request, filed to approved", "i821d_filed", "i821d_approved", "side",
        round=("i821d_round", "first")),
     _s("i821d-renewal", "DACA on Form I-821D, a renewal, filed to approved", "i821d_filed", "i821d_approved", "side",
        round=("i821d_round", "renewal")),
+    # Its I-765 goes in with it, so the permit's wait starts the same day. USCIS isn't processing first requests.
+    _s("i821d-ead", "DACA on Form I-821D, a renewal, filed to the work permit", "i821d_filed", "i821d_ead", "side",
+       round=("i821d_round", "renewal")),
+    _s("i821d-rfe", "DACA on Form I-821D, filed to a request for evidence", "i821d_filed", "i821d_rfe", "side"),
+    _s("i821d-denied", "DACA on Form I-821D, filed to denied", "i821d_filed", "i821d_denied", "side"),
     _s("i730", "I-730 for an asylee's spouse or child, filed to approved", "i730_filed", "i730_approved", "side"),
     _s("wage-redetermination", "Prevailing wage redetermination, asked to answered", "wage_redetermination_asked",
        "wage_redetermination_answered", "side"),
@@ -1762,23 +1772,42 @@ def held_status(c: dict) -> str | None:
     return c.get("held_status") or next((k for k, words in HELD_WORDS if re.match(rf"{words}\b", said)), None)
 
 
+def group_wait(step_id: str, shown: list[dict], more: list[dict], today: dt.date) -> dict:
+    """How long one group's step took over the last year: {"n", "median", "p25", "p75"}, each None under FLOOR people. `more`,
+    the people our lists don't show, join by fives."""
+    step = next(s for s in STEPS + SIDE_STEPS if s["id"] == step_id)
+    recent = lambda rows: sorted((e, d) for e, d in spans(rows, step) if 0 <= (today - e).days < WIDE_DAYS)  # noqa: E731
+    took = [d for _, d in recent(shown)] + [d for _, d in fives(recent(more))]
+    if len(took) < FLOOR:
+        return {"n": None, "median": None, "p25": None, "p75": None}
+    p25, median, p75 = _quartiles(took)
+    return {"n": len(took), "median": median, "p25": p25, "p75": p75}
+
+
+def tps_country_view(quiet: list[dict], today: dt.date) -> list[dict]:
+    """TPS on Form I-821, filed to approved, by the country it's for, as the people who shared a TPS timeline here gave it
+    (`tps_country`, which no listed case carries). A country under FLOOR people isn't named."""
+    by: dict[str, list[dict]] = {}
+    for c in quiet:
+        if c.get("tps_country"):
+            by.setdefault(c["tps_country"], []).append(c)
+    return [{"id": code, **wait} for code, rows in sorted(by.items()) if (wait := group_wait("i821", [], rows, today))["n"]]
+
+
 def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict]) -> list[dict]:
     """Employment-based cases by the status held while they waited: the days from the I-485's filing to its approval over
     the last year, and how many of the people who shared a timeline here and have an I-140 or an I-485 decided had a
     request for evidence (the form asks; a public sheet mostly doesn't say, so its rows are in no such count). Each only
     over FLOOR people or more, and `quiet`, who are one timeline a person, join by fives."""
-    step = next(s for s in STEPS if s["id"] == "i485-gc")
     out = []
     for status in HELD_STATUSES:
         shown, more = ([c for c in rows if case_basis(c) == "employment" and held_status(c) == status] for rows in (cases, quiet))
-        recent = lambda rows: sorted((e, d) for e, d in spans(rows, step) if 0 <= (today - e).days < WIDE_DAYS)  # noqa: E731
-        took = [d for _, d in recent(shown)] + [d for _, d in fives(recent(more))]
+        wait = group_wait("i485-gc", shown, more, today)
         decided = lambda c: min((c[f"{x}_decided"] for x in ("i140", "i485") if c.get(f"{x}_decided") and c.get(f"{x}_decision") in ("approved", "denied")), default=None)  # noqa: E731
         asked = fives(sorted((c for c in more if c.get("held_rfe") and decided(c)), key=lambda c: (decided(c), c["held_rfe"])))
-        if len(took) < FLOOR and not asked:
+        if wait["n"] is None and not asked:
             continue
-        p25, median, p75 = _quartiles(took) if len(took) >= FLOOR else (None, None, None)
-        out.append({"id": status, "n": len(took) if median is not None else None, "median": median, "p25": p25, "p75": p75,
+        out.append({"id": status, **wait,
                     "asked": len(asked) or None, "rfes": sum(1 for c in asked if c["held_rfe"] == "yes") if asked else None})
     return out
 
@@ -1821,6 +1850,9 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     # Both forms and both kinds of case, as the page's section on requests for evidence covers them.
     out["all"]["noids"] = noid_outcomes(listed, quiet)
     out["all"]["heldStatuses"] = held_status_view(listed, today, quiet)
+    # Only once a country has a figure, so the summary holds nothing of it while no TPS timeline can be shared.
+    if countries := tps_country_view(quiet, today):
+        out["all"]["tpsCountries"] = countries
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
     out["centers"] = center_summaries(listed, today, quiet)
     out[STEP_PLACES_KEY] = step_places(listed, today, quiet)

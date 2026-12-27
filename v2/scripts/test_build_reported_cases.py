@@ -596,7 +596,7 @@ def main() -> int:
           and b.shared_digest(shared) != b.shared_digest({**shared, "timelines": [{"id": "t1", "hidden": True}]}),
           "a report deleted or a timeline hidden changes it")
 
-    # An I-751 or an N-400 shared on its own (Convex's exportForms): it moves its own form's steps and nothing else.
+    # A form shared on its own (Convex's exportForms): it moves its own form's steps and nothing else.
     today = datetime.date(2026, 12, 26)
     after = lambda form, i, **over: {"id": f"{form}{i}", "form": form, "updatedAt": 1766700000000, "filedOn": f"2026-01-{i + 1:02d}",  # noqa: E731
                                      "biometricsOn": f"2026-02-{i + 1:02d}", "interviewOn": f"2026-08-{i + 1:02d}",
@@ -608,6 +608,23 @@ def main() -> int:
     check(b.form_record(after("n400", 0, approvedOn=None, oathOn=None, deniedOn="2026-09-09"))["n400_denied"] == "2026-09-09",
           "a denial is a day of its own, never an approval's")
     check(b.form_record({**after("i751", 0), "form": "i90"}) is None, "a form this build doesn't know is left out")
+    status = lambda form, i, **over: {"id": f"{form}{i}", "form": form, "updatedAt": 1766700000000, "filedOn": f"2026-01-{i + 1:02d}",  # noqa: E731
+                                      "biometricsOn": f"2026-02-{i + 1:02d}", "rfeOn": f"2026-03-{i + 1:02d}", "permitApprovedOn": f"2026-05-{i + 1:02d}",
+                                      "approvedOn": f"2026-09-{i + 1:02d}", "round": "renewal",
+                                      **({"permitFiledOn": f"2026-01-{i + 1:02d}", "country": "SV"} if form == "tps" else {}), **over}
+    own = lambda form, **over: {k: v for k, v in b.form_record(status(form, 0, **over)).items() if v is not None and k not in ("source", "key", "checked", "shows", "as_of")}  # noqa: E731
+    check(own("tps") == {"i821_filed": "2026-01-01", "i821_biometrics": "2026-02-01", "i821_rfe": "2026-03-01", "i821_approved": "2026-09-01", "i821_round": "renewal",
+                         "tps_country": "SV", "ead_tps_filed": "2026-01-01", "ead_tps_approved": "2026-05-01", "ead_tps_round": "renewal"},
+          f"a TPS case gives its days, its work permit's, its round and its country: {own('tps')}")
+    check(own("daca", approvedOn=None, deniedOn="2026-09-01") == {"i821d_filed": "2026-01-01", "i821d_biometrics": "2026-02-01", "i821d_rfe": "2026-03-01",
+                                                                 "i821d_denied": "2026-09-01", "i821d_round": "renewal", "i821d_ead": "2026-05-01"},
+          "a DACA case gives its own, a denial never an approval")
+    for bad in ({"tps_country": "El Salvador"}, {"i821_round": "third"}, {"i821_rfe": "March 1"}):
+        try:
+            b.rc.check_record({**b.form_record(status("tps", 0)), **bad})
+            check(False, f"refused: {bad}")
+        except ValueError:
+            check(True, f"refused: {bad}")
     plain = [sheet_row(row_no=i, priority_date=f"2023-02-{i + 1:02d}", receipt_date=f"2026-01-{i + 1:02d}", biometrics_date=f"2026-02-{i + 1:02d}",
                        transfer_date=None, approval_date=f"2026-09-{i + 1:02d}") for i in range(12)]
 
@@ -615,15 +632,20 @@ def main() -> int:
         cases, _ = b.build_cases({"sheets": plain, "after_card": extra})
         return b.summary_rows(cases, today, None, None, None, None), cases
     before, _ = bodies([])
-    for n, shows in ((4, False), (5, True)):
-        got, cases = bodies([after(f, i) for f in ("i751", "n400") for i in range(n)])
-        ids = {"i751", "i751-bio", "i751-interview", "n400", "n400-bio", "n400-interview", "n400-approved"}
+    after_card = {"i751", "i751-bio", "i751-interview", "n400", "n400-bio", "n400-interview", "n400-approved"}
+    held_status = {"i821", "i821-renewal", "i821-bio", "i821-rfe", "ead-tps-renewal", "i821d-renewal", "i821d-bio", "i821d-rfe", "i821d-ead"}
+    for n, shows, forms, make, ids in ((n, shows, *kind) for n, shows in ((4, False), (5, True))
+                                       for kind in ((("i751", "n400"), after, after_card), (("tps", "daca"), status, held_status))):
+        got, cases = bodies([make(f, i) for f in forms for i in range(n)])
         whole = json.loads(got["all"])
         figs = {f["id"]: f for f in whole["side"]}
         check(all((figs.get(i) or {}).get("median") is not None for i in ids) == shows, f"{n} of each: a figure {'shows' if shows else 'waits for five'}")
+        countries = [(c["id"], c["n"]) for c in whole.pop("tpsCountries", [])]
+        check(countries == ([("SV", 5)] if shows and "tps" in forms else []), f"{n} of each: a country only at five: {countries}")
 
         def rest(body: dict[str, str]) -> dict:
             out = {k: json.loads(v) for k, v in body.items()}
+            out["all"].pop("tpsCountries", None)
             for v in out.values():
                 if isinstance(v, dict) and "side" in v:
                     v["side"] = [f for f in v["side"] if f["id"] not in ids]
@@ -637,6 +659,10 @@ def main() -> int:
     joined, _ = b.build_cases({"app": [kept], "after_card": [after("i751", 0)]})
     counted = [c["figures"] for c in joined if not c["adds_nothing"]]
     check(len(counted) == 1 and counted[0]["i751_biometrics"] == "2026-02-01", "shared on its own and in a saved case: counted once, with every day")
+    kept = {"id": "a2", "updatedAt": 1766700000000, "facts": {"basis": "tps", "i821FilingDate": "2026-01-01", "i821ApprovalDate": "2026-09-01"}}
+    joined, _ = b.build_cases({"app": [kept], "after_card": [status("tps", 0)]})
+    counted = [c["figures"] for c in joined if not c["adds_nothing"]]
+    check(len(counted) == 1 and (counted[0]["i821_rfe"], counted[0]["tps_country"]) == ("2026-03-01", "SV"), f"so is a TPS case: {len(counted)}")
     # Whichever group the case it came from is in, and a reader's own time frame reads the same cases.
     held = [{"id": f"p{i}", "category": "Family", "i751_filed": f"2025-01-{i + 1:02d}", "i751_approved": f"2026-09-{i + 1:02d}"} for i in range(5)]
     fig = next(f for f in rs.summarize(held, today)["side"] if f["id"] == "i751")

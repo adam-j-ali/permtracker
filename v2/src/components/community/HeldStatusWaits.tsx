@@ -1,3 +1,4 @@
+import { GroupWaits } from "@/components/community/GroupWaits";
 import { BarRows } from "@/components/data/BarRows";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -13,7 +14,7 @@ import type { ReportedSummary } from "@/lib/reportedSummary";
 export function HeldStatusWaits({ rows, shareHref = "#share" }: { rows: ReportedSummary["heldStatuses"]; shareHref?: string }) {
   const name = (id: string) => HELD_STATUSES.find((s) => s.id === id)?.label;
   const known = (rows ?? []).flatMap((r) => (name(r.id) ? [{ ...r, label: name(r.id)! }] : []));
-  const waits = known.flatMap((r) => (r.median !== null && r.n !== null ? [{ ...r, median: r.median, n: r.n }] : [])).sort((a, b) => b.n - a.n);
+  const waits = known.flatMap((r) => (r.n !== null ? [r] : [])).sort((a, b) => b.n - a.n);
   const rfes = known.flatMap((r) => (r.asked !== null && r.rfes !== null ? [{ ...r, asked: r.asked, rfes: r.rfes }] : [])).sort((a, b) => b.asked - a.asked);
   if (waits.length + rfes.length === 0) return null;
   const most = waits[0];
@@ -34,18 +35,7 @@ export function HeldStatusWaits({ rows, shareHref = "#share" }: { rows: Reported
             </KeepWhole>
           </p>{" "}
           <div className="mt-5 max-w-3xl">
-            <BarRows
-              inline
-              label="Median days from the I-485's filing to the green card, by status held"
-              rows={waits.map((r) => ({
-                key: r.id,
-                label: r.label,
-                sub: `${formatInt(r.n)} people, the middle half ${formatInt(r.p25 ?? r.median)} to ${formatInt(r.p75 ?? r.median)} days`,
-                value: r.median,
-                text: `${formatInt(r.median)} days`,
-                tone: "blue" as const,
-              }))}
-            />
+            <GroupWaits label="Median days from the I-485's filing to the green card, by status held" rows={waits} />
           </div>
         </>
       ) : null}{" "}
