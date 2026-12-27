@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import {
   CASE_NUMBER_ACCURACY,
   parseCaseNumber,
+  startsCaseNumber,
   type ParsedCaseNumber,
 } from "@/lib/permCaseNumber";
 import { formatMonth } from "@/lib/dolFormat";
@@ -44,12 +45,15 @@ export function CaseNumberField({ onDecode, warning, className }: CaseNumberFiel
   const [value, setValue] = useState("");
   const [parsed, setParsed] = useState<ParsedCaseNumber | null>(null);
 
-  // Empty is not an error state. Someone who clears the box is not making a
-  // mistake, they are using the month picker instead.
-  const showError = value.trim().length > 0 && parsed === null;
+  const [left, setLeft] = useState(false);
+
+  // An empty box is the month picker in use, and a number half typed is only
+  // wrong once the box is left.
+  const showError = value.trim().length > 0 && parsed === null && (left || !startsCaseNumber(value));
 
   function handleChange(next: string) {
     setValue(next);
+    setLeft(false);
     const p = parseCaseNumber(next);
     setParsed(p);
     if (p) onDecode(p);
@@ -65,6 +69,7 @@ export function CaseNumberField({ onDecode, warning, className }: CaseNumberFiel
         type="text"
         value={value}
         onChange={(e) => handleChange(e.target.value)}
+        onBlur={() => setLeft(true)}
         // An example, never a label. The label is above.
         placeholder="G-100-26125-868956"
         autoComplete="off"

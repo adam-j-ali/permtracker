@@ -194,7 +194,7 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
         // timeline, it is a problem, and the dates below it would be fiction.
         if (bearing === "began-after") {
           warnings.push(
-            `The first recruitment step is after the prevailing wage determination expires (${pwdExpiration}). Recruitment has to begin during the determination's validity, so these dates can't support a filing as entered.`,
+            `The first recruitment step is after the prevailing wage determination expires (${formatAsOf(pwdExpiration)}). Recruitment has to begin during the determination's validity, so these dates can't support a filing as entered.`,
           );
         }
 

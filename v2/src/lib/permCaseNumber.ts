@@ -40,6 +40,15 @@ export interface ParsedCaseNumber {
  */
 const CASE_RE = /^([A-Za-z]|JO-A)-(\d{3})-(\d{2})(\d{3})-(\d+)$/i;
 
+/** One of each way a number is typed: with its dashes, without them, and a job order's. */
+const WHOLE = ["G-100-26125-868956", "G10026125868956", "JO-A-300-26125-868956"];
+
+/** Whether what's typed so far could still become a case number: finished off with one of those, it reads as one. */
+export function startsCaseNumber(input: string): boolean {
+  const typed = tidyCaseNumber(input);
+  return WHOLE.some((whole) => CASE_RE.test(tidyCaseNumber(typed + whole.slice(typed.length))));
+}
+
 /**
  * Decode a case number. Returns null for anything that is not one, rather
  * than guessing - a wrong date silently produces a wrong queue position,

@@ -44,6 +44,19 @@ describe("CaseNumberField", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("waits until the box is left to call a number half typed wrong", () => {
+    const { input } = setup();
+    for (const typed of [VALID, VALID.replaceAll("-", "")]) {
+      for (let i = 1; i < typed.length; i++) {
+        fireEvent.change(input, { target: { value: typed.slice(0, i) } });
+        expect(screen.queryByText(/isn't a PERM case number/), typed.slice(0, i)).not.toBeInTheDocument();
+      }
+    }
+    fireEvent.change(input, { target: { value: "G-100-26" } });
+    fireEvent.blur(input);
+    expect(screen.getByText(/isn't a PERM case number/)).toBeInTheDocument();
+  });
+
   it("treats an empty box as no input, not as an error", () => {
     const { input } = setup();
     fireEvent.change(input, { target: { value: VALID } });
