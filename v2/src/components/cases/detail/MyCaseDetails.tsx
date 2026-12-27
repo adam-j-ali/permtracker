@@ -22,7 +22,7 @@ import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadl
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { caseRoadView, datedByEstimate, isH4StatusOnly, OWN_ROAD_ESTIMATED_STEPS, roadStepLines, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
-import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
+import type { GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
@@ -63,31 +63,22 @@ import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
 import { useRouter } from "next/navigation";
-import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { plainError } from "@/lib/caseWriteErrors";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { useEditJump } from "@/hooks/useEditJump";
-import {
-  ArrowRightIcon,
-  HourglassMediumIcon,
-  CheckIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  XIcon,
-  CaretDownIcon,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon, PencilSimpleIcon, PlusIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseReceipts";
+import { type CaseReceiptField } from "@convex/lib/caseReceipts";
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
-import { longDate, shortDate } from "@convex/lib/months";
+import { longDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -97,16 +88,11 @@ import { SavedEstimate } from "@/components/uscis/SavedEstimate";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
-import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
-import { numberOf, NUMBER_LOOKS } from "@/lib/flagCaseNumber";
 import { tileId, type MyCaseField } from "@/lib/myCase/fields";
 import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
-import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS, i140PremiumCounts } from "@/lib/perm";
+import { i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
-import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
-import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
-import { NVC_NUMBER_ASK, isNvcCaseNumber, tidyNvcCaseNumber } from "@convex/lib/nvcNumber";
 import { greenCardPathOf } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
@@ -129,9 +115,8 @@ import { AsyleeRelativeNote } from "./AsyleeRelativeNote";
 import { annualFeeBy, asylumStanding } from "@convex/lib/caseOutcomes";
 import { permitFilingSentence } from "@convex/lib/roadDays";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
-import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
-import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { officeByCode, officeHref } from "@/lib/uscisOffices";
 import { MY_ROAD_STEP, type StepInquiry, waitsToAsk } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
@@ -141,7 +126,6 @@ import { RECRUITMENT_GUIDE, RecruitmentGuide } from "./recruitmentGuide/Recruitm
 import { RecruitmentRows, RecruitmentStepAnswer } from "./recruitmentGuide/RecruitmentRows";
 import { useGuideAddress } from "./recruitmentGuide/useGuideAddress";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
-import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
 import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
 import { AsylumTimelineShare } from "@/components/cases/detail/AsylumTimelineShare";
@@ -149,327 +133,18 @@ import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { TrendChip } from "@/components/data/FigureRow";
+import { HERE_CHIP, LegLine, PICTURE_KEY, STEP_CHIP, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
+import { stepTrend } from "@/components/timeline/stepPace";
+import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
+import { stepPicture } from "@/lib/dayPictures";
+import { dayCount } from "@/lib/myCase/roadGlance";
+import { aheadWords, besideWords } from "@/lib/stepPeers";
+import { Facts, FieldEditor, FieldInput, RECEIPT_FIELDS, shown, Tile, useSaveField } from "./CaseField";
 import { StepRfe } from "./StepRfe";
-import { YourMonths, YourTimeline } from "./YourTimeline";
+import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/greenCard/LaneAnswer";
-
-const CONTROL =
-  "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-
-const RECEIPT_FIELDS = new Set<string>(CASE_RECEIPT_FIELDS.map((f) => f.field));
-
-/** A value as typed, checked and tidied for its field; a sentence when it can't be saved. */
-export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string): { ok: true; value: string } | { ok: false; message: string } {
-  const typed = raw.trim();
-  if (!typed) return { ok: false, message: "Type a value first." };
-  if (f.field === "nvcCaseNumber") {
-    const tight = tidyNvcCaseNumber(typed);
-    return isNvcCaseNumber(tight) ? { ok: true, value: tight } : { ok: false, message: NVC_NUMBER_ASK };
-  }
-  if (f.kind === "text") return typed.length <= 200 ? { ok: true, value: typed } : { ok: false, message: "That's longer than 200 characters." };
-  // A count of days: a whole number no OPT exceeds (150 in all with a STEM extension, 8 CFR 214.2(f)(10)(ii)(E)).
-  if (f.kind === "days") return /^\d{1,3}$/.test(typed) && Number(typed) <= 150 ? { ok: true, value: String(Number(typed)) } : { ok: false, message: "Type a whole number of days, from 0 to 150." };
-  if (f.kind === "money") {
-    const [whole = "", cents] = typed.replace(/^\$\s*/, "").split(".", 2);
-    const groups = whole.split(",");
-    const grouped = groups.length === 1 ? /^\d+$/.test(whole) : /^\d{1,3}$/.test(groups[0]!) && groups.slice(1).every((g) => /^\d{3}$/.test(g));
-    const amount = grouped && (cents === undefined || /^\d{1,2}$/.test(cents)) && typed.split(".").length <= 2 ? Number(`${groups.join("")}.${cents ?? 0}`) : Number.NaN;
-    return amount > 0 && amount < 100_000_000 ? { ok: true, value: String(amount) } : { ok: false, message: "Type the wage for a year in dollars, like 95,000." };
-  }
-  if (f.kind !== "number") return { ok: true, value: typed };
-  if (RECEIPT_FIELDS.has(f.field) || f.field.endsWith("ReceiptNumber")) {
-    const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    return /^[A-Z]{3}\d{10}$/.test(tight) ? { ok: true, value: tight } : { ok: false, message: "A USCIS receipt is three letters and ten digits, like IOE0000000000." };
-  }
-  const program = f.field === "pwdCaseNumber" ? "pwd" : "perm";
-  const number = numberOf(program, typed);
-  return number ? { ok: true, value: number } : { ok: false, message: NUMBER_LOOKS[program] };
-}
-
-/** How a saved value reads. */
-function shown(f: Pick<MyCaseField, "kind" | "value" | "reads"> & { field?: string }): string | null {
-  if (!f.value) return null;
-  if (f.reads) return f.reads;
-  if (f.kind === "date") return longDate(f.value) ?? f.value;
-  if (f.kind === "country") return countryName(f.value);
-  if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
-  if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
-  if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
-  if (f.kind === "days") return `${f.value} ${f.value === "1" ? "day" : "days"}`;
-  if (f.kind === "money") return dollars(Number(f.value));
-  if (f.kind === "basis") return BASIS_CHOICES.find((b) => b.value === f.value)?.label ?? "Employment-based";
-  if (f.kind === "office") {
-    const office = officeByCode(f.value);
-    return office ? officePlace(office) : f.value;
-  }
-  if (f.kind === "post") return postNameFromSlug(f.value);
-  if (f.kind === "choice" && "field" in f) return choiceLabel(String(f.field), f.value);
-  return f.value;
-}
-
-/**
- * The value the case's own update takes: a yes or no is a boolean, a wage a number; a removed employer or job title is an empty
- * string, since every case keeps those two fields; anything else removed is null.
- */
-function forUpdate(f: Pick<MyCaseField, "field" | "kind">, saved: string | null): string | number | boolean | null {
-  if (f.kind === "yesno") return saved === "yes";
-  if (f.kind === "money") return saved === null ? null : Number(saved);
-  if (saved === null && (f.field === "employerName" || f.field === "positionTitle")) return "";
-  return saved;
-}
-
-/** Saving one field: the case's own update, then a new number's alert, as adding it anywhere else starts one. */
-export function useSaveField(caseId: Id<"cases">) {
-  const update = useMutation(api.cases.update);
-  const setBasis = useMutation(api.myRoad.setBasis);
-  const watchReceipt = useMutation(api.caseReceipts.watch);
-  const watchPerm = useMutation(api.caseAlerts.watchMyCase);
-  const fillFromDol = useFillFromDol();
-  return async (f: Pick<MyCaseField, "field" | "kind" | "value">, next: string | null): Promise<{ error: string | null; alerted: boolean }> => {
-    let saved: string | null = null;
-    if (next !== null) {
-      const clean = cleanValue(f, next);
-      if (!clean.ok) return { error: clean.message, alerted: false };
-      saved = clean.value;
-    }
-    try {
-      if (f.kind === "basis") {
-        const r = await setBasis({ basis: (saved ?? "employment") as CaseBasis, caseId });
-        return { error: r.ok ? null : r.message, alerted: false };
-      }
-      // The older I-140 category follows the category; left behind, it would keep dating the case by one taken off it.
-      const older = f.field === "ebCategory" && saved === null ? { i140Category: null } : {};
-      await update({ id: caseId, [f.field]: forUpdate(f, saved), ...older } as Parameters<typeof update>[0]);
-    } catch (e) {
-      return { error: plainError(e, "That couldn't be saved just now. Try again in a minute."), alerted: false };
-    }
-    let alerted = false;
-    if (saved && f.kind === "number" && saved !== f.value) {
-      try {
-        if (RECEIPT_FIELDS.has(f.field)) {
-          const r = await watchReceipt({ caseId, field: f.field as CaseReceiptField });
-          alerted = r.state === "on" || r.state === "pending";
-        } else if (f.field === "caseNumber") {
-          const r = await watchPerm({ caseNumber: saved });
-          alerted = r.ok;
-        }
-        // DOL's record fills the step's dates and employer the moment its number is saved.
-        if (f.field === "caseNumber" || f.field === "pwdCaseNumber") await fillFromDol(caseId, saved);
-      } catch {
-        /* the number is saved; its alert can be turned on from the number's own page */
-      }
-    }
-    return { error: null, alerted };
-  };
-}
-
-/** The field offices an I-485 can sit at: every USCIS office but the centers that decide on paper. */
-const FIELD_OFFICES = USCIS_OFFICES.filter((o) => !isCenter(o)).slice().sort((a, b) => officePlace(a).localeCompare(officePlace(b)));
-
-const YES_NO = [
-  { value: "yes", label: "Yes" },
-  { value: "no", label: "No" },
-] as const;
-
-/** The consulates State lists, by name, stored as the post page's address segment (useConsularPosts). */
-function PostSelect({ id, value, onChange, className, describedBy, autoFocus }: { id: string; value: string; onChange: (v: string) => void; className: string; describedBy: string; autoFocus: boolean }) {
-  const { posts, failed } = useConsularPosts();
-  const kept = value && !posts?.some((p) => p.slug === value) ? value : null;
-  return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={className} aria-describedby={describedBy} autoFocus={autoFocus} aria-busy={posts === null && !failed}>
-      <option value="">{failed ? "The list couldn't be read just now" : posts === null ? "Loading the consulates" : "Choose one"}</option>
-      {kept ? <option value={kept}>{postNameFromSlug(kept)}</option> : null}
-      {(posts ?? []).map((p) => (
-        <option key={p.slug} value={p.slug}>
-          {p.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-/** The input a field takes: a date, a number, or one of its choices. Setup's questions use it too (WaitingSetup). */
-export function FieldInput({
-  f,
-  id,
-  value,
-  onChange,
-  describedBy,
-  large = false,
-  placeholder,
-  autoFocus = false,
-}: {
-  f: Pick<MyCaseField, "kind"> & { field?: string };
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  describedBy: string;
-  large?: boolean;
-  placeholder?: string;
-  autoFocus?: boolean;
-}) {
-  const openRoads = useOpenRoads();
-  const cls = cn(CONTROL, large && "h-14 text-lg");
-  if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(cls, "min-w-0")} aria-describedby={describedBy} autoFocus={autoFocus} />;
-  if (f.kind === "days")
-    return (
-      <input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cls}
-        inputMode="numeric"
-        pattern="[0-9]*"
-        maxLength={3}
-        autoFocus={autoFocus}
-        aria-describedby={describedBy}
-      />
-    );
-  if (f.kind === "money")
-    return <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} inputMode="decimal" maxLength={16} placeholder="95,000" autoComplete="off" autoFocus={autoFocus} data-private aria-describedby={describedBy} />;
-  if (f.kind === "text")
-    return (
-      <input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cls}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        maxLength={200}
-        data-private
-        aria-describedby={describedBy}
-      />
-    );
-  if (f.kind === "office")
-    return (
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
-        <option value="">Choose one</option>
-        {FIELD_OFFICES.map((o) => (
-          <option key={o.code} value={o.code}>
-            {officePlace(o)}
-          </option>
-        ))}
-      </select>
-    );
-  if (f.kind === "post") return <PostSelect id={id} value={value} onChange={onChange} className={cls} describedBy={describedBy} autoFocus={autoFocus} />;
-  if (f.kind === "choice" || f.kind === "yesno" || f.kind === "basis") {
-    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? withOpenRoads(BASIS_CHOICES, openRoads, (b) => b.value) : MY_CASE_CHOICES[f.field ?? ""] ?? [];
-    return (
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
-        <option value="">Choose one</option>
-        {choices.map((c) => (
-          <option key={c.value} value={c.value}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-    );
-  }
-  if (f.kind === "number")
-    return (
-      <input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(cls, "font-mono placeholder:text-muted-foreground")}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        maxLength={64}
-        data-private
-        aria-describedby={describedBy}
-      />
-    );
-  return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
-      <option value="">Choose one</option>
-      {f.kind === "category"
-        ? EB_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {EB_CATEGORY_LABELS[c]}
-            </option>
-          ))
-        : f.kind === "path"
-          ? GREEN_CARD_PATHS.map((p) => (
-              <option key={p} value={p}>
-                {GREEN_CARD_PATH_LABELS[p]}
-              </option>
-            ))
-          : COUNTRY_OPTIONS.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-    </select>
-  );
-}
-
-/** Back to the tile a field was opened from, once its editor is gone. */
-function refocus(field: string) {
-  requestAnimationFrame(() => document.getElementById(tileId(field))?.focus());
-}
-
-/** A field opened in place: its input, Save, Cancel and, when set, Remove. */
-export function FieldEditor({ caseId, f, onDone: close, inRow = false }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void; /** Inside a list that already has its box. */ inRow?: boolean }) {
-  const onDone = () => {
-    close();
-    refocus(f.field);
-  };
-  const save = useSaveField(caseId);
-  const inputId = useId();
-  const noteId = useId();
-  const [draft, setDraft] = useState(f.value ?? "");
-  useUnsavedEdit(draft !== (f.value ?? ""));
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const run = async (next: string | null) => {
-    setBusy(true);
-    setNote(null);
-    const { error } = await save(f, next);
-    setBusy(false);
-    if (error) setNote(error);
-    else onDone();
-  };
-  return (
-    <form
-      className={cn("col-span-full bg-card p-4", inRow ? "sm:px-5" : "border-2 border-foreground")}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onDone();
-      }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run(draft);
-      }}
-    >
-      <label htmlFor={inputId} className="block text-sm font-semibold">
-        <KeepWhole>{f.label}</KeepWhole>
-      </label>{" "}
-      <div className="mt-1">
-        <FieldInput f={f} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} autoFocus />
-      </div>{" "}
-      <p id={noteId} role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
-        {note ?? ""}
-      </p>{" "}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" loading={busy} className="min-h-11">
-          Save
-        </Button>{" "}
-        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onDone} disabled={busy}>
-          Cancel
-        </Button>{" "}
-        {f.value && f.kind !== "yesno" && f.kind !== "basis" ? (
-          <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 text-data-bad-ink" onClick={() => void run(null)} disabled={busy}>
-            Remove
-          </Button>
-        ) : null}
-      </div>
-    </form>
-  );
-}
 
 const SKIP_KEY = (caseId: string) => `pt-myroad-skip-${caseId}`;
 
@@ -525,12 +200,14 @@ export function MyCaseDetails({
   // month's chart (src/lib/visaAvailability.ts), never before the bulletin is read.
   const withVisa = useVisaCurrent([caseData]);
   const roadData = withVisa(caseData);
+  const today = easternDay();
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
   // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
   const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), kind: usePetitionKindOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
+  const { legs, paceOnTheWay } = useRoadLegs(roadData, today);
   const roadHeading = useEditJump(editing);
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
@@ -545,7 +222,6 @@ export function MyCaseDetails({
   const saved = savedForCase(caseData, accountUpdates.receipts);
   // Every deadline still ahead on the road (an RFE's answer, the I-140's filing, a denied PERM's review), the home's
   // own "To do now" rule, first on the page.
-  const today = easternDay();
   const deadlines = roadDeadlines(caseData, today);
   // When the step they're at is likely decided: the cases list's and the timeline's own estimate. The DOL card draws
   // the PERM's and the wage request's (answer), so the card here draws every other step's.
@@ -614,7 +290,7 @@ export function MyCaseDetails({
             {road.ask || road.filled >= road.total ? null : <Progress filled={road.filled} total={road.total} />}
           </div>{" "}
           {editing > 0 ? <p className="mt-1 text-base">Press any date or number to change it. One with a plus is still to add.</p> : null}{" "}
-          <ol className="mt-4" aria-label="Your case, step by step">
+          <ol className="mt-5" aria-label="Your case, step by step">
             {road.steps.map((s, i) => (
               <RoadStep
                 key={s.key}
@@ -624,6 +300,8 @@ export function MyCaseDetails({
                 // The line's card shows while the person waits on it, and once it's current until the next step starts.
                 lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
                 step={s}
+                leg={legs.find((l) => l.step.key === s.key) ?? null}
+                paceOnTheWay={paceOnTheWay}
                 rfeForm={stepRfeForm(s, road.steps)}
                 last={i === road.steps.length - 1}
                 open={open}
@@ -645,7 +323,6 @@ export function MyCaseDetails({
           </ol>
           {road.steps.some((s) => s.key === "recruitment") ? <RecruitmentGuide caseId={caseId} caseData={caseData} /> : null}
         </section>{" "}
-        <YourTimeline caseData={roadData as CaseWithDates} today={today} />{" "}
         {/* What the road reads from the person: after the road itself, which is what they came for. */}
         <section aria-labelledby="about-you">
           <h3 id="about-you" className={SECTION_TITLE}>
@@ -665,7 +342,7 @@ export function MyCaseDetails({
         {/* Optional, and only on a PERM's road: the case page's own questions, never setup's. */}
         {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseData={caseData} /> : null}{" "}
         <div className="empty:hidden">
-          <YourMonths caseData={roadData as CaseWithDates} today={today} />
+          <YourTimeline caseData={roadData as CaseWithDates} today={today} />
           <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />
           <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />
         </div>{" "}
@@ -799,7 +476,7 @@ function YourI539({
       <ul className="mt-3 grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3 [&>*]:min-w-0">
         {fields.map((f) => (
           <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
-            {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} mono={f.kind === "number"} />}
+            {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} />}
           </li>
         ))}
       </ul>
@@ -1062,13 +739,6 @@ function Progress({ filled, total }: { filled: number; total: number }) {
   return <ProgressStrip label="Details added" share={share} done={share} words={words} valueText={words} className="w-40" />;
 }
 
-const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = {
-  done: { words: "Done", cls: "bg-tint text-foreground" },
-  now: { words: "You're here", cls: "bg-foreground text-background" },
-  ahead: { words: "Ahead", cls: "text-muted-foreground" },
-  stopped: { words: "Denied", cls: "bg-data-bad text-black" },
-};
-
 /** The form each step's own request for evidence is on; the I-485 step's work permit and travel document are in folds. */
 const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   adjustment: "I-485",
@@ -1092,11 +762,13 @@ function stepRfeForm(step: MyRoadStep, steps: readonly MyRoadStep[]): StepRfeFor
 }
 const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131", relative: "I-730" };
 
-/** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
+/** One step of the road: its days as a leg, pressed to change them, then its other facts and what the step asks. */
 function RoadStep({
   caseId,
   caseData,
   step,
+  leg: road,
+  paceOnTheWay,
   rfeForm,
   last,
   open,
@@ -1131,6 +803,9 @@ function RoadStep({
   lineCard?: boolean;
   checks: ReceiptChecks;
   step: MyRoadStep;
+  /** The step's days as the timeline draws them, and how they compare. */
+  leg: RoadLeg | null;
+  paceOnTheWay: ReturnType<typeof useRoadLegs>["paceOnTheWay"];
   /** The form a request for evidence on this step is on (stepRfeForm). */
   rfeForm?: StepRfeForm;
   last: boolean;
@@ -1145,7 +820,6 @@ function RoadStep({
   inquiries?: readonly StepInquiry[];
   asksInquiry?: boolean;
 }) {
-  const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(editing > 0);
   const [pressed, setPressed] = useState(editing);
   if (pressed !== editing) {
@@ -1162,23 +836,34 @@ function RoadStep({
   };
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
-  const numbers = step.numbers.filter((n) => n.field !== asked && !folded.has(n.field));
+  const kept = (f: MyCaseField) => f.field !== asked && !folded.has(f.field);
+  const numbers = step.numbers.filter(kept);
   // The day that closes the step: a family road's petition is the I-130, closed by its approval (road.ts's own rule).
   const endField = step.key === "petition" && step.dates.some((d) => d.field === "i130ApprovalDate") ? "i130ApprovalDate" : END[step.key];
   // A denied step doesn't offer its approval to fill in: its denial is the day that closed it.
   const stopped = step.state === "stopped";
-  const dates = step.dates.filter((d) => d.field !== asked && !folded.has(d.field) && !(stopped && d.field === endField && !d.value));
-  const closing = step.dates.find((d) => d.field === endField);
-  // The dates nobody has filled in wait behind one button, so a step isn't a run of empty boxes. A filled one stays on
-  // the page, as does the day a step is waiting on; a single empty one is already one box.
-  const unfilled = dates.filter((d) => !d.value && !(step.state === "now" && d.field === endField));
-  const emptyDates = unfilled.length > 1 ? unfilled : [];
-  const keptDates = dates.filter((d) => !emptyDates.includes(d));
-  // A finished wage request still says how long it's good for, while the PERM isn't filed (road.ts): on the step's own
-  // line, since a finished step's dates are folded.
-  const validUntil = step.dates.find((d) => d.field === "pwdExpirationDate");
+  const dates = step.dates.filter((d) => kept(d) && !(stopped && d.field === endField && !d.value));
+  // The day the step they're at is waiting on is the first one offered.
+  if (step.state === "now") dates.sort((a, b) => Number(b.field === endField) - Number(a.field === endField));
+  const leg = road?.leg.start ? road.leg : null;
+  const ends = new Set([leg?.start?.field, leg?.end?.field].filter((f): f is string => !!f && dates.some((d) => d.field === f)));
+  const offLine = dates.filter((d) => !ends.has(d.field));
+  // What's still to come shows on a folded step too, as does how long a wage is good for while the PERM isn't filed.
+  const coming = offLine.filter((d) => d.value && (d.value >= today || d.field === "pwdExpirationDate"));
+  const changing = dates.find((d) => ends.has(d.field) && d.field === open);
+  /** A date's place on the step: how far off it is, or the day of the wait it fell on and how that compares. */
+  const noteOf = (d: MyCaseField): string | null => {
+    if (d.kind !== "date") return null;
+    if (d.value && d.value > today) return `in ${dayCount(daysBetween(today, d.value))}`;
+    const at = leg?.stops.find((e) => e.field === d.field)?.day ?? null;
+    if (at === null || !road) return null;
+    const pace = paceOnTheWay(road.step, d.field, at)?.text;
+    return `day ${at.toLocaleString("en-US")}${pace ? `, ${pace.charAt(0).toLowerCase()}${pace.slice(1)}` : ""}`;
+  };
   // The step's own box, opened: where the person is, or where a denial stopped the road.
   const shown = step.state === "now" || stopped;
+  const opened = shown || expanded;
+  const trend = road ? stepTrend(road) : null;
   // Each receipt saved on the step, with the updates saved from the person's own USCIS account for it.
   const receipts = step.numbers.flatMap((n) =>
     RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, thing: receiptThing(n.label), lines: saved[n.field as CaseReceiptField]?.lines ?? [], its: saved[n.field as CaseReceiptField] }] : [],
@@ -1191,41 +876,13 @@ function RoadStep({
   const askLater = inquiries.filter(waitsToAsk);
   const tiles = (
     <>
-      {numbers.length > 0 ? (
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
-          {numbers.map((n) =>
-            open === n.field ? <FieldEditor key={n.field} caseId={caseId} f={n} onDone={onClose} /> : <Tile key={n.field} f={n} onOpen={() => press(n.field)} mono />,
-          )}
-        </div>
-      ) : null}{" "}
+      <Facts caseId={caseId} of={step.title} fields={[...numbers, ...offLine]} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} />{" "}
       {nvc ? <CaseNumberPost number={nvc} className="mt-2 text-base" /> : null}{" "}
-      {keptDates.length > 0 ? (
-        <div className={DATE_GRID}>
-          {keptDates.map((d) =>
-            open === d.field ? (
-              <FieldEditor key={d.field} caseId={caseId} f={d} onDone={onClose} />
-            ) : (
-              <Tile key={d.field} f={d} onOpen={() => press(d.field)} short waiting={step.state === "now" && d.field === endField} />
-            ),
-          )}
-        </div>
-      ) : null}{" "}
-      {emptyDates.length === 0 ? null : guidePageOf(emptyDates[0]!.field) ? (
-        <Button type="button" variant="outline" size="sm" className="mt-3 min-h-11" onClick={() => press(emptyDates[0]!.field)}>
-          <PlusIcon weight="bold" aria-hidden="true" />
-          Add a date<span className="sr-only">{` to ${step.title}`}</span>
-        </Button>
-      ) : (
-        <AddDates caseId={caseId} step={step.title} fields={emptyDates} open={open} onToggle={onToggle} onClose={onClose} />
-      )}{" "}
       {(step.folds ?? []).map((fold) => {
         const fields = [...step.numbers, ...step.dates].filter((f) => fold.fields.includes(f.field) && f.field !== asked);
         if (fields.length === 0) return null;
         // Open when it holds anything, or its editor is open: a saved fact is never hidden behind a fold.
         const form = FOLD_RFE[fold.key];
-        // As on the step itself, two or more empty dates wait behind one button.
-        const blank = fields.filter((f) => f.kind === "date" && !f.value);
-        const hidden = blank.length > 1 ? blank : [];
         const opened = fields.some((f) => f.value) || fields.some((f) => f.field === open) || (!!form && !!stepRfeOf(caseData?.rfeEntries, form));
         return (
           <details key={fold.key} open={opened} className="group mt-4 border-t-2 border-border pt-1">
@@ -1233,20 +890,7 @@ function RoadStep({
               <CaretDownIcon className="size-4 fold-caret" weight="bold" aria-hidden="true" />{" "}
               <KeepWhole>{fold.title}</KeepWhole>
             </summary>
-            <div className="mt-1 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 [&>*]:min-w-0">
-              {fields.filter((f) => !hidden.includes(f)).map((f) =>
-                open === f.field ? (
-                  <FieldEditor key={f.field} caseId={caseId} f={f} onDone={onClose} />
-                ) : (
-                  <Tile key={f.field} f={f} onOpen={() => onToggle(f.field)} short={f.kind === "date"} mono={f.kind === "number"} />
-                ),
-              )}
-            </div>{" "}
-            {hidden.length > 0 ? (
-              <div>
-                <AddDates caseId={caseId} step={fold.title} fields={hidden} open={open} onToggle={onToggle} onClose={onClose} />
-              </div>
-            ) : null}{" "}
+            <Facts caseId={caseId} of={fold.title} fields={fields} open={open} onOpen={onToggle} onClose={onClose} noteOf={noteOf} className="mt-1" />{" "}
             {form && caseData ? (
               <div>
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
@@ -1261,60 +905,28 @@ function RoadStep({
     </>
   );
   return (
-    <li className="relative grid grid-cols-[2.75rem_1fr] gap-4 pb-6 [&>*]:min-w-0 last:pb-0" aria-current={current ? "step" : undefined}>
-      {!last ? <span aria-hidden="true" className={cn("absolute bottom-0 left-[20px] top-11 w-[3px]", step.state === "done" ? "bg-foreground" : "bg-foreground/20")} /> : null}{" "}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "relative z-[1] flex size-11 items-center justify-center border-2 border-foreground",
-          step.state === "done" && "bg-foreground text-background",
-          step.state === "now" && "bg-primary text-primary-foreground shadow-hard-sm",
-          stopped && "bg-data-bad text-black",
-          step.state === "ahead" && "bg-card",
-        )}
-      >
-        {step.state === "done" ? <CheckIcon className="size-5" weight="bold" /> : null}
-        {step.state === "now" ? <span className="size-3 bg-foreground" /> : null}
-        {stopped ? <XIcon className="size-5" weight="bold" /> : null}
-      </span>{" "}
-      <div className={cn("min-w-0", step.state === "now" ? "object object-mine p-4 sm:p-5" : stopped ? "object p-4 sm:p-5" : "")}>
-        {/* The step's name with its link beside it; the days it closed go under the name on a phone, whole, and beside it on a computer. */}
-        <div className="grid grid-cols-1 items-center gap-x-3 min-[360px]:grid-cols-[minmax(0,1fr)_auto] sm:flex sm:min-h-11 [&>*]:min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1">
-            <h4 className={cn("font-heading text-xl font-bold", step.state === "ahead" && "text-muted-foreground")}>
-              <KeepWhole>{step.title}</KeepWhole>
-            </h4>{" "}
-            {/* "Done" is for a screen reader alone once the closing day says it beside the tick. */}
-            <span className={step.state === "done" && closing?.value ? "sr-only" : cn("py-0.5 text-sm font-semibold", step.state !== "ahead" && "px-2", chip.cls)}>
-              {beside ? "In progress" : chip.words}
-            </span>
-          </div>{" "}
-          {step.state === "done" && (closing?.value || validUntil?.value) ? (
-            <p className="flex flex-wrap gap-x-3 text-base min-[360px]:order-last min-[360px]:col-span-2 text-muted-foreground sm:order-none">
-              {[closing, validUntil].map((d) =>
-                d?.value ? (
-                  <span key={d.field}>
-                    <KeepWhole>{d.label}</KeepWhole>{" "}
-                    <span className="whitespace-nowrap font-mono">{shortDate(d.value) ?? d.value}</span>
-                  </span>
-                ) : null,
-              )}
-            </p>
-          ) : null}{" "}
-          {!shown && (numbers.length > 0 || dates.length > 0) ? (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={panelId}
-              onClick={() => setExpanded((x) => !x)}
-              className="link inline-flex min-h-11 shrink-0 items-center gap-1.5 text-base font-semibold sm:ml-auto"
-            >
-              {step.state === "done" ? "See or change" : "Add it"}
-              <span className="sr-only">{`: ${step.title}`}</span>
-              <CaretDownIcon className="fold-caret size-4" weight="bold" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>{" "}
+    <StepFrame
+      picture={stepPicture({ key: PICTURE_KEY[step.key] ?? step.key, name: step.title })}
+      color={road?.color ?? "var(--chart-blue)"}
+      title={step.title}
+      Heading="h4"
+      chip={{ ...(step.state === "now" && !beside ? HERE_CHIP : STEP_CHIP[step.state]), state: step.state }}
+      ahead={step.state === "ahead"}
+      here={step.state === "now" && !beside}
+      current={current}
+      last={last}
+      gap={road?.step.gap}
+    >
+        {leg && road ? <LegLine leg={leg} window={road.window} color={road.color} today={today} stopped={stopped} edit={{ fields: ends, onOpen: press }} /> : null}{" "}
+        {changing ? (
+          <div className="mt-3 max-w-md">
+            <FieldEditor key={changing.field} caseId={caseId} f={changing} onDone={onClose} />
+          </div>
+        ) : null}{" "}
+        {trend ? <TrendChip trend={trend} className="mr-5 mt-3" /> : null}{" "}
+        {road?.usual ? <StepUsualLine figure={`Usually ${road.usual.figure}`} source={road.usual.source} className={cn(leg && "mt-3")} /> : null}{" "}
+        {road?.beside?.c.when === "ahead" ? <StepUsualLine figure={aheadWords(road.beside.c, road.beside.lead)} source={besideWords(road.beside.c)} /> : null}{" "}
+        {!opened && coming.length > 0 ? <Facts caseId={caseId} of={step.title} fields={coming} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-4" /> : null}{" "}
         {lineCard && caseData ? (
           // Where the person is in line: their category and country, their priority date and where it came from, both
           // charts against it, the chart USCIS takes I-485s by this month, and the alert (the attorney side's own card).
@@ -1327,8 +939,8 @@ function RoadStep({
         ) : null}{" "}
         {/* Its answer shows whether its rows are open or not, once it has begun or it's where the case is. */}
         {step.key === "recruitment" && caseData && (step.state !== "ahead" || stepStarted(step)) ? <RecruitmentStepAnswer caseData={caseData} className="mt-2" /> : null}{" "}
-        {shown || expanded ? (
-          <div id={panelId}>
+        {opened ? (
+          <div id={panelId} className="mt-5 first:mt-0">
             {step.key === "recruitment" && caseData ? <RecruitmentRows caseData={caseData} /> : tiles}{" "}
             {rfeForm && caseData ? <StepRfe caseId={caseId} caseData={caseData} form={rfeForm} /> : null}
           </div>
@@ -1350,9 +962,15 @@ function RoadStep({
             <StepInquiryLines inquiries={askLater} className="mt-1 pb-2" />
           </Fold>
         ) : null}{" "}
-        {asksInquiry ? <SavedFactAsk uses={["inquiry"]} className="mt-3" /> : null}
-      </div>
-    </li>
+        {asksInquiry ? <SavedFactAsk uses={["inquiry"]} className="mt-3" /> : null}{" "}
+        {!shown && (numbers.length > 0 || offLine.length > 0) ? (
+          <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded((x) => !x)} className="link -mb-2 mt-1 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold">
+            {expanded ? "Show less" : step.state === "ahead" ? "Add it" : "See or change the rest"}
+            <span className="sr-only">{`: ${step.title}`}</span>
+            <CaretDownIcon className="fold-caret size-4" weight="bold" aria-hidden="true" />
+          </button>
+        ) : null}
+    </StepFrame>
   );
 }
 
@@ -1714,9 +1332,6 @@ function StepFacts({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
   return step.state === "now" && caseData ? <StepWordsNote caseData={caseData} className="mt-3" /> : null;
 }
 
-// Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).
-const DATE_GRID = "mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0";
-
 /** The person's line in the visa bulletin: open while they wait on it, and behind its own name once it's current. */
 function LineHere({ folded, children }: { folded: boolean; children: ReactNode }) {
   if (!folded) return <div className="mt-3">{children}</div>;
@@ -1724,87 +1339,6 @@ function LineHere({ folded, children }: { folded: boolean; children: ReactNode }
     <Fold name="line" summary="Your line in the visa bulletin">
       <div className="pb-2 pt-1">{children}</div>
     </Fold>
-  );
-}
-
-/** A step's empty dates behind one button: it lists them, each opening its own input, and takes focus back after. */
-function AddDates({ caseId, step, fields, open, onToggle, onClose }: { caseId: Id<"cases">; step: string; fields: MyRoadStep["dates"]; open: string | null; onToggle: (field: string) => void; onClose: () => void }) {
-  const [expanded, setExpanded] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const listId = useId();
-  const shown = expanded || fields.some((f) => f.field === open);
-  // Two frames on: the editor asks for its own tile first (refocus), which is gone from view once the list shuts.
-  const close = () => {
-    onClose();
-    setExpanded(false);
-    requestAnimationFrame(() => requestAnimationFrame(() => button.current?.focus()));
-  };
-  return (
-    <div className="mt-3">
-      <button
-        ref={button}
-        type="button"
-        aria-expanded={shown}
-        aria-controls={listId}
-        onClick={() => {
-          if (shown) onClose();
-          setExpanded(!shown);
-        }}
-        className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}
-      >
-        <PlusIcon weight="bold" aria-hidden="true" />
-        Add a date<span className="sr-only">{` to ${step}`}</span>
-        <CaretDownIcon className={"fold-caret size-4"} weight="bold" aria-hidden="true" />
-      </button>
-      <div id={listId} className={cn(shown ? DATE_GRID : "hidden")}>
-        {shown
-          ? fields.map((d) =>
-              open === d.field ? (
-                <FieldEditor key={d.field} caseId={caseId} f={d} onDone={close} />
-              ) : (
-                <Tile key={d.field} f={d} onOpen={() => onToggle(d.field)} short />
-              ),
-            )
-          : null}
-      </div>
-    </div>
-  );
-}
-
-/** A saved fact as a tile (its label small, its value large), or, missing, a dashed tile that adds it. */
-export function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: MyCaseField; onOpen: () => void; mono?: boolean; short?: boolean; waiting?: boolean }) {
-  const value = f.value ? (short && f.kind === "date" ? shortDate(f.value) ?? f.value : shown(f)) : null;
-  return (
-    <button
-      type="button"
-      id={tileId(f.field)}
-      onClick={onOpen}
-      className={cn(
-        "flex min-h-16 w-full flex-col justify-center px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        value ? "bg-tint hover:bg-accent" : waiting ? "bg-tint/60 hover:bg-accent" : "border-2 border-dashed border-input hover:border-foreground",
-      )}
-    >
-      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {value || waiting ? null : <PlusIcon className="size-3.5" weight="bold" aria-hidden="true" />}
-        <span className="sr-only">{value ? "Change " : "Add "}</span>
-        <KeepWhole>{f.label}</KeepWhole>
-        {value ? <PencilSimpleIcon className="ml-auto size-3.5 shrink-0" weight="bold" aria-hidden="true" /> : null}
-      </span>{" "}
-      {value ? (
-        <span
-          className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", f.kind === "date" && short && "whitespace-nowrap", mono ? "text-sm" : "text-base")}
-          // A number, a wage or a name (a receipt, an employer) is the person's own: the privacy mask blurs it.
-          data-private={f.kind === "number" || f.kind === "text" || f.kind === "money" || undefined}
-        >
-          {value}
-        </span>
-      ) : null}
-      {!value && waiting ? (
-        <span className="flex items-center gap-1.5 font-semibold text-data-warn-ink">
-          <HourglassMediumIcon className="size-4" weight="bold" aria-hidden="true" /> Waiting
-        </span>
-      ) : null}
-    </button>
   );
 }
 

@@ -33,16 +33,8 @@ import { caseTypeOf } from "@/lib/perm";
 import { toast } from "@/lib/toast";
 import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { cn } from "@/lib/utils";
-import { Tile } from "./MyCaseDetails";
-
-const CONTROL =
-  "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-
-/** The id a Tile of that name carries, so the focus goes back to it once its question closes. */
-const tileId = (field: string) => `my-case-${field}`;
-function refocus(id: string) {
-  requestAnimationFrame(() => document.getElementById(id)?.focus());
-}
+import { CONTROL, refocus, Tile } from "./CaseField";
+import { tileId } from "@/lib/myCase/fields";
 
 /** The questions a request for evidence asks, one at a time, in the order of src/lib/myCase/stepRfe.ts. */
 const RFE_ASKS: Record<StepRfeQuestion, { tile: string; question: string; help: string; optional?: true }> = {
@@ -295,7 +287,7 @@ export function StepRfe({
         <>
           <div className="mt-2 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0">
             {STEP_RFE_QUESTIONS.map((q) => (
-              <Tile key={q} f={{ field: RFE_TILE(q), label: RFE_ASKS[q].tile, kind: "date", value: entry[q] ?? null }} onOpen={() => begin(q)} short />
+              <Tile key={q} f={{ field: RFE_TILE(q), label: RFE_ASKS[q].tile, kind: "date", value: entry[q] ?? null }} onOpen={() => begin(q)} />
             ))}
           </div>{" "}
           {removing ? (
