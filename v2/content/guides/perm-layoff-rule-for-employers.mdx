@@ -2,7 +2,7 @@
 title: "The PERM layoff rule for employers: what counts and what to do"
 description: "What counts as a layoff under 20 C.F.R. § 656.17(k), the six months before filing, which laid-off workers to notify and consider, and what to keep."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-layoff-rule-for-employers.webp"
 imageAlt: "20 C.F.R. § 656.17(k), the layoff rule for PERM employers"
@@ -25,47 +25,59 @@ The duty covers a layoff in the area of intended employment, within 6 months of 
 
 ## Four questions decide whether it applies
 
-The rule applies only when four things are true. The separation was involuntary and without cause, and it was in the area of intended employment. It was in the occupation or a related one, and within the 6 months before filing.
+The rule applies only when all four answers are yes.
 
-<ComparisonTable
-  headers={["Question", "What the rule says", "Citation"]}
-  rows={[
-    ["Was it a layoff?", "Any involuntary separation of one or more employees without cause or prejudice. One person counts. A dismissal for cause doesn't", "20 C.F.R. § 656.17(k)(1) (2025)"],
-    ["In the right place?", "In the area of intended employment: within normal commuting distance of the worksite, and anywhere in the same metropolitan statistical area", "§§ 656.17(k)(1), 656.3"],
-    ["In the right occupation?", "The occupation being certified, or a related one: any occupation \"that requires workers to perform a majority of the essential duties\" of it", "§ 656.17(k)(1) and (2)"],
-    ["In the right window?", "Within the 6 months before the application is filed", "§ 656.17(k)(1)"]
+<StopsFigure
+  title="Ask these about the separation"
+  stops={[
+    { picture: "belongings", words: "Was it a layoff?", note: "Involuntary, without cause or prejudice. One person counts. A dismissal for cause doesn't" },
+    { picture: "map", words: "In the right place?", note: "Normal commuting distance of the worksite, or anywhere in the same metropolitan statistical area" },
+    { picture: "practice", words: "In the right job?", note: "The PERM's occupation, or one with a majority of the same essential duties" },
+    { picture: "date", words: "In the right window?", note: "Within the 6 months before the application is filed" }
+  ]}
+  note="20 C.F.R. § 656.17(k)(1) and (2) (2025), and § 656.3 for the area of intended employment."
+/>
+
+<Fork
+  ask="Is every answer yes?"
+  ways={[
+    { when: "Yes, all four", then: "Notify and consider the laid-off workers", note: "And document the results", tint: "wait", picture: "email" },
+    { when: "One is no", then: "The rule doesn't reach this case", note: "Keep the comparison that shows why", tint: "good", picture: "folder" }
   ]}
 />
 
-All four have to be true for the rule to reach the case. A layoff of accountants doesn't touch a software engineer's PERM unless the jobs share most of their essential duties, and a layoff in another city outside the commuting area doesn't touch it either.
+A layoff of accountants doesn't touch a software engineer's PERM unless the jobs share most of their essential duties. A layoff in another city outside the commuting area doesn't touch it either. A related occupation is any "that requires workers to perform a majority of the essential duties" of the one being certified.
 
 ## The six months run back from filing
 
-The window is measured from the filing date, which at the start of a case is usually months away. So a layoff that's outside the window today can be inside it by the time the ETA-9089 goes in.
+The window is measured from the filing date, which at the start of a case is usually months away.
 
-- Filing on Tuesday, December 1, 2026 looks back to Monday, June 1, 2026.
-- A layoff on Tuesday, September 15, 2026 stays inside the window for any filing through Monday, March 15, 2027.
+<DateRows
+  title="Two windows, on real dates"
+  from="2026-06-01"
+  to="2027-03-15"
+  lines={[{ on: "2026-09-15", label: "is the day of the layoff" }]}
+  rows={[
+    { label: "File on December 1, 2026", on: "2026-06-01", until: "2026-12-01", tint: "wait", note: "The window looks back to June 1, so the layoff is inside it" },
+    { label: "How long that layoff counts", on: "2026-09-15", until: "2027-03-15", tint: "wait", note: "Any filing through Monday, March 15, 2027 has it in the window" }
+  ]}
+/>
 
-That's why intake asks about planned layoffs as well as past ones. A cut announced after recruitment but before filing still lands in the six months.
+So a layoff that's outside the window today can be inside it by the time the ETA-9089 goes in. That's why intake asks about planned layoffs as well as past ones. A cut announced after recruitment but before filing still lands in the six months.
 
 ## What the employer has to do
 
 Identify the laid-off workers the rule reaches and notify each of the job. Then consider each against its requirements, and document the results.
 
-<StepByStep>
-<Step number={1} title="Identify the laid-off workers the rule reaches">
-U.S. workers the employer laid off, in the area, in the occupation or a related one, within the window. The rule asks for "all potentially qualified" ones.
-</Step>
-<Step number={2} title="Notify them of the job">
-Tell each of them about the specific job opportunity in the application. Keep the notice, its date, and how it was sent.
-</Step>
-<Step number={3} title="Consider each of them">
-Review each one against the job's stated requirements, as with any applicant, with the lawful job-related reason recorded for anyone not hired.
-</Step>
-<Step number={4} title="Document the results">
-The rule asks for "the results of the notification and consideration." The recruitment report the employer prepares under § 656.17(g)(1) is the natural place to state them.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Identify them", note: "Laid-off U.S. workers in the area, the occupation or a related one, and the window. The rule says \"all potentially qualified\"" },
+    { picture: "email", words: "Notify them", note: "Tell each one about this job opportunity. Keep the notice, its date and how it was sent" },
+    { picture: "scales", words: "Consider them", note: "Review each against the job's stated requirements, and record the lawful job-related reason for anyone not hired" },
+    { picture: "folder", words: "Document it", note: "\"The results of the notification and consideration\" fit in the recruitment report" }
+  ]}
+  note="The recruitment report is the one the employer prepares under § 656.17(g)(1)."
+/>
 
 ## How the ETA-9089 records it
 
@@ -96,15 +108,51 @@ This is supporting documentation, kept for five years from filing under § 656.
 
 ## What the record shows
 
-As of October 16, 2026, the [denial rates page](/perm-denial-risk) counts 10,222 decided cases in DOL's published files for fiscal years 2024 to 2026 (through the third quarter of 2026) where the employer answered Yes to the layoff question. 56 of them were denied, 0.55%, against 3.20% for all decided cases. That's an association. It says nothing about why those cases were decided as they were.
+Cases that answered yes to the layoff question were denied less often than the rest, as of October 16, 2026.
+
+<BarsFigure
+  label="Share of decided PERM cases that were denied"
+  bars={[
+    { label: "Answered yes to a layoff", sub: "56 of 10,222 cases", value: 0.55, text: "0.55%", tone: "yellow" },
+    { label: "All decided cases", value: 3.2, text: "3.20%", tone: "blue" }
+  ]}
+  counted="DOL's published files for fiscal years 2024 to 2026, through the third quarter of 2026. It's an association. It says nothing about why those cases were decided as they were."
+/>
+
+Our [denial rates page](/perm-denial-risk) keeps the count.
 
 The [layoff answers page](/perm-layoff-disclosures) counts every employer's answer to question G.12, year by year from fiscal year 2015, from the same files.
 
-The [layoff notices page](/layoffs) lists WARN Act notices from 47 states and DC, matched by name to PERM employers. A WARN notice and a § 656.17(k) layoff are different things: WARN covers large layoffs and closings under labor law, while § 656.17(k) reaches one involuntary separation. A cut too small for a WARN notice can still be inside the PERM rule, and a WARN notice at another site or in another occupation can be outside it.
+The [layoff notices page](/layoffs) lists WARN Act notices from 47 states and DC, matched by name to PERM employers. A WARN notice and a layoff under this rule are different things:
+
+<SideBySide
+  sides={[
+    { name: "A WARN notice", picture: "news" },
+    { name: "A § 656.17(k) layoff", picture: "belongings" }
+  ]}
+  rows={[
+    { what: "What it covers", cells: ["Large layoffs and closings, under labor law", "One involuntary separation is enough"] },
+    { what: "Where they part", cells: ["One at another site or in another occupation can be outside the PERM rule", "One too small for a WARN notice can still be inside it"] }
+  ]}
+/>
 
 ## A change that's proposed and not yet in force
 
-DOL's PERM proposal (RIN 1205-AC29) was published on November 17, 2026, with a comment deadline of January 19, 2027 (91 Fed. Reg. 73916 (Nov. 17, 2026)). It would replace the notify-and-consider duty with a bar: an employer that laid off U.S. workers in the same or a similar job in the area couldn't file for 2 years. Nothing changes until a final rule takes effect, so the rule above is the rule. [What the proposal would change](/blog/proposed-perm-rule-rin-1205-ac29) sets it beside today's rules.
+DOL has proposed replacing the notify-and-consider duty with a bar. Nothing changes until a final rule takes effect.
+
+<SideBySide
+  sides={[
+    { name: "Today's rule" },
+    { name: "DOL's proposal", sub: "Published November 17, 2026" }
+  ]}
+  rows={[
+    { what: "After a layoff in the same or a similar job in the area", cells: ["The employer can file. It notifies and considers the laid-off U.S. workers", "The employer couldn't file for 2 years"] },
+    { what: "In force?", cells: [{ text: "Yes", tint: "good" }, { text: "Not yet. It has a comment deadline of January 19, 2027", tint: "wait" }] }
+  ]}
+  note="RIN 1205-AC29, 91 Fed. Reg. 73916 (Nov. 17, 2026)."
+/>
+
+[What the proposal would change](/blog/proposed-perm-rule-rin-1205-ac29) sets it beside today's rules.
 
 ## What this guide can't decide
 

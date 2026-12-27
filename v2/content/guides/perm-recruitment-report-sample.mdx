@@ -2,7 +2,7 @@
 title: "PERM recruitment report: what DOL requires, with a sample"
 description: "What 20 C.F.R. § 656.17(g)(1) requires in a PERM recruitment report, a sample report to adapt with the rule beside each part, and a checklist."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-recruitment-report-sample.webp"
 imageAlt: "20 C.F.R. § 656.17(g), the recruitment report DOL requires"
@@ -27,28 +27,39 @@ The employer must prepare a recruitment report "signed by the employer or the em
 
 The report is signed by the employer or its representative and lists every recruitment step, what each produced, the hires, and the U.S. workers rejected by reason.
 
-<ComparisonTable
-  headers={["Part", "What it says", "Rule"]}
-  rows={[
-    ["Signature", "Signed by the employer, or by the person who normally interviews or considers applicants for jobs like this one when no labor certification is involved", "§§ 656.17(g)(1), 656.10(b)(2)(ii)"],
-    ["Steps undertaken", "Every § 656.17(e) recruitment step, with its source and dates: the job order, both print ads, and the three additional steps for a professional occupation", "§ 656.17(e)"],
-    ["Notice of filing", "Where and when the notice was posted or provided. It sits beside the recruitment steps on its own rule and is never the first step", "§ 656.10(d)"],
-    ["Results achieved", "What each step produced: applications or resumes received, by source", "§ 656.17(g)(1)"],
-    ["Hires", "How many applicants were hired", "§ 656.17(g)(1)"],
-    ["Rejections", "How many U.S. workers were rejected, grouped by each lawful job-related reason", "§ 656.17(g)(1)"],
-    ["Where it goes", "Kept in the file and produced if DOL asks. It isn't filed with the ETA-9089", "§§ 656.17(a)(3), 656.10(f)"]
+<MarkedPaper
+  paper="A recruitment report, part by part"
+  boxes={[
+    { name: "Steps undertaken, § 656.17(e)", value: "The job order, both print ads and the three additional steps, each with its source and dates", wide: true },
+    { name: "Notice of filing, § 656.10(d)", value: "Where and when it was posted or provided", wide: true },
+    { name: "Results, § 656.17(g)(1)", value: "Applications received, by source" },
+    { name: "Hires, § 656.17(g)(1)", value: "How many" },
+    { name: "Rejections, § 656.17(g)(1)", value: "How many U.S. workers, under each lawful job-related reason", wide: true, mark: "The part DOL can ask to see behind" },
+    { name: "Signature, § 656.10(b)(2)(ii)", value: "The employer, or the person who normally considers applicants for jobs like this one when no labor certification is involved", wide: true }
   ]}
+  note="It stays in the employer's file and is produced if DOL asks. It isn't filed with the ETA-9089 (§§ 656.17(a)(3), 656.10(f)). The notice of filing runs on its own rule and is never the first recruitment step."
 />
 
-Two other lines in the same part of the regulation shape how the report reads.
+### Who can consider the applicants
 
-The first is who considers the applicants. Under 20 C.F.R. § 656.10(b)(2)(i), the foreign worker and the worker's attorney or agent may not interview or consider U.S. workers for the job, unless that attorney or agent is the employer's representative in the sense of § 656.10(b)(2)(ii): "the person who normally interviews or considers, on behalf of the employer, applicants for job opportunities such as that offered the alien."
+The foreign worker and the worker's attorney or agent may not interview or consider U.S. workers for the job (20 C.F.R. § 656.10(b)(2)(i)).
 
-The report's signer and the person who reviewed the resumes should be that person, and the report can say so.
+The exception is an attorney or agent who is "the person who normally interviews or considers, on behalf of the employer, applicants for job opportunities such as that offered the alien" (§ 656.10(b)(2)(ii)). The report's signer and the person who reviewed the resumes should be that person, and the report can say so.
 
-The second is that training counts. Under § 656.17(g)(2), a U.S. worker is able and qualified if they "can acquire the skills necessary to perform the duties involved in the occupation during a reasonable period of on-the-job training." Rejecting someone for a gap they could close that way isn't a lawful job-related reason. Each rejection reason in the report should tie to a requirement stated on the ETA-9089.
+### When a rejection reason holds
 
-The resumes also follow the report. After reading the report, the Certifying Officer "may request the U.S. workers' resumes or applications, sorted by the reasons the workers were rejected" (§ 656.17(g)(1)). Sort the file by the same reasons the report uses, so a request is answered from the folder rather than rebuilt.
+Each reason should tie to a requirement stated on the ETA-9089, and training counts.
+
+<Fork
+  ask="What does the applicant lack?"
+  ways={[
+    { when: "A stated requirement", then: "It can be a lawful job-related reason", note: "If on-the-job training can't close the gap in a reasonable time", tint: "good", picture: "folder" },
+    { when: "A skill they could learn", then: "It isn't a lawful reason", note: "They count as able and qualified", tint: "bad", picture: "books" }
+  ]}
+  note="§ 656.17(g)(2): a U.S. worker is able and qualified who &quot;can acquire the skills necessary to perform the duties involved in the occupation during a reasonable period of on-the-job training.&quot;"
+/>
+
+After reading the report, the Certifying Officer "may request the U.S. workers' resumes or applications, sorted by the reasons the workers were rejected" (§ 656.17(g)(1)). Sort the file by the same reasons the report uses, and a request is answered from the folder.
 
 ## A sample report to adapt
 
