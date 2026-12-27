@@ -26,7 +26,7 @@ TABLE = "community_asylum_posts"
 DAYS = ("filed", "fingerprints", "interview", "decided")
 FACTS = (*DAYS, "outcome", "office")
 COLUMNS = ("source", "key", *FACTS)
-# How many of its days two tellings must share to be one case.
+# How many of its days make two tellings one case whatever else they say.
 SAME_DAYS = 2
 # Each of the totals' waits, by the two days it runs between.
 WAITS = {"filedToFingerprints": ("filed", "fingerprints"), "filedToInterview": ("filed", "interview"),
@@ -152,9 +152,10 @@ def check(record: dict) -> None:
 
 
 def _same_case(a: dict, b: dict) -> bool:
-    """Whether two posters tell one case: two of its days the same. One shared day joins nothing, or a guess of a day
-    would take the place of the case it guessed at."""
-    return sum(1 for d in DAYS if a.get(d) and a.get(d) == b.get(d)) >= SAME_DAYS
+    """Whether two posters tell one case, by the site's own rule (sameAsylumCase in convex/lib/asylumTimeline.ts): two of its
+    days the same, or one the same and nothing they both hold that differs. It says only who a post is about."""
+    days = sum(1 for d in DAYS if a.get(d) and a.get(d) == b.get(d))
+    return days >= SAME_DAYS or (days == 1 and all(not a.get(f) or not b.get(f) or a[f] == b[f] for f in FACTS))
 
 
 def _told_already(post: dict, row: dict) -> bool:
