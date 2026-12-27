@@ -70,7 +70,7 @@ export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailDa
 
   return (
     <section aria-label="Immigration court" className="detail-card">
-      <div className="detail-card-head ch-muted">
+      <div className="detail-card-head">
         <h2 className="flex items-center gap-1.5">
           <GavelIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Immigration court

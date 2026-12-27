@@ -1131,31 +1131,56 @@ details:not([open]) > summary .fold-caret,
 
 .detail-card {
   background: var(--card);
+  border: 2px solid var(--object-border);
   overflow: hidden;
 }
 
-/* A card's heading row: a band in its stage's colour on top, ink otherwise. */
-.detail-card-head.ch-pwd { border-top-color: var(--stage-pwd); }
-.detail-card-head.ch-rec { border-top-color: var(--stage-recruitment); }
-.detail-card-head.ch-eta { border-top-color: var(--stage-eta9089); }
-.detail-card-head.ch-i140 { border-top-color: var(--stage-i140); }
-.detail-card-head.ch-muted { border-top-color: var(--stage-closed); }
-.detail-card-head.ch-i485 { border-top-color: var(--stage-i485); }
-.detail-card-head.ch-consular { border-top-color: var(--stage-consular); }
-.detail-card-head.ch-i130 { border-top-color: var(--stage-i130); }
+/* A card's heading row: its icon on a square in its stage's colour (the brand's green where it's no stage's), its name,
+   and a line under both. */
 .detail-card-head {
+  --stage: var(--primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 12px 20px;
-  border-top: 4px solid var(--foreground);
+  min-height: 48px;
+  padding-right: 16px;
+  border-bottom: 2px solid var(--object-border);
   font-family: var(--font-heading);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--foreground);
 }
+.detail-card-head.ch-pwd { --stage: var(--stage-pwd); }
+.detail-card-head.ch-rec { --stage: var(--stage-recruitment); }
+.detail-card-head.ch-eta { --stage: var(--stage-eta9089); }
+.detail-card-head.ch-i140 { --stage: var(--stage-i140); }
+.detail-card-head.ch-i485 { --stage: var(--stage-i485); }
+.detail-card-head.ch-consular { --stage: var(--stage-consular); }
+.detail-card-head.ch-i130 { --stage: var(--stage-i130); }
+/* Its name breaks onto a second line before a button beside it does. */
+.detail-card-head :is(h2, h3) { display: flex; flex: 1 1 0; align-items: center; align-self: stretch; gap: 12px; min-width: 11rem; }
+.detail-card-head :is(h2, h3) > svg:first-child {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 48px;
+  height: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border-right: 2px solid var(--object-border);
+  background: color-mix(in oklab, var(--stage) 26%, var(--card));
+}
+.detail-card-head :is(h2, h3):not(:has(> svg:first-child)) { padding-left: 16px; }
+/* Inside a road's step it's a part of the step's own box: a line over it, and no second edge around it. */
+.step-body .detail-card { border-width: 2px 0 0; border-color: var(--border); padding-top: 12px; }
+.step-body .detail-card-head { padding-right: 0; border-bottom: 0; }
+.step-body .detail-card-head :is(h2, h3) { align-self: center; }
+.step-body .detail-card-head :is(h2, h3) > svg:first-child { align-self: center; width: 40px; min-height: 0; height: 40px; padding: 0 8px; border: 2px solid var(--object-border); }
+.step-body .detail-card > :not(.detail-card-head) { margin-inline: -16px; }
+@media (min-width: 640px) { .step-body .detail-card > :not(.detail-card-head) { margin-inline: -20px; } }
 
 .detail-card-head .head-badge {
   display: inline-flex;
@@ -1173,8 +1198,8 @@ details:not([open]) > summary .fold-caret,
 
 .detail-card-body { padding: 16px 20px; }
 
-/* Field grid: label over value, three across from 640px. */
-.field-grid { display: grid; grid-template-columns: 1fr; }
+/* Field grid: label over value, three across from 640px. Its last row's line falls under the card's own edge. */
+.field-grid { display: grid; grid-template-columns: 1fr; margin-bottom: -1px; }
 @media (min-width: 640px) { .field-grid { grid-template-columns: 1fr 1fr 1fr; } }
 .field-cell {
   padding: 14px 20px;
@@ -1304,8 +1329,8 @@ details:not([open]) > summary .fold-caret,
 .recruit-icon.pending { background: var(--muted); color: var(--muted-foreground); }
 
 /* Window cards */
-.win-card { border: 1px solid var(--border); background: var(--card); overflow: hidden; }
-.win-accent { height: 3px; }
+.win-card { border: 2px solid var(--object-border); background: var(--card); overflow: hidden; }
+.win-accent { height: 6px; }
 .win-inner { padding: 20px 24px; }
 .win-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .win-title { font-size: 0.875rem; color: var(--muted-foreground); }

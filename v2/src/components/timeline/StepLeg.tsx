@@ -103,7 +103,7 @@ export function StepFrame({ id, picture, color, title, Heading, chip, ahead, her
           </span>
         </div>{" "}
         {/* A step with nothing to say yet is its name alone: an empty body takes no room. */}
-        <div className="col-span-2 min-w-0 border-t-2 border-foreground/15 px-4 py-4 not-has-[*]:hidden sm:col-span-1 sm:border-t-0 sm:px-6 sm:pb-6 sm:pt-0">{children}</div>
+        <div className="step-body col-span-2 min-w-0 border-t-2 border-foreground/15 px-4 py-4 not-has-[*]:hidden sm:col-span-1 sm:border-t-0 sm:px-6 sm:pb-6 sm:pt-0">{children}</div>
       </div>
       {last ? null : <span aria-hidden="true" className="ml-9 block h-5 border-l-4 border-dotted border-foreground/45 sm:ml-12" />}
     </li>
