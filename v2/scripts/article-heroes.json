@@ -2224,5 +2224,10 @@
     "drawing": "calculator",
     "credit": "Drawing: PERM Tracker",
     "alt": "A calculator"
+  },
+  "changelog/when-your-perm-can-be-filed": {
+    "drawing": "cap",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A graduation cap"
   }
 }

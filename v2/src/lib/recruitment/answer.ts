@@ -42,7 +42,7 @@ export function stillNeeded(part: RecruitmentPart, days: RecruitmentDays): strin
 }
 
 const NO_DEGREE = "If the job needs a bachelor's degree, add its extra steps too: they can move these days.";
-const NO_WAGE_DAY = "Add the day your wage request was decided too. It can bring the last day forward.";
+const NO_WAGE_DAY = "Add the day your wage request was decided too. It can make the last day to file earlier.";
 
 export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, today: string): RecruitmentAnswer {
   const days = recruitmentDaysOf(caseData);
