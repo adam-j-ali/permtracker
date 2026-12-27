@@ -3,11 +3,10 @@
 import { PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { WAGE_PAGE, type GuidePageKey } from "@/lib/recruitment/guide";
+import { RECRUITMENT_GUIDE, WAGE_PAGE, type GuidePageKey } from "@/lib/recruitment/guide";
 import { stateName } from "@/lib/usStateNames";
 
 import { JobWages } from "./JobWages";
-import { RECRUITMENT_GUIDE } from "./recruitmentGuide/RecruitmentGuide";
 import { useGuideAddress } from "./recruitmentGuide/useGuideAddress";
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");

@@ -7,12 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Fold } from "@/components/ui/fold";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 import { PERM_SUBJECTS, permRows, type PermFacts } from "@/lib/myCase/permRows";
-import { PERM_PAGE } from "@/lib/recruitment/guide";
+import { PERM_PAGE, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { easternDay } from "@/lib/time";
 
 import { LayoffNotices } from "./LayoffCheckCard";
 import { GUIDE_ROWS, GuideRow } from "./recruitmentGuide/GuideRow";
-import { RECRUITMENT_GUIDE } from "./recruitmentGuide/RecruitmentGuide";
 import { useGuideAddress } from "./recruitmentGuide/useGuideAddress";
 
 /**

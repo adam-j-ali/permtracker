@@ -75,7 +75,7 @@ export function validateDenialReview(input: DenialReviewValidationInput): Valida
     warnings.push(warning(
       'V-DEN-03',
       'eta9089_balca_request_date',
-      `BALCA review requested ${balca}, after ${calculateBalcaRequestDeadline(upheld)}: DOL takes it within ${DENIAL_REVIEW_DAYS} days of the reconsideration notice.`,
+      `BALCA review requested ${inWords(balca)}, after ${inWords(calculateBalcaRequestDeadline(upheld))}: DOL takes it within ${DENIAL_REVIEW_DAYS} days of the reconsideration notice.`,
       "DOL's PERM FAQ Round 14",
     ));
   }

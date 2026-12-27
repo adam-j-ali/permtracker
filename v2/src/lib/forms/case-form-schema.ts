@@ -171,6 +171,11 @@ const additionalRecruitmentMethodSchema = z.object({
   subEntries: z.array(subEntrySchema).optional(),
 });
 
+/** V-RFI-03 and V-RFE-03 on a request already answered: the validators judge each list's open one alone. */
+const answeredOnceItCame = (e: { receivedDate: string; responseSubmittedDate?: string }) =>
+  !e.responseSubmittedDate || e.responseSubmittedDate >= e.receivedDate;
+const ANSWERED_TOO_EARLY = { path: ['responseSubmittedDate'], message: "It can't be answered before the day it came" };
+
 /**
  * RFI entry schema - due date filled in as received + 30 days, replaced by the day DOL's letter prints.
  * One active entry at a time (no responseSubmittedDate).
@@ -184,7 +189,7 @@ const rfiEntrySchema = z.object({
   responseDueDate: isoDateSchema, // Filled in: +30 days
   responseSubmittedDate: optionalIsoDateSchema,
   createdAt: z.number(),
-});
+}).refine(answeredOnceItCame, ANSWERED_TOO_EARLY);
 
 /**
  * RFE entry schema - editable due date.
@@ -203,7 +208,7 @@ const rfeEntrySchema = z.object({
   form: z.enum(RFE_ENTRY_FORMS).optional(),
   // A notice of intent to deny or revoke instead of a request (convex/lib/laterDecisions.ts)
   notice: z.enum(REQUEST_NOTICES).optional(),
-});
+}).refine(answeredOnceItCame, ANSWERED_TOO_EARLY);
 
 /**
  * An immigration court hearing (convex/lib/courtHearings.ts): its day and its kind, and nothing typed, so no field

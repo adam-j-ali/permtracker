@@ -299,11 +299,11 @@ export function useCaseFormState({ mode, side = "firm", caseId, initialData, onS
       handleChange(field, value || undefined);
       const clearedFields = triggerCalculation(field as keyof CaseFormData, value);
       for (const cleared of clearedFields) {
-        toast.info(cleared.reason, { duration: 4000 });
+        toast.info((side === "own" && cleared.ownReason) || cleared.reason, { duration: 4000 });
       }
       // Validation happens on blur (handleFieldBlur) to prevent error flash while typing
     },
-    [handleChange, triggerCalculation]
+    [handleChange, side, triggerCalculation]
   );
 
   const handleFieldBlur = useCallback(

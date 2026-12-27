@@ -564,6 +564,15 @@ describe("extractStepSpans", () => {
     expect(span({ i140ReceiptDate: "2026-03-01", i140DenialDate: "2026-03-02" })).toEqual([["i140", "2026-03-01", "2026-03-02", "1 day"]]);
   });
 
+  it("runs recruitment from its first step to the day the last one ends, and to today while one is still up or missing", () => {
+    const days = { pwdDeterminationDate: "2026-07-14", sundayAdFirstDate: "2026-08-30", sundayAdSecondDate: "2026-09-13", noticeOfFilingStartDate: "2026-09-01", noticeOfFilingEndDate: "2026-09-15" };
+    const jobOrder = { jobOrderStartDate: "2026-08-31", jobOrderEndDate: "2026-09-30" };
+    expect(span(days)).toEqual([["recruitment", "2026-08-30", "2026-12-22", "Day 114"]]);
+    expect(span({ ...days, ...jobOrder })).toEqual([["recruitment", "2026-08-30", "2026-09-30", "31 days"]]);
+    expect(span({ ...days, ...jobOrder }, "2026-09-20")).toEqual([["recruitment", "2026-08-30", "2026-09-20", "Day 21"]]);
+    expect(span({ ...days, eta9089FilingDate: "2026-12-01" }).map((s) => s[0])).toEqual(["eta9089"]);
+  });
+
   it("never runs a step to today on a closed case, or once a later step shows it ended", () => {
     expect(span({ eta9089FilingDate: "2025-01-10", caseStatus: "closed" })).toEqual([]);
     expect(span({ eta9089FilingDate: "2025-01-10", i140FilingDate: "2026-06-01", i140ApprovalDate: "2026-07-01" })).toEqual([

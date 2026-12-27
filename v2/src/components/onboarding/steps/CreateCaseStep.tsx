@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddByNumberFields, useAddByNumber } from "@/components/cases/AddByNumberDialog";
+import { CarriedDatesLine } from "@/components/cases/CarriedDatesLine";
 import { useOnboarding } from "../OnboardingProvider";
 import { captureError } from "@/lib/sentry";
 import { analytics } from "@/lib/analytics";
-import { CalendarCheckIcon, CaretDownIcon } from "@phosphor-icons/react";
-import { carriedSummary, forgetCarried } from "@/lib/carriedCase";
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { forgetCarried } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
 import { plainError } from "@/lib/caseWriteErrors";
@@ -158,12 +159,9 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
           </button>
           <div id={handId} hidden={!handOpen} className="mt-3 max-w-sm">
             {carried ? (
-              <div className="mb-6 flex w-full items-start gap-3 border-2 border-border bg-tint p-3 text-sm">
-                <CalendarCheckIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
-                <p>
-                  From the deadline calculator: {carriedSummary(carried)}. They&rsquo;re saved with this case.
-                </p>
-              </div>
+              <CarriedDatesLine dates={carried} className="mb-6 w-full border-2 border-border bg-tint p-3 text-sm">
+                They&rsquo;re saved with this case.
+              </CarriedDatesLine>
             ) : null}{" "}
 
             <div className="mb-6 space-y-4">

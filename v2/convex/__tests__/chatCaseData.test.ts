@@ -5,6 +5,9 @@ import {
   setupSchedulerTests,
 } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { OWN_CASE_ROLE } from "../lib/audience";
+import { EMPLOYER_KEPT_FIELDS } from "../lib/perm/recruitment/employerKept";
+import { buildDefaultProfile } from "../lib/userDefaults";
 
 /**
  * Freeze "today" to a fixed weekday so deadline math is deterministic.
@@ -695,6 +698,21 @@ describe("queryCases", () => {
       expect(getCases(all)[0]).not.toHaveProperty("employerFein");
       const asked = await asUser.query(api.chatCaseData.queryCases, { fields: ["employerFein", "employerName"] });
       expect(getCases(asked)[0]).not.toHaveProperty("employerFein");
+    });
+
+    it("tells who applied to the firm's assistant and never to the person whose job it was, whose days read as last days", async () => {
+      for (const [jobTitle, told] of [["Immigration Attorney", true], [OWN_CASE_ROLE, false]] as const) {
+        const t = createTestContext();
+        const as = await createAuthenticatedContext(t, "Test User");
+        await as.run(async (ctx) => {
+          await ctx.db.insert("userProfiles", { ...buildDefaultProfile(as.userId), jobTitle });
+          await ctx.db.insert("cases", { ...createCaseData({ pwdExpirationDate: getDaysFromNow(20) }), pwdDeterminationDate: getDaysFromNow(-100), recruitmentNotes: "Two applied", recruitmentSummaryCustom: "None was qualified", userId: as.userId });
+        });
+        const [all] = getCases(await as.query(api.chatCaseData.queryCases, { returnAllFields: true }));
+        const [asked] = getCases(await as.query(api.chatCaseData.queryCases, { fields: [...EMPLOYER_KEPT_FIELDS] }));
+        for (const c of [all, asked]) for (const field of EMPLOYER_KEPT_FIELDS) expect(field in c!).toBe(told);
+        expect(JSON.stringify(all!.deadlines).includes("Last day the wage determination is valid")).toBe(!told);
+      }
     });
 
     it("never hands an immigration court or its hearings to the assistant", async () => {

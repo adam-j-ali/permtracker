@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { NewTabLink } from "@/components/ui/new-tab-link";
 import { FILING_WINDOW_WAIT_DAYS, getFirstRecruitmentDate, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
 import { partDays, recruitmentAnswer, stillNeeded } from "@/lib/recruitment/answer";
 import { GUIDE_PAGES, guidePage, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
@@ -112,6 +113,9 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
       ) : null}
       {spans.length > 0 ? <OneLineOfTime spans={spans} today={today} /> : null}
       <SameMonthLine began={getFirstRecruitmentDate(days)} />
+      <NewTabLink href="/perm-recruitment" className="min-h-11 text-base font-semibold">
+        How long others took, and where they advertised
+      </NewTabLink>
     </div>
   );
 }

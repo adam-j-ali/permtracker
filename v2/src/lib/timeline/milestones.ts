@@ -24,10 +24,13 @@ import {
 } from "./types";
 import {
   buildDeadlineInput,
+  getFirstRecruitmentDate,
   getReadyToFileDate,
   isDeadlineActive,
   needsLaborCertification,
   namedRfeForm,
+  recruitmentDaysOf,
+  recruitmentStanding,
   requestNoun,
   rfeFormOf,
   secondAdInJournal,
@@ -241,21 +244,45 @@ export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
 // Step spans
 // ============================================================================
 
+/** A step's first day, and its last once it's over. */
+interface StepDays {
+  start: string;
+  end?: string;
+  denied?: boolean;
+}
+
+/** An agency's step runs from the first of `from` on the case to the first of `to`. */
+const filed =
+  (from: readonly (keyof CaseWithDates)[], to: readonly (keyof CaseWithDates)[]) =>
+  (c: CaseWithDates): StepDays | null => {
+    const held = (fields: readonly (keyof CaseWithDates)[]) => fields.find((f) => typeof c[f] === "string" && c[f] !== "");
+    const [start, end] = [held(from), held(to)];
+    return start ? { start: c[start] as string, end: end && (c[end] as string), denied: end?.endsWith("DenialDate") } : null;
+  };
+
+/** The employer's own step, recruitment: from its first ad or posting to the day the last one ends. */
+function recruited(c: CaseWithDates, today: string): StepDays | null {
+  const days = recruitmentDaysOf({ ...c });
+  const start = getFirstRecruitmentDate(days);
+  const { over, overOn } = recruitmentStanding(days, today);
+  return start ? { start, end: over ? overOn : undefined } : null;
+}
+
 const STEPS: readonly {
   stage: RangeBar["stage"];
   name: string;
-  from: readonly (keyof CaseWithDates)[];
-  to: readonly (keyof CaseWithDates)[];
+  days: (c: CaseWithDates, today: string) => StepDays | null;
   /** A date that can only follow this step: with one entered, the step is over even with no decision entered. */
   after: readonly (keyof CaseWithDates)[];
   /** The next filing is made, by its day or by its number (convex/lib/perm/filed.ts): the step is over too. */
   passed?: (c: CaseWithDates) => boolean;
 }[] = [
-  { stage: "pwd", name: "Wage request", from: ["pwdFilingDate"], to: ["pwdDeterminationDate"], after: [], passed: eta9089Filed },
-  { stage: "eta9089", name: "PERM", from: ["eta9089FilingDate"], to: ["eta9089CertificationDate", "eta9089DenialDate"], after: [], passed: i140Filed },
-  { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
-  { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
-  { stage: "i485", name: "I-485", from: ["i485FilingDate", "i485ReceiptDate"], to: ["i485ApprovalDate", "i485DenialDate"], after: ["cardProducedDate", "cardReceivedDate"] },
+  { stage: "pwd", name: "Wage request", days: filed(["pwdFilingDate"], ["pwdDeterminationDate"]), after: [], passed: eta9089Filed },
+  { stage: "recruitment", name: "Recruitment", days: recruited, after: [], passed: eta9089Filed },
+  { stage: "eta9089", name: "PERM", days: filed(["eta9089FilingDate"], ["eta9089CertificationDate", "eta9089DenialDate"]), after: [], passed: i140Filed },
+  { stage: "i130", name: "I-130", days: filed(["i130FilingDate", "i130ReceiptDate"], ["i130ApprovalDate", "i130DenialDate"]), after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
+  { stage: "i140", name: "I-140", days: filed(["i140FilingDate", "i140ReceiptDate"], ["i140ApprovalDate", "i140DenialDate"]), after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
+  { stage: "i485", name: "I-485", days: filed(["i485FilingDate", "i485ReceiptDate"], ["i485ApprovalDate", "i485DenialDate"]), after: ["cardProducedDate", "cardReceivedDate"] },
 ];
 
 export interface StepSpan extends RangeBar {
@@ -265,43 +292,38 @@ export interface StepSpan extends RangeBar {
   name: string;
   /** The same days as a number. */
   count: number;
-  /** Whether it's still at the agency, and how it ended when a denial's day was entered. */
+  /** Whether it's still under way, and how it ended when a denial's day was entered. */
   outcome: "waiting" | "decided" | "denied";
 }
 
 /**
- * How long each step at DOL or USCIS took, from its filing to its decision, or to today while it's still pending. A
- * closed case has no pending step, and neither does one whose next step already happened: its decision's day just
- * wasn't entered.
+ * How long each step took, or to today while it's still under way: one at DOL or USCIS from its filing to its decision,
+ * recruitment from its first ad or posting to its last day. A closed case has nothing under way, and neither does a step
+ * whose next one already happened: the day it ended just wasn't entered.
  */
 export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string | null }, today: string): StepSpan[] {
-  const held = (f: keyof CaseWithDates) => typeof caseData[f] === "string" && !!caseData[f];
-  const first = (fields: readonly (keyof CaseWithDates)[]) => {
-    const f = fields.find(held);
-    return f ? (caseData[f] as string) : null;
-  };
   const spans: StepSpan[] = [];
   for (const s of STEPS) {
-    const start = first(s.from);
-    if (!start) continue;
-    const decided = first(s.to);
-    if (!decided && (caseData.caseStatus === "closed" || first(s.after) || s.passed?.(caseData))) continue;
-    const end = decided ?? today;
-    const n = daysBetween(start, end);
+    const step = s.days(caseData, today);
+    if (!step) continue;
+    const over = step.end !== undefined;
+    if (!over && (caseData.caseStatus === "closed" || s.after.some((f) => !!caseData[f]) || s.passed?.(caseData))) continue;
+    const end = step.end ?? today;
+    const n = daysBetween(step.start, end);
     if (n < 0) continue;
     const days = `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
     const name = s.stage === "i140" ? petitionFormOf(caseData) : s.name;
     spans.push({
       field: `${s.stage}Step`,
-      label: `${name}, ${days}${decided ? "" : " so far"}`,
-      startDate: start,
+      label: `${name}, ${days}${over ? "" : " so far"}`,
+      startDate: step.start,
       endDate: end,
       stage: s.stage,
       color: STAGE_COLORS[s.stage],
-      days: decided ? days : `Day ${n.toLocaleString("en-US")}`,
+      days: over ? days : `Day ${n.toLocaleString("en-US")}`,
       name,
       count: n,
-      outcome: !decided ? "waiting" : s.to.find(held)!.endsWith("DenialDate") ? "denied" : "decided",
+      outcome: !over ? "waiting" : step.denied ? "denied" : "decided",
     });
   }
   return shownOnRoad(caseData, spans);

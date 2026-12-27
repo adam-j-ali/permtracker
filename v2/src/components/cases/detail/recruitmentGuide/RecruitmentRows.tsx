@@ -3,12 +3,11 @@
 import { easternDay } from "@/lib/time";
 import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { partDays, recruitmentAnswer } from "@/lib/recruitment/answer";
-import { FILING_DAYS_PAGE, GUIDE_PAGES } from "@/lib/recruitment/guide";
+import { FILING_DAYS_PAGE, GUIDE_PAGES, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { stateName } from "@/lib/usStateNames";
 
 import { GUIDE_ROWS, GuideRow } from "./GuideRow";
 import { RecruitmentAnswerText } from "./RecruitmentAnswerText";
-import { RECRUITMENT_GUIDE } from "./RecruitmentGuide";
 import { useGuideAddress } from "./useGuideAddress";
 
 /** The answer on the recruitment step itself, whether or not its rows are open; a filed PERM has nothing left to say. */

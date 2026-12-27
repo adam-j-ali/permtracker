@@ -39,6 +39,12 @@ export function extraStepEvents(c: object): { label: string; date: string }[] {
   return [...began, ...ends];
 }
 
+/** Every day is in and the last step hasn't ended yet: recruitment is still under way, whatever the stage says. */
+export function recruitmentStillRunning(c: object): boolean {
+  const { complete, over } = standingOf(c);
+  return complete && !over;
+}
+
 /** The day the last step ends, once every day is in; else the one saved on the case (an import can hold only that). */
 export function recruitmentEndEvents(c: object): { label: string; date: string }[] {
   const end = standingOf(c).overOn ?? (c as { recruitmentEndDate?: unknown }).recruitmentEndDate;

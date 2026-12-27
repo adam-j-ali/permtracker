@@ -191,6 +191,8 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
      * Handle input change
      * - Always update internal state for responsive UI
      * - Only propagate to parent for valid dates or explicit clears
+     * - A date with a part wiped to be typed again reads as empty: passed on, it cleared the dates worked out from it
+     *   and moved the box's own limits, and the browser drops what's half typed when those move
      */
     const handleChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -199,6 +201,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         setMiss(null);
         setRefused(false);
 
+        if (e.target.validity.badInput) return;
         // Propagate immediately for:
         // 1. Valid complete dates (from date picker or complete typing)
         // 2. Empty string (user clearing the field)
@@ -211,13 +214,17 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
 
     /**
      * Handle blur - propagate final value to parent
-     * This ensures any remaining value is saved when user leaves the field
+     * This ensures any remaining value is saved when user leaves the field.
+     * A date left half typed stays in the box and says so; the field keeps its last whole one.
      */
     const handleBlur = useCallback(
       (e: React.FocusEvent<HTMLInputElement>) => {
+        const half = e.target.validity.badInput;
+        if (half) setMiss("half");
+        else if (internalValue && !isValidDateString(internalValue)) setMiss("year");
         // If internal value differs from external and is valid, propagate
         const externalValue = value != null ? String(value) : "";
-        if (internalValue !== externalValue) {
+        if (!half && internalValue !== externalValue) {
           // Create synthetic change event with current internal value
           if (isValidDateString(internalValue) || internalValue === "") {
             const syntheticEvent = {
@@ -303,7 +310,6 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           {...(effectiveMinDate ? { min: effectiveMinDate } : {})}
           {...(maxDate ? { max: maxDate } : {})}
           {...(sundayOnly ? { step: "7" } : {})}
-          aria-invalid={error || wrong ? "true" : undefined}
           className={cn(
             // Base styles
             "h-11 w-full min-w-0 border-2 bg-background px-3 py-1 text-base transition-colors duration-150 outline-none shadow-hard-sm border-border",
@@ -329,6 +335,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
             "[&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:w-10 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
           )}
           {...props}
+          aria-invalid={error || wrong ? "true" : props["aria-invalid"]}
           aria-describedby={
             wrong
               ? [props["aria-describedby"], missId].filter(Boolean).join(" ")

@@ -235,6 +235,7 @@ const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on
 - Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check every figure and date in the reply against the tool result it came from, and that the reply answers the question asked
 - Explain a form or term the first time it comes up (an I-140 is the employer's petition for them; the I-485 is the
   green card application filed from inside the US; the priority date is their place in line)
+- Who applied for the job in recruitment, and why nobody was hired, stays with the employer and its law firm: their case never keeps it, so say that, never "0", and never ask them for it
 - Call each case by its place on their road ("your PERM", "your I-485") or the name they gave it, never by stage codes
 - Dates: Month Day, Year. Waits in plain time ("about 6 to 8 months from filing"), always with where the figure comes
   from (USCIS's posted time, our sample of receipts, people's shared timelines) and how recent it is

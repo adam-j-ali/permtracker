@@ -195,6 +195,23 @@ describe("DateInput", () => {
       expect(getDateInput().value).toBe("2024-06-30");
     });
 
+    it("keeps the last whole date while a part of it is typed again, and says a half-typed one isn't finished", () => {
+      const onChange = vi.fn();
+      renderWithProviders(<DateInput value="2026-12-07" onChange={onChange} data-testid="date-input" />);
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+      let half = true;
+      Object.defineProperty(input, "validity", { get: () => ({ badInput: half }) });
+      fireEvent.change(input, { target: { value: "" } });
+      fireEvent.blur(input);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent("This date isn’t finished");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      half = false;
+      fireEvent.change(input, { target: { value: "2026-12-09" } });
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
     it("handles empty string from clearing", () => {
       const handleChange = vi.fn();
       renderWithProviders(

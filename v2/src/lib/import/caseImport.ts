@@ -1210,17 +1210,20 @@ function normalizeAndValidateCase(
             // V1 uses "dates" array for broadcast/radio ads
             methodDate = normalizeDate(m.dates[0]) || "";
           }
+          // Its period or its air dates, as this app's own spreadsheet writes them
+          const [startDate, endDate] = [normalizeDate(m.startDate), normalizeDate(m.endDate)];
+          const aired = (Array.isArray(m.subEntries) ? (m.subEntries as Record<string, unknown>[]) : []).flatMap((e) => {
+            const date = normalizeDate(e?.date);
+            return date ? [{ date, ...(typeof e.description === "string" ? { description: e.description } : {}) }] : [];
+          });
           return {
             method: (m.type as string) || (m.method as string) || "",
             date: methodDate,
             description: (m.description as string) || (m.outlet as string) || "",
+            ...(startDate ? { startDate } : {}),
+            ...(endDate ? { endDate } : {}),
+            ...(aired.length > 0 ? { subEntries: aired } : {}),
           };
-        });
-        warnings.push({
-          row: rowIndex,
-          field: "additionalRecruitmentMethods",
-          message: `Parsed ${parsed.length} recruitment methods from JSON string`,
-          employerName: typeof employerName === "string" ? employerName : undefined,
         });
       } else {
         normalized.additionalRecruitmentMethods = [];
@@ -1229,7 +1232,7 @@ function normalizeAndValidateCase(
       warnings.push({
         row: rowIndex,
         field: "additionalRecruitmentMethods",
-        message: `Couldn't parse additionalRecruitmentMethods JSON string: "${jsonStr.substring(0, 50)}..."`,
+        message: "The extra recruitment steps couldn't be read, so they were left out",
         employerName: typeof employerName === "string" ? employerName : undefined,
       });
       normalized.additionalRecruitmentMethods = [];

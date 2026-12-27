@@ -22,18 +22,21 @@ import { internal } from "./_generated/api";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import {
   checkDeadlineViolations,
-  CLOSURE_HINT_TITLE,
+  CLOSURE_HINT_TITLES,
   closureHint,
   closureHintKey,
   closureHintMessage,
+  closureReason,
   generateClosureMessage,
   generateClosureTitle,
   mapCaseToEnforcementData,
   VIOLATION_TO_DEADLINE_TYPE,
 } from "./lib/deadlineEnforcementHelpers";
+import { sideOf } from "./lib/audience";
 import { noticeOwnChange } from "./lib/caseActivityNotice";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
+import { ownCaseAlone } from "./lib/caseNotices";
 import { formatCaseStatus } from "./lib/notificationHelpers";
 import { logUpdate } from "./lib/audit";
 import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
@@ -490,8 +493,8 @@ export const noteClosableCases = internalMutation({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))
       .paginate({ numItems: HINT_PAGE, cursor: args.cursor ?? null });
 
-    // Each account's switch and timezone, read once a page.
-    const owners = new Map<Id<"users">, { autoCloseOn: boolean; timezone: string }>();
+    // Each account's switch, timezone and side, read once a page.
+    const owners = new Map<Id<"users">, { autoCloseOn: boolean; timezone: string; waiting: boolean }>();
     let noted = 0;
     for (const c of page.page) {
       if (c.caseStatus === "closed" || c.isSample === true) continue;
@@ -504,6 +507,7 @@ export const noteClosableCases = internalMutation({
         owner = {
           autoCloseOn: profile?.autoDeadlineEnforcementEnabled === true,
           timezone: profile?.timezone || DEFAULT_USER_TIMEZONE,
+          waiting: sideOf(profile) === "waiting",
         };
         owners.set(c.userId, owner);
       }
@@ -514,12 +518,13 @@ export const noteClosableCases = internalMutation({
       if (c.closureHintFor === key) continue;
 
       const now = Date.now();
+      const own = ownCaseAlone(c, owner.waiting);
       await ctx.db.insert("notifications", {
         userId: c.userId,
         caseId: c._id,
         type: "system",
-        title: titleForCase(CLOSURE_HINT_TITLE, c),
-        message: closureHintMessage(violation),
+        title: titleForCase(CLOSURE_HINT_TITLES[own ? "own" : "firm"], c),
+        message: closureHintMessage(closureReason(violation, data, own), own),
         priority: "high",
         deadlineType: violation.type,
         isRead: false,
@@ -591,7 +596,7 @@ export const closeExpiredCase = mutation({
 
     // The hint is answered, whether or not its title begins with the case's name.
     for await (const n of ctx.db.query("notifications").withIndex("by_case_id", (q) => q.eq("caseId", caseId))) {
-      if (n.title.endsWith(CLOSURE_HINT_TITLE) && !n.isRead) await ctx.db.patch(n._id, { isRead: true, readAt: now, updatedAt: now });
+      if (Object.values(CLOSURE_HINT_TITLES).some((title) => n.title.endsWith(title)) && !n.isRead) await ctx.db.patch(n._id, { isRead: true, readAt: now, updatedAt: now });
     }
 
     await noticeOwnChange(ctx, {
