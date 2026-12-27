@@ -77,7 +77,7 @@ describe("a month counted in full", () => {
   it("gives the text people paste: the title, a line a part with its count, the day, and the month's link", () => {
     expect(share.text).toBe(
       [
-        "I-765 cases filed online in April 2026",
+        "I-765 cases filed in April 2026 (IOE numbers)",
         "Approved: 46%, 39,824 cases",
         "Denied or closed: 11%, 9,189 cases",
         "Withdrawn: under 0.1%, 30 cases",
@@ -93,7 +93,7 @@ describe("a month counted in full", () => {
 
   it("says everything the picture says in its alt text", () => {
     expect(share.alt).toBe(
-      "I-765 cases filed online in April 2026: 46% approved (39,824), 11% denied or closed (9,189), under 0.1% withdrawn (30), 43% still open (36,711). Counted over all 85,754 cases, as of November 30, 2026. permtracker.app",
+      "I-765 cases filed in April 2026 (IOE numbers): 46% approved (39,824), 11% denied or closed (9,189), under 0.1% withdrawn (30), 43% still open (36,711). Counted over all 85,754 cases, as of November 30, 2026. permtracker.app",
     );
   });
 
@@ -216,7 +216,7 @@ describe("the link and its card", () => {
   it("names the form page marked at the month, and the row it lands on", () => {
     expect(formMonthPath("n-400", "2026-03")).toBe("/uscis-processing-times/n-400/2026-03");
     expect(monthRowId("2026-03")).toBe("month-2026-03");
-    expect(formMonthTitle("I-129F", "2026-09")).toBe("I-129F cases filed online in September 2026");
+    expect(formMonthTitle("I-129F", "2026-09")).toBe("I-129F cases filed in September 2026 (IOE numbers)");
     expect(() => formMonthTitle("I-765", "2026-13")).toThrow();
   });
 

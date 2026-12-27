@@ -159,7 +159,7 @@ export const I140_REGULAR: GreenCardHomeData = {
     standing: "waiting",
     rows: [
       { kind: "official", text: "8 in 10 EB-2 I-140s decided within 3.5 months, USCIS's posted time on November 20." },
-      { kind: "measured", text: "Half the I-140s filed online in August are decided, premium and regular together." },
+      { kind: "measured", text: "Half the I-140s with IOE numbers filed in August are decided, premium and regular together." },
       { kind: "community", text: "Too few regular EB-2 I-140s shared in the last year to give a median." },
     ],
     source: "USCIS's posted times, our large sample of USCIS receipts, and people's shared timelines",
@@ -253,7 +253,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
     standing: "waiting",
     rows: [
       { kind: "official", text: "Employment-based I-485s decided in a median 6 months, April to June." },
-      { kind: "measured", text: "52% of I-485s filed online in March are decided, every kind together." },
+      { kind: "measured", text: "52% of the I-485s with IOE numbers filed in March are decided, every kind together." },
       { kind: "community", text: "A median 287 days from filing to approval at the Newark field office, from 34 people." },
     ],
     source: "USCIS's quarterly figures, our large sample of USCIS receipts, and people's shared timelines",

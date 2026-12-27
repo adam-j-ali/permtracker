@@ -13,6 +13,7 @@
 import { useId, useState } from "react";
 
 import { monthYear } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { Button } from "@/components/ui/button";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { Label } from "@/components/ui/label";
@@ -115,7 +116,7 @@ export function MonthFollowForm({
     <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
       <p className="max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${choices.length > 1 ? "your form" : `your ${picked.form}`} online. We'll email you once, when our sample shows USCIS has reached that month: at least half its cases decided.`,
+          words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${choices.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when our sample shows USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
         )}
       </p>{" "}
       <div className={cn("mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0", choices.length > 1 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>

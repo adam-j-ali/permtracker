@@ -19,7 +19,7 @@ it("gives each set its count, a share only from enough decisions, and an evidenc
     `6 approved, 33 denied. ${tooFewWords("share", 39, "decisions")}`,
     `3 approved, 0 denied. ${tooFewWords("share", 3, "decisions")}`,
   ]);
-  expect(rows.map((r) => r.name)).toEqual(["USCIS's online system", "Nebraska Service Center", "Not on USCIS's list of receipt letters"]);
+  expect(rows.map((r) => r.name)).toEqual(["USCIS's electronic system", "Nebraska Service Center", "Not on USCIS's list of receipt letters"]);
 });
 
 it("gives every form together its counts alone, and nothing for a form with one set of letters or none", () => {

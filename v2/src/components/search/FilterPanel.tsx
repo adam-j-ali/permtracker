@@ -464,10 +464,10 @@ export function FilterPanel({
           name={(v) => v}
           onChange={(forms) => set({ forms })}
         />{" "}
-        <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Service center or online</p>{" "}
+        <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Service center or IOE</p>{" "}
         <PickMany
           id={`${idPrefix}-center`}
-          legend="Service center or online"
+          legend="Service center or IOE"
           noun="service center"
           values={query.centers}
           options={facets.center}

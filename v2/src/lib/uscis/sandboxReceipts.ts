@@ -3,7 +3,7 @@
  *
  * The sandbox holds only USCIS's own staging numbers, and nobody's real receipt number is ever sent there. Both shapes
  * below name a day that doesn't exist, so neither can be a number USCIS issued: "9999..." reads as fiscal year 1999,
- * day 99x, and "00000..." as fiscal year 2000, day 000. Online numbers (IOE) count up with no date in them, so any of
+ * day 99x, and "00000..." as fiscal year 2000, day 000. IOE numbers count up with no date in them, so any of
  * them could be somebody's, and none is allowed.
  */
 export const SANDBOX_KNOWN_RECEIPT = "EAC9999103403";

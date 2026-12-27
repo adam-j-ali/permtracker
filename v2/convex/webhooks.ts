@@ -794,7 +794,7 @@ const NO_ADDRESS: Failure = {
 
 const RECEIPT_SHAPE_MESSAGE = "That isn't a USCIS receipt number: three letters and ten digits, from the top of an I-797 notice.";
 const BLOCK_SHAPE_MESSAGE =
-  "That isn't a receipt block. A block is the start of a receipt number: IOE and five digits online, like IOE09366, or a center's letters and six digits on paper, like EAC359021.";
+  "That isn't a receipt block. A block is the start of a receipt number: IOE and five digits, like IOE09366, or a center's letters and six digits, like EAC359021.";
 
 async function blockRowsOf(ctx: MutationCtx, email: string): Promise<Doc<"blockAlerts">[]> {
   // An address holds MAX_BLOCKS_PER_ADDRESS rows at most, its stopped follows included (blockAlerts.subscribe).

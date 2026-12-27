@@ -2,7 +2,10 @@
  * USCIS receipt blocks: the run of receipt numbers one block page counts. One rule for the pages, Convex and the
  * nightly load (scripts/ingest_uscis_sample.py block_of), both held to scripts/data/receipt_block_cases.json.
  *
- * - Online (IOE) numbers: the first eight characters, 100,000 numbers ("IOE09366"), the way people name them.
+ * "online", "paper" and "lockbox" name runs of numbers here, in the stored rows and in the API. They never say how a case
+ * was filed (receiptWords.ts has why, and the words readers see).
+ *
+ * - IOE numbers ("online"): the first eight characters, 100,000 numbers ("IOE09366"), the way people name them.
  * - Paper lockbox numbers (a center's letters, the fiscal year, then 9): the first nine characters, 10,000 numbers
  *   ("EAC359021"). USCIS doesn't say what the digits mean. In the sample's own numbers (read Nov 29 2026) each center's
  *   lockbox numbers for a fiscal year run as one count from 9 0000000 up, each 100,000 filled before the next starts,

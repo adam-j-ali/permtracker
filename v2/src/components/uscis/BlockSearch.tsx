@@ -18,7 +18,7 @@ const blockHref = (receipt: string) => {
 };
 
 /**
- * A receipt number or block name in, that block's page out, online and paper numbers alike (Nov 29 2026); the first 7
+ * A receipt number or block name in, that block's page out, IOE and service center numbers alike (Nov 29 2026); the first 7
  * to 12 characters of a receipt open that range's own page (Dec 16 2026: "IOE093661" opens the range, no longer its
  * block), a masked ending ("IOE093661XXXX") read as the characters before it. Anything else gets a plain line saying
  * so, and the lookup page for its own status.

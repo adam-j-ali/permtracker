@@ -100,12 +100,12 @@ import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.28.0";
+export const API_VERSION = "1.28.1";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
 const USCIS_TAG =
-  "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of USCIS receipt numbers: the share approved by receipt block and by month, each with its margin, every case checked in a block (online or paper) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent.";
+  "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of USCIS receipt numbers: the share approved by receipt block and by month, each with its margin, every case checked in a block (IOE or service center numbers) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent.";
 const RECEIPT_TAG = "One receipt number can be looked up on its own, sent in the request's body and never repeated in the answer.";
 
 /** The groups the endpoints are listed under, in the order the docs show them. */
@@ -718,11 +718,11 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-blocks",
     summary: "Get the sample's approval shares by receipt block",
     description:
-      "For one USCIS form (I-485 unless asked), the share of the sample's cases approved in every online receipt block (IOE and five digits, 100,000 numbers each), with a 95% margin, and the newest block where the sample saw an approval. Send near for the 10 blocks either side of one. An estimate from PERM Tracker's sample of USCIS receipts, never a receipt number. The estimate covers online numbers only. A paper block's cases checked so far, and one block's every status group, are in the block endpoint.",
+      "For one USCIS form (I-485 unless asked), the share of the sample's cases approved in every IOE receipt block (IOE and five digits, 100,000 numbers each), with a 95% margin, and the newest block where the sample saw an approval. Send near for the 10 blocks either side of one. An estimate from PERM Tracker's sample of USCIS receipts, never a receipt number. The estimate covers IOE numbers only, and an IOE number doesn't show how a case was filed. A service center block's cases checked so far, and one block's every status group, are in the block endpoint.",
     example: "/uscis/receipt-blocks?form=I-485&near=IOE09366",
     params: [
       FORM,
-      { name: "near", in: "query", required: false, description: "An online block, IOE and five digits: only the 10 blocks either side of it that hold the form.", example: "IOE09366", minLength: 8, maxLength: 8 },
+      { name: "near", in: "query", required: false, description: "An IOE block, IOE and five digits: only the 10 blocks either side of it that hold the form.", example: "IOE09366", minLength: 8, maxLength: 8 },
     ],
     counted: true,
     response: { schema: ReceiptBlocksSchema, schemaName: "ReceiptBlocks", ...sample("/uscis/receipt-blocks") },
@@ -734,14 +734,14 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-blocks/{block}",
     summary: "Get one receipt block's figures",
     description:
-      "One receipt block, online or paper. Where the sample's estimate covers it (online blocks, and a paper lockbox block once the sample covers it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A paper block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. Online blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
+      "One receipt block, of IOE or service center numbers. Where the sample's estimate covers it (IOE blocks, and a center's lockbox block once the sample covers it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A service center block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. IOE blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
     example: "/uscis/receipt-blocks/IOE09366",
     params: [
       {
         name: "block",
         in: "path",
         required: true,
-        description: "The start of a receipt number: IOE and five digits online (IOE09366), a center's letters and six digits for paper lockbox numbers (EAC359021), or a center's letters, the year and a day for paper day numbers (SRC25304).",
+        description: "The start of a receipt number: IOE and five digits (IOE09366), a center's letters and six digits for its lockbox numbers (EAC359021), or a center's letters, the year and a day for its day numbers (SRC25304).",
         example: "IOE09366",
         minLength: 8,
         maxLength: 9,
@@ -789,7 +789,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-months",
     summary: "Get the sample's approval shares by receipt month",
     description:
-      "For one USCIS form (I-485 unless asked), the sample's online filings by the month USCIS received them, newest first. Each month gives the share approved, the share sent an evidence request and the share still waiting, with a 95% margin. A month's newest cases are the least decided, so its share approved climbs as the month ages. It also says how many open cases have waited over a year.",
+      "For one USCIS form (I-485 unless asked), the sample's cases with IOE numbers by the month USCIS received them, newest first. Each month gives the share approved, the share sent an evidence request and the share still waiting, with a 95% margin. A month's newest cases are the least decided, so its share approved climbs as the month ages. It also says how many open cases have waited over a year.",
     example: "/uscis/receipt-months?form=I-485",
     params: [FORM],
     counted: true,

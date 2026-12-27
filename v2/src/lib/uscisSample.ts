@@ -1,5 +1,6 @@
 import { MONTH_NAMES, monthYear } from "@convex/lib/months";
 import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
+import { CENTER_NUMBER, withIoeNumbers } from "@convex/lib/receiptWords";
 import { sliceOfInput } from "@convex/lib/receiptSlices";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -20,7 +21,7 @@ import { formatWholeShare, lowerFirst } from "@convex/lib/format";
 
 /**
  * The USCIS sample's figures as the site reads them (Batch 3). The sample is a spread of receipt numbers checked on
- * USCIS's public Case Status page; its estimate gives each block of 100,000 online (IOE) numbers, and each receipt
+ * USCIS's public Case Status page; its estimate gives each block of 100,000 IOE numbers, and each receipt
  * month, a share per status group with a 95% margin. These helpers turn the stored figures into what the receipt-block
  * pages show. The figures are loaded by scripts/ingest_uscis_sample.py into perm_docs; src/lib/db/uscisSample.ts
  * reads them.
@@ -60,7 +61,7 @@ export interface SampleBlocksDoc {
 }
 
 /**
- * The block a typed block name ("IOE09366", "EAC359021") or a receipt number means, online or paper, by the one rule
+ * The block a typed block name ("IOE09366", "EAC359021") or a receipt number means, by the one rule
  * (convex/lib/receiptBlocks.ts); null for anything else.
  */
 export function blockFromInput(input: string): string | null {
@@ -82,7 +83,7 @@ export { blockRange, blockSize, isBlock, parseBlock, receiptBlock } from "@conve
 
 /**
  * Whether a series' numbers rise with the day USCIS received the case, measured Dec 23 2026 on the notices that date one
- * ("Case Was Received"), each day against the median of the 20 numbers beside it. The main online run (IOE0): half on
+ * ("Case Was Received"), each day against the median of the 20 numbers beside it. The main IOE run (IOE0): half on
  * that day, nine in ten within two weeks. Each service center's yearly run (LIN, SRC, EAC, WAC, MSC, fiscal 2023 to
  * 2027): half within four days, nine in ten within five weeks. The IOE8 and IOE9 numbers: no order at all: of 2,352 dated,
  * neighbours within 1,000 numbers of each other were a median 381 days apart. Takes a block, a slice or a receipt.
@@ -117,7 +118,7 @@ export function paperBlockWords(block: string): { where: string; reading: string
   }
   return {
     where,
-    reading: `USCIS doesn't say what a paper receipt's digits mean. In the numbers we've checked, each center's receipts for a fiscal year run as one count, in date order: half of the cases we could date were received within four days of the numbers beside them, and nine in ten within five weeks. So a block of ${p.size.toLocaleString("en-US")} numbers holds cases received close together.`,
+    reading: `USCIS doesn't say what the digits in a ${CENTER_NUMBER} mean. In the numbers we've checked, each center's receipts for a fiscal year run as one count, in date order: half of the cases we could date were received within four days of the numbers beside them, and nine in ten within five weeks. So a block of ${p.size.toLocaleString("en-US")} numbers holds cases received close together.`,
   };
 }
 
@@ -756,7 +757,7 @@ export function receiptBlocksFaq(
     out.push({
       q: "Which receipt numbers is USCIS processing now for I-485 cases?",
       a:
-        `For I-485s filed online, the newest receipt month USCIS has decided at least half of is ${monthYear(reached.month)}: ` +
+        `For ${withIoeNumbers("I-485s")}, the newest receipt month USCIS has decided at least half of is ${monthYear(reached.month)}: ` +
         `${formatWholeShare(reached.decided)} of the ${formatInt(reached.counted)} cases we checked from that month are decided${where}` +
         `${day ? `, as of ${day}` : ""}. Field offices and service centers move at their own pace, so it isn't a place in a line. ` +
         "The page for each block shows how its own cases are moving.",
@@ -766,8 +767,8 @@ export function receiptBlocksFaq(
     {
       q: "How do I find the receipt block my case is in?",
       a:
-        "An online receipt number's block is its first eight characters, IOE and the five digits after it, like IOE09366. " +
-        "A paper filing's block is its center's three letters and the six digits after them, like EAC359021. " +
+        "For an IOE number, it's the first eight characters: IOE and the five digits after it, like IOE09366. " +
+        `For a ${CENTER_NUMBER}, it's the center's three letters and the six digits after them, like EAC359021. ` +
         "The box at the top of this page finds yours.",
     },
     {

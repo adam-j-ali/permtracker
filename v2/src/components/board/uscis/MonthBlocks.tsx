@@ -10,9 +10,10 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthBlocks, type PackedBlocks } from "@/lib/uscisMonthBars";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 
 /**
- * A receipt month opened in place, under the USCIS board's bars: the online receipt blocks its cases fell in, one
+ * A receipt month opened in place, under the USCIS board's bars: the IOE receipt blocks its cases fell in, one
  * column a block, each split by how the picked form's cases there stand, and the same blocks as links. Each block
  * opens its own page; the month opens its own page on the form's processing times, where the month can be shared.
  * The blocks are worked out on the server (src/lib/uscisBoard.ts packBlocks); this part only picks a month.
@@ -83,14 +84,14 @@ export function MonthBlocks({ packed, form, months, initial, monthHref }: MonthB
       <p className="mt-4 text-base">
         <b className="font-semibold">{month.label}</b>
         {keepWhole(
-          `: ${formatInt(month.total)} online ${form}s received, ${formatInt(month.waiting)} still waiting. Each column is one receipt block, its ${form}s by status.`,
+          `: ${formatInt(month.total)} ${withIoeNumbers(`${form}s`)} received, ${formatInt(month.waiting)} still waiting. Each column is one receipt block, its ${form}s by status.`,
         )}
       </p>{" "}
       {columns.length ? (
         <>
           <ColumnChart
             className="mt-4"
-            label={`The receipt blocks of the online ${form}s received in ${month.label}, each block's ${form}s by status`}
+            label={`The receipt blocks of the ${withIoeNumbers(`${form}s`)} received in ${month.label}, each block's ${form}s by status`}
             unit={`${form}s`}
             first={blocks[0]!.block}
             last={blocks.at(-1)!.block}

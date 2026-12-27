@@ -55,9 +55,9 @@ describe("a paper receipt's block page", () => {
   it("draws the card from the cases checked, and says whose receipts they are and how the digits are read", async () => {
     const { container } = render(await Page(params("EAC359021")));
     const text = container.textContent?.replace(/\s+/g, " ") ?? "";
-    expect(text).toContain("the 10,000 paper receipt numbers that start EAC359021");
+    expect(text).toContain("the 10,000 receipt numbers that start EAC359021");
     expect(text).toContain("They're Vermont Service Center receipts from fiscal year 2035.");
-    expect(text).toContain("USCIS doesn't say what a paper receipt's digits mean");
+    expect(text).toContain("USCIS doesn't say what the digits in a service center number mean");
     expect(text).toContain("Every case's status in EAC359021");
     expect(text).toContain("Cases checked so far");
     expect(text).toContain("Across 2 forms, each case counted at its newest status.");
@@ -154,6 +154,6 @@ describe("an online block's page", () => {
     getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: PAPER });
     const { container } = render(await Page(params("IOE09366")));
     expect(container.textContent).toContain("ask us to check");
-    expect(container.textContent).toContain("100,000 online receipt numbers that start IOE09366");
+    expect(container.textContent).toContain("100,000 receipt numbers that start IOE09366");
   });
 });

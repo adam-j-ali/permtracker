@@ -88,7 +88,7 @@ describe("MonthBars", () => {
       bar("2026-03-01", "Mar 2026", { certified: 40, denied: 5, withdrawn: 1, waiting: 54, decided: 46, total: 100, front: true, href: "/m/2026-03" }),
     ];
     const scheme: MonthBarsScheme = {
-      nouns: "online I-485s",
+      nouns: "I-485s with IOE numbers",
       parts: {
         filed: [
           { key: "certified", text: "Approved" },
