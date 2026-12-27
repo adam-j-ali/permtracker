@@ -148,8 +148,12 @@ check(under["outcomes"] is None, "removals under 20 take the counts away")
 back = rs.asylum_view(decided(11, 6, 4), DAY + 2 * WEEK, under)
 check(back["outcomes"] is None, "and one more report doesn't bring them back beside the old version")
 check(rs.asylum_view(decided(15, 6, 4), DAY + 2 * WEEK, under)["outcomes"] is not None, "5 more than the last version does")
-twice = decided(10, 6, 3) + [decided(10, 6, 3)[0]]
-check(rs.asylum_view(twice, DAY, None)["outcomes"] is None, "the same case shared twice from one connection is one decision")
+three = [{**row(0, office=None, outcome=o, filedToDecision=900), "marks": [f"another-{o}"]} for o in rs.ASYLUM_OUTCOMES]
+check(rs.asylum_view(decided(10, 6, 3) + three, DAY, None)["outcomes"] is None, "one person's four decisions are one of the 20, so 19 people still show nothing")
+fullest = [{**row(0, office=None, outcome="denied", filedToInterview=500, filedToDecision=900), "marks": ["the fullest"]}, *three]
+one_each = rs.asylum_view(decided(10, 6, 4) + fullest, DAY, None)["outcomes"]
+check((one_each["granted"], one_each["referred"], one_each["denied"]) == (9, 6, 5), "and it's the one that tells most")
+check("the fullest" in one_each["held"] and not any(m.startswith("another") for m in one_each["held"]), "the only one of theirs the counts hold")
 
 print("apart from every other case")
 doc = {"ok": True, "timelines": [], "consular": [], "asylum": people(5)}

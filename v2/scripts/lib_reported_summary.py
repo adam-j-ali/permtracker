@@ -1749,11 +1749,20 @@ def _asylum_wait(rows: list[dict], wait: str) -> dict | None:
     return {"id": wait, "weeks": round(statistics.median(r[wait] for r in took) / 7), "people": people, "held": _marks(took)} if people else None
 
 
+def _one_each(rows: list[dict]) -> list[dict]:
+    """One case for each person, the one that tells most: a connection may have shared three, which would be three of the
+    decisions a count needs."""
+    fullest: dict[int, dict] = {}
+    for r in sorted(rows, key=len, reverse=True):
+        fullest.setdefault(r["person"], r)
+    return list(fullest.values())
+
+
 def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[dict | None, int]:
-    """How the cases ended, and how many decisions the last published version held. A new version is published only
+    """How the cases ended, one decision a person, and how many the last published version held. A new version is published only
     once the count has moved far enough from that one, up or down, so one report shared or removed never shows as one
     changed number. Until then the published counts stay, or stay away once a decision they held has left (`_still_held`)."""
-    decided = [r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES]
+    decided = _one_each([r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES])
     count = {o: sum(1 for r in decided if r["outcome"] == o) for o in ASYLUM_OUTCOMES}
     total, last = len(decided), int(stored.get("lastDecisions") or 0)
     if total < ASYLUM_RULES["minDecisions"] or not _asylum_people(decided):
