@@ -2,7 +2,7 @@
 title: "PERM status says RFI issued: what it means and what to do"
 description: "Your PERM moved to RFI ISSUED. What DOL is asking for and where the deadline comes from, plus the measured outcomes and what you can do about it."
 date: "2026-09-08"
-updated: "2026-11-17"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-rfi-issued-what-to-do.webp"
 imageAlt: "The Department of Labor's sign on Constitution Avenue, with the long window grid of the Frances Perkins Building behind it"
@@ -16,9 +16,9 @@ featured: true
 published: true
 ---
 
-An RFI is a question. The verdict comes later. The analyst reviewing the application wants something clarified before deciding it, and the case leaves the ordinary queue until the answer arrives.
+An RFI is a question, short for request for information. The Department of Labor (DOL) analyst reading the application wants something cleared up before deciding it, and the case leaves the ordinary queue until the answer arrives.
 
-That's the whole of what the status says. Everything else people read into it, including that the case is in trouble, isn't in the record. PERM Tracker's free [case lookup](/perm-case-status) can email you the day the status moves, usually within minutes on weekdays.
+That's all the status says. It doesn't say the case is in trouble. PERM Tracker's free [case lookup](/perm-case-status) can email you when the status moves.
 
 ## What DOL is doing
 
@@ -33,21 +33,38 @@ The status itself comes from DOL. Its own case search, on flag.dol.gov, answers 
   aspectRatio={1600 / 1173}
 />
 
-The regulation, 20 CFR 656.20(d), lets the Certifying Officer request supplemental information or documentation at any point before a final determination. That's the hook. The letters themselves ask about the job: why a requirement is normal for the occupation, what a duty involves, whether a worksite is what the form says. Sometimes the question is about the recruitment, but that's more often an audit's territory.
+The letter usually asks about the job: why a requirement is normal for the occupation, what a duty involves, or whether a worksite is what the form says. An RFI is lighter than an audit, and DOL runs the two as separate statuses in separate queues.
 
-An RFI is lighter than an audit, and DOL runs the two as separate statuses in separate queues. Audits call in the whole recruitment file under 656.20(a) and carry a 30-day clock, which the Certifying Officer may extend once, by up to 30 days. An RFI asks a question and the letter sets its own date.
+<SideBySide
+  sides={[{ name: "An RFI", picture: "find" }, { name: "An audit", picture: "folder" }]}
+  rows={[
+    { what: "What DOL prints", cells: ["RFI ISSUED", "PENDING AUDIT RESPONSE"] },
+    { what: "What it asks for", cells: ["An answer to a question", "The whole recruitment file"] },
+    { what: "Time to answer", cells: ["The date on the letter, 30 days in practice", "30 days, which DOL may extend once by up to 30"] }
+  ]}
+  note="20 CFR 656.20(d) for an RFI, 656.20(a) and (c) for an audit."
+/>
 
-If your status is PENDING AUDIT RESPONSE rather than RFI ISSUED, you're in the other process, and the [RFI deadline calculator](/tools/rfi-deadline) counts the audit's 30 days.
+If your status is the audit one, the [RFI deadline calculator](/tools/rfi-deadline) counts its 30 days too.
 
 ## Where the deadline comes from
 
-The regulation sets no window for an RFI. The letter sets the date. In practice DOL gives 30 days: OFLC said so at a stakeholder session on September 27, 2024 (AILA's notes of it, document 24101705), and our own record agrees. That has two consequences:
+The regulation sets no time for an RFI. The letter sets the date, and in practice DOL gives 30 days.
 
-- The date on the letter is the date that counts. The day anyone opened it doesn't change it.
-- Nothing on a public page can tell you the deadline for your case for certain. Only the letter and the attorney who received it can.
+<DayLine
+  start="The date on the letter"
+  open
+  spans={[
+    { to: 30, tick: "Day 30", when: "Days 0 to 30", what: "The answer goes in, through whoever filed the case.", tint: "wait" },
+    { to: 45, when: "After the letter's date", what: "A case that was going to be certified can be denied.", tint: "bad" }
+  ]}
+  note="DOL's certifying office gave 30 days at a stakeholder session on September 27, 2024 (AILA's notes, document 24101705), and our own record agrees."
+/>
+
+- The date on the letter is the one that counts. The day anyone opened it doesn't change it.
+- Only the letter, and the attorney who received it, can tell you your own deadline for certain.
+- A beneficiary can't answer an RFI directly, because the employer is the applicant.
 - If you track the case here, the due date fills in as 30 days from the day the RFI came. Type the letter's own day over it and the reminders follow that day.
-
-A missed deadline is how a case that was going to be certified gets denied instead. The response goes back through whoever filed the case. A beneficiary can't answer an RFI directly, because the employer is the applicant.
 
 ## What the record shows about RFIs
 
@@ -55,9 +72,9 @@ Our record shows the typical dates of an RFI and the share of decided RFI cases 
 
 <RfiFigure />
 
-We follow every PERM case's status at DOL, so we see each RFI begin and end. The [RFI and audit page](/perm-rfi-audit) keeps the full record, and the [RFI issued page](/perm-rfi-audit/rfi-issued) lists every open RFI with the day it began and every one closed since August 30, 2026, with how long it took. [PERM RFI response time](/guides/perm-rfi-response-time) explains each of those measurements and how to read them against your own case.
+The [RFI and audit page](/perm-rfi-audit) keeps the full record. The [RFI issued page](/perm-rfi-audit/rfi-issued) lists every open RFI with the day it began, and every one closed since August 30, 2026 with how long it took. [PERM RFI response time](/guides/perm-rfi-response-time) explains how to read those against your own case.
 
-Two things those numbers do and don't say. The share certified is a rate over cases already decided, and a case that's still open isn't in it, so it isn't your personal probability. And the dates are typical ones: they can't see an extension or a second request on your case.
+The share certified covers cases already decided, so it isn't your personal probability. The dates are typical ones, and can't see an extension or a second request on your case.
 
 ## What you can do while it's open
 
@@ -65,23 +82,19 @@ Get the letter's date and question from the attorney, watch the status for the c
 
 <StepByStep>
 <Step number={1} title="Get the letter's date and its question from the attorney">
-The letter went to the employer. Ask for the date on the letter and what it asks. The date is your deadline. The question tells you whether anything is needed from you. Usually nothing is. Sometimes it's a résumé detail or a degree evaluation.
+The letter went to the employer. The date is your deadline, and the question tells you whether anything is needed from you. Usually nothing is. Sometimes it's a résumé detail or a degree evaluation.
 </Step>
 <Step number={2} title="Watch the status for the change">
-DOL doesn't announce when the answer was received or when the analyst picked it back up. The status changes when the case leaves RFI and again when the determination is made. The [case status page](/perm-case-status) checks DOL's record through the day and can email you when it moves.
+DOL doesn't announce that it got the answer. The status changes when the case leaves RFI, and again when it's decided. The [case status page](/perm-case-status) can email you both times.
 </Step>
 <Step number={3} title="Don't read the wait as a signal">
-Most cases leave RFI status when the 30 days run out and are decided within days of going back to review. Some take longer. A long wait after the response goes in is the analyst's queue. It says nothing about the answer.
+Most cases leave RFI status when the 30 days run out and are decided within days of going back to review. Some take longer. A long wait is the analyst's queue, and says nothing about the answer.
 </Step>
 </StepByStep>
 
 ## What this guide can't tell you
 
-It can't tell you why your case got an RFI, your deadline, or whether your case will be certified.
-
-- Why your case got an RFI. DOL doesn't publish the reason, and the letter is the only record of it.
-- Your deadline. It's on the letter and nowhere else.
-- Whether your case will be certified. The share certified is a population rate, and the population is the cases already decided.
+It can't tell you why your case got an RFI, your deadline, or whether your case will be certified. The first two are in the letter and nowhere else, because DOL doesn't publish them. The third is DOL's to decide.
 
 ## Related
 
@@ -90,4 +103,4 @@ It can't tell you why your case got an RFI, your deadline, or whether your case 
 - [What Application On Hold means](/guides/perm-application-on-hold-meaning) if the status moved there instead.
 - [PERM RFI response time and what happens next](/guides/perm-rfi-response-time) for the measured days at each step.
 
-**Get an email when the status changes.** Enter the case number once. The site checks DOL's record through the day and writes to you when the status moves, nothing else. [Look up the case](/perm-case-status)
+[Look up your case](/perm-case-status) once, leave an email address, and we'll write when its status changes.
