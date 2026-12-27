@@ -2,7 +2,7 @@
 title: "How to look up a sponsoring employer's PERM record"
 description: "Search a sponsor by name, read what the filings and approval rate actually mean, and see the wage requests and LCAs filed before the PERM."
 date: "2026-09-03"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/look-up-a-sponsor.webp"
 imageAlt: "The PERM record for Apple on permtracker.app: filings, approvals, wages and days to a decision"
@@ -14,13 +14,13 @@ seoDescription: "Search any sponsoring employer by name for its PERM filing hist
 published: true
 ---
 
-You have a job offer or you already work there, and you want to know what this employer's PERM filings look like. Every sponsor that has filed one has a page here, built from the Department of Labor's own files. Find yours by name in PERM Tracker's [employer index](/perm-employers). Each page holds the employer's PERM, wage-request and LCA filings in one place, with the cases still waiting. No account is needed to read any of it.
+Every sponsor that has filed a PERM has a page here, built from the Department of Labor's (DOL's) own files. Find yours by name in PERM Tracker's [employer index](/perm-employers). Its page puts its PERM, wage request and H-1B filings in one place, beside the cases still waiting. No account is needed.
 
 ## Finding the employer
 
-Start at the [employer index](/perm-employers). Its search box sits at the top, beside the headline figures, and finds any sponsor, including one whose cases DOL hasn't published yet. Further down, a table ranks every sponsor in DOL's published files and sorts on any column.
+Type the employer's name into the search box at the top of the [employer index](/perm-employers). It finds any sponsor, including one whose cases DOL hasn't published yet.
 
-Type the legal name rather than the brand. DOL prints whatever the employer typed on the form, so "Amazon.com Services LLC" is a different string from "Amazon". Short beats complete: the first distinctive word usually gets you there faster than the full name with its suffix attached.
+Use the legal name rather than the brand. DOL prints whatever the employer typed on the form, so "Amazon.com Services LLC" is a different string from "Amazon". Short beats complete: the first distinctive word usually gets you there fastest.
 
 <ScreenshotFigure
   src="/images/content/shots/employers-index.webp"
@@ -32,19 +32,20 @@ Type the legal name rather than the brand. DOL prints whatever the employer type
 
 ## Reading the record
 
-Weighing two offers? [Compare employers](/perm-employers/compare) puts up to four sponsors side by side, from DOL's files.
-
 The top of a sponsor's page carries five figures, and each one needs a different amount of trust.
 
-| Figure | What it's built from | How to read it |
-|---|---|---|
-| Filings | decided cases in DOL's published files | complete for the window, blind to anything still pending |
-| Certified and denied | the same files | counts only |
-| Approval rate | certified over decided | compared against the field, and only plotted for sponsors with 30 or more decided cases |
-| Median wage | the offered wage on the form | moves with the roles they file. It says nothing about generosity |
-| Median days | filing to decision | follows when the cases were filed as much as who filed them |
+<SideBySide
+  sides={[{ name: "What it counts" }, { name: "How to read it" }]}
+  rows={[
+    { what: "Filings", cells: ["Decided cases in DOL's files", "Complete for its years. Pending cases aren't in it"] },
+    { what: "Certified and denied", cells: ["The same files", "Counts only"] },
+    { what: "Approval rate", cells: ["Certified, out of decided", "Compared with other sponsors only from 30 decided cases up"] },
+    { what: "Median wage", cells: ["The wage offered on the form", "Follows the jobs they file, and says nothing about generosity"] },
+    { what: "Median days", cells: ["Filing to decision", "Follows when they filed as much as who filed"] }
+  ]}
+/>
 
-The approval rate is the easiest one to misread. A rate over a handful of cases lands wherever that handful landed, which is why sponsors under 30 decided cases are left out of the comparison population rather than plotted in it.
+The approval rate is the easiest to misread. A rate over a handful of cases lands wherever that handful landed. Weighing two offers? [Compare employers](/perm-employers/compare) puts up to four sponsors side by side.
 
 <ScreenshotFigure
   src="/images/content/shots/employer-page.webp"
@@ -54,15 +55,21 @@ The approval rate is the easiest one to misread. A rate over a handful of cases 
   aspectRatio={1600 / 1025}
 />
 
-Below that sits the live queue band. It shows how many of this sponsor's cases are being tracked and how many have no decision yet. It also shows the oldest one still waiting and which review stage they're standing in.
-
-Read that share against the tracked total shown beside it. The lifetime filings above are the wrong base. The two sources have different coverage and different as-of dates, and subtracting one from the other gives a number that means nothing.
+Below that is what's waiting now: how many of this sponsor's cases have no decision yet, the oldest one, and the review stage each is in. Read it against the tracked total beside it. The filings at the top come from a different source and different dates, so subtracting one from the other means nothing.
 
 ## The band before the PERM
 
-Further down there's a section for wage requests and H-1B labor condition applications filed by the same employer. This is usually the most useful part of the page if you're waiting on your own case, because the wage request comes first and the PERM can't be filed without it.
+Further down are the same employer's wage requests and H-1B labor condition applications (LCAs). If you're waiting on your own case, this is usually the most useful part, because the wage request comes first.
 
-Pending rows there come from DOL's case status, so a request filed last week shows up with its current status. Decided ones carry the wage DOL set. The LCAs sit alongside them and work the same way. Both link straight into the [case status lookup](/perm-case-status), which takes PERM, `P-` and `I-` numbers in the same box.
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "The wage request", note: "P- numbers" },
+    { picture: "news", words: "The job ads", note: "Not in DOL's lists" },
+    { picture: "folder", words: "The PERM", note: "G- numbers" }
+  ]}
+/>
+
+A request filed last week shows up with its status, and a decided one carries the wage DOL set. Every number opens in the [case status lookup](/perm-case-status).
 
 <ScreenshotFigure
   src="/images/content/figures/guides/look-up-a-sponsor-before-perm.webp"
@@ -76,24 +83,27 @@ Pending rows there come from DOL's case status, so a request filed last week sho
 
 ## One firm, several spellings
 
-This is the part worth understanding before you draw any conclusion from a rank.
+One company can appear under several names, because DOL prints whatever went on the form.
 
-DOL prints the legal entity name that went on the form, and nothing normalises it upstream. Spellings that differ only by punctuation or a company suffix are counted as one sponsor here. Anything more different than that isn't merged, because a merge on a guess is worse than showing you the split.
+<Fork
+  ask="How different are the two names?"
+  ways={[
+    { when: "Only commas, Inc. or LLC", then: "Counted as one sponsor", tint: "good" },
+    { when: "Anything more", then: "Kept apart", note: "And named at the foot of the page, so you can add them up yourself", tint: "wait" }
+  ]}
+/>
 
-So a sponsor's page ends with a section naming the near-identical entries that were left separate. On the page for Microsoft that's three of them, including a plain typo, "Microsoft Coporation", carrying five filings between them. A group that files through several subsidiaries appears as several rows for the same reason.
+A merge on a guess would be worse than showing the split. On the page for Microsoft, three names were left separate as of December 27, 2026, with five filings between them. One is a plain typo, "Microsoft Coporation".
 
-In practice, a rank compares printed names rather than companies. Any total you read is a total for that spelling.
+A group that files through several subsidiaries shows up as several rows for the same reason. So a rank compares printed names, and a total is the total for that spelling.
 
 ## What this can't tell you
 
-An employer's page can't say whether it'll sponsor you, how long one case will wait, why a case was denied or what the job pays you.
-
-- It can't say whether this employer will sponsor you. The page is a record of what they filed. It doesn't state a policy. A company with four thousand certifications can still say no.
-- It says nothing about the queue for one case. DOL works a single national queue, oldest first, whoever filed. A large sponsor waits exactly as long as a small one, so volume on this page changes nothing about timing.
-- It can't say why a case was denied, because DOL publishes the outcome without the reasoning. We publish measured denial and audit rates and refuse to blend them into a single score, because the factors aren't independent and one number would read as precision the data can't support.
-- It can't say what the job pays you. The median wage is the wage on the form for the roles they happened to file, and the mix drives it almost entirely.
-- It doesn't show today's filings. Everything here refreshes daily from DOL. It's not real time, and a case filed this morning isn't in it yet.
-- It can't give you a date you can rely on. Where the site estimates a decision month, it's graded against real outcomes on the [estimate scorecard](/estimate-scorecard).
+- Whether this employer will sponsor you. The page is a record of what they filed, and a company with four thousand certifications can still say no.
+- How long one case will wait. DOL works a single national queue, oldest first, so a large sponsor waits as long as a small one. Where the site estimates a day, it's graded on the [estimate scorecard](/estimate-scorecard).
+- Why a case was denied. DOL publishes the outcome without the reasoning. We publish measured denial and audit rates, and don't blend them into one score, because the factors overlap.
+- What the job pays you. The median wage is for the roles they happened to file.
+- What was filed this morning. The page follows DOL's records, and the newest cases take a little time to reach it.
 
 ## Related
 
