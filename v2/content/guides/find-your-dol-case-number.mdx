@@ -2,7 +2,7 @@
 title: "How to find your PERM, PWD or LCA case number"
 description: "No case number from your lawyer? What each DOL prefix means, how to find a PERM, PWD or LCA number by employer, and what the number gets you."
 date: "2026-09-02"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/find-your-dol-case-number.webp"
 imageAlt: "The foot of a Form ETA-9089 page, where DOL prints the PERM case number once the form is filed"
@@ -15,26 +15,52 @@ seoDescription: "No case number from your lawyer? Search the employer to get the
 published: true
 ---
 
-Your employer's lawyer said the PERM is in, or the wage request, or the LCA, and gave you nothing to check it with. The number exists. Here's how to get it. If you know the employer, PERM Tracker's free [case search](/case-search) can find the filing by name across PERM, wage requests and LCAs, pending ones included.
+Your employer's lawyer said the PERM is in, or the wage request, or the LCA, and gave you nothing to check it with. The number exists, and here's how to get it.
+
+If you know the employer, PERM Tracker's free [case search](/case-search) can find the filing by name across PERM, wage requests and LCAs, pending ones included.
+
+<Fork
+  ask="Can you ask the employer or its attorney?"
+  ways={[
+    { when: "Yes", then: "Ask for the number", note: "It's on the receipt DOL sent them. An ordinary request, and one email", tint: "good", picture: "email" },
+    { when: "No", then: "Search by employer", note: "Add the job title and the month if the list is long", picture: "find" }
+  ]}
+/>
 
 ## What the number looks like
 
 The Department of Labor gives every filing a case number in its FLAG system, and the prefix says which form it belongs to:
 
-| Prefix | Program | Where the number lives |
-|---|---|---|
-| `G-100-`, `G-200-`, older `A-` | PERM labor certification (ETA-9089) | the ETA-9089 filing receipt, and every status notice DOL sends the employer |
-| `P-100-` | prevailing wage request (ETA-9141) | the ETA-9141 receipt the employer gets |
-| `I-200-`, `I-203-` | H-1B labor condition application (ETA-9035) | the certified LCA the employer has to give the worker |
+<SideBySide
+  sides={[
+    { name: "PERM", sub: "ETA-9089" },
+    { name: "Wage request", sub: "ETA-9141" },
+    { name: "H-1B LCA", sub: "ETA-9035" }
+  ]}
+  rows={[
+    { what: "It starts with", cells: ["G-, most often G-100- or G-200-. Older ones: A-", "P-100-", "I-200- or I-203-"] },
+    { what: "Where the number is", cells: ["The filing receipt, and every status notice DOL sends the employer", "The receipt the employer gets", "The certified LCA the employer has to give the worker"] }
+  ]}
+/>
 
-The number is on the receipt DOL sends whoever filed, so the employer or its attorney has it. That's the employer's immigration attorney, or the HR or global-mobility contact at the company. Asking is the quickest route, and it's an ordinary request.
+DOL sends the receipt to whoever filed. So the people to ask are the employer's immigration attorney, or the HR or global-mobility contact at the company.
 
 An "ETA case number" is this same DOL case number. ETA is the Employment and Training Administration, the part of the Labor Department that handles these filings.
 
-PERM case numbers come in two shapes, and only one of them carries a date:
+PERM case numbers come in two shapes, and only the newer one carries a date you can read:
 
-- **The current four-part form**, like `G-100-26125-868956`. The middle block encodes the day the case entered DOL's system: `26` is the year and `125` is the 125th day of it, so that case was filed on May 5, 2026. Measured against 20,000 cases in DOL's own records, that decoding matches DOL's recorded receipt date exactly about 89% of the time and runs a day or two late otherwise.
-- **The older three-part form** used for cases filed in 2022 and 2023, like `A-23043-00641`. PERM Tracker looks these up but won't read a filing date out of one. The same decoding lands 13% of the time on this format, so a queue position built on it would be a guess wearing a number.
+<MarkedPaper
+  paper="The current form: G-100-26125-868956"
+  boxes={[
+    { name: "The program", value: "G" },
+    { name: "Three digits", value: "100" },
+    { name: "The day it entered DOL's system", value: "26125", mark: "Day 125 of 2026: May 5", wide: true },
+    { name: "Its place in DOL's order", value: "868956", wide: true }
+  ]}
+  note="Measured against 20,000 cases in DOL's own records, the day read this way matches DOL's recorded receipt date exactly about 89% of the time, and runs a day or two late otherwise."
+/>
+
+The older three-part form, like `A-23043-00641`, was used for cases filed in 2022 and 2023. PERM Tracker looks these up but won't read a filing date out of one. The same decoding lands 13% of the time on this format, so a queue position built on it would be a guess wearing a number.
 
 The last six digits run in the order DOL issued them, so the cases numbered beside yours went in the same day.
 
@@ -56,11 +82,9 @@ Search for it yourself. [One search covers all three](/case-search): type the em
 
 Each program also has its own search page.
 
-| Filing | Search page | What it holds |
-|---|---|---|
-| PERM (ETA-9089) | [PERM case search](/perm-cases) | DOL's decided cases, each with its wage, law firm and worksite, and a live list of the cases filed since DOL's last published file |
-| Prevailing wage request (ETA-9141) | [PWD case search](/pwd-cases) | decided requests with the wage DOL set, and the requests still waiting |
-| H-1B labor condition application (ETA-9035) | [LCA case search](/lca-cases) | decided LCAs with the wage offered, and the LCAs still waiting |
+- **PERM (ETA-9089):** the [PERM case search](/perm-cases) has DOL's decided cases, each with its wage, law firm and worksite, and a live list of the cases filed since DOL's last published file.
+- **Prevailing wage request (ETA-9141):** the [PWD case search](/pwd-cases) has decided requests with the wage DOL set, and the requests still waiting.
+- **H-1B labor condition application (ETA-9035):** the [LCA case search](/lca-cases) has decided LCAs with the wage offered, and the LCAs still waiting.
 
 No account is needed for any of them.
 
@@ -74,40 +98,36 @@ No account is needed for any of them.
 
 ### The search, step by step
 
-<StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "signpost", words: "Open the page for that filing", note: "Not sure which? The wage request comes first and the PERM follows it. The LCA belongs to an H-1B" },
+    { picture: "employer", words: "Type the start of the legal name", note: "From the offer letter or the pay stub. Short is better than complete" },
+    { picture: "practice", words: "Add a job title word", note: "One distinctive word. \"Engineer\" and \"Analyst\" leave hundreds of rows. \"Radiologic\" or \"Actuary\" won't" },
+    { picture: "date", words: "Set the filing months", note: "\"Filed from\" and \"Filed to\" take a month each. If you know the quarter, set both ends of it" },
+    { picture: "find", words: "Read the row, then check it", note: "Each one has the case number, the employer, the job title, the filing date and DOL's current status" }
+  ]}
+/>
 
-<Step title="Open the page that matches the filing">
-Use this guide's search table. If you aren't sure which form was filed, go by the order: the wage request comes first and the PERM follows it. The LCA belongs to an H-1B rather than the green card.
-</Step>
-
-<Step title="Type the start of the employer's legal name">
-Use the legal name on the offer letter or the pay stub rather than the brand. Short is better than complete, for the reason below.
-</Step>
-
-<Step title="Add a job title word if the list is long">
-The field is "Job title contains", so one distinctive word does the work. "Engineer" and "Analyst" will still leave hundreds of rows. "Radiologic" or "Actuary" won't.
-</Step>
-
-<Step title="Set the filing months">
-"Filed from" and "Filed to" take a month each. If you know the quarter, set both ends of it rather than guessing a single month.
-</Step>
-
-<Step title="Read the row, then check it against DOL">
-Each result carries the case number, the employer, the job title, the filing date and DOL's current status. Paste the number into [PERM case status](/perm-case-status), which takes all three prefixes. [DOL's own case status search](https://flag.dol.gov/case-status-search) takes them too.
-</Step>
-
-</StepByStep>
+Paste the number into [PERM case status](/perm-case-status), which takes all three prefixes. [DOL's own case status search](https://flag.dol.gov/case-status-search) takes them too.
 
 A case filed today can take a day or so to show here.
 
 ### When the employer's name doesn't match
 
-The match runs against the start of the name DOL recorded, and DOL keeps whatever the employer typed on the form, which is often not the name on your badge. A few things help:
+The match runs against the start of the name DOL recorded, and DOL keeps whatever the employer typed on the form. That's often not the name on your badge.
 
-- Use the legal name on your offer letter or pay stub rather than the brand. "Alphabet" won't find a case filed by "Google LLC".
-- Type the start of the name. Searching "Services" won't return "Amazon.com Services LLC", because the match starts at the beginning of the name.
-- Cut the ending. "LLC", "L.L.C.", "Inc." and "Corporation" all appear, sometimes for the same company in different quarters. Type the first distinctive word or two and let the list be longer than you wanted.
-- Expect several spellings. One company often appears as more than one entry, because DOL doesn't normalise what employers type. A large firm may file under a dozen variations.
+<SideBySide
+  sides={[{ name: "This won't find it" }, { name: "This will" }]}
+  rows={[
+    { what: "The brand, or the legal name", cells: [{ text: "Alphabet", tint: "bad" }, { text: "Google LLC", tint: "good" }] },
+    { what: "The middle, or the start", cells: [{ text: "Services", tint: "bad" }, { text: "Amazon.com Services LLC", tint: "good" }] }
+  ]}
+/>
+
+Two more things help:
+
+- **Cut the ending.** "LLC", "L.L.C.", "Inc." and "Corporation" all appear, sometimes for the same company in different quarters. Type the first distinctive word or two and let the list be longer than you wanted.
+- **Expect several spellings.** One company often appears as more than one entry, because DOL doesn't normalise what employers type. A large firm may file under a dozen variations.
 
 <ScreenshotFigure
   src="/images/content/shots/pwd-cases-page.webp"
@@ -119,29 +139,52 @@ The match runs against the start of the name DOL recorded, and DOL keeps whateve
 
 ### When the employer files a lot
 
-Large sponsors file hundreds of cases a month, so the employer name on its own returns a wall. The job title word is the strongest filter, because DOL stores the title the employer wrote, and those are specific. The month range is the second. If the list is still too long, look among the cases that haven't been decided yet: there are far fewer of them.
+Large sponsors file hundreds of cases a month, so the employer name on its own returns a wall.
+
+The job title word is the strongest filter, because DOL stores the title the employer wrote, and those are specific. The month range is the second. If the list is still too long, look among the cases that haven't been decided yet: there are far fewer of them.
 
 ### If you know roughly when it was filed
 
-There's a shorter route when you know the day, or just the weeks it fell in. Under every case-number box on the site, "Find it by employer and filing date" opens a small finder with five boxes: the employer's name, the job title, the law firm, and two dates. Fill in what you know.
+There's a shorter route when you know the day, or just the weeks it fell in. Under every case-number box on the site, "Find it by employer and filing date" opens a small finder. It covers PERM cases, wage requests, LCAs and the seasonal programs.
 
-One box is enough, and each one more shortens the list. It covers PERM cases, wage requests, LCAs and the seasonal programs.
+<MarkedPaper
+  paper="Find it by employer and filing date"
+  boxes={[
+    { name: "Employer's name", value: "Google", wide: true },
+    { name: "Job title", value: "Engineer" },
+    { name: "Law firm", value: "(any)" },
+    { name: "Filed from", value: "May 1", mark: "One date: that day" },
+    { name: "Filed to", value: "May 15", mark: "Two: every day between" }
+  ]}
+  note="One box is enough, and each one more shortens the list. Two dates can be up to three months apart."
+/>
 
-One date looks at that day. Two dates look at every day between them, up to three months apart. Each case it lists links to its status page. The [PERM timeline calculator](/tools/perm-timeline-calculator) has the same finder under its date field, on the date you gave there.
+Each case it lists links to its status page. The [PERM timeline calculator](/tools/perm-timeline-calculator) has the same finder under its date field, on the date you gave there.
 
-Two limits are worth knowing. DOL names the law firm only once it decides a case, so a search by law firm lists decided cases and leaves out the ones still waiting. And a range longer than three months needs the employer's name or the law firm beside it.
+<FinePrint summary="Its two limits, and what it does with a near miss">
+
+- DOL names the law firm only once it decides a case, so a search by law firm lists decided cases and leaves out the ones still waiting.
+- A range longer than three months needs the employer's name or the law firm beside it.
 
 It also helps when the name or the date is a little off. If no employer in those days matches the name, it shows the employers that did file then under a close spelling. For a single day, it also shows the days on either side on which a name starting the same way filed.
+
+</FinePrint>
 
 ### What comes back, and what a live row is missing
 
 A pending row and a row from DOL's published files aren't the same record.
 
-| | Pending or just decided | Published in DOL's quarterly file |
-|---|---|---|
-| Case number, employer, job title, filing date, status | yes | yes |
-| The wage | no | yes |
-| Law firm, worksite state, decision date | no | yes |
+<SideBySide
+  sides={[
+    { name: "Pending or just decided" },
+    { name: "In DOL's quarterly file" }
+  ]}
+  rows={[
+    { what: "Number, employer, job title, filing date, status", cells: [{ text: "Yes", tint: "good" }, { text: "Yes", tint: "good" }] },
+    { what: "The wage", cells: [{ text: "No", tint: "bad" }, { text: "Yes", tint: "good" }] },
+    { what: "Law firm, worksite state, decision date", cells: [{ text: "No", tint: "bad" }, { text: "Yes", tint: "good" }] }
+  ]}
+/>
 
 That gap is DOL's doing. Nothing is lost on this site's side. DOL names the law firm and the wage at publication, so a case still waiting has neither, anywhere.
 
@@ -159,11 +202,19 @@ If you only need to know whether DOL has the case at all, you can [check whether
 
 ## What the number gets you
 
-You can check a pending case yourself, today, without going through anyone. Plenty of law-firm pages say only the employer or the attorney can check a pending PERM. That holds for the case file. It doesn't hold for the status, which is public, keyed on the case number, and answerable in about a second.
+You can check a pending case yourself, today, without going through anyone. The status is public, keyed on the case number, and answerable in about a second.
 
-The status, the filing date and the employer's own record across its decided cases are public and keyed on the number.
+<SideBySide
+  sides={[
+    { name: "Public", sub: "With the number", picture: "find" },
+    { name: "Private", sub: "The employer and its attorney", picture: "safe" }
+  ]}
+  rows={[
+    { what: "What it covers", cells: ["The status, the filing date and the employer's own record across its decided cases", "The recruitment file, the audit letter, the RFI, the denial letter and all correspondence with DOL"] }
+  ]}
+/>
 
-The file stays private. Under [20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17), the employer is the one who applies, so the documents go to the employer and its attorney: the recruitment file, the audit letter, the RFI, the denial letter and all correspondence with DOL.
+Plenty of law-firm pages say only the employer or the attorney can check a pending PERM. That holds for the case file. Under [20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17), the employer is the one who applies, so the documents go to the employer and its attorney.
 
 Every deadline in them is theirs to meet, and asking the attorney is the only route to what's in the file. [What DOL actually publishes about PERM](/blog/what-dol-publishes-about-perm) lists its three sources and what each leaves out.
 
@@ -185,9 +236,16 @@ A case filed this week works too. If your number comes back with nothing attache
 
 ### Getting told when the status changes
 
-On a case that hasn't been decided, [case status](/perm-case-status) takes an email address and sends an email each time the status changes, so you don't have to keep checking. You don't need an account. The same alert works on a prevailing wage request or an LCA number. It's double opt-in, so nothing is sent until you confirm the address.
+On a case that hasn't been decided, [case status](/perm-case-status) takes an email address, with no account. The same alert works on a prevailing wage request or an LCA number.
 
-Once DOL decides, it keeps watching for a year, because a decision can still be appealed or reversed.
+<StopsFigure
+  stops={[
+    { picture: "email", words: "Leave an email", note: "On the case's own page" },
+    { picture: "stamp", words: "Confirm it", note: "Nothing is sent until you do" },
+    { picture: "bell", words: "Hear of each change", note: "And for a year after DOL decides" }
+  ]}
+  note="It keeps watching after a decision because one can still be appealed or reversed."
+/>
 
 On November 1, 2026, 87,429 of the PERM cases PERM Tracker tracks this way were still pending. Their statuses are DOL's own.
 
@@ -197,9 +255,18 @@ A change to a case you've asked to be emailed about is sent usually within minut
 
 The status says what's happening. It doesn't say how far off a decision is, and two DOL figures answer that better. <DolNow /> Both come from [OFLC's own processing times page](https://flag.dol.gov/processingtimes) and both move, so the [live processing times](/perm-queue#wait) page carries each one with the date DOL published it.
 
-Below the record, the case page counts how many undecided cases were filed before yours. It names the filing month DOL is working, and it splits your own filing month into the ordinary queue and the queues that take a case out of filing order.
+Below the record, the case page shows three things:
 
-That split answers a common question: DOL has passed your month, so why do you still have nothing? A case that stays open past its month is usually in an information request, an audit, supervised recruitment or an appeal, and none of those move in filing order.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "queue", words: "Cases ahead of you", note: "The undecided ones filed before yours" },
+    { picture: "month", words: "DOL's month", note: "The filing month it's working on now" },
+    { picture: "bars", words: "Your month, split", note: "The ordinary queue, and the queues out of filing order" }
+  ]}
+/>
+
+The split answers a common question: DOL has passed your month, so why do you still have nothing? A case that stays open past its month is usually in an information request, an audit, supervised recruitment or an appeal, and none of those move in filing order.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/find-your-dol-case-number-rfi-queue.webp"
@@ -221,32 +288,45 @@ That split answers a common question: DOL has passed your month, so why do you s
   step={7}
 />
 
-Subtract your own filing month from the month DOL is working and you have a rough distance in queue terms. [The backlog page](/perm-queue) shows how many cases are still undecided in each filing month, which DOL's quarterly files can't show because they contain no pending rows at all. [The timeline calculator](/tools/perm-timeline-calculator) puts several models of the same question side by side and lets them disagree.
+Subtract your own filing month from the month DOL is working and you have a rough distance in queue terms.
+
+[The backlog page](/perm-queue) shows how many cases are still undecided in each filing month, which DOL's quarterly files can't show because they contain no pending rows at all. [The timeline calculator](/tools/perm-timeline-calculator) puts several models of the same question side by side and lets them disagree.
 
 ### The estimate, and how wrong it usually is
 
-On a case DOL hasn't passed yet, you get an estimated date. It's built from the spread of decided cases in the same filing month, read at the point the case's current stage implies, so a case sitting at an RFI reads the slow tail rather than the middle. DOL's own published average sits next to it for comparison.
+You get an estimated date only while DOL hasn't reached your filing month.
 
-The [estimate scorecard](/estimate-scorecard) grades those dates against real decisions, so you can see how close they land and how far they miss. Where DOL has already gone past the filing month, no date is given at all. An elapsed estimate isn't an estimate, and the live status is the accurate read at that point.
+<Fork
+  ask="Has DOL passed your filing month?"
+  ways={[
+    { when: "Not yet", then: "An estimated date", note: "With DOL's own published average beside it", tint: "good", picture: "date" },
+    { when: "Already", then: "No date at all", note: "The live status is the accurate read at that point", picture: "find" }
+  ]}
+/>
 
-None of them will give you odds. PERM Tracker records when DOL changes a status, but it publishes no transition rate. A number of that shape printed next to a real case number would be read as a forecast for that specific case.
+The date is built from the spread of decided cases in the same filing month, read at the point the case's current stage implies, so a case sitting at an RFI reads the slow tail rather than the middle.
+
+The [estimate scorecard](/estimate-scorecard) grades those dates against real decisions, so you can see how close they land and how far they miss.
 
 ## What this can't do
 
 It can't find you by name, show a case DOL doesn't return, or say why DOL acted.
 
-- It can't find a case DOL's system doesn't return, and it can't tell you anything before the filing exists. If your employer hasn't filed, there's no number and no record.
-- It can't confirm a case is yours. DOL's public record carries no beneficiary name, so you're matching on the employer, the job title and the month. If a company filed several similar roles the same month, you may not be able to tell which is yours without asking.
-- It shows no wage, law firm or worksite on a pending case, as the live row table above shows.
-- It can't tell you why DOL acted. The record holds no audit letter, RFI text or reasoning. Those go to the employer and its attorney.
-- It can't say whether a case will be certified. Measured denial and audit rates are published separately and deliberately not blended into one score, because the factors aren't independent.
-- It can't give you a decision date to rely on. Cases leave the queue out of order, DOL publishes no schedule, and any date on the site is an estimate graded on the scorecard.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "No filing, no record", note: "If your employer hasn't filed, there's no number to find" },
+    { picture: "card", words: "No names", note: "DOL's record never names the worker, so you match on the employer, the job title and the month" },
+    { picture: "coins", words: "No wage while it's pending", note: "And no law firm or worksite" },
+    { picture: "email", words: "No reasons", note: "The audit letter and the RFI go to the employer and its attorney" },
+    { picture: "scales", words: "No odds", note: "It can't say whether a case will be certified" },
+    { picture: "date", words: "No date to rely on", note: "Cases leave the queue out of order, and DOL publishes no schedule. A date here is an estimate" }
+  ]}
+/>
 
-<Callout type="tip" title="The quickest route is still asking">
-The case number is on the receipt DOL sends whoever filed. Ask your
-employer or its attorney for it. That's an ordinary request, and it takes one email.
-Search when that hasn't worked.
-</Callout>
+If a company filed several similar roles that month, you may have to ask which one is yours.
+
+The site's measured denial and audit rates are published separately. They're never blended into one score, because the factors aren't independent, and a percentage beside a real case number would read as a forecast for that case.
 
 ## Related
 

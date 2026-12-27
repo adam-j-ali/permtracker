@@ -14,7 +14,7 @@ export interface PictureStop {
 
 /** How a list of stops stands, by how many there are. `line` joins the pictures down a column, `arrow` across a row. */
 const SHAPES = {
-  /** Up to three: in a row at every width. */
+  /** Up to three with short notes: in a row at every width. */
   row: {
     list: "auto-cols-fr grid-flow-col gap-2 min-[375px]:gap-5 sm:gap-10",
     item: "",
@@ -24,7 +24,7 @@ const SHAPES = {
     line: null,
     arrow: "-left-[1.125rem] top-8 size-4 min-[375px]:block sm:-left-8 sm:top-12 sm:size-6",
   },
-  /** Four: down a phone, in a row from there. */
+  /** Four, or fewer with a longer note: down a phone, in a row from there. */
   fold: {
     list: "grid-cols-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:gap-7",
     item: "max-sm:flex max-sm:gap-4 max-sm:pb-5 max-sm:last:pb-0",
@@ -46,11 +46,19 @@ const SHAPES = {
   },
 } as const;
 
-const shapeOf = (stops: number) => (stops <= 3 ? SHAPES.row : stops === 4 ? SHAPES.fold : SHAPES.down);
+/** About how many characters of a note fit across a phone, shared by the pictures in the row, and the lines one may take. */
+const PHONE_CHARACTERS = 45;
+const NOTE_LINES = 4;
+
+function shapeOf(stops: readonly PictureStop[]) {
+  if (stops.length > 4) return SHAPES.down;
+  const longest = Math.max(0, ...stops.map((s) => s.note?.length ?? 0));
+  return stops.length <= 3 && longest * stops.length <= PHONE_CHARACTERS * NOTE_LINES ? SHAPES.row : SHAPES.fold;
+}
 
 /** Flat pictures beside their words: steps joined in order, or with `loose` a few things in no order. */
 export function PictureStops({ stops, label, loose = false, className }: { stops: readonly PictureStop[]; label?: string; loose?: boolean; className?: string }) {
-  const shape = shapeOf(stops.length);
+  const shape = shapeOf(stops);
   const List = loose ? "ul" : "ol";
   return (
     <List aria-label={label} className={cn("grid max-w-2xl", shape.list, loose && shape === SHAPES.down && "sm:grid-cols-2 sm:gap-x-8", className)}>

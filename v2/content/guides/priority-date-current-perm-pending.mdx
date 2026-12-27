@@ -2,7 +2,7 @@
 title: "Your priority date is current but your PERM isn't approved yet"
 description: "A current visa bulletin date can't be used until the PERM is certified and the I-140 is filed. What can be filed now, what can't, and how to get ready."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/priority-date-current-perm-pending.webp"
 imageAlt: "USCIS's guide to adjusting status: the petition, the visa bulletin chart and the I-485"
@@ -27,15 +27,26 @@ Your priority date is "the date the labor certification application was accepted
 
 The I-140, the I-485, and the EAD and advance parole all wait for the certification. An H-1B extension past six years can go in now if the PERM was filed 365 days before the extension would start.
 
-<ComparisonTable
-  headers={["Filing", "Can it go in now?", "Why"]}
-  rows={[
-    ["The I-140", "No", "Every EB-2 and EB-3 petition \"must be accompanied by an individual labor certification from the Department of Labor\" (8 CFR 204.5(k)(4), (l)(3))"],
-    ["The I-485", "No", "It needs the I-140 filed with it or before it (8 CFR 245.2(a)(2)(i)(B))"],
-    ["An EAD or advance parole on the I-485", "No", "Both rest on a pending I-485 (8 CFR 274a.12(c)(9))"],
-    ["An H-1B extension past six years", "Yes, if the PERM was filed 365 days before the extension would start", "8 CFR 214.2(h)(13)(iii)(D)"],
-    ["Documents for the I-140 and I-485", "Yes", "Nothing stops you gathering them, and it saves weeks later"]
+<StopsFigure
+  title="What waits for what"
+  stops={[
+    { picture: "stamp", words: "DOL certifies the PERM", note: "Everything below waits for this" },
+    { picture: "certificate", words: "The I-140", note: "An EB-2 or EB-3 petition \"must be accompanied by an individual labor certification from the Department of Labor\"" },
+    { picture: "card", words: "The I-485", note: "It goes in with the I-140 or after it" },
+    { picture: "plane", words: "The EAD and advance parole", note: "Both rest on a pending I-485" }
   ]}
+  note="In order: 8 CFR 204.5(k)(4) and (l)(3); 8 CFR 245.2(a)(2)(i)(B); 8 CFR 274a.12(c)(9)."
+/>
+
+Two things don't have to wait:
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "passport", words: "An H-1B extension past six years", note: "If the PERM was filed 365 days before the extension would start" },
+    { picture: "folder", words: "The documents", note: "Nothing stops you gathering them for the I-140 and I-485, and it saves weeks later" }
+  ]}
+  note="8 CFR 214.2(h)(13)(iii)(D) for the extension."
 />
 
 ## Where your PERM is in the line
@@ -50,21 +61,34 @@ The [processing time calculator](/tools/perm-timeline-calculator) works the same
 
 The I-140 can be filed, the I-485 can go in with it if your date is still current, and the work permit and travel document follow.
 
-<StepByStep>
-  <Step number={1} title="The I-140 can be filed">
-    The certification's 180-day clock starts too (20 CFR 656.30(b)(1)), so this is the moment the attorney has been waiting for. Premium processing guarantees USCIS action within "15 business days for most classifications".
-  </Step>
-  <Step number={2} title="If the date is still current, the I-485 can go in with it">
-    Filing the two together, concurrently, is allowed when approving the I-140 "would make a visa immediately available" (8 CFR 245.2(a)(2)(i)(B)). USCIS names the chart that decides it each month. For October 2026 it was the Dates for Filing chart for employment-based cases.
-  </Step>
-  <Step number={3} title="The work permit and travel document follow">
-    The I-765 and I-131 can be filed with the I-485 or after it, and renewals no longer extend automatically, as the [EAD guide](/guides/ead-renewal-no-automatic-extension) explains.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "certificate", words: "The I-140 can be filed", note: "The certification's 180-day clock starts too" },
+    { picture: "card", words: "The I-485 can go in with it", note: "If the date is still current. That's concurrent filing" },
+    { picture: "plane", words: "The work permit and travel document", note: "The I-765 and I-131 can be filed with the I-485 or after it" }
+  ]}
+  note="20 CFR 656.30(b)(1) for the 180 days."
+/>
+
+Premium processing guarantees USCIS action on the I-140 within "15 business days for most classifications".
+
+Filing the two together is allowed when approving the I-140 "would make a visa immediately available" (8 CFR 245.2(a)(2)(i)(B)). USCIS names the chart that decides it each month. For October 2026 it was the Dates for Filing chart for employment-based cases.
+
+Work permit renewals no longer extend automatically, as the [EAD guide](/guides/ead-renewal-no-automatic-extension) explains.
 
 ## The risk while you wait
 
-A current date can stop being current. The bulletin moves back when demand outruns the year's visas, and a date that's current in the month DOL certifies your case is the one that matters. If it moves back before the I-485 goes in, the I-140 can still be filed alone, and the I-485 waits for the next time the date is current. If it moves back after the I-485 is filed, the [retrogression guide](/guides/priority-date-retrogressed-after-filing) explains what stays in place.
+A current date can stop being current. The bulletin moves back when demand outruns the year's visas, and what matters is whether your date is current in the month DOL certifies your case.
+
+<Fork
+  ask="When does the date move back?"
+  ways={[
+    { when: "Before the I-485 goes in", then: "The I-140 can still be filed alone", note: "The I-485 waits for the next time the date is current", tint: "wait", picture: "wait" },
+    { when: "After it's filed", then: "The I-485 stays filed", note: "It waits for the date to become current again", tint: "good", picture: "card" }
+  ]}
+/>
+
+The [retrogression guide](/guides/priority-date-retrogressed-after-filing) explains what stays in place once an I-485 is in.
 
 Two things help:
 

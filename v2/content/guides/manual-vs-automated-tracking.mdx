@@ -4,7 +4,7 @@ description: "An honest comparison of spreadsheet-based manual tracking versus p
 seoTitle: "Tracking PERM by Hand vs Automatically"
 seoDescription: "What a spreadsheet can and can't do for PERM deadlines, and where reading DOL's own case status changes the answer."
 date: "2026-01-12"
-updated: "2026-10-01"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/manual-vs-automated-tracking.webp"
 imageAlt: "The PERM Tracker case list, each case with its stage and next deadline"
@@ -19,6 +19,14 @@ For immigration attorneys managing fewer than 5-10 active PERM cases, a well-mai
 Beyond 10 cases, purpose-built automated tracking tools like PERM Tracker's free [case-management app](/for-attorneys) (which also syncs each case's deadlines to Google Calendar), LawLogix, or Docketwise significantly reduce the risk of missed deadlines by automatically calculating dates from PERM regulations and sending proactive notifications.
 
 The best approach for most practices is a hybrid: automated tools for deadline calculation and alerts, plus spreadsheets for custom reporting.
+
+<Fork
+  ask="How many active PERM cases do you have?"
+  ways={[
+    { when: "Fewer than 5 to 10", then: "A spreadsheet can work", note: "If it's kept up, and it hasn't caused problems so far", picture: "folder" },
+    { when: "10 or more", then: "Use a tracking tool", note: "Or sooner, once a deadline has been missed or nearly missed", picture: "bell" }
+  ]}
+/>
 
 ## The tracking challenge
 
@@ -36,30 +44,17 @@ Manual tracking means a spreadsheet you build yourself, with a column for each d
 
 ### How it works
 
-Most manual systems involve:
-- An Excel or Google Sheets workbook with columns for each deadline
-- Color-coded cells for urgency
-- Manual calculation of deadlines from key dates
-- Calendar reminders set individually for each deadline
+<StopsFigure
+  stops={[
+    { picture: "bars", words: "A column for each deadline", note: "In Excel or Google Sheets, with colored cells for what's urgent" },
+    { picture: "calculator", words: "Dates worked out by hand", note: "Each deadline counted from the key dates" },
+    { picture: "bell", words: "Reminders one by one", note: "Set in your calendar for each deadline" }
+  ]}
+/>
 
-### What spreadsheets do well
+If the dates have to live in a spreadsheet or a CRM such as Salesforce, the arithmetic doesn't have to be done by hand. The [PERM deadline calculator](/tools/perm-deadline-calculator) works out every date from the wage determination and the recruitment steps.
 
-- **Full control**: You define every column, formula, and process
-- **No learning curve**: Spreadsheets are familiar tools
-- **No dependencies**: Works offline, no subscription, no vendor risk
-- **Free**: No software cost
-- **Customizable**: Adapt to your specific workflow
-
-### Where spreadsheets fall short
-
-- **Manual calculation errors**: One wrong formula can cascade through dates
-- **No automatic notifications**: Must manually set calendar reminders
-- **Scaling issues**: Gets unwieldy beyond 10-15 active cases
-- **No validation**: Won’t catch regulatory compliance issues
-- **Single point of failure**: A corrupted spreadsheet can take every date with it
-- **Collaboration challenges**: Difficult to share with team members
-
-If the dates have to live in a spreadsheet or a CRM such as Salesforce, the arithmetic doesn't have to be done by hand. The [PERM deadline calculator](/tools/perm-deadline-calculator) works out every date from the wage determination and the recruitment steps, copies them all at once to paste in, and makes a calendar file with a reminder a week before each one. It runs the same date rules as PERM Tracker itself.
+It copies them all at once to paste in, and makes a calendar file with a reminder a week before each one. It runs the same date rules as PERM Tracker itself.
 
 ## Automated tracking tools
 
@@ -67,13 +62,16 @@ Automated tools such as PERM Tracker, LawLogix and Docketwise work out deadlines
 
 ### How they work
 
-Purpose-built tools like PERM Tracker, LawLogix, and Docketwise automate the calculation and notification aspects of case management. PERM Tracker also reads DOL's own case status for a number you give it, so the status side isn't manual either. They typically provide:
+<StopsFigure
+  stops={[
+    { picture: "date", words: "You enter the dates", note: "The wage determination, the ads, the filing" },
+    { picture: "calculator", words: "It works out the deadlines", note: "And checks them against the PERM regulations" },
+    { picture: "bell", words: "It tells you in time", note: "By email or a push notification before each one" },
+    { picture: "bars", words: "It shows the whole caseload", note: "On a dashboard and a calendar, with a recruitment checklist" }
+  ]}
+/>
 
-- Automatic deadline calculation from entered dates
-- Push/email notifications for upcoming deadlines
-- Visual dashboards and calendar views
-- Recruitment tracking checklists
-- Validation against PERM regulations
+PERM Tracker also reads DOL's own case status for a number you give it, so the status side isn't manual either.
 
 ### Available tools
 
@@ -90,20 +88,24 @@ Purpose-built tools like PERM Tracker, LawLogix, and Docketwise automate the cal
 
 For a deeper analysis of each tool, see our [case management tools comparison](/blog/best-immigration-case-management-tools).
 
-### What tracking tools do well
+### How the two compare
 
-- **Automated deadlines**: Calculated from the regulations rather than hand-built formulas
-- **Notifications**: Proactive alerts before deadlines
-- **Validation**: Catches compliance issues before filing
-- **Scalability**: Handles any caseload size
-- **Visual tracking**: Dashboards, calendars, timelines
-
-### Where tracking tools fall short
-
-- **Vendor dependency**: Reliance on external software
-- **Learning curve**: Time to learn a new system
-- **Feature gaps**: May not cover your exact workflow
-- **Data migration**: Moving existing cases into a new system
+<SideBySide
+  sides={[
+    { name: "A spreadsheet", picture: "folder" },
+    { name: "A tracking tool", picture: "bell" }
+  ]}
+  rows={[
+    { what: "The dates", cells: [{ text: "Your formulas. One wrong one can cascade through the rest", tint: "bad" }, { text: "Worked out from the regulations", tint: "good" }] },
+    { what: "Alerts", cells: [{ text: "None, unless you set each reminder", tint: "bad" }, { text: "Sent before each deadline", tint: "good" }] },
+    { what: "Mistakes in a case", cells: [{ text: "It won't catch a compliance issue", tint: "bad" }, { text: "Checks before filing", tint: "good" }] },
+    { what: "As the caseload grows", cells: [{ text: "Unwieldy past 10 to 15 active cases, and hard to share with a team", tint: "bad" }, { text: "Takes any number of cases", tint: "good" }] },
+    { what: "Your own way of working", cells: [{ text: "You define every column and formula", tint: "good" }, { text: "It may not cover your exact workflow", tint: "wait" }] },
+    { what: "Getting started", cells: [{ text: "Familiar, and it works offline", tint: "good" }, { text: "A new system to learn, and cases to move in", tint: "wait" }] },
+    { what: "What it depends on", cells: [{ text: "One file. A corrupted one can take every date with it", tint: "wait" }, { text: "An outside vendor", tint: "wait" }] },
+    { what: "Cost", cells: [{ text: "Free", tint: "good" }, "Free or paid, as in the list above"] }
+  ]}
+/>
 
 ## When each approach makes sense
 
