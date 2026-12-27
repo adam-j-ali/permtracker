@@ -15,7 +15,8 @@ const SURFACES: Record<string, string> = {
   // The case list
   "components/admin/SupportInboxView.tsx": "senders' names, addresses, subjects and words on the admin mail screen",
   "components/admin/SupportReplyBox.tsx": "the address a reply goes to, the name it greets and its words",
-  "components/cases/CaseCard.tsx": "a case's employer, and its person when there's no job title",
+  "components/cases/CaseCard.tsx": "a case's employer",
+  "components/cases/CaseWho.tsx": "the person under a case's heading, on every card and row",
   "components/cases/CaseCardParts.tsx": "a case's notes",
   "components/cases/CaseListRow.tsx": "a case's name in the list view",
   "components/cases/CaseFilterBar.tsx": "the search box, which holds a name or a number",
@@ -59,8 +60,6 @@ const SURFACES: Record<string, string> = {
   "components/calendar/CalendarView.tsx": "the grid's native tooltip, left plain while masked",
   // The dashboard and the timeline
   "components/dashboard/widget-primitives.tsx": "each row's case name",
-  "components/dashboard/DeadlineHeroWidget.tsx": "the case named in the lead sentence",
-  "components/dashboard/DeadlineItem.tsx": "the person when there's no job title",
   "components/dashboard/AutoClosureAlertBanner.tsx": "a closed case's name",
   "components/dashboard/MyReceiptsWidget.tsx": "receipt numbers",
   "components/dashboard/MyWatchesWidget.tsx": "a followed case, receipt or employer",
@@ -101,7 +100,7 @@ describe("the privacy mask's surfaces", () => {
   it("every signed-in part that prints a case's name marks it", () => {
     // A part that names a case through caseTitle() and draws it (JSX) carries the mark, or hands the name to a part
     // that does (WidgetRow marks its own title).
-    const HANDS_IT_ON = new Set(["components/dashboard/RecentActivityCard.tsx"]);
+    const HANDS_IT_ON = new Set(["components/dashboard/RecentActivityCard.tsx", "components/dashboard/DeadlineItem.tsx"]);
     const roots = ["app/(authenticated)", "components/cases", "components/calendar", "components/dashboard", "components/timeline",
       "components/notifications", "components/settings", "components/search", "components/onboarding", "components/greenCard"];
     const files: string[] = [];

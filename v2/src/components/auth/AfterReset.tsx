@@ -65,7 +65,7 @@ export function AfterReset({ onward }: { onward: () => void }) {
         </h1>
       </CardHeader>
       <CardContent className="space-y-6">
-        <p className="text-base leading-relaxed text-muted-foreground">You&apos;re signed in here, and signed out everywhere else.</p>
+        <p className="text-base leading-relaxed text-muted-foreground">You&apos;re signed in here, and signed out everywhere else, browser notifications included.</p>
         {asking || nothing ? null : (
           <>
             {left ? <StillOn left={left} /> : <NotRead />}{" "}

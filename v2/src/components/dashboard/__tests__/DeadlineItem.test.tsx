@@ -7,11 +7,12 @@ import DeadlineItem from "../DeadlineItem";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
 
 describe("DeadlineItem", () => {
-  it("names the employer, what's due and the role, and links to the case", () => {
+  it("names the employer, the person and their job, and what's due, and links to the case", () => {
     const d = createMockDeadlineItem({ positionTitle: "Data Engineer" });
     renderWithProviders(<DeadlineItem deadline={d} />);
     expect(screen.getByText(d.employerName)).toBeInTheDocument();
-    // What's due and the role each on a line of their own: joined by a comma, a narrow column cut both.
+    // Two cases at one employer read alike without the person, who comes before the job so a narrow row never cuts them.
+    expect(screen.getByRole("link").textContent).toMatch(new RegExp(`${d.beneficiaryName}, Data Engineer`));
     expect(screen.getByText(d.label)).toBeInTheDocument();
     expect(screen.getByText("Data Engineer")).toBeInTheDocument();
     expect(screen.getByText(countdownWords(d.daysUntil))).toBeInTheDocument();
@@ -34,9 +35,8 @@ describe("DeadlineItem", () => {
   });
 
   // The privacy mask (src/lib/privacyMask.ts) blurs what carries data-private.
-  it("marks the employer for the privacy mask, and the person when the line names them", () => {
-    // Arrange: no job title, so the line names the person
-    const d = createMockDeadlineItem({ positionTitle: "", beneficiaryName: "Maria Gonzalez" });
+  it("marks the employer and the person for the privacy mask", () => {
+    const d = createMockDeadlineItem({ beneficiaryName: "Maria Gonzalez" });
     renderWithProviders(<DeadlineItem deadline={d} />);
     // Assert
     expect(screen.getByText(d.employerName).closest("[data-private]")).not.toBeNull();

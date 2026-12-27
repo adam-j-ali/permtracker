@@ -30,6 +30,7 @@ import { moveAddress } from "./lib/addressMove";
 import { getAdminEmail } from "./lib/admin";
 import { getCurrentUserIdOrNull, getUserByEmail, isEmailVerified } from "./lib/auth";
 import { getAuthSessionId } from "./lib/authUserId";
+import { stopPush } from "./lib/pushAddress";
 import { chargeAuthMail, recordAuthSend } from "./lib/authMailGate";
 import { codeAsSent, generateSecureOTP } from "./lib/crypto";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
@@ -388,6 +389,7 @@ export const undo = internalMutation({
     await dropCodes(ctx, user._id);
     for (const m of await movesOf(ctx, user._id)) if (m.movedAt >= move.movedAt) await ctx.db.delete(m._id);
     await endSessions(ctx, user._id);
+    await stopPush(ctx, user._id);
     if (current !== back) await ctx.scheduler.runAfter(0, internal.marketingEmail.moveContact, { from: current, to: back });
     return { google: googles.some((g) => g._creationTime < move.movedAt) };
   },

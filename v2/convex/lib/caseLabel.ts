@@ -60,6 +60,15 @@ export function caseSubtitle(c: CaseNameParts): string {
   return [part(c.positionTitle), byEmployer ? shownWorker(c.beneficiaryIdentifier) : ""].filter(Boolean).join(", ");
 }
 
+/**
+ * The person and the job under a heading, on a list where two cases at one employer must be told apart. The person comes
+ * first, so a narrow row cuts the job. Each is "" when there's none, and the person when the heading already is them.
+ */
+export function personThenJob(c: CaseNameParts): [person: string, job: string] {
+  const headed = given(c) !== "" || part(c.employerName) !== "";
+  return [headed ? shownWorker(c.beneficiaryIdentifier) : "", part(c.positionTitle)];
+}
+
 /** The case on one line: the heading, then the line under it, joined by commas. */
 export function caseOneLine(c: CaseNameParts, fallback = "Your case"): string {
   return [caseTitle(c, fallback), caseSubtitle(c)].filter(Boolean).join(", ");

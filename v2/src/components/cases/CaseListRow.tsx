@@ -3,7 +3,7 @@
 /**
  * CaseListRow
  *
- * One case in the list view: the stage's dot, employer and role with any
+ * One case in the list view: the stage's dot, employer, person and role with any
  * exception flagged beside the name, the next deadline and how long until it,
  * and the progress chip (a closed case says when and why it closed instead).
  * The employer's name
@@ -28,8 +28,9 @@ import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils"
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
+import { caseTitle, personThenJob } from "@convex/lib/caseLabel";
 import { CaseMenu } from "./CaseMenu";
+import { CaseWho } from "./CaseWho";
 import { LIST_COLUMNS, type ListColumn } from "./listColumns";
 import { useCardMutations } from "./useCardMutations";
 
@@ -62,9 +63,8 @@ export const CaseListRow = memo(function CaseListRow({
   const open = !isClosed && c.nextDeadline;
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = c.ownTitle ?? caseTitle(c);
-  const subtitle = c.positionTitle;
-  const role = c.employerName.trim() ? c.positionTitle || shownWorker(c.beneficiaryIdentifier) : c.positionTitle;
-  const caseName = role ? `${title} - ${role}` : title;
+  const who = personThenJob(c).filter(Boolean).join(", ");
+  const caseName = who ? `${title} - ${who}` : title;
   // A closed case says when and why, as its card does: its progress chip is
   // the stage it stopped at ("Working on it"), which reads as still open.
   const why = isClosed ? formatClosureReasonLabel(c.closedReason) : "";
@@ -112,14 +112,14 @@ export const CaseListRow = memo(function CaseListRow({
           {c.visa ? <VisaStatusChip {...c.visa} today={readerToday()} className="shrink-0" /> : null}
         </p>{" "}
         <p className="truncate text-sm text-muted-foreground">
-          {subtitle}
+          <CaseWho c={c} />
           {c.socCode ? (
             <>
               {" "}
               <span className="font-mono">{c.socCode}</span>
             </>
           ) : null}
-          {subtitle && stage?.label ? ", " : ""}
+          {who && stage?.label ? ", " : ""}
           {keepWhole(stage?.label)}
         </p>
       </div>

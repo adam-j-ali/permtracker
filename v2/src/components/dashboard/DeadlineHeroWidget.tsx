@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The dashboard's deadlines: one sentence naming the next one (or the late
- * ones), then every deadline in four groups by when it falls. Convex keeps
- * the query live, so the list is always current.
+ * The dashboard's deadlines: one line counting the late ones and this week's,
+ * then every deadline in four groups by when it falls. Convex keeps the query
+ * live, so the list is always current.
  *
  * @see perm_flow.md (Deadlines/Windows section)
  */
@@ -16,14 +16,12 @@ import { api } from "@convex/_generated/api";
 import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
-import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import AddCaseButton from "./AddCaseButton";
 import { PrintWeek } from "./PrintWeek";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
-import { caseTitle } from "@convex/lib/caseLabel";
-import { lowerFirst } from "@convex/lib/format";
+import { oneRowADay } from "@/lib/cases/deadlineRows";
 
 const GROUPS = [
   { key: "overdue", title: "Overdue" },
@@ -61,44 +59,22 @@ function soonest(items: readonly DeadlineItem[]): DeadlineItem | undefined {
   return items.reduce<DeadlineItem | undefined>((a, b) => (a === undefined || b.daysUntil < a.daysUntil ? b : a), undefined);
 }
 
-/**
- * A deadline's case as the lead sentence names it: the employer, else the person, else "your case". The privacy mask
- * blurs it (src/lib/privacyMask.ts).
- */
-const whose = (d: DeadlineItem): ReactNode => (
-  <span data-private>{caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, d.ownTitle ? lowerFirst(d.ownTitle) : "your case")}</span>
-);
+/** "today", "tomorrow", "in 7 days". */
+const inDays = (n: number): string => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n.toLocaleString("en-US")} days`);
 
 /**
- * The one sentence the dashboard leads with. Each deadline reads as its label then its date ("Start notice of filing by
- * Dec 12, 2026", "RFE response due Dec 17, 2026"), which every label reads right with; a label straight before "for"
- * read "the earliest Start notice of filing by for" the case.
+ * The line the board opens with: how many are late and how many are due this week, or how far off the next one is. Which
+ * ones they are is the rows right under it, late ones first, each with its case and its person.
  */
-export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): ReactNode {
+export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): string {
   const late = data.overdue.length;
+  const week = data.thisWeek.length;
   const next = soonest([...data.thisWeek, ...data.thisMonth, ...data.later]);
-  const nextLine = next ? (
-    <>
-      Next: {next.label} {formatDeadlineDate(next.dueDate)}, for {whose(next)} ({countdownWords(next.daysUntil).toLowerCase()}).
-    </>
-  ) : null;
-  if (late > 0) {
-    const first = soonest(data.overdue)!;
-    const lead = (
-      <>
-        {late === 1 ? "1 deadline is late:" : `${late} deadlines are late. The earliest:`} {first.label}{" "}
-        {formatDeadlineDate(first.dueDate)}, for {whose(first)}.
-      </>
-    );
-    return next ? (
-      <>
-        {lead} {nextLine}
-      </>
-    ) : (
-      lead
-    );
-  }
-  if (next) return nextLine;
+  const lateWords = late > 0 ? `${late.toLocaleString("en-US")} ${late === 1 ? "deadline is" : "deadlines are"} late` : "";
+  if (lateWords && week > 0) return `${lateWords} and ${week.toLocaleString("en-US")} more ${week === 1 ? "is" : "are"} due this week`;
+  if (lateWords) return next ? `${lateWords}, and the next is ${inDays(next.daysUntil)}` : lateWords;
+  if (next && week > 1) return `${week.toLocaleString("en-US")} deadlines this week, the first ${inDays(next.daysUntil)}`;
+  if (next) return `${week === 1 ? "1 deadline this week," : "The next deadline is"} ${inDays(next.daysUntil)}`;
   if (openCases !== undefined && openCases > 0) {
     return `Nothing is due on your ${openCases.toLocaleString("en-US")} open ${openCases === 1 ? "case" : "cases"}. Deadlines appear as you add dates.`;
   }
@@ -167,12 +143,14 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
 
 export default function DeadlineHeroWidget(): ReactNode {
   const { isSigningOut } = useAuthContext();
-  const data = useQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
+  const read = useQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
   // The dashboard reads the summary with these arguments too, so this shares
   // its subscription.
   const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
 
-  if (data === undefined) return <DeadlineHeroLoadingSkeleton />;
+  if (read === undefined) return <DeadlineHeroLoadingSkeleton />;
+
+  const data = { overdue: oneRowADay(read.overdue), thisWeek: oneRowADay(read.thisWeek), thisMonth: oneRowADay(read.thisMonth), later: oneRowADay(read.later) };
 
   const total = data.overdue.length + data.thisWeek.length + data.thisMonth.length + data.later.length;
   const openCases = openCaseCount(summary);

@@ -1,7 +1,7 @@
 /**
  * The one browser an account's notifications go to (`pushSubscription` on the profile), taken off when someone signs out
- * of it (pushSubscriptions.leaveBrowser), signs out their other devices or finishes a password reset. An idle sign-out
- * takes nothing off. The follows a browser made with no account are its own rows, and none of this touches them.
+ * of it (pushSubscriptions.leaveBrowser), signs out their other devices, finishes a password reset or undoes a change of
+ * email address, and when Google says their account was taken over. An idle sign-out takes nothing off. The follows a browser made with no account are its own rows, and none of this touches them.
  */
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
