@@ -289,7 +289,7 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
     },
     deadlines: {
       title: "No deadline notifications",
-      description: "A reminder lands here before each deadline.",
+      description: "Deadline reminders land here.",
     },
     status: {
       title: "No status updates",

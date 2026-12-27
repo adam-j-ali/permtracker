@@ -320,8 +320,11 @@ export async function POST(req: Request) {
     const { currentDate, currentTime } = nowInZone(userProfile?.timezone);
     // Which side this person is on, from the role picked at setup (convex/lib/audience.ts): the waiting side is never told it has clients.
     const side = userProfile ? sideOf(userProfile) : undefined;
+    const ownRecruitmentReminders =
+      side === 'waiting' && (await fetchQuery(api.myRoad.ownRecruitmentRemindersOpen, {}, { token }).catch(softFail("api/chat/route.ownRecruitmentReminders", false)));
     const systemPrompt = getSystemPrompt({
       side,
+      ownRecruitmentReminders,
       actionMode,
       currentDate: `${currentDate} at ${currentTime}`,
       answeredAt: siteAnswer(lastMessage),

@@ -55,6 +55,8 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export interface PermDeadlineCalculatorProps {
   className?: string;
+  /** What saving the dates as a case brings (savedCaseReminders). */
+  offer?: string;
 }
 
 interface Row {
@@ -65,7 +67,7 @@ interface Row {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProps) {
+export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalculatorProps) {
   const pwdId = useId();
   const recruitId = useId();
   const lastRecruitId = useId();
@@ -545,7 +547,7 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
         </div>
       )}{" "}
 
-      {result && carried ? <SaveDatesAsCase dates={carried} headingId={`${pwdId}-save`} /> : null}
+      {result && carried ? <SaveDatesAsCase dates={carried} headingId={`${pwdId}-save`} offer={offer} /> : null}
 
       <div className="border-t-2 border-border bg-muted p-6 sm:p-8">
         <div className="flex items-start gap-3">

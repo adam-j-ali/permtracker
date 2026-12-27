@@ -39,7 +39,7 @@ export function ReengagementNudge({
       {...(unsubscribeUrl ? { stopLink: { href: unsubscribeUrl, label: "Stop the weekly case summary" } } : {})}
     >
       <Para>{`Hi ${userName},`}</Para>
-      <Para>It’s been a while since you last checked in. Reminders for the deadlines on file keep coming.</Para>
+      <Para>It’s been a while since you last checked in. Your deadline reminders keep coming.</Para>
       <MainButton href={`${baseUrl}/dashboard`}>Open PERM Tracker</MainButton>
       <Small>
         If we don’t hear from you, we’ll pause your weekly case summary to keep your inbox clear. You can turn it back on

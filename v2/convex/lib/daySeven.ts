@@ -185,7 +185,7 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
 }
 
 /** The cases version: how many, the next deadline, and what we watch. */
-function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, timezone: string | undefined, switches: EmailedDeadlineSwitches): DaySevenBody {
+function casesBody(side: Side, cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, timezone: string | undefined, switches: EmailedDeadlineSwitches): DaySevenBody {
   const watch: string[] = [];
   const checked = cases.filter((c) => c.caseStatus !== "closed" && dolChecked(c, prefs)).length;
   if (checked > 0) {
@@ -196,7 +196,8 @@ function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: 
         : `We check DOL's record for ${which}, and a change shows in your notifications the day we see it.`,
     );
   }
-  if (prefs.deadlineReminders) watch.push("We email you before each deadline, worked out from the dates you enter.");
+  // A person's own case isn't emailed about its recruitment until that switch is on, so it gets no promise of every deadline.
+  if (prefs.deadlineReminders && (side === "managing" || switches.recruitment)) watch.push("We email you before each deadline, worked out from the dates you enter.");
   watch.push(...mondayLine(prefs, "Each Monday, your summary email lists what's due and what changed."));
   return { kind: "cases", count: cases.length, next: nextDeadline(cases, today, timezone, switches), watch };
 }
@@ -225,7 +226,7 @@ export function daySevenContent(args: {
   return {
     side: args.side,
     name: args.name,
-    body: road ?? casesBody(real, args.prefs, args.today, args.timezone, args.switches ?? { n400: false, opt: false, recruitment: false, ownWords: false }),
+    body: road ?? casesBody(args.side, real, args.prefs, args.today, args.timezone, args.switches ?? { n400: false, opt: false, recruitment: false, ownWords: false }),
   };
 }
 

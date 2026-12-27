@@ -3,26 +3,22 @@
 import Link from "next/link";
 import { ArrowsClockwiseIcon, BellRingingIcon, CalendarCheckIcon } from "@phosphor-icons/react";
 
-import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import { AppWindow } from "@/components/marketing/AppWindow";
 import { TOUR_SHOTS } from "@/components/marketing/tourShots";
 import { Button } from "@/components/ui/button";
 import { analytics } from "@/lib/analytics";
 import { carriedHref, rememberCarried, type CarriedDates } from "@/lib/carriedCase";
+import { savedCaseReminders } from "@/lib/savedCaseReminders";
 
 /**
  * Under the deadline calculator's dates: keep them as a case in the app.
  *
  * The dates go with the visitor to sign-up or sign-in (src/lib/carriedCase.ts),
  * so the first case they create starts with them. Each reason here is a thing
- * the app does today: the reminder days are the defaults in
- * convex/lib/userDefaults.ts, and the calendar is the Google Calendar sync.
+ * the app does today: the first is savedCaseReminders' (src/lib/savedCaseReminders.ts),
+ * and the calendar is the Google Calendar sync.
  */
-const REASONS = [
-  {
-    Icon: BellRingingIcon,
-    text: `Reminders ${reminderDaysInWords()} before each deadline, by email and in the app.`,
-  },
+const MORE_REASONS = [
   {
     Icon: ArrowsClockwiseIcon,
     text: "Enter a recruitment step and every deadline that hangs on that step is worked out again.",
@@ -33,7 +29,14 @@ const REASONS = [
   },
 ];
 
-export function SaveDatesAsCase({ dates, headingId }: { dates: CarriedDates; headingId: string }) {
+interface SaveDatesAsCaseProps {
+  dates: CarriedDates;
+  headingId: string;
+  /** What saving them brings, read with the switch by the page (savedCaseReminders). */
+  offer?: string;
+}
+
+export function SaveDatesAsCase({ dates, headingId, offer = savedCaseReminders(false).offer }: SaveDatesAsCaseProps) {
   const go = (door: "signup" | "login") => {
     rememberCarried(dates);
     analytics.capture("deadline_calculator_save", { door, recruitment: Boolean(dates.first) });
@@ -51,7 +54,7 @@ export function SaveDatesAsCase({ dates, headingId }: { dates: CarriedDates; hea
             Save them as a case in PERM Tracker. It’s free, whether the case is your own or a client’s.
           </p>{" "}
           <ul className="mt-5 space-y-3">
-            {REASONS.map(({ Icon, text }) => (
+            {[{ Icon: BellRingingIcon, text: offer }, ...MORE_REASONS].map(({ Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-base leading-relaxed">
                 <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
                 <span>{text}</span>{" "}
