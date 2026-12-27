@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import type { CaseStatus, GreenCardDates, ProgressStatus } from "@/lib/perm";
 import { SIDEBAR_WIDTH_CLASSES, SIDEBAR_WIDTHS } from "@/lib/timeline/constants";
 import { MIN_MONTH_PX } from "@/lib/timeline/positioning";
+import { localDay } from "@/lib/readerToday";
 import { useScrollToToday } from "@/lib/timeline/useScrollToToday";
 import { TimelineHeader } from "./TimelineHeader";
 import { TimelineRow } from "./TimelineRow";
@@ -137,11 +138,11 @@ export function TimelineGrid({
     };
   }, [timeRange, dates, fitted]);
 
-  // Empty state
   // The grid opens scrolled so today is in view on a narrow screen; before, a
   // phone opened on the oldest months with today off to the right.
   const scrollRef = useRef<HTMLDivElement>(null);
-  useScrollToToday(scrollRef, startDate, endDate, today);
+  const day = localDay(today);
+  useScrollToToday(scrollRef, startDate, endDate, today, !dates.some((d) => d > day));
 
   if (cases.length === 0) {
     return (

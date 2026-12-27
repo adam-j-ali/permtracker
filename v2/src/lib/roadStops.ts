@@ -10,6 +10,6 @@ export const STOP: Record<string, { name: string; question: string }> = {
   i140: { name: "I-140", question: "How long does USCIS take to decide an I-140?" },
   bulletin: { name: "Visa bulletin", question: "Did the employment dates move this month?" },
   i485: { name: "I-485", question: "How many employment I-485s is USCIS holding?" },
-  consular: { name: "Consulate", question: "Are consulates scheduling employment interviews on time?" },
+  consular: { name: "NVC, consulate", question: "Are consulates scheduling employment interviews on time?" },
   "uscis-day": { name: "USCIS today", question: "How many USCIS cases moved on the newest day?" },
 };

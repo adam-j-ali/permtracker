@@ -40,6 +40,7 @@ vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null 
 vi.mock("@/components/community/StepBothSources", () => ({ StepBothSources: () => null }));
 vi.mock("@/components/consular/ConsularPauseNote", () => ({ ConsularPauseNote: () => null }));
 vi.mock("@/components/tools/BulletinAlertForm", () => ({ BulletinAlertForm: () => null }));
+vi.mock("@/components/policy/I485CountFollow", () => ({ I485CountFollow: () => null }));
 vi.mock("@/components/tools/PriorityDateEstimator", () => ({ PriorityDateEstimator: () => null }));
 vi.mock("@/components/tools/GreenCardLine", () => ({ GreenCardLine: () => null }));
 vi.mock("@/components/tools/I485QueuePosition", () => ({ I485QueuePosition: () => null }));
