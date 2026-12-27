@@ -31,12 +31,14 @@
  */
 
 import { appCaseEstimate, type AppCaseEstimateResult } from "@/lib/appCaseEstimate";
-import { estimatePwdDay, type PwdDayEstimate } from "@/lib/perm";
+import { canonicalStatus } from "@/lib/caseStatusVocabulary";
+import { estimatePwdDay, getActiveRfiEntry, RFI_STATUS, type PwdDayEstimate, type RfiDay, type RfiEntry } from "@/lib/perm";
 import { dolFiledDays, pastDol } from "@/lib/dolWait";
 import { programOf } from "@/lib/flagCaseNumber";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { easternDay } from "@convex/lib/time";
 import { isFinalDolStatus } from "@convex/lib/dolFinal";
+import { auditAsOne, type AuditFacts } from "@convex/lib/perm/deadlines/auditAnswer";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 
 export { waitsOnDol } from "@/lib/dolWait";
@@ -62,8 +64,8 @@ export interface CaseStepInput {
   liveStatusIsFinal?: boolean | null;
   /** The day DOL's record says `caseNumber` was filed. */
   dolFiledOn?: string | null;
-  /** The day our sweep saw the case enter RFI, when known (server read); else null. */
-  rfiEnteredOn?: string | null;
+  /** The day the case's open RFI began, when known (rfiDayOf). */
+  rfiDay?: RfiDay | null;
   /** The case holds a step after DOL (an I-140, an I-485, NVC): it waits on DOL no longer, so nothing is estimated. */
   pastDol?: boolean;
   today: string;
@@ -74,8 +76,8 @@ export type CaseStepResult =
       step: "perm";
       /** The filing date the PERM estimate ran from, `YYYY-MM-DD`. */
       filingDate: string;
-      /** DOL's live PERM status, when the watched number is a PERM one. */
-      liveStatus: string | null;
+      /** Where the case stands: DOL's live status when the watched number is a PERM one, else what the case itself says. */
+      status: string | null;
       perm: AppCaseEstimateResult;
     }
   | {
@@ -86,7 +88,7 @@ export type CaseStepResult =
   | { step: null };
 
 /** The saved case's fields the estimate reads. */
-export interface CaseStepCase extends Omit<FiledInput, "caseBasis"> {
+export interface CaseStepCase extends Omit<FiledInput, "caseBasis">, AuditFacts {
   caseStatus?: string | null;
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
@@ -102,27 +104,34 @@ export interface CaseStepCase extends Omit<FiledInput, "caseBasis"> {
   liveStatusChangedAt?: number | null;
   /** The day DOL's record says the watched number was filed. */
   dolFiledOn?: string | null;
+  /** DOL's requests for information, as saved on the case. */
+  rfiEntries?: readonly RfiDates[] | null;
   nvcSentDate?: string | null;
   nvcReceivedDate?: string | null;
   nvcCaseNumber?: string | null;
 }
 
+type RfiDates = Partial<Pick<RfiEntry, "receivedDate" | "responseDueDate" | "responseSubmittedDate">>;
+
 /**
- * The day a case at RFI ISSUED entered it, Eastern: the day the sweep saw it move there (`liveStatusChangedAt`), the
- * same sighting the public case page reads from perm_case_events (rfiEnteredOn). Null for any other status, or for a
- * case first watched while already at its RFI (the start isn't known, as on the public page), so the stage reading
- * stands in rather than a clock started on the wrong day.
+ * The day the case's open RFI began: the Eastern day the sweep saw DOL move it there (`liveStatusChangedAt`), the same
+ * sighting the public case page reads from perm_case_events (rfiEnteredOn), else the day the request saved on the case
+ * was received. A letter saved as the audit's too is the audit (auditAsOne), and an answered request is over. Null with
+ * neither: a case first watched while already at its RFI has no known start, so the stage reading stands in rather than
+ * a clock started on the wrong day.
  */
-export function rfiDayOf(c: Pick<CaseStepCase, "liveStatus" | "liveStatusChangedAt">): string | null {
-  const status = c.liveStatus?.trim().toUpperCase().replace(/\s+/g, " ");
-  if (status !== "RFI ISSUED" || typeof c.liveStatusChangedAt !== "number" || !(c.liveStatusChangedAt > 0)) return null;
-  return easternDay(c.liveStatusChangedAt);
+export function rfiDayOf(c: Pick<CaseStepCase, "liveStatus" | "liveStatusChangedAt" | "rfiEntries" | keyof AuditFacts>, today: string): RfiDay | null {
+  if (c.liveStatus && canonicalStatus(c.liveStatus) === RFI_STATUS && typeof c.liveStatusChangedAt === "number" && c.liveStatusChangedAt > 0) {
+    return { on: easternDay(c.liveStatusChangedAt), from: "record" };
+  }
+  const received = getActiveRfiEntry(auditAsOne(c).rfiEntries ?? [])?.receivedDate;
+  return received && received <= today ? { on: received, from: "case" } : null;
 }
 
 /**
  * A saved case as the estimate takes it: the case page's DOL card and the green card home read one case the same way,
- * so they can't name different days. A case at RFI is dated from its own RFI day (rfiDayOf), as its public page and
- * the API date it, by the RFI clock.
+ * so they can't name different days. A case at RFI is dated from its own RFI day (rfiDayOf) by the RFI clock, as its
+ * public page and the API date it.
  */
 export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, today: string): CaseStepInput {
   return {
@@ -139,7 +148,7 @@ export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, t
     liveStatus: c.liveStatus,
     liveStatusIsFinal: c.liveStatusIsFinal,
     dolFiledOn: c.dolFiledOn,
-    rfiEnteredOn: rfiDayOf(c),
+    rfiDay: rfiDayOf(c, today),
     pastDol: pastDol(c),
     today,
   };
@@ -169,17 +178,17 @@ export function caseStepEstimate(input: CaseStepInput): CaseStepResult {
     // A status noted from DOL's record when the case was added carries no final flag of its own: read it from the status.
     const liveFinal = permLive != null && (input.liveStatusIsFinal === true || isFinalDolStatus(permLive));
     const isFinal = liveFinal || decidedOnCase;
-    const status = permLive ?? (decidedOnCase ? (input.eta9089DenialDate ? "DENIED" : "CERTIFIED") : null);
+    const status = permLive ?? (decidedOnCase ? (input.eta9089DenialDate ? "DENIED" : "CERTIFIED") : input.rfiDay?.from === "case" ? RFI_STATUS : null);
     const perm = appCaseEstimate({
       corpus,
       filingDate: permFilingDate,
       status,
       isFinal,
-      rfiEnteredOn: input.rfiEnteredOn ?? null,
+      rfiDay: input.rfiDay,
       today,
     });
     // Nothing to show (no date and no outcome worth a block): fall through.
-    if (perm.estimate) return { step: "perm", filingDate: permFilingDate, liveStatus: permLive, perm };
+    if (perm.estimate) return { step: "perm", filingDate: permFilingDate, status, perm };
   }
 
   // The PWD step: the wage request is filed, not yet determined, and the PERM

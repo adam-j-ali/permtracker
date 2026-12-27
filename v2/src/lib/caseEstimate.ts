@@ -24,11 +24,13 @@ import {
   estimateQueueDecision,
   estimateRfiCase,
   MAX_BAND_DAYS,
+  RFI_STATUS,
   type EstimateModelId,
   type MeasuredPace,
   type PassedRange,
   type RangeCoverage,
   type RfiClock,
+  type RfiDay,
 } from "@/lib/perm";
 import {
   COHORT_PERCENTILE_FACTOR,
@@ -98,11 +100,12 @@ export interface CaseEstimateInput {
   /** The nightly backtest's measurement of the printed range, quoted in its caveat. */
   rangeCoverage?: RangeCoverage | null;
   /**
-   * For a case at RFI ISSUED: the day our sweep saw it enter RFI, and the RFI
-   * clock the nightly backtest measures. With both, the case is dated from its
-   * own RFI day (estimateRfiCase); without either, it gets what it got before.
+   * For a case at RFI ISSUED: the day it entered RFI, who says so (our sweep,
+   * unless named), and the RFI clock the nightly backtest measures. With the
+   * day and the clock, the case is dated from its own RFI day
+   * (estimateRfiCase); without either, it gets what it got before.
    */
-  rfi?: { enteredOn: string | null; clock: RfiClock | null } | null;
+  rfi?: { enteredOn: string | null; from?: RfiDay["from"]; clock: RfiClock | null } | null;
   /** `YYYY-MM-DD`, injected so the function stays pure. */
   today: string;
 }
@@ -159,6 +162,8 @@ export type CaseEstimate =
       kind: "no-date";
       /** Why no date exists for this case, in one sentence. */
       note: string;
+      /** The note names a day that, once saved on the case, would date it. */
+      asks?: true;
       /**
        * A measured waiting time, and WHOSE it is.
        *
@@ -221,16 +226,16 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
   // record (the 30-day response window, seen a day late), most went back to
   // analyst review, and DOL decided those a few days later.
   const clock = input.rfi?.clock ?? null;
-  if (canon === "RFI ISSUED" && clock && input.rfi?.enteredOn) {
-    const r = estimateRfiCase({ enteredOn: input.rfi.enteredOn, today: input.today, clock });
+  if (canon === RFI_STATUS && clock && input.rfi?.enteredOn) {
+    const { enteredOn, from = "record" } = input.rfi;
+    const r = estimateRfiCase({ enteredOn, from, today: input.today, clock });
     if (r.kind === "estimate") {
-      const entered = input.rfi.enteredOn;
-      const longDay = (iso: string) => format(parseISO(iso), "MMMM d, yyyy");
+      const began = format(parseISO(enteredOn), "MMMM d, yyyy");
       const caveats = [
         clock.slowEndFrom === "measured"
           ? `The late end allows ${clock.slowEndDays} days after the 30, the slowest tenth of the RFIs we've followed.`
           : `The late end allows ${clock.slowEndDays} days after the 30, an immigration attorney's estimate, until our record has followed enough RFIs that long to measure it.`,
-        "An employer can ask for more time, and DOL can ask a second time. Either moves the date, and the status above will show it.",
+        "An employer can ask for more time, and DOL can ask a second time. Either moves the date" + (from === "record" ? ", and the status above will show it." : "."),
       ];
       if (clock.test && clock.test.decided >= 30 && clock.test.typicalMissDays !== null) {
         caveats.push(
@@ -248,7 +253,9 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         totalDays: differenceInCalendarDays(parseISO(r.date), parseISO(input.filingDate)),
         modelLabel: "Request for information",
         basis:
-          `Our check saw DOL issue a request for information on this case on ${longDay(entered)}. ` +
+          (from === "record"
+            ? `Our check saw DOL issue a request for information on this case on ${began}. `
+            : `The request for information saved on this case came on ${began}, and it has no answer saved yet. `) +
           `Of the ${clock.watched.toLocaleString("en-US")} RFIs we've followed from their first day, nearly all moved on day ${clock.leaveDays.p50} of our record ` +
           `(the 30-day response window, plus the day the check takes to see each move), most went back to analyst review, ` +
           `and DOL decided those a median ${clock.afterLeaveDays.p50} days later.`,
@@ -261,6 +268,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
       return {
         kind: "no-date",
         note: r.detail,
+        ...(from === "case" ? { asks: true } : {}),
         age: { of: "this-case", days: differenceInCalendarDays(parseISO(input.today), parseISO(input.filingDate)) },
         nextStep: input.stageExit ?? null,
         stageDuration: input.stageDuration ?? null,

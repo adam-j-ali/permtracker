@@ -38,6 +38,16 @@ export interface RfiClock {
   test: { judged: number; decided: number; typicalMissDays: number | null; insideShare: number; stuckShare: number } | null;
 }
 
+/** What DOL's live record lists a case as while it waits for the employer's answer. */
+export const RFI_STATUS = 'RFI ISSUED';
+
+/** The day a case's RFI began, and who says so: our daily record of DOL, or the request saved on the case. */
+export interface RfiDay {
+  /** `YYYY-MM-DD` */
+  on: string;
+  from: 'record' | 'case';
+}
+
 export type RfiEstimate =
   | {
       kind: 'estimate';
@@ -52,13 +62,15 @@ export type RfiEstimate =
 
 
 export function estimateRfiCase(input: {
-  /** The day our sweep saw the case enter RFI, `YYYY-MM-DD`, or null. */
+  /** The day the case entered RFI, `YYYY-MM-DD`, or null. */
   enteredOn: string | null;
+  /** Who says so; a day saved on the case is known however long ago it was. */
+  from?: RfiDay['from'];
   today: string;
   clock: RfiClock;
 }): RfiEstimate {
-  const { enteredOn, clock } = input;
-  if (!enteredOn || enteredOn <= clock.watchedFrom) {
+  const { enteredOn, from = 'record', clock } = input;
+  if (!enteredOn || (from === 'record' && enteredOn <= clock.watchedFrom)) {
     return {
       kind: 'refused',
       reason: 'start-unknown',
@@ -72,11 +84,15 @@ export function estimateRfiCase(input: {
   const day = start + lv.p50 + af.p50;
   const lateEnd = start + (lv.p75 ?? lv.p50) + clock.slowEndDays;
   if (today > lateEnd) {
+    const usual = 'past the usual 30 and the days DOL usually takes after them';
     return {
       kind: 'refused',
       reason: 'past-window',
       daysInRfi: today - start,
-      detail: `This RFI has run ${today - start} days, past the usual 30 and the days DOL usually takes after them. A case still at RFI by now usually has an extension or a second request, and neither can be dated.`,
+      detail:
+        from === 'record'
+          ? `This RFI has run ${today - start} days, ${usual}. A case still at RFI by now usually has an extension or a second request, and neither can be dated.`
+          : `The RFI on this case came ${today - start} days ago, ${usual}. Once the day it was answered is saved, the case has a likely day again.`,
     };
   }
   const [early, late] = boundRange(Math.max(day, today), start + (lv.p25 ?? lv.p50) + (af.p25 ?? 0), lateEnd, today);
