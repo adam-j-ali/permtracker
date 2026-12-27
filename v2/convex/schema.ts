@@ -2008,6 +2008,8 @@ export default defineSchema({
     consulate: v.optional(v.string()),
     /** The status held while an employment-based case waits in the US (lib HELD_STATUSES), for totals over at least five people and on no row. Every save refuses it while HELD_STATUS_OPEN is off. */
     heldStatus: v.optional(v.string()),
+    /** The priority date, for the totals by priority date, over at least five people and on no row. Every save refuses it while PRIORITY_DATE_OPEN is off. */
+    priorityDate: v.optional(v.string()),
     /** The service center that took the I-485 in: one of the six centers' codes (lib I485_CENTERS). */
     i485Center: v.optional(v.string()),
     /** A family-based case's I-130 (the relative's petition), filed and approved. */

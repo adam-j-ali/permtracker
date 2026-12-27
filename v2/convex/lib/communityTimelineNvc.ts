@@ -11,6 +11,7 @@ import {
   BIOMETRICS_OUTCOME_OPEN,
   CONSULATE_OPEN,
   HELD_STATUS_OPEN,
+  PRIORITY_DATE_OPEN,
   PAPERS_OPEN,
   figureDates,
   NOID_OPEN,
@@ -69,8 +70,8 @@ export function nvcOrderProblem(f: TimelineFields): { field: OrderedDay; message
  * A timeline as a save takes it: validateTimeline, then the National Visa Center's steps in State's order. `nvcOpen`
  * is NVC_TIMELINE_OPEN as the caller imported it; while it's off, this is validateTimeline and nothing more.
  */
-export function checkTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, figures: readonly FigureDate[] = figureDates(), noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN, heldStatusOpen: boolean = HELD_STATUS_OPEN): ValidationResult {
-  const checked = validateTimeline(input, today, nvcOpen, biometricsOpen, papersOpen, undefined, undefined, undefined, figures, undefined, undefined, undefined, noidOpen, consulateOpen, heldStatusOpen);
+export function checkTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, figures: readonly FigureDate[] = figureDates(), noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN, heldStatusOpen: boolean = HELD_STATUS_OPEN, priorityOpen: boolean = PRIORITY_DATE_OPEN): ValidationResult {
+  const checked = validateTimeline(input, today, nvcOpen, biometricsOpen, papersOpen, undefined, undefined, undefined, figures, undefined, undefined, undefined, noidOpen, consulateOpen, heldStatusOpen, priorityOpen);
   if (!checked.ok || !nvcOpen) return checked;
   const order = nvcOrderProblem(checked.value);
   return order ? { ok: false, code: "nvc-order", field: order.field, message: order.message } : checked;

@@ -1527,7 +1527,8 @@ def _pd_lines(cases: list[dict], today: dt.date) -> dict[tuple[str, str, str], l
     for c in cases:
         cat = line_label(c)
         ctry = _country(c.get("chargeability"))
-        month = _pd_month(c.get("priority_date"), today)
+        # `priority_given`: the one its author gave on a timeline here, which no listed case ever carries (public_cases).
+        month = _pd_month(c.get("priority_date") or c.get("priority_given"), today)
         if cat and ctry and month:
             lines.setdefault((cat, ctry, month), []).append(c)
     return lines

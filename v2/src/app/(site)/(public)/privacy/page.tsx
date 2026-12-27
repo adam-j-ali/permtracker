@@ -16,7 +16,7 @@ import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
 import { LEGAL_DBA, LEGAL_FORM, LEGAL_NAME, POSTAL_ADDRESS, TRADE_NAME } from "@/lib/constants/about";
 // The floors the policy states are the ones the code holds, read from the same constants.
-import { BOARD_OPENS_AT, HELD_STATUS_OPEN, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, CONSULATE_OPEN, MIN_CASE_REPORTERS, NOID_OPEN, NVC_ROW_OPEN, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, HELD_STATUS_OPEN, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, CONSULATE_OPEN, MIN_CASE_REPORTERS, NOID_OPEN, NVC_ROW_OPEN, OFFICE_LIST_OPENS_AT, PRIORITY_DATE_OPEN, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
 // How long a deleted case can be restored, the same constant the restore and the retention run read.
 import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
 // The invitations an account can send a day, the same constant the invitation's cap reads.
@@ -1185,6 +1185,14 @@ export default function PrivacyPage() {
                     {"For a case finishing abroad, the consulate that has it, if you pick one. We use it for that consulate’s " +
                       "figures, each over at least five cases. If you chose to show your timeline in the public lists, its row " +
                       "names the consulate only once at least five listed timelines name it."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
+              {PRIORITY_DATE_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"Your priority date, if you give it. We use it only in totals over at least five people, such as how far the " +
+                      "cases with a priority date near yours have got. It’s never on a timeline’s row in the public lists."}
                   </KeepWhole>
                 </li>
               ) : null}{" "}

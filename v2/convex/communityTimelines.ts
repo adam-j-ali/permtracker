@@ -29,6 +29,7 @@ import {
   CONSULATE_NAMED_AT,
   CONSULATE_OPEN,
   HELD_STATUS_OPEN,
+  PRIORITY_DATE_OPEN,
   NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
@@ -181,6 +182,7 @@ const timelineInput = v.object({
   fieldOffice: v.optional(v.union(v.string(), v.null())),
   consulate: v.optional(v.union(v.string(), v.null())),
   heldStatus: v.optional(v.union(v.string(), v.null())),
+  priorityDate: v.optional(v.union(v.string(), v.null())),
   i485Center: v.optional(v.union(v.string(), v.null())),
   i130FiledOn: v.optional(v.union(v.string(), v.null())),
   i130ApprovedOn: v.optional(v.union(v.string(), v.null())),
@@ -335,7 +337,7 @@ const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN, CONSULATE_OPEN, HELD_STATUS_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN, CONSULATE_OPEN, HELD_STATUS_OPEN, PRIORITY_DATE_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -385,7 +387,7 @@ export const save = internalMutation({
     const caseNumber = readCase(a.caseNumber);
     if (caseNumber === null) return { ok: false, message: "That isn't a PERM case number. Leave the box empty if the case has none." };
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
-    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates(), NOID_OPEN, CONSULATE_OPEN, HELD_STATUS_OPEN);
+    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates(), NOID_OPEN, CONSULATE_OPEN, HELD_STATUS_OPEN, PRIORITY_DATE_OPEN);
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
@@ -906,6 +908,8 @@ const mergeRowV = v.object({
   consulate: v.optional(v.string()),
   /** The status held while waiting, for its totals and nothing else (the same FIGURE_FIELDS), on one timeline a person. */
   heldStatus: v.optional(v.string()),
+  /** The priority date's month, for the totals by priority date and nothing else (the same FIGURE_FIELDS), on one timeline a person. */
+  priorityMonth: v.optional(v.string()),
   permFiledOn: v.optional(v.string()),
   permCertifiedOn: v.optional(v.string()),
   i130FiledOn: v.optional(v.string()),
@@ -977,15 +981,17 @@ const sentNotice = <T>(e: { notice?: string; outcome?: string }, as: (notice: st
 /**
  * Every shown timeline's dates, for scripts/build_reported_cases.py (GET /reported-export, the server's secret).
  * Internal, and narrower than any page's read: dates, categories, offices and coded account updates only. The server's summary
- * (scripts/lib_reported_summary.py) works out every figure from them; nothing here counts. A status held, promised only in
- * totals over at least five people, is on one timeline for each connection, since the server can't tell people apart.
+ * (scripts/lib_reported_summary.py) works out every figure from them; nothing here counts. A status held and a priority
+ * date, promised only in totals over at least five people, are each on one timeline for each connection, since the server
+ * can't tell people apart.
  */
 export const exportForMerge = internalQuery({
   args: {},
   returns: v.array(mergeRowV),
   handler: async (ctx) => {
     const rows = (await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP)).filter(showsGreenCard);
-    const saysStatus = new Set(HELD_STATUS_OPEN ? onePerPerson(rows.filter((r) => r.heldStatus !== undefined), DATE_FIELDS).map((r) => r._id) : []);
+    const once = (open: boolean, field: "heldStatus" | "priorityDate") => new Set(open ? onePerPerson(rows.filter((r) => r[field] !== undefined), DATE_FIELDS).map((r) => r._id) : []);
+    const [saysStatus, saysPriority] = [once(HELD_STATUS_OPEN, "heldStatus"), once(PRIORITY_DATE_OPEN, "priorityDate")];
     return rows.map((r) => ({
       id: r._id,
       public: listed(r),
@@ -999,6 +1005,7 @@ export const exportForMerge = internalQuery({
       fieldOffice: r.fieldOffice,
       ...(CONSULATE_OPEN && r.route === "consular" && r.consulate ? { consulate: r.consulate } : {}),
       ...(saysStatus.has(r._id) ? { heldStatus: r.heldStatus } : {}),
+      ...(saysPriority.has(r._id) ? { priorityMonth: r.priorityDate?.slice(0, 7) } : {}),
       permFiledOn: r.permFiledOn,
       permCertifiedOn: r.permCertifiedOn,
       i130FiledOn: r.i130FiledOn,

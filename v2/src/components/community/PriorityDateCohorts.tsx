@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { ShareFirst, useDaysOpen } from "@/components/community/ShareFirst";
 import { formatInt } from "@/lib/format";
 import { PD_ANCHOR, parsePdPartial, pdSearch, showsFigure, type PdCohort, type PdIndex, type PdPick, type PdStepId } from "@/lib/priorityDateCohorts";
+import { METRIC_MIN_N, PRIORITY_DATE_OPEN } from "@convex/lib/communityTimeline";
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
@@ -190,6 +191,14 @@ export function PriorityDateCohorts() {
           {copied ? <CheckIcon className="size-5" weight="bold" aria-hidden="true" /> : <LinkSimpleIcon className="size-5" weight="bold" aria-hidden="true" />}
           {copied ? "Link copied" : "Copy the link to this view"}
         </button>
+      ) : null}{" "}
+      {PRIORITY_DATE_OPEN ? (
+        <p className="mt-4 text-base">
+          <a href="#share" className="link font-bold">
+            Add your priority date
+          </a>{" "}
+          to your timeline. It counts only in totals over at least {METRIC_MIN_N} people, never on your timeline&apos;s row.
+        </p>
       ) : null}
     </section>
   );
