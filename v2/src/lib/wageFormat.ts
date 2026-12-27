@@ -69,10 +69,20 @@ export function formatWage(wage: number | null | undefined, unit: string | null 
  * and median.
  */
 
-/** The note shown beside such a wage, and its short form for a table cell. */
-export const LOOKS_YEARLY_NOTE =
-  "As DOL printed it. The amount looks like a yearly salary filed under the wrong unit, so averages and medians leave it out.";
-export const LOOKS_YEARLY_SHORT = "looks like yearly pay";
+/** What stands beside a wage no comparison uses: the sentence, and its short form for a table cell. */
+export interface WageNote {
+  note: string;
+  short: string;
+}
+const LOOKS_YEARLY: WageNote = {
+  note: "As DOL printed it. The amount looks like a yearly salary filed under the wrong unit, so averages and medians leave it out.",
+  short: "looks like yearly pay",
+};
+/** Measured Dec 27 2026: 872 LCAs over the range (up to $4.5 billion, and a few executives' real pay) and 43,967 under it, nearly all hourly rates with no unit. */
+const OUT_OF_RANGE: WageNote = {
+  note: `As DOL printed it. It's outside the range we compare (${usd(YEARLY_BAND.flag[0], false)} to ${usd(YEARLY_BAND.flag[1], false)} a year), so sorting, averages and medians leave it out.`,
+  short: "outside the range we compare",
+};
 
 /** Whether this amount can't be pay for the period its unit names. */
 export function looksYearly(wage: number | null | undefined, unit: string | null | undefined): boolean {
@@ -102,6 +112,20 @@ export function annualised(wage: number | null | undefined, unit: string | null 
 export function comparableWage(wage: number | null | undefined, unit: string | null | undefined): number | null {
   if (wage === null || wage === undefined) return null;
   return unit ? annualised(wage, unit) : wage;
+}
+
+/** The note a wage needs, or null for one that compares like any other. */
+export function wageNote(wage: number | null | undefined, unit: string | null | undefined): WageNote | null {
+  if (looksYearly(wage, unit)) return LOOKS_YEARLY;
+  const yearly = comparableWage(wage, unit);
+  const [lowest, highest] = YEARLY_BAND.flag;
+  return yearly !== null && yearly > 0 && (yearly < lowest || yearly > highest) ? OUT_OF_RANGE : null;
+}
+
+/** A wage's text with its short note in brackets, where one is due: "$95,000.00 per hour (looks like yearly pay)". */
+export function withWageNote(text: string, wage: number | null | undefined, unit: string | null | undefined): string {
+  const said = wageNote(wage, unit);
+  return said ? `${text} (${said.short})` : text;
 }
 
 const spellingList = (p: PayPeriod) => p.spellings.map((s) => `'${s}'`).join(", ");

@@ -22,7 +22,7 @@ import { FILINGS_FROM } from "@/lib/filingDay";
 import { periodTotal, type FilingProgram } from "@/lib/filingsByDay";
 import { INDEX_PROGRAMS, finderSearchQuery, fitsAsk, readFilters, readThroughIndex, type FinderFilters } from "@/lib/finderQuery";
 import { softFail } from "@/lib/softRead";
-import { formatWage, looksYearly, LOOKS_YEARLY_SHORT } from "@/lib/wageFormat";
+import { formatWage, withWageNote } from "@/lib/wageFormat";
 
 import { rows } from "./db/client";
 import { getFiledInWindow, getWindowEmployers } from "./db/filedWindow";
@@ -109,7 +109,7 @@ const refuse = (why: Exclude<FindRefusal["why"], "bad-ask">): FindRefusal => ({ 
 function wageText(wage: number | null, unit: string | null): string | null {
   const text = formatWage(wage, unit);
   if (!text) return null;
-  return looksYearly(wage, unit) ? `${text} (${LOOKS_YEARLY_SHORT})` : text;
+  return withWageNote(text, wage, unit);
 }
 
 const fromSearch = (c: UnifiedCase): FoundCase => ({

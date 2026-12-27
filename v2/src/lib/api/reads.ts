@@ -36,7 +36,7 @@ import { lineSentence, type PwdLine } from "@/lib/pwdLine";
 import type { WaitTrend } from "@/lib/pwdNow";
 
 import { certifiedShare } from "./share";
-import { LOOKS_YEARLY_NOTE, looksYearly } from "@/lib/wageFormat";
+import { wageNote } from "@/lib/wageFormat";
 import { pwd } from "@/lib/db/pwdCases";
 import { lca } from "@/lib/db/lcaCases";
 import {
@@ -224,6 +224,7 @@ interface FlagParts {
 /** A wage request's, LCA's or seasonal case's answer, from the parts our records hold (at least one of them). */
 function flagAnswer(ref: FlagCaseRef & { program: Exclude<FlagProgram, "perm"> }, { row, disc, extra, posting }: FlagParts): ReadResult<CaseRecord> {
   const isSeasonal = ref.program === "seasonal";
+  const pay = disc ? wageNote(disc.wage, disc.wageUnit) : null;
   return {
     ok: true,
     data: {
@@ -245,7 +246,7 @@ function flagAnswer(ref: FlagCaseRef & { program: Exclude<FlagProgram, "perm"> }
             occupationCode: disc.socCode,
             wage: disc.wage,
             wageUnit: disc.wageUnit,
-            ...(looksYearly(disc.wage, disc.wageUnit) ? { wageNote: LOOKS_YEARLY_NOTE } : {}),
+            ...(pay ? { wageNote: pay.note } : {}),
             worksiteState: disc.worksiteState,
             visaClass: disc.visaClass,
             lawFirm: disc.attorneyName,
