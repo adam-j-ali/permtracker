@@ -15,6 +15,7 @@ import { day, pictureOf, windowSpan } from "@/components/timeline/StepLeg";
 import { TimelineSummary, type SummaryStep } from "@/components/timeline/TimelineSummary";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
 import { expectedStage } from "@convex/lib/expectedStage";
+import { lowerFirst } from "@convex/lib/format";
 import { daysBetween } from "@convex/lib/time";
 import { dayPicture } from "@/lib/dayPictures";
 import { restingLabel, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
@@ -178,7 +179,6 @@ export function MyTimeline({
 
 const estimateTerm = (w: RoadWindow, today: string): string => (w.to < today ? "Was likely by" : (windowSourceWords(w, day) ?? likelyWords(w, today)));
 const estimateValue = (w: RoadWindow, today: string): string => windowSpan(w, today).replace(/^Was likely by /, "");
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** What's next on the road: the likely days of the step they're at, and the nearest date already set. */
 function nextOf(glance: RoadGlance, path: TimelinePath, window: RoadWindow | null) {

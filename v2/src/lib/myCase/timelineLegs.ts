@@ -56,8 +56,10 @@ export function legOf(step: PathStep, path: TimelinePath, window: RoadWindow | n
     const that = step.events.filter((e) => e.date === date);
     const own = that.find((e) => e.field === ends?.[end]) ?? that.at(-end);
     if (own) return dayOf(own);
-    const other = path.steps.flatMap((s) => s.events).find((e) => e.date === date);
-    return { date, label: other ? said(other.phrase) : "" };
+    const owner = path.steps.find((s) => s.events.some((e) => e.date === date));
+    const other = owner?.events.find((e) => e.date === date);
+    // Another step's day is named with its step ("I-130 approved"); the consulate's days say whose they are ("NVC case created").
+    return { date, label: !other ? "" : owner?.key === "consulate" ? other.label : said(other.phrase) };
   };
   const running = step.state === "now";
   const estimate = running && window ? window : null;

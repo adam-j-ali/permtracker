@@ -3,7 +3,7 @@
  * filed in a month, how many were still waiting at the end of each finished week. What happened to the cases we check,
  * never a forecast for one of them.
  */
-import { formatInt } from "@convex/lib/format";
+import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { meetsFloor } from "@/lib/floors";
@@ -91,7 +91,6 @@ export function monthLine(lines: FormMonthLines, month: string): MonthLine | nul
   };
 }
 
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** ", 4 fewer than a month ago": against four weeks back, or the oldest week held until there are four. */
 function moved(lines: FormMonthLines, [, cases, line]: MonthLineRow): string {
