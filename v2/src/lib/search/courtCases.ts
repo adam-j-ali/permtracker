@@ -30,6 +30,7 @@ import {
   FIRST_CASE_SORT,
   MEASURE_LABEL,
   NAME_DIMS,
+  NO_CASES,
   OUTCOME_VALUES,
   pickedCodes,
   wordCodes,
@@ -40,6 +41,7 @@ import {
   type CourtAsk,
   type CourtDim,
   type CourtName,
+  type CourtRow,
   type NameDim,
   type OutcomeValue,
 } from "./courts";
@@ -66,6 +68,16 @@ type Arg = string | number;
 export function picksCases(ask: CourtAsk): boolean {
   const { from, to, kind } = ask.cases;
   return !!from || !!to || NARROWS.some((d) => ask.filters[d].length > 0) || (kind !== "waiting" && ask.filters.fy.length > 0);
+}
+
+/** The cases one row of the counts stands for: its own values narrowing the view's filters. Null when they're too many to list. */
+export function rowCases(ask: CourtAsk, key: CourtRow["key"]): CourtAsk | null {
+  const filters = { ...ask.filters };
+  for (const [dim, value] of Object.entries(key) as [CourtDim, string][]) {
+    filters[dim] = [dim === "absentia" || dim === "represented" ? (value === "1" ? "yes" : "no") : value || "-"];
+  }
+  const listed: CourtAsk = { ...ask, filters, cases: { ...NO_CASES, kind: "decided" } };
+  return picksCases(listed) ? listed : null;
 }
 
 export const caseSort = (ask: CasesAsk): CaseSort | null => (ask.kind ? (ask.sort ?? FIRST_CASE_SORT[ask.kind]) : null);
@@ -375,7 +387,7 @@ export function caseFacts(c: CourtCase, kind: CaseKind, asOf: string | null, typ
     const waited = c.received && asOf ? daysBetween(c.received, asOf) : null;
     if (received) facts.push(`The court received the case on ${received}${waited !== null && waited >= 0 ? `, ${daysWords(waited)} before EOIR's file was dated` : ""}.`);
     if (!hearing) facts.push("No hearing day is recorded.");
-    else if (hearingAhead(c, asOf)) facts.push(`The next hearing is set for ${hearing}.`);
+    else if (hearingAhead(c, asOf)) facts.push(`On ${longDate(asOf)}, the day of EOIR's file, the next hearing was set for ${hearing}.`);
     else facts.push(`The last hearing day recorded is ${hearing}, with none set after it.`);
     facts.push(c.represented ? "The person has a representative on file." : "No representative is on file.");
   }
@@ -389,6 +401,7 @@ export function caseColumnLabel(column: CaseColumn, kind: CaseKind): string {
   if (column === "decided") return "Decided";
   if (column === "hearing") return kind === "decided" ? "Last hearing" : "Hearing";
   if (column === "received") return "Received";
+  if (column === "represented") return "Represented";
   return COURT_DIM_LABEL[column];
 }
 

@@ -9,6 +9,7 @@ import { CaseSearchBox } from "./CaseSearchBox";
 import { cn } from "@/lib/utils";
 import { batchParam } from "@/lib/search/numbers";
 import { ComparePanel } from "./ComparePanel";
+import { CourtCases, CourtViews } from "./CourtCases";
 import { CourtDecisions } from "./CourtDecisions";
 import { CourtNameMatches } from "./CourtNameMatches";
 import { RecordNameMatches } from "./RecordNameMatches";
@@ -23,7 +24,7 @@ import { StatusMix } from "./StatusMix";
 import { useFacets } from "./useFacets";
 import { useSearchAddress } from "./useSearchAddress";
 import { useSearchMisses } from "./useSearchMisses";
-import type { CompareWire, CourtWire, ListAnswer, RecordWire, SeedAnswer, SeriesAnswer } from "./searchParts";
+import type { CompareWire, CourtCasesWire, CourtWire, ListAnswer, RecordWire, SeedAnswer, SeriesAnswer } from "./searchParts";
 import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -46,6 +47,7 @@ import {
 import { presetQuery, scopeMissing, withScope, type SearchPreset } from "@/lib/search/presets";
 import { MERGED_PAGE_MAX } from "@/lib/search/engine";
 import { sortsFor, tablesFor } from "@/lib/search/plan";
+import { picksCases, PICK_FIRST } from "@/lib/search/courtCases";
 import { EMPTY_COURT, type NameDim } from "@/lib/search/courts";
 import { pageRecords, recordSet } from "@/lib/search/records";
 import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
@@ -190,7 +192,14 @@ export function MasterSearch({
   const bars = usePublicQuery<SeriesAnswer>(
     live && dol && view.mode === "period" && series ? apiUrl("series", series.query, { grain: view.grain, lens: view.lens }, carried) : "skip",
   );
-  const courtAnswer = usePublicQuery<CourtWire>(live && courts ? apiUrl("courts", asked) : "skip");
+  // The court cases one by one, once something narrows them: until then the counts stay, with what to pick.
+  const caseKind = courts ? query.court.cases.kind : null;
+  const casesAsked = live && caseKind !== null && (picksCases(query.court) || !!query.text);
+  const caseAnswer = usePublicQuery<CourtCasesWire>(casesAsked ? apiUrl("court-cases", asked) : "skip");
+  const casesListed = casesAsked && !caseAnswer.data?.needs;
+  const courtAnswer = usePublicQuery<CourtWire>(live && courts && !casesListed ? apiUrl("courts", asked) : "skip");
+  const courtShown = courtAnswer.data ?? courtAnswer.previous;
+  const casesShown = caseAnswer.data ?? caseAnswer.previous;
   const recordAnswer = usePublicQuery<RecordWire>(live && recordList ? apiUrl("records", asked) : "skip");
   // A picked page's name, kept as it's picked from a name under the box (the chip says it, not its slug), or read off a
   // row of its own on the page.
@@ -214,7 +223,7 @@ export function MasterSearch({
 
   // A search that failed or matched nothing is counted once, by its shape alone.
   useSearchMisses(query, "cases", listAsked, list, list.data?.total);
-  useSearchMisses(query, "courts", live && courts, courtAnswer, courtAnswer.data?.groups);
+  useSearchMisses(query, "courts", live && courts, casesListed ? caseAnswer : courtAnswer, casesListed ? caseAnswer.data?.total : courtAnswer.data?.groups);
   useSearchMisses(query, "records", live && recordList !== null, recordAnswer, recordAnswer.data?.groups);
 
   const answer = list.data || (list.failed ? undefined : list.previous || seeded);
@@ -241,9 +250,9 @@ export function MasterSearch({
       }
       return out;
     };
-    // The courts' picked values by name, from the court answer (it names every value it was asked to pick).
+    // The courts' picked values by name, from the courts' answers (each names every value it was asked to pick).
     const courtNames: Partial<Record<NameDim, Record<string, string>>> = {};
-    for (const n of (courtAnswer.data ?? courtAnswer.previous)?.names ?? []) (courtNames[n.dim] ??= {})[n.code] = n.label;
+    for (const n of [...(courtShown?.names ?? []), ...(casesShown?.names ?? [])]) (courtNames[n.dim] ??= {})[n.code] = n.label;
     return {
       employers: byRow(query.employers, (r) => r.employerSlug, (r) => r.employer),
       firms: byRow(query.firms, (r) => r.firmSlug, (r) => r.firm),
@@ -251,7 +260,7 @@ export function MasterSearch({
       courts: courtNames,
       pages: { ...pagesOnRows, ...pageNames },
     };
-  }, [answer, query.employers, query.firms, query.socs, socNames, courtAnswer.data, courtAnswer.previous, pageNames, pagesOnRows]);
+  }, [answer, query.employers, query.firms, query.socs, socNames, courtShown, casesShown, pageNames, pagesOnRows]);
   // The email alert follows one employer: offered when exactly one is picked.
   const oneEmployer = query.employers.length === 1 ? query.employers[0]! : null;
   const addTo = (list: readonly string[], v: string) => (list.includes(v) ? [...list] : [...list, v]);
@@ -267,7 +276,7 @@ export function MasterSearch({
     ...new Set([
       ...addressRefused,
       ...(answer?.refused ?? []),
-      ...((courtAnswer.data ?? courtAnswer.previous)?.refused ?? []),
+      ...((casesListed ? casesShown : courtShown)?.refused ?? []),
       ...((recordAnswer.data ?? recordAnswer.previous)?.refused ?? []),
     ]),
   ];
@@ -275,7 +284,7 @@ export function MasterSearch({
   const tables = tablesFor(query);
   const merged = tables.length > 1;
   // A search listing the USCIS receipts our sample checked is kept out of search engines (the Privacy Policy's "Our
-  // sample of USCIS cases"), here as on the server's answer (next.config.ts and /api/search).
+  // sample of USCIS cases"), here as on the server's answer (next.config.ts and /api/search). So is a list of court cases.
   const readsReceipts = tables.includes("uscis_search");
   const pageCount = Math.max(1, Math.min(Math.ceil((answer?.total ?? 0) / per), merged ? MERGED_PAGE_MAX : PAGE_MAX));
   const words = query.text && !target ? query.text : "";
@@ -309,6 +318,13 @@ export function MasterSearch({
     page: 1,
     court: { ...EMPTY_COURT, on: true, group: ["fy"], sort: { key: "fy", dir: "desc" }, filters: { ...EMPTY_COURT.filters, [dim]: [code] } },
   });
+  // One court's, judge's or nationality's cases, in the list on screen.
+  const casesAt = (dim: NameDim, code: string): SearchQuery => ({
+    ...query,
+    text: null,
+    page: 1,
+    court: { ...query.court, filters: { ...query.court.filters, [dim]: [code] } },
+  });
   const box = (
     <CaseSearchBox
       value={query.text ?? ""}
@@ -326,7 +342,7 @@ export function MasterSearch({
       onCourtName={
         courts && !dol
           ? (dim, code) => {
-              show(decisionsOf(dim, code));
+              show(caseKind ? casesAt(dim, code) : decisionsOf(dim, code));
               listTop.current?.scrollIntoView?.({ block: "start" });
             }
           : undefined
@@ -338,6 +354,7 @@ export function MasterSearch({
   const sheet = (
     <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick={courts && !dol ? "wide" : true} className={cn("mt-4", !inColumn && "lg:hidden")} />
   );
+  const courtViews = <CourtViews ask={query.court} onChange={(court) => show({ ...query, court, page: 1 })} />;
   const heading = listTitle ? <h2 className={SECTION_TITLE}>{keepWhole(listTitle)}</h2> : null;
 
   if (paused) {
@@ -371,7 +388,7 @@ export function MasterSearch({
 
   return (
     <div ref={top} className="scroll-mt-24">
-      {readsReceipts ? <meta name="robots" content="noindex, follow" /> : null}
+      {readsReceipts || caseKind ? <meta name="robots" content="noindex, follow" /> : null}
       {box}{" "}
       {between ? null : sheet}{" "}
       {!searched && !preset ? overview : null}{" "}
@@ -422,7 +439,7 @@ export function MasterSearch({
         </aside>
         )}{" "}
         <div>
-          <h2 id="matching-cases" tabIndex={-1} className="sr-only">{dol ? "Matching cases" : courts ? "Matching decisions" : "Matching rows"}</h2>{" "}
+          <h2 id="matching-cases" tabIndex={-1} className="sr-only">{dol ? "Matching cases" : courts && !casesListed ? "Matching decisions" : courts ? "Matching cases" : "Matching rows"}</h2>{" "}
           {dol ? (
           <StatusMix
             total={total}
@@ -620,17 +637,43 @@ export function MasterSearch({
               both are. */}
           {courts ? (
             <div className={cn(dol ? "mt-12 border-t-2 border-foreground pt-8" : "mt-6")}>
-              <CourtDecisions
-                query={query}
-                answer={courtAnswer.data ?? (courtAnswer.failed ? undefined : courtAnswer.previous)}
-                busy={!courtAnswer.data && !courtAnswer.failed}
-                failure={courtAnswer.failed ? (courtAnswer.failure?.message ?? "The court decisions couldn't be counted just now.") : null}
-                onRetry={courtAnswer.retry}
-                onChange={(q) => show(q)}
-                per={per}
-                heading={dol ? <p className="mt-1 text-base text-soft">Counted from EOIR&apos;s own monthly case file, beside the DOL cases above.</p> : undefined}
-                scrollTo={listScroll}
-              />
+              {caseKind && casesListed ? (
+                <CourtCases
+                  kind={caseKind}
+                  query={query}
+                  answer={caseAnswer.data ?? (caseAnswer.failed ? undefined : caseAnswer.previous)}
+                  busy={!caseAnswer.data && !caseAnswer.failed}
+                  failure={caseAnswer.failed ? (caseAnswer.failure?.message ?? "The court cases couldn't be read just now.") : null}
+                  onRetry={caseAnswer.retry}
+                  onChange={(q) => show(q)}
+                  per={per}
+                  heading={dol ? <p className="mt-1 text-base text-soft">From EOIR&apos;s own monthly case file, beside the DOL cases above.</p> : undefined}
+                  views={courtViews}
+                  scrollTo={listScroll}
+                />
+              ) : (
+                <CourtDecisions
+                  query={query}
+                  answer={courtAnswer.data ?? (courtAnswer.failed ? undefined : courtAnswer.previous)}
+                  busy={!courtAnswer.data && !courtAnswer.failed}
+                  failure={courtAnswer.failed ? (courtAnswer.failure?.message ?? "The court decisions couldn't be counted just now.") : null}
+                  onRetry={courtAnswer.retry}
+                  onChange={(q) => show(q)}
+                  per={per}
+                  heading={dol ? <p className="mt-1 text-base text-soft">Counted from EOIR&apos;s own monthly case file, beside the DOL cases above.</p> : undefined}
+                  views={
+                    <>
+                      {courtViews}{" "}
+                      {caseKind ? (
+                        <p role="status" className="mt-4 bg-tint p-4 text-base font-semibold">
+                          {`${PICK_FIRST} Until then, here are the decisions counted.`}
+                        </p>
+                      ) : null}
+                    </>
+                  }
+                  scrollTo={listScroll}
+                />
+              )}
             </div>
           ) : null}{" "}
           {/* A list of records: in the list's place when it's picked alone, after the cases and decisions otherwise. */}

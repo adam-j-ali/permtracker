@@ -5,6 +5,7 @@
  */
 
 import type { CompareAnswer, SeriesPoint } from "@/lib/search/engine";
+import type { CaseAnswer } from "@/lib/search/courtCases";
 import type { CourtRow, NameDim } from "@/lib/search/courts";
 import type { RecordAnswer } from "@/lib/search/records";
 import type { StatusGroup } from "@/lib/search/query";
@@ -32,6 +33,9 @@ export interface CourtWire {
   refused: string[];
   query: string;
 }
+
+/** One page of immigration court cases (/api/search view=court-cases), with the names its rows and filters show. */
+export type CourtCasesWire = CaseAnswer & { names: CourtNameWire[]; query: string };
 
 /** Every coded value by name (/api/search view=court-names), or those whose names hold the words asked. */
 export interface CourtNamesWire {

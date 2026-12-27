@@ -57,6 +57,7 @@ export function FilterSheet({
   };
   // The courts or a list of records picked alone hold no DOL cases: the button names no case count for them.
   const cases = dolAsked(draft);
+  const others = !draft.court.on ? "rows" : draft.court.cases.kind ? "cases" : "decisions";
   const counts = useFacets(draft, carried, open && cases);
   const active = chipsOf(query, {}).filter((c) => c.id !== "text").length;
   const n = cases ? counts.total : null;
@@ -120,7 +121,7 @@ export function FilterSheet({
         <div className="border-b-2 border-border px-4 pt-4 pb-3 pr-14">
           <DialogTitle>{title}</DialogTitle>{" "}
           <DialogDescription>
-            {cases ? "Each pick recounts the cases. The list changes when you press Show." : `The ${draft.court.on ? "decisions" : "rows"} change when you press Show.`}
+            {cases ? "Each pick recounts the cases. The list changes when you press Show." : `The ${others} change when you press Show.`}
           </DialogDescription>
         </div>{" "}
         <div className="overflow-y-auto px-4 py-4">
@@ -153,7 +154,7 @@ export function FilterSheet({
             aria-live="polite"
             className={cn(buttonVariants({ size: "lg" }), "min-w-0 flex-1")}
           >
-            {!cases ? (draft.court.on ? "Show decisions" : "Show rows") : n === null ? "Show cases" : `Show ${formatInt(n)} ${n === 1 ? "case" : "cases"}`}
+            {!cases ? `Show ${others}` : n === null ? "Show cases" : `Show ${formatInt(n)} ${n === 1 ? "case" : "cases"}`}
           </button>
         </div>
       </DialogContent>

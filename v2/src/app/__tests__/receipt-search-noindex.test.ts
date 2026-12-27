@@ -30,6 +30,17 @@ async function robotsOf(address: string): Promise<string | undefined> {
   return robots;
 }
 
+describe("the search's pages that list immigration court cases one by one", () => {
+  it("say noindex on both of the search's pages, and the counts stay as they were", async () => {
+    for (const page of ["/case-search", "/immigration-courts/explore"]) {
+      for (const ask of ["court_cases=waiting&court=MIA", "court_days=2026-03", "court_days_from=2026-03-01", "court_days_to=2026-03-31"]) {
+        expect(await robotsOf(`${page}?${ask}`), ask).toBe("noindex, follow");
+      }
+      expect(await robotsOf(`${page}?programs=courts&court=MIA&group_by=judge`)).toBeUndefined();
+    }
+  });
+});
+
 describe("the search's pages that list receipts", () => {
   it("say noindex for the receipts picked, any of a receipt's filters, or a receipt in a list", async () => {
     for (const address of [

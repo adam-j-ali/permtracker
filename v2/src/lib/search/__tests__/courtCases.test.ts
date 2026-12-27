@@ -124,7 +124,7 @@ describe("in words", () => {
     const list = (await ask("court_cases=waiting&court=MIA")).rows;
     const said = list.map((r) => caseFacts(r, "waiting", CASES_AS_OF, "Removal").find((f) => /hearing/.test(f)));
     expect(said).toEqual([
-      "The next hearing is set for December 1, 2026.",
+      "On December 1, 2026, the day of EOIR's file, the next hearing was set for December 1, 2026.",
       "The last hearing day recorded is November 20, 2026, with none set after it.",
       "No hearing day is recorded.",
     ]);

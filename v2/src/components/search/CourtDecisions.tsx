@@ -14,6 +14,7 @@ import { SortMark } from "@/components/ui/sort-mark";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { csvCapNote } from "@/lib/lists/serverList";
 import { apiUrl } from "@/lib/search/address";
+import { rowCases } from "@/lib/search/courtCases";
 import {
   COURT_DIM_LABEL,
   COURT_DIMS,
@@ -109,6 +110,7 @@ export function CourtDecisions({
   onChange,
   per,
   heading,
+  views,
   scrollTo,
 }: {
   query: SearchQuery;
@@ -122,6 +124,8 @@ export function CourtDecisions({
   per: number;
   /** Shown above the answer when the page lists DOL's cases too. */
   heading?: ReactNode;
+  /** The choice between the counts and the cases, and what a list of cases still needs. */
+  views?: ReactNode;
   scrollTo?: RefObject<HTMLElement | null>;
 }) {
   const ask = query.court;
@@ -151,6 +155,7 @@ export function CourtDecisions({
         Decisions counted by the groups you pick
       </h2>{" "}
       {heading}{" "}
+      {views}{" "}
       <AnswerLine answer={answer} first={first} yearsPicked={ask.filters.fy.length > 0} />{" "}
       <ChoiceRow
         className="mt-5"
@@ -199,7 +204,7 @@ export function CourtDecisions({
           </div>
         ) : (
           <>
-            <CourtRows rows={answer.rows} ask={ask} busy={busy} label={label} hrefOf={hrefOf} onSort={(key) => set({ sort: nextSort(key, ask.sort) })} />{" "}
+            <CourtRows rows={answer.rows} ask={ask} busy={busy} label={label} hrefOf={hrefOf} onCases={(court) => onChange({ ...query, court, page: 1 })} onSort={(key) => set({ sort: nextSort(key, ask.sort) })} />{" "}
             <Pagination
               className="mt-6"
               page={Math.min(query.page, pageCount)}
@@ -352,6 +357,7 @@ function CourtRows({
   busy,
   label,
   hrefOf,
+  onCases,
   onSort,
 }: {
   rows: CourtRow[];
@@ -359,6 +365,8 @@ function CourtRows({
   busy: boolean;
   label: (dim: CourtDim, code: string) => string;
   hrefOf: (dim: CourtDim, code: string) => string | undefined;
+  /** Lists the cases a row counts. */
+  onCases: (ask: CourtAsk) => void;
   onSort: (key: CourtSortKey) => void;
 }) {
   // The columns are the ones these rows were counted by. While a new grouping is on its way the rows on screen are still
@@ -398,6 +406,22 @@ function CourtRows({
       </th>
     );
   };
+  /** A row's count, opening the cases behind it where they're few enough to list. */
+  const count = (r: CourtRow, className?: string, unit?: ReactNode) => {
+    const cases = rowCases(ask, r.key);
+    return cases ? (
+      <button type="button" onClick={() => onCases(cases)} className={className}>
+        <span className="link font-mono tabular-nums">{formatInt(r.decisions)}</span>{" "}
+        {unit}{" "}
+        <span className="sr-only">listed one by one</span>
+      </button>
+    ) : (
+      <span className={className}>
+        <span className="font-mono tabular-nums">{formatInt(r.decisions)}</span>{" "}
+        {unit}
+      </span>
+    );
+  };
   // The bar has a column of its own while one grouping leaves it the room.
   const drawn = group.length < 2;
   const rowKey = (r: CourtRow) => group.map((d) => r.key[d] ?? "").join("|") || "all";
@@ -420,10 +444,11 @@ function CourtRows({
               ) : (
                 <p className="text-base font-semibold">Every matching decision</p>
               )}{" "}
-              <p className="shrink-0 text-right text-sm text-soft">
-                <span className="block font-mono text-base font-semibold tabular-nums text-foreground">{formatInt(r.decisions)}</span>{" "}
-                {r.decisions === 1 ? "decision" : "decisions"}
-              </p>
+              {count(
+                r,
+                "flex min-h-11 shrink-0 flex-col items-end text-base font-semibold",
+                <span className="text-sm font-normal text-soft">{r.decisions === 1 ? "decision" : "decisions"}</span>,
+              )}
             </div>{" "}
             {allThin(r) ? (
               <p className="mt-2 text-sm text-soft">{`${THIN}.`}</p>
@@ -482,7 +507,7 @@ function CourtRows({
                 ) : (
                   <td className={TD}>Every matching decision{" "}</td>
                 )}
-                <td className={cn(TD, "text-right font-mono tabular-nums")}>{formatInt(r.decisions)}{" "}</td>
+                <td className={cn(TD, "text-right")}>{count(r)}{" "}</td>
                 {drawn ? (
                   <td className={cn(TD, "hidden w-40 pt-3.5 @4xl:table-cell")}>
                     <EndsBar r={r} />{" "}

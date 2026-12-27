@@ -420,7 +420,7 @@ export function Pagination({
                   type="button"
                   onClick={() => go(item)}
                   aria-current={item === page ? "page" : undefined}
-                  aria-label={item === page ? `Page ${item}, this page` : `Page ${item}`}
+                  aria-label={`Page ${item.toLocaleString("en-US")}${item === page ? ", this page" : ""}`}
                   className={button(item === page)}
                 >
                   {item.toLocaleString("en-US")}
