@@ -16,6 +16,8 @@
 
 "use client";
 
+import type { ReactNode } from "react";
+
 import { keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_COLORS as SHARED_STAGE_COLORS, type Stage } from "@/lib/timeline/types";
 
@@ -124,9 +126,17 @@ export function TimelineLegendCompact({
   className = "",
   extraStages = [],
   stages = PERM_STAGES,
+  mark = (
+    <>
+      <GroupSwatch />
+      <span className="text-sm font-semibold text-foreground">Dates close together</span>
+    </>
+  ),
 }: {
   className?: string;
   extraStages?: StageColor[];
+  /** The page's own mark after the colours: the timeline's grouped dates unless it names another. */
+  mark?: ReactNode;
   /** The steps the timeline draws; PERM's four when left out. */
   stages?: readonly Stage[];
 }) {
@@ -148,8 +158,7 @@ export function TimelineLegendCompact({
         </div>
       ))}
       <div className="flex items-center gap-1.5">
-        <GroupSwatch />
-        <span className="text-sm font-semibold text-foreground">Dates close together</span>
+        {mark}
       </div>
     </div>
   );

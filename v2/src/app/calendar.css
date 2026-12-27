@@ -36,6 +36,15 @@
   background: color-mix(in srgb, var(--event-color, var(--muted-foreground)) 22%, var(--card));
 }
 
+/* A recorded day that's past: ticked and quieter, so the open ones stand out. Its stage keeps the edge. */
+.calendar-event[data-done] {
+  font-weight: 500;
+  background: color-mix(in srgb, var(--event-color, var(--muted-foreground)) 5%, var(--card));
+}
+.calendar-event[data-done]:hover {
+  background: color-mix(in srgb, var(--event-color, var(--muted-foreground)) 14%, var(--card));
+}
+
 /* Two lines, what's due over whose it is: on one line a month's square showed neither. */
 .event-title {
   flex: 1;

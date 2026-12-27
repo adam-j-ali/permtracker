@@ -3,6 +3,7 @@
 
 import { calendarCaseWords, liveCases, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
 import { BackToMine } from "@/components/layout/BackToMine";
+import { personThenJob } from "@convex/lib/caseLabel";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
 import { useMemo, useState } from "react";
@@ -12,6 +13,7 @@ import { CalendarIcon as CalendarIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
+import { oneEventADay } from "@/lib/calendar/oneEventADay";
 import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,17 +57,20 @@ export function CalendarSkeleton() {
         />
       </div>
 
+      {/* What's late and due next, first on a computer: its line, then three. */}
+      <div className="mb-6 hidden md:block">
+        <Skeleton variant="line" className="my-3 h-7 w-96" />
+        <div className="grid grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} variant="block" className="h-[156px]" />
+          ))}
+        </div>
+      </div>
+
       {/* Filter row: the real one is a bordered box around a row of 44px
           controls, 80px in all (measured on production, Sep 30 2026). */}
       <div className="mb-4 bg-tint p-4 border-2 border-border">
         <Skeleton variant="block" className="h-11" />
-      </div>
-
-      {/* What's due next, above a computer's month. */}
-      <div className="mb-4 hidden grid-cols-3 gap-4 md:grid">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} variant="block" className="h-[108px]" />
-        ))}
       </div>
 
       {/* Phones get the list view, as the real calendar does. */}
@@ -293,7 +298,10 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       const calendarCaseData = toCalendarCaseData(caseData);
 
       const own = words?.get(String(caseData.id));
-      return caseToCalendarEvents(calendarCaseData).map((event) => ({ ...event, ...own }));
+      // Someone waiting knows whose case it is: theirs carries the name their own calendar gives it. A firm's carries the
+      // person, so two cases at one employer are told apart.
+      const whose = own ?? { person: personThenJob(caseData)[0] };
+      return caseToCalendarEvents(calendarCaseData).map((event) => ({ ...event, ...whose }));
     });
 
     // Filter out hidden deadline types
@@ -306,7 +314,9 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
   // The header counts deadlines only; recorded dates (a filed PWD, a placed
   // ad) sit on the calendar too but are not something still to meet.
-  const openDeadlines = events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType)).length;
+  // Two a case meets on one day count once, as on the dashboard.
+  const deadlines = useMemo(() => oneEventADay(events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType))), [events]);
+  const openDeadlines = deadlines.length;
 
   // Null once the session is over: SessionKeeper takes the page to sign-in and says why.
   if (calendarCases === null || preferences === null) {
@@ -345,6 +355,8 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         {noCase ? null : <AddCaseButton />}
         </div>
       </div>
+
+      <NextDue deadlines={deadlines} />
 
       {/* Filters */}
       {noCase ? null : (
@@ -404,7 +416,6 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         )
       ) : (
         <div className={refreshing ? "flex-1 opacity-60 transition-opacity" : "flex-1"} aria-busy={refreshing}>
-          <NextDue events={events} />
           <CalendarView events={events} defaultView="month" caseDataMap={caseDataMap} />
         </div>
       )}

@@ -31,6 +31,7 @@ import { CALENDAR_STAGE_COLORS, RECORDED_EVENT_TYPES } from "@/lib/calendar/type
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
+import { CaseWho } from "@/components/cases/CaseWho";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseOneLine, caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -209,6 +210,7 @@ export function CalendarMobileList({
               const { what, employer } = splitEventTitle(event);
               // Under a title that ends with the employer: the job and the person. The employer again only when the
               // title doesn't name it ("Job order end: Atlas" over "Atlas" said it twice).
+              const byEmployer = caseData !== undefined && employer !== "" && !caseData.roadName && !caseData.ownName;
               const sub = caseData ? (employer ? caseSubtitle(caseData) : (caseData.ownName ?? caseOneLine(caseData))) : name;
               const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
@@ -221,7 +223,7 @@ export function CalendarMobileList({
                     className="flex min-h-16 w-full items-center gap-3 py-3 pl-4 pr-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 font-semibold leading-snug">
+                      <span className="line-clamp-3 font-semibold leading-snug">
                         {keepWhole(what)}
                         {employer ? (
                           <>
@@ -232,7 +234,7 @@ export function CalendarMobileList({
                       </span>{" "}
                       {sub ? (
                         <span className="mt-0.5 line-clamp-2 break-words text-sm text-muted-foreground" data-private>
-                          {sub}
+                          {byEmployer ? <CaseWho c={caseData} /> : sub}
                         </span>
                       ) : null}
                     </span>{" "}

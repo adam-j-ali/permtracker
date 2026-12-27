@@ -67,14 +67,14 @@ describe("CalendarMobileList", () => {
     expect(screen.queryByText("No upcoming deadlines")).toBeNull();
   });
 
-  it("names the job and the person under a title that already ends with the employer", () => {
+  it("names the person, then the job, under a title that already ends with the employer", () => {
     render(
       <CalendarMobileList
         caseDataMap={cases}
         events={[event({ id: "soon", title: "Job order end: Atlas Construction", date: "2026-12-20", type: "jobOrderEnd", days: 6 })]}
       />,
     );
-    expect(screen.getByText("Civil Engineer, Omar Haddad")).toBeInTheDocument();
+    expect(screen.getByRole("button")).toHaveTextContent("Omar Haddad, Civil Engineer");
     expect(screen.getAllByText("Atlas Construction")).toHaveLength(1);
   });
 });

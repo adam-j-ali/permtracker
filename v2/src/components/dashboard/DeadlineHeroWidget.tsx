@@ -13,7 +13,7 @@ import { type ReactNode } from "react";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
-import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
+import type { DeadlineGroups } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +21,7 @@ import AddCaseButton from "./AddCaseButton";
 import { PrintWeek } from "./PrintWeek";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
-import { oneRowADay } from "@/lib/cases/deadlineRows";
+import { deadlineLine, oneRowADay } from "@/lib/cases/deadlineRows";
 
 const GROUPS = [
   { key: "overdue", title: "Overdue" },
@@ -55,26 +55,13 @@ export function openCaseCount(
   );
 }
 
-function soonest(items: readonly DeadlineItem[]): DeadlineItem | undefined {
-  return items.reduce<DeadlineItem | undefined>((a, b) => (a === undefined || b.daysUntil < a.daysUntil ? b : a), undefined);
-}
-
-/** "today", "tomorrow", "in 7 days". */
-const inDays = (n: number): string => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n.toLocaleString("en-US")} days`);
-
 /**
  * The line the board opens with: how many are late and how many are due this week, or how far off the next one is. Which
  * ones they are is the rows right under it, late ones first, each with its case and its person.
  */
 export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): string {
-  const late = data.overdue.length;
-  const week = data.thisWeek.length;
-  const next = soonest([...data.thisWeek, ...data.thisMonth, ...data.later]);
-  const lateWords = late > 0 ? `${late.toLocaleString("en-US")} ${late === 1 ? "deadline is" : "deadlines are"} late` : "";
-  if (lateWords && week > 0) return `${lateWords} and ${week.toLocaleString("en-US")} more ${week === 1 ? "is" : "are"} due this week`;
-  if (lateWords) return next ? `${lateWords}, and the next is ${inDays(next.daysUntil)}` : lateWords;
-  if (next && week > 1) return `${week.toLocaleString("en-US")} deadlines this week, the first ${inDays(next.daysUntil)}`;
-  if (next) return `${week === 1 ? "1 deadline this week," : "The next deadline is"} ${inDays(next.daysUntil)}`;
+  const line = deadlineLine([...data.overdue, ...data.thisWeek, ...data.thisMonth, ...data.later]);
+  if (line) return line;
   if (openCases !== undefined && openCases > 0) {
     return `Nothing is due on your ${openCases.toLocaleString("en-US")} open ${openCases === 1 ? "case" : "cases"}. Deadlines appear as you add dates.`;
   }

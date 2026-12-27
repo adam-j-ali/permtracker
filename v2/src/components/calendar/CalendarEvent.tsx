@@ -11,11 +11,13 @@
 
 import { forwardRef } from "react";
 import Link from "next/link";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 
 import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
 import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
+import { CaseWho } from "@/components/cases/CaseWho";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { eventWhen } from "@/components/cases/case-card.utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -44,9 +46,9 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
         <p className="break-words font-heading text-sm font-bold" data-private>
           {event.ownName ?? caseTitle(event)}
         </p>{" "}
-        {event.positionTitle ? (
+        {event.person || event.positionTitle ? (
           <p className="break-words text-sm text-muted-foreground">
-            {event.positionTitle}
+            <CaseWho c={{ employerName: event.employerName, roadName: event.roadName, beneficiaryIdentifier: event.person, positionTitle: event.positionTitle }} />
           </p>
         ) : null}
       </div>
@@ -104,31 +106,38 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
   urgent: string | null;
   /** What's due ("PWD expires"). */
   title: string;
-  /** The employer the event names, drawn apart so the privacy mask blurs it alone. */
-  employer?: string;
+  /** Whose it is: the person, then the employer, so a narrow square still tells two cases at one employer apart. The
+   *  privacy mask blurs it alone. */
+  whose?: string;
+  /** A recorded day that's past: a tick and a lighter wash, so what's still open stands out. */
+  done?: boolean;
 }
 
 /** A link to the case, so a keyboard reaches it (the grid's own event box takes no focus). */
-const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, employer, style, className, ...rest }, ref) => (
+const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, whose, done, style, className, ...rest }, ref) => (
   <Link
     ref={ref}
     href={href}
     className={cn("calendar-event focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", className)}
     style={{ ...style, ["--event-color" as string]: color }}
+    data-done={done || undefined}
     {...rest}
   >
-    {urgent ? (
-      // The countdown chip's own urgent fill (URGENCY_FILL), black on it in both themes: red ink on the stage's wash
-      // fell under 4.5:1 on hover.
-      <span aria-hidden="true" className="shrink-0 bg-data-bad px-1 font-bold text-black">
-        {urgent}
-      </span>
-    ) : null}{" "}
     <span className="event-title">
-      <span className="event-line">{title}</span>{" "}
-      {employer ? (
-        <span className="event-line font-normal" data-private>
-          {employer}
+      <span className="event-line">
+        {done ? <CheckIcon aria-hidden="true" weight="bold" className="mr-1 inline-block size-3.5 align-[-2px] text-muted-foreground" /> : null}
+        {title}
+      </span>{" "}
+      {urgent || whose ? (
+        <span className="event-line font-normal">
+          {urgent ? (
+            // The countdown chip's own urgent fill (URGENCY_FILL), black on it in both themes: red ink on the stage's wash
+            // fell under 4.5:1 on hover. On the second line, so what's due keeps the whole first one.
+            <span aria-hidden="true" className="mr-1.5 bg-data-bad px-1 font-bold text-black">
+              {urgent}
+            </span>
+          ) : null}{" "}
+          {whose ? <span data-private>{whose}</span> : null}
         </span>
       ) : null}
     </span>
@@ -147,6 +156,8 @@ export function CalendarMonthEvent({ event }: CalendarEventProps) {
 
 export function CalendarEvent({ event }: CalendarEventProps) {
   const { what, employer } = splitEventTitle(event);
+  const whose = [event.person, employer].filter(Boolean).join(", ");
+  const urgent = isUrgent(event) ? urgentWords(event.daysUntil) : null;
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
@@ -154,10 +165,12 @@ export function CalendarEvent({ event }: CalendarEventProps) {
           <EventPill
             href={`/cases/${event.caseId}`}
             color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
-            urgent={isUrgent(event) ? urgentWords(event.daysUntil) : null}
+            urgent={urgent}
             title={what}
-            employer={employer}
-            aria-label={`${event.title}, ${eventWhen(event)}`}
+            whose={whose}
+            done={event.urgency === "done"}
+            // In the order the pill prints it, so a voice command that reads the pill aloud finds it.
+            aria-label={`${[what, urgent].filter(Boolean).join(", ")}${whose ? `: ${whose}` : ""}, ${eventWhen(event)}`}
             // The grid's own click handler would also select the event; the link alone opens the case.
             onClick={(e) => e.stopPropagation()}
           />
