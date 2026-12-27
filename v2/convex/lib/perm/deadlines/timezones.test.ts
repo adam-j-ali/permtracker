@@ -238,3 +238,15 @@ describe("timezone rule integration", () => {
     expect(dolViolations).toContain("filing_window_missed");
   });
 });
+
+describe("the day in a zone, asked thousands of times in one run", () => {
+  it("builds one formatter a zone, whatever the number of cases", () => {
+    const Real = Intl.DateTimeFormat;
+    const made = vi.spyOn(Intl, "DateTimeFormat").mockImplementation(function (...args: ConstructorParameters<typeof Real>) {
+      return new Real(...args);
+    });
+    for (let i = 0; i < 50; i++) getTodayInTimezone("Pacific/Kiritimati");
+    expect(made).toHaveBeenCalledTimes(1);
+    made.mockRestore();
+  });
+});

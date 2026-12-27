@@ -19,7 +19,8 @@
  * @module
  */
 
-import { cronJobs } from "convex/server";
+import { cronJobs, getFunctionName } from "convex/server";
+import type { JSONValue } from "convex/values";
 import { internal } from "./_generated/api";
 
 const crons = cronJobs();
@@ -43,7 +44,8 @@ crons.daily(
   { hourUTC: 14, minuteUTC: 0 },
   // Consolidated: ONE digest email per user (replaces the per-deadline blast).
   // Per-(case, deadline) in-app notifications are unchanged.
-  internal.deadlineDigest.runDeadlineReminders
+  internal.deadlineDigest.runDeadlineReminders,
+  {}
 );
 
 // ============================================================================
@@ -778,5 +780,23 @@ crons.daily(
   internal.estimateRecords.scoreDue,
   {},
 );
+
+// ============================================================================
+// FAILED RUNS
+// ============================================================================
+
+/** Every 15 minutes: any job below or above, and any other background run, that ended in an error (convex/failedRuns.ts). */
+crons.interval("failed-runs", { minutes: 15 }, internal.failedRuns.look, { hours: 3 });
+
+/** Daily: the whole week Convex keeps, for a run set days ahead that failed long after it was created. */
+crons.daily("failed-runs-week", { hourUTC: 11, minuteUTC: 5 }, internal.failedRuns.look, { hours: 7 * 24 });
+
+// Every job starts through the scheduler, which keeps how each run ended; one Convex starts itself fails unseen.
+const START = getFunctionName(internal.failedRuns.start);
+for (const job of Object.values(crons.crons)) {
+  const [args] = job.args as [JSONValue];
+  job.args = [{ name: job.name, args }];
+  job.name = START;
+}
 
 export default crons;

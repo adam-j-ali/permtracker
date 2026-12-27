@@ -2,7 +2,7 @@
 title: "My employer stopped filing PERMs: how to read the record"
 description: "The sponsor's PERM filings dried up. How to read an employer's record, the ordinary reasons a filer goes quiet, and what it means for a case already filed."
 date: "2026-09-08"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/employer-stopped-filing-perms.webp"
 imageAlt: "The PERM record for Intel on permtracker.app, with its filings year by year"
@@ -15,49 +15,75 @@ featured: false
 published: true
 ---
 
-A sponsor that filed forty PERMs last year and none this quarter is visible in DOL's record, and so is the difference between a real stop and a spelling change. This guide covers how to read that record: what a gap in filings means, what it doesn't, and where the data runs out. To see one employer's filings month by month, search its name on PERM Tracker's [employer index](/perm-employers), where each page shows the cases still waiting at DOL beside the published ones.
+A sponsor that filed forty PERMs last year and none this quarter may not have stopped. DOL's record shows the difference.
+
+<Fork
+  ask="No new filings in the published record?"
+  ways={[
+    { when: "Cases are still pending", then: "The employer didn't stop", note: "DOL's file holds only decided cases, so a new filing isn't in it yet", tint: "good", picture: "queue" },
+    { when: "They're under another spelling", then: "The employer didn't stop", note: "DOL prints one company under several names", tint: "good", picture: "find" },
+    { when: "There's nothing anywhere", then: "The filings may have paused", note: "The record can't say why, or whether another company in the group files now", tint: "wait", picture: "wait" }
+  ]}
+/>
+
+To check one, search its name on PERM Tracker's [employer index](/perm-employers). Each page shows the cases still waiting at DOL beside the published ones, month by month.
 
 ## Find the employer's record
 
 Open the employer's page, check whether its newer filings sit under another spelling, and read DOL's decided cases apart from the pending ones.
 
-<StepByStep>
-<Step number={1} title="Open the employer's page">
-Search the name on the [employer index](/perm-employers). The page shows every PERM DOL has published for that employer, by month, with certification and denial counts, plus the cases still pending at DOL.
-</Step>
-<Step number={2} title="Check the spellings">
-DOL prints one company under several names: a comma, an "Inc" against an "Inc.", a division against the parent. The page merges the spellings it can and lists the ones it merged under "also filed as". If the recent filings are under a name the merge didn't catch, they'll be on a sibling page, and the search will find it.
-</Step>
-<Step number={3} title="Read decided and pending cases separately">
-The decided cases come from DOL's quarterly file and end at the last quarter DOL released. The pending ones include everything filed since. A "stop" that's only in the decided cases may just be the quarter DOL hasn't published yet.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Open the employer's page", note: "Every PERM DOL has published for it, by month, with certifications, denials and the cases still pending" },
+    { picture: "books", words: "Check the spellings", note: "A comma, an \"Inc\" against an \"Inc.\", a division against the parent. The page lists the ones it merged under \"also filed as\"" },
+    { picture: "queue", words: "Read pending cases apart", note: "Decided cases end at the last quarter DOL released. The pending ones include everything filed since" }
+  ]}
+/>
+
+If the recent filings are under a name the merge didn't catch, they'll be on a page of their own, and the [search](/perm-employers) will find it.
 
 ## The ordinary reasons a filer goes quiet
 
 A filer can go quiet because of DOL's quarterly lag, a new law firm, a hiring freeze or a layoff, a policy change, or, rarely, a debarment.
 
-- The quarterly lag hides recent filings. DOL publishes decided cases up to three months after the quarter ends, and nothing about pending ones. The pending cases on the employer's page are the only place a filing from last month shows. If it's there, the employer didn't stop.
-- A new law firm changes the record's law-firm column, and the filings continue under the new firm. The [law firm page](/perm-attorneys) shows the same employer under each firm that filed for it.
-- A hiring freeze or a layoff can stop filings. A layoff in the area and occupation inside six months of filing adds an obligation under 20 CFR 656.17(k), and some employers pause filings rather than carry it. [Layoffs and your PERM](/guides/employer-layoffs-and-your-perm) covers the rules.
-- A policy change can be the reason. The [policy feed](/policy-changes) lists the rules that changed and when.
-- A debarment is rare, and public: DOL's debarment list bars an employer from the program for a period. The [debarments page](/debarments) shows DOL's own list, and an employer page carries a notice while the bar runs.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "month", words: "DOL's file runs behind", note: "Decided cases come out up to three months after the quarter ends, and pending ones not at all" },
+    { picture: "scales", words: "A new law firm", note: "The filings go on, under the new firm's name" },
+    { picture: "belongings", words: "A hiring freeze or a layoff", note: "A layoff in the area and occupation inside six months of filing adds a duty, and some employers pause instead" },
+    { picture: "news", words: "A policy change", note: "A new rule can make an employer wait" },
+    { picture: "gavel", words: "A debarment", note: "Rare, and public: DOL bars an employer from the program for a period" }
+  ]}
+  note="The layoff duty is 20 CFR 656.17(k)."
+/>
+
+You can check most of these yourself: the employer under each [law firm](/perm-attorneys) that filed for it, the rules in the [policy feed](/policy-changes), and DOL's own list of [debarments](/debarments), which an employer's page also carries while the bar runs. [Layoffs and your PERM](/guides/employer-layoffs-and-your-perm) covers the layoff rules.
 
 ## What a freeze means for a case already filed
 
-Nothing, by itself. A PERM in the queue is decided on its own record, in filing order, and DOL doesn't look at whether the employer filed anything since. The [queue page](/perm-queue) shows where the filing month sits.
+Nothing, by itself. DOL decides a PERM on its own record, in filing order, and doesn't look at whether the employer filed anything since.
 
-The job offer behind the case can change. A PERM is an offer of a specific job, and an employer that eliminates the position withdraws the application. So ask "is my job still open" rather than "is the company still filing". The employer's own HR is the only source for that answer.
+<Fork
+  ask="What happened to your job?"
+  ways={[
+    { when: "It's still open", then: "Your PERM keeps its place", note: "However few new cases the employer files", tint: "good", picture: "queue" },
+    { when: "It's gone, and the PERM is pending", then: "The employer withdraws it", note: "A PERM is an offer of one specific job", tint: "bad", picture: "folder" },
+    { when: "It's gone, and the I-140 was approved 180 days ago or more", then: "The approval survives", note: "The employer's withdrawal no longer revokes it", tint: "good", picture: "certificate" }
+  ]}
+/>
 
-An approved I-140 is a different matter, and a better one: after 180 days the employer's withdrawal no longer revokes it, and the priority date is retained for a later petition regardless. The [retention calculator](/tools/job-change-check#exact-days) puts dates on both rules.
+So ask "is my job still open" rather than "is the company still filing". The employer's own HR is the only source for that answer.
+
+An approved I-140's priority date is kept for a later petition whenever the employer withdraws. The [retention calculator](/tools/job-change-check#exact-days) puts dates on both rules, and the [queue page](/perm-queue) shows where your filing month sits.
 
 ## What the record can't tell you
 
 The record can't tell you why an employer stopped, whether the gap is permanent, or anything about a company that files under a different legal entity.
 
-- The record doesn't say why. DOL records filings and decisions without the intentions behind them. A gap is a gap, and the reason is the employer's.
-- The record doesn't say whether a gap is permanent. A quarter with no filings is common for a small sponsor whose whole history is a handful of cases. The page prints the count of filings so a single quiet quarter can be read against it.
-- The record says nothing about a company that files under a different legal entity. A subsidiary's cases sit under the subsidiary. The employer page merges spellings and leaves corporate structures alone. Merging two different companies would be worse than leaving them apart.
+- DOL records filings and decisions without the intentions behind them. The reason is the employer's.
+- A quarter with no filings is common for a small sponsor whose whole history is a handful of cases. The page prints the count of filings, so you can read one quiet quarter against it.
+- A subsidiary's cases sit under the subsidiary. The employer page merges spellings and leaves corporate structures alone, because merging two different companies would be worse than leaving them apart.
 
 ## Related
 

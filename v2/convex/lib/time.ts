@@ -46,13 +46,26 @@ export function easternDay(at: Date | number = new Date()): string {
 }
 
 /**
+ * One day formatter a zone, kept: building one costs far more than using it. The daily reminder run asked for the day
+ * some 32 times a case, each with a formatter of its own, and passed Convex's one second a query at 514 cases.
+ */
+const ZONE_DAYS = new Map([[EASTERN_TIMEZONE, ISO_DAY]]);
+function zoneDayFormat(timeZone: string): Intl.DateTimeFormat {
+  const kept = ZONE_DAYS.get(timeZone);
+  if (kept) return kept;
+  const made = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  ZONE_DAYS.set(timeZone, made);
+  return made;
+}
+
+/**
  * The calendar day of an instant in a person's own time zone, "YYYY-MM-DD".
  * Falls back to Eastern when the zone is missing or not one Intl knows.
  */
 export function dayInZone(timeZone: string | undefined, at: Date | number = new Date()): string {
   if (!timeZone) return easternDay(at);
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+    return zoneDayFormat(timeZone).format(at);
   } catch {
     return easternDay(at);
   }

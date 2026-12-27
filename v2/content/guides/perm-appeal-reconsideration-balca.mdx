@@ -2,7 +2,7 @@
 title: "Appealing a PERM denial: reconsideration and BALCA review"
 description: "The three appeal steps on a denied PERM: reconsideration, the request for review and BALCA, their 30-day windows, and how each has ended so far."
 date: "2026-09-08"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-appeal-reconsideration-balca.webp"
 imageAlt: "A dark wooden gavel with a brass band resting on its round sound block"
@@ -16,32 +16,34 @@ featured: false
 published: true
 ---
 
-Three statuses cover a PERM under appeal, and they're steps on one ladder. Reconsideration asks the officer who denied the case to change their mind. A request for review asks a judge to.
+An employer has 30 days from a PERM denial to ask the officer who made it to look again, or to ask a board of judges to review it.
 
-BALCA APPEALS is the case sitting with those judges, on the Board of Alien Labor Certification Appeals (BALCA). Each step has its own rule, its own window, and a measurable population of cases waiting at it. PERM Tracker's [RFI, audit and appeal page](/perm-rfi-audit) counts the cases at each step from DOL's own case status.
-
-<Callout type="stat" stat="3" title="The outcomes BALCA can reach">
-Under 20 CFR 656.27(c) the Board affirms the denial, directs the Certifying Officer to grant the certification, or orders a hearing. The regulation lists those three and nothing else.
-</Callout>
+That board is the Board of Alien Labor Certification Appeals (BALCA). PERM Tracker's [RFI, audit and appeal page](/perm-rfi-audit) counts the cases waiting at each step from DOL's own case status.
 
 ## The ladder
 
-The three appeal statuses are steps on one ladder: reconsideration by the same officer, a request for review, then the case at BALCA. The first two each have a 30-day window.
+The three appeal statuses are steps on one ladder: the same officer, a request for review, then the Board. The first two each have a 30-day window.
 
-<ComparisonTable
-  headers={["Status", "What's happening", "Rule", "Window"]}
-  rows={[
-    ["RECONSIDERATION APPEALS", "The employer asked the same officer to look again", "20 CFR 656.24(g)", "30 days from the denial"],
-    ["REQUEST FOR REVIEW", "The employer asked for BALCA review. The officer forwards the file", "20 CFR 656.26", "30 days from the determination"],
-    ["BALCA APPEALS", "The Board has the case. Everyone gets 30 days to file a statement of position", "20 CFR 656.27", "Set by the Board's notice"]
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Reconsideration Appeals", note: "The employer asked the same officer to look again. It has 30 days from the denial to ask" },
+    { picture: "email", words: "NORD Issued", note: "The officer said no again. A new 30 days starts, to ask for a review" },
+    { picture: "folder", words: "Request for Review", note: "The employer asked for the Board. The officer forwards the file" },
+    { picture: "scales", words: "BALCA Appeals", note: "The Board has the case. Everyone gets 30 days to file a statement of position" }
   ]}
+  note="DOL's own status words. In order: 20 CFR 656.24(g) for the first two; 656.26; 656.27."
 />
+
+An employer can also skip the first two and ask for the review straight away, within 30 days of the denial.
 
 ## How each step has ended so far
 
-Almost every denial goes back to the officer first. Our check reads DOL's status for every PERM case, so each move from one step to the next is on record. The live count of where each step led is in the [step-by-step section of the RFIs, audits and appeals page](/perm-rfi-audit#step-by-step).
+Almost every denial that's challenged goes back to the officer first, and most requests the officer refuses end there.
 
-The rows read as one path. A denial almost always goes back to the officer. A request the officer refuses gets a NORD, and most NORDs end in a denial once the 30 days to ask for a review have passed. Almost every request for review goes on to the Board, which is how a denial reaches it.
+- Most refusals (a NORD, in DOL's words) end in a denial once the 30 days to ask for a review have passed.
+- Almost every request for review goes on to the Board, which is how a denial reaches it.
+
+Our check reads DOL's status for every PERM case, so each move from one step to the next is on record. The live count of where each step led is in the [step-by-step section of the RFIs, audits and appeals page](/perm-rfi-audit#step-by-step).
 
 Two limits on these figures. They count only the moves our check watched, so they'll shift as the record grows. And no figure here forecasts one case. The [NORD guide](/guides/perm-nord-issued-meaning) covers what that status means.
 
@@ -55,11 +57,27 @@ Our own count is younger than the wait it measures. It can't show a typical wait
 
 ## Reconsideration
 
-The request goes to the officer who issued the denial, within 30 days of it. It can only carry documents DOL already received, or documents the employer had no earlier chance to submit that existed when the application was filed and were kept on file. That's the whole of what can be added, and it's why reconsideration works for a misread form and rarely for a missing one.
+The request goes to the officer who issued the denial, and it can carry only documents that already existed.
 
-The officer has two choices: reconsider, or treat the request as a request for review and send it to the Board. Under 656.24(g)(3) reconsideration isn't available where the denial came from disregarding a system prompt or a direct instruction.
+<SideBySide
+  sides={[
+    { name: "Ask the officer", sub: "Reconsideration", picture: "find" },
+    { name: "Ask the Board", sub: "A request for review", picture: "scales" }
+  ]}
+  rows={[
+    { what: "Who looks", cells: ["The officer who denied it", "A panel of judges outside that office"] },
+    { what: "What you can add", cells: ["Documents DOL already had, or ones that existed at filing, were kept on file, and couldn't be sent earlier", "Nothing new. Only the argument"] },
+    { what: "What it's good for", cells: ["A form that was misread", "A rule that was applied wrongly"] },
+    { what: "The window", cells: ["30 days from the denial", "30 days from the denial, or from the NORD"] }
+  ]}
+  note="20 CFR 656.24(g) and 656.26."
+/>
 
-The employer picks one route and says which in writing. DOL's own answers on appeals say a request that's vague or asks for both is handled as reconsideration. If the officer upholds the denial, DOL sends a notice and the case's status turns to [NORD issued](/guides/perm-nord-issued-meaning), for Notice of Reconsideration Decision. The employer then has 30 days from the date on that notice to ask for Board review.
+The officer can also treat the request as a request for review and send it to the Board. Under 656.24(g)(3) reconsideration isn't available where the denial came from disregarding a system prompt or a direct instruction.
+
+The employer picks one route and says which in writing. DOL's own answers on appeals say a request that's vague or asks for both is handled as reconsideration.
+
+If the officer upholds the denial, the case's status turns to [NORD issued](/guides/perm-nord-issued-meaning), for Notice of Reconsideration Decision. The employer then has 30 days from the date on that notice to ask for Board review.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/perm-appeal-reconsideration-balca-dol-faq-both.webp"
@@ -72,15 +90,36 @@ The employer picks one route and says which in writing. DOL's own answers on app
 
 ## Request for review
 
-This is the step that puts the denial in front of the Board. It goes to the officer rather than to BALCA directly, within 30 days of the determination. It has to identify the determination, set out the grounds and attach the final determination. The officer forwards the file. Nothing new is added to the record at this point either.
+This is the step that puts the denial in front of the Board, and it goes to the officer, who forwards the file.
 
-Letting both this window and the reconsideration window pass counts as a failure to exhaust administrative remedies. The denial then becomes the final determination of the Secretary, which forecloses a federal court looking at it later.
+<MarkedPaper
+  paper="What a request for review holds"
+  boxes={[
+    { name: "Which determination", value: "Named clearly", wide: true },
+    { name: "The grounds", value: "Why the denial was wrong", wide: true },
+    { name: "Attached", value: "The final determination", wide: true },
+    { name: "Sent within", value: "30 days", mark: "Counted from the determination", wide: true }
+  ]}
+  note="20 CFR 656.26. Nothing new is added to the record here either."
+/>
+
+Letting both this window and the reconsideration window pass counts as a failure to exhaust administrative remedies. The denial then becomes the final determination of the Secretary, and a federal court can't look at it later.
 
 ## BALCA
 
-The Board of Alien Labor Certification Appeals is a panel of administrative law judges sitting outside the office that denied the case. It reviews the record the decision was made on, plus the request for review and any briefs, and every party gets 30 days to file a statement of position. Then the Board reaches one of the three outcomes above.
+The Board is a panel of administrative law judges outside the office that denied the case, and it can do three things.
 
-Because the review is on the record, the argument is legal: whether the officer applied the regulation correctly to the facts already in the file. Improving the facts isn't on the table.
+<Fork
+  ask="What can the Board decide?"
+  ways={[
+    { when: "The officer was right", then: "The denial stands", tint: "bad", picture: "gavel" },
+    { when: "The officer was wrong", then: "The officer has to certify the PERM", tint: "good", picture: "certificate" },
+    { when: "It needs to hear more", then: "It orders a hearing", tint: "wait", picture: "interview" }
+  ]}
+  note="20 CFR 656.27(c). The rule lists these three and nothing else."
+/>
+
+It reviews the record the decision was made on, with the request for review and any briefs. So the argument is a legal one: did the officer apply the rule correctly to the facts already in the file?
 
 A fourth status, DENIED - BALCA DISMISSED, marks an appeal that ended without the Board ruling on its merits. DOL publishes no definition, so the words are the record.
 
@@ -90,15 +129,18 @@ The Board publishes no processing time, so this table shows how long the cases w
 
 <AppealWaitingNow />
 
-These ages are measured. Each one counts days from filing, so it includes the year or more the case spent in the ordinary queue before it was denied. The time at each step itself is on its own page: [reconsideration](/perm-rfi-audit/reconsideration-appeals), [NORD issued](/perm-rfi-audit/nord-issued), [request for review](/perm-rfi-audit/request-for-review) and [BALCA](/perm-rfi-audit/balca-appeals). Each lists every case waiting there with the day its wait began, and every case that has left since August 30, 2026, with where it went and how long it took.
+These ages are measured. Each one counts days from filing, so it includes the year or more the case spent in the ordinary queue before it was denied.
+
+The time at each step itself is on its own page: [reconsideration](/perm-rfi-audit/reconsideration-appeals), [NORD issued](/perm-rfi-audit/nord-issued), [request for review](/perm-rfi-audit/request-for-review) and [BALCA](/perm-rfi-audit/balca-appeals). Each lists every case waiting there with the day its wait began, and every case that has left since August 30, 2026, with where it went and how long it took.
 
 ## What this guide can't tell you
 
 It can't tell you whether your denial is worth appealing, how long BALCA will take, or the chance for your case.
 
-- Whether your denial has grounds worth appealing. That's the attorney's reading of the letter against the file.
-- How long BALCA will take. No published time exists. The cases waiting are what can be measured.
-- The chance for your case. The shares on the RFIs, audits and appeals page describe everyone's motions over a few weeks. They don't weigh the grounds in one file. BALCA's own decisions are published, and [policy changes](/policy-changes) lists the ones OALJ lists, every en banc PERM decision among them. OALJ keeps no list of ordinary PERM panel decisions, so this site can't count outcomes from them.
+- Whether your denial has grounds is the attorney's reading of the letter against the file.
+- The Board publishes no time. The cases waiting are what can be measured.
+- The shares on the RFIs, audits and appeals page describe everyone's requests over a few weeks. They don't weigh the grounds in one file.
+- BALCA's own decisions are published, and [policy changes](/policy-changes) has the ones its office (OALJ) lists, every en banc PERM decision among them. OALJ keeps no list of ordinary PERM panel decisions, so this site can't count outcomes from them.
 
 ## Related
 

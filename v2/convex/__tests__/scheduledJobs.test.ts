@@ -1620,7 +1620,7 @@ describe("getCasesNeedingReminders reads through indexes", () => {
     expect(body.length).toBeGreaterThan(500);
     expect(body).not.toContain(".filter(");
     expect(body).not.toContain("getVerifiedUserIds(");
-    expect(body).toContain('withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))');
+    expect(body).toContain('withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined)');
     expect(body).toContain('withIndex("by_case_id", (q) => q.eq("caseId", caseDoc._id))');
   });
 
@@ -1657,6 +1657,17 @@ describe("getCasesNeedingReminders reads through indexes", () => {
       }),
     );
   }
+
+  it("covers every live case once in reads of a hundred", async () => {
+    const t = createTestContext();
+    const userId = await t.run((ctx) => ctx.db.insert("users", { email: "reads@example.com" }));
+    for (let i = 0; i < 205; i++) await insertCase(t, userId, `E${i}`, i % 41 === 0 ? { deletedAt: 1 } : {});
+    const live = await t.run(async (ctx) => (await ctx.db.query("cases").withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined)).collect()).map((c) => c._creationTime));
+    const reads = await t.query(internal.scheduledJobs.reminderReads, {});
+    expect(live).toHaveLength(200);
+    expect(reads).toHaveLength(2);
+    for (const at of live) expect(reads.filter((r) => at > r.after && at <= r.until)).toHaveLength(1);
+  });
 
   it("gives the same reminders across verified, unverified, deleted and profileless accounts", async () => {
     const t = createTestContext();
