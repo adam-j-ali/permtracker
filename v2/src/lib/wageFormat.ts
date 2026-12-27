@@ -80,7 +80,7 @@ const LOOKS_YEARLY: WageNote = {
 };
 /** Measured Dec 27 2026: 872 LCAs over the range (up to $4.5 billion, and a few executives' real pay) and 43,967 under it, nearly all hourly rates with no unit. */
 const OUT_OF_RANGE: WageNote = {
-  note: `As DOL printed it. It's outside the range we compare (${usd(YEARLY_BAND.flag[0], false)} to ${usd(YEARLY_BAND.flag[1], false)} a year), so sorting, averages and medians leave it out.`,
+  note: `As DOL printed it. The wage is outside the range we compare (${usd(YEARLY_BAND.flag[0], false)} to ${usd(YEARLY_BAND.flag[1], false)} a year), so sorting, averages and medians leave it out.`,
   short: "outside the range we compare",
 };
 

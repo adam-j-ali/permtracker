@@ -1,4 +1,4 @@
-import { comparableWage } from "@/lib/wageFormat";
+import { comparableWage, wageNote } from "@/lib/wageFormat";
 
 /** An LCA's place and pay, from DOL's quarterly file: its live record never says either. */
 export interface LcaPay {
@@ -14,9 +14,9 @@ export interface LcaPay {
   level: string | null;
 }
 
-/** How far the offer is above the prevailing wage, in whole percent; null when either can't be read as yearly pay. */
+/** How far the offer is above the prevailing wage, in whole percent; null when either can't be compared as yearly pay. */
 export function offerAbove(p: Pick<LcaPay, "wage" | "wageUnit" | "prevailing" | "prevailingUnit">): number | null {
-  if (!p.wageUnit || !p.prevailingUnit) return null;
+  if (!p.wageUnit || !p.prevailingUnit || wageNote(p.wage, p.wageUnit) || wageNote(p.prevailing, p.prevailingUnit)) return null;
   const offer = comparableWage(p.wage, p.wageUnit);
   const usual = comparableWage(p.prevailing, p.prevailingUnit);
   return offer && usual && offer >= usual ? Math.round((offer / usual - 1) * 100) : null;
