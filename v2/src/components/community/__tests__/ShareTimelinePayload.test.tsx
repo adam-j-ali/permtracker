@@ -249,6 +249,42 @@ describe("the share form posts the same body however it asks", () => {
     `);
   }, WALK_MS);
 
+  it("marks the National Visa Center's days for the row only from the screen that says they join it", async () => {
+    render(form());
+    await screen.findByText(/^Question 1 of/);
+    tap(/^Family/);
+    tap(/^F2A/);
+    tap("Consular processing abroad");
+    date("I-130 filed", "2023-04-01");
+    next();
+    date(NVC_DATES[0]!.label, "2024-10-01");
+    // Sent from a question's own screen (a browser's Enter, an autofill), where the last screen's line isn't in view.
+    const box = screen.getByRole("form", { name: "Your timeline" });
+    expect([...box.querySelectorAll('[data-row-says="nvc"]')].every((el) => el.closest("[hidden]"))).toBe(true);
+    fireEvent.submit(box);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ nvcReceivedOn: "2024-10-01" });
+    expect(posted[0]).not.toHaveProperty("nvcOnRow");
+  }, WALK_MS);
+
+  it("an older timeline opened on its answers is told what its row will show before it's saved", async () => {
+    window.localStorage.setItem("pt-timeline-key", "a".repeat(64));
+    const mine = { category: "f2a", route: "consular", i130FiledOn: "2023-04-01", i130ApprovedOn: "2024-09-15", nvcReceivedOn: "2024-10-01", interview: "held", interviewOn: "2025-09-10", interviewScheduledOn: "2025-08-01", consulate: "ciudad-juarez", public: true };
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { body?: string }) => {
+      if (url.includes("/timeline/save")) posted.push(JSON.parse(init!.body!) as Record<string, unknown>);
+      return new Response(JSON.stringify({ ok: true, status: "approved", message: "Saved.", mine: { input: mine, status: "approved", permFiledOn: null, permCertifiedOn: null } }), { status: 200 });
+    }));
+    render(form());
+    const button = await screen.findByRole("button", { name: "Save changes", hidden: true });
+    const words = document.querySelector("#share form")!.textContent!;
+    expect(words).toContain("The National Visa Center's days count in the consular figures. If your timeline is in the public lists, its row shows them too");
+    expect(words).toContain("its row shows the day you were told of your interview too, as days from filing: never the dates.");
+    expect(words).toContain("its row names your consulate only once at least 5 listed timelines name it.");
+    fireEvent.click(button);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ nvcOnRow: true });
+  }, WALK_MS);
+
   it("an NIW timeline with its three details, asked only once their switch is on", async () => {
     flag.open = true;
     render(form());

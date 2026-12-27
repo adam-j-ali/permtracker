@@ -112,6 +112,22 @@ describe("a form page's own box", () => {
     expect(text()).not.toContain("Which case are you sharing?");
   });
 
+  it("tells the server a saved timeline's office can join its row only from the screen that says so", async () => {
+    window.localStorage.setItem("pt-n400-timeline-key", N400_KEY);
+    stored[N400_KEY] = { category: "n400", afterFiledOn: "2025-01-10", afterOffice: "NEW", public: true };
+    form({ road: { route: null, basis: "n400" } });
+    await screen.findByText("Your timeline");
+    // It opens on its answers, past the question that says it.
+    expect(document.querySelector('[data-row-says="office"]')!.closest("[hidden]")).toBeNull();
+    press("Save changes");
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({ afterOffice: "NEW", officeOnRow: true });
+    press("Back");
+    fireEvent.submit(screen.getByRole("form", { name: "Your timeline" }));
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()[1]).not.toHaveProperty("officeOnRow");
+  });
+
   it("says why a code for another kind doesn't open", async () => {
     stored[GREEN_KEY] = { category: "eb2", i140FiledOn: "2025-01-10", public: true };
     form({ road: { route: null, basis: "i751" } });

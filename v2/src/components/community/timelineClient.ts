@@ -159,21 +159,27 @@ export async function loadMine(key: string, caseNumber?: string): Promise<Mine |
   }
 }
 
+/** Which lines about the row (TimelineFormFields' `RowSays`) are in view on the screen being saved from. */
+export function rowSaid(form: HTMLFormElement): { nvc: boolean; office: boolean } {
+  const inView = (what: string) => [...form.querySelectorAll(`[data-row-says="${what}"]`)].some((el) => !el.closest("[hidden]"));
+  return { nvc: inView("nvc"), office: inView("office") };
+}
+
 /**
  * Save a timeline. `readerConsentAt` is when the person ticked the USCIS account reader's save box, sent only when
- * the form asked it and it was ticked.
+ * the form asked it and it was ticked. `said`: which lines about the row the screen saved from had in view (rowSaid).
  */
-export async function saveTimeline(key: string, caseNumber: string | null, form: TimelineInput, readerConsentAt?: number): Promise<SaveReply> {
+export async function saveTimeline(key: string, caseNumber: string | null, form: TimelineInput, readerConsentAt: number | undefined, said: ReturnType<typeof rowSaid>): Promise<SaveReply> {
   try {
     const r = await post<SaveReply>("/timeline/save", {
       key,
       ...(caseNumber ? { caseNumber } : {}),
       ...form,
       ...(readerConsentAt !== undefined ? { readerConsentAt } : {}),
-      // This page says the National Visa Center's days join a listed row. A page from before it sends nothing.
-      ...(tellsNvcRow(form, NVC_ROW_OPEN) ? { nvcOnRow: true } : {}),
+      // The screen said the National Visa Center's days join a listed row. A page from before it sends nothing.
+      ...(said.nvc && tellsNvcRow(form, NVC_ROW_OPEN) ? { nvcOnRow: true } : {}),
       // And that an I-751's or an N-400's row can name its office.
-      ...(tellsAfterCardOffice(form, AFTER_CARD_OFFICE_OPEN) ? { officeOnRow: true } : {}),
+      ...(said.office && tellsAfterCardOffice(form, AFTER_CARD_OFFICE_OPEN) ? { officeOnRow: true } : {}),
     });
     if (!r) return { ok: false, message: DROPPED };
     const ok = r.res.ok && r.body?.ok === true;

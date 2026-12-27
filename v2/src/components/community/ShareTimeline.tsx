@@ -42,6 +42,7 @@ import {
   ownKey,
   rememberKey,
   removeTimeline,
+  rowSaid,
   saveTimeline,
   statusNote,
   type Mine,
@@ -351,9 +352,10 @@ export function ShareTimeline({
       return;
     }
     const k = (saved ? key : null) ?? newKey();
+    const said = rowSaid(e.currentTarget);
     setState({ kind: "sending" });
     const ticked = asked !== null && tickedAt !== null ? tickedAt : added?.at;
-    const reply = await saveTimeline(k, typed || null, forItsGroup(form), apart ? undefined : ticked);
+    const reply = await saveTimeline(k, typed || null, forItsGroup(form), apart ? undefined : ticked, said);
     if (reply.ok) {
       rememberKey(k, typed || null, kind);
       setKey(k);
