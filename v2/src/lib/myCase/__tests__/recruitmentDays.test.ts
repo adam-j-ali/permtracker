@@ -49,6 +49,8 @@ describe("the days a PERM can be filed, on a person's own road", () => {
     expect(permFilingDays({ pwdDeterminationDate: "2026-06-01", pwdExpirationDate: "2027-05-31" })).toBeNull();
     expect(permFilingDays({ ...DAYS, eta9089FilingDate: "2026-10-20" })).toBeNull();
     expect(permFilingDays({ ...DAYS, sundayAdSecondDate: "2027-01-24" })).toBeNull();
+    // Recruitment begun after the determination ended leaves none, whatever step is still missing.
+    expect(permFilingDays({ ...DAYS, pwdExpirationDate: "2026-07-19", noticeOfFilingEndDate: undefined })).toBeNull();
   });
 
   it("is the employer's to do from the first day it can be filed to the last, never before or after", () => {

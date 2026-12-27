@@ -48,8 +48,10 @@ export function recruitmentEndEvents(c: object): { label: string; date: string }
  *  and the last, from the first step on. Null once it's filed, before recruitment begins, and while the days leave none. */
 export function permFilingDays(c: object): { opens?: string; soonest?: string; closes?: string } | null {
   if (eta9089Filed(c as FiledInput)) return null;
-  const { opens, soonest, closes, noDayToFile } = standingOf(c);
-  return noDayToFile || (!soonest && !closes) ? null : { opens, soonest, closes };
+  const { opens, soonest, closes } = standingOf(c);
+  // A day still missing only moves the first one later, so these leave none already.
+  const none = !!soonest && !!closes && soonest > closes;
+  return none || (!soonest && !closes) ? null : { opens, soonest, closes };
 }
 
 export function permFilingEvents(c: object): { label: string; date: string }[] {

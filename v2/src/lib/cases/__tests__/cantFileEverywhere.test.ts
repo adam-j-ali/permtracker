@@ -6,15 +6,15 @@
 import { format } from "date-fns";
 import { describe, expect, it, vi } from "vitest";
 
-import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../test-utils/convex";
-import { calculateNextAction } from "../../src/components/cases/detail/next-up-section.utils";
-import { checkRecruitment } from "../../src/lib/ai/recruitmentCheck";
-import { caseToCalendarEvents } from "../../src/lib/calendar/event-mapper";
-import { toCalendarCaseData } from "../../src/lib/calendar/fromQuery";
-import { calculateRecruitmentStatus } from "../../src/lib/recruitment/statusCalculator";
-import { extractMilestones, extractRangeBars } from "../../src/lib/timeline/milestones";
-import { api } from "../_generated/api";
-import { cantFileLine, filingShut } from "../lib/perm";
+import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../../../test-utils/convex";
+import { calculateNextAction } from "@/components/cases/detail/next-up-section.utils";
+import { checkRecruitment } from "@/lib/ai/recruitmentCheck";
+import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
+import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
+import { calculateRecruitmentStatus } from "@/lib/recruitment/statusCalculator";
+import { extractMilestones, extractRangeBars } from "@/lib/timeline/milestones";
+import { api } from "@convex/_generated/api";
+import { cantFileLine, filingShut } from "@convex/lib/perm";
 
 setupSchedulerTests();
 
