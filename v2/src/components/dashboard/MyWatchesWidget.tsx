@@ -22,7 +22,7 @@ import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { MAIL_KINDS, NOTIFICATION_SETTINGS_PATH, subscriptionRows, type SubscriptionRow } from "@/lib/mailKinds";
-import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
+import { WIDGET_LIST, WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
 import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 
@@ -43,18 +43,18 @@ export function MyWatchesView({
   children?: ReactNode;
 }): ReactNode {
   return (
-    <section id="my-alerts" aria-labelledby="my-alerts-title" className={WIDGET_CONTAINER_CLASSES}>
+    <section id="my-alerts" aria-labelledby="my-alerts-title">
       <WidgetHeader
         id="my-alerts-title"
         title="Your email alerts"
         count={rows.length}
         action={<WidgetLink href={NOTIFICATION_SETTINGS_PATH}>All your email</WidgetLink>}
       />
-      <PagedList listClassName="divide-y divide-border px-5" items={rows} noun="follows" label="Your follows" render={(row) => {
+      <PagedList listClassName={WIDGET_LIST} items={rows} noun="follows" label="Your follows" render={(row) => {
           const key = rowKey(row);
           const one = MAIL_KINDS[row.kind].one;
           return (
-            <li key={key} className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-3">
+            <li key={key} className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{one}</p>{" "}
                 <p
@@ -109,7 +109,7 @@ export default function MyWatchesWidget(): ReactNode {
   return (
     <MyWatchesView rows={rows} busy={busy} onStop={stop}>
       {/* Asked only where the answer would show: someone who follows an employer and takes the Monday email. */}
-      {state.weeklyDigest && rows.some((r) => r.kind === "employer") ? <SavedFactAsk uses={["employerWeek"]} className="mx-5 mb-5" /> : null}
+      {state.weeklyDigest && rows.some((r) => r.kind === "employer") ? <SavedFactAsk uses={["employerWeek"]} className="mt-4" /> : null}
     </MyWatchesView>
   );
 }

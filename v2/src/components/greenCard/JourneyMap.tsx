@@ -83,7 +83,8 @@ export function RoadStations({
   flag = mine,
   onPick,
 }: {
-  steps: readonly { key: string; name: string; state: LaneState }[];
+  /** `day`: when the step ended, or began for the one it's at; printed under its name where there's room. */
+  steps: readonly { key: string; name: string; state: LaneState; day?: string | null }[];
   label: string;
   className?: string;
   names?: boolean;
@@ -168,6 +169,12 @@ export function RoadStations({
               >
                 <KeepWhole>{s.name}</KeepWhole>
               </span>{" "}
+              {s.day ? (
+                <span className="mt-1 hidden text-sm leading-tight text-muted-foreground @3xl:block">
+                  {s.state === "now" ? "Since " : null}
+                  <span className="whitespace-nowrap">{s.day}</span>
+                </span>
+              ) : null}{" "}
               <span className="sr-only">{`, ${s.state === "now" && !mine ? "where it is now" : WORD[s.state]}`}</span>
             </li>
           );

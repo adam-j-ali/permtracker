@@ -22,13 +22,13 @@ import { useCarriedNumber, usePastedNumber } from "@/hooks/useCarriedDates";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
-import { caseRoadView, roadNameOf } from "@/lib/caseRoadView";
+import { caseRoadView, roadNameOf, stepAt, stepInSentence } from "@/lib/caseRoadView";
 import { handleOperationError } from "@/lib/errors";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import type { MyRoadAsk } from "@/lib/myCase/road";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
-import { setupAsks, setupProgress, setupStart, type ManagingStage, type SetupStage } from "@/lib/onboarding/waitingSetup";
+import { setupAsks, setupProgress, setupStart, waitingCount, type ManagingStage, type SetupCount, type SetupStage } from "@/lib/onboarding/waitingSetup";
 import { readerToday } from "@/lib/readerToday";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { kindPicture } from "@/lib/dayPictures";
@@ -102,11 +102,13 @@ export function WaitingSetup(): ReactNode {
 
   const stage: Exclude<SetupStage, "account"> = screen === "goal" ? "goal" : screen === "number" ? "number" : "line";
   const within = screen === "line" && asks ? (at + 1) / (asks.length + 1) : 0;
-  const leftInStage = screen === "line" && asks ? asks.length - at : undefined;
+  // The person's own road says how many questions are left before the first of them is asked.
+  const toAsk = screen === "answer" ? (road ? setupAsks(road, { noNumber }).length : 0) : asks?.length;
+  const count = waitingCount(screen, toAsk, at);
 
   return (
     <div className="flex flex-col">
-      <SetupBar stage={stage} within={within} leftInStage={leftInStage} />{" "}
+      <SetupBar stage={stage} within={within} count={count} />{" "}
       <div className="mt-6">
         {screen === "goal" ? (
           <GoalScreen
@@ -166,15 +168,15 @@ export function SetupBar({
   stage,
   within = 0,
   stages,
-  leftInStage,
+  count,
 }: {
   stage: Exclude<SetupStage, "account"> | Exclude<ManagingStage, "account">;
   within?: number;
   stages?: readonly string[];
-  /** Questions still to answer inside this stage, the current one included. */
-  leftInStage?: number;
+  /** The questions themselves, where a stage can hold more than one. */
+  count?: SetupCount;
 }): ReactNode {
-  const p = setupProgress(stage, within, stages, leftInStage);
+  const p = setupProgress(stage, within, stages, count);
   const text = p.question ? `${p.words}. Question ${p.question.at} of ${p.question.of}.` : p.words;
   return <ProgressStrip className="pr-12 sm:pr-16" label="Setup" share={p.share} done={p.done} words={p.words} valueText={text} />;
 }
@@ -362,6 +364,7 @@ function NumberScreen({
         key={carriedKey}
         initialNumber={carried?.number ?? ""}
         initialForm={carried?.form ?? null}
+        goal={goal}
         submitLabel="Add my case"
         className="mt-6 w-full"
         onAdded={onAdded}
@@ -380,15 +383,21 @@ function NumberScreen({
   );
 }
 
+interface DrawnRoad {
+  title: string;
+  named: boolean;
+  steps: { id: string; key: string; name: string; state: LaneState; started: string | null }[];
+}
+
 /** A road's stations and where the person is on it: the green card road, or their own H-1B. */
-function roadOf(road: Row | null, visa: Row | null, today: string) {
+function roadOf(road: Row | null, visa: Row | null, today: string): DrawnRoad | null {
   // `named`: the person's own name for the road, theirs, so the screen-sharing mask blurs it.
   if (road) {
-    const steps = caseRoadView(road as never).map((s) => ({ key: s.id, name: s.name, state: s.state as LaneState, started: s.started }));
+    const steps = caseRoadView(road as never).map((s) => ({ id: s.id, key: s.id, name: s.name, state: s.state as LaneState, started: s.started }));
     return { title: roadNameOf(road, "Your case"), named: roadNameOf(road, "") !== "", steps };
   }
   if (visa) {
-    const steps = h1bSteps(visa as never, today).map((s) => ({ key: s.key, name: s.name, state: s.state as LaneState, started: s.started }));
+    const steps = h1bSteps(visa as never, today).map((s) => ({ id: s.key, key: s.key, name: s.name, state: s.state as LaneState, started: s.started }));
     return { title: roadNameOf(visa, "Your H-1B"), named: roadNameOf(visa, "") !== "", steps };
   }
   return null;
@@ -401,14 +410,15 @@ function roadOf(road: Row | null, visa: Row | null, today: string) {
 function AnswerScreen({ road, visa, said, onNext }: { road: Row | null; visa: Row | null; said: string | null; onNext: () => void }) {
   const today = readerToday();
   const drawn = roadOf(road, visa, today);
-  const at = drawn ? drawn.steps.findIndex((s) => s.state === "now" || s.state === "stopped") : -1;
-  const here = drawn && at >= 0 ? drawn.steps[at]! : null;
+  // The step every other page says the road is at: with an I-485 filed, the I-485, whatever else is still open beside it.
+  const here = drawn ? (drawn.steps.find((s) => s.state === "stopped") ?? stepAt(drawn.steps)) : null;
+  const at = drawn && here ? drawn.steps.indexOf(here) : -1;
   const days = here?.started && here.started <= today ? daysBetween(here.started, today) : null;
   const next = drawn && here ? (drawn.steps.slice(at + 1).find((s) => s.state === "ahead") ?? null) : null;
   return (
     <div>
       <h2 className={SECTION_TITLE}>
-        {here ? <KeepWhole>{`You're at ${here.name}`}</KeepWhole> : "Your road is ready"}
+        {here ? <KeepWhole>{here.id === "status" ? "You're in H-1B status" : `You're at ${stepInSentence(here)}`}</KeepWhole> : "Your road is ready"}
       </h2>{" "}
       {said ? (
         <p className="mt-2 max-w-lg text-base text-muted-foreground" data-private>
@@ -430,7 +440,7 @@ function AnswerScreen({ road, visa, said, onNext }: { road: Row | null; visa: Ro
                 <p className="flex flex-col">
                   <span className="font-heading text-3xl font-bold leading-none tabular-nums">{days.toLocaleString("en-US")}</span>{" "}
                   <span className="mt-1 text-sm text-muted-foreground">
-                    <KeepWhole>{`${days === 1 ? "day" : "days"} at ${here.name}`}</KeepWhole>
+                    <KeepWhole>{`${days === 1 ? "day" : "days"} ${here.id === "status" ? "in H-1B status" : `at ${stepInSentence(here)}`}`}</KeepWhole>
                   </span>
                 </p>
               ) : null}{" "}

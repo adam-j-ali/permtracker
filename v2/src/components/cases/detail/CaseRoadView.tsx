@@ -53,7 +53,6 @@ export function CaseRoadView({
   className,
   sample = false,
   client = false,
-  notesBelow = false,
 }: {
   steps: readonly RoadViewStep[];
   extra?: Partial<Record<string, ReactNode>>;
@@ -62,17 +61,15 @@ export function CaseRoadView({
   sample?: boolean;
   /** The road is a case the reader keeps for someone else (the case manager's page): "the case", never "your case". */
   client?: boolean;
-  /** Where the road runs sideways: the current step's notes sit in one block under the whole track, not in its column. */
-  notesBelow?: boolean;
 }) {
   // Several steps can be under way at once (an I-140 filed with the I-485): the one the road is at (stepAt) is where
   // the case is, the others are in progress.
   const at = stepAt(steps);
+  // A step with days on it that nothing has finished (a closed case's wage request) was begun: it isn't ahead.
   const word = (s: RoadViewStep) =>
-    s.state !== "now" ? WORD[s.state] : s !== at ? "In progress" : sample ? "Where the sample case is" : client ? "Where the case is" : WORD[s.state];
-  const below = notesBelow && at && extra[at.id] ? at : undefined;
+    s.state === "ahead" && s.started ? "Not finished" : s.state !== "now" ? WORD[s.state] : s !== at ? "In progress" : sample ? "Where the sample case is" : client ? "Where the case is" : WORD[s.state];
   const sideways = steps.length > 5 ? SIDEWAYS.many : SIDEWAYS.few;
-  const track = (
+  return (
     <div className={cn("@container", className)}>
       <ol
         aria-label={sample ? "The sample case, step by step" : client ? "The case, step by step" : "Your case, step by step"}
@@ -108,23 +105,11 @@ export function CaseRoadView({
                   ))}
                 </ul>
               ) : null}{" "}
-              {extra[s.id] && s !== below ? <div className="mt-2 text-sm">{extra[s.id]}</div> : null}
+              {extra[s.id] ? <div className="mt-2 text-sm">{extra[s.id]}</div> : null}
             </div>
           </li>
         ))}
       </ol>
     </div>
-  );
-  if (!below) return track;
-  return (
-    <>
-      {track}{" "}
-      <div className="border-t-2 border-border pt-3">
-        <h3 className="font-heading text-base font-bold">
-          <KeepWhole>{below.name}</KeepWhole>
-        </h3>{" "}
-        <div className="mt-2 max-w-3xl text-sm">{extra[below.id]}</div>
-      </div>
-    </>
   );
 }

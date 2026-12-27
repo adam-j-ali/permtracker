@@ -40,7 +40,7 @@ export function stepAnswer(
   const w = data.nowWindow;
   if (!w) return { label: null, figure: line, note: null, asks: /^(Add|Say) /.test(line) };
   const { today } = w;
-  const what = data.nvc ? NVC_REACHES : step ? (ENDS[step.id] ?? step.name) : "Next";
+  const what = data.nvc ? NVC_REACHES : step ? stepEnd(step.id, step.name) : "Next";
   const day = (iso: string) => shortDate(iso) ?? iso;
   if (w.to < today) return { label: what, figure: "Taking longer than most", note: line, asks: false };
   if (w.likely && w.likely > today) {
@@ -61,6 +61,9 @@ export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: 
   )!;
   return { label: a.label!, figure: a.figure, range: a.note?.trim() || null };
 }
+
+/** What ends a step, by itself: "PERM decision", "Wage determination". */
+export const stepEnd = (step: CaseRoadStepId, name: string): string => ENDS[step] ?? name;
 
 /** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Longer than most". */
 export function windowBrief(w: RoadWindow, today: string): string {

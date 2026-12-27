@@ -1,6 +1,6 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
-import { asylumNextStep, caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { asylumNextStep, caseRoadView, stepAt, stepInSentence, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
@@ -152,20 +152,18 @@ function receiptsRoad(receipts: readonly HomeReceiptInput[], figures: Readonly<R
   return caseRoadView(readingsOn(c, held, figures) as unknown as RoadCase);
 }
 
+/** Where the road is: the step under way, the one it stopped at (denied, revoked), its end once every step is done, or unknown. */
+function whereNow(road: readonly RoadViewStep[], nowStep: RoadViewStep | null, days: number | null): GreenCardHomeData["now"] {
+  if (nowStep) return { stepName: stepInSentence(nowStep), days: days !== null && days >= 0 ? days : null };
+  const stopped = road.find((s) => s.state === "stopped");
+  if (stopped) return { stepName: stepInSentence(stopped), days: null, stopped: true };
+  return { stepName: road.length > 0 && road.every((s) => s.state === "done") ? "the end of the road" : null, days: null };
+}
+
 /** The main case with the newest reading of each receipt it holds (readingsOn). */
 function withReceiptReadings(c: HomeCaseInput, receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): HomeCaseInput {
   const held = receipts.flatMap((r) => (r.caseId === c._id && r.field ? [{ receipt: r.receipt, field: r.field, r }] : []));
   return held.length > 0 ? readingsOn(c, held, figures) : c;
-}
-
-/** The step in the page's first sentence: "You're at the I-140". */
-function inSentence(step: RoadViewStep): string {
-  if (step.id === "visa") return "the visa availability step";
-  if (step.id === "recruitment") return "recruitment";
-  if (step.id === "card") return "your card";
-  if (step.id === "consular") return "the consulate";
-  if (step.id === "pwd") return "the wage request";
-  return step.id === "perm" ? "PERM" : `the ${step.name}`;
 }
 
 const TINT_OF_DOL: [RegExp, string][] = [
@@ -486,7 +484,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const watched = numbers.filter((n) => input.caseMail && n.kind === "case" && n.alert === "on" && !input.alerts.some((a) => a.label.endsWith(` ${n.number}`)));
   return {
     firstName: input.firstName ?? null,
-    now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
+    now: whereNow(road, nowStep, days),
     road,
     numbers,
     peers:

@@ -180,7 +180,7 @@ export function YourGreenCard({
         cardAs={Inner}
       />{" "}
 
-      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} />{" "}
+      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} named={mapAbove} />{" "}
 
       {showNumbers ? (
         <YourNumbers numbers={data.numbers} steps={steps} roadKey={roadKey} dolRoad={dolRoad} alertControl={alertControl} headingAs={Sub} groupAs={Inner} />
@@ -194,10 +194,10 @@ export function YourGreenCard({
   );
 }
 
-/** Under the journey map, which has the step and its days, the answer card may have nothing left to say. */
+/** Under the journey map, which has the step and its days, or with no step known, the answer card may have nothing to say. */
 function heroIsEmpty(data: GreenCardHomeData, mapAbove: boolean): boolean {
   const place = dolPlace(data);
-  return mapAbove && !data.nowLine && !place?.ahead && !place?.behind && !place?.lines.length && !data.inquiries?.length;
+  return (mapAbove || data.now.stepName === null) && !data.nowLine && !place?.ahead && !place?.behind && !place?.lines.length && !data.inquiries?.length;
 }
 
 /**
@@ -235,6 +235,7 @@ export function Hero({
     decided !== null && !mapAbove ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: Moved } => f !== null);
   const nextShown = mapAbove ? null : next;
+  const opening = openingLine(data.now, { sample });
   // Under the map the hero has no opening line, so its answer is labelled with the step it's about.
   const nowStep = at >= 0 ? data.road[at]! : null;
   // Whether each pending USCIS step can be asked about yet: in the step's own panel under the road when the road is
@@ -265,9 +266,9 @@ export function Hero({
           </span>
         </div>
       ) : null}{" "}
-      {mapAbove ? null : (
+      {mapAbove || !opening ? null : (
         <p className="mt-1 text-lg font-semibold leading-snug">
-          <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
+          <KeepWhole>{opening}</KeepWhole>
         </p>
       )}{" "}
       {mapAbove && nowStep && data.nowLine ? (

@@ -1,10 +1,11 @@
 /**
  * Dashboard Queries
  *
- * The dashboard's three queries:
+ * The dashboard's queries:
  * 1. getDeadlines - every deadline, grouped by urgency
- * 2. getSummary - case counts by stage, with subtexts
- * 3. getRecentActivity - the cases changed most recently
+ * 2. getWaitingCases - the cases waiting on a decision the app can date
+ * 3. getSummary - case counts by stage, with subtexts
+ * 4. getRecentActivity - the cases changed most recently
  */
 
 import { ownKindTag } from "./lib/road/caseRoadView";
@@ -23,6 +24,9 @@ import {
   mapDeadlineType,
 } from "./lib/dashboardHelpers";
 import { easternDay } from "./lib/time";
+import { lastStepOf } from "./lib/lastStep";
+import { readWithMainFacts } from "./lib/derivativeRead";
+import { waitingCaseRow, waitsOnDecision } from "./lib/waitingCase";
 import { loggers } from "./lib/logging";
 import { hasRecruitmentStep } from "./lib/perm/recruitment/isRecruitmentComplete";
 
@@ -118,6 +122,21 @@ export const getDeadlines = query({
       thisMonth: groups.thisMonth,
       later: groups.later,
     };
+  },
+});
+
+/**
+ * The cases waiting on a decision the app can date: a wage request or a PERM at DOL, a petition, an I-485 or a road's own
+ * request at USCIS. The dashboard dates each in the browser by the case page's own rule (src/lib/cases/decisionsAhead.ts),
+ * so this sends what that rule reads (WAITING_CASE_FIELDS) and no day of its own. The sample and a duplicate wait on nothing.
+ */
+export const getWaitingCases = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return [];
+    const active = (await readUserCases(ctx, userId)).cases.filter((c) => c.caseStatus !== "closed" && !c.isSample && !c.duplicateOf);
+    return (await readWithMainFacts(ctx, active.filter(waitsOnDecision))).map((c) => waitingCaseRow(c, active));
   },
 });
 
@@ -441,6 +460,7 @@ export const getRecentActivity = query({
       .slice(0, RECENT_ACTIVITY_SHOWN);
 
     // Build RecentActivityItem array
+    const today = easternDay();
     return recentCases.map((c) => ({
       id: c._id,
       caseNumber: c.caseNumber,
@@ -449,8 +469,9 @@ export const getRecentActivity = query({
       ...givenNameOf(c),
       ...((ownTitle) => (ownTitle ? { ownTitle } : {}))(ownTitleAlone(c)),
       positionTitle: c.positionTitle,
-      // Added, until something on it changes; what changed isn't kept, so nothing is said of it.
+      // Added, until something on it changes. After that, the last step its own dates hold.
       ...(c.updatedAt <= c.createdAt ? { action: "Added" } : {}),
+      ...((lastStep) => (lastStep ? { lastStep } : {}))(lastStepOf(c, today)),
       timestamp: c.updatedAt ?? c._creationTime,
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,

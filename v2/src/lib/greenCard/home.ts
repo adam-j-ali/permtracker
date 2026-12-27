@@ -126,8 +126,11 @@ export interface HomeAlert {
 
 export interface GreenCardHomeData {
   firstName: string | null;
-  /** The step the person is at, in their words ("the I-485"), and for how long. */
-  now: { stepName: string; days: number | null };
+  /**
+   * The step the person is at, in their words ("the I-485"), and for how long. `stopped`: a denial or a
+   * revocation ended the road at that step. Null when nothing saved says which step it is (a followed receipt no green card road files).
+   */
+  now: { stepName: string | null; days: number | null; stopped?: true };
   road: RoadViewStep[];
   numbers: HomeNumber[];
   peers: HomePeers | null;
@@ -242,7 +245,9 @@ export function compareBrief(own: { days: [number, number]; decided: boolean }, 
 }
 
 /** The page's first sentence: where the person is, and for how long. A sample's road is the sample case's, never theirs. */
-export function openingLine(now: GreenCardHomeData["now"], { sample = false }: { sample?: boolean } = {}): string {
+export function openingLine(now: GreenCardHomeData["now"], { sample = false }: { sample?: boolean } = {}): string | null {
+  if (now.stepName === null) return null;
+  if (now.stopped) return `${sample ? "The sample case" : "Your case"} stopped at ${now.stepName}.`;
   const at = `${sample ? "The sample case is" : "You're"} at ${now.stepName}`;
   if (now.days === null) return `${at}.`;
   if (now.days <= 1) return `${at}, since today.`;

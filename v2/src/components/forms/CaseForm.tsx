@@ -690,18 +690,22 @@ function StickyFooter({ where, mode, caseId, isDirty, isSubmitting, isDeleting, 
   return (
     // No entrance animation: it slid in 350ms after the form had appeared, a
     // late second arrival of the page's main controls.
-    // One row from a tablet up, the section's name included: on a phone held sideways two rows took a quarter of the
-    // screen. Upright, the name has its own line and the buttons one row: Delete is its icon
-    // and "Unsaved changes" its mark, both still named for screen readers.
-    <div ref={barRef} className="sticky bottom-0 left-0 right-0 z-10 border-t-2 border-[var(--object-border)] bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-2 shadow-hard-sm sm:shadow-hard">
-      <div className="mx-auto max-w-5xl md:flex md:items-center md:gap-4">
+    // One row at every width: the bar is over the form the whole time, and two rows hid a field on a phone. There, the
+    // section is its number alone, Delete is its icon and "Unsaved changes" its mark, each still named in full for a
+    // screen reader.
+    <div ref={barRef} className="sticky bottom-0 left-0 right-0 z-10 border-t-2 border-[var(--object-border)] bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] md:pt-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-2 shadow-hard-sm sm:shadow-hard">
+      <div className="mx-auto flex max-w-5xl items-center gap-2 md:gap-4">
         {where ? (
-          <p className="min-w-0 text-sm max-md:mb-2 text-muted-foreground" data-testid="form-where">
-            {`Section ${where.at} of ${where.total}: `}
-            {keepWhole(where.name)}
+          <p className="min-w-0 shrink-0 text-sm text-muted-foreground max-[359px]:sr-only md:shrink" data-testid="form-where">
+            <span className="max-md:sr-only">Section </span>
+            {`${where.at} of ${where.total}`}
+            <span className="max-md:sr-only">
+              {": "}
+              {keepWhole(where.name)}
+            </span>
           </p>
         ) : null}
-        <div className="flex items-center gap-2 md:min-w-0 md:flex-1 md:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-4">
           {mode === "edit" && caseId && (
             <Button
               type="button"

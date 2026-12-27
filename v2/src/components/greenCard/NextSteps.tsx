@@ -35,6 +35,7 @@ export function NextSteps({
   caseId,
   whose,
   headingAs: H,
+  named = false,
 }: {
   next: readonly HomeNextStep[];
   places: readonly HomePlace[];
@@ -42,6 +43,8 @@ export function NextSteps({
   caseId: string | null;
   whose?: CaseName | null;
   headingAs: "h2" | "h3";
+  /** The card above names the next step already, so one step with no time and nothing to add would only repeat it. */
+  named?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [saved, setSaved] = useState(false);
@@ -52,6 +55,8 @@ export function NextSteps({
   const notes = next.filter((s) => !s.asks).map((s) => s.note).filter((n): n is string => !!n);
   const shared = notes.length > 1 && notes.length === next.length && new Set(notes).size === 1 ? notes[0]! : null;
   if (next.length === 0 && facts.length === 0 && !filed) return null;
+  const only = next.length === 1 ? next[0]! : null;
+  if (named && !saved && only && !only.window && !only.usual && !only.note && !only.href && facts.length === 0 && !filed) return null;
   return (
     <section aria-labelledby="whats-next">
       <H id="whats-next" ref={heading} tabIndex={-1} className={cn(SECTION_TITLE, "outline-none")}>

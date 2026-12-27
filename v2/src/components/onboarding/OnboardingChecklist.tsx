@@ -125,7 +125,12 @@ const ROW = "w-full flex items-center gap-3 p-2.5 min-h-[44px] text-left transit
 function ManagingChecklist() {
   const router = useRouter();
   const { completedChecklistItems } = useOnboarding();
-  const completedCount = CHECKLIST_ITEMS.filter((item) => completedChecklistItems.includes(item.id)).length;
+  // Setup ticks the first step for a case added there. One added any other way is read from the account, once the step is
+  // still open, and the sample case never counts.
+  const cases = useQuery(api.cases.list, completedChecklistItems.includes("create_case") ? "skip" : {});
+  const hasCase = (cases ?? []).some((c) => !c.isSample);
+  const isDone = (id: string) => completedChecklistItems.some((done) => done === id) || (id === "create_case" && hasCase);
+  const completedCount = CHECKLIST_ITEMS.filter((item) => isDone(item.id)).length;
 
   const handleItemClick = (itemId: string, href?: string) => {
     if (itemId === "try_assistant") {
@@ -140,7 +145,7 @@ function ManagingChecklist() {
   return (
     <ChecklistFrame done={completedCount} total={CHECKLIST_ITEMS.length}>
       {CHECKLIST_ITEMS.map((item) => {
-        const isComplete = completedChecklistItems.includes(item.id);
+        const isComplete = isDone(item.id);
         const isClickable = !isComplete && (!!item.href || item.id === "try_assistant");
         return (
           <button

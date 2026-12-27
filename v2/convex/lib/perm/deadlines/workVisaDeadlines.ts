@@ -181,9 +181,11 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     const start = c.h1bStartDate;
     const end = c.h1bEndDate;
     const first = c.h1bFirstStatusDate;
-    // DOL and USCIS each give a filing its number once it's in, so a case holding one has nothing left to open.
-    const petitionFiled = !!c.h1bFilingDate || !!c.h1bApprovalDate || !!c.h1bReceiptNumber;
-    const lcaFiled = !!c.lcaFilingDate || /^I-\d/i.test(c.lcaCaseNumber ?? "");
+    // DOL and USCIS each give a filing its number once it's in, so a case holding one has nothing left to open. Nor does
+    // one whose stay or LCA has begun: neither starts before it was granted (h1bSteps reads the same).
+    const begun = (day: string | null | undefined) => !!day && day <= today;
+    const petitionFiled = !!c.h1bFilingDate || !!c.h1bApprovalDate || !!c.h1bReceiptNumber || begun(start);
+    const lcaFiled = !!c.lcaFilingDate || /^I-\d/i.test(c.lcaCaseNumber ?? "") || begun(lcaStart);
     put("lca_filing_opens", lcaStart ? ruled(() => lcaFilingOpens(lcaStart)) : null, !lcaFiled);
     put("h1b_petition_filing_opens", start ? ruled(() => h1bPetitionFilingOpens(start)) : null, !petitionFiled && !denied);
     const endDay = held(end, "h1bEndDate");

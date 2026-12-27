@@ -451,6 +451,8 @@ export interface CalendarEvent {
   roadName?: string;
   /** The person, only on a case with no employer and no given name, whose titles end with them */
   beneficiaryIdentifier?: string;
+  /** The person, on a firm's calendar, under a title that ends with their employer or the case's own name ("" when the title already is them) */
+  person?: string;
   /** Position title from the case */
   positionTitle?: string;
   /** Current case status */

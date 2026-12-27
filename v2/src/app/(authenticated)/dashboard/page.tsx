@@ -7,6 +7,7 @@
  * - Auto-closure alert banner (when cases are auto-closed)
  * - Deadline enforcement check on login
  * - DeadlineHeroWidget (crown jewel, most prominent)
+ * - DecisionsAhead: when DOL and USCIS are likely to decide the waiting cases
  * - Summary tiles grid showing case counts by stage
  * - Two-column layout: Upcoming Deadlines | Recent Activity
  * - Add Case button (call to action)

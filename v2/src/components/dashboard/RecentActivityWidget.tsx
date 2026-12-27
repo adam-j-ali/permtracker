@@ -10,17 +10,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@convex/_generated/api";
 import { RECENT_ACTIVITY_SHOWN } from "@convex/lib/dashboardTypes";
 import RecentActivityCard from "./RecentActivityCard";
-import { WIDGET_CONTAINER_CLASSES, WidgetEmptyState, WidgetHeader, WidgetLink } from "./widget-primitives";
+import { WIDGET_LIST, WidgetEmptyState, WidgetHeader, WidgetLink } from "./widget-primitives";
 
 
 /** Loading: the real heading over rows of the real height. */
 export function RecentActivityLoadingSkeleton(): ReactNode {
   return (
-    <section className={WIDGET_CONTAINER_CLASSES} aria-label="Recent changes" aria-busy={true}>
+    <section aria-label="Recent changes" aria-busy={true}>
       <WidgetHeader title="Recent changes" />
-      <div className="divide-y divide-border px-5">
+      <div className={WIDGET_LIST}>
         {Array.from({ length: RECENT_ACTIVITY_SHOWN }, (_, i) => (
-          <div key={i} className="flex min-h-14 flex-col justify-center gap-1.5 py-3">
+          <div key={i} className="flex min-h-14 flex-col justify-center gap-1.5 px-3 py-3 sm:px-4">
             <Skeleton variant="line" className="h-4 w-1/2" />
             <Skeleton variant="line" className="h-4 w-3/4" />
           </div>
@@ -39,7 +39,6 @@ export default function RecentActivityWidget(): ReactNode {
       id="recent-activity"
       data-tour="recent-activity"
       aria-labelledby="recent-activity-title"
-      className={WIDGET_CONTAINER_CLASSES}
     >
       <WidgetHeader
         id="recent-activity-title"
@@ -54,7 +53,7 @@ export default function RecentActivityWidget(): ReactNode {
           cta={{ href: "/cases/new", label: "Add a case" }}
         />
       ) : (
-        <div className="divide-y divide-border px-5">
+        <div className={WIDGET_LIST}>
           {activities.map((activity) => (
             <RecentActivityCard key={activity.id} activity={activity} />
           ))}

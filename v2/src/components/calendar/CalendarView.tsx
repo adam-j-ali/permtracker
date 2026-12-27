@@ -29,6 +29,7 @@ import "react-big-calendar/lib/css/react-big-calendar.css";
 
 import { localizer } from "@/lib/calendar/localizer";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
+import { oneEventADay } from "@/lib/calendar/oneEventADay";
 import { usePrivacyMaskOn } from "@/components/security/PrivacyMask";
 import type { CalendarEvent } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
@@ -204,7 +205,8 @@ export function CalendarView({
     return events.filter((e) => e.start >= monthEnd).sort((a, b) => a.start.getTime() - b.start.getTime())[0] ?? null;
   }, [events, currentDate, currentView]);
 
-  const list = <CalendarMobileList events={events} caseDataMap={caseDataMap} daysToShow={30} />;
+  const listEvents = useMemo(() => oneEventADay(events), [events]);
+  const list = <CalendarMobileList events={listEvents} caseDataMap={caseDataMap} daysToShow={30} />;
   const nextNote = nextLater ? (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
       <p>

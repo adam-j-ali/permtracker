@@ -201,13 +201,6 @@ vi.mock("@/components/cases/detail/ClosureHint", async (importOriginal) => ({
   ClosureHint: ({ reason }: { reason: string }) => <div data-testid="closure-hint">{reason}</div>,
 }));
 
-vi.mock("@/components/cases/detail/next-up-section.utils", () => ({
-  getStageIndex: (status: string) => {
-    const stages: Record<string, number> = { pwd: 0, recruitment: 1, eta9089: 2, i140: 3 };
-    return stages[status] || 0;
-  },
-}));
-
 // IMPORT AFTER MOCKS
 
 import CaseDetailPage from "../page";

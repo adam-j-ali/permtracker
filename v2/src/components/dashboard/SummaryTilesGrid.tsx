@@ -8,38 +8,97 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
-import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
+import { ChartTips } from "@/components/data/ChartTips";
+import { WidgetHeader, WidgetLink } from "./widget-primitives";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * The account's cases by stage, as one row of counts. Each count links to
- * those cases; the stage's colour is a dot beside its name. The I-485 and
- * consulate counts join the row once a case reaches them; Complete counts the
- * cases whose green card arrived.
+ * The account's cases by stage: one bar of the open ones in the road's order, each part as wide as its share and opening
+ * those cases, then every stage with its count. The I-485 and consulate counts join once a case reaches them; Complete
+ * counts the cases whose green card arrived. Complete, closed and duplicates stay out of the bar, so years of finished
+ * cases never squeeze the work in hand.
  */
 
 interface Cell {
   key: string;
   label: string;
+  /** The end of the label that mustn't split at its hyphen, for a name the site's own list leaves out. */
+  tail?: string;
+  /** The part's fill, and the ink that reads on it. */
   dot: string;
+  onDot: string;
   count: number;
   note?: string;
   href: string;
+  /** In the bar: a case still under way. */
+  open?: boolean;
 }
 
-function CountRow({ cells }: { cells: readonly Cell[] }) {
+/** "12 open. The biggest group is ETA 9089, with 4.": where the work is, in one line. */
+function stagesAnswer(open: readonly Cell[]): string | null {
+  const total = open.reduce((n, c) => n + c.count, 0);
+  const held = open.filter((c) => c.count > 0);
+  if (total === 0) return null;
+  if (held.length === 1) return `${total} open, ${total === 1 ? "in" : "all in"} ${held[0]!.label}.`;
+  const most = Math.max(...held.map((c) => c.count));
+  const top = held.filter((c) => c.count === most);
+  if (top.length === held.length || top.length > 2) return `${total} open, across ${held.length} groups.`;
+  return top.length === 1
+    ? `${total} open. The biggest group is ${top[0]!.label}, with ${most}.`
+    : `${total} open. The biggest groups are ${top[0]!.label} and ${top[1]!.label}, with ${most} each.`;
+}
+
+/** The open cases as one bar. A part is never too thin to press; its count sits on it, and the list below names it. */
+function StageBar({ cells }: { cells: readonly Cell[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+    <ChartTips label="Open cases by stage" className="p-3 sm:p-4">
+      <div className="flex h-12 gap-0.5">
+        {cells.map((c) => (
+          <span
+            key={c.key}
+            data-tip={[c.label, `${c.count} ${c.count === 1 ? "case" : "cases"}`, c.note].filter(Boolean).join("\n")}
+            data-href={c.href}
+            data-open={c.label}
+            className={cn(
+              "flex min-w-6 basis-0 cursor-pointer items-center justify-center font-heading text-lg font-bold tabular-nums hover:brightness-110 data-[tip-active]:brightness-110 sm:min-w-11",
+              c.dot,
+              c.onDot,
+            )}
+            style={{ flexGrow: c.count }}
+          >
+            {c.count}
+          </span>
+        ))}
+      </div>
+    </ChartTips>
+  );
+}
+
+function StageList({ cells }: { cells: readonly Cell[] }) {
+  return (
+    // Each cell draws its own right and lower line and the box hides the outermost, so a short last row leaves no line hanging.
+    <ul className="grid grid-cols-2 overflow-hidden [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-5">
       {cells.map((c) => (
-        <li key={c.key} data-status={c.key} className="bg-tint">
+        <li key={c.key} data-status={c.key} className="-mb-px -mr-px border-b border-r border-border">
           <Link
             href={c.href}
-            className="group flex h-full min-h-24 flex-col px-3 pb-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="group flex h-full min-h-16 flex-col px-2.5 py-2.5 transition-colors min-[360px]:px-3 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4"
           >
-            <span aria-hidden="true" className={cn("-mx-3 mb-2.5 block h-1", c.dot)} />
-            <span className="text-sm font-semibold">{keepWhole(c.label)}</span>{" "}
-            <span className="mt-0.5 font-heading text-3xl font-bold leading-none tabular-nums group-hover:underline">{c.count}</span>{" "}
-            {c.note ? <span className="mt-1.5 text-sm leading-snug text-soft">{keepWhole(c.note)}</span> : null}
+            <span className="flex items-center gap-1.5 min-[360px]:gap-2">
+              <span aria-hidden="true" className={cn("size-3 shrink-0", c.dot)} />{" "}
+              <span className="min-w-0 flex-1 text-sm font-semibold leading-tight min-[360px]:text-base">
+                {c.tail ? (
+                  <>
+                    {keepWhole(c.label.slice(0, -c.tail.length))}
+                    <span className="whitespace-nowrap">{c.tail}</span>
+                  </>
+                ) : (
+                  keepWhole(c.label)
+                )}
+              </span>{" "}
+              <span className={cn("font-heading text-xl font-bold leading-none tabular-nums group-hover:underline", c.count === 0 && "text-muted-foreground")}>{c.count}</span>
+            </span>{" "}
+            {c.note ? <span className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(c.note)}</span> : null}
           </Link>
         </li>
       ))}
@@ -49,14 +108,18 @@ function CountRow({ cells }: { cells: readonly Cell[] }) {
 
 export function SummaryTilesSkeleton() {
   return (
-    <section className={cn(WIDGET_CONTAINER_CLASSES, "overflow-hidden")} aria-busy={true} aria-label="Cases by stage">
+    <section aria-busy={true} aria-label="Cases by stage">
       <WidgetHeader title="Cases" />
-      <div className="space-y-4 p-4">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <Skeleton variant="line" className="h-6 w-full max-w-md" />
+      <div className="mt-4 border-2 border-border bg-card">
+        <div className="p-3 sm:p-4">
+          <Skeleton variant="block" className="h-12" />
+        </div>
+        <div className="grid grid-cols-2 border-t-2 border-border sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="min-h-24 bg-tint px-3 pb-3 pt-4">
-              <Skeleton variant="line" className="h-5 w-20" />
-              <Skeleton variant="line" className="mt-2 h-8 w-10" />
+            <div key={i} className="min-h-16 px-3 py-2.5 sm:px-4">
+              <Skeleton variant="line" className="h-5 w-24" />
+              <Skeleton variant="line" className="mt-2 h-4 w-20" />
             </div>
           ))}
         </div>
@@ -97,8 +160,11 @@ function SummaryTilesGridContent() {
     key,
     label: STAGE_VISUALS[key].label,
     dot: STAGE_VISUALS[key].fill,
+    onDot: STAGE_VISUALS[key].onFill,
+    open: true,
     count: data[key].count,
-    note: data[key].subtext || undefined,
+    // A stage with no case has nothing to break down.
+    note: (data[key].count > 0 && data[key].subtext) || undefined,
     href: `/cases?status=${key}`,
   });
   const cells: Cell[] = [
@@ -117,7 +183,10 @@ function SummaryTilesGridContent() {
           {
             key: "workVisa",
             label: "H-1B and H-2",
+            tail: "H-2",
             dot: "bg-foreground",
+            onDot: "text-background",
+            open: true,
             count: data.workVisa.count,
             note: data.workVisa.subtext || undefined,
             href: "/cases?kind=work-visa",
@@ -126,12 +195,13 @@ function SummaryTilesGridContent() {
       : []),
     // Cases with no I-485 (DACA, TPS, K-1 and the rest): one tile. The case list has no filter for them.
     ...(data.otherKinds.count > 0
-      ? [{ key: "otherKinds", label: "Other cases", dot: "bg-foreground", count: data.otherKinds.count, note: data.otherKinds.subtext || undefined, href: "/cases" }]
+      ? [{ key: "otherKinds", label: "Other cases", dot: "bg-muted-foreground", onDot: "text-background", open: true, count: data.otherKinds.count, note: data.otherKinds.subtext || undefined, href: "/cases" }]
       : []),
     {
       key: "complete",
       label: "Complete",
       dot: "bg-data-good",
+      onDot: STAGE_VISUALS.complete.onFill,
       count: data.complete.count,
       note: data.complete.subtext || undefined,
       href: "/cases?status=complete",
@@ -140,6 +210,7 @@ function SummaryTilesGridContent() {
       key: "closed",
       label: STAGE_VISUALS.closed.label,
       dot: STAGE_VISUALS.closed.fill,
+      onDot: STAGE_VISUALS.closed.onFill,
       count: data.closed.count,
       note: data.closed.subtext || undefined,
       href: "/cases?status=closed",
@@ -150,6 +221,7 @@ function SummaryTilesGridContent() {
             key: "duplicates",
             label: "Duplicates",
             dot: "bg-data-warn",
+            onDot: "text-foreground",
             count: data.duplicates.count,
             note: data.duplicates.subtext || undefined,
             href: "/cases?duplicates=true",
@@ -158,11 +230,18 @@ function SummaryTilesGridContent() {
       : []),
   ];
 
+  const open = cells.filter((c) => c.open && c.count > 0);
+  const answer = stagesAnswer(open);
+
   return (
-    <section data-tour="summary-tiles" aria-labelledby="cases-title" className={cn(WIDGET_CONTAINER_CLASSES, "overflow-hidden")}>
+    <section data-tour="summary-tiles" aria-labelledby="cases-title">
       <WidgetHeader id="cases-title" title="Cases" count={total} action={<WidgetLink href="/cases">All cases</WidgetLink>} />
-      <div className="space-y-4 p-4">
-        <CountRow cells={cells} />
+      {answer ? <p className="text-pretty text-base">{keepWhole(answer)}</p> : null}{" "}
+      <div className={cn("border-2 border-border bg-card", answer && "mt-4")}>
+        {open.length > 0 ? <StageBar cells={open} /> : null}
+        <div className={cn(open.length > 0 && "border-t-2 border-border")}>
+          <StageList cells={cells} />
+        </div>
       </div>
     </section>
   );

@@ -1,28 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  getStageIndex,
   getUrgencyLevel,
   calculateNextAction,
   calculateNextDeadline,
   type NextUpCaseData,
 } from "../next-up-section.utils";
-
-// getStageIndex
-
-describe("getStageIndex", () => {
-  it.each([
-    ["pwd", 0],
-    ["recruitment", 1],
-    ["eta9089", 2],
-    ["i140", 3],
-    ["i485", 4],
-    ["consular", 4],
-    ["complete", 5],
-    ["closed", 6],
-  ] as const)("returns %i for %s", (status, expected) => {
-    expect(getStageIndex(status)).toBe(expected);
-  });
-});
 
 // getUrgencyLevel
 

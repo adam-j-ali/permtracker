@@ -124,7 +124,7 @@ export function requestWords(c: HomeCaseInput, today: string): string {
 export function homeWords(home: GreenCardHomeData) {
   return {
     ...(home.whose ? { case: home.whose.title } : {}),
-    whereYouAre: home.now.stepName,
+    whereYouAre: home.now.stepName === null ? "not known: no step of a green card road is saved" : home.now.stopped ? `the case stopped at ${home.now.stepName}` : home.now.stepName,
     daysAtThisStep: home.now.days,
     whenItShouldEnd: home.nowLine ?? null,
     next: home.next.map((n) => ({ step: n.label, when: n.window, ...(n.note ? { basis: n.note } : {}) })),

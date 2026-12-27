@@ -10,6 +10,11 @@ describe("the green card home's sentences", () => {
     expect(openingLine({ stepName: "DOL's PERM review", days: 1520 })).toBe("You're at DOL's PERM review, 1,520 days in.");
   });
 
+  it("names the step a denial stopped the case at, and says nothing when no step is known", () => {
+    expect(openingLine({ stepName: "the I-140", days: null, stopped: true })).toBe("Your case stopped at the I-140.");
+    expect(openingLine({ stepName: null, days: null })).toBeNull();
+  });
+
   it("says a sample's road is the sample case's, never the person's", () => {
     expect(openingLine({ stepName: "recruitment", days: 40 }, { sample: true })).toBe("The sample case is at recruitment, 40 days in.");
     expect(openingLine({ stepName: "recruitment", days: 1 }, { sample: true })).toBe("The sample case is at recruitment, since today.");

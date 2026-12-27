@@ -7,7 +7,6 @@
  */
 
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
@@ -16,7 +15,7 @@ import { sharedCasePath } from "@convex/lib/clientCaseLinks";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetRow } from "@/components/dashboard/widget-primitives";
+import { WIDGET_LIST, WidgetHeader, WidgetRow } from "@/components/dashboard/widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
 
 export interface SharedCaseItem {
@@ -32,11 +31,12 @@ export interface SharedCaseItem {
 /** The list itself, given its rows: what the pages draw, and what a test draws from sample rows. */
 export function SharedWithYouView({ items, className }: { items: readonly SharedCaseItem[]; className?: string }): ReactNode {
   return (
-    <section aria-labelledby="shared-with-you-title" className={cn(WIDGET_CONTAINER_CLASSES, className)}>
+    <section aria-labelledby="shared-with-you-title" className={className}>
       <WidgetHeader id="shared-with-you-title" title="Cases shared with you" count={items.length} />
-      <PagedList listClassName="divide-y divide-border px-5" items={items} noun="cases" label="Cases shared with you" render={(item) => (
+      <PagedList listClassName={WIDGET_LIST} items={items} noun="cases" label="Cases shared with you" render={(item) => (
           <li key={item.linkId}>
             <WidgetRow
+              split
               href={sharedCasePath(item.linkId)}
               title={keepWhole(item.title)}
               detail={keepWhole(`${item.positionTitle ? `${item.positionTitle}. ` : ""}Shared by ${item.sharedBy}. Read-only.`)}
