@@ -16,6 +16,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getSampleMonths, getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
+import { CASE_STATUS_BAR } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { mainPath } from "@/lib/uscisNext";
 import { statusHref } from "@/lib/uscisStatusPages";
@@ -64,8 +65,6 @@ const OTHER_ROADS = [
 ] as const;
 
 /** The kind's colour as a bar: the full colour, so the drawing reads on paper and in the dark (the heading's band is a tint). */
-const BAR_FILL: Record<string, string> = { good: "bg-data-good", bad: "bg-data-bad", wait: "bg-data-warn", withdrawn: "bg-chart-purple" };
-
 export default async function UscisCaseStatusesPage() {
   const [nextDoc, monthsDoc] = await Promise.all([
     getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null)),
@@ -142,7 +141,7 @@ export default async function UscisCaseStatusesPage() {
                 <span className="text-sm text-soft">{`${g.titles.length} ${g.titles.length === 1 ? "wording" : "wordings"}`}</span>{" "}
                 {/* How many of USCIS's wordings fall in this kind, in the kind's own colour. */}
                 <span aria-hidden="true" className="mt-auto block h-2.5 w-full bg-sage">
-                  <span className={`block h-full ${BAR_FILL[SAMPLE_GROUP_TINT[g.key] ?? "flat"] ?? "bg-foreground"}`} style={{ width: `${(g.titles.length / mostWordings) * 100}%` }} />
+                  <span className={`block h-full ${CASE_STATUS_BAR[SAMPLE_GROUP_TINT[g.key] ?? "flat"]}`} style={{ width: `${(g.titles.length / mostWordings) * 100}%` }} />
                 </span>
               </a>{" "}
             </li>

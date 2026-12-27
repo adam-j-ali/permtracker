@@ -426,7 +426,7 @@ export default function NotificationList({
         <Button variant="outline" size="lg" onClick={goNext} disabled={loading}>
           {loading ? (
             <>
-              <CircleNotchIcon className="size-4 mr-2 animate-spin" />
+              <CircleNotchIcon className="size-4 animate-spin" />
               Looking...
             </>
           ) : (
