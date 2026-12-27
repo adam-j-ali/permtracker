@@ -1781,8 +1781,11 @@ export function planFacets(
   }
   // A state, occupation or visa left once this count leaves out its own field is the way in (Dec 2 2026: PERM's
   // status counts in California or Texas, 6.2 s through the program index, 3.1 s through the state's).
+  // So is the counted field's own index beside a status with no program to narrow it: it holds the status, where the
+  // status's index opens every case that has one (Dec 27 2026: the approved LCAs by state, 140 s and 3.4).
   const byAttribute =
-    (q.states.length > 0 && field !== "state") || (q.socs.length > 0 && field !== "soc_group") || (q.visas.length > 0 && field !== "visa_class");
+    (q.states.length > 0 && field !== "state") || (q.socs.length > 0 && field !== "soc_group") || (q.visas.length > 0 && field !== "visa_class") ||
+    ((field === "state" || field === "soc_group" || field === "visa_class") && (only !== null || !q.programs.length));
   // A first letter over a walked range reads its dates' own index, the field a test on each case it reads: written so
   // no index of the field's own is taken (Dec 14 2026, live: the status chips skipped through the status-date index,
   // opening every program's cases in the range, 0.8 s a month). A status beside a state, occupation or visa the same

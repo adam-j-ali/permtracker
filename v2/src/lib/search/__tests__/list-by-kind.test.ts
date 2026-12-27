@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { planList } from "../plan";
+import { planFacets, planList } from "../plan";
 import { EMPTY_QUERY, type SearchQuery, type Sort } from "../query";
 import { makeIndex, type Row } from "./fixture";
 
@@ -86,6 +86,11 @@ describe("a list of programs and statuses in date order", () => {
     for (const over of [{ states: ["TX"] }, { wageMin: 100_000 }, { sort: "wage-desc" }, { filedFrom: "2026-01-01" }] as Partial<SearchQuery>[]) {
       expect(lcas(over).sql, JSON.stringify(over)).not.toMatch(/\bprogram IN/);
     }
+    // Counted by state beside a status, the state's own index is the way in; a program that narrows the count keeps its own.
+    const byState = (over: Partial<SearchQuery>, table: "case_search" | "lca_search") => planFacets({ ...EMPTY_QUERY, groups: ["approved"], ...over }, "state", table).sql;
+    expect(byState({ programs: ["lca"] }, "lca_search")).toMatch(/\+status_group IN/);
+    expect(byState({}, "case_search")).toMatch(/\+status_group IN/);
+    expect(byState({ programs: ["perm"] }, "case_search")).toMatch(/WHERE program IN \(\?\) AND status_group IN/);
     // Asked for another program alone, the LCAs' table holds none.
     expect(planList({ ...EMPTY_QUERY, programs: ["perm"] }, "lca_search").sql).toMatch(/WHERE 0\b/);
   });
