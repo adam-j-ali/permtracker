@@ -16,6 +16,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { NVC_NUMBER_ASK, isNvcCaseNumber, tidyNvcCaseNumber } from "@convex/lib/nvcNumber";
 import { dollars } from "@convex/lib/offeredWage";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
+import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -331,6 +332,11 @@ export function FieldEditor({ caseId, f, onDone: close, inRow = false }: { caseI
       <div className="mt-1">
         <FieldInput f={f} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} autoFocus />
       </div>{" "}
+      {f.findBy && !draft ? (
+        <div className="mt-2">
+          <DolNumberFinder {...f.findBy} onPick={setDraft} />
+        </div>
+      ) : null}{" "}
       <p id={noteId} role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
         {note ?? ""}
       </p>{" "}

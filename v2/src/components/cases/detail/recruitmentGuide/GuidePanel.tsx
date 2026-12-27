@@ -7,6 +7,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { PWD_REVIEW_FIELDS, SUPERVISED_FIELDS } from "@convex/lib/dolReviewSteps";
 import { shortDate } from "@convex/lib/months";
 import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
+import { caseRecruitmentSteps, RECRUITMENT_STEPS, type RecruitmentStep } from "@convex/lib/perm/recruitment/steps";
 import { DraftOffer } from "@/components/forms/DraftOffer";
 import { ErrorSummary } from "@/components/forms/ErrorSummary";
 import { askForAValue } from "@/components/forms/notYetAValue";
@@ -43,6 +44,7 @@ import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePage, guidePageOf, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { easternDay } from "@/lib/time";
 
+import { NoticeCalendar } from "../recruitment/NoticeCalendar";
 import { FilingDays } from "./FilingDays";
 import { fieldAsked, openedForOneBox } from "./useGuideAddress";
 
@@ -117,6 +119,18 @@ function SundayAdsPage() {
           <JournalAdFields />
         </div>
       </Fold>
+    </div>
+  );
+}
+
+function NoticePage() {
+  const { noticeOfFilingStartDate: from, noticeOfFilingEndDate: to } = useFormSectionContext().formData;
+  return (
+    <div className="space-y-5">
+      <div className={PAIR}>
+        <NoticeOfFilingFields />
+      </div>
+      {from && to ? <NoticeCalendar start={from} end={to} /> : null}
     </div>
   );
 }
@@ -218,20 +232,45 @@ const PAGE_FIELDS: Record<Exclude<GuidePageKey, "filing-days">, ComponentType<{ 
     </div>
   ),
   "sunday-ads": SundayAdsPage,
-  notice: () => (
-    <div className={PAIR}>
-      <NoticeOfFilingFields />
-    </div>
-  ),
+  notice: NoticePage,
   "extra-steps": ExtraStepsPage,
   perm: PermPage,
 };
+
+const chosenExtraSteps = ({ isProfessionalOccupation, additionalRecruitmentMethods }: CaseFormData) =>
+  isProfessionalOccupation ? caseRecruitmentSteps({ additionalRecruitmentMethods }) : [];
+
+/** The proof the rule names for these steps, as something to know: the employer and its law firm keep it. */
+function KeptProof({ steps }: { steps: readonly RecruitmentStep[] }) {
+  if (steps.length === 0) return null;
+  return (
+    <div className="mt-5">
+      <Fold name="proof" summary="What your employer keeps as proof">
+        <dl className="space-y-3 pb-3 text-base">
+          {steps.map((step) => (
+            <div key={step.key}>
+              <dt className="font-semibold">{step.label}</dt>{" "}
+              <dd>
+                {step.proof} <span className="text-sm text-muted-foreground">{step.cite}</span>
+              </dd>{" "}
+            </div>
+          ))}
+        </dl>
+      </Fold>
+    </div>
+  );
+}
 
 function PageBody({ page, onOpen }: { page: GuidePage; onOpen: (key: GuidePageKey) => void }) {
   const { formData } = useFormSectionContext();
   if (page.key === "filing-days") return <FilingDays values={formData as unknown as Record<string, unknown>} onOpen={onOpen} />;
   const Fields = PAGE_FIELDS[page.key];
-  return <Fields onOpen={onOpen} />;
+  return (
+    <>
+      <Fields onOpen={onOpen} />
+      <KeptProof steps={page.part === "extraSteps" ? chosenExtraSteps(formData) : RECRUITMENT_STEPS.filter((step) => page.proof?.includes(step.key))} />
+    </>
+  );
 }
 
 /** Back and forward, at the foot of every page. A part of its own: the dialog draws its inside a moment after the panel. */

@@ -5,7 +5,9 @@
  */
 import { shortDate } from "@convex/lib/months";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
+import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { andList } from "@/lib/describe";
+import { inDays } from "@/lib/greenCard/doNow";
 import { ADDITIONAL_STEPS_REQUIRED, recruitmentDaysOf, recruitmentStanding, secondAdInJournal, type RecruitmentDays, type RecruitmentPart } from "@/lib/perm";
 
 export interface RecruitmentAnswer {
@@ -17,6 +19,8 @@ export interface RecruitmentAnswer {
   line: string;
   /** What the answer leaves out or rests on, one sentence each. */
   notes: readonly string[];
+  /** How the filing days are counted, once there are any. */
+  rule?: string;
 }
 
 const day = (iso: string) => shortDate(iso) ?? iso;
@@ -42,6 +46,7 @@ export function stillNeeded(part: RecruitmentPart, days: RecruitmentDays): strin
 }
 
 const NO_DEGREE = "If the job needs a bachelor's degree, add its extra steps too: they can move these days.";
+const WAGE_ENDS_FIRST = "Your wage determination ends on that last day, sooner than the first step alone would close it.";
 const NO_WAGE_DAY = "Add the day your wage request was decided too. It can make the last day to file earlier.";
 
 export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, today: string): RecruitmentAnswer {
@@ -52,7 +57,8 @@ export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, t
     return { kind: "filed", line: filed ? `Your PERM was filed ${day(filed)}.` : "Your PERM is filed.", notes: [] };
   }
 
-  const { opens, closes, begun, beginBy } = standing;
+  const { opens, closes, closesByWage, begun, beginBy } = standing;
+  const rule = closesByWage ? FILING_WINDOW_RULE_LIMITED : FILING_WINDOW_RULE;
   const wage = begun && !days.pwdDeterminationDate ? [NO_WAGE_DAY] : [];
   if (!begun) {
     const begin = !beginBy
@@ -69,16 +75,16 @@ export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, t
       notes: [...(closes ? [`With the days added so far, ${day(closes)} is the last day it can be filed.`] : []), ...wage],
     };
   }
-  const notes = [...(days.isProfessionalOccupation ? [] : [NO_DEGREE]), ...wage];
+  const notes = [...(closesByWage ? [WAGE_ENDS_FIRST] : []), ...(days.isProfessionalOccupation ? [] : [NO_DEGREE]), ...wage];
   if (standing.noDayToFile) {
-    return { kind: "trouble", line: `These days leave no day to file. The first day would be ${day(opens)}, and the last is ${day(closes)}.`, notes: ["Check each day with your law firm.", ...notes] };
+    return { kind: "trouble", line: `These days leave no day to file. The first day would be ${day(opens)}, and the last is ${day(closes)}.`, notes: ["Check each day with your law firm.", ...notes], rule };
   }
   if (closes < today) {
-    return { kind: "passed", line: `The last day to file was ${day(closes)}.`, notes: ["If your PERM went in by then, add the day it was filed. If it didn't, your employer has to recruit again.", ...notes] };
+    return { kind: "passed", line: `The last day to file was ${day(closes)}.`, notes: ["If your PERM went in by then, add the day it was filed. If it didn't, your employer has to recruit again.", ...notes], rule };
   }
   return opens <= today
-    ? { kind: "open", line: `Your PERM can be filed now, and by ${day(closes)}.`, notes }
-    : { kind: "ahead", line: `Your PERM can be filed from ${day(opens)}, and by ${day(closes)}.`, notes };
+    ? { kind: "open", line: closes === today ? "Today is the last day your PERM can be filed." : `Your PERM can be filed now, and by ${day(closes)}, ${inDays(closes, today)}.`, notes, rule }
+    : { kind: "ahead", line: `Your PERM can be filed from ${day(opens)}, ${inDays(opens, today)}, and by ${day(closes)}.`, notes, rule };
 }
 
 /** A step's days beside its name: "Sep 1 to Oct 2, 2026", "Sep 6, 2026, one more to add". */

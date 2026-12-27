@@ -109,6 +109,38 @@ type LimitedBy = 'recruitment' | 'pwd' | 'pwd-begin' | undefined;
 /** The hint every step shares when recruitment hasn't begun yet. */
 const BEGIN_BY_PWD = 'recruitment has to begin by the PWD expiration';
 
+/** The last day a rule leaves for a step, and which rule it is. */
+interface StepDeadline {
+  maxDate: string | undefined;
+  limitingFactor: LimitedBy;
+  hint: string;
+}
+
+type OwnWhy = Record<NonNullable<LimitedBy>, string>;
+
+const STEP_WHY: OwnWhy = {
+  recruitment: `so the steps and the ${FILING_WINDOW_WAIT_DAYS}-day wait still fit in the ${FILING_WINDOW_CLOSE_DAYS} days from the first step`,
+  pwd: `so the steps and the ${FILING_WINDOW_WAIT_DAYS}-day wait still fit before your wage determination ends`,
+  'pwd-begin': 'so the first step begins before your wage determination ends',
+};
+
+/** Why a step's last day is the last, in the words of a person's own case: a case manager's are each deadline's `hint`. */
+const OWN_WHY: Record<'step' | 'notice' | 'lastExtraStep', OwnWhy> = {
+  step: STEP_WHY,
+  notice: { ...STEP_WHY, 'pwd-begin': `so its ${NOTICE_MIN_BUSINESS_DAYS} business days fit before your wage determination ends` },
+  // One extra step may still run while the wait does (20 CFR 656.17(e)(1)(ii)).
+  lastExtraStep: {
+    ...STEP_WHY,
+    recruitment: 'the last day to file: one extra step can run into the wait',
+    pwd: 'when your wage determination ends: one extra step can run into the wait',
+  },
+};
+
+/** A step's last day as its box's own limit, with the reason a person reads beside it. */
+function lastDay({ maxDate, limitingFactor }: StepDeadline, of: keyof typeof OWN_WHY = 'step'): Pick<DateConstraint, 'max' | 'why'> {
+  return { max: maxDate, why: limitingFactor && OWN_WHY[of][limitingFactor] };
+}
+
 /**
  * Calculate recruitment field deadline based on perm_flow.md rules
  *
@@ -122,7 +154,7 @@ export function getRecruitmentFieldDeadline(
   firstRecruitmentDate: string | undefined,
   pwdLimit: PwdStepLimit,
   ads: SecondAdChoice = {}
-): { maxDate: string | undefined; limitingFactor: LimitedBy; hint: string } {
+): StepDeadline {
   // Map form field names to step config from central STEP_DEADLINE_CONFIGS
   // [0]=job_order, [1]=notice_of_filing, [2]=first_sunday_ad, [3]=second_sunday_ad
   const fieldToConfig: Record<string, { daysFromRecruitment: number; daysBeforePwd: number; isSunday: boolean }> = {
@@ -236,7 +268,7 @@ export function getPWDDateConstraints(values: Partial<CaseFormData>) {
 function getNofStartDeadline(
   firstRecruitmentDate: string | undefined,
   pwdLimit: PwdStepLimit
-): { maxDate: string | undefined; limitingFactor: LimitedBy; hint: string } {
+): StepDeadline {
   // NOF deadline config = notice_of_filing_deadline (same as recruitment window close)
   const nofConfig = STEP_DEADLINE_CONFIGS[1]!; // notice_of_filing_deadline
 
@@ -319,27 +351,27 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
   return {
     sundayAdFirstDate: {
       min: minAfterPwd,
-      max: deadlines.sundayFirst.maxDate,
+      ...lastDay(deadlines.sundayFirst),
       hint: pwdDet
         ? buildConstraintHint(`After ${pwdDisplay} (Sunday)`, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
         : "Must be a Sunday. Enter PWD determination date first.",
     },
     sundayAdSecondDate: secondAdInJournal(values) ? {
       min: minAfterPwd,
-      max: deadlines.sundaySecond.maxDate,
+      ...lastDay(deadlines.sundaySecond),
       hint: pwdDet
         ? buildConstraintHint(`Any day after ${pwdDisplay}`, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
         : "The day the journal came out. Any day of the week.",
     } : {
       min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS) : minAfterPwd,
-      max: deadlines.sundaySecond.maxDate,
+      ...lastDay(deadlines.sundaySecond),
       hint: sundayAdFirstDate
         ? buildConstraintHint(`After ${formatDateForDisplay(sundayAdFirstDate)} + ${SUNDAY_ADS_MIN_GAP_DAYS} days (Sunday)`, deadlines.sundaySecond, `Must be a Sunday, at least ${SUNDAY_ADS_MIN_GAP_DAYS} days after ${formatDateForDisplay(sundayAdFirstDate)}`)
         : "Enter first Sunday ad date first. Must be 1+ week apart.",
     },
     jobOrderStartDate: {
       min: minAfterPwd,
-      max: deadlines.jobOrder.maxDate,
+      ...lastDay(deadlines.jobOrder),
       hint: pwdDet
         ? buildConstraintHint(`After ${pwdDisplay}`, deadlines.jobOrder, `After ${pwdDisplay}. Triggers auto-calculation of end date.`)
         : "Job order posting start. Enter PWD determination first.",
@@ -353,7 +385,7 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
     },
     noticeOfFilingStartDate: {
       min: minAfterPwd,
-      max: deadlines.notice.maxDate,
+      ...lastDay(deadlines.notice, 'notice'),
       hint: pwdDet
         ? buildConstraintHint(`After ${pwdDisplay}`, deadlines.notice, `After ${pwdDisplay}. Triggers auto-calculation of end date (+10 business days).`)
         : "Notice posting start. Enter PWD determination first.",
@@ -393,12 +425,12 @@ export function getProfessionalDateConstraints(values: Partial<CaseFormData>) {
   return {
     additionalRecruitmentStartDate: {
       min: minAfterPwd,
-      max: startDeadline.maxDate,
+      ...lastDay(startDeadline),
       hint: buildAfterHint(pwdDet, startDeadline, "Enter PWD determination date first"),
     },
     additionalRecruitmentEndDate: {
       min: startDate ? addDaysToDateStr(startDate, 1) : minAfterPwd,
-      max: endDeadline.maxDate,
+      ...lastDay(endDeadline),
       hint: buildAfterHint(startDate, endDeadline, "Enter start date first"),
     },
   };
@@ -448,18 +480,19 @@ export function getMethodDateConstraints(
   const deadline = isSpecial
     ? getSpecialMethodDeadline(firstRecruitmentDate, pwdLimit)
     : getRecruitmentFieldDeadline('additionalRecruitmentStartDate', firstRecruitmentDate, pwdLimit);
+  const last = lastDay(deadline, isSpecial ? 'lastExtraStep' : 'step');
   const minAfterPwd = pwdDet ? addDaysToDateStr(pwdDet, 1) : undefined;
 
   if (methodType === 'date-range') {
     return {
       startDate: {
         min: minAfterPwd,
-        max: deadline.maxDate,
+        ...last,
         hint: buildAfterHint(pwdDet, deadline, "Enter PWD determination date first"),
       },
       endDate: {
         min: methodStartDate ? addDaysToDateStr(methodStartDate, 1) : minAfterPwd,
-        max: deadline.maxDate,
+        ...last,
         hint: methodStartDate
           ? buildAfterHint(methodStartDate, deadline, "Enter start date first")
           : "Enter start date first",
@@ -471,7 +504,7 @@ export function getMethodDateConstraints(
     return {
       entryDate: {
         min: minAfterPwd,
-        max: deadline.maxDate,
+        ...last,
         hint: buildAfterHint(pwdDet, deadline, "Enter PWD determination date first"),
       },
     };
@@ -481,7 +514,7 @@ export function getMethodDateConstraints(
   return {
     date: {
       min: minAfterPwd,
-      max: deadline.maxDate,
+      ...last,
       hint: buildAfterHint(pwdDet, deadline, "Enter PWD determination date first"),
     },
   };
@@ -495,7 +528,7 @@ export function getMethodDateConstraints(
 function getSpecialMethodDeadline(
   firstRecruitmentDate: string | undefined,
   pwdLimit: PwdStepLimit
-): { maxDate: string | undefined; limitingFactor: LimitedBy; hint: string } {
+): StepDeadline {
   const { date: maxDate, limitedBy: limitingFactor } = calculateStepDeadlineUnderPwd(
     firstRecruitmentDate,
     pwdLimit,
@@ -766,6 +799,8 @@ export interface DateConstraint {
   min?: string;
   max?: string;
   hint?: string;
+  /** Why `max` is the last day, in the words of a person's own case; `hint` is written for a case manager. */
+  why?: string;
   /** The day has already happened, so `max` only keeps it from being ahead: it isn't a deadline. */
   happened?: true;
 }

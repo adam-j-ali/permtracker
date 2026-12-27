@@ -16,6 +16,8 @@ export interface MyCaseField {
   personal?: boolean;
   /** How the value reads on this case, where its choice's own name is wrong for it (an H-4 case with no work permit). */
   reads?: string;
+  /** What finds the number in DOL's record when the person doesn't have it: who filed it, and the day. */
+  findBy?: { program: "perm" | "pwd"; employer: string | undefined; day: string | undefined };
 }
 
 /** The id of a field's tile on a person's own case, for the keyboard to come back to it. */

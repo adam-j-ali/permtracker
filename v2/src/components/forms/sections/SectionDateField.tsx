@@ -14,10 +14,11 @@ type DayField = {
 
 /**
  * What a day's box says on a person's own case: what the day is, and, while the box is empty, the last day the rule
- * leaves for it. The rule's own line (`rule.hint`) is written for a case manager.
+ * leaves for it and why. The rule's own line (`rule.hint`) is written for a case manager.
  */
 export function ownDayHint(said: string, rule: DateConstraint | undefined, day: string | undefined): string {
-  return !day && rule?.max && !rule.happened ? `${said} By ${shortDate(rule.max)} at the latest.` : said;
+  if (day || !rule?.max || rule.happened) return said;
+  return `${said} By ${shortDate(rule.max)} at the latest${rule.why ? `, ${rule.why}` : ""}.`;
 }
 
 /**

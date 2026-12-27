@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { shortDate } from "@convex/lib/months";
+import { daysBetween } from "@convex/lib/time";
 import { recruitmentStanding } from "@/lib/perm";
 
 import { partDays, recruitmentAnswer } from "../answer";
@@ -20,10 +21,19 @@ const { opens, closes } = recruitmentStanding(DAYS, "2026-09-10");
 
 describe("what a person's own case says about recruitment", () => {
   it("gives the first and last day to file, before, during and after them", () => {
-    expect(recruitmentAnswer(DAYS, "2026-09-10")).toMatchObject({ kind: "ahead", line: `Your PERM can be filed from ${shortDate(opens)}, and by ${shortDate(closes)}.` });
-    expect(recruitmentAnswer(DAYS, opens!)).toMatchObject({ kind: "open", line: `Your PERM can be filed now, and by ${shortDate(closes)}.` });
-    expect(recruitmentAnswer(DAYS, closes!).kind).toBe("open");
+    expect(recruitmentAnswer(DAYS, "2026-09-10")).toMatchObject({ kind: "ahead", line: `Your PERM can be filed from ${shortDate(opens)}, in ${daysBetween("2026-09-10", opens!)} days, and by ${shortDate(closes)}.` });
+    expect(recruitmentAnswer(DAYS, opens!)).toMatchObject({ kind: "open", line: `Your PERM can be filed now, and by ${shortDate(closes)}, in ${daysBetween(opens!, closes!)} days.` });
+    expect(recruitmentAnswer(DAYS, closes!)).toMatchObject({ kind: "open", line: "Today is the last day your PERM can be filed." });
     expect(recruitmentAnswer(DAYS, "2027-05-01")).toMatchObject({ kind: "passed", line: `The last day to file was ${shortDate(closes)}.` });
+  });
+
+  it("says when the wage determination, and not the first step, sets the last day", () => {
+    // Recruitment begun before the determination doesn't count as begun while it was valid (20 CFR 656.40(c)).
+    const early = { ...DAYS, pwdDeterminationDate: "2026-08-20", pwdExpirationDate: "2026-12-15" };
+    const { closes: last, closesByWage } = recruitmentStanding(early, "2026-09-10");
+    expect([last, closesByWage]).toEqual(["2026-12-15", true]);
+    expect(recruitmentAnswer(early, "2026-09-10").notes[0]).toContain("wage determination ends on that last day");
+    expect(recruitmentStanding(DAYS, "2026-09-10").closesByWage).toBe(false);
   });
 
   it("names the day that's missing in place of a date it can't know", () => {
