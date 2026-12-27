@@ -10,6 +10,7 @@ import { useOnboarding } from "./OnboardingProvider";
 import { CHECKLIST_ITEMS } from "@/lib/onboarding/constants";
 import { waitingChecklist } from "@/lib/onboarding/waitingChecklist";
 import { homeAlertsFrom } from "@/lib/greenCard/build";
+import { caseDates } from "@/lib/timeline/fitWindow";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -131,7 +132,7 @@ function ManagingChecklist() {
   const own = (cases ?? []).filter((c) => !c.isSample);
   const isDone = (id: string) =>
     id === "add_dates"
-      ? own.some((c) => [...Object.values(c.dates), c.i485FilingDate].some(Boolean))
+      ? own.some((c) => caseDates(c).some(Boolean))
       : completedChecklistItems.some((done) => done === id) || (id === "create_case" && own.length > 0);
   const completedCount = CHECKLIST_ITEMS.filter((item) => isDone(item.id)).length;
 
