@@ -3,6 +3,7 @@
  * plain groups over the record's own document types (src/lib/policyFeed.ts); a test holds that every type is in one.
  */
 import type { FollowNewsProps } from "../../src/emails/FollowNews";
+import { upperFirst } from "./format";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 import { I485_COUNT_FOLLOW, isNarrowFollow, isTpsFollow, POLICY_GROUPS, tpsFollow, type NarrowFollow, type PolicyGroup } from "./policyGroups";
@@ -105,6 +106,18 @@ const NEW_COUNT = "a new count of pending I-485s";
 export const confirmQuestion = (groups: readonly string[]): string =>
   `Get an email when ${countsAlone(groups) ? `USCIS posts ${NEW_COUNT}` : "a policy change is recorded"}?`;
 
+const STOP_LINK = "Every email has a link to stop it.";
+const POLICY_PACE = "at most one email a day, only on a day something is recorded, until you stop";
+
+/** What the confirm page and the page after it say will come, and how often. */
+export const followLine = (groups: readonly string[]): string =>
+  countsAlone(groups)
+    ? `We'll send one email for each new count of pending I-485s, until you stop. ${STOP_LINK}`
+    : `We'll email you about ${groupWords(groups)}: ${POLICY_PACE}. ${STOP_LINK}`;
+
+/** The alert offered after this one: a count or one country's TPS notices are followed by someone with a case at USCIS. */
+export const offeredAfter = (groups: readonly string[]): "posted" | "policy" => (groups.length > 0 && groups.every(isNarrowFollow) ? "posted" : "policy");
+
 interface ConfirmWords {
   subject: string;
   /** What sets off an email, inside a sentence, and the parts of it the reader chose. */
@@ -125,7 +138,7 @@ export function confirmWords(groups: readonly string[]): ConfirmWords {
       subject: "Confirm your policy change alerts",
       when: `a policy change is recorded: ${groupWords(groups)}`,
       picks: groupNames(groups),
-      promise: "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.",
+      promise: `${upperFirst(POLICY_PACE)}. ${STOP_LINK}`,
     };
   }
   const title = "Confirm your I-485 count alert";
@@ -133,7 +146,7 @@ export function confirmWords(groups: readonly string[]): ConfirmWords {
     subject: title,
     when: `USCIS posts ${NEW_COUNT}`,
     picks: [NEW_COUNT],
-    promise: "One email for each new count, until you stop. Every email has a link to stop it.",
+    promise: `One email for each new count, until you stop. ${STOP_LINK}`,
     title,
     line: "One email for each new count.",
     preview: `Confirm and we'll email you when USCIS posts ${NEW_COUNT}.`,
