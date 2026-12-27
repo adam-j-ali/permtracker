@@ -1052,12 +1052,12 @@ export function ImportModal({
                         <Button size="sm" onClick={handleSaveEdit} disabled={isSavingEdit || !!badDate}>
                           {isSavingEdit ? (
                             <>
-                              <CircleNotchIcon className="h-4 w-4 mr-2 animate-spin" />
+                              <CircleNotchIcon className="h-4 w-4 animate-spin" />
                               Saving...
                             </>
                           ) : (
                             <>
-                              <CheckIcon className="h-4 w-4 mr-2" />
+                              <CheckIcon className="h-4 w-4" />
                               Save changes
                             </>
                           )}

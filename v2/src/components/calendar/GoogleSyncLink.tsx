@@ -26,7 +26,7 @@ export function GoogleSyncLink({
   if (!connected) {
     return (
       <Link href="/settings?tab=calendar-sync" className={cn(quiet ? link : `${buttonVariants({ variant: "outline" })} min-h-11 shrink-0`, className)}>
-        <CalendarPlusIcon className={quiet ? "size-5" : "mr-2 size-4"} weight={quiet ? "bold" : undefined} aria-hidden="true" />
+        <CalendarPlusIcon className={quiet ? "size-5" : "size-4"} weight={quiet ? "bold" : undefined} aria-hidden="true" />
         Sync to Google Calendar
       </Link>
     );

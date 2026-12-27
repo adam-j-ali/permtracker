@@ -98,7 +98,7 @@ export function SelectionBar({
               aria-label="Cancel"
               className="text-muted-foreground"
             >
-              <XIcon className="size-4 mr-1.5" />
+              <XIcon className="size-4" />
               Cancel
             </Button>
           </div>
@@ -133,7 +133,7 @@ export function SelectionBar({
               aria-label="Export CSV"
               disabled={isLoading}
             >
-              <DownloadIcon className="size-4 mr-1.5" />
+              <DownloadIcon className="size-4" />
               Export CSV
             </Button>
             <Button
@@ -143,7 +143,7 @@ export function SelectionBar({
               aria-label="Export JSON"
               disabled={isLoading}
             >
-              <FileJsIcon className="size-4 mr-1.5" />
+              <FileJsIcon className="size-4" />
               Export JSON
             </Button>
             {hasClosedCases && (
@@ -154,7 +154,7 @@ export function SelectionBar({
                 aria-label="Reopen"
                 disabled={isLoading}
               >
-                <RotateCcw className="size-4 mr-1.5" />
+                <RotateCcw className="size-4" />
                 Reopen
               </Button>
             )}
@@ -165,7 +165,7 @@ export function SelectionBar({
               aria-label="Close"
               disabled={isLoading}
             >
-              <ArchiveIcon className="size-4 mr-1.5" />
+              <ArchiveIcon className="size-4" />
               Close
             </Button>
             {isCalendarConnected && (
@@ -177,7 +177,7 @@ export function SelectionBar({
                   aria-label="Sync to Calendar"
                   disabled={isLoading}
                 >
-                  <CalendarIcon className="size-4 mr-1.5" />
+                  <CalendarIcon className="size-4" />
                   Sync
                 </Button>
                 <Button
@@ -187,7 +187,7 @@ export function SelectionBar({
                   aria-label="Stop syncing to calendar"
                   disabled={isLoading}
                 >
-                  <CalendarSlashIcon className="size-4 mr-1.5" />
+                  <CalendarSlashIcon className="size-4" />
                   Stop syncing
                 </Button>
               </>
@@ -199,7 +199,7 @@ export function SelectionBar({
               aria-label="Delete"
               disabled={isLoading}
             >
-              <Trash2 className="size-4 mr-1.5" />
+              <Trash2 className="size-4" />
               Delete
             </Button>
           </div>
@@ -219,7 +219,7 @@ export function SelectionBar({
               aria-label="Cancel"
               className="text-muted-foreground"
             >
-              <XIcon className="size-4 mr-1.5" />
+              <XIcon className="size-4" />
               Cancel
             </Button>
           </div>
@@ -257,7 +257,7 @@ export function SelectionBar({
               className="flex-1"
               disabled={isLoading}
             >
-              <DownloadIcon className="size-4 mr-1.5" />
+              <DownloadIcon className="size-4" />
               CSV
             </Button>
             <Button
@@ -268,7 +268,7 @@ export function SelectionBar({
               className="flex-1"
               disabled={isLoading}
             >
-              <FileJsIcon className="size-4 mr-1.5" />
+              <FileJsIcon className="size-4" />
               JSON
             </Button>
           </div>
@@ -283,7 +283,7 @@ export function SelectionBar({
               className="flex-1"
               disabled={isLoading}
             >
-              <ArchiveIcon className="size-4 mr-1.5" />
+              <ArchiveIcon className="size-4" />
               Close
             </Button>
             <Button
@@ -294,7 +294,7 @@ export function SelectionBar({
               className="flex-1"
               disabled={isLoading}
             >
-              <Trash2 className="size-4 mr-1.5" />
+              <Trash2 className="size-4" />
               Delete
             </Button>
             {isCalendarConnected && (
@@ -307,7 +307,7 @@ export function SelectionBar({
                   className="flex-1"
                   disabled={isLoading}
                 >
-                  <CalendarIcon className="size-4 mr-1.5" />
+                  <CalendarIcon className="size-4" />
                   Sync
                 </Button>
                 <Button
@@ -318,7 +318,7 @@ export function SelectionBar({
                   className="flex-1"
                   disabled={isLoading}
                 >
-                  <CalendarSlashIcon className="size-4 mr-1.5" />
+                  <CalendarSlashIcon className="size-4" />
                   Stop syncing
                 </Button>
               </>
@@ -336,7 +336,7 @@ export function SelectionBar({
                 className="flex-1"
                 disabled={isLoading}
               >
-                <RotateCcw className="size-4 mr-1.5" />
+                <RotateCcw className="size-4" />
                 Reopen selected cases
               </Button>
             </div>

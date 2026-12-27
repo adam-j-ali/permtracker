@@ -36,24 +36,24 @@ export function CaseMenu({
         {/* A closed case is edited like any other, as its own page offers. */}
         <DropdownMenuItem asChild>
           <Link href={`/cases/${c._id}/edit`}>
-            <PencilSimpleIcon className="mr-2 size-4" />
+            <PencilSimpleIcon className="size-4" />
             Edit case
           </Link>
         </DropdownMenuItem>
         {c.caseStatus === "closed" ? (
           <DropdownMenuItem onSelect={actions.reopen} disabled={actions.busy === "reopening"}>
-            <ArrowCounterClockwiseIcon className="mr-2 size-4" />
+            <ArrowCounterClockwiseIcon className="size-4" />
             Reopen case
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onSelect={() => onArchiveRequest?.(c._id, caseName)}>
-            <ArchiveIcon className="mr-2 size-4" />
+            <ArchiveIcon className="size-4" />
             Close case
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => onDeleteRequest?.(c._id, caseName)}>
-          <TrashIcon className="mr-2 size-4" />
+          <TrashIcon className="size-4" />
           Delete case
         </DropdownMenuItem>
       </DropdownMenuContent>
