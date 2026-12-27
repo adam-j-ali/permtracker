@@ -432,6 +432,25 @@ describe("a code opened from its email, where nobody can tell who asked for it",
     expect(await open(PW)).toMatchObject({ userId: expect.anything() });
     expect(await proved()).toEqual(["owner@example.com"]);
   });
+
+  it("answers too many tries like a wrong password, and never words a fault of ours as one", async () => {
+    const t = createTestContext();
+    await signUp(t, "owner@example.com", PW);
+    const code = mail.codes[mail.codes.length - 1]!;
+    const open = () => flow(t, { flow: "email-verification", email: "owner@example.com", code, password: PW });
+    const account = () => t.run(async (ctx) => (await ctx.db.query("authAccounts").first())!);
+    const { _id, _creationTime: _at, ...row } = await account();
+    const spent = await t.run((ctx) => ctx.db.insert("authRateLimits", { identifier: _id, attemptsLeft: 0, lastAttemptTime: Date.now() }));
+    await expect(open()).rejects.toThrow(CODE_PASSWORD_WRONG);
+    await t.run((ctx) => ctx.db.delete(spent));
+    // Two rows for one address is a fault, whatever was typed.
+    const twin = await t.run((ctx) => ctx.db.insert("authAccounts", row));
+    const said = await open().then(() => "", (e: Error) => e.message);
+    expect(said).not.toBe("");
+    expect(said).not.toContain("password don't match");
+    await t.run((ctx) => ctx.db.delete(twin));
+    expect(await open()).toMatchObject({ userId: expect.anything() });
+  });
 });
 
 describe("a code the address refused", () => {

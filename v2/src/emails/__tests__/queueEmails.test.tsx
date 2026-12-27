@@ -223,6 +223,7 @@ describe("queue email templates", () => {
           frontierMonth: "March 2031",
           filingMonth: "January 2030",
           asOf: "February 2, 2032",
+          monthsPast: 14,
           unsubscribeUrl: UNSUB_URL,
         }),
       );
@@ -246,14 +247,6 @@ describe("queue email templates", () => {
   // -------------------------------------------------------------------------
 
   describe("rendering contract", () => {
-    it("spends the brand fill on one stamp per email", async () => {
-      const { confirm, alert } = await renderBoth();
-      // The lime block. The confirmation also spends lime on its button, which
-      // is why this counts the stamp class rather than the colour.
-      expect((confirm.match(/qa-stamp"/g) ?? []).length).toBe(1);
-      expect((alert.match(/qa-stamp"/g) ?? []).length).toBe(1);
-    });
-
     it("labels the brand fill in ink, never white", async () => {
       const { confirm, alert } = await renderBoth();
       // White on #2ECC40 measures 2.14:1. Ink on the same lime is 9.82:1.
@@ -307,15 +300,10 @@ describe("queue email templates", () => {
 
     it("keeps every standalone control at or above 44px", async () => {
       const { confirm, alert } = await renderBoth();
-      // The alert's link-list rows: 20px line box plus 13px padding each side.
-      // The confirm email has no link list by design, so it is checked for the
-      // footer links instead, which are the only standalone controls it has
-      // besides the button.
-      expect(alert).toMatch(/padding-top:13px/);
-      expect(alert).toMatch(/padding-bottom:13px/);
+      // The footer's links: an 18px line box plus 13px padding each side.
       for (const html of [confirm, alert]) {
         expect(html, "footer links must be inline-block with padding").toMatch(
-          /display:inline-block;padding:13px 10px/,
+          /display:inline-block;padding:13px 8px/,
         );
       }
     });

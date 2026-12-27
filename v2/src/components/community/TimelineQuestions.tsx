@@ -33,6 +33,12 @@ import {
   PAPERS_OPEN,
   PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
+  CONSULATE_NAMED_AT,
+  CONSULATE_OPEN,
+  HELD_STATUS_OPEN,
+  HELD_STATUSES,
+  METRIC_MIN_N,
+  takesHeldStatus,
   NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
@@ -50,10 +56,12 @@ import {
   type TimelineInput,
 } from "@/lib/communityTimeline";
 import { cn } from "@/lib/utils";
+import { CONSULATE_COUNTRY } from "@/lib/consular/consulateCountries";
+import { postNameFromSlug } from "@/lib/consular/postName";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { AFTER_CARD_DATES, AFTER_CARD_FIELDS, AFTER_CARD_FORMS, afterCardProblem, isAfterCard } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_DATES, AFTER_CARD_FIELDS, AFTER_CARD_FORMS, AFTER_CARD_OFFICE_NAMED_AT, AFTER_CARD_OFFICE_OPEN, afterCardProblem, isAfterCard } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, asylumOrderProblem } from "@convex/lib/asylumTimeline";
 
 import {
@@ -178,6 +186,13 @@ const has = (form: TimelineInput, f: Field): boolean => {
   return v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0);
 };
 
+/** Every consulate that issues immigrant visas, by city with its country, in the order a reader looks one up. */
+const CONSULATES = Object.entries(CONSULATE_COUNTRY)
+  .map(([id, country]) => ({ id, name: postNameFromSlug(id), country }))
+  .map(({ id, name, country }) => ({ id, label: country === name ? name : `${name}, ${country}` }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+const CONSULATE_HELP = `The interview letter names it. Your dates count in that consulate's figures. If your timeline is in the public lists, its row names the consulate only once at least ${CONSULATE_NAMED_AT} listed timelines name it.`;
+
 /** A consulate's 221(g), its reason and the documents sent; the passport and the entry have the screen after the visa. */
 const HOLD_FIELDS: readonly Field[] = ["consularAdminProcessingOn", "holdReason", "consularDocumentsSentOn"];
 const ARRIVAL_FIELDS: readonly Field[] = ["passportReturnedOn", "usEntryOn"];
@@ -191,6 +206,7 @@ function extrasFor(route: string, basis: Basis, form: TimelineInput): typeof EXT
   const ids = (kind: FigureDate["kind"]) => figure.filter((f) => f.kind === kind).map((f) => f.id);
   return [
     ...EXTRAS.filter((x) => !(x.employment && basis === "family")),
+    ...(HELD_STATUS_OPEN && takesHeldStatus({ category: form.category, route }) ? [{ key: "heldStatus", label: "The status you hold while you wait", picture: "passport" as const, fields: ["heldStatus" as const] }] : []),
     ...(ids("denial").length ? [{ key: "denial", label: "A denial from USCIS", picture: "email" as const, fields: ids("denial") }] : []),
     ...(ids("interview").length ? [{ key: "i130Interview", label: "An interview on the I-130", picture: "find" as const, fields: ids("interview") }] : []),
     ...(ids("notice").length && !interviewAnswered(form) && form.interview !== "waived"
@@ -284,6 +300,7 @@ function planFor(form: TimelineInput, c: Context): Item[] {
         if (!abroad) items.push({ key: "office", fields: ["fieldOffice", "officeMovedOn"], after });
         // Abroad, the National Visa Center's steps sit between the petition and the interview.
         if (NVC_TIMELINE_OPEN && abroad) for (const n of NVC_DATES) items.push({ key: n.id, fields: [n.id], dates: [n.id], after });
+        if (CONSULATE_OPEN && abroad) items.push({ key: "consulate", fields: ["consulate"], after });
         items.push(
           abroad
             ? {
@@ -750,7 +767,7 @@ export function TimelineQuestions({
           </>
         );
       case "afterOffice":
-        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", "Your interview notice or a transfer notice names it. The public list doesn't show it.");
+        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", `Your interview notice or a transfer notice names it. ${AFTER_CARD_OFFICE_OPEN ? `If your timeline is in the public lists, its row names the office only once at least ${AFTER_CARD_OFFICE_NAMED_AT} listed timelines name it.` : "The public list doesn't show it."}`);
       case "asylumOffice":
         return menu("asylumOffice", "Which asylum office has the case?", ASYLUM_OFFICE_CHOICES, "Not sure", "The office's letters to you name it.");
       case "category":
@@ -842,6 +859,8 @@ export function TimelineQuestions({
             ) : null}
           </>
         );
+      case "consulate":
+        return menu("consulate", "Which consulate has the case?", CONSULATES, "Not sure", CONSULATE_HELP);
       case "interview": {
         // Abroad the visa shares the interview's screen; it's hidden while the interview is "Not yet".
         const visa = i.pair?.decision;
@@ -940,6 +959,8 @@ export function TimelineQuestions({
         );
       case "filedBy":
         return choices("filedBy", "Who filed it", FILERS, form.filedBy, (v) => choose("filedBy", v), skipChip("Not saying", () => skipChoice("filedBy")), DETAIL_HELP);
+      case "heldStatus":
+        return menu("heldStatus", "The status you hold while you wait", HELD_STATUSES, "Not saying", `Leave it if yours isn't here. It's used only in totals over at least ${METRIC_MIN_N} people, never on your timeline's row.`);
       case "extras":
         return (
           <div role="group" aria-labelledby={qid("extras")}>
@@ -1110,6 +1131,8 @@ export function TimelineQuestions({
         ];
       case "office":
         return [...row("USCIS office", OFFICES.find((o) => o.code === form.fieldOffice)?.label, `${uid}-fieldOffice`), ...day("officeMovedOn", "Moved to the office")];
+      case "consulate":
+        return row("Consulate", CONSULATES.find((o) => o.id === form.consulate)?.label, `${uid}-consulate`);
       case "interview":
         return [
           ...row("The interview", label(INTERVIEW_OUTCOMES, form.interview)),
@@ -1131,6 +1154,8 @@ export function TimelineQuestions({
         return row("Your work is mostly", label(WORK_SECTORS, form.workSector));
       case "filedBy":
         return row("Who filed it", label(FILERS, form.filedBy));
+      case "heldStatus":
+        return row("Status you hold", label(HELD_STATUSES, form.heldStatus), `${uid}-heldStatus`);
       case "extras":
       case "share":
         return [];

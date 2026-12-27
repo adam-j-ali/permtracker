@@ -212,6 +212,7 @@ def timeline_record(row: dict) -> dict:
     rfe = _rfes_by_form(row)
     i140_rfe, i485_rfe = rfe.get("i140", {}), rfe.get("i485", {})
     noid = _rfes_by_form(row, noid=True)
+    held = None if consular else row.get("heldStatus")
     return {
         "source": "timeline", "key": str(row["id"]), "checked": True, "shows": bool(row.get("public")),
         "as_of": _et_day(row.get("updatedAt")),
@@ -265,6 +266,12 @@ def timeline_record(row: dict) -> dict:
         "consular_admin_processing": row.get("consularAdminProcessingOn") if consular else None,
         "hold_reason": row.get("holdReason") if consular else None,
         "consular_documents_sent": row.get("consularDocumentsSentOn") if consular else None,
+        # The consulate its author picked from the site's list (CONSULATE_OPEN there), by its page's address segment, for
+        # that consulate's own figures alone.
+        "consulate": row.get("consulate") if consular else None,
+        # The status its author holds while waiting in the US (HELD_STATUS_OPEN there), and whether they had an RFE, dated or
+        # not, for the totals by status alone. Convex sends it on one timeline a person.
+        "held_status": held, "held_rfe": ("yes" if rfe else "no") if held else None,
         "passport_returned": row.get("passportReturnedOn") if consular else None,
         "us_entry": row.get("usEntryOn") if consular else None,
         "consular_outcome": None if not consular else "issued" if approved else "221g" if row.get("consularAdminProcessingOn") else None,

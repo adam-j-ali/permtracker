@@ -34,6 +34,7 @@ let asks: { status: string; data?: { email: string; hasPassword: boolean } } = {
 vi.mock("convex/react", () => ({
   useAction: (ref: Parameters<typeof getFunctionName>[0]) => (getFunctionName(ref) === "deleteNow:check" ? mockCheck : mockImmediateDelete),
   useQuery_experimental: () => asks,
+  useMutation: () => vi.fn().mockResolvedValue(false),
 }));
 
 const mockToastSuccess = vi.fn();

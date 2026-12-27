@@ -40,6 +40,8 @@ const SENSITIVE_FIELDS = new Set([
   "sessionToken",
   "refreshToken",
   "accessToken",
+  // A browser's push address and its keys: the log would outlive one that was turned off
+  "pushSubscription",
 ]);
 
 /**
@@ -150,8 +152,9 @@ export function calculateChanges(
       const oldSerialized = serializeValue(oldValue, field);
       const newSerialized = serializeValue(newValue, field);
 
-      // Deep comparison using custom serialization that handles BigInt
-      if (oldSerialized !== newSerialized) {
+      // A redacted field is compared before it's redacted, so one secret swapped for another is logged as a change too.
+      const swapped = SENSITIVE_FIELDS.has(field) && serializeValue(oldValue) !== serializeValue(newValue);
+      if (oldSerialized !== newSerialized || swapped) {
         changes.push({
           field,
           oldValue: oldSerialized,

@@ -9,6 +9,7 @@ import { cutoffName, type AlertChart } from "./bulletinChartWords";
 import { cutoffWords } from "./bulletinPushWords";
 import { seriesLabel } from "./mailKinds";
 import { monthLabel } from "./newsletterCompose";
+import { parseCutoff } from "./perm/calculators/priorityDate";
 
 /**
  * A bulletin cell in words: State's "C" and "U" spelled out, a date spelled as its browser notification spells it
@@ -18,6 +19,21 @@ export function cutoffInWords(cutoff: string): string {
   if (cutoff === "C") return "Current (open to every priority date)";
   if (cutoff === "U") return "Unavailable (no visa numbers)";
   return cutoffWords(cutoff);
+}
+
+/** Which way a bulletin cell went: along the calendar, or in and out of "C" (every date) and "U" (none). */
+export type CutoffWay = "forward" | "back" | "current" | "limited" | "closed" | "open" | "moved";
+
+/** The way from one cell to the next, as State printed them; "moved" when either can't be read. */
+export function cutoffWay(from: string, to: string): CutoffWay {
+  const was = parseCutoff(from);
+  const now = parseCutoff(to);
+  if (!was || !now) return "moved";
+  if (now.kind === "current") return "current";
+  if (now.kind === "unavailable") return "closed";
+  if (was.kind === "current") return "limited";
+  if (was.kind === "unavailable") return "open";
+  return now.iso > was.iso ? "forward" : now.iso < was.iso ? "back" : "moved";
 }
 
 /** A DOL case's move: which case, then what it was and what it is. `noun` is `programNoun` ("PERM case"). */

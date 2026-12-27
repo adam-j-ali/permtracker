@@ -16,6 +16,7 @@ import { endSessions } from "./lib/accountLock";
 import { recordError } from "./lib/errorRecording";
 import { GOOGLE_KEYS_URL, readSecurityToken, TOKEN_MAX_CHARS } from "./lib/googleSecurityToken";
 import { createLogger } from "./lib/logging";
+import { stopPush } from "./lib/pushAddress";
 import { serverDoorOpen } from "./lib/serverDoor";
 import { easternDay } from "./lib/time";
 
@@ -136,7 +137,10 @@ export const apply = internalMutation({
           break;
         case "account-disabled":
           // Any other reason leaves the person as they are: Google itself stops that Google sign-in.
-          if (event.reason === "hijacking") await end();
+          if (event.reason === "hijacking") {
+            await end();
+            await stopPush(ctx, userId);
+          }
           break;
         case "tokens-revoked": {
           const mine = await ctx.db.query("googleSecuritySeen").withIndex("by_key", (q) => q.eq("key", ourDoing(userId))).order("desc").first();

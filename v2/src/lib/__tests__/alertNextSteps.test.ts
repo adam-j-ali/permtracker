@@ -197,7 +197,8 @@ describe("what comes next after a case alert", () => {
     expect(hrefs({ program: "pwd", status: "DETERMINATION ISSUED", isFinal: true })).not.toContain(queue);
     expect(hrefs({ program: "lca", status: "IN PROCESS", isFinal: false })).not.toContain(queue);
     expect(hrefs({ program: "pwd", status: "IN PROCESS", isFinal: false })).toContain(queue);
-    expect(hrefs({ program: "lca", status: "CERTIFIED", isFinal: true })).toEqual(["https://permtracker.app/methodology"]);
+    // A decided case's email carries no figure to source.
+    expect(hrefs({ program: "lca", status: "CERTIFIED", isFinal: true })).toEqual([]);
     // An RFI names its own stage page first (every open RFI, how long, where they went), then the step-by-step path.
     const rfi = hrefs({ program: "perm", status: "RFI ISSUED", isFinal: false });
     expect(rfi[0]).toBe("https://permtracker.app/perm-rfi-audit/rfi-issued");

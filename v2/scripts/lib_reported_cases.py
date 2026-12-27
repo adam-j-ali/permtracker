@@ -133,8 +133,16 @@ FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 # compared, never stored with a case and on no list, unlike `interview_scheduled`, the same day from a public report.
 # The two after it: how a notice of intent to deny on the form ended, by its author's own word (NOID_ENDS), read only by
 # the count of those notices.
-FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end")
+# Then the consulate a timeline's author picked (CONSULATE_OPEN), read only by that consulate's own figures, and never
+# `post`, the consulate a public report names.
+# The last two: the status its author holds while waiting (HELD_STATUS_OPEN), and whether that person had a request for
+# evidence, read only by the totals by status (lib_reported_summary.held_status_view), and never `nonimmigrant_status`,
+# what a public sheet's row says.
+FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end", "consulate", "held_status", "held_rfe")
+# convex/lib/communityTimeline.ts HELD_STATUSES.
+HELD_STATUSES = ("h1b", "h4", "l", "f", "j", "o", "tn", "e")
 NOID_ENDS = ("approved", "denied", "pending")
+PLACE_RE = re.compile(r"^[a-z0-9-]{2,60}$")
 
 DECISIONS = ("approved", "denied", "withdrawn", "pending")
 # A consulate's outcomes: a 221(g) is a hold for more documents, after which the visa is issued or refused.
@@ -227,6 +235,12 @@ def check_record(r: dict) -> None:
         raise ValueError(f"interview_told must be YYYY-MM-DD, got {told!r}")
     if told:
         dt.date.fromisoformat(told)
+    if r.get("consulate") is not None and not (isinstance(r["consulate"], str) and PLACE_RE.match(r["consulate"])):
+        raise ValueError(f"consulate must be its page's address segment, got {r['consulate']!r}")
+    if r.get("held_status") is not None and r["held_status"] not in HELD_STATUSES:
+        raise ValueError(f"held_status must be one of {HELD_STATUSES}, got {r['held_status']!r}")
+    if r.get("held_rfe") is not None and r["held_rfe"] not in ("yes", "no"):
+        raise ValueError(f"held_rfe must be yes or no, got {r['held_rfe']!r}")
     for f in ("i140_noid_end", "i485_noid_end"):
         if r.get(f) is not None and r[f] not in NOID_ENDS:
             raise ValueError(f"{f} must be one of {NOID_ENDS}, got {r[f]!r}")

@@ -1,7 +1,7 @@
 import { Link, Text } from "react-email";
 
 import type { AlertUseOffer } from "../../../convex/lib/alertUses";
-import { SANS_STACK } from "./QueueStamp";
+import { SANS_STACK } from "./fonts";
 
 /** One line asking whether an alert may tell a new thing too, and the link that says yes (convex/lib/alertUses.ts). */
 export function OfferLine({ offer }: { offer: AlertUseOffer | null }) {

@@ -30,6 +30,7 @@ import { moveAddress } from "./lib/addressMove";
 import { getAdminEmail } from "./lib/admin";
 import { getCurrentUserIdOrNull, getUserByEmail, isEmailVerified } from "./lib/auth";
 import { getAuthSessionId } from "./lib/authUserId";
+import { stopPush } from "./lib/pushAddress";
 import { chargeAuthMail, recordAuthSend } from "./lib/authMailGate";
 import { codeAsSent, generateSecureOTP } from "./lib/crypto";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
@@ -195,13 +196,13 @@ export const request = action({
 
     // The sign-in codes' own limits, counted before anything leaves; a full one throws in words the form shows.
     await chargeAuthMail(ctx, to);
-    const [{ render }, { VerificationCode }] = await Promise.all([import("react-email"), import("../src/emails/VerificationCode")]);
+    const [{ htmlAndText }, { VerificationCode }] = await Promise.all([import("./lib/emailRender"), import("../src/emails/VerificationCode")]);
     // Never queued: a code that arrives late is useless.
     const sent = await getResend().emails.send({
       from: "PERM Tracker <noreply@permtracker.app>",
       to: [to],
       subject: "PERM Tracker: Confirm your new email",
-      html: await render(VerificationCode({ code, use: "email-change" })),
+      ...(await htmlAndText(VerificationCode({ code, use: "email-change" }))),
     });
     if (sent.error) {
       await recordError(ctx, "action", "emailMove.request", new Error(`Resend: ${sent.error.name}`));
@@ -388,6 +389,7 @@ export const undo = internalMutation({
     await dropCodes(ctx, user._id);
     for (const m of await movesOf(ctx, user._id)) if (m.movedAt >= move.movedAt) await ctx.db.delete(m._id);
     await endSessions(ctx, user._id);
+    await stopPush(ctx, user._id);
     if (current !== back) await ctx.scheduler.runAfter(0, internal.marketingEmail.moveContact, { from: current, to: back });
     return { google: googles.some((g) => g._creationTime < move.movedAt) };
   },

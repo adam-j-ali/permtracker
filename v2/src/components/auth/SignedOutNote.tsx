@@ -5,6 +5,7 @@ import type { BoldPictureName } from "@/lib/boldPictures";
 const PICTURE: Record<SignedOutReason, BoldPictureName> = {
   idle: "wait",
   chosen: "safe",
+  quiet: "safe",
   elsewhere: "safe",
   ended: "safe",
   deletion: "date",

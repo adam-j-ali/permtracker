@@ -106,11 +106,13 @@ import {
   newClientLinkKey,
   ownCaseSharingOpen,
   ownShareRefusal,
+  sharedCasePath,
   sharedCaseLine,
+  sharedDatesOpen,
   sharedVisaStepOpen,
   CLIENT_CASE_FIELDS,
 } from "./lib/clientCaseLinks";
-import { ROWS_PER_CASE, accountAlertAddress, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
+import { ROWS_PER_CASE, accountAlertAddress, casesSharedIn, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isEmailBlocked } from "./lib/emailBlocklist";
 import { recordError } from "./lib/errorRecording";
@@ -538,7 +540,7 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
       const { render } = await import("react-email");
       const { ClientCaseInvite } = await import("../src/emails/ClientCaseInvite");
       html = await render(
-        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen(), maySuggest: !admitted.own && clientSuggestsOpen() }),
+        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen(), maySuggest: !admitted.own && clientSuggestsOpen(), showsDates: !admitted.own && sharedDatesOpen() }),
       );
     } catch (error) {
       await recordError(ctx, "action", "clientCaseLinks.sendInvitation.render", error);
@@ -647,7 +649,7 @@ const invitationV = v.union(
   /** Another account accepted it. */
   v.object({ state: v.literal("used") }),
   /** Waiting for an answer. Past `expiresAt`, the page says it expired and `accept` refuses it. */
-  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean(), maySuggest: v.boolean() }),
+  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean(), showsDates: v.boolean(), maySuggest: v.boolean() }),
 );
 
 /**
@@ -677,6 +679,7 @@ export const invitation = query({
       expiresAt: row.expiresAt,
       mayShowAccount: row.ownShare !== true && firmSeesAccountOpen(),
       maySuggest: row.ownShare !== true && clientSuggestsOpen(),
+      showsDates: row.ownShare !== true && sharedDatesOpen(),
     };
   },
 });
@@ -819,6 +822,33 @@ export const sharedWithMe = query({
     }
     return out;
   },
+});
+
+/**
+ * The cases a firm shares with the caller, as their page reads them (clientCaseView), for the caller's own calendar and
+ * search box. Empty while SHARED_DATES_OPEN is off (casesSharedIn).
+ */
+export const sharedDates = query({
+  args: {},
+  returns: v.array(v.object({ linkId: v.id("clientCaseLinks"), title: v.string(), sharedBy: v.string(), acceptedAt: v.number(), case: clientCaseV })),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return [];
+    return (await casesSharedIn(ctx, userId)).map(({ row, caseDoc }) => ({
+      linkId: row._id,
+      title: caseTitle({ employerName: caseDoc.employerName, caseNumber: caseDoc.caseNumber }),
+      sharedBy: row.sharedBy,
+      acceptedAt: row.acceptedAt ?? row.invitedAt,
+      case: clientCaseView(caseDoc),
+    }));
+  },
+});
+
+/** The shared cases the Monday email may still name for `userId`, by their pages: read again just before it goes. */
+export const sharedPagesOf = internalQuery({
+  args: { userId: v.id("users") },
+  returns: v.array(v.string()),
+  handler: async (ctx, { userId }) => (await casesSharedIn(ctx, userId)).map(({ row }) => sharedCasePath(row._id)),
 });
 
 const alertsV = v.object({

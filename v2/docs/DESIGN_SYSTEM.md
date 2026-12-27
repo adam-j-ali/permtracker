@@ -314,6 +314,28 @@ occupation card is its kind and name beside a drawn manila case folder with the 
 - Cards in a grid take their own height when one holds far less (`items-start`); a lone last field or filter spans its
   row (the timeline form, `FilterableStatTable`'s wrapping row).
 
+## Emails
+
+Every email is one layout, `EmailLayout` (`src/emails/components`), and opens on what happened.
+
+- **The top.** The black band, then the hero: one short title in large type, which case or receipt under it. A status
+  fills it with that status's colour; news and a confirmation take the light blue; a welcome takes the solid lime. A
+  denial opens soft, with the red on its strip, and so does an account's deletion, with "deleted" in red (`red`). A code,
+  a security notice or a letter has no fill. No pale green.
+- **The greeting.** "Hi Jordan," (`Greeting`) opens the deadline reminders, the weekly email, the check-ins and the letters.
+- **What the reader picked** (`Picked`) is marked in lime inside the sentence that asks them to confirm it.
+- **A code's button** opens its page with the code typed in, never sent (`convex/lib/codeLink.ts`).
+- **One figure at most.** The was-and-now strip (`StatusRail`), the road (`StepStrip`, `RoadBar`), bars (`BarList`), the
+  date (`BigDate`) or figure tiles (`FigureTiles`). A drawing (`EmailPicture`) sits only on a confirmation, an invitation,
+  a welcome or product news, never beside a decision, a deadline or a code.
+- **One main button** (`MainButton`, lime), the other links as 44px lines, and at most one `NextStep` box.
+- **Text and touch.** 16px body, 14px at least, 44px targets, 4.5:1 in light and dark. The `<style>` in `EmailLayout` holds
+  the dark colours; each fill keeps its ink there.
+- **Mail apps.** Tables for layout, PNGs from our own site with a set width and empty alt text (the title says it), every
+  email readable with pictures off and well under Gmail's 102 KB. `scripts/email_pictures.mjs` makes the PNGs; the
+  site serves a new one before Convex sends an email that names it.
+- **The plain text** carries the same facts and links: `htmlAndText` makes it from the template, or the sender writes it.
+
 ## The gates
 
 | Test | Holds |

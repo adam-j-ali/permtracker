@@ -39,7 +39,7 @@ export function NextDue({ deadlines }: { deadlines: readonly CalendarEvent[] }) 
           return (
             <li key={e.id}>
               <NavLink
-                href={`/cases/${e.caseId}`}
+                href={e.href ?? `/cases/${e.caseId}`}
                 showLoading={false}
                 className="flex h-full flex-col gap-3 border-2 border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >

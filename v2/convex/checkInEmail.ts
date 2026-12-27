@@ -26,7 +26,6 @@
 import { v } from "convex/values";
 import { dolLinesValidator, readDolLines } from "./lib/dolCheck";
 import { finalActionValidator, readFinalActionJson } from "./lib/road/finalActionRead";
-import { render } from "react-email";
 
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -53,6 +52,7 @@ import { productUpdatesOff } from "./lib/productUpdates";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { isUserSuspended } from "./lib/suspension";
 import { easternDay, MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
+import { htmlAndText } from "./lib/emailRender";
 import { DaySevenCheckIn } from "../src/emails/DaySevenCheckIn";
 
 const log = createLogger("checkInEmail");
@@ -233,7 +233,7 @@ export const send = internalAction({
       return null;
     }
     const baseUrl = process.env.APP_URL || SITE_URL;
-    const html = await render(
+    const { html, text } = await htmlAndText(
       DaySevenCheckIn({ content, occasion: "checkIn", baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }),
     );
     const { error } = await sendOrQueue(ctx, "check-in", getResend(), {
@@ -242,6 +242,7 @@ export const send = internalAction({
       replyTo: REPLY_TO,
       subject: daySevenSubject(content, "checkIn"),
       html,
+      text,
     });
     if (error) {
       log.error("The check-in failed", { error: error.message });

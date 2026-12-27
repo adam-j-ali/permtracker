@@ -30,6 +30,7 @@ import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
@@ -52,7 +53,7 @@ import {
   isMonthForm,
   isReached,
   monthFollowRefusal,
-  monthTarget,
+  MONTH_ENDS, monthMail, monthTarget,
   telegramMonthOpen,
 } from "./lib/monthAlerts";
 
@@ -273,19 +274,25 @@ export const sendConfirmation = internalAction({
     const target = monthTarget(args.form);
     if (!target) return null;
     try {
-      const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "month-confirm");
+      const confirmUrl = actionUrl("/month-alert/confirm", await makeUnsubscribeToken(args.email, unsubscribeSecret(), "month-confirm"));
+      const asked = `You asked PERM Tracker to email you when ${target.reaches(args.month)}.`;
+      const html = await renderOrTextOnly(ctx, "monthAlerts.sendConfirmation.render", async () => {
+        const { FollowConfirm } = await import("../src/emails/FollowConfirm");
+        return FollowConfirm({ kind: "month", asked, picks: target.picks(args.month), promise: target.promise, also, confirmUrl });
+      });
       const result = await sendOrQueue(ctx, "month-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
         subject: confirmSubject(args.form, args.month),
+        html,
         text: [
-          `You asked PERM Tracker to email you when ${target.reaches(args.month)}.`,
+          asked,
           "",
           target.promise,
           "",
           ...(also.length > 0 ? [`The same click also confirms: ${also.join(", ")}`, ""] : []),
           "Confirm here:",
-          actionUrl("/month-alert/confirm", token),
+          confirmUrl,
           "",
           "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
@@ -514,17 +521,22 @@ export const sendForForm = internalAction({
         const subject = target.subject(f.month);
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "month", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `month:${f.id}`);
+        const html = await renderOrTextOnly(ctx, "monthAlerts.sendForForm.render", async () => {
+          const { FollowNews } = await import("../src/emails/FollowNews");
+          return FollowNews(monthMail(target, f.month, reached, asOf, prefsUrl));
+        });
         const result = await deliverAlert(ctx, {
           email: f.email,
           kind: "month",
           ref: sendRef(f.id),
           subject,
+          html,
           text: [
             ...target.news(f.month, reached, asOf),
             "",
             ...target.links(f.month).map(([label, path]) => `${label}: ${SITE_URL}${path}`),
             "",
-            "This was the one email for this follow, so it ends here.",
+            MONTH_ENDS,
             `All your email settings: ${prefsUrl}`,
             TEXT_LEGAL_LINE,
           ].join("\n"),

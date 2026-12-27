@@ -20,7 +20,7 @@
  * @module convex/inquiryReminders
  */
 import { v } from "convex/values";
-import { render } from "react-email";
+import { htmlAndText } from "./lib/emailRender";
 
 import type { UscisPosted } from "../src/lib/uscisPosted";
 import { InquiryReminder } from "../src/emails/InquiryReminder";
@@ -205,12 +205,13 @@ export const send = internalAction({
       return null;
     }
     const baseUrl = process.env.APP_URL || SITE_URL;
-    const html = await render(InquiryReminder({ content, baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }));
+    const { html, text } = await htmlAndText(InquiryReminder({ content, baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }));
     const { error } = await sendOrQueue(ctx, "inquiry-reminder", getResend(), {
       from: FROM_EMAIL,
       to: [to],
       subject: inquiryReminderSubject(content),
       html,
+      text,
     });
     if (error) {
       log.error("An inquiry reminder failed", { error: error.message });

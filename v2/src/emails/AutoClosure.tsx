@@ -1,20 +1,11 @@
 /**
- * AutoClosure Email Template
- * Sent when a case is automatically closed due to missed deadlines.
- *
- * Features:
- * - Urgent styling with red urgency bar
- * - Clear reason for closure
- * - Case details
- * - CTA to view case
+ * A saved case the app closed because a deadline passed: which one, the deadline, why it ends the case, and that it can
+ * be reopened.
  */
-
-import { Text, Section } from "react-email";
-import { EmailLayout, EmailButton, EmailHeader } from "./components";
-import { labelStyle, valueStyle, detailsSectionStyle, ctaSectionStyle } from "./components/emailStyles";
+import { EmailLayout, Facts, MainButton, Para, Small, WhichCase } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
-import { caseInSentence, shownWorker } from "../../convex/lib/caseLabel";
-import { TermNotes } from "./components/TermNotes";
+import { caseInSentence } from "../../convex/lib/caseLabel";
+import { termNotes } from "../lib/emailTerms";
 
 export interface AutoClosureProps {
   /** Beneficiary name */
@@ -35,10 +26,6 @@ export interface AutoClosureProps {
   caseNumber?: string;
 }
 
-/**
- * Email template for auto-closure notifications.
- * Uses urgent styling to clearly communicate the case has been closed.
- */
 export function AutoClosure({
   beneficiaryName,
   companyName,
@@ -49,115 +36,32 @@ export function AutoClosure({
   caseUrl,
   caseNumber,
 }: AutoClosureProps) {
-  const previewText = `Case closed automatically: ${caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName, roadName }, "your case")}`;
-
+  const who = caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName, roadName }, "your case");
   return (
-    <EmailLayout previewText={previewText}>
-      <EmailHeader
-        title="Case closed automatically"
-        subtitle={caseNumber ? `Case #${caseNumber}` : undefined}
-        urgency="urgent"
+    <EmailLayout
+      previewText={`Case closed automatically: ${who}`}
+      hero={{
+        title: "We closed this case: a deadline passed",
+        line: <WhichCase what={who === "your case" ? "Your case" : who} number={caseNumber} />,
+        tint: "bad",
+      }}
+    >
+      <Facts
+        rows={[
+          { label: "Deadline", value: violationType },
+          { label: "Closed on", value: closedAt },
+        ]}
       />
-
-      <Section style={detailsSectionStyle}>
-        {roadName ? (
-          <>
-            <Text className="em-text-secondary" style={labelStyle}>Case</Text>
-            <Text className="em-text" style={valueStyle}>{roadName}</Text>
-          </>
-        ) : null}
-
-        {beneficiaryName ? (
-          <>
-            <Text className="em-text-secondary" style={labelStyle}>Foreign worker</Text>
-            <Text className="em-text" style={valueStyle}>{shownWorker(beneficiaryName)}</Text>
-          </>
-        ) : null}
-
-        {companyName ? (
-          <>
-            <Text className="em-text-secondary" style={labelStyle}>Company</Text>
-            <Text className="em-text" style={valueStyle}>{companyName}</Text>
-          </>
-        ) : null}
-      </Section>
-
-      {/* Closure reason box */}
-      <Section className="em-closure-box" style={styles.closureBox}>
-        <Text className="em-closure-title" style={styles.closureTitle}>Closure reason</Text>
-        <Text className="em-closure-type" style={styles.closureType}>{violationType}</Text>
-        <Text className="em-closure-reason" style={styles.closureReason}>{reason}</Text>
-      </Section>
-
-      <TermNotes texts={[violationType, reason]} />
-      <Section style={styles.timestamp}>
-        <Text className="em-text-secondary" style={styles.timestampText}>Closed on {closedAt}</Text>
-      </Section>
-
-      <Section className="em-info-box" style={styles.infoBox}>
-        <Text className="em-info-text" style={styles.infoText}>
-          This case was closed automatically because a critical deadline was
-          missed. If that&apos;s a mistake, you can reopen the case from its
-          details page.
-        </Text>
-      </Section>
-
-      <Section style={ctaSectionStyle}>
-        <EmailButton href={caseUrl}>View case</EmailButton>
-      </Section>
+      <Para>{reason}</Para>
+      <Para>If that’s a mistake, you can reopen the case from its details page.</Para>
+      <MainButton href={caseUrl}>View case</MainButton>
+      {termNotes([violationType, reason]).map((note) => (
+        <Small key={note}>{note}</Small>
+      ))}
     </EmailLayout>
   );
 }
 
-const styles = {
-  closureBox: {
-    backgroundColor: "#fef2f2",
-    padding: "20px",
-    border: "2px solid #dc2626",
-    marginBottom: "24px",
-  },
-  closureTitle: {
-    color: "#991b1b",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    margin: "0 0 8px 0",
-  },
-  closureType: {
-    color: "#dc2626",
-    fontSize: "18px",
-    fontWeight: "700" as const,
-    margin: "0 0 8px 0",
-  },
-  closureReason: {
-    color: "#7f1d1d",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "0",
-  },
-  timestamp: {
-    textAlign: "center" as const,
-    marginBottom: "16px",
-  },
-  timestampText: {
-    color: "#71717a",
-    fontSize: "14px",
-    margin: "0",
-  },
-  infoBox: {
-    backgroundColor: "#f4f4f5",
-    padding: "16px",
-    border: "2px solid #e4e4e7",
-    marginBottom: "24px",
-  },
-  infoText: {
-    color: "#52525b",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "0",
-  },
-} as const;
-
-/** Preview props for React Email dev server. */
 AutoClosure.PreviewProps = {
   beneficiaryName: "A. Rivera",
   companyName: "Globex Corporation",

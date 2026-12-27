@@ -7,9 +7,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { getFunctionName } from "convex/server";
 
 const useQuery = vi.fn();
-vi.mock("convex/react", () => ({ useQuery: (...args: unknown[]) => useQuery(...args) }));
+/** The cases a firm shares with the account (clientCaseLinks.sharedDates), apart from the account's own. */
+const shared = vi.fn((..._args: unknown[]): unknown => []);
+vi.mock("convex/react", () => ({
+  useQuery: (fn: never, ...args: unknown[]) => {
+    const answer = getFunctionName(fn) === "clientCaseLinks:sharedDates" ? shared : useQuery;
+    return answer(fn, ...args);
+  },
+}));
 
 import { SearchPalette } from "../SearchPalette";
 import { AppSearchPalette } from "../AppSearchPalette";

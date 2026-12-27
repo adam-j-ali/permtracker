@@ -1,7 +1,9 @@
 
 "use client";
 
-import { calendarCaseWords, liveCases, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
+import { calendarCaseWords, liveCases, sharedCalendarRow, sharedCaseName, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
+import { sharedCasePath } from "@convex/lib/clientCaseLinks";
+import { isCaseComplete } from "@convex/lib/perm/statusTypes";
 import { BackToMine } from "@/components/layout/BackToMine";
 import { personThenJob } from "@convex/lib/caseLabel";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
@@ -202,10 +204,11 @@ function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   const calendarRows = useQuery(api.calendar.getCalendarEvents, {});
   const profile = useQuery(api.users.currentUserProfile);
-  if (cases === undefined || calendarRows === undefined) return <CalendarSkeleton />;
+  const shared = useQuery(api.clientCaseLinks.sharedDates, {});
+  if (cases === undefined || calendarRows === undefined || shared === undefined) return <CalendarSkeleton />;
   const rows = cases as unknown as AccountCase[];
-  if (liveCases(rows).length === 0) return <CaseManagerCalendar />;
-  return <MyCalendar cases={rows} calendarRows={calendarRows} today={readerToday()} onShowAll={onShowAll} sync={<GoogleSyncLink profile={profile} quiet />} />;
+  if (liveCases(rows).length === 0 && !shared.some((s) => s.case.caseStatus !== "closed")) return <CaseManagerCalendar />;
+  return <MyCalendar cases={rows} calendarRows={calendarRows} shared={shared} today={readerToday()} onShowAll={onShowAll} sync={<GoogleSyncLink profile={profile} quiet />} />;
 }
 
 /** Every deadline for someone waiting: the same calendar, each case named as their own calendar names it. */
@@ -234,6 +237,13 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       showCompleted,
       showClosed,
     }),
+  );
+
+  // The cases a firm shares with this account, by the same two choices. Each opens its shared page.
+  const shared = useQuery(api.clientCaseLinks.sharedDates, {});
+  const sharedShown = useMemo(
+    () => (shared ?? []).filter((s) => (showCompleted || !isCaseComplete(s.case)) && (showClosed || s.case.caseStatus !== "closed")),
+    [shared, showCompleted, showClosed],
   );
 
   // Nothing open: whether there's a closed or completed case to offer, or no case at all. Asked only then.
@@ -278,7 +288,12 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     const dataMap: CaseDataMap = new Map();
 
     // Transform each case to calendar events
-    const allEvents = calendarCases.flatMap((caseData) => {
+    const sharedWords = new Map(
+      sharedShown.map((s) => [s.linkId as string, { ownName: sharedCaseName(s), href: sharedCasePath(s.linkId) }]),
+    );
+    const allEvents = [...calendarCases, ...sharedShown.map(sharedCalendarRow)].flatMap((caseData) => {
+      const own: CalendarCaseWords | undefined = sharedWords.get(String(caseData.id)) ?? words?.get(String(caseData.id));
+
       // Skip hidden cases
       if (hiddenCaseIds.has(String(caseData.id))) {
         return [];
@@ -291,15 +306,14 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         beneficiaryIdentifier: caseData.beneficiaryIdentifier,
         positionTitle: caseData.positionTitle,
         caseStatus: caseData.caseStatus,
-        ...(words?.get(String(caseData.id))?.ownName ? { ownName: words.get(String(caseData.id))!.ownName } : {}),
+        ...(own?.ownName ? { ownName: own.ownName } : {}),
       });
 
       // Every field the row carries, as the event mapper reads it
       const calendarCaseData = toCalendarCaseData(caseData);
 
-      const own = words?.get(String(caseData.id));
-      // Someone waiting knows whose case it is: theirs carries the name their own calendar gives it. A firm's carries the
-      // person, so two cases at one employer are told apart.
+      // Someone waiting knows whose case it is, and a shared one says who shares it: theirs carry those names. A firm's
+      // carries the person, so two cases at one employer are told apart.
       const whose = own ?? { person: personThenJob(caseData)[0] };
       return caseToCalendarEvents(calendarCaseData).map((event) => ({ ...event, ...whose }));
     });
@@ -310,7 +324,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     );
 
     return { events: filteredEvents, caseDataMap: dataMap };
-  }, [calendarCases, preferences, words]);
+  }, [calendarCases, sharedShown, preferences, words]);
 
   // The header counts deadlines only; recorded dates (a filed PWD, a placed
   // ad) sit on the calendar too but are not something still to meet.
@@ -324,7 +338,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   }
 
   // Loading state
-  if (calendarCases === undefined || preferences === undefined) {
+  if (calendarCases === undefined || preferences === undefined || shared === undefined) {
     return <CalendarSkeleton />;
   }
 
@@ -332,7 +346,8 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   const somethingHidden = preferences.hiddenCases.length > 0 || preferences.hiddenDeadlineTypes.length > 0;
 
   // No case at all: the panel below holds the one button, and there's nothing to filter or sync yet.
-  const noCase = calendarCases.length === 0 && (showingAll || everyCase?.length === 0);
+  const caseCount = calendarCases.length + sharedShown.length;
+  const noCase = calendarCases.length === 0 && shared.length === 0 && (showingAll || everyCase?.length === 0);
 
   return (
     <div
@@ -346,7 +361,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
           connect). */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <PageHeading
-          meta={calendarCases.length === 0 ? undefined : `${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${calendarCases.length} case${calendarCases.length !== 1 ? "s" : ""}`}
+          meta={caseCount === 0 ? undefined : `${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${caseCount} case${caseCount !== 1 ? "s" : ""}`}
           title="Calendar"
         />
         {/* On a phone the button to add a case stays beside the title, as on every other page, and Google's goes under. */}
@@ -376,7 +391,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       )}
 
       {/* Calendar, or what to do when there's nothing on it */}
-      {calendarCases.length === 0 ? (
+      {caseCount === 0 ? (
         noCase ? (
           <NothingToShow title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
             <Button onClick={() => pushWithProgress(router, "/cases/new")}>

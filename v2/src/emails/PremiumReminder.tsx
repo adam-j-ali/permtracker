@@ -10,9 +10,7 @@
  * stops it: the I-140's, or the H-1B and H-2's on a petition of those kinds (premiumReminderSwitch).
  */
 
-import { Link, Section, Text } from "react-email";
-import { EmailLayout } from "./components";
-import { EmailKeepWhole } from "./components/EmailKeepWhole";
+import { EmailLayout, MainButton, Para } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
 import { CLOCK_FROM_WORDS, PREMIUM_REFUND_ASK, premiumReminderSwitch, type PremiumReminderContent } from "../../convex/lib/premiumReminder";
@@ -72,77 +70,25 @@ export function PremiumReminder({
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
 }: PremiumReminderProps) {
   const l = lines(content);
+  const due = content.kind === "due";
   return (
-    <EmailLayout previewText={l.preview} settingsUrl={settingsUrl} footerText={footerOf(content)}>
-      <Section style={styles.intro}>
-        <Text className="em-text" style={styles.greeting}>
-          Hi {content.name},
-        </Text>
-        <Text className="em-text" style={styles.lead}>
-          <EmailKeepWhole>{l.lead}</EmailKeepWhole>
-        </Text>
-        {l.rest.map((line) => (
-          <Text key={line} className="em-text-body" style={styles.body}>
-            <EmailKeepWhole>{line}</EmailKeepWhole>
-          </Text>
-        ))}
-      </Section>
-
-      <Section style={styles.ctaSection}>
-        <Link href={`${baseUrl}${content.href}`} className="em-button-primary" style={styles.ctaButton}>
-          Open this case
-        </Link>
-      </Section>
-
-      <Section style={styles.signoff}>
-        <Text className="em-text" style={styles.signoffName}>
-          The PERM Tracker team
-        </Text>
-      </Section>
+    <EmailLayout
+      previewText={l.preview}
+      settingsUrl={settingsUrl}
+      footerText={footerOf(content)}
+      hero={{
+        title: due ? "USCIS’s premium processing deadline is today" : "The premium fee may be owed back",
+        line: content.petition.charAt(0).toUpperCase() + content.petition.slice(1),
+        tint: due ? "wait" : "aside",
+      }}
+    >
+      {[l.lead, ...l.rest].map((line) => (
+        <Para key={line}>{line}</Para>
+      ))}
+      <MainButton href={`${baseUrl}${content.href}`}>Open this case</MainButton>
     </EmailLayout>
   );
 }
-
-const styles = {
-  intro: { marginBottom: "12px" },
-  greeting: {
-    color: "#18181b",
-    fontSize: "20px",
-    fontWeight: "700" as const,
-    margin: "0 0 12px 0",
-  },
-  lead: {
-    color: "#18181b",
-    fontSize: "17px",
-    fontWeight: "700" as const,
-    lineHeight: "26px",
-    margin: "0 0 14px 0",
-  },
-  body: {
-    color: "#3f3f46",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 12px 0",
-  },
-  ctaSection: { textAlign: "center" as const, marginTop: "20px" },
-  ctaButton: {
-    display: "inline-block",
-    backgroundColor: "#2ECC40",
-    color: "#000001",
-    padding: "14px 28px",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    textDecoration: "none",
-    border: "2px solid #000001",
-  },
-  signoff: { marginTop: "20px" },
-  signoffName: {
-    color: "#18181b",
-    fontSize: "15px",
-    fontWeight: "700" as const,
-    margin: "0",
-  },
-} as const;
 
 /** Preview props for the React Email dev server: the day itself, on someone's own I-140. */
 PremiumReminder.PreviewProps = {

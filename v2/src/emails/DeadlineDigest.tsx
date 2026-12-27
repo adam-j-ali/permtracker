@@ -1,40 +1,19 @@
 /**
- * DeadlineDigest Email Template
+ * The day's deadline reminders: one email for every deadline that hit a reminder window today, across a person's cases.
  *
- * Daily consolidated deadline digest. Replaces the old one-email-per-deadline
- * blast: a user whose cases have N deadlines hitting a reminder window today now
- * gets ONE email listing all of them, grouped by urgency.
- *
- * Matches the WeeklyDigest (shared EmailLayout, urgency-
- * colored section banners, deadline rows). Unlike the weekly digest, this keeps a
- * "Coming up" (15+ days) section so the 14- and 30-day reminder intervals are
- * never dropped.
- *
- * Urgency colors:
- * - overdue:  #991B1B (dark red)
- * - urgent:   #DC2626 (red), 0-7 days
- * - upcoming: #C2410C (orange), 8-14 days
- * - later:    #2563EB (blue), 15+ days
+ * One deadline opens on what it is and how far off, with its day large and a button to the case. Several open on the
+ * count and the most urgent one, then every row, most urgent first, each its own link. No ask of any kind goes in here.
  */
-
-import { Text, Section, Link } from "react-email";
-import * as React from "react";
-import { EmailLayout } from "./components";
-import {
-  formatDateForDisplay,
-  formatRelativeDays,
-  getUrgencyColor,
-} from "../../convex/lib/digestHelpers";
-import type { DeadlineDigestItem } from "../../convex/lib/reminderDigest";
+import { BigDate, DeadlineList, distance, EmailLayout, Greeting, MainButton, Para, Small, URGENCY_TINT } from "./components";
+import { caseInSentence } from "../../convex/lib/caseLabel";
+import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
-import { urgencyHeadStyle, urgencyHeadText, urgencyRow, urgencyRowLast } from "./components/emailStyles";
-import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
-import { caseInSentence } from "../../convex/lib/caseLabel";
-import { TermNotes } from "./components/TermNotes";
+import type { DeadlineDigestItem } from "../../convex/lib/reminderDigest";
+import { termNotes } from "../lib/emailTerms";
 
 export interface DeadlineDigestProps {
-  /** First name (or display name) of the recipient. */
+  /** Who it's to, as the greeting says it. */
   userName: string;
   /** The user's triggered deadlines for today, sorted most-urgent-first. */
   items: DeadlineDigestItem[];
@@ -44,182 +23,45 @@ export interface DeadlineDigestProps {
   settingsUrl?: string;
 }
 
-type Urgency = DeadlineDigestItem["urgency"];
-
-/** Section order, label and banner colour, the WeeklyDigest's sections. The
- * colour carries the urgency; the label is in sentence case with no emoji. */
-const SECTIONS: ReadonlyArray<{ key: Urgency; label: string; color: string }> = [
-  { key: "overdue", label: "Overdue", color: "#991B1B" },
-  { key: "urgent", label: "This week", color: "#DC2626" },
-  { key: "upcoming", label: "Next week", color: "#C2410C" },
-  { key: "later", label: "Coming up", color: "#2563EB" },
-];
-
-export function DeadlineDigest({
-  userName,
-  items,
-  baseUrl = SITE_URL,
-  settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
-}: DeadlineDigestProps) {
+export function DeadlineDigest({ userName, items, baseUrl = SITE_URL, settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}` }: DeadlineDigestProps) {
   const words = digestItemWords(items);
-  const headline = words.headline;
-  const previewText = words.preview;
-
+  const first = items[0];
+  const only = items.length === 1 ? first! : null;
+  // A single hearing or notice has a headline of its own ("An immigration court hearing is coming up"); a plain
+  // deadline's is only a count, so its own name and distance say more.
+  const counted = /^1 (deadline|case date)\b/.test(words.headline);
+  const caseUrl = (i: DeadlineDigestItem) => `${baseUrl}/cases/${i.caseId}`;
   return (
-    <EmailLayout previewText={previewText} settingsUrl={settingsUrl}>
-      <Section style={styles.greeting}>
-        <Text className="em-text" style={styles.greetingText}>
-          Hi {userName},
-        </Text>
-        <Text className="em-text-secondary" style={styles.subhead}>
-          {headline}. Here&#39;s everything across your cases, most urgent first.
-        </Text>
-      </Section>
-
-      {SECTIONS.map(({ key, label, color }) => {
-        const sectionItems = items.filter((i) => i.urgency === key);
-        if (sectionItems.length === 0) return null;
-        return (
-          <Section key={key} style={styles.section}>
-            <Section className="em-banner" style={urgencyHeadStyle(color)}>
-              <Text className="em-text-white" style={urgencyHeadText}>
-                {`${label} (${sectionItems.length})`}
-              </Text>
-            </Section>
-            {sectionItems.map((item, i) => (
-              <DeadlineRow
-                key={`${item.caseId}-${item.deadlineType}-${item.deadlineDate}`}
-                item={item}
-                baseUrl={baseUrl}
-                last={i === sectionItems.length - 1}
-              />
-            ))}
-          </Section>
-        );
-      })}
-
-      <TermNotes texts={items.flatMap((i) => Object.values(i).filter((v): v is string => typeof v === "string"))} />
-      <Section style={styles.ctaSection}>
-        <Link href={`${baseUrl}/dashboard`} className="em-button-primary" style={styles.ctaButton}>
-          View all cases
-        </Link>
-      </Section>
+    <EmailLayout
+      previewText={words.preview}
+      settingsUrl={settingsUrl}
+      hero={{
+        title: only && counted ? `${only.deadlineType}: ${distance(only.daysUntil)}` : words.headline,
+        line: only ? caseInSentence(only, "Your case") : first ? `Most urgent: ${first.deadlineType}, ${distance(first.daysUntil)}.` : undefined,
+        tint: first ? URGENCY_TINT[first.urgency] : "blue",
+      }}
+    >
+      <Greeting name={userName} />
+      {only ? (
+        <>
+          <BigDate deadlineDate={only.deadlineDate} daysUntil={counted ? undefined : only.daysUntil} />
+          {counted ? null : <Para>{only.deadlineType}</Para>}
+          {only.note ? <Para>{only.note}</Para> : null}
+        </>
+      ) : (
+        <DeadlineList items={items.map((i) => ({ ...i, what: caseInSentence(i, "Your case"), href: caseUrl(i) }))} />
+      )}
+      <MainButton href={only ? caseUrl(only) : `${baseUrl}/dashboard`}>{only ? "Open this case" : "View all cases"}</MainButton>
+      {termNotes(items.flatMap((i) => [i.deadlineType, i.note])).map((note) => (
+        <Small key={note}>{note}</Small>
+      ))}
     </EmailLayout>
   );
 }
 
-/** A single deadline row — beneficiary at employer, type, date, days-left, View. */
-function DeadlineRow({ item, baseUrl, last }: { item: DeadlineDigestItem; baseUrl: string; last: boolean }) {
-  const daysClass =
-    item.urgency === "overdue" || item.urgency === "urgent"
-      ? "em-days-overdue"
-      : "em-days-warning";
-
-  return (
-    <Section className="em-deadline-row" style={last ? { ...urgencyRow, ...urgencyRowLast } : urgencyRow}>
-      <table width="100%" cellPadding="0" cellSpacing="0" role="presentation">
-        <tbody>
-          <tr>
-            <td style={styles.rowContent}>
-              <Text className="em-text" style={styles.caseName}>
-                {caseInSentence(item, "Your case")}
-              </Text>
-              <Text className="em-text-secondary" style={styles.deadlineType}>
-                {item.deadlineType}
-              </Text>
-              {item.note ? (
-                <Text className="em-text-secondary" style={styles.note}>
-                  {item.note}
-                </Text>
-              ) : null}
-            </td>
-            <td style={styles.dateCell}>
-              <Text className="em-text" style={styles.date}>
-                {formatDateForDisplay(item.deadlineDate)}
-              </Text>
-              <Text className={daysClass} style={{ ...styles.days, color: getUrgencyColor(item.urgency) }}>
-                {formatRelativeDays(item.daysUntil)}
-              </Text>
-            </td>
-            <td style={styles.actionCell}>
-              <Link href={`${baseUrl}/cases/${item.caseId}`} className="em-link-blue" style={styles.viewLink}>
-                View
-              </Link>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </Section>
-  );
-}
-
-/** Inline styles (email-client compatible), matching the WeeklyDigest aesthetic. */
-const styles = {
-  greeting: { marginBottom: "24px" },
-  greetingText: {
-    color: "#18181b",
-    fontSize: "20px",
-    fontWeight: "700" as const,
-    margin: "0 0 4px 0",
-  },
-  subhead: {
-    color: "#71717a",
-    fontSize: "14px",
-    lineHeight: "21px",
-    margin: "0",
-  },
-  section: { marginBottom: "24px" },
-  rowContent: { verticalAlign: "top" as const, paddingRight: "12px" },
-  caseName: {
-    color: "#18181b",
-    fontSize: "14px",
-    fontWeight: "600" as const,
-    margin: "0 0 2px 0",
-  },
-  deadlineType: { color: "#71717a", fontSize: "14px", margin: "0" },
-  note: { color: "#52525b", fontSize: "14px", lineHeight: "20px", margin: "4px 0 0 0" },
-  dateCell: {
-    // A date and its days each keep to one line on a phone: the name's column takes the wrapping.
-    whiteSpace: "nowrap" as const,
-    textAlign: "right" as const,
-    verticalAlign: "top" as const,
-    paddingRight: "12px",
-  },
-  date: {
-    color: "#18181b",
-    fontSize: "14px",
-    fontWeight: "600" as const,
-    margin: "0 0 2px 0",
-  },
-  days: { fontSize: "14px", fontWeight: "700" as const, margin: "0" },
-  actionCell: {
-    verticalAlign: "middle" as const,
-    textAlign: "right" as const,
-    width: "50px",
-  },
-  viewLink: {
-    color: "#2563eb",
-    fontSize: "14px",
-    fontWeight: "600" as const,
-    textDecoration: "underline",
-  },
-  ctaSection: { textAlign: "center" as const, marginTop: "8px" },
-  // The email's one main action, in the site's main-button lime with ink.
-  ctaButton: {
-    backgroundColor: "#2ECC40",
-    color: "#000001",
-    fontSize: "14px",
-    fontWeight: "700" as const,
-    textDecoration: "none",
-    padding: "14px 32px",
-    border: "2px solid #000001",
-    display: "inline-block",
-  },
-} as const;
-
 /** Preview props for React Email dev server. */
 DeadlineDigest.PreviewProps = {
-  userName: "Jake",
+  userName: "Jordan",
   baseUrl: SITE_URL,
   settingsUrl: `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
   items: [

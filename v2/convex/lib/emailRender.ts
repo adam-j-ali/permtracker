@@ -32,3 +32,13 @@ export async function renderOrTextOnly(
     return undefined;
   }
 }
+
+/**
+ * An email's HTML and its plain-text version, both from the one template, so the text part carries the same facts and
+ * links. For mail that has no hand-written text (the alerts have theirs, shared with Telegram and the push messages).
+ */
+export async function htmlAndText(email: ReactElement): Promise<{ html: string; text: string }> {
+  const { render, toPlainText } = await import("react-email");
+  const html = await render(email);
+  return { html, text: toPlainText(html, { selectors: [{ selector: "h1", options: { uppercase: false } }] }) };
+}

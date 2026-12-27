@@ -212,6 +212,19 @@ def main() -> int:
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     # Notices of intent to deny: apart from the RFEs, no figure under five, and people who aren't listed join by fives.
+    # By the status held: a public sheet's own words read as the form's families, a status the form doesn't offer and a family
+    # case in none, and the people who shared a timeline here (`quiet`) only by fives.
+    held = lambda said, n, days=300, **k: [{"category": "EB-2", "nonimmigrant_status": said, "i485_receipt": "2025-12-01",  # noqa: E731
+                                            "i485_decided": (dt.date(2025, 12, 1) + dt.timedelta(days=days + i)).isoformat(), "i485_decision": "approved", **k} for i in range(n)]
+    mine = lambda status, n, rfe="no", **k: held(None, n, held_status=status, held_rfe=rfe, **k)  # noqa: E731
+    on = dt.date(2026, 11, 20)
+    spelled = held("H1B", 1) + held("H-1B", 1) + held("h1b", 3) + held("F1 STEM OPT", 2) + held("F1/F2", 2) + held("F-2", 1) + held("TPS", 9) + held("B1/B2", 9) + held("L1 A/B", 4)
+    check([(x["id"], x["n"], x["asked"]) for x in rs.held_status_view(spelled, on, [])] == [("h1b", 5, None), ("f", 5, None)],
+          f"the sheets' spellings: {rs.held_status_view(spelled, on, [])}")
+    check(rs.held_status_view(held("H1B", 9, category="Family"), on, []) == [] and rs.held_status_view(held("H1B", 9, days=-60, i485_receipt="2024-01-05"), on, []) == [], "never a family case, nor one decided over a year ago")
+    check(rs.held_status_view(held("H1B", 4), on, mine("h1b", 4)) == [], "four beside four nobody listed are none")
+    got = rs.held_status_view(held("H1B", 5), on, mine("h1b", 4, "yes") + mine("h1b", 5, days=310))[0]
+    check((got["n"], got["asked"], got["rfes"]) == (10, 5, 4), f"nine join by five, the earliest decided first: {got}")
     noid = lambda end, n=1, **k: [{"category": "EB-2", "i140_rfe": "noid", "i140_decision": end, **k}] * n  # noqa: E731
     check(rs.noid_outcomes(noid("approved", 4) + [{"i140_rfe": "rfe", "i140_decision": "approved"}] * 9, []) is None, "four are no figure, however many RFEs")
     check(rs.noid_outcomes(noid("approved", 4), noid("denied", 4)) is None, "nor are four beside four nobody listed")
@@ -439,6 +452,9 @@ def main() -> int:
     even = [at("ciudad-juarez", 425) for _ in range(5)] + [at("mumbai", 80) for _ in range(5)]
     check(next(f for f in rs.summarize(even, TODAY)["steps"] if f["id"] == "nvc-interview")["mostAt"] is None,
           "half isn't most: nothing named")
+    held = lambda n: [dict(at("manila", 60), consular_admin_processing=ago(90), visa_issued=ago(30 + k)) for k in range(n)]  # noqa: E731
+    ids = lambda cs: [f["id"] for f in rs.post_summaries(cs + [at("manila", 60)] * 5, TODAY)["manila"]["steps"]]  # noqa: E731
+    check("hold-visa" not in ids(held(4)) and ids(held(5))[-1] == "hold-visa", "a consulate's 221(g) figure needs five cases of its own")
     post = rs.post_summaries(lean, TODAY)["ciudad-juarez"]
     check(all("mostAt" not in f for f in post["steps"]), "a consulate's own figures never name it")
 

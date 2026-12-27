@@ -172,8 +172,8 @@ export function CalendarMobileList({
   );
 
   // Handle tap on event - navigate to case detail
-  const handleEventTap = (caseId: string) => {
-    pushWithProgress(router, `/cases/${caseId}`);
+  const handleEventTap = (event: CalendarEvent) => {
+    pushWithProgress(router, event.href ?? `/cases/${event.caseId}`);
   };
 
   // Empty state
@@ -219,7 +219,7 @@ export function CalendarMobileList({
                   <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: stageColor }} />
                   <button
                     type="button"
-                    onClick={() => handleEventTap(event.caseId as string)}
+                    onClick={() => handleEventTap(event)}
                     className="flex min-h-16 w-full items-center gap-3 py-3 pl-4 pr-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <span className="min-w-0 flex-1">

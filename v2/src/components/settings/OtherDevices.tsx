@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { plainError } from "@/lib/caseWriteErrors";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
+import { pushAddressHere } from "@/lib/pushSubscription";
 import { api } from "@convex/_generated/api";
 import { SettingsCard } from "./SettingsCard";
 
@@ -20,15 +21,14 @@ export default function OtherDevices() {
   const signOut = useMutation(api.accountLock.signOutElsewhere);
   const result = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"signedOut" | "quietToo" | null>(null);
   const open = read.status === "success" ? read.data : null;
   if (!open) return null;
 
   const press = async () => {
     setBusy(true);
     try {
-      await signOut({});
-      setDone(true);
+      setDone((await signOut({ here: await pushAddressHere() })) ? "quietToo" : "signedOut");
       // The button goes once there's nothing left to sign out.
       result.current?.focus();
     } catch (error) {
@@ -44,7 +44,7 @@ export default function OtherDevices() {
         {any && !done
           ? `This signs you out everywhere but here.${open.extension ? " You'll sign in to the Chrome extension again too, in every browser." : ""}`
           : done
-            ? "Your other devices are signed out. This one stays signed in."
+            ? `Your other devices are signed out${done === "quietToo" ? ", and your account's notifications no longer go to them" : ""}. This one stays signed in.`
             : "This is the only device you're signed in on."}
       </p>{" "}
       {any && (

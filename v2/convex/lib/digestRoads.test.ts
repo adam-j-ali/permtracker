@@ -67,7 +67,13 @@ describe("roadMovesThisWeek: the road's own dates from this week, in plain words
 describe("digestRoadsOf: one road per green card the account keeps", () => {
   it("names a person's only road \"Your green card\", with its step and its page", () => {
     expect(roads([approvedThisWeek], ["mine"])).toEqual([
-      { title: "Your green card", step: "Now: Visa availability", moves: ["I-140 approved on Tuesday, December 8."], href: "/cases/mine" },
+      {
+        title: "Your green card",
+        step: "Now: Visa availability",
+        track: { states: ["done", "now", "ahead", "ahead"], next: "I-485 or consulate" },
+        moves: ["I-140 approved on Tuesday, December 8."],
+        href: "/cases/mine",
+      },
     ]);
   });
 

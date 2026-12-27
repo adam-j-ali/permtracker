@@ -80,6 +80,8 @@ describe("an N-400 shared on its own", () => {
     expect(body).toEqual({
       category: "n400", afterFiledOn: "2025-01-10", afterBiometricsOn: "2025-02-01", afterInterviewOn: "2026-03-05",
       afterApprovedOn: "2026-03-05", afterOathOn: "2026-04-02", afterOffice: "NEW", public: true,
+      // This form said the row can name the office; a page from before it sends nothing.
+      officeOnRow: true,
     });
     await screen.findByText("Copy the link to the N-400 page");
     expect(window.localStorage.getItem("pt-n400-timeline-key")).toBe(key);
@@ -108,6 +110,22 @@ describe("a form page's own box", () => {
     await screen.findByText("Your timeline");
     expect(calls.map((c) => c.body.key)).toEqual([N400_KEY]);
     expect(text()).not.toContain("Which case are you sharing?");
+  });
+
+  it("tells the server a saved timeline's office can join its row only from the screen that says so", async () => {
+    window.localStorage.setItem("pt-n400-timeline-key", N400_KEY);
+    stored[N400_KEY] = { category: "n400", afterFiledOn: "2025-01-10", afterOffice: "NEW", public: true };
+    form({ road: { route: null, basis: "n400" } });
+    await screen.findByText("Your timeline");
+    // It opens on its answers, past the question that says it.
+    expect(document.querySelector('[data-row-says="office"]')!.closest("[hidden]")).toBeNull();
+    press("Save changes");
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({ afterOffice: "NEW", officeOnRow: true });
+    press("Back");
+    fireEvent.submit(screen.getByRole("form", { name: "Your timeline" }));
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()[1]).not.toHaveProperty("officeOnRow");
   });
 
   it("says why a code for another kind doesn't open", async () => {

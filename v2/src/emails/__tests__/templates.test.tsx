@@ -28,7 +28,6 @@ function oneDeadline(employerName: string, daysUntil: number) {
   const urgency: DeadlineDigestItem["urgency"] =
     daysUntil < 0 ? "overdue" : daysUntil <= 7 ? "urgent" : daysUntil <= 14 ? "upcoming" : "later";
   return {
-    userName: "Test",
     items: [
       { caseId: "c1" as never, employerName, beneficiaryIdentifier: "John Doe", deadlineType: "PWD expiration", deadlineDate: "2026-01-15", daysUntil, urgency },
     ],
@@ -90,21 +89,11 @@ describe("StatusChange", () => {
     });
   });
 
-  describe("Change Type Handling", () => {
-    it("shows 'Case stage updated' for stage change", async () => {
-      const html = await render(StatusChange(baseProps));
-      expect(html).toContain("Case stage updated");
-    });
-
-    it("shows 'Case progress updated' for progress change", async () => {
-      const html = await render(
-        StatusChange({
-          ...baseProps,
-          changeType: "progress",
-        })
-      );
-      expect(html).toContain("Case progress updated");
-    });
+  it("says USCIS updated a case with no new status, never that it moved from a status to itself", async () => {
+    const same = { ...baseProps, previousStatus: "Case Was Received", newStatus: "Case Was Received", changeType: "progress" as const };
+    const html = await render(StatusChange(same));
+    expect(html).toContain("with no new status");
+    expect(html).not.toContain("moved from");
   });
 
   describe("Case Number", () => {
@@ -115,12 +104,7 @@ describe("StatusChange", () => {
           caseNumber: "PERM-2024-001",
         })
       );
-      expect(html).toContain("Case #PERM-2024-001");
-    });
-
-    it("renders without case number when not provided", async () => {
-      const html = await render(StatusChange(baseProps));
-      expect(html).not.toContain("Case #");
+      expect(html).toContain("PERM-2024-001");
     });
   });
 
@@ -203,11 +187,6 @@ describe("AutoClosure", () => {
       const html = await render(AutoClosure(baseProps));
       expect(html).toContain("reopen the case");
     });
-
-    it("mentions critical deadline was missed", async () => {
-      const html = await render(AutoClosure(baseProps));
-      expect(html).toContain("critical deadline was missed");
-    });
   });
 
   describe("Case Number", () => {
@@ -218,12 +197,7 @@ describe("AutoClosure", () => {
           caseNumber: "PERM-2024-001",
         })
       );
-      expect(html).toContain("Case #PERM-2024-001");
-    });
-
-    it("renders without case number when not provided", async () => {
-      const html = await render(AutoClosure(baseProps));
-      expect(html).not.toContain("Case #");
+      expect(html).toContain("PERM-2024-001");
     });
   });
 

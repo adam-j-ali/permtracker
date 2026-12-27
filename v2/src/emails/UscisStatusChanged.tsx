@@ -21,28 +21,31 @@
  * @module
  */
 
+import { Link } from "react-email";
+
 import { RECEIPT_DATE_NOTE, receiptDateSentence } from "../../convex/lib/alertChangeWords";
-import { roadAuthUrl } from "../../convex/lib/roadNumbers";
-import { Link, Section, Text } from "react-email";
-import { EmailButton, EmailLayout, EmailLinkList, NextStepsBlock, StatusRail } from "./components";
-import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { formOf, receiptsBox, type NextSteps } from "../../convex/lib/alertNextSteps";
+import type { AlertUseOffer } from "../../convex/lib/alertUses";
+import { SITE_URL } from "../../convex/lib/links";
+import { USCIS_STATUS_PAGE } from "../../convex/lib/uscisWatch";
+import {
+  EmailLayout,
+  EmailLinkList,
+  ItemList,
+  MainButton,
+  NextStep,
+  NextStepsBlock,
+  Para,
+  STATUS_BLOCK,
+  Small,
+  StatusRail,
+  WhichCase,
+} from "./components";
 import { OfferLine } from "./components/OfferLine";
 import { RatingRow } from "./components/RatingRow";
-import type { AlertUseOffer } from "../../convex/lib/alertUses";
-import type { NextSteps } from "../../convex/lib/alertNextSteps";
-import { TermNotes } from "./components/TermNotes";
-import { stepTexts } from "../lib/emailTerms";
-import type { CaseStatusTint } from "../lib/statusTone";
-import { USCIS_STATUS_GROUPS } from "../lib/uscis/statusGroups";
-
-/** A USCIS title's colour, by its group on the site's one list of USCIS's wordings; anything undecided waits. */
-function uscisTint(title: string): CaseStatusTint {
-  const group = USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title))?.key;
-  if (group === "approved") return "good";
-  if (group === "denied" || group === "rejected" || group === "revoked") return "bad";
-  if (group === "withdrawn") return "withdrawn";
-  return group === "closed" || group === "decided" ? "flat" : "wait";
-}
+import { receiptHeadline, uscisTint } from "../lib/emailHeadlines";
+import { roadAfter } from "../lib/emailRoad";
+import { EXAMPLE_ONLINE_RECEIPT } from "../lib/uscis/exampleReceipts";
 
 export interface UscisChangedItem {
   receipt: string;
@@ -77,10 +80,17 @@ export interface UscisStatusChangedProps {
   offer?: AlertUseOffer | null;
 }
 
+const YEAR = "We’ll keep watching it for a year in case anything follows, and email you only if it moves.";
+
+const STATUSES = `${SITE_URL}/uscis-case-statuses`;
+
 export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null, ratingUrl = null, offer = null }: UscisStatusChangedProps) {
   const several = items.length > 1;
   const first = items[0];
   const anyDate = items.some((i) => i.newDate);
+  const one = several ? undefined : first;
+  const form = formOf(one?.form ?? null);
+  const box = receiptsBox(items, next);
   return (
     <EmailLayout
       previewText={
@@ -92,219 +102,91 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
               : `${first.receipt} is now: ${first.toStatus}.`
             : "A receipt you watch has a new status at USCIS."
       }
+      hero={
+        one
+          ? {
+              title: one.newDate ? `A new date on your ${form ?? "receipt"}` : receiptHeadline(form, one.fromStatus, one.toStatus),
+              line: <WhichCase number={one.receipt} />,
+              tint: uscisTint(one.toStatus),
+            }
+          : { title: anyDate ? `USCIS updated ${items.length} of your receipts` : `${items.length} of your receipts moved`, tint: "blue" }
+      }
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
+      stopLink={{ href: unsubscribeUrl, label: "Stop these alerts" }}
       footerText={`You asked to be told when USCIS changes the status of ${several ? "these receipts" : "this receipt"}. We'll email you when a status${anyDate ? " or its date" : ""} changes again.`}
-      footerExtra={
-        <Text className="em-text-secondary" style={styles.footerExtra}>
-          <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            Stop these alerts
-          </Link>
-        </Text>
-      }
     >
-      <Text className="em-text-body" style={styles.lede}>
-        {several
-          ? `USCIS ${anyDate ? "updated" : "changed the status of"} ${items.length} of your receipts.`
-          : first?.newDate
-            ? receiptDateSentence(first.newDate.to)
-            : "USCIS changed the status of your receipt."}
-      </Text>
-
-      {items.map((item, i) => (
-        <Section key={item.receipt} style={i > 0 ? styles.itemAfter : styles.item}>
-          <Text className="em-text" style={styles.receipt}>
-            {item.receipt}
-          </Text>
-          {item.form ? (
-            <Text className="em-text-secondary" style={styles.form}>
-              {item.form}
-            </Text>
-          ) : null}
-          {item.newDate ? (
-            <Text className="em-text" style={styles.still}>
-              {`Still: ${item.toStatus}.${several ? ` ${receiptDateSentence(item.newDate.to)}` : ""}`}
-            </Text>
-          ) : null}
+      {one ? (
+        <>
+          {one.newDate ? <Para>{`${receiptDateSentence(one.newDate.to)} The status is still: ${one.toStatus}.`}</Para> : null}
           <StatusRail
-            fromStatus={item.newDate ? `Dated ${item.newDate.from}` : item.fromStatus}
-            toStatus={item.newDate ? `Dated ${item.newDate.to}` : item.toStatus}
-            tint={uscisTint(item.toStatus)}
+            fromStatus={one.newDate ? one.newDate.from : one.fromStatus}
+            toStatus={one.newDate ? one.newDate.to : one.toStatus}
+            tint={uscisTint(one.toStatus)}
           />
-          {item.newDate ? (
-            <Text className="em-text" style={styles.caveat}>
-              {RECEIPT_DATE_NOTE}
-            </Text>
+          {one.newDate ? <Para>{RECEIPT_DATE_NOTE}</Para> : null}
+          {one.road ? <Para>{`So far: ${one.road}.`}</Para> : null}
+          <Small>{`USCIS showed this when we checked, at ${one.checkedAt}.${one.isFinal && !one.newDate ? ` ${YEAR}` : ""}`}</Small>
+          <MainButton href={one.statusUrl}>See this receipt</MainButton>
+        </>
+      ) : (
+        <>
+          <ItemList
+            items={items.map((i) => ({
+              mark: STATUS_BLOCK[uscisTint(i.toStatus)].fill,
+              over: [i.receipt, formOf(i.form)].filter(Boolean).join(", "),
+              title: i.newDate ? `Still: ${i.toStatus}` : i.toStatus,
+              href: i.statusUrl,
+              body: [
+                i.newDate ? receiptDateSentence(i.newDate.to) : `Was: ${i.fromStatus}.`,
+                i.road ? `So far: ${i.road}.` : "",
+                `USCIS showed this when we checked, at ${i.checkedAt}.`,
+              ]
+                .filter(Boolean)
+                .join(" "),
+            }))}
+          />
+          {anyDate ? <Para>{RECEIPT_DATE_NOTE}</Para> : null}
+          {items.some((i) => i.isFinal && !i.newDate) ? (
+            <Small>We’ll keep watching a decided receipt for a year in case anything follows, and email you only if it moves.</Small>
           ) : null}
-          {item.road ? (
-            <Text className="em-text" style={styles.caveat}>
-              {`So far: ${item.road}.`}
-            </Text>
-          ) : null}
-          <Text className="em-text-secondary" style={styles.caveat}>
-            {`USCIS showed this when we checked, at ${item.checkedAt}.${
-              item.isFinal && !item.newDate ? " We’ll keep watching it for a year in case anything follows, and email you only if it moves." : ""
-            }`}
-          </Text>
-          {several ? (
-            <Text style={styles.itemLinks}>
-              <Link href={item.statusUrl} className="em-link-strong" style={styles.itemLink}>
-                See {item.receipt} on PERM Tracker
-              </Link>
-            </Text>
-          ) : null}
-        </Section>
-      ))}
-
-      {!several && first ? (
-        <Section style={styles.cta}>
-          <EmailButton href={first.statusUrl} variant="primary">
-            See this receipt
-          </EmailButton>
-        </Section>
-      ) : null}
-
-      <TermNotes texts={stepTexts(next)} />
+        </>
+      )}
 
       {next ? (
-        <Section style={styles.next}>
-          <NextStepsBlock next={next} />
-        </Section>
+        <NextStepsBlock next={next} road={one && form === "I-140" && one.isFinal && one.tone === "good" ? roadAfter("i140") : null} />
       ) : null}
 
-      <Text className="em-text-secondary" style={styles.authority}>
-        USCIS is the authority on every case, and its own case status page has today&rsquo;s.
-      </Text>
+      {box ? <NextStep {...box} /> : null}
+
+      <Small>
+        USCIS is the authority on every case, and{" "}
+        <Link href={USCIS_STATUS_PAGE} className="em-link" style={{ color: "#3A3A3A", textDecorationLine: "underline" }}>
+          its own case status page
+        </Link>{" "}
+        has today’s.
+      </Small>
 
       <OfferLine offer={offer} />
 
       {ratingUrl ? <RatingRow question="How useful were these alerts?" baseUrl={ratingUrl} /> : null}
 
       <EmailLinkList
-        label="Also on PERM Tracker"
-        items={items.flatMap((item) => [
-          {
-            href: item.blockUrl,
-            text: several ? `The cases near ${item.receipt}, and how they're moving` : "The cases near this receipt, and how they're moving",
-          },
-          ...(item.dolCaseUrl && item.dolCaseNumber
-            ? [{ href: item.dolCaseUrl, text: `Your PERM case ${item.dolCaseNumber} at DOL` }]
-            : []),
-        ]).concat(
-          first
-            ? [
-                { href: `${new URL(first.statusUrl).origin}/uscis-case-statuses`, text: "What each USCIS case status means" },
-                // Every receipt this address follows shows in an account opened with it (caseReceipts.mine's followed);
-                // one receipt rides along onto the person's road.
-                {
-                  href: (!several && roadAuthUrl("/signup", first.receipt)) || `${new URL(first.statusUrl).origin}/signup?side=waiting`,
-                  text: several
-                    ? "Every receipt on your own road: when each is likely decided and what comes next"
-                    : "See this receipt on your own road: when it's likely decided and what comes next",
-                },
-              ]
-            : [],
-        )}
+        items={[
+          ...(one ? [{ href: one.blockUrl, text: "The cases near this receipt, and how they're moving" }] : []),
+          ...items.flatMap((i) => (i.dolCaseUrl && i.dolCaseNumber ? [{ href: i.dolCaseUrl, text: `Your PERM case ${i.dolCaseNumber} at DOL` }] : [])),
+          // A card's own step links the same page.
+          ...(next?.steps.some((s) => s.link?.href.startsWith(STATUSES)) ? [] : [{ href: STATUSES, text: "What each USCIS case status means" }]),
+        ]}
       />
     </EmailLayout>
   );
 }
 
-const styles = {
-  lede: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 20px 0",
-  },
-  item: {
-    marginBottom: "8px",
-  },
-  itemAfter: {
-    marginTop: "20px",
-    paddingTop: "20px",
-    borderTop: "1px solid #D9D9D9",
-    marginBottom: "8px",
-  },
-  receipt: {
-    fontFamily: MONO_STACK,
-    color: "#000001",
-    fontSize: "15px",
-    fontWeight: 700 as const,
-    letterSpacing: "0.02em",
-    lineHeight: "20px",
-    margin: "0",
-  },
-  form: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "4px 0 16px 0",
-  },
-  caveat: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 4px 0",
-  },
-  still: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 16px 0",
-  },
-  itemLinks: {
-    margin: "0",
-  },
-  itemLink: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "15px",
-    fontWeight: 600 as const,
-    textDecorationLine: "underline" as const,
-    // A link on its own line: inline-block puts the padding inside the hit box, a 44px tap target.
-    display: "inline-block",
-    padding: "12px 0",
-    lineHeight: "20px",
-  },
-  cta: {
-    marginTop: "28px",
-    marginBottom: "4px",
-  },
-  next: {
-    marginTop: "28px",
-  },
-  authority: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "24px 0 0 0",
-  },
-  footerExtra: {
-    color: "#5F5F67",
-    fontSize: "14px",
-    lineHeight: "18px",
-    margin: "0 0 12px 0",
-  },
-  footerLink: {
-    color: "#5F5F67",
-    textDecoration: "underline",
-    // A control on its own line, so the 44px floor binds: inline-block puts the padding in the hit box.
-    display: "inline-block",
-    padding: "13px 4px",
-  },
-} as const;
-
-/** Preview props for the React Email dev server. */
 UscisStatusChanged.PreviewProps = {
   items: [
     {
-      receipt: "IOE0000000000",
+      receipt: EXAMPLE_ONLINE_RECEIPT,
       form: "I-485",
       fromStatus: "Case Was Received",
       toStatus: "Fingerprint Fee Was Received",

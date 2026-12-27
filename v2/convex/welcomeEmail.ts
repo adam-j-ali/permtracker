@@ -14,8 +14,8 @@ import { internal } from "./_generated/api";
 import { sideOf, type Side } from "./lib/audience";
 import { reviewLinkFor } from "./siteReviews";
 import { v } from "convex/values";
-import { render } from "react-email";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
+import { htmlAndText } from "./lib/emailRender";
 import { WelcomeEmail } from "../src/emails/WelcomeEmail";
 import { createLogger } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
@@ -33,7 +33,7 @@ async function renderAndSend(
   side: Side = "managing",
 ): Promise<void> {
   const reviewUrl = await reviewLinkFor(to, undefined, "welcome-email");
-  const html = await render(WelcomeEmail({ userName, side, reviewUrl }));
+  const { html, text } = await htmlAndText(WelcomeEmail({ userName, side, reviewUrl }));
   const resend = getResend();
 
   const { error } = await sendOrQueue(ctx, "welcome", resend, {
@@ -41,6 +41,7 @@ async function renderAndSend(
     to: [to],
     subject: WELCOME_SUBJECT,
     html,
+    text,
   });
 
   if (error) {

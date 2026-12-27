@@ -2,9 +2,7 @@
  * The notice to an account's old address when its email changes (convex/emailMove.ts). The new address is masked, since
  * this inbox may be someone else's now, and the button opens a page that puts the change back.
  */
-import { Section, Text } from "react-email";
-import { EmailButton, EmailLayout } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, MainButton, Para, Small } from "./components";
 
 export interface EmailChangedProps {
   /** "Saturday, December 26, 2026 at 2:10 PM EST" */
@@ -39,32 +37,18 @@ export function EmailChanged(props: EmailChangedProps) {
   return (
     <EmailLayout
       previewText={`It's now ${props.newEmail}.${props.undo ? " If that wasn't you, you can change it back." : ""}`}
+      hero={{ title: "Your account's email was changed" }}
       footerText="You're receiving this email because this address was the email on a PERM Tracker account."
       hideSettingsLink
     >
-      <Text className="em-text" style={styles.title}>
-        Your account&rsquo;s email was changed
-      </Text>
-      <Text className="em-text-body" style={styles.body}>
-        {lines.what}
-      </Text>
-      {lines.google && (
-        <Text className="em-text-body" style={styles.body}>
-          {lines.google}
-        </Text>
-      )}
-      {lines.undo && (
+      <Para>{lines.what}</Para>
+      {lines.google ? <Para>{lines.google}</Para> : null}
+      {lines.undo ? (
         <>
-          <Section style={styles.cta}>
-            <EmailButton href={lines.undo.url} variant="primary">
-              {lines.undo.button}
-            </EmailButton>
-          </Section>
-          <Text className="em-text-secondary" style={styles.note}>
-            {lines.undo.about}
-          </Text>
+          <MainButton href={lines.undo.url}>{lines.undo.button}</MainButton>
+          <Small>{lines.undo.about}</Small>
         </>
-      )}
+      ) : null}
     </EmailLayout>
   );
 }
@@ -77,10 +61,3 @@ EmailChanged.PreviewProps = {
 } satisfies EmailChangedProps;
 
 export default EmailChanged;
-
-const styles = {
-  title: { fontFamily: SANS_STACK, color: "#1A1A1A", fontSize: "24px", fontWeight: 700, lineHeight: "30px", margin: "0 0 16px 0" },
-  body: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "26px", margin: "0 0 20px 0" },
-  cta: { marginBottom: "20px" },
-  note: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px", margin: "0 0 12px 0" },
-} as const;

@@ -462,6 +462,8 @@ export interface CalendarEvent {
   /** The person's own case as their calendar names it, and its step where stages don't apply (accountCalendar.ts) */
   ownName?: string;
   ownStep?: string;
+  /** Where it opens, for a case a firm shares with the account; any other opens its own page */
+  href?: string;
   /** @internal Brand to prevent direct construction */
   readonly [CalendarEventBrand]: true;
 }

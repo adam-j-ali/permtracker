@@ -6,10 +6,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gate = vi.hoisted(() => ({ open: true }));
+const gate = vi.hoisted(() => ({ open: true, office: true }));
 vi.mock("../lib/afterCardTimeline", async (importOriginal) => {
   const real = await importOriginal<typeof import("../lib/afterCardTimeline")>();
-  return Object.defineProperty({ ...real }, "AFTER_CARD_TIMELINES_OPEN", { enumerable: true, get: () => gate.open });
+  return Object.defineProperties({ ...real }, {
+    AFTER_CARD_TIMELINES_OPEN: { enumerable: true, get: () => gate.open },
+    AFTER_CARD_OFFICE_OPEN: { enumerable: true, get: () => gate.office },
+  });
 });
 
 import { finishScheduledNow, settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
@@ -24,7 +27,7 @@ const N400 = { ...I751, category: "n400", afterOathOn: "2026-04-20" } as const;
 const originalFetch = global.fetch;
 
 beforeEach(() => {
-  gate.open = true;
+  gate.open = gate.office = true;
   vi.useFakeTimers({ now: new Date(`${TODAY}T17:00:00Z`), toFake: ["Date"] });
   global.fetch = (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
 });
@@ -87,6 +90,7 @@ describe("a public row", () => {
       steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterInterviewOn", day: 785 }, { id: "afterApprovedOn", day: 813 }, { id: "afterOathOn", day: 831 }],
     });
     expect(JSON.stringify(row)).not.toMatch(/\d{4}-\d{2}|NEW/);
+    expect(toAfterCardRow(N400, TODAY, true)).toEqual({ ...row, office: "NEW" });
   });
 
   it("holds a step until it would be past had the filing been its month's last day", () => {
@@ -145,6 +149,59 @@ describe("the save and the reads", () => {
     expect(open.rows).toHaveLength(10);
     expect(JSON.stringify(open)).not.toMatch(/\d{4}-\d{2}|[0-9a-f]{64}|NEW/);
     expect(await t.query(api.communityTimelines.afterCard, { form: "n400" })).toEqual({ open: false, rows: [] });
+  });
+
+  it("names an office on a row once five people who were told it could have listed it, and never on one saved before", async () => {
+    const t = createTestContext();
+    const list = () => t.query(api.communityTimelines.afterCard, { form: "i751" });
+    const told = { officeOnRow: true };
+    // Ten people on the list, all at one office, saved when the form said the list doesn't show it.
+    for (let n = 1; n <= 10; n++) await save(t, { ...I751, public: true }, n);
+    // Four more, told that it can. None of the rest is a fifth: the same person again, a private one, and an N-400.
+    for (let n = 11; n <= 14; n++) await save(t, { ...I751, public: true }, n, told);
+    await save(t, { ...I751, public: true }, 15, { ...told, ipHash: hex(1011) });
+    await save(t, { ...I751, public: false }, 16, told);
+    await save(t, { ...N400, public: true }, 17, told);
+    await approveAll(t);
+    expect((await list()).rows).toHaveLength(15);
+    expect(JSON.stringify(await list())).not.toContain("NEW");
+    // One of the ten saves again, told this time: six rows name it, and the other nine never do.
+    await save(t, { ...I751, public: true }, 1, told);
+    await approveAll(t);
+    const offices = (await list()).rows.map((r) => r.office);
+    expect([offices.filter((o) => o === "NEW").length, offices.filter((o) => o === undefined).length]).toEqual([6, 9]);
+    // A save from a page opened before the sentence takes it off again.
+    await save(t, { ...I751, public: true }, 1);
+    await approveAll(t);
+    expect(JSON.stringify(await list())).not.toContain("NEW");
+  });
+
+  it("names none while the office's own switch is off, and none saved then once it's back on", async () => {
+    const t = createTestContext();
+    const list = async () => JSON.stringify(await t.query(api.communityTimelines.afterCard, { form: "i751" }));
+    for (let n = 1; n <= 10; n++) await save(t, { ...I751, public: true }, n, { officeOnRow: true });
+    await approveAll(t);
+    expect(await list()).toContain("NEW");
+    gate.office = false;
+    expect(await list()).not.toContain("NEW");
+    for (let n = 1; n <= 10; n++) await save(t, { ...I751, public: true }, n, { officeOnRow: true });
+    await approveAll(t);
+    gate.office = true;
+    expect(await list()).toContain('"open":true');
+    expect(await list()).not.toContain("NEW");
+  });
+
+  it("keeps the form's word about the office only from a save that sends it", { timeout: 45_000 }, async () => {
+    const t = createTestContext();
+    const post = (more: Record<string, unknown>) =>
+      t.fetch("/timeline/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "a".repeat(64), ...I751, public: true, ...more }) });
+    const kept = () => t.run(async (ctx) => (await ctx.db.query("communityTimelines").collect()).map((r) => r.officeOnRow ?? null));
+    expect((await post({ officeOnRow: true })).status).toBe(200);
+    expect(await kept()).toEqual([true]);
+    await post({ officeOnRow: "yes" });
+    expect(await kept()).toEqual([null]);
+    await post({ officeOnRow: true, afterOffice: null });
+    expect(await kept()).toEqual([null]);
   });
 
   it("is in no green card list, count or export, nor in the asylum one", async () => {
