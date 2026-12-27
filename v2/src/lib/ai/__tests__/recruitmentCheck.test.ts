@@ -9,7 +9,7 @@ type Out = {
   dates: { what: string; date: string; weekday: string; federalHoliday?: string; savedOnCase?: boolean }[];
   problems: string[];
   startBy: { what: string; date: string }[];
-  filing?: { firstDay?: string; lastDay?: string; noDayToFile?: string };
+  filing?: { firstDay?: string; lastDay?: string; cantFile?: string };
   wageDetermination?: { expires: string; means: string };
 };
 const check = (sent: object, saved: Record<string, unknown> | null = null) => checkRecruitment(sent, saved, TODAY) as unknown as Out;
@@ -46,7 +46,7 @@ describe("recruitment dates checked before anyone saves them", () => {
 
   it("gives the first and last day to file: 30 days after the last step, 180 after the first", () => {
     expect(check(DONE).filing).toMatchObject({ firstDay: "2027-03-07", lastDay: "2027-07-03" });
-    expect(check({ ...DONE, sundayAdSecondDate: "2027-06-20" }).filing).toEqual({ noDayToFile: expect.stringContaining("2027-07-20") });
+    expect(check({ ...DONE, sundayAdSecondDate: "2027-06-20" }).filing).toEqual({ cantFile: expect.stringContaining("The first would be Jul 20, 2027") });
   });
 
   it("checks a date against the saved case, and the date sent wins over the saved one", () => {

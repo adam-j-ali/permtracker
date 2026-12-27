@@ -19,6 +19,7 @@ import {
 } from "./dashboardHelpers";
 import { createCaseCardData } from "./caseListTypes";
 import { getReadyToFileDate } from "./perm/dates/filingWindow";
+import { recruitmentDaysOf, recruitmentStanding } from "./perm/recruitment/standing";
 import { caseTypeOf } from "./perm/workVisa";
 import { auditAsOne } from "./perm/deadlines/auditAnswer";
 import { petitionFormOf } from "./perm/greenCard";
@@ -265,9 +266,9 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     ?.substring(0, 200); // Truncate to 200 chars
 
   // The day the ETA 9089 is ready to file
-  // Only show when ALL basic recruitment steps are complete (not just end dates)
+  // Only show when ALL basic recruitment steps are complete (not just end dates), and while such a day exists
   let eta9089WindowOpens: string | undefined;
-  if (caseData.recruitmentEndDate && isRecruitmentComplete(caseData) && !eta9089Filed(caseData)) {
+  if (caseData.recruitmentEndDate && isRecruitmentComplete(caseData) && !eta9089Filed(caseData) && !recruitmentStanding(recruitmentDaysOf({ ...caseData }), todayISO).noDayToFile) {
     // The one rule, so the card and the case page never name two days.
     eta9089WindowOpens = getReadyToFileDate(caseData);
   }

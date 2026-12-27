@@ -9,6 +9,7 @@ import {
   buildDeadlineInput,
   calculateFilingWindowFromCase,
   calculatePWDExpiration,
+  cantFileLine,
   extractActiveDeadlines,
   federalHolidayName,
   getReadyToFileDate,
@@ -78,6 +79,8 @@ export function checkRecruitment(sent: RecruitmentDates, saved: Record<string, u
   const window = calculateFilingWindowFromCase({ ...dates, isProfessionalOccupation: dates.isProfessionalOccupation ?? false });
   const firstDay = window ? getReadyToFileDate(dates, window.opens) : undefined;
   const wage = WAGE_WORDS[pwdBearingFromCase(dates)];
+  // The case page's own sentence. The rest of the saved case says whether the ETA 9089 is filed already, or needed at all.
+  const cantFile = cantFileLine({ ...saved, ...dates }, today);
 
   return {
     dates: days.map(({ field, date }) => {
@@ -89,11 +92,11 @@ export function checkRecruitment(sent: RecruitmentDates, saved: Record<string, u
     startBy: extractActiveDeadlines(buildDeadlineInput(dates), today)
       .filter((d) => STEP_TYPES.has(d.type))
       .map((d) => ({ what: d.label, date: d.date, weekday: weekdayName(d.date) })),
-    ...(window && firstDay
-      ? firstDay > window.closes
-        ? { filing: { noDayToFile: `The first day to file would be ${firstDay}, after the last one, ${window.closes}` } }
-        : { filing: { firstDay, lastDay: window.closes, countsOnly: 'the dates here; a later step moves the first day' } }
-      : {}),
+    ...(cantFile
+      ? { filing: { cantFile } }
+      : window && firstDay && firstDay <= window.closes
+        ? { filing: { firstDay, lastDay: window.closes, countsOnly: 'the dates here; a later step moves the first day' } }
+        : {}),
     ...(wage && dates.pwdExpirationDate ? { wageDetermination: { expires: dates.pwdExpirationDate, means: wage } } : {}),
     rule: '20 CFR 656.17(e), 656.10(d) and 656.40(c)',
   };
