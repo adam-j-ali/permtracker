@@ -2122,7 +2122,7 @@ export default defineSchema({
     afterApprovedOn: v.optional(v.string()),
     afterDeniedOn: v.optional(v.string()),
     afterOathOn: v.optional(v.string()),
-    /** A TPS or DACA case's first time, or one after it (lib FORM_ROUNDS). */
+    /** A TPS or DACA case's first time, or one after it (lib FORM_ASKS). */
     afterRound: v.optional(v.union(v.literal("first"), v.literal("renewal"))),
     /** The country a TPS case is for (lib/tps.ts), read only by the totals. */
     afterCountry: v.optional(v.string()),

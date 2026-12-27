@@ -1786,12 +1786,13 @@ def group_wait(step_id: str, shown: list[dict], more: list[dict], today: dt.date
 
 def tps_country_view(quiet: list[dict], today: dt.date) -> list[dict]:
     """TPS on Form I-821, filed to approved, by the country it's for, as the people who shared a TPS timeline here gave it
-    (`tps_country`, which no listed case carries). A country under FLOOR people isn't named."""
+    (`tps_country`, which no listed case carries). A country under FLOOR people isn't named. The largest group first."""
     by: dict[str, list[dict]] = {}
     for c in quiet:
         if c.get("tps_country"):
             by.setdefault(c["tps_country"], []).append(c)
-    return [{"id": code, **wait} for code, rows in sorted(by.items()) if (wait := group_wait("i821", [], rows, today))["n"]]
+    waits = [{"id": code, **wait} for code, rows in by.items() if (wait := group_wait("i821", [], rows, today))["n"]]
+    return sorted(waits, key=lambda w: (-w["n"], w["id"]))
 
 
 def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict]) -> list[dict]:

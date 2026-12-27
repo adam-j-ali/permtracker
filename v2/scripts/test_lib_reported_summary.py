@@ -229,8 +229,8 @@ def main() -> int:
     # A TPS case's wait by the country it's for: only from people nobody lists, by fives, over the last year, and no country under five.
     tps = lambda country, n, start=0, **k: [{"tps_country": country, "i821_filed": "2026-01-05",  # noqa: E731
                                              "i821_approved": (dt.date(2026, 6, 1) + dt.timedelta(days=start + i)).isoformat(), **k} for i in range(n)]
-    check([(x["id"], x["n"], x["median"]) for x in rs.tps_country_view(tps("SV", 9) + tps("UA", 4) + tps(None, 6), on)] == [("SV", 5, 149)],
-          f"nine are five, four are none: {rs.tps_country_view(tps('SV', 9) + tps('UA', 4), on)}")
+    by_country = [(x["id"], x["n"], x["median"]) for x in rs.tps_country_view(tps("HN", 9) + tps("SV", 11) + tps("UA", 4) + tps(None, 6), on)]
+    check(by_country == [("SV", 10, 152), ("HN", 5, 149)], f"eleven are ten, nine are five, four are none, the largest first: {by_country}")
     check(rs.tps_country_view(tps("SV", 9, i821_filed="2024-01-05", i821_approved="2025-11-19") + tps("UA", 9, i821_approved=None), on) == [],
           "none approved over a year ago, and none still waiting")
     noid = lambda end, n=1, **k: [{"category": "EB-2", "i140_rfe": "noid", "i140_decision": end, **k}] * n  # noqa: E731

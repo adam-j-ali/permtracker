@@ -41,8 +41,8 @@ export const FORM_DATES = [
 export type FormDateId = (typeof FORM_DATES)[number]["id"];
 
 /** A TPS or DACA case's first time, or one after it. */
-export const FORM_ROUNDS = [{ id: "first" }, { id: "renewal" }] as const;
-export type FormRoundId = (typeof FORM_ROUNDS)[number]["id"];
+const FORM_ROUNDS = [{ id: "first" }, { id: "renewal" }] as const;
+type FormRoundId = (typeof FORM_ROUNDS)[number]["id"];
 
 /** What a timeline holds beside its days, each picked from its own list. `name`: how a refusal calls it. */
 export const FORM_ASKS = {
@@ -133,7 +133,7 @@ export function formDaysProblem(t: FormDays): { field: FormDateId; message: stri
 }
 
 /** What a listed row says beside its days, each only once enough people's rows say the same: its office's code, and whether it's a first request. */
-export interface FormRowNames {
+interface FormRowNames {
   office?: string;
   round?: FormRoundId;
 }
