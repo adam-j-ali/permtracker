@@ -248,6 +248,9 @@ export function useCaseStepEstimate(caseData: Omit<CaseEstimateSectionCase, "_id
   return caseStepEstimate(caseStepInputOf(caseData, corpus, easternDay()));
 }
 
+/** Where the road's own estimate links to for how it was worked out. */
+export const DOL_CARD_ID = "dol-decision";
+
 export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectionCase }) {
   const corpus = useCaseCorpus();
   const today = easternDay();
@@ -295,7 +298,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         program={suggest.program}
         jobTitle={suggest.jobTitle}
         frame={(suggestion) => (
-          <section aria-label="DOL decision estimate" className="detail-card">
+          <section id={DOL_CARD_ID} aria-label="DOL decision estimate" className="detail-card scroll-mt-24">
             <div className="detail-card-head ch-eta">
               <h2 className="flex items-start gap-1.5">
                 <HourglassMediumIcon className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -310,7 +313,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
   }
 
   return (
-    <section aria-label="DOL decision estimate" className="detail-card">
+    <section id={DOL_CARD_ID} aria-label="DOL decision estimate" className="detail-card scroll-mt-24">
       <div className={cn("detail-card-head", pwd ? "ch-pwd" : "ch-eta")}>
         <h2 className="flex items-start gap-1.5">
           <HourglassMediumIcon className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -339,7 +342,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
       </div>
 
       {suggest ? (
-        <div className="px-5 pt-4">
+        <div className="px-5 pt-4 empty:hidden">
           <CaseNumberSuggestion
             caseId={caseData._id}
             employerName={suggest.employerName}

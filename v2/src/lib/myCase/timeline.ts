@@ -78,7 +78,7 @@ export interface MyTimeline {
 }
 
 /** Each step's opening and closing fields; every other date of the step is a mark on its row. */
-const SPAN: Partial<Record<MyRoadStep["key"], [string, string]>> = {
+export const SPAN: Partial<Record<MyRoadStep["key"], [string, string]>> = {
   // The work permit filed on the I-589 is a mark on its row, never its end.
   asylum: ["i589FilingDate", "asylumDecisionDate"],
   pwd: ["pwdFilingDate", "pwdDeterminationDate"],

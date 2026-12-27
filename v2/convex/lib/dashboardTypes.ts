@@ -329,6 +329,8 @@ export interface RecentActivityItem {
   positionTitle: string;
   /** What happened, when it's known: "Added" for a case nothing has changed on since. */
   action?: string;
+  /** The last thing that happened on the case, by its own dates (lib/lastStep.ts). */
+  lastStep?: { label: string; date: string };
   timestamp: number;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

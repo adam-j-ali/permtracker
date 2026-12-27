@@ -18,7 +18,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { WindowBar } from "@/components/data/WindowBar";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
-import { nextLine, openingLine, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
+import { nextLine, openingLine, placeWords, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { cn } from "@/lib/utils";
@@ -181,7 +181,7 @@ export function YourGreenCard({
         cardAs={Inner}
       />{" "}
 
-      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} />{" "}
+      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} named={mapAbove} />{" "}
 
       {showNumbers ? (
         <YourNumbers numbers={data.numbers} steps={steps} roadKey={roadKey} dolRoad={dolRoad} alertControl={alertControl} headingAs={Sub} groupAs={Inner} />
@@ -195,10 +195,10 @@ export function YourGreenCard({
   );
 }
 
-/** Under the journey map, which has the step and its days, the answer card may have nothing left to say. */
+/** Under the journey map, which has the step and its days, or with no step known, the answer card may have nothing to say. */
 function heroIsEmpty(data: GreenCardHomeData, mapAbove: boolean): boolean {
   const place = dolPlace(data);
-  return mapAbove && !data.nowLine && !place?.ahead && !place?.behind && !place?.lines.length && !data.inquiries?.length;
+  return (mapAbove || data.now.stepName === null) && !data.nowLine && !place?.ahead && !place?.behind && !place?.lines.length && !data.inquiries?.length;
 }
 
 /**
@@ -236,6 +236,7 @@ export function Hero({
     decided !== null && !mapAbove ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: Moved } => f !== null);
   const nextShown = mapAbove ? null : next;
+  const opening = openingLine(data.now, { sample });
   // Under the map the hero has no opening line, so its answer is labelled with the step it's about.
   const nowStep = at >= 0 ? data.road[at]! : null;
   // Whether each pending USCIS step can be asked about yet: in the step's own panel under the road when the road is
@@ -266,9 +267,9 @@ export function Hero({
           </span>
         </div>
       ) : null}{" "}
-      {mapAbove ? null : (
+      {mapAbove || !opening ? null : (
         <p className="mt-1 text-lg font-semibold leading-snug">
-          <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
+          <KeepWhole>{opening}</KeepWhole>
         </p>
       )}{" "}
       {mapAbove && nowStep && data.nowLine ? (
@@ -327,7 +328,7 @@ export function Hero({
         <div className="mt-4">
           <Fold name="how" summary="How we worked this out">
             <div className="mt-1 max-w-3xl space-y-2 text-sm leading-relaxed text-muted-foreground">
-              {perm.lines.map((l) => (
+              {placeWords(perm).map((l) => (
                 <p key={l}>
                   <KeepWhole>{l}</KeepWhole>
                 </p>

@@ -43,7 +43,7 @@ import { bulletinSentence, chartsOf, i485FilingSentence, lineKeyOf, withVisaCurr
 import { buildGreenCardHome, mainCaseOf, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "./build";
 import { deadlineLine, inDays, roadDeadlines, type DoNowCase } from "./doNow";
 import { consulateAsk, lineAsk } from "./forecast";
-import type { GreenCardHomeData } from "./home";
+import { placeWords, type GreenCardHomeData } from "./home";
 
 /**
  * "Your green card" for the assistant: where the person is on their road, when the step should end, what's next, their
@@ -124,11 +124,11 @@ export function requestWords(c: HomeCaseInput, today: string): string {
 export function homeWords(home: GreenCardHomeData) {
   return {
     ...(home.whose ? { case: home.whose.title } : {}),
-    whereYouAre: home.now.stepName,
+    whereYouAre: home.now.stepName === null ? "not known: no step of a green card road is saved" : home.now.stopped ? `the case stopped at ${home.now.stepName}` : home.now.stepName,
     daysAtThisStep: home.now.days,
     whenItShouldEnd: home.nowLine ?? null,
     next: home.next.map((n) => ({ step: n.label, when: n.window, ...(n.note ? { basis: n.note } : {}) })),
-    placeInLine: (home.places ?? []).map((p) => ({ line: p.title, ahead: p.ahead ? `${p.ahead.figure} ${p.ahead.words}` : null, details: p.lines })),
+    placeInLine: (home.places ?? []).map((p) => ({ line: p.title, ahead: p.ahead ? `${p.ahead.figure} ${p.ahead.words}` : null, details: placeWords(p) })),
     othersLikeYou: home.peers ? { line: home.peers.line, source: home.peers.source } : null,
     toDoNow: home.doNow?.label ?? null,
   };

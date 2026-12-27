@@ -14,7 +14,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, PRIORITY_DATE_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
@@ -65,6 +65,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
   },
   {
+    // Off: the line isn't approved yet, so nothing on the page may say it.
+    name: "STATUS_TIMELINES_OPEN (a TPS or a DACA case shared on its own)",
+    on: STATUS_TIMELINES_OPEN,
+    heading: "Timelines You Share",
+    says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "to the nearest month, once at least 20 people have given it"),
+  },
+  {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",
     on: PRIORITY_DATE_OPEN,
     heading: "Timelines You Share",
@@ -83,7 +90,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
-    // In the same line as the one above, so "the USCIS office" is an I-751's or an N-400's (after-card-timeline-reach.test.ts).
+    // In the same line as the one above, so "the USCIS office" is an I-751's or an N-400's (form-timeline-reach.test.ts).
     name: "AFTER_CARD_OFFICE_OPEN (the USCIS office on an I-751's or an N-400's row)",
     on: AFTER_CARD_OFFICE_OPEN,
     heading: "Timelines You Share",
@@ -223,6 +230,22 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: 'id="email-alerts"',
     says: phrase("If you follow an employer's H-1B filings, we keep your email address and the employer"),
+  },
+  {
+    name: "OWN_JOB_DESCRIPTION_OPEN (the job's description on a person's own PERM case)",
+    // A Convex setting (convex/lib/ownJobDescription.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("For a PERM case: the job's description, if you add one. We use it to show it on your case, and never in the public figures."),
+  },
+  {
+    name: "I485_FOLLOW_OPEN (an email when USCIS posts a new count of pending I-485s)",
+    // A Convex setting (convex/lib/policyAlerts.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="email-alerts"',
+    says: phrase(
+      "If you ask to hear when USCIS posts a new count of pending I-485s, we keep your email address and email you each time USCIS posts one, until you stop.",
+    ),
   },
   {
     name: "JOBS_FOLLOW_OPEN (emails about an employer's open jobs)",

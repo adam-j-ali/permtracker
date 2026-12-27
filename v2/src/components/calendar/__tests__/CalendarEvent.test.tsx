@@ -134,9 +134,9 @@ describe("an urgent deadline on the calendar grid", () => {
   ])("says how close it is in words, %i days out: %s", (daysUntil, words) => {
     // Arrange, Act
     render(<CalendarEvent {...due(daysUntil)} />);
-    // Assert: the words sit on the pill itself, before the title, not only in its colour or the hover summary
-    const link = screen.getByRole("link", { name: /ETA 9089 filing window closes: Acme Corp/ });
-    expect(link).toHaveTextContent(new RegExp(`^${words}\\s+ETA 9089`));
+    // Assert: the words sit on the pill itself, under what's due, not only in its colour or the hover summary
+    const link = screen.getByRole("link", { name: new RegExp(`^ETA 9089 filing window closes, ${words}: Acme Corp, `) });
+    expect(link).toHaveTextContent(new RegExp(`^ETA 9089 filing window closes\\s+${words}\\s+Acme Corp$`));
   });
 
   it("adds no words to a deadline more than a week out", () => {

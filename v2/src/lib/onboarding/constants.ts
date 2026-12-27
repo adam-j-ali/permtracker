@@ -46,8 +46,9 @@ export const ONBOARDING_ROLES: {
 export const CHECKLIST_ITEMS: ChecklistItem[] = [
   {
     id: "create_case",
-    label: "Create your first case",
-    description: "Done during setup",
+    label: "Add your first case",
+    description: "Paste its DOL case number, or type it in",
+    href: "/cases/new",
   },
   {
     id: "add_dates",

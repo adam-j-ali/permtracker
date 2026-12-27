@@ -47,6 +47,7 @@ import type { SectionName } from "@/hooks/useSectionState";
 import { afterVisa } from "@/lib/afterVisa";
 import type { NvcOwnDay } from "@/lib/nvcOwnDay";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
+import { filingWindowShut } from "@/lib/cases/dateRules";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
 
@@ -146,6 +147,8 @@ export interface Deadline {
   label: string;
   date: string;
   daysUntil: number;
+  /** The filing window this day ends: when it opened and what it's for. */
+  window?: { opens: string | null | undefined; to: string };
 }
 
 // Note: UrgencyLevel is re-exported from @/lib/status as UrgencyLevelExtended
@@ -221,33 +224,6 @@ function findActiveEntry<T extends ResponseEntry>(
 // ============================================================================
 // STAGE & URGENCY UTILITIES
 // ============================================================================
-
-/**
- * Get the current stage index based on case status.
- * pwd=0, recruitment=1, eta9089=2, i140=3, the I-485 or consulate=4, complete=5, closed=6
- */
-export function getStageIndex(status: CaseStatus): number {
-  switch (status) {
-    case "pwd":
-      return 0;
-    case "recruitment":
-      return 1;
-    case "eta9089":
-      return 2;
-    case "i130": // A family case's petition, at the I-140's place
-    case "i140":
-      return 3;
-    case "i485":
-    case "consular":
-      return 4; // One step, on either path
-    case "complete":
-      return 5;
-    case "closed":
-      return 6; // Beyond all stages
-    default:
-      return 0;
-  }
-}
 
 /**
  * The next step past the petition (the I-140, or a family case's I-130), or null when the case hasn't reached it:
@@ -460,7 +436,10 @@ function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextActi
   // Filing window check (30-day quiet period)
   const filingWindow = calculateFilingWindowFromCase(buildFilingWindowInput(caseData));
   if (filingWindow) {
-    const daysUntilOpens = calculateDaysUntil(getReadyToFileDate(buildFilingWindowInput(caseData)) ?? filingWindow.opens, easternDay());
+    const ready = getReadyToFileDate(buildFilingWindowInput(caseData)) ?? filingWindow.opens;
+    const shut = filingWindowShut(filingWindow, ready, easternDay());
+    if (shut) return { action: "Plan the next step", description: shut, icon: createElement(AlertTriangle, { className: "h-5 w-5" }), urgency: "overdue" };
+    const daysUntilOpens = calculateDaysUntil(ready, easternDay());
     if (daysUntilOpens > 0) {
       return {
         action: "Wait for filing window",
@@ -731,13 +710,18 @@ export function calculateNextDeadline(caseData: NextUpCaseData): Deadline | null
   // a real miss (an RFI response, a PWD expiring unfiled) and leads the list:
   // the central list already drops the one date that passes harmlessly, the
   // filing window OPENING.
-  const deadlines = extractActiveDeadlines(buildDeadlineInput(caseData as LooseDeadlineCaseData));
-  const first = deadlines[0];
+  const input = buildDeadlineInput(caseData as LooseDeadlineCaseData);
+  const first = extractActiveDeadlines(input)[0];
   if (!first) return null;
+  const windows: Partial<Record<typeof first.type, Deadline["window"]>> = {
+    filing_window_closes: { opens: input.filingWindowOpens, to: "to file the ETA 9089" },
+    i140_filing_deadline: { opens: caseData.eta9089CertificationDate, to: "to file the I-140" },
+  };
 
   return {
     label: first.label,
     date: first.date,
     daysUntil: first.daysUntil,
+    window: windows[first.type],
   };
 }

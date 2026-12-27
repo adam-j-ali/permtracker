@@ -10,16 +10,21 @@ import { type ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
-/** A dashboard section: a plain box with a heading row. */
-// A widget sits under one ink rule, like the charts; its tiles carry the tint.
-export const WIDGET_CONTAINER_CLASSES = "border-t-2 border-[var(--object-border)]";
+/** A list's box under a widget's heading: its rows are divided by lines, and where the list ends is plain to see. */
+export const WIDGET_LIST = "divide-y divide-border border-2 border-border bg-card";
 
+/**
+ * A widget's heading row, its section's first child, so the section's edge is drawn above it (part-edge, globals.css).
+ * In a box that has its own edge (the deadlines board) the row carries the box's padding and a line under it.
+ */
 export function WidgetHeader({
   id,
   title,
   count,
   action,
+  boxed = false,
 }: {
   /** The heading's id, for the section's aria-labelledby. */
   id?: string;
@@ -28,10 +33,12 @@ export function WidgetHeader({
   count?: number;
   /** A link on the right: "Calendar", "All cases". */
   action?: ReactNode;
+  /** Inside a box with an edge of its own. */
+  boxed?: boolean;
 }): ReactNode {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border px-5 py-4">
-      <h2 id={id} className="font-heading text-lg font-bold">
+    <div className={cn("flex items-baseline justify-between gap-4", boxed ? "border-b border-border px-5 py-4" : "mb-3")}>
+      <h2 id={id} className={SECTION_TITLE}>
         {title}
         {count !== undefined ? (
           <span className="ml-2 font-sans text-base font-normal text-muted-foreground">{count}</span>
@@ -55,6 +62,7 @@ export function WidgetLink({ href, children }: { href: string; children: ReactNo
  * One case in a dashboard list. The whole row is the link. The case's name runs the row's full width on its own line,
  * so a narrow column (the deadlines' four, side by side) never cuts it to a few letters, and so does the line under it
  * (whose case it is); then the detail on the left and the figure (a countdown, a time) with its line on the right.
+ * `split`: in a list as wide as the page, the detail sits beside the name from 768px up, so a row is two lines.
  */
 export function WidgetRow({
   href,
@@ -65,6 +73,7 @@ export function WidgetRow({
   asideDetail,
   asideClassName,
   testId,
+  split = false,
 }: {
   href: string;
   title: ReactNode;
@@ -76,19 +85,25 @@ export function WidgetRow({
   /** Colour for the figure: the urgency of a deadline. */
   asideClassName?: string;
   testId?: string;
+  split?: boolean;
 }): ReactNode {
   return (
     <Link
       href={href}
       data-testid={testId}
-      className="group block min-h-14 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        "group block min-h-14 px-3 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4",
+        split && "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-x-6",
+      )}
     >
-      {/* Every row names a case: the privacy mask blurs it. */}
-      <span className="block truncate font-semibold group-hover:text-primary-text" data-private>
-        {title}
+      <span className="block min-w-0">
+        {/* Every row names a case: the privacy mask blurs it. */}
+        <span className="block truncate font-semibold group-hover:text-primary-text" data-private>
+          {title}
+        </span>{" "}
+        {sub ? <span className="block truncate text-sm text-muted-foreground">{sub}</span> : null}
       </span>{" "}
-      {sub ? <span className="block truncate text-sm text-muted-foreground">{sub}</span> : null}{" "}
-      <span className="flex items-start justify-between gap-4">
+      <span className={cn("flex items-start justify-between gap-4", split && "md:items-center")}>
         <span className="min-w-0 flex-1">
           {detail ? <span className="line-clamp-3 text-sm text-muted-foreground">{detail}</span> : null}
         </span>{" "}
@@ -118,7 +133,7 @@ export function WidgetEmptyState({
   cta?: { href: string; label: string };
 }): ReactNode {
   return (
-    <div className="px-5 py-8" role="status">
+    <div className="border-2 border-border bg-card px-4 py-6" role="status">
       <p className="text-base font-semibold">{message}</p>
       {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       {cta ? (

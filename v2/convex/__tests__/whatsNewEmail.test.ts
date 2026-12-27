@@ -55,9 +55,9 @@ async function makeAccount(t: Ctx, name: string, { made = OLD, role = "Waiting o
 const realTurn = globalThis.setImmediate;
 
 /** The page's pauses run on the faked clock, a second at a time, with a real turn between for the email to be drawn. */
-async function sendAll(t: Ctx) {
+async function sendAll(t: Ctx, side?: "waiting" | "managing") {
   let done = false;
-  const run = t.action(internal.whatsNewEmail.sendPage, { cursor: null }).finally(() => (done = true));
+  const run = t.action(internal.whatsNewEmail.sendPage, { cursor: null, side }).finally(() => (done = true));
   while (!done) {
     await vi.advanceTimersByTimeAsync(1000);
     await new Promise<void>((next) => realTurn(() => next()));
@@ -140,6 +140,28 @@ describe("the what's-new email", () => {
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.args[0]).toEqual({ cursor: null });
     expect(BUDGETS.whatsNew.key).toBe("whats_new_global");
+  });
+
+  it("sent to one side, leaves the other owed it, and begins at the time given", async () => {
+    const t = createTestContext();
+    const waiting = await makeAccount(t, "Jordan Lee");
+    const managing = await makeAccount(t, "Priya Shah", { role: "Managing cases" });
+
+    expect(await sendAll(t, "waiting")).toEqual({ sent: 1, skipped: 0 });
+    expect(sent.mail.map((m) => m.to[0])).toEqual([waiting.email]);
+
+    const at = "2027-01-05T10:00:00-05:00";
+    expect(await t.mutation(internal.whatsNewEmail.start, { side: "managing", at })).toEqual({ started: true, begins: "2027-01-05T15:00:00.000Z" });
+    const [job] = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((j) => j.name.includes("sendPage")));
+    expect(job).toMatchObject({ scheduledTime: Date.parse(at), args: [{ cursor: null, side: "managing" }] });
+
+    expect(await sendAll(t, "managing")).toEqual({ sent: 1, skipped: 0 });
+    expect(sent.mail.map((m) => m.to[0])).toEqual([waiting.email, managing.email]);
+  });
+
+  it.each(["2027-01-05T10:00:00", "2026-12-29T10:00:00-05:00", "Tuesday"])("refuses a start time with no zone, already past or unreadable: %s", async (at) => {
+    const t = createTestContext();
+    await expect(t.mutation(internal.whatsNewEmail.start, { at })).rejects.toThrow("still ahead");
   });
 
   it("sends nothing while its switch is off", async () => {

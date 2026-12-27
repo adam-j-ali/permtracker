@@ -14,9 +14,8 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        // Mobile-first: 20px visual size with 44px touch target via padding
-        // The touch target is achieved by the parent label/wrapper, but we ensure minimum visibility
-        "peer border-input bg-card data-[state=checked]:bg-primary-text data-[state=checked]:text-background data-[state=checked]:border-primary-text focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-5 shrink-0 border transition-shadow outline-none focus-visible:ring-[3px] cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:shadow-none",
+        // A 20px box that takes a tap all around it, 44px in all (measured from inside its 1px border), as the switch does
+        "relative after:absolute after:-inset-[13px] peer border-input bg-card data-[state=checked]:bg-primary-text data-[state=checked]:text-background data-[state=checked]:border-primary-text focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-5 shrink-0 border transition-shadow outline-none focus-visible:ring-[3px] cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:shadow-none",
         className
       )}
       {...props}

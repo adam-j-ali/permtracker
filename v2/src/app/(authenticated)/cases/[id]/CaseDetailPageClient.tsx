@@ -42,7 +42,6 @@ import { RecruitmentTab } from "@/components/cases/detail/RecruitmentTab";
 import { ETA9089Tab } from "@/components/cases/detail/ETA9089Tab";
 import { I140Tab } from "@/components/cases/detail/I140Tab";
 import { GreenCardTab } from "@/components/cases/detail/GreenCardTab";
-import { StageProgress } from "@/components/cases/detail/StageProgress";
 import { DocumentsTab } from "@/components/cases/detail/DocumentsTab";
 import { CaseEmployerLine, useEmployerPage } from "@/components/cases/detail/CaseEmployerLine";
 import { onTimeline } from "@convex/lib/timelineShow";
@@ -67,7 +66,7 @@ import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { eta9089Filed } from "@convex/lib/perm/filed";
 import { familyFollowsCase, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
-import { caseBasisOf, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { caseBasisOf, caseRoadOf, caseTypeOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { Ac21Card } from "@/components/cases/detail/Ac21Card";
@@ -125,10 +124,6 @@ export function CaseDetailSkeleton() {
           <Skeleton variant="line" className="h-7 w-24" />
           <Skeleton variant="line" className="h-7 w-28" />
         </div>
-        <div className="max-w-md">
-          <Skeleton variant="line" className="h-5 w-48" />
-          <Skeleton variant="block" className="mt-2 h-1.5" />
-        </div>
       </div>
       <div className="flex gap-2 border-b border-border pb-2">
         {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -136,12 +131,10 @@ export function CaseDetailSkeleton() {
         ))}
       </div>
       <Skeleton variant="block" className="h-24" />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        <Skeleton variant="block" className="h-96" />
-        <div className="space-y-6">
-          <Skeleton variant="block" className="h-48" />
-          <Skeleton variant="block" className="h-40" />
-        </div>
+      <Skeleton variant="block" className="h-72" />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.8fr_1fr]">
+        <Skeleton variant="block" className="h-56" />
+        <Skeleton variant="block" className="h-56" />
       </div>
     </div>
   );
@@ -724,7 +717,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           ) : (
             <>
               <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} />
-              <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />
+              {/* A closed case isn't being worked on: its stage says it all, as on its card. */}
+              {isClosed ? null : <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />}
             </>
           )}
           {/* While DOL has a person's own case, its status and the day it was read lead the card just under this. */}
@@ -741,10 +735,6 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             </Badge>
           ) : null}
         </div>
-
-        {!isClosed && !mine && kind === "green-card" && !PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
-          <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} petitionForm={petitionFormOf(caseData)} />
-        ) : null}
       </header>
 
       {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
@@ -765,7 +755,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
             <div className="space-y-6">
-              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen} kindOpen={kindOpen} editing={editing}>
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen} kindOpen={kindOpen} editing={editing} mine={mine}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} h1b={caseData} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}

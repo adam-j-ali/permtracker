@@ -9,6 +9,7 @@
 
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "../../src/lib/asylumOffices";
 import { OFFICE_OUTCOMES, type OfficeOutcome } from "./caseOutcomes";
+import { firstOutOfOrder } from "./stepOrder";
 import { daysBetweenOrNull } from "./time";
 
 /**
@@ -51,20 +52,7 @@ export const ASYLUM_FIELDS = [...ASYLUM_DATES.map((d) => d.id), "asylumOutcome",
 export type AsylumField = AsylumDateId | "asylumOutcome" | "asylumOffice";
 
 /** The first day dated before one it follows, or null. */
-export function asylumOrderProblem(t: Partial<Record<AsylumDateId, string>>): { field: AsylumDateId; message: string } | null {
-  for (const d of ASYLUM_DATES) {
-    const on = t[d.id];
-    if (on === undefined) continue;
-    for (const id of d.after) {
-      const earlier = t[id];
-      if (earlier !== undefined && on < earlier) {
-        const before = ASYLUM_DATES.find((x) => x.id === id)!.label;
-        return { field: d.id, message: `These two dates are out of order: "${d.label}" is before "${before}".` };
-      }
-    }
-  }
-  return null;
-}
+export const asylumOrderProblem = (t: Partial<Record<AsylumDateId, string>>) => firstOutOfOrder<AsylumDateId>(ASYLUM_DATES, t);
 
 /** An asylum timeline's own answers, and who it counts as in the totals: a connection, or an account. */
 export type AsylumSource = Partial<Record<AsylumDateId, string>> & { asylumOutcome?: OfficeOutcome; asylumOffice?: string; ipHash: string };

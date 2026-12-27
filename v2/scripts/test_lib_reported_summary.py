@@ -206,7 +206,8 @@ def main() -> int:
         "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
         "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
         *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")),
-        "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-bio", "i821d-bio", "i821d-first", "i821d-renewal", "i730", "wage-redetermination",
+        "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-first", "i821-renewal", "i821-bio", "i821-rfe", "i821-denied",
+        "i821d-bio", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-rfe", "i821d-denied", "i730", "wage-redetermination",
         "wage-director", "wage-balca", "perm-audit-answer", "perm-audit-decision", "perm-reconsideration", "perm-appeal", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied", "i130-interview",
         "consular-notice", "hold-visa", "hold-documents-visa", "visa-passport"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
@@ -225,6 +226,16 @@ def main() -> int:
     check(rs.held_status_view(held("H1B", 4), on, mine("h1b", 4)) == [], "four beside four nobody listed are none")
     got = rs.held_status_view(held("H1B", 5), on, mine("h1b", 4, "yes") + mine("h1b", 5, days=310))[0]
     check((got["n"], got["asked"], got["rfes"]) == (10, 5, 4), f"nine join by five, the earliest decided first: {got}")
+    # A TPS case's wait by the country it's for: the public rows give days, so a country gives none. Twenty people at least, by
+    # fives, over the last year, and only the median in whole months.
+    tps = lambda country, n, start=0, **k: [{"tps_country": country, "i821_filed": "2026-01-05",  # noqa: E731
+                                             "i821_approved": (dt.date(2026, 6, 1) + dt.timedelta(days=start + i)).isoformat(), **k} for i in range(n)]
+    by_country = rs.tps_country_view(tps("HN", 24) + tps("SV", 29) + tps("UA", 19) + tps(None, 40), on)
+    check(by_country == [{"id": "SV", "n": 25, "months": 5}, {"id": "HN", "n": 20, "months": 5}],
+          f"nineteen are none, no quartile and no day, the largest first: {by_country}")
+    check(rs.tps_country_view(tps("SV", 20, start=3), on) == rs.tps_country_view(tps("SV", 20), on), "three days on everyone's wait moves nothing shown")
+    check(rs.tps_country_view(tps("SV", 25, i821_filed="2024-01-05", i821_approved="2025-11-19") + tps("UA", 25, i821_approved=None), on) == [],
+          "none approved over a year ago, and none still waiting")
     noid = lambda end, n=1, **k: [{"category": "EB-2", "i140_rfe": "noid", "i140_decision": end, **k}] * n  # noqa: E731
     check(rs.noid_outcomes(noid("approved", 4) + [{"i140_rfe": "rfe", "i140_decision": "approved"}] * 9, []) is None, "four are no figure, however many RFEs")
     check(rs.noid_outcomes(noid("approved", 4), noid("denied", 4)) is None, "nor are four beside four nobody listed")
@@ -409,7 +420,7 @@ def main() -> int:
           and all(x["from"] in rc.FIELDS and x["to"] in rc.FIELDS for x in rs.STEPS),
           "every step reads fields the merge carries, in a known group")
     side_fields = {f for x in rs.SIDE_STEPS for pair in (x.get("pairs") or ((x["from"], x["to"]),)) for f in pair}
-    check(side_fields <= set(rc.FIELDS) and not {x["id"] for x in rs.SIDE_STEPS} & {x["id"] for x in rs.STEPS},
+    check(side_fields <= {*rc.FIELDS, *rc.STATUS_FORM_DATES} and not {x["id"] for x in rs.SIDE_STEPS} & {x["id"] for x in rs.STEPS},
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))

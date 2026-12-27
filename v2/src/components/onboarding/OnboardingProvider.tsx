@@ -171,8 +171,6 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     try {
       // Create sample case so dashboard isn’t empty
       await createSampleCaseMutation({});
-      // Auto-complete the create_case checklist item
-      await completeItem({ itemId: "create_case" });
       // Jump straight to completion step (tour prompt)
       setWizardDismissed(true);
       await updateStep({ step: "completion" });
@@ -183,7 +181,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
         context: { operation: "skipWizard" },
       });
     }
-  }, [createSampleCaseMutation, completeItem, updateStep]);
+  }, [createSampleCaseMutation, updateStep]);
 
   const startTour = useCallback(() => {
     tourEndedRef.current = false; // Allow auto-activation

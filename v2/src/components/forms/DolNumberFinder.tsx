@@ -29,7 +29,7 @@ export function DolNumberFinder({
   const panelId = useId();
   return (
     <div className="text-sm">
-      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)} className="link text-left">
+      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)} className="link inline-flex min-h-11 items-center text-left">
         Find it in DOL&apos;s record
       </button>{" "}
       <div id={panelId} hidden={!open}>

@@ -14,7 +14,7 @@ import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { canAskNow } from "@/lib/caseInquiry";
 import { stepAnswer } from "@/lib/greenCard/answer";
-import type { GreenCardHomeData } from "@/lib/greenCard/home";
+import { placeWords, type GreenCardHomeData } from "@/lib/greenCard/home";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,7 @@ export function LaneAnswer({ data, caseId, moved }: { data: GreenCardHomeData; c
   const askNow = inquiries.filter(canAskNow);
   const later = inquiries.filter((i) => !canAskNow(i));
   // The estimate's own sentence is the figure above, so the fold keeps what's under it: what was counted, and when.
-  const how = place?.lines.filter((l) => l !== data.nowLine) ?? [];
+  const how = place ? placeWords(place).filter((l) => l !== data.nowLine) : [];
   const placeless = place && !place.ahead && !a ? place.lines[0] : null;
   if (!a && !place?.ahead && !placeless && inquiries.length === 0) return null;
   const figures = [

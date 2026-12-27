@@ -11,11 +11,12 @@ import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline, nextUpSection, withNvcDay } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
-import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
+import { CaseEstimateSection, DOL_CARD_ID, useCaseStepEstimate } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
-import { CaseRoadView } from "./CaseRoadView";
-import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepAsks, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
+import { RoadNow } from "./RoadNow";
+import { caseRoadView, needsStepFigures, roadEstimateLines, roadEstimateWindow, roadStepAsks, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
 import { estimatePending } from "@/lib/caseStepEstimates";
+import { longWait } from "@/lib/cases/decisionsAhead";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
@@ -24,6 +25,7 @@ import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { ROAD_VIEW_STEP, waitsToAsk } from "@/lib/caseInquiry";
 import { StepInquiryLines } from "./StepInquiryLines";
+import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
@@ -41,7 +43,8 @@ import { I140PetitionCard } from "./I140Tab";
 import { cn } from "@/lib/utils";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
-import { fmtISODate, fmtCurrency } from "./case-detail-utils";
+import { fmtISODate, fmtCurrency, windowUse } from "./case-detail-utils";
+import { WindowGauge } from "./WindowGauge";
 import { PublicNumber } from "./PublicNumber";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { CardEditLink } from "./CardEditLink";
@@ -49,9 +52,9 @@ import { Fact } from "./Fact";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
 import { easternDay } from "@/lib/time";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type { JobDescEditProps } from "./JobDescriptionCard";
 
@@ -85,41 +88,51 @@ export function OverviewTab({
     ![caseData.pwdCaseNumber, caseData.pwdFilingDate, caseData.pwdDeterminationDate, caseData.pwdExpirationDate, caseData.pwdWageLevel, caseData.pwdRfiReceivedDate].some(Boolean) &&
     caseData.pwdWageAmount === undefined &&
     caseData.offeredWageAmount === undefined;
-  // The estimate under the step the case is on, from the same read as the DOL decision card below.
+  // When the step the case is on should end, from the same read as the DOL decision card at the foot.
+  const today = easternDay();
+  const estimate = useCaseStepEstimate(caseData);
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
-  // And under a pending I-140 or I-485, its best window (the same figures as the green card tab's card).
-  const stepFigures = useStepFigures(needsStepFigures(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null, caseData.caseBasis ?? null);
+  // And for a pending I-140 or I-485, its best window (the same figures as the green card tab's card).
+  const { figures } = useStepFigures(needsStepFigures(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null, caseData.caseBasis ?? null);
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
+  const steps = caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true));
   // A pending I-485 is dated only while its priority date is current, so the bulletin is read for it.
-  const withVisa = useVisaCurrent(estimatePending("i485", caseData) ? [caseData] : null);
+  const withVisa = useVisaCurrent(estimatePending("i485", caseData) ? [caseData] : null)(caseData);
+  const when = roadEstimateWindow(estimate, figures, withVisa);
   const lines: Partial<Record<string, string>> = {
-    ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
-    ...roadStepAsks(withVisa(caseData)),
-    ...roadStepLines(stepFigures.figures, withVisa(caseData), dayOf),
+    ...roadEstimateLines(estimate, dayOf),
+    ...roadStepAsks(withVisa),
+    ...roadStepLines(figures, withVisa, dayOf),
   };
   // Beside a line, USCIS's quarterly figure for the same step (roadStepFacts).
-  for (const [id, fact] of Object.entries(roadStepFacts(stepFigures.figures, caseData))) lines[id] = [lines[id], fact].filter(Boolean).join(" ");
+  for (const [id, fact] of Object.entries(roadStepFacts(figures, caseData))) lines[id] = [lines[id], fact].filter(Boolean).join(" ");
   // Whether each pending USCIS step can be asked about yet, under the step it belongs to, after that step's estimate.
   // The client's office and the dates from their receipt are marked for the privacy mask.
   const inquiries = useCaseInquiries(caseData as unknown as Record<string, unknown>);
   // When the National Visa Center should reach the case's own day, in the next step.
-  const nvc = useNvcOwnDay(caseData, easternDay());
-  const roadExtra: Partial<Record<string, ReactNode>> = { ...lines };
+  const nvc = useNvcOwnDay(caseData, today);
+  const under: Partial<Record<string, ReactNode>> = {};
   // One question about the inquiry email, under the first step whose day to ask is still ahead.
   const waiting = caseData.isSample === true ? undefined : inquiries.find(waitsToAsk);
   for (const id of new Set(inquiries.map((q) => ROAD_VIEW_STEP[q.step]))) {
-    roadExtra[id] = (
-      <>
-        {lines[id] ? <span className="block">{lines[id]}</span> : null}{" "}
-        <StepInquiryLines
-          inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === id)}
-          whose="this"
-          markPrivate
-          asks={waiting !== undefined && ROAD_VIEW_STEP[waiting.step] === id}
-          className={lines[id] ? "mt-2" : undefined}
-        />
-      </>
+    under[id] = (
+      <StepInquiryLines
+        inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === id)}
+        whose="this"
+        markPrivate
+        asks={waiting !== undefined && ROAD_VIEW_STEP[waiting.step] === id}
+      />
+    );
+  }
+  // At the visa bulletin with a fact missing: what to add, and where.
+  const visaAsk = steps.find((s) => s.id === "visa" && s.state === "now")?.note;
+  if (visaAsk) {
+    lines.visa = visaAsk;
+    under.visa = (
+      <Link href={buildEditSectionUrl(caseId, "greenCard")} className="link inline-flex min-h-11 items-center text-base font-semibold">
+        Add what&apos;s missing
+      </Link>
     );
   }
 
@@ -137,6 +150,7 @@ export function OverviewTab({
         const navigateUrl = isComplexAction(nextAction.action)
           ? buildEditSectionUrl(caseId, nextUpSection(nextAction.action, caseData))
           : null;
+        const use = nextDeadline?.window ? windowUse(nextDeadline.window.opens, nextDeadline.date, nextDeadline.daysUntil) : null;
         const late = nextDeadline ? nextDeadline.daysUntil < 0 : false;
         // The same urgency colours as the case folders and the dashboard.
         const urgencyClass = nextDeadline ? URGENCY_FILL[getUrgencyLevel(nextDeadline.daysUntil)] : "";
@@ -176,15 +190,17 @@ export function OverviewTab({
               ) : (
                 <div className="next-up-main max-[359px]:flex-wrap">{mainContent}</div>
               )}
-              {nextDeadline ? (
+              {nextDeadline?.window && use ? (
+                <WindowGauge use={use} to={nextDeadline.window.to} className="px-5 pb-4 sm:py-4 sm:pl-0" />
+              ) : nextDeadline ? (
                 <div className="next-up-stat">
                   <div className={cn("big inline-flex min-w-14 justify-center px-2 py-1", urgencyClass)}>
                     {Math.abs(nextDeadline.daysUntil)}
                   </div>
                   <div className="label">
                     {late
-                      ? `${Math.abs(nextDeadline.daysUntil) === 1 ? "day" : "days"} late: ${nextDeadline.label}`
-                      : `${nextDeadline.daysUntil === 1 ? "day" : "days"} until ${nextDeadline.label}`}
+                      ? `${Math.abs(nextDeadline.daysUntil) === 1 ? "day" : "days"} late: ${lowerFirst(nextDeadline.label)}`
+                      : `${nextDeadline.daysUntil === 1 ? "day" : "days"} until ${lowerFirst(nextDeadline.label)}`}
                   </div>
                   <div className="date">{fmtISODate(nextDeadline.date)}</div>
                 </div>
@@ -205,15 +221,20 @@ export function OverviewTab({
         );
       })()}
 
-      {/* The whole road, wage request (or I-140, or I-130) to the card: across on a wide screen, down on a phone. It
-          replaced the side timeline, which stopped at the I-140's approval (Wave 1 item 7). */}
-      <section aria-labelledby="road-title" className="object p-4 sm:p-6">
-        {/* This page is the case manager's (or the sample case's): the road is the case's, never "your" road. */}
-        <h2 id="road-title" className={CARD_TITLE}>
-          The road to the green card
-        </h2>{" "}
-        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true))} extra={roadExtra} className="mt-5" client notesBelow={!isMobile} />
-      </section>
+      {/* Where the case is, said once: the road in pictures, when this step should end, and every step's dates in a fold. */}
+      <RoadNow
+        title="The road to the green card"
+        steps={steps}
+        window={when}
+        lines={lines}
+        long={longWait(estimate)}
+        under={under}
+        today={today}
+        workedOut={road === "perm" && estimate.step !== null ? `#${DOL_CARD_ID}` : undefined}
+      />
+
+      {/* On a phone the figures follow the road; on a computer they sit beside the wage request. */}
+      {isMobile ? <QuickStatsPanel caseData={caseData} /> : null}
 
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">
         {/* Main column */}
@@ -299,7 +320,7 @@ export function OverviewTab({
                       </div>
                     </div>
                   </div>
-                  <PwdReviewNote caseData={caseData} today={easternDay()} className="px-5 py-3.5" />
+                  <PwdReviewNote caseData={caseData} today={today} className="px-5 py-3.5" />
                 </div>
               </CardEditLink>
               )}
@@ -327,15 +348,6 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* Mobile-only: QuickStats below main content */}
-      {isMobile && (
-        <div className="space-y-6">
-          <div>
-            <QuickStatsPanel caseData={caseData} />
-          </div>
-        </div>
-      )}
-
       {/* Case Timeline (Gantt) */}
       <div>
         <div className="gantt-wrap">
@@ -345,25 +357,26 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* The case's deadline reminders for a second person; the sample case sends none. */}
-      {caseData.isSample !== true && (
-        <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} employer={road !== "family" && !PERSONAL_ONLY_BASES.has(road as CaseBasis)} />
-      )}
-
-      {/* The case shared with the client's own account, read-only (convex/clientCaseLinks.ts); never the sample case. A
-          case marked as the account holder's own or their household's goes out as their own, behind its own switch. */}
-      {caseData.isSample !== true &&
-        (isOwnCaseMarked(caseData) ? (
-          <ShareYourCaseCard caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
-        ) : (
-          <>
-            <ClientLinkCard caseId={caseId} />{" "}
-            <ClientAccountsBesideFirm caseId={caseId} />
-          </>
-        ))}
-
-      {/* The family's cases in one view (convex/households.ts); the sample case has none. */}
-      {caseData.isSample !== true && <HouseholdCard caseId={caseId} />}
+      {/* Who else is on the case, one handle on a phone: the deadline reminders for a second person, the client's own
+          read-only view (convex/clientCaseLinks.ts) and the family's cases in one view (convex/households.ts). The sample
+          case has none. A case marked as the account holder's own or their household's goes out as their own, behind its
+          own switch. */}
+      {caseData.isSample !== true ? (
+        <PhonePart title="People on this case" line="Reminders for someone else, who can see the case, and the family's cases">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+            <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} employer={road !== "family" && !PERSONAL_ONLY_BASES.has(road as CaseBasis)} />{" "}
+            {isOwnCaseMarked(caseData) ? (
+              <ShareYourCaseCard caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
+            ) : (
+              <ClientLinkCard caseId={caseId} />
+            )}{" "}
+            <div className="space-y-6 empty:hidden lg:col-span-2">
+              {isOwnCaseMarked(caseData) ? null : <ClientAccountsBesideFirm caseId={caseId} />}{" "}
+              <HouseholdCard caseId={caseId} />
+            </div>
+          </div>
+        </PhonePart>
+      ) : null}
 
       {/* DOL decision card, at the foot of the Overview (the owner's call, Oct 30 2026). Only a PERM has a DOL step. */}
       {road !== "perm" ? null : <CaseEstimateSection caseData={caseData} />}

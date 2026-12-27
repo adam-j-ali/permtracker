@@ -65,7 +65,7 @@ describe("OnboardingChecklist", () => {
     expect(list.getByRole("link", { name: /Add your case/ })).toHaveAttribute("href", "/cases/new");
     expect(list.getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings?tab=notifications");
     expect(list.getByText("1/3 complete")).toBeInTheDocument();
-    expect(shownWords()).not.toMatch(/\bPERM\b|wage request|deadline calendar|Create your first case/i);
+    expect(shownWords()).not.toMatch(/\bPERM\b|wage request|deadline calendar|Add your first case/i);
   });
 
   it("keeps the PERM case for a road with a labor certification, on the road's own page", () => {
@@ -144,5 +144,19 @@ describe("OnboardingChecklist", () => {
     state.side = null;
     const { container } = render(<OnboardingChecklist />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("ticks a firm's first case for a case of its own, never for the sample, and is a way to add one until then", () => {
+    state.side = "managing";
+    const { unmount } = render(<OnboardingChecklist />);
+    const open = shownList().getByRole("button", { name: /Add your first case/ });
+    expect(open).toBeEnabled();
+    expect(open).not.toHaveTextContent(/done/i);
+    expect(shownList().getByText(`1/${CHECKLIST_ITEMS.length + 1} complete`)).toBeInTheDocument();
+    unmount();
+    state.answers.set("cases:list", [SAMPLE, { _id: "c", _creationTime: 2, caseStatus: "pwd" }]);
+    render(<OnboardingChecklist />);
+    expect(shownList().getByRole("button", { name: /Add your first case/ })).toBeDisabled();
+    expect(shownList().getByText(`2/${CHECKLIST_ITEMS.length + 1} complete`)).toBeInTheDocument();
   });
 });

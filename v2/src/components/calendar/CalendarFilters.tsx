@@ -24,7 +24,7 @@
 "use client";
 
 import * as React from "react";
-import { CaretDownIcon, FunnelIcon as Filter, FunnelSimpleIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CheckIcon, FunnelIcon as Filter, FunnelSimpleIcon } from "@phosphor-icons/react/ssr";
 
 import type { Id } from "@convex/_generated/dataModel";
 import { LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, type LaterDecisionField } from "@convex/lib/laterDecisions";
@@ -401,6 +401,13 @@ export function CalendarFilters({
             ...(hasGreenCardStage ? [{ name: GREEN_CARD_STAGE_NAME, primary: STAGE_COLORS.i485 }] : []),
             ...(hasWorkVisa ? [{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }] : []),
           ]}
+          // The calendar groups no dates; a day that's past is ticked (CalendarEvent).
+          mark={
+            <>
+              <CheckIcon aria-hidden="true" weight="bold" className="size-4 text-muted-foreground" />
+              <span className="text-sm font-semibold text-foreground">Done</span>
+            </>
+          }
         />
       </div>
 

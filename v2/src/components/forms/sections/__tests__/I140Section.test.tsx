@@ -198,7 +198,7 @@ describe("I140Section - Validation", () => {
 
     renderI140Section(values, { errors });
 
-    expect(screen.getByText(errors.i140FilingDate)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(errors.i140FilingDate);
   });
 
   it("should display error when filing date is before certification", () => {
@@ -213,7 +213,7 @@ describe("I140Section - Validation", () => {
 
     renderI140Section(values, { errors });
 
-    expect(screen.getByText(errors.i140FilingDate)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(errors.i140FilingDate);
   });
 
   it("should display error when approval date is before filing date", () => {
@@ -228,7 +228,7 @@ describe("I140Section - Validation", () => {
 
     renderI140Section(values, { errors });
 
-    expect(screen.getByText(errors.i140ApprovalDate)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(errors.i140ApprovalDate);
   });
 
   it("should display error when denial date is before filing date", () => {
@@ -243,7 +243,7 @@ describe("I140Section - Validation", () => {
 
     renderI140Section(values, { errors });
 
-    expect(screen.getByText(errors.i140DenialDate)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(errors.i140DenialDate);
   });
 
   it("should display error when both approval and denial dates are set", () => {
@@ -259,7 +259,7 @@ describe("I140Section - Validation", () => {
 
     renderI140Section(values, { errors });
 
-    expect(screen.getByText(errors.i140ApprovalDate)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(errors.i140ApprovalDate);
   });
 });
 

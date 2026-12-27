@@ -1,54 +1,71 @@
-import { useMemo } from "react";
+"use client";
+
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 
+import { CaseWho } from "@/components/cases/CaseWho";
 import { DeadlineCountdown } from "@/components/cases/DeadlineCountdown";
+import { Button } from "@/components/ui/button";
 import { NavLink } from "@/components/ui/nav-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
-import { RECORDED_EVENT_TYPES, type CalendarEvent } from "@/lib/calendar/types";
+import type { CalendarEvent } from "@/lib/calendar/types";
+import { deadlineLine } from "@/lib/cases/deadlineRows";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const SHOWN = 3;
 
 /**
- * The deadlines to look at first, above a computer's month: the late ones, then the soonest, three in all, each a link
- * to its case. A month opened on its squares said nothing about what's due in the next one. A phone's list already
- * starts with these.
+ * What's late and what's due next, above the month: the dashboard's own line, then the late ones and the soonest, three
+ * in all, each a link to its case with its person. A month opens on its own squares, so a deadline missed in July or due
+ * next month showed nowhere. More than three late ones open under one button. A phone's list already starts with these.
  */
-export function NextDue({ events }: { events: readonly CalendarEvent[] }) {
-  const next = useMemo(() => {
-    // Two limits a case meets on one day (its wage expires, so its filing window closes) take one place here.
-    const taken = new Set<string>();
-    return events
-      .filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType) && e.urgency !== "done")
-      .sort((a, b) => a.start.getTime() - b.start.getTime())
-      .filter((e) => {
-        const key = `${e.caseId}:${e.start.getTime()}`;
-        return taken.has(key) ? false : taken.add(key);
-      })
-      .slice(0, SHOWN);
-  }, [events]);
-  if (next.length === 0) return null;
+export function NextDue({ deadlines }: { deadlines: readonly CalendarEvent[] }) {
+  const [allLate, setAllLate] = useState(false);
+  const sorted = useMemo(() => [...deadlines].sort((a, b) => a.start.getTime() - b.start.getTime()), [deadlines]);
+  const line = deadlineLine(deadlines);
+  if (line === null) return null;
+  const late = sorted.filter((e) => e.daysUntil < 0).length;
+  const shown = sorted.slice(0, allLate ? Math.max(SHOWN, late) : SHOWN);
   return (
-    <section aria-label="Due next" className="mb-4 hidden md:block">
-      <ul className="grid grid-cols-3 gap-4 [&>*]:min-w-0">
-        {next.map((e) => {
+    <section aria-labelledby="next-due-title" className="mb-6 hidden md:block">
+      <h2 id="next-due-title" className={SECTION_TITLE}>
+        {line}
+      </h2>{" "}
+      <ul className="mt-4 grid grid-cols-3 gap-4 [&>*]:min-w-0">
+        {shown.map((e) => {
           const { what, employer } = splitEventTitle(e);
+          const who = { employerName: employer, beneficiaryIdentifier: e.person, positionTitle: e.positionTitle };
           return (
             <li key={e.id}>
-              <NavLink href={e.href ?? `/cases/${e.caseId}`} showLoading={false} className="flex h-full items-center bg-tint p-3 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-                <div className="w-full min-w-0">
-                  <DeadlineCountdown deadline={format(e.start, "yyyy-MM-dd")} label={what} />{" "}
-                  {employer ? (
-                    <span className="mt-2 block truncate text-sm text-soft" data-private>
-                      {keepWhole(employer)}
+              <NavLink
+                href={e.href ?? `/cases/${e.caseId}`}
+                showLoading={false}
+                className="flex h-full flex-col gap-3 border-2 border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <DeadlineCountdown deadline={format(e.start, "yyyy-MM-dd")} label={what} />{" "}
+                {employer || e.positionTitle ? (
+                  <span className="mt-auto block min-w-0 border-t border-border pt-2 text-sm">
+                    {employer ? (
+                      <span className="block truncate font-semibold" data-private>
+                        {keepWhole(employer)}
+                      </span>
+                    ) : null}{" "}
+                    <span className="block truncate text-soft">
+                      <CaseWho c={who} />
                     </span>
-                  ) : null}
-                </div>
+                  </span>
+                ) : null}
               </NavLink>
             </li>
           );
         })}
       </ul>
+      {late > SHOWN ? (
+        <Button variant="outline" className="mt-4 min-h-11" aria-expanded={allLate} onClick={() => setAllLate((v) => !v)}>
+          {allLate ? "Show fewer" : `Show all ${late.toLocaleString("en-US")} late`}
+        </Button>
+      ) : null}
     </section>
   );
 }

@@ -15,7 +15,7 @@ import { postedFormOf } from "@/lib/firmRoadFigures";
 import { myCaseRoad, type MyRoadStep } from "@/lib/myCase/road";
 import { cn } from "@/lib/utils";
 import { I751WindowNote } from "./I751Note";
-import { FieldEditor, Tile } from "./MyCaseDetails";
+import { Facts } from "./CaseField";
 import { O1PeriodNote } from "./O1Note";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { SavedFactAsk } from "./SavedFactAsk";
@@ -58,13 +58,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
     if (p && !posted.has(p.href)) posted.set(p.href, { ...p, at: s.key });
   }
   const about = road.about.filter((f) => f.field !== "caseBasis" && f.kind !== "path");
-  const field = (f: (typeof about)[number]) =>
-    open === f.field ? (
-      <FieldEditor key={f.field} caseId={caseId} f={f} onDone={() => setOpen(null)} />
-    ) : (
-      <Tile key={f.field} f={f} onOpen={() => setOpen(f.field)} short={f.kind === "date"} mono={f.kind === "number"} />
-    );
-  const grid = "mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0";
+  const facts = (of: string, fields: typeof about) => <Facts caseId={caseId} of={of} fields={fields} open={open} onOpen={setOpen} onClose={() => setOpen(null)} className="mt-3" />;
   return (
     <section aria-labelledby="client-road" className="space-y-6">
       <h2 id="client-road" className={CARD_TITLE}>
@@ -73,7 +67,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
       {about.length > 0 ? (
         <div className="object p-4 sm:p-5">
           <h3 className="font-heading text-lg font-bold">About the client</h3>{" "}
-          <div className={grid}>{about.map(field)}</div>
+          {facts("the client", about)}
         </div>
       ) : null}{" "}
       <ol className="space-y-4">
@@ -86,7 +80,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
                 <KeepWhole>{s.title}</KeepWhole>{" "}
                 <span className={cn("px-2 py-0.5 font-sans text-sm font-semibold", STATE[s.state].cls)}>{STATE[s.state].words}</span>
               </h3>{" "}
-              {s.numbers.length + s.dates.length > 0 ? <div className={grid}>{[...s.numbers, ...s.dates].map(field)}</div> : null}{" "}
+              {facts(s.title, [...s.numbers, ...s.dates])}{" "}
               {s.key === "i751Filed" && s.state === "now" ? <I751WindowNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "o1Period" ? <O1PeriodNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {estimated ? <RoadStepEstimate caseData={caseData} step={estimated} client className="mt-3" /> : null}{" "}

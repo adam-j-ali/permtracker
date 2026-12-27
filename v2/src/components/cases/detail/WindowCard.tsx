@@ -2,11 +2,14 @@
 
 import type { ReactNode } from "react";
 import { fmtISODate, fmtISOShort, type WindowStatus } from "./case-detail-utils";
+import { WindowGauge } from "./WindowGauge";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 interface WindowCardProps {
   ws: WindowStatus;
   title: string;
+  /** What the window's days are for: "to file the I-140". */
+  to: string;
   stageColor: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -16,9 +19,9 @@ interface WindowCardProps {
 
 /**
  * Shared window status card used by RecruitmentTab, ETA9089Tab, and I140Tab.
- * Displays a progress bar showing how far through a date window we are.
+ * An open window draws how much of it is used; one ahead, done with or closed says so in words.
  */
-export function WindowCard({ ws, title, stageColor, startDate, endDate, hint }: WindowCardProps) {
+export function WindowCard({ ws, title, to, stageColor, startDate, endDate, hint }: WindowCardProps) {
   // A window that crosses into another year names both years: "Jun 10" to "Jun 30" read as twenty days beside a
   // count of 198.
   const day = startDate && endDate && startDate.slice(0, 4) !== endDate.slice(0, 4) ? fmtISODate : fmtISOShort;
@@ -34,34 +37,25 @@ export function WindowCard({ ws, title, stageColor, startDate, endDate, hint }: 
             </span>{" "}
             <span className="win-chip" style={ws.chipStyle}>{ws.chip}</span>
           </div>
-          {ws.days === null ? (
-            // Done with (filed, or recruitment begun in time): no count, just what happened.
-            <div className="win-hero">
-              <div className="font-heading text-lg font-bold">{keepWhole(ws.label)}</div>
-            </div>
+          {"use" in ws ? (
+            <WindowGauge use={ws.use} to={to} />
           ) : (
-            <div className="win-hero">
-              <div>
-                <span className="win-hero-num" style={{ color: stageColor }}>{ws.days}</span>{" "}
-                <span className="win-hero-unit">{ws.days === 1 ? "day" : "days"}</span>
-              </div>
-              <div className="win-hero-label">{keepWhole(ws.label)}</div>
+            <div>
+              {"days" in ws ? (
+                <>
+                  <div>
+                    <span className="win-hero-num" style={{ color: stageColor }}>{ws.days}</span>{" "}
+                    <span className="win-hero-unit">{ws.days === 1 ? "day" : "days"}</span>
+                  </div>{" "}
+                  <div className="win-hero-label">{keepWhole(ws.label)}</div>
+                </>
+              ) : (
+                <div className="font-heading text-lg font-bold">{keepWhole(ws.label)}</div>
+              )}
             </div>
-          )}
-          <div className="win-progress">
-            <span className="win-date">{day(startDate)}</span>
-            <div className="win-bar">
-              <div
-                className="win-bar-fill"
-                // scaleX, not width. See .win-bar-fill in globals.css.
-                style={{
-                  transform: `scaleX(${ws.pct / 100})`,
-                  background: stageColor,
-                }}
-              />
-            </div>
-            <span className="win-date">{day(endDate)}</span>
-          </div>
+          )}{" "}
+          {/* A window whose quiet period outlasts it never opens, so it has no first day to say. */}
+          {startDate && endDate && startDate <= endDate ? <p className="win-dates">{`${day(startDate)} to ${day(endDate)}`}</p> : null}
         </div>
       </div>
     </div>

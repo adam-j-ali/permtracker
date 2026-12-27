@@ -140,7 +140,10 @@ FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 # what a public sheet's row says.
 # The last: the month of the priority date a timeline's author gave (PRIORITY_DATE_OPEN), read only by the totals by priority
 # date (lib_reported_summary.priority_date_view), and never `priority_date`, which is searched and matches repeats.
-FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end", "consulate", "held_status", "held_rfe", "priority_given")
+# And what only a TPS or DACA timeline shared on its own gives (convex/lib/formTimeline.ts), read by that form's figures alone.
+STATUS_FORM_DATES = ("i821_rfe", "i821_denied", "i821d_rfe", "i821d_denied", "i821d_ead")
+FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end", "consulate", "held_status", "held_rfe", "priority_given",
+                 *STATUS_FORM_DATES, "i821_round", "tps_country")
 # convex/lib/communityTimeline.ts HELD_STATUSES.
 HELD_STATUSES = ("h1b", "h4", "l", "f", "j", "o", "tn", "e")
 NOID_ENDS = ("approved", "denied", "pending")
@@ -226,7 +229,7 @@ def check_record(r: dict) -> None:
     unknown = set(r) - set(FIELDS) - set(FIGURE_FIELDS) - set(META_FIELDS)
     if unknown:
         raise ValueError(f"fields the merge doesn't know: {sorted(unknown)}")
-    for f in DATE_FIELDS:
+    for f in (*DATE_FIELDS, *STATUS_FORM_DATES):
         v = r.get(f)
         if v is not None and not (isinstance(v, str) and (DAY_RE.match(v) or MONTH_RE.match(v))):
             raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")
@@ -260,7 +263,9 @@ def check_record(r: dict) -> None:
         raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
     if r.get("i539_kind") is not None and r["i539_kind"] not in I539_KINDS:
         raise ValueError(f"i539_kind must be one of {I539_KINDS}, got {r['i539_kind']!r}")
-    for f in (*STATUS_ROUNDS, "i821d_round"):
+    if r.get("tps_country") is not None and not re.fullmatch(r"[A-Z]{2}", str(r["tps_country"])):
+        raise ValueError("tps_country must be a two-letter country code")
+    for f in (*STATUS_ROUNDS, "i821_round", "i821d_round"):
         if r.get(f) is not None and r[f] not in EAD_ROUNDS:
             raise ValueError(f"{f} must be one of {EAD_ROUNDS}, got {r[f]!r}")
     for f, allowed in STEP_NOTES.items():

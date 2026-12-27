@@ -27,26 +27,10 @@ describe('BasicInfoSection', () => {
     }
   });
 
-  describe('required field indicators', () => {
-    it.each([
-      ['Employer name', false],
-      ['Position title', false],
-      ['Stage', true],
-      ['Progress status', true],
-      ['Foreign worker ID', false],
-      ['DOL case number', false],
-      ['Internal reference', false],
-      ['SOC code', false],
-    ])('%s required=%s', (label, isRequired) => {
-      renderWithProviders(<BasicInfoSection values={mockValues} onChange={mockOnChange} />);
-      const fieldLabel = screen.getByText(label).closest('label');
-      if (isRequired) {
-        expect(fieldLabel?.textContent).toContain('*');
-      } else {
-        const asterisks = fieldLabel?.querySelectorAll('[class*="text-destructive"]');
-        expect(asterisks?.length || 0).toBe(0);
-      }
-    });
+  it('marks no box as required: every field is optional, and the two selects always hold a value', () => {
+    const { container } = renderWithProviders(<BasicInfoSection values={mockValues} onChange={mockOnChange} />);
+    expect(container.textContent).not.toContain('*');
+    expect(container.querySelectorAll('[aria-required="true"]')).toHaveLength(0);
   });
 
   describe('error display', () => {

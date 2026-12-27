@@ -63,6 +63,7 @@ export function I140Tab({ caseData, kindOpen = false }: I140TabProps) {
         <WindowCard
           ws={ws}
           title="I-140 filing window"
+          to="to file the I-140"
           stageColor="var(--stage-i140)"
           startDate={caseData.eta9089CertificationDate}
           endDate={caseData.eta9089ExpirationDate}

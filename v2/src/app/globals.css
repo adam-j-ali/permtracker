@@ -377,6 +377,9 @@
    carries its own offset. */
 html {
   scroll-padding-top: calc(var(--site-header-h) + 1.5rem);
+  /* And clear of a bar docked at the foot (usePublishBottomBar): tabbing through the case form stopped on fields the
+     save bar hid whole. */
+  scroll-padding-bottom: calc(var(--bottom-bar-h, 0px) + 1rem);
 }
 
 /* A page with the sticky "On this page" bar (.chapter-ground, 60px under the header) leaves room for that bar too:
@@ -1111,8 +1114,9 @@ details:not([open]) > summary .fold-caret,
    the row scrolls sideways, and a scroll box clips what hangs out of it: the
    rule showed under the tab (Oct 15 2026). */
 .section-tab-body { position: relative; margin-top: -2px; }
+/* On a phone the frame is thin, so the cards in it keep the screen's width. */
 .section-tab-content {
-  padding: 16px;
+  padding: 16px 8px;
   background: var(--folder);
   border: 2px solid var(--object-border);
 }
@@ -1292,22 +1296,17 @@ details:not([open]) > summary .fold-caret,
 .recruit-icon.done { color: var(--primary-text); border-color: var(--primary-text); }
 .recruit-icon.pending { background: var(--muted); color: var(--muted-foreground); }
 
-/* Window/progress cards */
+/* Window cards */
 .win-card { border: 1px solid var(--border); background: var(--card); overflow: hidden; }
 .win-accent { height: 3px; }
 .win-inner { padding: 20px 24px; }
 .win-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .win-title { font-size: 0.875rem; color: var(--muted-foreground); }
 .win-chip { font-size: 0.875rem; font-weight: 500; padding: 2px 8px; border: 1px solid var(--border); background: var(--muted); white-space: nowrap; }
-.win-hero { margin-bottom: 14px; }
 .win-hero-num { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .win-hero-unit { font-size: 0.875rem; font-weight: 500; color: var(--muted-foreground); margin-left: 6px; }
 .win-hero-label { font-size: 0.875rem; color: var(--muted-foreground); margin-top: 3px; }
-.win-progress { display: flex; align-items: center; gap: 10px; }
-.win-date { font-size: 0.875rem; color: var(--muted-foreground); flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.win-bar { flex: 1; height: 6px; background: var(--muted); position: relative; overflow: hidden; }
-/* Full width, scaled to the percentage (see WindowCard.tsx). */
-.win-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform: scaleX(0); transform-origin: left; }
+.win-dates { margin-top: 14px; font-size: 0.875rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 
 /* Empty state */
 .detail-empty-state { padding: 28px 20px; color: var(--muted-foreground); }

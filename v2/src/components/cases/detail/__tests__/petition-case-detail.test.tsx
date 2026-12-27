@@ -10,7 +10,6 @@ import { GreenCardTab } from "../GreenCardTab";
 import { PERM_ONLY_TABS, tabsHiddenFor } from "../CaseDetailTabs";
 import { I140Tab } from "../I140Tab";
 import { QuickStatsPanel } from "../QuickStatsPanel";
-import { StageProgress } from "../StageProgress";
 import { CaseRoadView } from "../CaseRoadView";
 import { caseRoadView } from "@/lib/caseRoadView";
 
@@ -49,15 +48,6 @@ describe("a no-PERM case's tabs", () => {
     expect(tabsHiddenFor("petition")).toEqual(["recruitment", "eta9089"]);
     expect(tabsHiddenFor("family")).toEqual(PERM_ONLY_TABS);
     expect(tabsHiddenFor("perm")).toBeUndefined();
-  });
-});
-
-describe("a no-PERM case's progress", () => {
-  it("is three steps: the I-140, the path, the card", () => {
-    render(<StageProgress caseStatus="i140" road="petition" />);
-    const steps = screen.getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent?.replace(/^(Done|Now|Next): /, "").trim())).toEqual(["I-140", "I-485", "Complete"]);
-    expect(steps[0]).toHaveAttribute("aria-current", "step");
   });
 });
 

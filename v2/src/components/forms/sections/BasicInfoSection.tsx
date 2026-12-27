@@ -359,7 +359,6 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
             <FormField
               label="Stage"
               name="caseStatus"
-              required
               error={errors?.caseStatus}
             >
               <div className="relative">
@@ -369,7 +368,6 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                   value={values.caseStatus}
                   onChange={handleSelectChange}
                   aria-invalid={!!errors?.caseStatus}
-                  aria-required
                   aria-describedby={errors?.caseStatus ? "caseStatus-error" : undefined}
                   options={CASE_STATUS_OPTIONS.map(opt => ({
                     value: opt.value,
@@ -401,7 +399,6 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
             <FormField
               label="Progress status"
               name="progressStatus"
-              required
               error={errors?.progressStatus}
             >
               <div className="relative">
@@ -411,7 +408,6 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                   value={values.progressStatus}
                   onChange={handleSelectChange}
                   aria-invalid={!!errors?.progressStatus}
-                  aria-required
                   aria-describedby={errors?.progressStatus ? "progressStatus-error" : undefined}
                   options={PROGRESS_STATUS_OPTIONS.map(opt => ({
                     value: opt.value,

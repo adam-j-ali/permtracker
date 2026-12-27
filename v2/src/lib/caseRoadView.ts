@@ -4,7 +4,7 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
-import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState } from "@convex/lib/road/caseRoadView";
 import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
@@ -12,6 +12,25 @@ import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
 import { lowerFirst } from "@convex/lib/format";
 
 export * from "@convex/lib/road/caseRoadView";
+
+/** The steps whose names don't sit in a sentence as they are. */
+const STEP_WORDS: Record<string, string> = {
+  pwd: "the wage request",
+  recruitment: "recruitment",
+  perm: "PERM",
+  asylum: "the asylum application",
+  consular: "the consulate",
+  card: "your card",
+  k1Nvc: "the National Visa Center",
+};
+
+/** A road's step inside a sentence, as the home and setup both say it: "You're at the I-140", "at the biometrics step". */
+export function stepInSentence(step: { id: string; name: string }): string {
+  const words = STEP_WORDS[step.id];
+  if (words) return words;
+  // A form's or a visa's own name stands alone; ordinary words are named as a step.
+  return /^[A-Z][A-Z0-9-]/.test(step.name) && !step.name.includes(" or ") ? `the ${step.name}` : `the ${lowerFirst(step.name)} step`;
+}
 
 /**
  * The lines under a pending I-130, I-140 and I-485 on the road: each one's best window (bestWindow: premium's own
@@ -318,8 +337,14 @@ export function windowSourceWords(w: RoadWindow, day: (iso: string) => string): 
 /**
  * The same estimate the road's lines say (roadEstimateLines, roadStepLines), as the window a timeline can draw: the
  * PERM's range (or its one likely day), the wage request's likely day, or USCIS's posted window for a pending I-485.
+ * `states` is where a road of its own stands, for a caller that holds the steps and not every day behind them.
  */
-export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload | null, c: EstimateCaseDates): RoadWindow | null {
+export function roadEstimateWindow(
+  e: RoadEstimate,
+  figures: StepFiguresPayload | null,
+  c: EstimateCaseDates,
+  states: Partial<Record<CaseRoadStepId, RoadStepState>> = ownRoadStepStates(c as unknown as RoadCase) ?? {},
+): RoadWindow | null {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
     const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
     return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate", basis: "line", likely: estimatedDate };
@@ -328,7 +353,6 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
   const own = ownEstimatesOf(c);
   if (own) {
     // The first pending step the road dates, in its order: the work permit, then the decision.
-    const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
     for (const { step, estimate } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;

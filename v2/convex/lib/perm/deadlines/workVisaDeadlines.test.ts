@@ -229,6 +229,15 @@ it("an LCA number or an H-1B receipt says its filing was made", () => {
   expect(opens({ h1bReceiptNumber: "IOE0000000011" })).toEqual(["lca_filing_opens"]);
 });
 
+it("a stay or an LCA that has begun was granted first, so its filing no longer opens", () => {
+  const opens = (held: object, today: string) => workVisaDeadlines({ caseType: "h1b", ...held }, today).map((d) => d.type);
+  const both = { lcaStartDate: "2027-10-01", h1bStartDate: "2027-10-01" };
+  expect(opens(both, "2027-09-30")).toEqual(["lca_filing_opens", "h1b_petition_filing_opens"]);
+  expect(opens(both, "2027-10-01")).toEqual([]);
+  // The next LCA, for an extension, is still ahead while the stay runs.
+  expect(opens({ lcaStartDate: "2030-10-01", h1bStartDate: "2027-10-01" }, "2028-01-15")).toEqual(["lca_filing_opens"]);
+});
+
 describe("an H-1B that ends while the I-140 waits (8 CFR 214.1(c)(4))", () => {
   const i140 = { i140FilingDate: "2026-06-01" };
   const at = (h1b: Record<string, string>, today = "2026-12-22", petition: Record<string, string> = i140) => h1bEndsWhileI140Waits({ h1bEndDate: "2027-03-31", ...h1b }, petition, today);

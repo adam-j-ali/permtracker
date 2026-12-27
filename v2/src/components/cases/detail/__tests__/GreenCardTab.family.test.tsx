@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { GreenCardTab, I130Card } from "../GreenCardTab";
-import { StageProgress } from "../StageProgress";
 import { QuickStatsPanel } from "../QuickStatsPanel";
 import { CaseRoadView } from "../CaseRoadView";
 import { caseRoadView } from "@/lib/caseRoadView";
@@ -93,22 +92,6 @@ describe("a family case's green card tab", () => {
   it("borrows no employment-based I-485 figures", () => {
     render(<GreenCardTab caseData={family({ greenCardPath: "adjustment", i485FilingDate: "2025-01-02" })} />);
     expect(screen.queryByText(/processing time/i)).not.toBeInTheDocument();
-  });
-});
-
-describe("a family case's progress", () => {
-  it("is three steps: the I-130, the path, the card", () => {
-    render(<StageProgress caseStatus="i130" road="family" />);
-    const steps = screen.getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent?.replace(/^(Done|Now|Next): /, "").trim())).toEqual(["I-130", "I-485", "Complete"]);
-    expect(steps[0]).toHaveAttribute("aria-current", "step");
-  });
-
-  it("marks the consulate as now once the case is there", () => {
-    render(<StageProgress caseStatus="consular" path="consular" road="family" />);
-    const steps = screen.getAllByRole("listitem");
-    expect(steps[1]).toHaveAttribute("aria-current", "step");
-    expect(steps[1]!.textContent).toContain("Consulate");
   });
 });
 

@@ -27,6 +27,7 @@ export function QueueBar({
   perDay,
   behind = null,
   total: showTotal = true,
+  what = "Cases",
   className = "border-t border-border px-5 py-4",
 }: {
   rows: readonly LineAheadRow[];
@@ -35,6 +36,8 @@ export function QueueBar({
   behind?: number | null;
   /** False where the count ahead is already printed above: the chart is titled by what its columns are instead. */
   total?: boolean;
+  /** What stands in this line: DOL's PERM cases, or its wage requests. */
+  what?: string;
   /** The frame around it: the card's footer here; the green card home sets its own. */
   className?: string;
 }) {
@@ -47,7 +50,7 @@ export function QueueBar({
         {showTotal ? (
           <p className="text-sm text-muted-foreground">
             <b className="font-heading text-xl font-bold text-foreground tabular-nums">{int(total)}</b>{" "}
-            cases ahead of yours in line
+            {`${what.toLowerCase()} ahead of yours in line`}
             {behind !== null ? (
               <>
                 , and <b className="font-semibold text-foreground tabular-nums">{behind}%</b> of the line is behind you
@@ -55,7 +58,7 @@ export function QueueBar({
             ) : null}
           </p>
         ) : (
-          <p className="text-base">Cases ahead of yours, by the month they were filed</p>
+          <p className="text-base">{`${what} ahead of yours, by the month they were filed`}</p>
         )}{" "}
         {perDay && perDay > 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -63,7 +66,7 @@ export function QueueBar({
           </p>
         ) : null}
       </div>{" "}
-      <ChartTips label="Cases ahead of yours in DOL's line, by filing month" className="mt-3">
+      <ChartTips label={`${what} ahead of yours in DOL's line, by filing month`} className="mt-3">
         <ol className="flex items-end gap-1">
           {rows.map((r, i) => {
             const [top, bottom] = lines(r.label);

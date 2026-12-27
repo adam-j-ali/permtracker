@@ -7,7 +7,7 @@ const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchP
 // What the account's queries answer, by name; nothing until a test says so.
 const answers = vi.hoisted(() => new Map<string, unknown>());
 // The road's estimate for the answer card is read from the server's figures (useRoadEstimate); none here.
-vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadEstimate: () => ({ window: null, figures: null }) }));
+vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: () => null, useRoadEstimate: () => ({ window: null, figures: null }) }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
   // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
@@ -27,7 +27,8 @@ vi.mock("convex/react", () => ({
   },
 }));
 
-import { cleanValue, MyCaseDetails } from "../MyCaseDetails";
+import { cleanValue } from "../CaseField";
+import { MyCaseDetails } from "../MyCaseDetails";
 
 const ID = "case1" as never;
 
@@ -118,8 +119,8 @@ describe("a person's own case, edited as their road", () => {
     const perm = screen.getByRole("heading", { name: "PERM" }).closest("li")!;
     expect(perm).toHaveAttribute("aria-current", "step");
     expect(within(perm).getByText("Apr 14, 2026")).toBeInTheDocument();
-    expect(within(perm).getByText("Waiting")).toBeInTheDocument();
-    fireEvent.click(within(perm).getByRole("button", { name: /^Change Filed/ }));
+    expect(within(perm).getByText("You're here")).toBeInTheDocument();
+    fireEvent.click(within(perm).getByRole("button", { name: /^Change Apr 14, 2026 Filed/ }));
     expect(window.location.search).toBe("?guide=recruitment&at=perm");
     window.history.replaceState(null, "", "/");
   });
@@ -127,7 +128,7 @@ describe("a person's own case, edited as their road", () => {
   it("opens any other saved date in place to change or remove it", async () => {
     render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, eta9089CertificationDate: "2026-05-01", i140FilingDate: "2026-06-02" }} />);
     const petition = screen.getByRole("heading", { name: "I-140" }).closest("li")!;
-    fireEvent.click(within(petition).getByRole("button", { name: /^Change Filed/ }));
+    fireEvent.click(within(petition).getByRole("button", { name: /^Change Jun 2, 2026 Filed/ }));
     fireEvent.click(within(petition).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, i140FilingDate: null }));
   });
@@ -180,12 +181,12 @@ describe("a person's own case, edited as their road", () => {
 
 describe("cleanValue for the new details", () => {
   it("takes an NVC case number in any spacing, and refuses one of the wrong shape", async () => {
-    const { cleanValue } = await import("../MyCaseDetails");
+    const { cleanValue } = await import("../CaseField");
     expect(cleanValue({ field: "nvcCaseNumber", kind: "text" }, "mba 2026 123456")).toEqual({ ok: true, value: "MBA2026123456" });
     expect(cleanValue({ field: "nvcCaseNumber", kind: "text" }, "12345").ok).toBe(false);
   });
   it("reads an I-589 receipt as a USCIS receipt, never a DOL case number", async () => {
-    const { cleanValue } = await import("../MyCaseDetails");
+    const { cleanValue } = await import("../CaseField");
     expect(cleanValue({ field: "i589ReceiptNumber", kind: "number" }, "zla 0000000000")).toEqual({ ok: true, value: "ZLA0000000000" });
   });
 });

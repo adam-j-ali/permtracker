@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { CASE_CREATE_FIELDS, importedCase, insertCaseByCreateRules, planCaseCreate } from "../cases";
-import schema from "../schema";
 import { ASYLUM_COURT_FIELDS } from "../lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS } from "../lib/caseOutcomes";
 import { ASYLEE_RELATIVE_FIELDS } from "../lib/asyleeRelative";
@@ -26,6 +25,7 @@ import { PREMIUM_START_FIELDS } from "../lib/premiumForms";
 import { LATER_DECISION_FIELDS } from "../lib/laterDecisions";
 import { STEM_REPORT_FIELDS } from "../lib/stemReports";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
+import { CASE_COLUMNS, samplesOf } from "../../test-utils/sampleCase";
 
 // A notice of intent among the requests, which a code switch holds (lib/laterDecisions.ts).
 vi.mock("../lib/laterDecisions", async (original) => ({ ...(await original<object>()), LATER_DECISIONS_OPEN: true }));
@@ -67,52 +67,6 @@ describe("a new case keeps what it was given", () => {
   });
 });
 
-/** What an argument's validator says of itself, as far as making a value for it goes. */
-type Shape = { kind: string; value?: unknown; fields?: Record<string, Shape>; element?: Shape; members?: Shape[] };
-
-/** Fields whose text is read, not only kept: a made-up word would be refused, so each has a value that means something. */
-const WRITTEN: Record<string, unknown> = {
-  additionalRecruitmentStartDate: "2026-03-02",
-  additionalRecruitmentEndDate: "2026-03-20",
-  jobOrderStartDate: "2026-03-02",
-  jobOrderEndDate: "2026-04-06",
-  noticeOfFilingStartDate: "2026-03-02",
-  noticeOfFilingEndDate: "2026-03-20",
-  sundayAdFirstDate: "2026-03-08",
-  sundayAdSecondDate: "2026-03-15",
-  pwdDeterminationDate: "2026-02-02",
-  pwdExpirationDate: "2026-06-30",
-  eta9089CertificationDate: "2026-07-01",
-  eta9089ExpirationDate: "2026-12-27",
-  socCode: "15-1252",
-};
-
-/** One value for a field, with every optional part of it filled in. */
-function sample(shape: Shape, field: string): unknown {
-  if (field in WRITTEN) return WRITTEN[field];
-  switch (shape.kind) {
-    case "string":
-      return /date$|due|received|submitted/i.test(field) ? "2026-05-04" : `kept ${field}`;
-    case "float64":
-      return 7;
-    case "boolean":
-      return true;
-    case "literal":
-      return shape.value;
-    case "union":
-      return sample(shape.members![0]!, field);
-    case "array":
-      return [sample(shape.element!, field)];
-    case "object":
-      return Object.fromEntries(Object.entries(shape.fields!).map(([k, f]) => [k, sample(f, k)]));
-    default:
-      throw new Error(`No sample for ${field} (${shape.kind})`);
-  }
-}
-
-const samplesOf = (fields: Record<string, unknown>, leave: readonly string[]) =>
-  Object.fromEntries(Object.entries(fields).filter(([k]) => !leave.includes(k)).map(([k, f]) => [k, sample(f as Shape, k)]));
-
 const lostFrom = (sent: Record<string, unknown>, stored: Record<string, unknown> | null) =>
   Object.keys(sent).filter((k) => JSON.stringify(sorted(stored?.[k])) !== JSON.stringify(sorted(sent[k])));
 const sorted = (v: unknown): unknown =>
@@ -133,8 +87,7 @@ describe("every field a new case accepts is stored", () => {
     const { userId } = await createAuthenticatedContext(t, "Person");
     // An id of another row has no made-up value, and the FEIN is stored encrypted.
     const leave = ["duplicateOf", "jobDescriptionTemplateId", "employerFein"];
-    const all = schema.tables.cases.validator.fields as unknown as Record<string, unknown>;
-    const sent = samplesOf(Object.fromEntries(CASE_CREATE_FIELDS.map((f) => [f, all[f]])), leave);
+    const sent = samplesOf(Object.fromEntries(CASE_CREATE_FIELDS.map((f) => [f, CASE_COLUMNS[f]])), leave);
     const stored = await t.run(async (ctx) => {
       const id = await insertCaseByCreateRules(ctx, userId, sent as never, planCaseCreate(sent as never), "test");
       return (await ctx.db.get(id)) as Record<string, unknown> | null;

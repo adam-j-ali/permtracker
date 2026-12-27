@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { calculateNextAction, getStageIndex, nextUpSection, type NextUpCaseData } from "../next-up-section.utils";
+import { calculateNextAction, nextUpSection, type NextUpCaseData } from "../next-up-section.utils";
 
 const family = (extra: Partial<NextUpCaseData> = {}): NextUpCaseData => ({
   caseBasis: "family",
@@ -88,9 +88,5 @@ describe("a family-based case's next step", () => {
       family({ i130FilingDate: "2025-03-01", rfeEntries: [{ receivedDate: "2026-06-01", responseDueDate: "2026-08-25" }] }),
     );
     expect(next?.action).toBe("Respond to RFE");
-  });
-
-  it("puts the I-130 at the petition's place among the stages", () => {
-    expect(getStageIndex("i130")).toBe(getStageIndex("i140"));
   });
 });

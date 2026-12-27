@@ -113,6 +113,29 @@ describe("SummaryTilesGrid", () => {
     });
   });
 
+  describe("the bar of open cases", () => {
+    const bar = (container: HTMLElement) => [...container.querySelectorAll("[data-tip]")].map((m) => [m.getAttribute("data-tip")!.split("\n")[0], m.textContent, m.getAttribute("data-href")]);
+
+    it("draws each stage with a case in the road's order, opening its cases, and leaves out complete, closed and duplicates", () => {
+      vi.mocked(useQuery).mockReturnValue(createMockDashboardSummary({ duplicates: { count: 2, subtext: "" } }));
+      const { container } = renderWithProviders(<SummaryTilesGrid />);
+      expect(bar(container)).toEqual([
+        ["PWD", "5", "/cases?status=pwd"],
+        ["Recruitment", "8", "/cases?status=recruitment"],
+        ["ETA 9089", "6", "/cases?status=eta9089"],
+        ["I-140", "4", "/cases?status=i140"],
+      ]);
+      expect(screen.getByText("23 open. The biggest group is Recruitment, with 8.")).toBeInTheDocument();
+    });
+
+    it("draws no bar and says nothing of a biggest group with no case open", () => {
+      vi.mocked(useQuery).mockReturnValue(dashboardScenarios.empty);
+      const { container } = renderWithProviders(<SummaryTilesGrid />);
+      expect(bar(container)).toEqual([]);
+      expect(screen.queryByText(/open/)).not.toBeInTheDocument();
+    });
+  });
+
   describe("subtext requirements (perm_flow.md)", () => {
     it.each([
       ["pwd", "4 working, 3 filed"],

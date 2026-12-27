@@ -6,6 +6,19 @@ import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
 import { dataFetch } from "@/lib/net/dataFetch";
 
+/** One request's figures, whole: a field picked by hand here was one a reader never got (the card in the mail and the
+ * H-1B waits went missing that way). `query` is stepFiguresQuery's answer as the address carries it. */
+async function readStepFigures(query: string): Promise<StepFiguresPayload> {
+  const r = await dataFetch(query ? `/api/step-estimates?${query}` : "/api/step-estimates");
+  if (!r.ok) throw new Error(`step estimates ${r.status}`);
+  const { ok: _ok, ...body } = (await r.json()) as Partial<StepFiguresPayload> & { ok?: unknown };
+  if (!body.steps?.i485 || !body.steps.ead) throw new Error("step estimates: no figures");
+  return { ...body, steps: body.steps, unreadable: body.unreadable ?? [] };
+}
+
+/** What a case asks the route for, as its address carries it. */
+const queryOf = (office: unknown, basis: unknown): string => new URLSearchParams(stepFiguresQuery(office, basis) as Record<string, string>).toString();
+
 /**
  * The green card steps' figures (/api/step-estimates: USCIS's posted time, our count, people's reports), which take no
  * case data, so a case's dates stay in the page. Read once a component asks (`enabled`); `failed` when they couldn't be.
@@ -19,27 +32,16 @@ export function useStepFigures(
   basis?: unknown,
 ): { figures: StepFiguresPayload | null; failed: boolean } {
   // The one rule for what a case asks for (stepFiguresQuery), which the Monday email reads too.
-  const asked = stepFiguresQuery(office, basis);
-  const code = asked.office ?? "";
-  const kind = asked.basis ?? "";
+  const asked = queryOf(office, basis);
   const [figures, setFigures] = useState<StepFiguresPayload | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    const query = new URLSearchParams();
-    if (code) query.set("office", code);
-    if (kind) query.set("basis", kind);
-    const q = query.toString();
-    dataFetch(q ? `/api/step-estimates?${q}` : "/api/step-estimates")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`step estimates ${r.status}`);
-        const { ok: _ok, ...body } = (await r.json()) as Partial<StepFiguresPayload> & { ok?: unknown };
-        if (!body.steps?.i485 || !body.steps.ead) throw new Error("step estimates: no figures");
-        // Every figure the route sends, whole: a field picked by hand here was one a reader never got (the card in the
-        // mail and the H-1B waits went missing that way).
-        if (live) setFigures({ ...body, steps: body.steps, unreadable: body.unreadable ?? [] });
+    readStepFigures(asked)
+      .then((body) => {
+        if (live) setFigures(body);
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -47,7 +49,37 @@ export function useStepFigures(
     return () => {
       live = false;
     };
-  }, [enabled, code, kind]);
+  }, [enabled, asked]);
 
   return { figures, failed };
+}
+
+interface FiguresRow {
+  i485FieldOffice?: unknown;
+  caseBasis?: unknown;
+}
+
+/**
+ * The figures for a list of cases, each distinct request read once however many cases ask for it. Returns the figures a
+ * case is dated from: null until they're in, or when they couldn't be read.
+ */
+export function useStepFiguresFor(rows: readonly FiguresRow[]): (c: FiguresRow) => StepFiguresPayload | null {
+  const wanted = [...new Set(rows.map((c) => queryOf(c.i485FieldOffice, c.caseBasis)))].sort().join("|");
+  const [read, setRead] = useState<Readonly<Record<string, StepFiguresPayload>>>({});
+  const any = rows.length > 0;
+  useEffect(() => {
+    if (!any) return;
+    let live = true;
+    for (const q of wanted.split("|")) {
+      readStepFigures(q)
+        .then((body) => {
+          if (live) setRead((r) => ({ ...r, [q]: body }));
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      live = false;
+    };
+  }, [any, wanted]);
+  return (c) => read[queryOf(c.i485FieldOffice, c.caseBasis)] ?? null;
 }

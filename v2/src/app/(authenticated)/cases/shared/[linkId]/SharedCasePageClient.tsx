@@ -24,9 +24,8 @@ import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
 import { YourAccountBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { SuggestADate } from "@/components/cases/shared/SuggestedDates";
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
-import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
+import { RoadNow } from "@/components/cases/detail/RoadNow";
 import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
-import { StageProgress } from "@/components/cases/detail/StageProgress";
 import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
@@ -47,17 +46,18 @@ import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { needsStepFigures, roadEstimateLines, roadEstimateWindow, roadStepLines } from "@/lib/caseRoadView";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
-import { caseRoadOf, greenCardPathOf, petitionFormOf, shownProgress } from "@/lib/perm";
+import { longWait } from "@/lib/cases/decisionsAhead";
+import { petitionFormOf, shownProgress } from "@/lib/perm";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
 import { sharedRoadView } from "@/lib/sharedRoad";
 import { toast } from "@/lib/toast";
-import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 type Shared = NonNullable<ReturnType<typeof useQuery<typeof api.clientCaseLinks.sharedCase>>>;
 type SharedCase = Shared["case"];
@@ -264,7 +264,6 @@ function useSharedVisa(linkId: string, updatedAt: number): boolean | null {
 function SharedCase({ shared }: { shared: Shared }) {
   const c = shared.case;
   const title = caseTitle({ employerName: c.employerName, caseNumber: c.caseNumber });
-  const road = caseRoadOf(c);
   const shown = shownProgress(c, readerToday());
   const numbers = caseNumbers(c);
   const visaCurrent = useSharedVisa(shared.linkId, c.updatedAt);
@@ -277,19 +276,18 @@ function SharedCase({ shared }: { shared: Shared }) {
   const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null);
   // At the National Visa Center, when it should reach the case's own day (src/lib/nvcOwnDay.ts).
   const nvc = useNvcOwnDay(c, readerToday()).own;
-  const estimates = {
-    ...roadEstimateLines(useCaseStepEstimate(c), dayOf),
-    ...roadStepLines(stepFigures.figures, { ...c, visaCurrent }, dayOf),
-    ...(nvc
-      ? {
-          consular: (
-            <>
-              <p className="text-base font-semibold">{keepWhole(nvc.line)}</p> <NvcOwnMore own={nvc} />
-            </>
-          ),
-        }
-      : {}),
-  };
+  const estimate = useCaseStepEstimate(c);
+  const withVisa = { ...c, visaCurrent };
+  const lines = { ...roadEstimateLines(estimate, dayOf), ...roadStepLines(stepFigures.figures, withVisa, dayOf) };
+  const under = nvc
+    ? {
+        consular: (
+          <>
+            <p className="text-base font-semibold">{keepWhole(nvc.line)}</p> <NvcOwnMore own={nvc} />
+          </>
+        ),
+      }
+    : {};
 
   return (
     <div className="space-y-8">
@@ -330,19 +328,22 @@ function SharedCase({ shared }: { shared: Shared }) {
             </a>
           ) : null}{" "}
           <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} />{" "}
-          <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} underAudit={shown.underAudit} />{" "}
+          {c.caseStatus === "closed" ? null : <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} underAudit={shown.underAudit} />}{" "}
           {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}{" "}
           <Badge className="font-normal">Read-only</Badge>
         </div>
-        {c.caseStatus !== "closed" ? <StageProgress caseStatus={c.caseStatus} path={greenCardPathOf(c)} road={road} petitionForm={petitionFormOf(c)} /> : null}
       </header>
 
-      <section aria-labelledby="road-title" className="object p-4 sm:p-6">
-        <h2 id="road-title" className={CARD_TITLE}>
-          Your road to the green card
-        </h2>{" "}
-        <CaseRoadView steps={sharedRoadView(c, visaCurrent)} extra={estimates} className="mt-5" />
-      </section>
+      <RoadNow
+        title="Your road to the green card"
+        steps={sharedRoadView(c, visaCurrent)}
+        window={roadEstimateWindow(estimate, stepFigures.figures, withVisa)}
+        lines={lines}
+        long={longWait(estimate)}
+        under={under}
+        today={readerToday()}
+        mine
+      />
 
       <div className="gantt-wrap">
         <div className="detail-card-head">

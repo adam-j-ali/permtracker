@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
@@ -167,6 +167,11 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"The wage the employer offers, if you enter it, to show it beside the prevailing wage and tell you " +
                     "when it’s lower"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For a PERM case: the job’s description, if you add one. We use it to show it on your case, and never in the public figures."}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -942,6 +947,12 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If you ask to hear when USCIS posts a new count of pending I-485s, we keep your email address and " +
+                    "email you each time USCIS posts one, until you stop."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you follow a law firm, we keep your email address and the firm, to email you when the Labor " +
                     "Department’s quarterly file adds cases that firm filed. You can stop it from any email or your " +
                     "email settings"}
@@ -1258,6 +1269,21 @@ export default function PrivacyPage() {
                         ? " If you chose to show your timeline in the public lists, its row names the USCIS office only once " +
                           "at least five listed timelines name it."
                         : "")}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
+              {STATUS_TIMELINES_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own: the days it was " +
+                      "filed, your biometrics were taken, USCIS asked for more evidence and it was approved or denied, the " +
+                      "day your work permit was approved, whether it's your first or a renewal, and for TPS the day your " +
+                      "work permit was filed and the country. Each is optional. We never ask for your name, your A-number " +
+                      "or a receipt number. They count in totals from at least five people. Your country is used only to " +
+                      "say how long that country's cases took, to the nearest month, once at least 20 people have given it. " +
+                      "If you tick \"Show my timeline in the public lists\", the list shows days from filing, never the " +
+                      "dates, and says whether it's a first request or a renewal only once at least five listed timelines " +
+                      "say the same."}
                   </KeepWhole>
                 </li>
               ) : null}{" "}

@@ -10,6 +10,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import { SettingsCard } from "./SettingsCard";
 import { PagedList } from "@/components/ui/paged-list";
 
@@ -82,22 +83,23 @@ export function CalendarAddressesSection() {
             const open = shown?.caseId === c.caseId ? shown.url : null;
             const going = busy === c.caseId;
             return (
-              <li key={c.caseId} className="space-y-3 py-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between [&>*]:min-w-0">
+              <li key={c.caseId} className="space-y-3 py-3">
+                {/* An address that's on has two buttons, which go under the name on a phone; "Turn on" fits beside it. */}
+                <div className={cn("flex justify-between gap-3 sm:flex-row sm:items-center", c.onSince ? "flex-col" : "items-center")}>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground" data-private>{name}</p>{" "}
                     {c.beneficiaryIdentifier ? (
                       <p className="truncate text-sm text-muted-foreground" data-private>{shownWorker(c.beneficiaryIdentifier)}</p>
                     ) : null}{" "}
-                    <p className="text-sm text-muted-foreground">
-                      {c.onSince
-                        ? `On since ${new Date(c.onSince).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
-                        : "Off"}
-                    </p>
+                    {c.onSince ? (
+                      <p className="text-sm text-muted-foreground">
+                        {`On since ${new Date(c.onSince).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`}
+                      </p>
+                    ) : null}
                   </div>{" "}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2">
                     <Button
-                      variant={c.onSince ? "outline" : "default"}
+                      variant="outline"
                       className="min-h-11"
                       onClick={() => void make(c.caseId)}
                       disabled={busy !== null}

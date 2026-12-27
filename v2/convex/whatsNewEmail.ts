@@ -5,6 +5,9 @@
  *   npx convex run whatsNewEmail:count '{}' --prod     how many would get it, sending nothing
  *   npx convex run whatsNewEmail:start '{}' --prod     sends it, a page of accounts at a time
  *
+ * `start` takes a side ("waiting" or "managing") to send only that version, and a time (`at`, ISO with its zone) to begin
+ * then instead of now. Every page reads the switch, so turning it off stops a send that's set or under way.
+ *
  * Who gets it, checked when it's claimed: a proved address, not deleted, suspended or blocked, email switched on in
  * Settings, at least WHATS_NEW_AFTER_DAYS old, no day-7 note or check-in within WHATS_NEW_CLEAR_DAYS, and never twice (`userProfiles.whatsNewSentAt`, set
  * before the send). An address that turned product updates off is passed over before it's claimed, and one whose choice
@@ -139,31 +142,35 @@ export const count = internalAction({
 });
 
 export const start = internalMutation({
-  args: {},
-  returns: v.object({ started: v.boolean() }),
-  handler: async (ctx) => {
+  args: { side: v.optional(sideValidator), at: v.optional(v.string()) },
+  returns: v.object({ started: v.boolean(), begins: v.optional(v.string()) }),
+  handler: async (ctx, { side, at }) => {
     if (!whatsNewOn()) return { started: false };
-    await ctx.scheduler.runAfter(0, internal.whatsNewEmail.sendPage, { cursor: null });
-    return { started: true };
+    const begins = at === undefined ? Date.now() : Date.parse(at);
+    if (at !== undefined && (!/(Z|[+-]\d{2}:\d{2})$/.test(at) || !(begins > Date.now()))) {
+      throw new Error("`at` is a time still ahead, with its zone: 2026-12-29T10:00:00-05:00");
+    }
+    await ctx.scheduler.runAt(begins, internal.whatsNewEmail.sendPage, { cursor: null, side });
+    return { started: true, begins: new Date(begins).toISOString() };
   },
 });
 
-/** One page of accounts, one after another, then the next page. */
+/** One page of accounts, one after another, then the next page. With a side, only that side's accounts. */
 export const sendPage = internalAction({
-  args: { cursor: v.union(v.string(), v.null()) },
+  args: { cursor: v.union(v.string(), v.null()), side: v.optional(sideValidator) },
   returns: v.object({ sent: v.number(), skipped: v.number() }),
-  handler: async (ctx, { cursor }): Promise<{ sent: number; skipped: number }> => {
+  handler: async (ctx, { cursor, side }): Promise<{ sent: number; skipped: number }> => {
     const done = { sent: 0, skipped: 0 };
     if (!whatsNewOn()) return done;
     const page = await ctx.runQuery(internal.whatsNewEmail.candidatePage, { cursor, now: Date.now() });
-    for (const { userId, to } of page.accounts) {
+    for (const { userId, to } of page.accounts.filter((a) => side === undefined || a.side === side)) {
       if (await productUpdatesOff(to)) {
         done.skipped += 1;
         continue;
       }
       const claimed = await ctx.runMutation(internal.whatsNewEmail.claim, { userId });
       if (claimed.kind === "refused") {
-        await ctx.scheduler.runAfter(Math.max(claimed.resetInMs, MS_PER_MINUTE), internal.whatsNewEmail.sendPage, { cursor });
+        await ctx.scheduler.runAfter(Math.max(claimed.resetInMs, MS_PER_MINUTE), internal.whatsNewEmail.sendPage, { cursor, side });
         log.info("What's-new page stopped: the day's pool is spent", done);
         return done;
       }
@@ -180,7 +187,7 @@ export const sendPage = internalAction({
       }
       await new Promise((r) => setTimeout(r, PACE_MS));
     }
-    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.whatsNewEmail.sendPage, { cursor: page.continueCursor });
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.whatsNewEmail.sendPage, { cursor: page.continueCursor, side });
     log.info("What's-new page done", { ...done, last: page.isDone });
     return done;
   },

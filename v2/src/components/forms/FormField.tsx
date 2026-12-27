@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CheckCircleIcon as CheckCircle2, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
@@ -128,7 +129,8 @@ export function FormField({
           so every box in a row starts on the same line. */}
       <div className="flex min-h-6 items-center gap-2 min-w-0 flex-wrap">
         <Label htmlFor={name} data-slot="label" className="font-semibold break-words min-w-0">
-          {label}
+          {/* One piece in the label's row: a form's name kept whole is a span of its own */}
+          <span className="min-w-0">{keepWhole(label)}</span>
           {required && (
             <span className="text-destructive ml-1 font-bold" aria-hidden="true">
               *
@@ -182,7 +184,7 @@ export function FormField({
             showWarningIcon && !showErrorIcon ? "text-data-warn-ink/80" : "text-muted-foreground"
           )}
         >
-          {shownHint}
+          {keepWhole(shownHint)}
         </p>
       )}
 
@@ -195,7 +197,7 @@ export function FormField({
             role="alert"
             className="text-sm font-medium text-destructive"
           >
-            {error}
+            {keepWhole(error)}
           </p>
         </div>
       )}
@@ -208,7 +210,7 @@ export function FormField({
             id={`${name}-warning`}
             className="text-sm font-medium text-data-warn-ink"
           >
-            {warning}
+            {keepWhole(warning)}
           </p>
         </div>
       )}

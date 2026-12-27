@@ -220,6 +220,19 @@ describe("people like you, from the receipt's own month", () => {
   });
 });
 
+describe("where the road is when no step is under way", () => {
+  const home = (cases: (typeof permCase)[], receipts: ReturnType<typeof receipt>[] = []) => buildGreenCardHome({ cases, receipts, figures: {}, alerts: [], today: TODAY })!;
+
+  it("names the step a denial stopped it at, never the end of the road", () => {
+    const denied = { ...permCase, i140FilingDate: "2026-03-02", i140DenialDate: "2026-08-03" } as typeof permCase;
+    expect(home([denied]).now).toEqual({ stepName: "the I-140", days: null, stopped: true });
+  });
+
+  it("claims no step for a followed receipt no green card road files", () => {
+    expect(home([], [receipt("IOE0000000014", "N-400")]).now).toEqual({ stepName: null, days: null });
+  });
+});
+
 describe("a case whose I-140 is filed reads the I-140 step at home", () => {
   const { eta9089CertificationDate: _certified, ...undated } = permCase;
   void _certified;

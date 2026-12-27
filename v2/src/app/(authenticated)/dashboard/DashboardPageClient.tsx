@@ -7,6 +7,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import SummaryTilesGrid from "@/components/dashboard/SummaryTilesGrid";
 import DeadlineHeroWidget from "@/components/dashboard/DeadlineHeroWidget";
+import { DecisionsAhead } from "@/components/dashboard/DecisionsAhead";
 import RecentActivityWidget from "@/components/dashboard/RecentActivityWidget";
 import MyWatchesWidget from "@/components/dashboard/MyWatchesWidget";
 import MyReceiptsWidget from "@/components/dashboard/MyReceiptsWidget";
@@ -43,6 +44,11 @@ const PARTS: Record<DashboardPart, ReactNode> = {
     </ErrorBoundary>
   ),
   deadlines: <DeadlineHeroWidget />,
+  decisions: (
+    <ErrorBoundary fallback={<></>}>
+      <DecisionsAhead />
+    </ErrorBoundary>
+  ),
   countAsk: (
     <ErrorBoundary fallback={<></>}>
       <CountCasesAsk />

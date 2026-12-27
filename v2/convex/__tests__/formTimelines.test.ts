@@ -1,33 +1,39 @@
 /**
- * An I-751 or an N-400 shared on its own (lib/afterCardTimeline.ts): what a save keeps, what a public row can and can't say,
+ * A form shared on its own (lib/formTimeline.ts): what a save keeps, what a public row can and can't say,
  * that none is ever among the green card timelines, and that nothing takes or shows one while its switch is off.
  *
  * @module
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gate = vi.hoisted(() => ({ open: true, office: true }));
-vi.mock("../lib/afterCardTimeline", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../lib/afterCardTimeline")>();
+const gate = vi.hoisted(() => ({ open: true, office: true, status: true }));
+vi.mock("../lib/formTimelineSwitches", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../lib/formTimelineSwitches")>();
   return Object.defineProperties({ ...real }, {
     AFTER_CARD_TIMELINES_OPEN: { enumerable: true, get: () => gate.open },
     AFTER_CARD_OFFICE_OPEN: { enumerable: true, get: () => gate.office },
+    STATUS_TIMELINES_OPEN: { enumerable: true, get: () => gate.status },
   });
 });
 
 import { finishScheduledNow, settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 import type { TimelineWire } from "../communityTimelines";
-import { AFTER_CARD_FIELDS, inAfterCardOrder, toAfterCardRow } from "../lib/afterCardTimeline";
-import { forItsGroup, isGreenCardTimeline, timelineTextFields, validateTimeline, type TimelineInput } from "../lib/communityTimeline";
+import { formFields, inFormOrder, toFormRow } from "../lib/formTimeline";
+import { forItsGroup, isGreenCardTimeline, reviewFlags, timelineTextFields, validateTimeline, type TimelineInput } from "../lib/communityTimeline";
 
 const TODAY = "2026-12-26";
 const I751 = { category: "i751", afterFiledOn: "2024-01-10", afterBiometricsOn: "2024-02-01", afterInterviewOn: "2026-03-05", afterApprovedOn: "2026-04-02", afterOffice: "NEW" } as const;
 const N400 = { ...I751, category: "n400", afterOathOn: "2026-04-20" } as const;
+const TPS = {
+  category: "tps", afterFiledOn: "2025-01-10", afterBiometricsOn: "2025-02-10", afterRfeOn: "2025-06-02", afterPermitFiledOn: "2025-01-10",
+  afterPermitApprovedOn: "2025-05-01", afterApprovedOn: "2026-02-03", afterRound: "first", afterCountry: "SV",
+} as const;
+const DACA = { category: "daca", afterFiledOn: "2026-06-01", afterBiometricsOn: "2026-06-20", afterPermitApprovedOn: "2026-08-03", afterApprovedOn: "2026-08-03", afterRound: "renewal" } as const;
 const originalFetch = global.fetch;
 
 beforeEach(() => {
-  gate.open = gate.office = true;
+  gate.open = gate.office = gate.status = true;
   vi.useFakeTimers({ now: new Date(`${TODAY}T17:00:00Z`), toFake: ["Date"] });
   global.fetch = (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
 });
@@ -63,12 +69,42 @@ describe("the rules", () => {
     [{ afterDeniedOn: "2026-04-02" }, "afterDeniedOn"],
     [{ afterApprovedOn: null, afterDeniedOn: "2026-04-02" }, "afterDeniedOn"],
   ])("refuses days that can't stand together: %j", (over, field) => {
-    expect(check(over)).toMatchObject({ ok: false, code: "after-card-order", field });
+    expect(check(over)).toMatchObject({ ok: false, code: "form-days", field });
   });
 
   it("refuses a day to come, a day that isn't one and an office not on the list", () => {
     for (const day of ["2026-12-27", "2026-02-30"]) expect(check({ afterOathOn: day })).toMatchObject({ code: "date" });
     expect(check({ afterOffice: "newark" })).toMatchObject({ code: "choice", field: "afterOffice" });
+  });
+
+  it("takes a TPS and a DACA case's own fields, and no other form's", () => {
+    for (const own of [TPS, DACA]) expect(check({}, own)).toEqual({ ok: true, value: { public: false, ...own } });
+    const extra = { afterOffice: "NEW", afterInterviewOn: "2026-06-25", afterOathOn: "2026-09-01", afterCountry: "SV", afterPermitFiledOn: "2026-06-01" };
+    expect(check(extra, DACA)).toEqual({ ok: true, value: { public: false, ...DACA } });
+    expect(check({ afterRound: "first", afterCountry: "SV", afterRfeOn: "2024-03-01" }, N400)).toEqual({ ok: true, value: { public: false, ...N400 } });
+    expect(check({ afterCountry: "FR" }, TPS)).toMatchObject({ code: "choice", field: "afterCountry" });
+    expect(check({ afterRound: "third" }, DACA)).toMatchObject({ code: "choice", field: "afterRound" });
+  });
+
+  it.each([
+    [{ afterRfeOn: "2025-01-09" }, "afterRfeOn"],
+    [{ afterApprovedOn: "2025-06-01" }, "afterApprovedOn"],
+    [{ afterPermitFiledOn: "2025-01-09" }, "afterPermitFiledOn"],
+    [{ afterPermitFiledOn: "2025-05-02" }, "afterPermitApprovedOn"],
+    [{ afterDeniedOn: "2026-02-03" }, "afterDeniedOn"],
+  ])("refuses a TPS case's days that can't stand together: %j", (over, field) => {
+    expect(check(over, TPS)).toMatchObject({ ok: false, code: "form-days", field });
+  });
+
+  it("takes a TPS work permit approved before the TPS is, or filed after it", () => {
+    expect(check({ afterPermitFiledOn: "2026-03-01", afterPermitApprovedOn: "2026-05-01" }, TPS).ok).toBe(true);
+  });
+
+  it("holds an approval for a look only when it's sooner than that form's cases are", () => {
+    const flagged = (base: TimelineInput, afterApprovedOn: string) =>
+      reviewFlags({ public: false, ...base, afterBiometricsOn: undefined, afterRfeOn: undefined, afterApprovedOn } as Parameters<typeof reviewFlags>[0]).length > 0;
+    expect([flagged(DACA, "2026-06-15"), flagged(DACA, "2026-06-16")]).toEqual([true, false]);
+    expect([flagged(TPS, "2025-02-08"), flagged(TPS, "2025-02-09")]).toEqual([true, false]);
   });
 
   it("keeps none of its fields on a green card timeline, and sends none of a green card's with it", () => {
@@ -79,32 +115,43 @@ describe("the rules", () => {
   });
 
   it("is no green card timeline", () => {
-    expect([I751, N400, { category: "asylum" }, { category: "eb2" }, { category: "f2a" }, {}].map(isGreenCardTimeline)).toEqual([false, false, false, true, true, true]);
+    expect([I751, N400, TPS, DACA, { category: "asylum" }].map(isGreenCardTimeline)).toEqual([false, false, false, false, false]);
+    expect([{ category: "eb2" }, { category: "f2a" }, {}].map(isGreenCardTimeline)).toEqual([true, true, true]);
   });
 });
 
 describe("a public row", () => {
   it("gives days from filing, and never a date, a month, an office or the filing itself", () => {
-    const row = toAfterCardRow(N400, TODAY)!;
+    const row = toFormRow(N400, TODAY)!;
     expect(row).toEqual({
       steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterInterviewOn", day: 785 }, { id: "afterApprovedOn", day: 813 }, { id: "afterOathOn", day: 831 }],
     });
     expect(JSON.stringify(row)).not.toMatch(/\d{4}-\d{2}|NEW/);
-    expect(toAfterCardRow(N400, TODAY, true)).toEqual({ ...row, office: "NEW" });
+    expect(toFormRow(N400, TODAY, { office: "NEW" })).toEqual({ ...row, office: "NEW" });
+  });
+
+  it("gives a TPS case's days in the order they came, and never its country, the permit's filing or an unasked-for first time", () => {
+    const row = toFormRow(TPS, TODAY)!;
+    expect(row).toEqual({
+      steps: [{ id: "afterBiometricsOn", day: 31 }, { id: "afterPermitApprovedOn", day: 111 }, { id: "afterRfeOn", day: 143 }, { id: "afterApprovedOn", day: 389 }],
+    });
+    expect(JSON.stringify(row)).not.toMatch(/\d{4}-\d{2}|SV|first/);
+    // A permit given with the decision comes before it, so the row's newest step is the decision.
+    expect(toFormRow(DACA, TODAY)!.steps.map((s) => s.id)).toEqual(["afterBiometricsOn", "afterPermitApprovedOn", "afterApprovedOn"]);
   });
 
   it("holds a step until it would be past had the filing been its month's last day", () => {
     // Filed November 10, so 20 days before its month's end: biometrics on December 1 shows from December 21.
     const t = { category: "i751", afterFiledOn: "2026-11-10", afterBiometricsOn: "2026-12-01" };
-    expect(toAfterCardRow(t, "2026-12-20")).toBeNull();
-    expect(toAfterCardRow(t, "2026-12-21")).toEqual({ steps: [{ id: "afterBiometricsOn", day: 21 }] });
+    expect(toFormRow(t, "2026-12-20")).toBeNull();
+    expect(toFormRow(t, "2026-12-21")).toEqual({ steps: [{ id: "afterBiometricsOn", day: 21 }] });
     // A newer step stays out with no mark in its place.
-    expect(toAfterCardRow({ ...t, afterInterviewOn: "2026-12-20" }, TODAY)!.steps.map((s) => s.id)).toEqual(["afterBiometricsOn"]);
+    expect(toFormRow({ ...t, afterInterviewOn: "2026-12-20" }, TODAY)!.steps.map((s) => s.id)).toEqual(["afterBiometricsOn"]);
   });
 
   it("shows nothing for one with no filing day, or filed this month", () => {
-    expect(toAfterCardRow({ ...N400, afterFiledOn: undefined }, TODAY)).toBeNull();
-    expect(toAfterCardRow({ category: "n400", afterFiledOn: "2026-12-01", afterBiometricsOn: "2026-12-20" }, TODAY)).toBeNull();
+    expect(toFormRow({ ...N400, afterFiledOn: undefined }, TODAY)).toBeNull();
+    expect(toFormRow({ category: "n400", afterFiledOn: "2026-12-01", afterBiometricsOn: "2026-12-20" }, TODAY)).toBeNull();
   });
 });
 
@@ -119,8 +166,8 @@ describe("a list's order", () => {
       row({ afterBiometricsOn: 20 }),
       row({ afterBiometricsOn: 105 }),
     ];
-    expect(inAfterCardOrder([...sorted].reverse())).toEqual(sorted);
-    expect(inAfterCardOrder([3, 0, 5, 1, 4, 2].map((i) => sorted[i]!))).toEqual(sorted);
+    expect(inFormOrder([...sorted].reverse())).toEqual(sorted);
+    expect(inFormOrder([3, 0, 5, 1, 4, 2].map((i) => sorted[i]!))).toEqual(sorted);
   });
 });
 
@@ -176,6 +223,24 @@ describe("the save and the reads", () => {
     expect(JSON.stringify(await list())).not.toContain("NEW");
   });
 
+  it("says a first request or a renewal on a row once five people's listed timelines say the same, and never a country", async () => {
+    const t = createTestContext();
+    const rounds = async () => (await t.query(api.communityTimelines.afterCard, { form: "tps" })).rows.map((r) => r.round);
+    for (let n = 1; n <= 6; n++) await save(t, { ...TPS, afterRound: "renewal", public: true }, n);
+    for (let n = 7; n <= 10; n++) await save(t, { ...TPS, public: true }, n);
+    // No fifth first-timer: the same person again, a private one, and a DACA case.
+    await save(t, { ...TPS, public: true }, 11, { ipHash: hex(1007) });
+    await save(t, { ...TPS, public: false }, 12);
+    await save(t, { ...DACA, afterRound: "first", public: true }, 13);
+    await approveAll(t);
+    expect((await rounds()).sort()).toEqual([...Array(6).fill("renewal"), ...Array(5).fill(undefined)]);
+    await save(t, { ...TPS, public: true }, 14);
+    await approveAll(t);
+    expect((await rounds()).filter((r) => r === "first")).toHaveLength(6);
+    expect(JSON.stringify(await t.query(api.communityTimelines.afterCard, { form: "tps" }))).not.toMatch(/SV|\d{4}-\d{2}|[0-9a-f]{64}/);
+    expect(await t.query(api.communityTimelines.afterCard, { form: "daca" })).toEqual({ open: false, rows: [] });
+  });
+
   it("names none while the office's own switch is off, and none saved then once it's back on", async () => {
     const t = createTestContext();
     const list = async () => JSON.stringify(await t.query(api.communityTimelines.afterCard, { form: "i751" }));
@@ -215,10 +280,27 @@ describe("the save and the reads", () => {
     expect(await t.query(internal.communityTimelines.exportForMerge, {})).toEqual([]);
     expect(await t.query(internal.communityTimelines.exportDetails, {})).toEqual([]);
     expect(await t.query(internal.communityTimelines.exportAsylum, {})).toEqual([]);
-    const own = await t.query(internal.communityTimelines.exportAfterCard, {});
+    const own = await t.query(internal.communityTimelines.exportForms, {});
     expect(own).toHaveLength(12);
     // The days alone: no office, and nothing about who.
     expect([...new Set(own.flatMap((r) => Object.keys(r)))].sort()).toEqual(["approvedOn", "biometricsOn", "filedOn", "form", "id", "interviewOn", "oathOn", "updatedAt"]);
+  });
+
+  it("sends the totals a TPS and a DACA case's days, first time or renewal and country, and a permit once", async () => {
+    const t = createTestContext();
+    await save(t, TPS, 1);
+    await save(t, DACA, 2);
+    await approveAll(t);
+    const sent = async () => (await t.query(internal.communityTimelines.exportForms, {})).map(({ id: _id, updatedAt: _at, ...r }) => r);
+    const tps = { form: "tps", filedOn: "2025-01-10", biometricsOn: "2025-02-10", rfeOn: "2025-06-02", approvedOn: "2026-02-03", round: "first", country: "SV" };
+    expect(await sent()).toEqual([
+      { ...tps, permitFiledOn: "2025-01-10", permitApprovedOn: "2025-05-01" },
+      { form: "daca", filedOn: "2026-06-01", biometricsOn: "2026-06-20", permitApprovedOn: "2026-08-03", approvedOn: "2026-08-03", round: "renewal" },
+    ]);
+    // The same permit on that person's green card timeline is already in the totals from there; the rest of the case isn't.
+    await save(t, { category: "f2a", greenCardOn: "2026-06-02", papers: [{ kind: "ead-tps-first", filedOn: "2025-01-10", decidedOn: "2025-05-01" }] }, 3, { ipHash: hex(1001) });
+    await approveAll(t);
+    expect((await sent())[0]).toEqual(tps);
   });
 
   it("sends the totals one timeline of a form for each connection, the fullest", async () => {
@@ -229,12 +311,12 @@ describe("the save and the reads", () => {
     await save(t, N400, 2, one);
     await save(t, { ...I751, category: "i751" }, 4, { ipHash: hex(1002) });
     await approveAll(t);
-    const own = await t.query(internal.communityTimelines.exportAfterCard, {});
+    const own = await t.query(internal.communityTimelines.exportForms, {});
     expect(own.map((r) => [r.form, r.oathOn])).toEqual([["i751", undefined], ["n400", N400.afterOathOn]]);
     // The same N-400 on that person's green card timeline is already in the totals from there; their I-751 isn't.
     await save(t, { category: "f2a", greenCardOn: "2020-01-02", papers: [{ kind: "n400", filedOn: N400.afterFiledOn, decidedOn: N400.afterOathOn }] }, 5, one);
     await approveAll(t);
-    expect((await t.query(internal.communityTimelines.exportAfterCard, {})).map((r) => r.form)).toEqual(["i751"]);
+    expect((await t.query(internal.communityTimelines.exportForms, {})).map((r) => r.form)).toEqual(["i751"]);
   });
 
   it("refreshes the form's page when a listed one is changed, hidden or removed, and no page for a private one", async () => {
@@ -270,10 +352,11 @@ describe("the save and the reads", () => {
     vi.unstubAllEnvs();
   });
 
-  it("tells the owner's email its form and how many days it holds, never a day or its office", async () => {
+  it("tells the owner's email its form and how many days it holds, never a day, its office or its country", async () => {
     const t = createTestContext();
     await save(t, N400);
-    expect((await t.query(internal.communityTimelines.waitingForOwner, {})).map((w) => w.line)).toEqual(["Form N-400, 5 dates"]);
+    await save(t, TPS, 2);
+    expect((await t.query(internal.communityTimelines.waitingForOwner, {})).map((w) => w.line).sort()).toEqual(["Form N-400, 5 dates", "TPS (Form I-821), 6 dates"]);
   });
 });
 
@@ -282,10 +365,24 @@ describe("while its switch is off", () => {
     const t = createTestContext();
     for (let n = 1; n <= 10; n++) await save(t, { ...I751, public: true }, n);
     await approveAll(t);
-    gate.open = false;
-    expect(timelineTextFields().filter((f) => (AFTER_CARD_FIELDS as readonly string[]).includes(f))).toEqual([]);
+    gate.open = gate.status = false;
+    expect(timelineTextFields().filter((f) => (formFields() as readonly string[]).includes(f))).toEqual([]);
     expect(await save(t, N400, 30)).toMatchObject({ ok: false });
     expect(await t.query(api.communityTimelines.afterCard, { form: "i751" })).toEqual({ open: false, rows: [] });
-    expect(await t.query(internal.communityTimelines.exportAfterCard, {})).toEqual([]);
+    expect(await t.query(internal.communityTimelines.exportForms, {})).toEqual([]);
+  });
+
+  it("leaves TPS and DACA out on their own, and the other two as they were", async () => {
+    const t = createTestContext();
+    for (let n = 1; n <= 10; n++) await save(t, { ...TPS, public: true }, n);
+    await save(t, N400, 20);
+    await approveAll(t);
+    gate.status = false;
+    const taken = timelineTextFields() as readonly string[];
+    for (const f of ["afterRfeOn", "afterPermitFiledOn", "afterPermitApprovedOn", "afterRound", "afterCountry"]) expect(taken).not.toContain(f);
+    expect(taken).toContain("afterOathOn");
+    for (const own of [TPS, DACA]) expect(await save(t, own, 30)).toMatchObject({ ok: false });
+    expect(await t.query(api.communityTimelines.afterCard, { form: "tps" })).toEqual({ open: false, rows: [] });
+    expect((await t.query(internal.communityTimelines.exportForms, {})).map((r) => r.form)).toEqual(["n400"]);
   });
 });

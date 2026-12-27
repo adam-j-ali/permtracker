@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { GreenCardTab } from "../GreenCardTab";
-import { StageProgress } from "../StageProgress";
 import type { CaseDetailData } from "../case-detail-types";
 
 vi.mock("convex/react", () => ({
@@ -203,24 +202,6 @@ describe("GreenCardTab", () => {
     expect(screen.getByText(/Add the preference category and the country of birth/)).toBeInTheDocument();
     // No line to read, so no bulletin is asked for (the step estimates are a read of their own).
     expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/bulletin-line"));
-  });
-});
-
-describe("StageProgress past the I-140", () => {
-  it("draws six steps, the path's own name fifth, the card last", () => {
-    render(<StageProgress caseStatus="i485" path="adjustment" />);
-    const steps = within(screen.getByRole("list", { name: "Case progress" })).getAllByRole("listitem");
-    expect(steps).toHaveLength(6);
-    expect(steps[4]).toHaveAttribute("aria-current", "step");
-    expect(steps[4]).toHaveTextContent("I-485");
-    expect(steps[3]).toHaveTextContent("Done:");
-  });
-
-  it("names the consulate on that path, and marks every step done once complete", () => {
-    const { rerender } = render(<StageProgress caseStatus="consular" path="consular" />);
-    expect(screen.getAllByRole("listitem")[4]).toHaveTextContent("Consulate");
-    rerender(<StageProgress caseStatus="complete" path="consular" />);
-    expect(screen.getAllByRole("listitem")[5]).toHaveAttribute("aria-current", "step");
   });
 });
 
