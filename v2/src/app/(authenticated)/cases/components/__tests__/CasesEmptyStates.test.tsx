@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const shared = vi.hoisted(() => ({ items: [] as { title: string }[] }));
 vi.mock("@/components/cases/shared/SharedWithYouList", () => ({
@@ -10,6 +10,10 @@ vi.mock("@/components/cases/shared/SharedWithYouList", () => ({
 import { NewUserEmptyState } from "../CasesEmptyStates";
 
 describe("NewUserEmptyState", () => {
+  beforeEach(() => {
+    shared.items = [];
+  });
+
   it("offers the import beside adding a case, so cases kept in a spreadsheet come in on day one", () => {
     const onImport = vi.fn();
     render(<NewUserEmptyState onAddCase={() => {}} isAddingCase={false} onImport={onImport} />);
