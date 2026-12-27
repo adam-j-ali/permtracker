@@ -2,7 +2,7 @@
 title: "What is Form ETA-9089?"
 description: "The PERM application itself: what each of its ten sections and four appendices asks, who fills it in, when it can be filed and what happens after."
 date: "2026-12-25"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/what-is-form-eta-9089.webp"
 imageAlt: "Section A of Form ETA-9089, where the employer's name, address and tax number go"
@@ -18,42 +18,79 @@ published: true
 
 Form ETA-9089 is the PERM application. Your employer files it with the Department of Labor (DOL) to show that it looked for U.S. workers first and will pay you at least the going wage.
 
-DOL checks the form and either certifies it or denies it. A certified form is what the employer sends to USCIS with the I-140, the next step of the green card. PERM Tracker's free [PERM backlog page](/perm-queue) shows how long DOL is taking now.
+<StopsFigure
+  stops={[
+    { picture: "employer", words: "The employer files it", note: "After the wage request and the recruiting" },
+    { picture: "find", words: "DOL checks it", note: "And certifies it or denies it" },
+    { picture: "folder", words: "It goes to USCIS", note: "With the I-140, the next step of the green card" }
+  ]}
+/>
+
+PERM Tracker's free [PERM backlog page](/perm-queue) shows how long DOL is taking now.
 
 ## What does each section ask?
 
 The form has ten sections. Most of them are about the employer and the job.
 
-<ComparisonTable
-  headers={["Section", "What it holds", "Worth knowing"]}
-  rows={[
-    ["A. Employer", "Legal name, address, tax number, size", "Asks whether you own part of the company or are related to its owners"],
-    ["B. Employer's contact", "An employee who can act for the employer", "Can't be the outside attorney"],
-    ["C. Attorney or agent", "Who represents the employer, if anyone", "Blank when nobody does"],
-    ["D. Foreign worker", "Confirms that Appendix A, about you, is attached", "DOL denies the form without it"],
-    ["E. Job and wage", "The number of the prevailing wage determination, and the pay offered", "The job's duties and requirements come from that wage request"],
-    ["F. Where the work is", "The worksite, and any others", "More areas go in Appendix B"],
-    ["G. More about the job", "Full time or not, experience, languages, layoffs", "A yes to any of questions 6 to 12 needs an explanation in Appendix C"],
-    ["H. Recruitment", "The date of every ad, the job order and the notice of filing", "The dates decide whether the form was filed in time"],
-    ["I. The employer's promises", "Ten statements about the wage and the job", "Signed under penalty of perjury"],
-    ["J. Preparer", "Whoever filled the form in, if not named in B or C", "Often blank"]
+<MarkedPaper
+  paper="Form ETA-9089"
+  boxes={[
+    { name: "A. Employer", value: "Legal name, address, tax number, size", wide: true },
+    { name: "B. Employer's contact", value: "An employee who can act for it" },
+    { name: "C. Attorney or agent", value: "Whoever represents the employer" },
+    { name: "D. Foreign worker", value: "Appendix A is attached", mark: "This is the part about you", wide: true },
+    { name: "E. Job and wage", value: "The wage determination's number, and the pay offered", wide: true },
+    { name: "F. Where the work is", value: "The worksite, and any others", wide: true },
+    { name: "G. More about the job", value: "Full time or not, experience, languages, layoffs", wide: true },
+    { name: "H. Recruitment", value: "The date of every ad, the job order and the notice of filing", mark: "These decide if it was filed in time", wide: true },
+    { name: "I. The employer's promises", value: "Ten statements, signed under penalty of perjury", wide: true },
+    { name: "J. Preparer", value: "Whoever filled it in, if not named in B or C", wide: true }
   ]}
 />
+
+The job's duties and requirements aren't typed here. They come from the wage request named in section E.
+
+<FinePrint summary="More about each section">
+
+- A asks whether you own part of the company or are related to its owners.
+- B can't be the outside attorney.
+- C is blank when nobody represents the employer, and J is often blank.
+- D matters because DOL denies the form without Appendix A.
+- F sends more areas to Appendix B.
+- G needs an explanation in Appendix C for a yes to any of questions 6 to 12.
+
+</FinePrint>
 
 ## Which appendices go with it?
 
 Everyone sends Appendix A. The other three depend on the case.
 
-- **Appendix A** is about you: your education, training, skills and work experience.
-- **Appendix B** lists more worksites.
-- **Appendix C** explains a yes in section G, such as a [foreign language or an unusual requirement](/guides/perm-business-necessity).
-- **Appendix D** is for college and university teachers chosen through [their own kind of recruitment](/guides/special-handling-university-teachers).
+<StopsFigure
+  loose
+  stops={[
+    { picture: "certificate", words: "Appendix A: you", note: "Your education, training, skills and work experience" },
+    { picture: "map", words: "Appendix B: places", note: "More worksites" },
+    { picture: "globe", words: "Appendix C: reasons", note: "Explains a yes in section G, such as a foreign language" },
+    { picture: "cap", words: "Appendix D: teachers", note: "College and university teachers chosen through their own kind of recruitment" }
+  ]}
+/>
+
+Two guides go further: [a foreign language or an unusual requirement](/guides/perm-business-necessity), and [how universities recruit teachers](/guides/special-handling-university-teachers).
 
 ## When can it be filed?
 
 It can be filed once the employer has the prevailing wage and has finished recruiting. The recruiting dates then open and close a window, which the [PERM deadline calculator](/tools/perm-deadline-calculator) works out for you.
 
-The employer or its attorney usually files online, in DOL's [FLAG system](https://flag.dol.gov/programs/perm). It can also go by mail. For nurses, physical therapists and other Schedule A jobs, the form skips DOL and goes to USCIS with the I-140.
+<Fork
+  ask="How does it get there?"
+  ways={[
+    { when: "Online, as most do", then: "To DOL's FLAG system", picture: "phone" },
+    { when: "By mail", then: "To DOL, on paper", picture: "email" },
+    { when: "For a nurse or a physical therapist", then: "Straight to USCIS, with the I-140", note: "And for the other Schedule A jobs. The form skips DOL", picture: "folder" }
+  ]}
+/>
+
+DOL's own page is [FLAG's PERM program](https://flag.dol.gov/programs/perm). The employer or its attorney does the filing.
 
 The ads, résumés and recruitment report don't go in with it ([20 CFR 656.17(a)(3)](https://www.ecfr.gov/current/title-20/section-656.17#p-656.17(a)(3))). The employer keeps them for five years, because DOL can ask for them in [an audit](/blog/perm-audit-what-it-means).
 
@@ -65,7 +102,17 @@ So read Appendix A closely before it's filed, if your employer shows it to you. 
 
 ## Do you sign it?
 
-You do, after it's certified. DOL issues a page called the Final Determination, and you, the employer and any attorney or preparer sign it. The employer has to sign as soon as it arrives ([20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/section-656.17#p-656.17(a)(1))). A form sent by mail needs everyone's signature before it goes.
+You do. When depends on how it was filed.
+
+<Fork
+  ask="How was it filed?"
+  ways={[
+    { when: "Online", then: "You sign after it's certified", note: "On a page DOL issues, the Final Determination", picture: "phone" },
+    { when: "By mail", then: "Everyone signs before it goes", picture: "email" }
+  ]}
+/>
+
+You, the employer and any attorney or preparer sign the Final Determination. The employer has to sign as soon as it arrives ([20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/section-656.17#p-656.17(a)(1))).
 
 That page also prints the day the certification expires. The I-140 has to be filed by then, and [the expiration guide](/guides/eta-9089-expiration-and-i140-deadline) explains how the day is counted.
 

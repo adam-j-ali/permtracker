@@ -28,7 +28,7 @@ export function MarkedPaper({ paper, boxes, title, note }: { /** The form's own 
               <div className={cn("px-3 py-2.5 sm:px-4", b.wide && "col-span-2", b.mark ? "bg-chart-yellow text-black outline-4 -outline-offset-4 outline-solid outline-foreground" : "bg-card")}>
                 <dt className={cn("text-sm leading-snug", b.mark ? "font-semibold" : "text-soft")}>{keepWhole(b.name)}</dt>{" "}
                 <dd className="mt-0.5 font-mono text-base font-bold leading-snug [overflow-wrap:anywhere]">
-                  {b.value}
+                  {keepWhole(b.value)}
                   {b.mark ? (
                     <span className="mt-1 flex items-start gap-1.5 font-sans text-sm font-bold">
                       <ArrowLeftIcon aria-hidden="true" weight="bold" className="mt-0.5 size-4 shrink-0" />
