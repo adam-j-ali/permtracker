@@ -180,7 +180,7 @@ export function YourGreenCard({
         cardAs={Inner}
       />{" "}
 
-      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} />{" "}
+      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} named={mapAbove} />{" "}
 
       {showNumbers ? (
         <YourNumbers numbers={data.numbers} steps={steps} roadKey={roadKey} dolRoad={dolRoad} alertControl={alertControl} headingAs={Sub} groupAs={Inner} />
