@@ -4,10 +4,11 @@
  * policy says never counts.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTestContext } from "../../test-utils/convex";
-import { api } from "../_generated/api";
+import { createTestContext, setupSchedulerTests } from "../../test-utils/convex";
+import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { ASYLUM_COUNTED_FIELDS, BALCA_ANSWER_COUNTED, COUNTED_FIELDS, NEVER_COUNTED, PERM_REVIEW_FIELDS, countedFacts } from "../lib/countedFacts";
+import { CASE_RECEIPT_FIELDS } from "../lib/caseReceipts";
 import { casesTable } from "../lib/casesTable";
 import { ASYLUM_FEE_VERSION, PERM_REVIEWS_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
 import { buildDefaultProfile } from "../lib/userDefaults";
@@ -168,6 +169,22 @@ describe("whose cases count", () => {
     ]);
   });
 
+  it("a TPS or DACA denial and request, and a citizenship case's fingerprints, only from an account that agreed", async () => {
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const request = (form: string) => ({ rfeEntries: [{ id: "1", form, title: "Identity", description: "words", receivedDate: "2025-04-01", responseDueDate: "2025-06-01", createdAt: 1 }] });
+    const cases = [
+      { caseBasis: "tps", tpsCountry: "VE", i821DenialDate: "2025-09-01", ...request("I-821") },
+      { caseBasis: "daca", i821dDenialDate: "2025-09-02", ...request("I-821D") },
+      { caseBasis: "n400", n400BiometricsDate: "2025-03-01" },
+    ];
+    const got = await (await world({ me: { ...NEW, cases }, older: { cases } })).read();
+    expect(got.cases.map((c) => c.facts)).toEqual([
+      { basis: "tps", i821DenialDate: "2025-09-01", requests: [{ form: "I-821", issued: "2025-04-01" }] },
+      { basis: "daca", i821dDenialDate: "2025-09-02", requests: [{ form: "I-821D", issued: "2025-04-01" }] },
+      { basis: "n400", n400BiometricsDate: "2025-03-01" },
+    ]);
+  });
+
   it("an asylum case only in the asylum totals, as day counts, and never what a judge decided", async () => {
     const asylum = {
       caseBasis: "asylum", i589FilingDate: "2025-01-01", asylumInterviewDate: "2025-01-31", asylumDecisionDate: "2025-02-10", asylumOffice: "newark",
@@ -176,7 +193,7 @@ describe("whose cases count", () => {
     const w = await world({ me: { ...NEW, cases: [asylum] }, older: { cases: [asylum] } });
     const got = await w.read();
     expect(got.cases.map((c) => c.facts)).toEqual([{ basis: "asylum", eadApprovalDate: "2025-08-01" }]);
-    expect(got.asylum).toEqual([{ person: 1, office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
+    expect(got.asylum).toEqual([{ person: 1, heldBy: [1], marks: [expect.any(String)], office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
     expect(JSON.stringify(got)).not.toContain("2026-06-06");
   });
 
@@ -196,6 +213,98 @@ describe("whose cases count", () => {
     expect(asylum).toContainEqual(expect.objectContaining({ filedToInterview: 60 }));
   });
 
+  const claim = (n: number, over: Record<string, unknown> = {}) => ({
+    caseBasis: "asylum", i589FilingDate: `2025-01-0${n}`, asylumInterviewDate: `2025-02-0${n}`, beneficiaryIdentifier: `Client ${n}`, ...over,
+  });
+  const people = (rows: Record<string, unknown>[]) => new Set(rows.map((r) => r.person)).size;
+
+  it("a firm's asylum clients are each their own person, all held by the one account, and a client who saves theirs too adds nobody", async () => {
+    const receipt = { i589ReceiptNumber: "IOE0000000011" };
+    const firm = [claim(1, receipt), claim(2), claim(3), claim(4), claim(5)];
+    const alone = (await (await world({ firm: { ...NEW, cases: firm } })).read()).asylum;
+    expect(people(alone)).toBe(5);
+    expect(alone.map((r) => r.heldBy)).toEqual(Array(5).fill([1]));
+    const { asylum } = await (await world({ firm: { ...NEW, cases: firm }, client: { ...NEW, cases: [claim(1, { ...receipt, beneficiaryIdentifier: "Me" })] } })).read();
+    expect(people(asylum)).toBe(5);
+    const holders = asylum.map((r) => r.heldBy as number[]);
+    expect(holders[0]!.some((firm) => holders.every((h) => h.includes(firm)))).toBe(true);
+    expect(JSON.stringify(asylum)).not.toMatch(/IOE|Client|Me/);
+  });
+
+  it("one person's two asylum cases, a spouse's on the same claim and an older account's never add a person", async () => {
+    const w = await world({
+      home: { ...NEW, cases: [claim(1), claim(2, { beneficiaryIdentifier: "client 1" }), claim(3, { derivative: true })] },
+      older: { cases: [claim(4)] },
+    });
+    const { asylum } = await w.read();
+    expect(asylum).toHaveLength(2);
+    expect(people(asylum)).toBe(1);
+  });
+
+  describe("a published asylum figure can see that a case it held has left, by its mark", () => {
+    setupSchedulerTests();
+    const KEY = "a".repeat(64);
+    /** Saves the timeline, or saves over it, and has it read and approved. */
+    async function share(t: ReturnType<typeof createTestContext>, asylumInterviewOn: string) {
+      const input = { category: "asylum", i589FiledOn: "2024-03-10", asylumInterviewOn };
+      expect(await t.mutation(internal.communityTimelines.save, { editKeyHash: KEY, ipHash: "b".repeat(64), input })).toMatchObject({ ok: true });
+      await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("communityTimelines").first())!._id, { status: "approved" }));
+    }
+
+    /** One person's saved case, another's, and a stranger's shared timeline: what each is marked by, and what's left after. */
+    async function three() {
+      const w = await world({ me: { ...NEW, cases: [claim(1)] }, other: { ...NEW, cases: [claim(5)] } });
+      await share(w.t, "2026-03-05");
+      const marks = async () => (await w.read()).asylum.map((r) => r.marks as string[]).flat().sort();
+      const before = await marks();
+      expect(new Set(before).size).toBe(3);
+      for (const m of before) expect(m).toMatch(/^[0-9a-f]{16}$/);
+      /** The marks gone since, once somebody did this; everybody else's stay. */
+      const gone = async () => {
+        const now = await marks();
+        return before.filter((m) => !now.includes(m));
+      };
+      const myCase = (await w.t.run((ctx) => ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", w.ids.me!)).first()))!._id;
+      return { ...w, gone, myCase };
+    }
+
+    it("when its owner switches counting off", async () => {
+      const w = await three();
+      await w.as("me").mutation(api.users.setCountCaseDates, { on: false });
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when the case is deleted", async () => {
+      const w = await three();
+      await w.as("me").mutation(api.cases.remove, { id: w.myCase });
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when the account is deleted, from the day it's asked for", async () => {
+      const w = await three();
+      await w.as("me").mutation(api.users.requestAccountDeletion, {});
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when a shared timeline is taken back", async () => {
+      const w = await three();
+      expect(await w.t.mutation(internal.communityTimelines.remove, { editKeyHash: KEY })).toMatchObject({ ok: true });
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when a shared timeline is edited", async () => {
+      const w = await three();
+      await share(w.t, "2026-03-06");
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("and not when a saved case's day is corrected, which waits for the next version", async () => {
+      const w = await three();
+      await w.t.run((ctx) => ctx.db.patch(w.myCase, { asylumInterviewDate: "2025-02-20", asylumOffice: "newark" }));
+      expect(await w.gone()).toEqual([]);
+    });
+  });
+
   it("a case a firm and its client both keep counts once, from the copy holding more of it", async () => {
     const number = "G-100-26100-111111";
     const w = await world({
@@ -206,6 +315,66 @@ describe("whose cases count", () => {
     expect(cases).toHaveLength(1);
     expect(cases[0]!.facts).toMatchObject({ country: "IN" });
     expect(JSON.stringify(cases)).not.toContain(number);
+  });
+
+  // One case of each kind, by its own receipt number and one counted day.
+  const KINDS: Record<string, Record<string, unknown>> = {
+    i130ReceiptNumber: { caseBasis: "family", i130FilingDate: "2026-01-05" },
+    i140ReceiptNumber: { i140FilingDate: "2026-01-05" },
+    i485ReceiptNumber: { i485FilingDate: "2026-01-05" },
+    i485jReceiptNumber: { i485FilingDate: "2026-01-05" },
+    eadReceiptNumber: { eadApprovalDate: "2026-01-05" },
+    apReceiptNumber: { apApprovalDate: "2026-01-05" },
+    i589ReceiptNumber: { caseBasis: "asylum", eadApprovalDate: "2026-01-05" },
+    i730ReceiptNumber: { caseBasis: "asylum", i730FilingDate: "2026-01-05" },
+    i821ReceiptNumber: { caseBasis: "tps", i821FilingDate: "2026-01-05" },
+    i821dReceiptNumber: { caseBasis: "daca", i821dFilingDate: "2026-01-05" },
+    n400ReceiptNumber: { caseBasis: "n400", n400FilingDate: "2026-01-05" },
+    o1ReceiptNumber: { caseBasis: "o1", o1FilingDate: "2026-01-05" },
+    optReceiptNumber: { caseBasis: "opt", optFilingDate: "2026-01-05" },
+    i751ReceiptNumber: { caseBasis: "i751", i751FilingDate: "2026-01-05" },
+    h4ReceiptNumber: { caseBasis: "h4", h4FilingDate: "2026-01-05" },
+    i539ReceiptNumber: { caseBasis: "h4", h4StatusOnly: true, i539FilingDate: "2026-01-05" },
+    k1ReceiptNumber: { caseBasis: "k1", k1FilingDate: "2026-01-05" },
+    h1bReceiptNumber: { caseType: "h1b", h1bFilingDate: "2026-01-05" },
+  };
+  const twoAccounts = (a: Record<string, unknown>[], b: Record<string, unknown>[]) => world({ firm: { ...NEW, cases: a }, client: { ...NEW, cases: b } });
+
+  it("a case two accounts keep counts once whatever its kind, and its receipt number goes nowhere", async () => {
+    // Every receipt a case can hold but one: an H-2 petition's workers share it.
+    expect(Object.keys(KINDS).sort()).toEqual([...CASE_RECEIPT_FIELDS.map((f) => f.field), "i589ReceiptNumber"].filter((f) => f !== "h2ReceiptNumber").sort());
+    const kinds = Object.entries(KINDS);
+    const kept = (n: number) => kinds.map(([field, c], i) => ({ ...c, [field]: `IOE${String(n * 100 + i).padStart(10, "0")}` }));
+    const one = await (await twoAccounts(kept(1), kept(1))).read();
+    expect(one.cases).toHaveLength(kinds.length);
+    expect(JSON.stringify(one)).not.toMatch(/IOE\d/);
+    expect((await (await twoAccounts(kept(1), kept(2))).read()).cases).toHaveLength(2 * kinds.length);
+  });
+
+  it("a masked receipt number, an H-2 petition's or a family's I-539 beside another case never makes two people one", async () => {
+    const many = [
+      { i140ReceiptNumber: "IOE*123456789", i140FilingDate: "2026-01-05" },
+      { caseType: "h2b", h2ReceiptNumber: "IOE0000000021", eadApprovalDate: "2026-01-05" },
+      { caseType: "h1b", i539ReceiptNumber: "IOE0000000022", h1bFilingDate: "2026-01-05" },
+    ];
+    expect((await (await twoAccounts(many, many)).read()).cases).toHaveLength(2 * many.length);
+  });
+
+  it("three copies of one case count once when only the third holds both of the numbers the others go by", async () => {
+    const perm = { eta9089CaseNumber: "G-100-26100-111111", eta9089FilingDate: "2026-04-10" };
+    const i140 = { i140ReceiptNumber: "LIN3512345678", i140FilingDate: "2026-10-05" };
+    const w = await world({ employer: { ...NEW, cases: [perm] }, client: { ...NEW, cases: [i140] }, firm: { ...NEW, cases: [{ ...perm, ...i140 }] } });
+    const { cases } = await w.read();
+    expect(cases).toHaveLength(1);
+    expect(cases[0]!.facts).toMatchObject({ eta9089FilingDate: "2026-04-10", i140FilingDate: "2026-10-05" });
+  });
+
+  it("an older account that hasn't agreed sends nothing of a kind it never agreed to, shared with a newer one or not", async () => {
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const personal = Object.entries(KINDS).filter(([, c]) => c.caseBasis).map(([field, c], i) => ({ ...c, [field]: `IOE00000000${10 + i}` }));
+    expect((await (await world({ firm: { cases: personal } })).read()).cases).toEqual([]);
+    const shared = await (await world({ firm: { cases: personal }, client: { ...NEW, cases: [personal[0]!] } })).read();
+    expect(shared.cases.map((c) => c.facts?.basis)).toEqual([personal[0]!.caseBasis]);
   });
 
   it("two strangers' cases both count when only an office's own number, one LCA or one wage request matches", async () => {

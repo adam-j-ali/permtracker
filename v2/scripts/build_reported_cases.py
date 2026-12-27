@@ -28,6 +28,7 @@ import tempfile
 import time
 from typing import NamedTuple
 
+import lib_asylum_posts as asylum_posts
 import lib_posts
 import lib_reported_cases as rc
 import lib_reported_steps as steps
@@ -248,6 +249,8 @@ def timeline_record(row: dict) -> dict:
         "biometrics": None if consular else row.get("biometricsOn"),
         "ead": row.get("eadOn"), "ap": row.get("apOn"), "transfer": row.get("officeMovedOn"),
         "interview": None if consular else row.get("interviewOn"),
+        # Waived, or held on a day the author didn't give; a day already says it was held.
+        "interview_how": None if consular or row.get("interviewOn") else row.get("interview"),
         # The day the author was told of the interview, at an office or a consulate: for the notice figures alone.
         "interview_told": row.get("interviewScheduledOn"),
         "i485_decided": None if consular else approved or i485_denied,
@@ -379,6 +382,13 @@ def _status_permit(f: dict, kind: str) -> dict:
             f"ead_{kind}_card": f.get("eadReceivedDate")}
 
 
+def _status_form(f: dict, form: str, fields: str) -> dict:
+    """A TPS or DACA application's own days: filed, fingerprints, its latest request for evidence, and how it ended."""
+    return {f"{fields}_filed": f.get(f"{fields}FilingDate"), f"{fields}_biometrics": f.get(f"{fields}BiometricsDate"),
+            f"{fields}_rfe": _latest(f.get("requests") or [], form).get("issued"),
+            f"{fields}_approved": f.get(f"{fields}ApprovalDate"), f"{fields}_denied": f.get(f"{fields}DenialDate")}
+
+
 def _road_facts(f: dict) -> dict:
     """An employment or a family case's facts after its petition: the I-485 at an office, or the consulate."""
     card_ok, card_no = f.get("i485ApprovalDate"), f.get("i485DenialDate")
@@ -467,10 +477,8 @@ FACTS_OF = {
     "family": _family_facts,
     # The interview and the decision go to the asylum totals alone, in a list of their own.
     "asylum": lambda f: {**_status_permit(f, "asylum"), "i730_filed": f.get("i730FilingDate"), "i730_approved": f.get("i730ApprovalDate")},
-    "tps": lambda f: {"i821_filed": f.get("i821FilingDate"), "i821_biometrics": f.get("i821BiometricsDate"),
-                      "i821_approved": f.get("i821ApprovalDate"), **_status_permit(f, "tps")},
-    "daca": lambda f: {"i821d_filed": f.get("i821dFilingDate"), "i821d_biometrics": f.get("i821dBiometricsDate"),
-                       "i821d_approved": f.get("i821dApprovalDate"),
+    "tps": lambda f: {**_status_form(f, "I-821", "i821"), **_status_permit(f, "tps")},
+    "daca": lambda f: {**_status_form(f, "I-821D", "i821d"),
                        "i821d_round": {"initial": "first", "renewal": "renewal"}.get(f.get("dacaRequestType") or "")},
     "n400": lambda f: {"n400_filed": f.get("n400FilingDate"), "n400_biometrics": f.get("n400BiometricsDate"),
                        "n400_interview": f.get("n400InterviewDate"), "n400_approved": f.get("n400ApprovalDate"),
@@ -737,6 +745,14 @@ def read_sources(db, shared: dict[str, list[dict]] | None = None) -> dict[str, l
     return out
 
 
+def read_asylum_posts(db) -> list[dict]:
+    """What people's posts say of their own asylum cases, for the asylum totals alone; none while they're closed."""
+    from lib_db import query_dicts
+    if not asylum_posts.OPEN or not table_exists(db, asylum_posts.TABLE):
+        return []
+    return query_dicts(db, f"SELECT {', '.join(asylum_posts.COLUMNS)} FROM {asylum_posts.TABLE}")  # nosemgrep: constant names
+
+
 def _fingerprint(r: dict) -> str:
     # Every value through `canon`, so a row read back from the database (integers as strings) matches the row this
     # build wrote.
@@ -883,6 +899,33 @@ def chunks(items: list, size: int) -> list[list]:
     return [items[i:i + size] for i in range(0, len(items), size)] or [[]]
 
 
+# The pages a build couldn't refresh, owed until a refresh succeeds: one may hold a figure that has to come down.
+OWED_DOC = "reported_cases_owed"
+OWED_RED_SECONDS = 3600
+
+
+def refresh_pages(db, offices: list[str], posts: list[str]) -> tuple[str, bool]:
+    """Ask the site to refresh the pages the list is on, with these offices' and consulates' and any still owed. What to
+    note, and whether the debt is old enough that the run must end red."""
+    from itertools import zip_longest
+    from lib_db import read_doc, write_doc
+    from lib_policy_feed import expire_policy_page
+    owed = read_doc(db, OWED_DOC) or {}
+    offices = sorted({*offices, *owed.get("offices", [])})
+    posts = sorted({*posts, *owed.get("posts", [])})
+    since = owed.get("since") or int(time.time())
+    # Written first, so a run stopped partway still owes it.
+    write_doc(db, OWED_DOC, {"since": since, "offices": offices, "posts": posts})
+    ok = True
+    # One call unless more offices or consulates moved than the route takes in one (MAX_OFFICES, MAX_POSTS).
+    for o, p in zip_longest(chunks(offices, 120), chunks(posts, 200), fillvalue=[]):
+        ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p}) is not False and ok
+    if not ok:
+        return "the pages weren't refreshed; the next run asks again", time.time() - since >= OWED_RED_SECONDS
+    write_doc(db, OWED_DOC, {})
+    return f"refreshed the list's pages{' and ' + ', '.join(offices) if offices else ''}", False
+
+
 @contextlib.contextmanager
 def one_build_at_a_time():
     """Wait for a build already running on this machine: two at once, each from its own caller, only slowed each other,
@@ -916,7 +959,11 @@ def build(a: argparse.Namespace) -> int:
         digest = shared_digest(shared) if shared is not None else ""
         if a.if_shared_changed and (read_doc(db, SHARED_DOC) or {}).get("digest") == digest:
             print("nothing shared on the site changed since the last build", flush=True)
-            return 0
+            if not read_doc(db, OWED_DOC):
+                return 0
+            note, late = refresh_pages(db, [], [])
+            record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=0, note=note, started_at=started)
+            return int(late)
         sources = read_sources(db, shared)
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
@@ -960,7 +1007,7 @@ def build(a: argparse.Namespace) -> int:
         bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
         if asylum is not None:
             import lib_reported_summary as rs
-            totals = rs.asylum_view(asylum, dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))
+            totals = rs.asylum_view(asylum_posts.joined(asylum, read_asylum_posts(db)), dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))
             bodies[ASYLUM_TOTALS] = json.dumps(totals, sort_keys=True, separators=(",", ":"))
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
@@ -968,19 +1015,14 @@ def build(a: argparse.Namespace) -> int:
         notes = [line] if reports is not None else [line, "Convex sent no consulate reports: their figures kept"]
         offices = sorted(changed.offices | {k.split(":", 1)[1] for k in moved if k.startswith("office:")})
         posts = refreshed_posts(moved, bodies)
-        if changed.anything or offices or moved:
-            from lib_policy_feed import expire_policy_page
-            from itertools import zip_longest
-            ok = True
-            # One call unless more offices or consulates moved than the route takes in one (MAX_OFFICES, MAX_POSTS).
-            for o, p in zip_longest(chunks(offices, 120), chunks(posts, 200), fillvalue=[]):
-                ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p}) and ok
-            notes.append(f"refreshed the list's pages{' and ' + ', '.join(offices) if offices else ''}"
-                         if ok else "the pages weren't refreshed; their own window will")
+        late = False
+        if changed.anything or offices or moved or read_doc(db, OWED_DOC):
+            note, late = refresh_pages(db, offices, posts)
+            notes.append(note)
         if digest:
             write_doc(db, SHARED_DOC, {"digest": digest})
-        record_run(db, SCRIPT, status="ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
-        return 0
+        record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
+        return int(late)
     except Exception as e:  # noqa: BLE001
         msg = f"{type(e).__name__}: {str(e)[:300]}"
         print(f"::error::{msg}", flush=True)

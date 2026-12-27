@@ -12,7 +12,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { countedAsylumCases } from "./caseFigures";
+import { asylumFactMarks, countedAsylumCases } from "./caseFigures";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
   BOARD_OPENS_AT,
@@ -739,7 +739,7 @@ export const board = query({
     contacts: v.array(
       v.object({ kind: v.string(), label: v.string(), reported: v.number(), withCard: v.number(), medianToCard: v.union(v.number(), v.null()), waiting: v.number() }),
     ),
-    /** Of the green cards that say how the interview went, how many were waived (lib `interviewShare`). */
+    /** Kept for pages served before Dec 27 2026: the summary now counts it over every source (scripts/lib_reported_summary.py interview_share). */
     interviews: v.union(v.null(), v.object({ answered: v.number(), waived: v.number() })),
     /** Of the held interviews that say who they were for, how many saw a whole family (lib `familyInterviewShare`). */
     familyInterviews: v.optional(v.object({ answered: v.number(), family: v.number() })),
@@ -918,6 +918,8 @@ const mergeRowV = v.object({
   apOn: v.optional(v.string()),
   officeMovedOn: v.optional(v.string()),
   interviewOn: v.optional(v.string()),
+  /** Held or waived, for how many green cards came without one (scripts/lib_reported_summary.py interview_share). */
+  interview: v.optional(v.string()),
   greenCardOn: v.optional(v.string()),
   cardArrivedOn: v.optional(v.string()),
   /** Which it was, when the person said, and how a notice of intent to deny ended: those are counted apart (NOID_OPEN). */
@@ -976,9 +978,9 @@ const sentNotice = <T>(e: { notice?: string; outcome?: string }, as: (notice: st
 
 /**
  * Every shown timeline's dates, for scripts/build_reported_cases.py (GET /reported-export, the server's secret).
- * Internal, and narrower than any page's read: dates, categories, offices and coded account updates only. The server's summary
- * (scripts/lib_reported_summary.py) works out every figure from them; nothing here counts. A status held and a priority
- * date, promised only in totals over at least five people, are each on one timeline for each connection, since the server
+ * Internal, and narrower than any page's read: dates, categories, offices, how the interview went and coded account
+ * updates only. The server's summary (scripts/lib_reported_summary.py) works out every figure from them; nothing here
+ * counts. A status held and a priority date, promised only in totals over at least five people, are each on one timeline for each connection, since the server
  * can't tell people apart.
  */
 export const exportForMerge = internalQuery({
@@ -1014,6 +1016,7 @@ export const exportForMerge = internalQuery({
       apOn: r.apOn,
       officeMovedOn: r.officeMovedOn,
       interviewOn: r.interviewOn,
+      interview: r.interview,
       greenCardOn: r.greenCardOn,
       cardArrivedOn: r.cardArrivedOn,
       rfeForm: r.rfeForm,
@@ -1090,13 +1093,23 @@ export const exportDetails = internalQuery({
 /**
  * Every counted asylum timeline, for the totals the server works out (scripts/lib_reported_summary.py asylum_view, through
  * GET /reported-export). Internal, and a list of its own: `exportForMerge` holds none, so no asylum timeline enters the
- * merged cases that the search, the lists, the downloads and the API read. A row holds day counts, never a date.
+ * merged cases that the search, the lists, the downloads and the API read. A row holds day counts, never a date, and a mark
+ * for each fact it gives.
  */
 export const exportAsylum = internalQuery({
   args: {},
   returns: v.array(
     v.object({
       person: v.number(),
+      heldBy: v.array(v.number()),
+      factMarks: v.object({
+        filedToFingerprints: v.optional(v.array(v.string())),
+        filedToInterview: v.optional(v.array(v.string())),
+        interviewToDecision: v.optional(v.array(v.string())),
+        filedToDecision: v.optional(v.array(v.string())),
+        office: v.optional(v.array(v.string())),
+        outcome: v.optional(v.array(v.string())),
+      }),
       office: v.optional(v.string()),
       outcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
       filedToFingerprints: v.optional(v.number()),
@@ -1108,9 +1121,14 @@ export const exportAsylum = internalQuery({
   handler: async (ctx) => {
     if (!ASYLUM_TIMELINES_OPEN) return [];
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors, and a person who did both
+    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors, and a case told both ways
     // counts once.
-    return asylumTotalsRows(asylumCasesOnce(rows.filter((r) => shows(r) && r.category === "asylum"), await countedAsylumCases(ctx)));
+    const shared = await Promise.all(
+      rows
+        .filter((r) => shows(r) && r.category === "asylum")
+        .map(async (r) => ({ ...r, factMarks: await asylumFactMarks(r._id, r) })),
+    );
+    return asylumTotalsRows(asylumCasesOnce(shared, await countedAsylumCases(ctx)));
   },
 });
 

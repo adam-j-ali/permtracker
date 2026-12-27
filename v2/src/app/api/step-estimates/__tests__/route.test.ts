@@ -52,7 +52,10 @@ describe("GET /api/step-estimates", () => {
   it("hands over the asylum totals alone, and says so when they can't be read", async () => {
     const figures = { builtOn: "2027-01-04", all: [], offices: [], outcomes: null };
     getAsylumFigures.mockResolvedValueOnce(figures);
-    expect(await (await GET(ask("?view=asylum"))).json()).toEqual({ ok: true, figures });
+    const res = await GET(ask("?view=asylum"));
+    expect(await res.json()).toEqual({ ok: true, figures });
+    // A figure taken down can't live on in a copy for an hour.
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=600");
     expect(getUscisPosted).not.toHaveBeenCalled();
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     getAsylumFigures.mockRejectedValueOnce(new Error("down"));

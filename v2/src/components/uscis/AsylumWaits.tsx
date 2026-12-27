@@ -28,16 +28,16 @@ export function BarRow({ name, figure, beside, width, fill }: { name: string; fi
   );
 }
 
-/** The interview's wait in a sentence, or null while too few people have shared both days. */
+/** The interview's wait in a sentence, or null while it may not show. */
 export function interviewSentence({ all }: AsylumFigures): string | null {
   const w = all.find((x) => x.id === "filedToInterview");
   return w
-    ? `Half of the ${formatInt(w.people)} people here who shared both days had their asylum interview within ${weeksText(w.weeks).toLowerCase()} of filing the I-589.`
+    ? `Among the ${formatInt(w.people)} people whose reports give both days, half had their asylum interview within ${weeksText(w.weeks).toLowerCase()} of filing the I-589.`
     : null;
 }
 
 /**
- * How long each asylum step took over everyone who shared it, as bars on one scale, with what the figure is under them.
+ * How long each asylum step took over everyone reported here, as bars on one scale, with what the figure is under them.
  * The I-589's page and a saved asylum case's own step draw the same ones.
  */
 export function AsylumWaitBars({ figures, className = "mt-4" }: { figures: AsylumFigures; className?: string }) {
@@ -59,7 +59,7 @@ export function AsylumWaitBars({ figures, className = "mt-4" }: { figures: Asylu
         ))}
       </dl>{" "}
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        {`The middle wait over every timeline shared since people began sharing them, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Last worked out on ${longDate(builtOn) ?? builtOn}.`}
+        {`The middle wait over every report since the first one, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Last worked out on ${longDate(builtOn) ?? builtOn}.`}
       </p>
     </div>
   );

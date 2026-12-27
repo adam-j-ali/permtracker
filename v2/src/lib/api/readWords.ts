@@ -31,7 +31,7 @@ export const READ_WORDS = {
   getUscisMonthSoFar: "a form's approvals this month by day, its pace, this week against last, and which filing months are being approved",
   getUscisDecisions: "a form's approvals and denials over any time, our count and USCIS's kept apart, and each week's median wait",
   getUscisRelatives: "where USCIS holds the waiting petitions, and each field office's pace",
-  getUscisAsylum: "I-589s at each asylum office to Dec 2024, and the waits people shared, as totals",
+  getUscisAsylum: "I-589s at each asylum office to Dec 2024, and the waits people reported, as totals",
   getUscisFilingCharts: "which visa bulletin chart USCIS accepts for an I-485",
   uscisCounts: "receipts, approvals, denials and pending",
   getUscisPremium: "each filing's premium clock, fee and how often USCIS met it",

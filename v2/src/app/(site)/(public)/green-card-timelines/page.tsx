@@ -13,6 +13,7 @@ import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
 import { HeldStatusWaits } from "@/components/community/HeldStatusWaits";
+import { InterviewShares } from "@/components/community/InterviewShares";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { FoldCaret } from "@/components/data/Fold";
@@ -24,7 +25,6 @@ import {
   BiometricsLine,
   CoveredInterviewLine,
   FamilyInterviewLine,
-  InterviewLine,
   RecentApprovals,
   NoidLine,
   RfeBars,
@@ -611,17 +611,19 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
-          {board.contacts?.some((o) => o.reported > 0) || board.interviews || board.biometrics || board.coveredInterviews ? (
+          {board.contacts?.some((o) => o.reported > 0) || summary?.interviews || family?.interviews || board.familyInterviews || board.biometrics || board.coveredInterviews ? (
             <section className="mt-12 max-sm:mt-0" aria-labelledby="contacts-h">
               <PhoneFold anchored row title={<h2 id="contacts-h" className={SECTION_TITLE}>
                 Interviews, and what people did to move a case
               </h2>}>
-                {board.interviews ? (
-                  <div className="mt-4">
-                    <InterviewLine r={board.interviews} />{" "}
-                    <FamilyInterviewLine r={board.familyInterviews} />
-                  </div>
-                ) : null}{" "}
+                <InterviewShares
+                  className="mt-4"
+                  groups={[
+                    { group: "employment-based", share: summary?.interviews },
+                    { group: "family-based", share: family?.interviews },
+                  ]}
+                />{" "}
+                <FamilyInterviewLine r={board.familyInterviews} />{" "}
                 <CoveredInterviewLine n={board.coveredInterviews} />{" "}
                 {board.biometrics ? <BiometricsLine r={board.biometrics} /> : null}{" "}
                 <div className="mt-4">

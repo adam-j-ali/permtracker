@@ -47,8 +47,10 @@ export async function GET(request: Request) {
   // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
   const kept = { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } };
   if (params.get("view") === "asylum") {
+    // Ten minutes: a figure is taken down when a case it held leaves, within the hour, and a copy kept for one outlives that.
+    const briefly = { headers: { "Cache-Control": "public, max-age=600" } };
     try {
-      return NextResponse.json({ ok: true, figures: await getAsylumFigures() }, kept);
+      return NextResponse.json({ ok: true, figures: await getAsylumFigures() }, briefly);
     } catch (e) {
       console.error("[step-estimates] asylum read failed", e);
       return NextResponse.json({ ok: false, message: "The asylum figures couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });

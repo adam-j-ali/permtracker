@@ -9,7 +9,7 @@ import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { ASYLUM_REPORTED_ID, AsylumWaitBars, BarRow, interviewSentence } from "./AsylumWaits";
 
 /** The section in the page's chapters: with figures, and while it only invites. */
-export const ASYLUM_REPORTED_LABEL = "Each step, from people here";
+export const ASYLUM_REPORTED_LABEL = "Each step, as people report it";
 export const ASYLUM_INVITED_LABEL = "Add your asylum dates";
 
 /** What the office decided, in the site's status colours, each named and counted beside its bar. */
@@ -23,7 +23,7 @@ const OUTCOMES = [
 const ASYLUM_ROAD: TimelineRoad = { route: null, basis: "asylum" };
 
 /**
- * What people who shared an asylum timeline add up to: how long each step took over everyone, then at each asylum office,
+ * What the asylum cases people share or save here add up to: how long each step took over everyone, then at each asylum office,
  * then how the cases ended. The figures and when one may show are the build's (src/lib/asylumFigures.ts): an office is its
  * medians and "5 or more people", never how many. With nothing that may show yet, it's the invitation to share alone.
  */
@@ -61,7 +61,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
             At each asylum office
           </h3>{" "}
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-            {`The middle wait in weeks, each from ${ASYLUM_FIGURE_RULES.minPeople} or more people. A dash means fewer have shared that step.`}
+            {`The middle wait in weeks, each from ${ASYLUM_FIGURE_RULES.minPeople} or more people. A dash means there isn't enough to show for that step yet.`}
           </p>{" "}
           <ScrollBox cue label="The middle wait at each asylum office" className="mt-3 max-w-3xl">
             <table className="w-full border-collapse text-sm sm:text-base" aria-labelledby="asylum-each-office">
@@ -84,7 +84,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
                           {weeks === undefined ? (
                             <>
                               <span aria-hidden="true">-</span>{" "}
-                              <span className="sr-only">Too few people</span>
+                              <span className="sr-only">Not enough yet</span>
                             </>
                           ) : (
                             formatInt(weeks)
@@ -101,9 +101,9 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
       ) : null}{" "}
       {outcomes ? (
         <>
-          <h3 className="mt-8 font-heading text-lg font-bold">How the shared cases ended</h3>{" "}
+          <h3 className="mt-8 font-heading text-lg font-bold">How the reported cases ended</h3>{" "}
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-            {`${formatInt(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are the people who chose to share, so they don't say how often asylum is granted.`}
+            {`${formatInt(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are only the cases people reported, so they don't say how often asylum is granted.`}
           </p>{" "}
           <dl className="mt-4 max-w-2xl space-y-3">
             {OUTCOMES.map((o) => (

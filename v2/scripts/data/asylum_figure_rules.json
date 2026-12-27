@@ -1,6 +1,7 @@
 {
-  "_": "When a figure over shared asylum timelines may show (the Privacy Policy's \"Timelines You Share\"). The one place these are set: scripts/lib_reported_summary.py asylum_view works the figures out by them, and src/lib/asylumFigures.ts drops any stored figure that breaks one. Pinned by scripts/test_asylum_figures.py and src/lib/__tests__/asylumFigures.test.ts.",
+  "_": "When a figure over asylum cases may show (the Privacy Policy's \"Timelines You Share\" and \"Your Cases in the Public Figures\"). minOutside: how many of a figure's people must sit outside any one account or connection. The one place these are set: scripts/lib_reported_summary.py asylum_view works the figures out by them, and src/lib/asylumFigures.ts drops any stored figure that breaks one. Pinned by scripts/test_asylum_figures.py and src/lib/__tests__/asylumFigures.test.ts.",
   "minPeople": 5,
+  "minOutside": 4,
   "minDecisions": 20,
   "minDecisionsMoved": 5,
   "rebuildDays": 7

@@ -1,9 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { METRIC_MIN_N } from "@/lib/communityTimeline";
 
-import { ContactOutcomes, InterviewLine, contactsText } from "../TimelineBoard";
+import { ContactOutcomes, contactsText } from "../TimelineBoard";
 
 /** After a contact, in words; the interview share only at the floor; a row's contacts as a count and kinds. */
 describe("after a contact", () => {
@@ -27,13 +26,6 @@ describe("after a contact", () => {
   it("draws nothing when nobody reports a contact", () => {
     const { container } = render(<ContactOutcomes outcomes={[]} />);
     expect(container.textContent).toBe("");
-  });
-
-  it("gives the interview share only once enough timelines say", () => {
-    const { container, rerender } = render(<InterviewLine r={{ answered: METRIC_MIN_N - 1, waived: 2 }} />);
-    expect(container.textContent).toBe("");
-    rerender(<InterviewLine r={{ answered: 8, waived: 3 }} />);
-    expect(screen.getByText("Of the 8 green cards whose timelines say how the interview went, 3 came without one.")).toBeTruthy();
   });
 
   it("puts a row's contacts in words", () => {

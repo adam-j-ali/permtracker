@@ -1,6 +1,7 @@
 /**
- * What shared asylum timelines add up to, as the server stores it (scripts/lib_reported_summary.py asylum_view, once a
- * week): four waits over everyone, each asylum office's medians, and how cases ended for all offices together.
+ * What the asylum cases people share or save here add up to, as the server stores it (scripts/lib_reported_summary.py
+ * asylum_view, once a week): four waits over everyone, each asylum office's medians, and how cases ended for all offices
+ * together.
  *
  * The rules on when a figure may show are one file (scripts/data/asylum_figure_rules.json), and the build works by it.
  * This reads the stored version by the same file and drops whatever breaks a rule, so a page can't draw a figure the
@@ -9,7 +10,7 @@
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
 import rules from "../../scripts/data/asylum_figure_rules.json";
 
-export const ASYLUM_FIGURE_RULES: Readonly<{ minPeople: number; minDecisions: number; minDecisionsMoved: number; rebuildDays: number }> = rules;
+export const ASYLUM_FIGURE_RULES: Readonly<{ minPeople: number; minOutside: number; minDecisions: number; minDecisionsMoved: number; rebuildDays: number }> = rules;
 
 /** The key the build stores them under (scripts/lib_reported_summary.py ASYLUM_KEY). */
 export const ASYLUM_FIGURES_KEY = "asylum";
