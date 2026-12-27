@@ -272,6 +272,8 @@ def timeline_record(row: dict) -> dict:
         # The status its author holds while waiting in the US (HELD_STATUS_OPEN there), and whether they had an RFE, dated or
         # not, for the totals by status alone. Convex sends it on one timeline a person.
         "held_status": held, "held_rfe": ("yes" if rfe else "no") if held else None,
+        # The month of the priority date its author gave (PRIORITY_DATE_OPEN there), for the totals by priority date alone.
+        "priority_given": row.get("priorityMonth"),
         "passport_returned": row.get("passportReturnedOn") if consular else None,
         "us_entry": row.get("usEntryOn") if consular else None,
         "consular_outcome": None if not consular else "issued" if approved else "221g" if row.get("consularAdminProcessingOn") else None,

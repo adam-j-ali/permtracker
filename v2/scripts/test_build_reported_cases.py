@@ -228,6 +228,19 @@ def main() -> int:
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "convex", "lib", "communityTimeline.ts"), encoding="utf-8") as f:
         offered = re.search(r"export const HELD_STATUSES = \[(.*?)\] as const;", f.read(), re.S)
         check(offered and tuple(re.findall(r'id: "([a-z0-9]+)"', offered[1])) == b.rc.HELD_STATUSES, "the merge knows exactly the statuses the form offers")
+    # The priority date its author gave (PRIORITY_DATE_OPEN), a month here: "People with your priority date" and nothing else.
+    gave = [{**{k: v for k, v in t.items() if k != "heldStatus"}, "priorityMonth": "2023-04"} for t in said]
+    lines = lambda cs: rs.all_summaries(b.public_cases(cs), b.dt.date(2026, 11, 20), reports=[], quiet=b.quiet_cases(cs))  # noqa: E731
+    ours, bare_ = b.build_cases({"timelines": gave})[0], b.build_cases({"timelines": [{**t, "priorityMonth": None} for t in gave]})[0]
+    check([b.case_row(c, 1) for c in ours] == [b.case_row(c, 1) for c in bare_] and "2023-04" not in json.dumps([b.case_row(c, 1) for c in ours]),
+          "a priority date given here is in no column and changes no stored case")
+    got, bare = lines(ours), lines(bare_)
+    check({k for k in got if got[k] != bare.get(k)} == {"priority-dates"}, f"and only the priority date view reads it: {[k for k in got if got[k] != bare.get(k)]}")
+    check([(c["category"], c["country"], c["month"], c["people"], [s["n"] for s in c["steps"]]) for c in got["priority-dates"]["cohorts"]]
+          == [("EB-2 with a national interest waiver", "India", "2023-04", 5, [5, 0, 0, 5, 5])], f"five people make a line: {got['priority-dates']['cohorts']}")
+    check(lines(b.build_cases({"timelines": gave[:4]})[0])["priority-dates"]["cohorts"] == [], "four make none")
+    check(lines(b.build_cases({"timelines": [*gave[:4], {**gave[4], "priorityMonth": "2023-05"}]})[0])["priority-dates"]["cohorts"] == [], "nor do four and one a month later")
+    check(b.build_cases({"timelines": [{**gave[0], "priorityMonth": "2023-04-17"}]})[1]["left_out"] == 1, "and a day is refused: only the month is sent")
     # The consulate its author picked (CONSULATE_OPEN): that consulate's own figures and nothing else.
     at = [{**abroad, "id": f"p{i}", "public": True, "consulate": "mumbai", "permFiledOn": None, "permCertifiedOn": None, "i140FiledOn": None,
            "i140ApprovedOn": None, "nvcDocumentarilyCompleteOn": f"2026-04-1{i}", "interviewOn": f"2026-08-1{i}",
@@ -420,6 +433,12 @@ def main() -> int:
     check(len(cases) == 1 and counts["merged"] == 1 and cases[0]["shows"] and cases[0].get("card") is None,
           "a private timeline matching the sheet's row merges, and its card day stays private")
     import datetime as dt
+    # What its author gave for totals alone never counts singly through the sheet's row, which does.
+    told_, _ = b.build_cases({"sheets": [sheet_row(country="India")], "timelines": [{**tl, "public": False, "heldStatus": "h1b", "priorityMonth": "2023-04"}]})
+    check(len(told_) == 1 and [told_[0]["figures"].get(k) for k in ("held_status", "priority_given")] == ["h1b", "2023-04"]
+          and not {"held_status", "held_rfe", "priority_given"} & set(b.public_cases(told_)[0]) and b.quiet_cases(told_) == []
+          and "2023-04" not in json.dumps(b.summary_rows(told_, dt.date(2027, 6, 1))),
+          "a status or a priority date given here never counts singly through a public sheet that has the same person")
     own = b.summary_rows(cases, dt.date(2027, 6, 1))
     check(cases[0]["figures"].get("card") and b.public_cases(cases)[0]["card"] is None and "days:employment:gc-card" not in own
           and not b.public_cases(app_cases),
