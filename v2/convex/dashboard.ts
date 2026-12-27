@@ -12,6 +12,7 @@ import { ownKindTag } from "./lib/road/caseRoadView";
 import { query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
+import { petitionFormOf } from "./lib/perm/greenCard";
 import { caseTypeOf } from "./lib/perm/workVisa";
 import { givenNameOf } from "./lib/caseLabel";
 import { ownTitleAlone, unnamedRowName } from "./lib/caseWhose";
@@ -476,6 +477,8 @@ export const getRecentActivity = query({
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,
       liveStatus: c.liveStatus,
+      ...(c.caseType ? { caseType: c.caseType } : {}),
+      petitionForm: petitionFormOf(c),
       ...(c.caseBasis ? { caseBasis: c.caseBasis } : {}),
       ...(c.i485FilingDate ? { i485FilingDate: c.i485FilingDate } : {}),
       ...(c.i485ReceiptDate ? { i485ReceiptDate: c.i485ReceiptDate } : {}),

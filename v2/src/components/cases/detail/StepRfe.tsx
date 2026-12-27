@@ -29,7 +29,7 @@ import {
   type StepRfeQuestion,
   type StepSent,
 } from "@/lib/myCase/stepRfe";
-import { caseTypeOf } from "@/lib/perm";
+import { caseTypeOf, petitionFormOf } from "@/lib/perm";
 import { toast } from "@/lib/toast";
 import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { cn } from "@/lib/utils";
@@ -190,7 +190,7 @@ export function StepRfe({
       <span>
         {choices[0] === "revoke" ? "USCIS sent a notice about this approval" : choices.length > 1 ? "USCIS sent a request or a notice" : "USCIS asked for more evidence"}
         {/* A road step can hold three forms, each with its own button. */}
-        {Heading === "h5" && choices[0] !== "revoke" ? <KeepWhole>{` about the ${form}`}</KeepWhole> : null}
+        {Heading === "h5" && choices[0] !== "revoke" ? <KeepWhole>{` about the ${form === "I-140" ? petitionFormOf(caseData) : form}`}</KeepWhole> : null}
       </span>
     </button>
   );

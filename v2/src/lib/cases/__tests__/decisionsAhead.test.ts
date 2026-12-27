@@ -25,7 +25,8 @@ const people = (days: number) => ({ median: days, p25: days - 40, p75: days + 40
 const FIGURES = {
   steps: Object.fromEntries(["i485", "ead", "ap", "i130", "i140", "i821", "tpsEad", "i821d", "dacaEad", "n400", "o1", "opt", "i751", "h4", "h4Stay", "k1"].map((s) => [s, none])),
   i140: { premium: people(60), regular: people(200), premiumNiw: people(90), regularNiw: people(400) },
-  petitions: { "I-526E|526IP": posted(30), "I-526|133IP": posted(60), "I-130|134A-IR": posted(17), "I-360|135D-RW": posted(15) },
+  petitions: { "I-526E|526IP": posted(30), "I-526|133IP": posted(60), "I-130|134A-IR": posted(17), "I-360|135D-RW": posted(15), "I-129|137-H1B3": posted(12) },
+  petitionVisas: { h1b: { ...posted(6), max: 16 }, cw1: posted(14) },
   i485Posted: { "131A": posted(24), "131A-FAM": posted(20), "131B": posted(28) },
   office: { name: "Tampa", i485: people(300), interview: people(50), transfer: people(120) },
   tps: { i821: { LB: posted(9) }, ead: { LB: posted(12) } },
@@ -44,6 +45,9 @@ const AT_USCIS: Record<string, object> = {
   "a waiver by its older category": { i140Category: "EB-2-NIW", i140ReceiptDate: FILED },
   "an investor's I-526E": { ebCategory: "EB-5", i140FilingDate: FILED, receiptChecks: { i140ReceiptNumber: { receipt: "LIN3512345678", form: "I-526E" } } },
   "a religious worker's I-360": { ebCategory: "EB-4", petitionKind: "eb4-religious", i140FilingDate: FILED },
+  "an H-1B petition for an extension": { caseType: "h1b", petitionKind: "h1b-extension", h1bFilingDate: FILED },
+  "an H-1B petition that doesn't say what it asks for": { caseType: "h1b", h1bFilingDate: FILED },
+  "a CW-1 petition": { caseType: "cw1", h2PetitionFilingDate: FILED },
   "an I-130": { caseBasis: "family", familyCategory: "IR", i130FilingDate: FILED },
   "an I-485": { ebCategory: "EB-2", i140FilingDate: "2025-01-02", i140ApprovalDate: "2025-06-02", i485FilingDate: FILED },
   "an I-485 moved to a field office": { ebCategory: "EB-2", i485ReceiptDate: "2026-03-02", i485TransferDate: FILED },
@@ -100,6 +104,16 @@ describe("the decisions coming", () => {
     expect(list([c], TEST_CORPUS, FIGURES)).toMatchObject([{ agency: "USCIS", w: page }]);
   });
 
+  it("dates an H-1B petition by the time for its own kind, and both ends without one, each petition named as itself", () => {
+    const [kind, any, religious] = ["an H-1B petition for an extension", "an H-1B petition that doesn't say what it asks for", "a religious worker's I-360"].map((k) => list([AT_USCIS[k]!], TEST_CORPUS, FIGURES)[0]!);
+    expect(kind).toMatchObject({ what: "H-1B petition decision", w: { from: "2027-09-08", to: "2027-09-08", started: FILED } });
+    expect(any).toMatchObject({ what: "H-1B petition decision", w: { from: "2027-03-10", to: "2028-01-08" } });
+    expect(religious!.what).toBe("I-360 decision");
+    // Decided, taken back, premium or answering a request: the posted time dates none of them.
+    for (const more of [{ h1bApprovalDate: "2026-10-20" }, { h1bDenialDate: "2026-10-20" }, { petitionRevokedDate: "2026-10-20" }, { premiumStartDate: FILED }, { rfeEntries: [{ id: "r", title: "RFE", form: "I-129", receivedDate: "2026-10-01" }] }])
+      expect(list([{ ...AT_USCIS["an H-1B petition for an extension"], ...more }], TEST_CORPUS, FIGURES)).toEqual([]);
+  });
+
   it("dates a PERM with no DOL status from its own open request for information, as its page does, and an audit's letter as no request", () => {
     const corpus = { ...TEST_CORPUS, rfiClock: TEST_RFI_CLOCK };
     const request = { id: "r", title: "PRIVATE", receivedDate: "2026-10-12", responseDueDate: "2026-11-11", createdAt: 1 };
@@ -145,7 +159,7 @@ describe("the line over them", () => {
 describe("the months over the bars", () => {
   it("runs from this month to the last window's, five names at most, with the year where it turns", () => {
     const scale = decisionScale([{ step: "perm", from: "2027-01-05", to: "2027-07-20", source: "estimate" }], TODAY);
-    expect(scale.ticks.map((t) => t.label)).toEqual(["Oct ’26", "Dec", "Feb ’27", "Apr", "Jun"]);
+    expect(scale.ticks.map((t) => t.label)).toEqual(["Oct ’26", "Jan ’27", "Apr", "Jul"]);
     expect([scale.at("2026-10-01"), scale.at("2027-08-01")]).toEqual([0, 100]);
   });
 });

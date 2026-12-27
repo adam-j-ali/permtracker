@@ -12,6 +12,7 @@
 import { v } from "convex/values";
 
 import { PERSONAL_ONLY_BASES, isCaseBasis } from "./perm/greenCard";
+import { datedByKind } from "./petitionKind";
 import { metException, scoreEstimate, type EstimateShown } from "./estimateScore";
 import { dayFromNumber, dayNumber } from "./time";
 
@@ -42,7 +43,7 @@ export function gradeShown(shown: ShownEstimate, c: Record<string, unknown>, tod
   // Premium processing's days are USCIS's own guarantee, so they grade nothing of ours.
   if ((shown.step !== "i140" && shown.step !== "i485") || shown.basis === "premium") return null;
   if (c.isSample === true || c.deletedAt !== undefined) return null;
-  if (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis)) return null;
+  if ((isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis)) || datedByKind(shown, c)) return null;
   const score = scoreEstimate(shown, c);
   if (!score) {
     const decided = shown.step === "i140" ? (c.i140ApprovalDate ?? c.i140DenialDate) : (c.i485ApprovalDate ?? c.i485DenialDate);

@@ -22,7 +22,7 @@ import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { LATER_DECISION_LABELS, petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { i140Filed } from "@convex/lib/perm/filed";
-import { casePriorityDate, i140PremiumCounts, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
+import { casePriorityDate, i140CategoryFor, i140PremiumCounts, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
@@ -119,6 +119,9 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
   const isDenied = !!caseData.i140DenialDate;
   const statusLabel = revoked ? "Revoked" : isApproved ? "Approved" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending";
   const certified = needsLaborCertification(caseData);
+  // An EB-4 and an EB-5 have no older I-140 category, so theirs is the preference category itself.
+  const eb = caseData.ebCategory;
+  const category = caseData.i140Category ?? (eb && (i140CategoryFor(eb) ?? eb));
   // An EB-4's kind of petition, which picks USCIS's posted time: offered once a case may keep it.
   const kind = petitionKindOf(caseData);
   return (
@@ -138,8 +141,8 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
           <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
             <div className="field-cell">
               <div className="fc-label">Category</div>
-              <div className={`fc-val ${!caseData.i140Category ? "dim" : ""}`}>
-                <PublicNumber value={caseData.i140Category} href={caseData.i140Category ? BULLETIN_CATEGORIES_HREF : null} />
+              <div className={`fc-val ${!category ? "dim" : ""}`}>
+                <PublicNumber value={category} href={category ? BULLETIN_CATEGORIES_HREF : null} />
               </div>
             </div>
             {form === "I-360" && (kindOpen || kind) ? (

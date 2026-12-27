@@ -13,7 +13,8 @@ import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { denialStands } from "@convex/lib/road/caseRoadView";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 
-import { estimateOfStep, type CaseRoadStepId } from "@/lib/caseRoadView";
+import { estimateOfStep, type WindowStepId } from "@/lib/caseRoadView";
+import { VISA_PETITION_DATES } from "@/lib/caseStepEstimates";
 
 import { shownStatus, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { daysBetween } from "@/lib/time";
@@ -128,8 +129,8 @@ const ESTIMATED: Readonly<Partial<Record<ReturnType<typeof estimateOfStep>, stri
 };
 
 /** The key of the card an estimate at `step` belongs to, or null when no form is filed there. */
-export function cardKeyAt(c: Row, step: CaseRoadStepId): string | null {
-  const filed = ESTIMATED[estimateOfStep(c, step)];
+export function cardKeyAt(c: Row, step: WindowStepId): string | null {
+  const filed = step === "visaPetition" ? VISA_PETITION_DATES[c.caseType as keyof typeof VISA_PETITION_DATES]?.filed : ESTIMATED[estimateOfStep(c, step)];
   return filed ? `${c._id}-${filed}` : null;
 }
 
