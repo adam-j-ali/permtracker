@@ -36,13 +36,14 @@ export function SundayAdDates() {
 
   return (
     <>
-      <SectionDateField field="sundayAdFirstDate" label="First Sunday ad" fallbackHint="Must be a Sunday" sundayOnly />
+      <SectionDateField field="sundayAdFirstDate" label="First Sunday ad" fallbackHint="Must be a Sunday" ownHint="The Sunday it ran." sundayOnly />
       <div className="space-y-2">
         <SectionDateField
           field="sundayAdSecondDate"
           label={journal ? "Professional journal ad" : "Second Sunday ad"}
           hint={journal ? undefined : gapSaid(formData)}
           fallbackHint={journal ? undefined : "Must be a Sunday, after first ad"}
+          ownHint={journal ? "The day it ran in the journal." : (gapSaid(formData) ?? "A later Sunday than the first.")}
           sundayOnly={!journal}
         />
         {!journal && first && isSunday(first) ? (
@@ -104,8 +105,8 @@ export function JournalAdFields() {
   const { formData, onChange } = useFormSectionContext();
   if (!formData.isProfessionalOccupation) return null;
   return (
-    <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-3">
-      <div className="flex items-start gap-3 md:col-span-2">
+    <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 @2xl:grid-cols-3">
+      <div className="flex items-start gap-3 @2xl:col-span-2">
         <Checkbox
           id="sundayAdSecondInJournal"
           checked={formData.sundayAdSecondInJournal || false}

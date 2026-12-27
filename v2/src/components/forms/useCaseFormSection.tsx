@@ -60,6 +60,9 @@ export interface FormSectionContextValue {
    */
   mode: "add" | "edit";
 
+  /** Whose words the fields use: a case manager's, or the person's whose case it is (fieldWords.ts). */
+  side: "firm" | "own";
+
   /**
    * Full form data (watched values)
    */
@@ -164,6 +167,7 @@ export interface FormSectionProviderProps extends FormSectionContextValue {
  */
 export function FormSectionProvider({
   mode,
+  side,
   formData,
   errors,
   warnings,
@@ -185,6 +189,7 @@ export function FormSectionProvider({
   const value = useMemo<FormSectionContextValue>(
     () => ({
       mode,
+      side,
       formData,
       errors,
       warnings,
@@ -204,6 +209,7 @@ export function FormSectionProvider({
     }),
     [
       mode,
+      side,
       formData,
       errors,
       warnings,

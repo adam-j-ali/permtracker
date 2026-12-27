@@ -18,6 +18,7 @@ import { petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { REQUEST_NOTICE_NAMES } from "@convex/lib/perm/rfeForms";
 import { noticeEvents, type CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { h1bRequests } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
@@ -89,6 +90,12 @@ const SPAN: Partial<Record<MyRoadStep["key"], [string, string]>> = {
   dacaWorkPermit: ["eadFilingDate", "eadApprovalDate"],
   k1GreenCard: ["i485FilingDate", "i485ApprovalDate"],
 };
+
+/** Recruitment is several steps at once: it runs from the first one's day to the last one's, once every day is in. */
+function recruitmentSpan(c: Record<string, unknown>): { start: string | null; end: string | null } {
+  const { parts, overOn } = recruitmentStanding(recruitmentDaysOf(c));
+  return { start: parts.flatMap((p) => p.from ?? []).sort()[0] ?? null, end: overOn ?? null };
+}
 
 const month = (iso: string) => iso.slice(0, 7);
 
@@ -172,10 +179,10 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
   const rows: TimelineRow[] = road.steps.map((s) => {
     const span = s.key === "petition" && family ? (["i130FilingDate", "i130ApprovalDate"] as [string, string]) : SPAN[s.key];
     const byField = new Map(s.dates.map((d) => [d.field, d] as const));
-    const start = span ? byField.get(span[0])?.value ?? null : null;
+    const start = span ? byField.get(span[0])?.value ?? null : s.key === "recruitment" ? recruitmentSpan(c).start : null;
     // A step a denial stopped ends on its denial (road.ts shows that date on the step only once the case holds it).
     const denied = s.state === "stopped" ? (s.dates.find((d) => /DenialDate$/.test(d.field) && d.value) ?? null) : null;
-    const end = denied?.value ?? (span ? byField.get(span[1])?.value ?? null : null);
+    const end = denied?.value ?? (span ? byField.get(span[1])?.value ?? null : s.key === "recruitment" ? recruitmentSpan(c).end : null);
     // A finished step whose closing day isn't saved isn't still running: no bar to today, its start shown as a date.
     const undatedEnd = s.state === "done" && !end;
     const bar: TimelineBar | null = start && !undatedEnd ? { start, end: end ?? today, open: !end } : null;

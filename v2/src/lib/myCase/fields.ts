@@ -15,3 +15,6 @@ export interface MyCaseField {
   /** How the value reads on this case, where its choice's own name is wrong for it (an H-4 case with no work permit). */
   reads?: string;
 }
+
+/** The id of a field's tile on a person's own case, for the keyboard to come back to it. */
+export const tileId = (field: string): string => `my-case-${field}`;

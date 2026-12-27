@@ -4,11 +4,21 @@ import { DateInput } from "@/components/forms/DateInput";
 import { FormField } from "@/components/forms/FormField";
 import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import type { DateConstraint } from "@/lib/forms/date-constraints";
+import { shortDate } from "@convex/lib/months";
 
 /** The case form's fields that hold one day. */
 type DayField = {
   [K in keyof CaseFormData]-?: NonNullable<CaseFormData[K]> extends string ? K : never;
 }[keyof CaseFormData];
+
+/**
+ * What a day's box says on a person's own case: what the day is, and, while the box is empty, the last day the rule
+ * leaves for it. The rule's own line (`rule.hint`) is written for a case manager.
+ */
+export function ownDayHint(said: string, rule: DateConstraint | undefined, day: string | undefined): string {
+  return !day && rule?.max ? `${said} By ${shortDate(rule.max)} at the latest.` : said;
+}
 
 /**
  * One day on the case form: the rule's first and last day for it (date-constraints.ts), what's wrong with the day
@@ -19,6 +29,7 @@ export function SectionDateField({
   label,
   hint,
   fallbackHint,
+  ownHint,
   sundayOnly,
   workedOut,
 }: {
@@ -28,29 +39,33 @@ export function SectionDateField({
   hint?: string;
   /** Said under the box when the rule has nothing to say yet. */
   fallbackHint?: string;
+  /** What the day is, a whole sentence: said on a person's own case in place of all of the above but what it's waiting for. */
+  ownHint: string;
   sundayOnly?: boolean;
   /** Worked out from another day: shown, never typed. */
   workedOut?: boolean;
 }) {
-  const { formData, errors, autoCalculatedFields, dateConstraints, validationStates, fieldDisabledStates, onChange, onDateChange, onBlur } =
+  const { side, formData, errors, autoCalculatedFields, dateConstraints, validationStates, fieldDisabledStates, onChange, onDateChange, onBlur } =
     useFormSectionContext();
   const constraint = dateConstraints[field];
   const waiting = fieldDisabledStates[field];
   const error = errors[field];
   const auto = autoCalculatedFields.has(field);
   const state = workedOut ? undefined : validationStates[field];
-  const ruleHint = waiting?.disabled ? waiting.reason : constraint?.hint || fallbackHint;
+  const day = formData[field] as string | undefined;
+  const firmHint = hint || (waiting?.disabled ? waiting.reason : constraint?.hint || fallbackHint);
+  const said = side === "firm" ? firmHint : waiting?.disabled && !workedOut ? waiting.reason : ownDayHint(ownHint, constraint, day);
 
   return (
-    <FormField label={label} name={field} error={error} hint={hint || ruleHint} autoCalculated={auto} validationState={state}>
+    <FormField label={label} name={field} error={error} hint={said} autoCalculated={auto} validationState={state}>
       <DateInput
         id={field}
         name={field}
-        value={(formData[field] as string | undefined) || ""}
+        value={day || ""}
         onChange={(event) => {
-          const day = event.target.value;
-          onChange(field, (day || undefined) as CaseFormData[typeof field]);
-          onDateChange(field, day);
+          const typed = event.target.value;
+          onChange(field, (typed || undefined) as CaseFormData[typeof field]);
+          onDateChange(field, typed);
         }}
         onBlur={(event) => onBlur(field, event.target.value || undefined)}
         minDate={workedOut ? undefined : constraint?.min}

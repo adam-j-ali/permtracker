@@ -98,6 +98,7 @@ describe("Cases Security", () => {
       await expect(
         userB.mutation(api.cases.update, { id: caseId, employerName: "Hacked" })
       ).rejects.toThrow();
+      await expect(userB.mutation(api.cases.update, { id: caseId, jobOrderStartDate: "2026-08-03" })).rejects.toThrow();
     });
 
     it("should reject delete on other user's case", async () => {

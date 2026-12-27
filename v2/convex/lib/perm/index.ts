@@ -700,6 +700,16 @@ export {
   type RecruitmentCheckInput,
 } from './recruitment/isRecruitmentComplete';
 
+export {
+  recruitmentDaysOf,
+  recruitmentStanding,
+  type MissingRecruitmentDay,
+  type RecruitmentDays,
+  type RecruitmentPart,
+  type RecruitmentPartKey,
+  type RecruitmentStanding,
+} from './recruitment/standing';
+
 export { secondAdInJournal, JOURNAL_AD_RULE, type SecondAdChoice } from './recruitment/journalAd';
 
 // ============================================================================

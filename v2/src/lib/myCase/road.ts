@@ -4,7 +4,8 @@
  * and country (they place the person in line), the path once the petition is approved, then the step they're on, its
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
-import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
+import { easternDay } from "@convex/lib/time";
+import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf, recruitmentDaysOf, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, travelDocumentOnAsylum, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
@@ -56,6 +57,7 @@ export type RoadState = "done" | "now" | "ahead" | "stopped";
 const ROAD_STEP_OF: Partial<Record<MyRoadStep["key"], CaseRoadStepId>> = {
   asylum: "asylum",
   pwd: "pwd",
+  recruitment: "recruitment",
   perm: "perm",
   line: "visa",
   adjustment: "i485",
@@ -68,6 +70,7 @@ export interface MyRoadStep {
   key:
     | "asylum"
     | "pwd"
+    | "recruitment"
     | "perm"
     | "petition"
     | "line"
@@ -121,6 +124,7 @@ type CaseLike = Record<string, unknown>;
 export const END: Record<MyRoadStep["key"], string> = {
   asylum: "asylumDecisionDate",
   pwd: "pwdDeterminationDate",
+  recruitment: "recruitmentEndDate",
   perm: "eta9089CertificationDate",
   petition: "i140ApprovalDate",
   // The line ends when the last step starts: the I-485 filed, or NVC holding the case.
@@ -348,6 +352,20 @@ export function myCaseRoad(
       ],
       dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined"), ...(!permFiled && val("pwdExpirationDate") ? [one("pwdExpirationDate", "date", "Valid until")] : [])],
     });
+    // Its days are filled in one subject a page in the recruitment guide (recruitment/guide.ts), never tile by tile.
+    steps.push({
+      key: "recruitment",
+      title: "Recruitment",
+      numbers: [],
+      dates: [
+        one("jobOrderStartDate", "date", "Job order started"),
+        one("jobOrderEndDate", "date", "Job order ended"),
+        one("sundayAdFirstDate", "date", "First Sunday ad"),
+        one("sundayAdSecondDate", "date", secondAdInJournal(c) ? "Journal ad" : "Second Sunday ad"),
+        one("noticeOfFilingStartDate", "date", "Notice of filing posted"),
+        one("noticeOfFilingEndDate", "date", "Notice of filing ended"),
+      ],
+    });
     steps.push({
       key: "perm",
       title: "PERM",
@@ -479,7 +497,13 @@ export function myCaseRoad(
   const placed: MyRoadStep[] = steps.map((s, i) => ({ ...s, state: states[ids[i]!] ?? "ahead" }));
   // What's asked comes from the first step under way that has something to ask: the visa step asks nothing, so beside
   // a filed I-485 or an NVC case the question is that step's.
-  const now = placed.find((s) => s.state === "now" && s.key !== "line") ?? placed.find((s) => s.state === "now") ?? null;
+  const underWay = placed.find((s) => s.state === "now" && s.key !== "line") ?? placed.find((s) => s.state === "now") ?? null;
+  // Recruitment asks nothing itself: its days have their own guide on the step. Someone who never saw it may hold a PERM
+  // that's already filed, so that's what's asked, until the days they added say it can't be filed yet.
+  const beforePerm = (underWay?.key === "recruitment" || underWay?.key === "perm") && !eta9089Filed(c as FiledInput);
+  const recruitment = beforePerm ? recruitmentStanding(recruitmentDaysOf(c)) : null;
+  const tooEarlyToFile = !!recruitment?.begun && (!recruitment.opens || recruitment.opens > easternDay());
+  const now = !beforePerm ? underWay : tooEarlyToFile ? null : (placed.find((s) => s.key === "perm") ?? null);
   const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
 
   // The path is asked once the petition is approved, or once the undecided step is where the person is (a spouse's or
@@ -496,7 +520,7 @@ export function myCaseRoad(
     !petitionDone &&
     !c.eta9089CertificationDate &&
     !i140Filed(c as FiledInput);
-  const ask = nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified, waitsInLine, w: whoseOf(c) });
+  const ask = nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified, waitsInLine, maybeFiled: beforePerm, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed. The country of citizenship moves none.
   const known = [
@@ -509,6 +533,8 @@ export function myCaseRoad(
         (f.field !== "greenCardPath" || petitionDone || needsPath || !!path),
     ),
     ...placed.flatMap((s) => {
+      // Recruitment's days are the employer's to give, and a PERM that can't be filed yet has no number: neither is owed.
+      if (s.key === "recruitment" || (s.key === "perm" && tooEarlyToFile)) return [];
       if (s.state === "done") return s.dates.filter((d) => d.field === endOf(s.key));
       if (s.state === "now" || s.state === "stopped") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== endOf(s.key))];
       return [];
@@ -904,7 +930,7 @@ export function whoseOf(c: { householdRole?: unknown }): Whose {
   return SELF;
 }
 
-function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified = false, waitsInLine, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; petitionDone: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; waitsInLine: boolean; w?: Whose }): MyRoadAsk | null {
+function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified = false, waitsInLine, maybeFiled = false, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; petitionDone: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; waitsInLine: boolean; maybeFiled?: boolean; w?: Whose }): MyRoadAsk | null {
   if (needsGoal && !skip.has("goal")) {
     return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
   }
@@ -968,9 +994,10 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
     return {
       field: number.field,
       kind: "number",
-      question: `What's ${w.whose} ${number.label}?`,
-      help:
-        number.field === "i589ReceiptNumber"
+      question: maybeFiled ? `If ${w.whose} PERM is filed, what's its case number?` : `What's ${w.whose} ${number.label}?`,
+      help: maybeFiled
+        ? "It's on the filing receipt your attorney or employer has. We'll email you when DOL moves it. Not filed yet? Skip this."
+        : number.field === "i589ReceiptNumber"
           ? "Three letters and ten digits, at the top of your I-797C receipt notice."
           : receipt
             ? "Three letters and ten digits, at the top of your I-797 notice. We'll email you when USCIS moves it."
@@ -980,6 +1007,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
   }
   const filed = now.dates[0];
   if (filed && !filed.value && now.key !== "card" && !skip.has(filed.field)) {
+    if (maybeFiled) return { field: filed.field, kind: "date", question: `If ${w.whose} PERM is filed, what day was it filed?`, help: "It dates every estimate after it. Not filed yet? Skip this.", step: now.title };
     const question = now.key === "consulate" ? `When did NVC create ${w.whose} case?` : `When was ${w.whose} ${now.title} filed?`;
     return { field: filed.field, kind: "date", question, help: "The day on your receipt notice. It dates every estimate after it.", step: now.title };
   }

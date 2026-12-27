@@ -10,12 +10,27 @@ import { SectionDateField } from "./SectionDateField";
 
 /** The job order with the state workforce agency: its two days, and the state it was posted in. */
 export function JobOrderFields() {
-  const { formData, errors, onChange } = useFormSectionContext();
+  const { side, formData, errors, onChange } = useFormSectionContext();
   return (
     <>
-      <SectionDateField field="jobOrderStartDate" label="Job order start" fallbackHint="Start date of job order posting" />
-      <SectionDateField field="jobOrderEndDate" label="Job order end" fallbackHint={`Auto-suggested +${JOB_ORDER_MIN_DAYS} days, editable`} />
-      <FormField label="State" name="jobOrderState" error={errors.jobOrderState} hint="State where job order was posted">
+      <SectionDateField
+        field="jobOrderStartDate"
+        label="Job order start"
+        fallbackHint="Start date of job order posting"
+        ownHint="The day it was posted."
+      />
+      <SectionDateField
+        field="jobOrderEndDate"
+        label="Job order end"
+        fallbackHint={`Auto-suggested +${JOB_ORDER_MIN_DAYS} days, editable`}
+        ownHint={`The day it came down, at least ${JOB_ORDER_MIN_DAYS} days later.`}
+      />
+      <FormField
+        label="State"
+        name="jobOrderState"
+        error={errors.jobOrderState}
+        hint={side === "firm" ? "State where job order was posted" : "The state it was posted in."}
+      >
         <SelectInput
           id="jobOrderState"
           name="jobOrderState"

@@ -16,6 +16,7 @@ export function InCaseForm({ values = {}, onChange = nothing, children, ...rest 
   return (
     <FormSectionProvider
       mode="edit"
+      side="firm"
       formData={values as CaseFormData}
       errors={{}}
       warnings={{}}

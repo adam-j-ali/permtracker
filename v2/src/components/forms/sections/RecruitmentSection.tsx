@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { FormField } from "@/components/forms/FormField";
 import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import { Input } from "@/components/ui/input";
+import { recruitmentDaysOf } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 
 import { ExtraSteps, ProfessionalQuestion } from "./ExtraStepsFields";
@@ -53,9 +54,9 @@ function ApplicantCountField() {
 export function RecruitmentSection() {
   const { formData } = useFormSectionContext();
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <div className="space-y-6">
-        <RecruitmentDeadlineIndicator {...formData} />
+        <RecruitmentDeadlineIndicator days={recruitmentDaysOf(formData)} />
         <FieldGroup title="Sunday newspaper ads">
           <FieldRow className="md:grid-cols-3">
             <SundayAdDates />

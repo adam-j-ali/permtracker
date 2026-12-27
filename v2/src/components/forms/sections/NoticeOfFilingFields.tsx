@@ -8,11 +8,12 @@ import { SectionDateField } from "./SectionDateField";
 export function NoticeOfFilingFields() {
   return (
     <>
-      <SectionDateField field="noticeOfFilingStartDate" label="Notice start" fallbackHint="Notice of filing start date" />
+      <SectionDateField field="noticeOfFilingStartDate" label="Notice start" fallbackHint="Notice of filing start date" ownHint="The day it went up at work." />
       <SectionDateField
         field="noticeOfFilingEndDate"
         label="Notice end"
         hint={`Auto-calculated +${NOTICE_MIN_BUSINESS_DAYS} business days`}
+        ownHint={`Worked out for you: ${NOTICE_MIN_BUSINESS_DAYS} business days from the day it went up.`}
         workedOut
       />
     </>
