@@ -7,11 +7,11 @@
  * public case page does inline, factored so the app and the public page cannot
  * drift: `caseEstimateInputs` + the pure stage transforms + `buildCaseEstimate`.
  *
- * The RFI day (`rfiEnteredOn`) comes from the case's own record of the move
- * (`rfiDayOf` in caseStepEstimate.ts, from `liveStatusChangedAt`): the same
- * sighting the public page reads, so an RFI case is dated by the RFI clock on
- * both. A case first watched while already at its RFI has no known start, and
- * falls back to the stage-based reading, as the public page does.
+ * The RFI day comes from the saved case (`rfiDayOf` in caseStepEstimate.ts): the
+ * sighting of the move the public page reads, so an RFI case is dated by the
+ * RFI clock on both, or the open request saved on the case. An RFI with neither
+ * has no known start, and falls back to the stage-based reading, as the public
+ * page does.
  *
  * @module
  */
@@ -20,20 +20,21 @@ import { buildCaseEstimate, type CaseEstimate } from "@/lib/caseEstimate";
 import { caseEstimateInputs } from "@/lib/caseEstimateInputs";
 import { ageByStatusFrom, exitMixFor, stageDurationFor } from "@/lib/stageStatsShape";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import type { RfiDay } from "@/lib/perm";
 import type { LineAheadRow } from "@/lib/queueAhead";
 
 export interface AppCaseEstimateInput {
   corpus: AppCaseCorpus;
   /** The case's filing date, `YYYY-MM-DD`, or null when unknown. */
   filingDate: string | null;
-  /** DOL's live status for the case, or null when we hold none yet. */
+  /** Where the case stands at DOL, or null when neither DOL's record nor the case says. */
   status: string | null;
-  /** Whether that live status is a final DOL decision. */
+  /** Whether that is a final DOL decision. */
   isFinal: boolean;
   /** `YYYY-MM-DD`. Injected so this stays pure. */
   today: string;
-  /** The day our sweep saw the case enter RFI, when known (server read); else null. */
-  rfiEnteredOn?: string | null;
+  /** The day the case entered RFI, when known. */
+  rfiDay?: RfiDay | null;
 }
 
 export interface AppCaseEstimateResult {
@@ -51,7 +52,7 @@ export function appCaseEstimate({
   status,
   isFinal,
   today,
-  rfiEnteredOn = null,
+  rfiDay = null,
 }: AppCaseEstimateInput): AppCaseEstimateResult {
   const { casesAhead, sweepAgeDays, lineAhead, percentBehind } = caseEstimateInputs({
     backlog: corpus.backlog,
@@ -74,7 +75,7 @@ export function appCaseEstimate({
     sweepAgeDays,
     stragglers: corpus.stragglers,
     rangeCoverage: corpus.rangeCoverage,
-    rfi: { enteredOn: rfiEnteredOn, clock: corpus.rfiClock },
+    rfi: rfiDay && { enteredOn: rfiDay.on, from: rfiDay.from, clock: corpus.rfiClock },
     today,
   });
 

@@ -11,6 +11,7 @@ import { parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSumma
 import { stepFiguresRequestOf } from "@/lib/stepFiguresRequest";
 import { parseUscisPosted } from "@/lib/uscisPosted";
 import { digestRoadRowsOf, roadDecisionLine } from "@convex/lib/digestRoads";
+import { TEST_RFI_CLOCK } from "../../../../test-utils/rfi-clock";
 import { POSTED_JSON, SUMMARY_BODIES } from "../../../../test-utils/step-figure-docs";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { estimateScheduling } from "@/lib/consular/interviewEstimate";
@@ -275,6 +276,21 @@ describe("the person's place in line", () => {
     // The card prints the daily pace beside the months ahead, so the source line never says it a second time.
     expect(place.months?.length).toBeGreaterThan(0);
     expect(place.perDay).toBe(620);
+  });
+
+  it("gives a PERM at a request for information no place in a line it isn't in, and says what its date rests on", () => {
+    const today = "2026-10-30";
+    const asked: HomeCaseInput = { _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-01-15", rfiEntries: [{ receivedDate: "2026-10-12" }] };
+    const h = home({ cases: [asked], corpus: { ...CORPUS, rfiClock: TEST_RFI_CLOCK }, today });
+    expect(h.nowWindow).toMatchObject({ likely: "2026-11-16" });
+    const place = h.places!.find((p) => p.key === "perm")!;
+    expect([place.ahead, place.behind, place.months]).toEqual([null, undefined, undefined]);
+    expect(place.source).toMatch(/^The request for information saved on this case came on October 12, 2026,/);
+    // Past its window there's no day, and the answer itself says what would bring one back.
+    const late = home({ cases: [{ ...asked, rfiEntries: [{ receivedDate: "2026-07-12" }] }], corpus: { ...CORPUS, rfiClock: TEST_RFI_CLOCK }, today });
+    expect(late.nowWindow).toBeNull();
+    expect(late.nowLong).toMatchObject({ step: "perm" });
+    expect(late.nowLine).toContain("Once the day it was answered is saved");
   });
 
   it("says what to add when a PERM can't be placed, and says so when DOL's line couldn't be read", () => {

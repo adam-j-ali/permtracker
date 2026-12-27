@@ -12,6 +12,7 @@ import type { Doc } from "../_generated/dataModel";
 import { needsStepFigures } from "../../src/lib/caseRoadView";
 import { pastDol, waitsOnDol } from "../../src/lib/dolWait";
 import { unnamedRowName } from "./caseWhose";
+import { auditAsOne } from "./perm/deadlines/auditAnswer";
 import { pickFields } from "./pickFields";
 import { caseRoadView, type RoadCase, type RoadViewStep } from "./road/caseRoadView";
 
@@ -47,6 +48,8 @@ export type WaitingCaseField = (typeof WAITING_CASE_FIELDS)[number];
 
 /** What the estimate reads of a request for evidence: never its title, its words or a note. */
 export const WAITING_REQUEST_FIELDS = ["form", "notice", "receivedDate", "responseSubmittedDate"] as const;
+/** And of DOL's request for information. One that is the audit letter isn't sent, so no day of an audit is needed to tell. */
+export const WAITING_RFI_FIELDS = ["receivedDate", "responseSubmittedDate"] as const;
 
 const atDol = (c: Doc<"cases">): boolean => waitsOnDol({ ...c, pastDol: pastDol(c) });
 
@@ -62,6 +65,7 @@ export function waitingCaseRow(c: ReadCase, held: readonly Doc<"cases">[]) {
     _id: c._id,
     ...pickFields(c, WAITING_CASE_FIELDS),
     ...(c.rfeEntries ? { rfeEntries: c.rfeEntries.map((e) => pickFields(e, WAITING_REQUEST_FIELDS)) } : {}),
+    ...(c.rfiEntries ? { rfiEntries: auditAsOne(c).rfiEntries!.map((e) => pickFields(e, WAITING_RFI_FIELDS)) } : {}),
     ...(form ? { receiptChecks: { i140ReceiptNumber: { form } } } : {}),
     atDol: atDol(c),
     steps: caseRoadView(c as unknown as RoadCase).map(({ id, name, state }): Pick<RoadViewStep, "id" | "name" | "state"> => ({ id, name, state })),

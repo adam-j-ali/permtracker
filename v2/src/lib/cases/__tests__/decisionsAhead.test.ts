@@ -6,6 +6,7 @@ import type { EstimateCaseDates, StepFiguresPayload } from "@/lib/caseStepEstima
 import type { Doc } from "@convex/_generated/dataModel";
 import { waitingCaseRow, type WaitingCaseField } from "@convex/lib/waitingCase";
 import { TEST_CORPUS } from "../../../../test-utils/app-corpus";
+import { TEST_RFI_CLOCK } from "../../../../test-utils/rfi-clock";
 import { decisionsAhead, decisionsAnswer, decisionScale } from "../decisionsAhead";
 
 const TODAY = "2026-10-30";
@@ -16,7 +17,7 @@ const sent = (c: object) => waitingCaseRow({ ...c, notes: [{ content: "Call HR" 
 const list = (rows: readonly object[], corpus: typeof TEST_CORPUS | null = TEST_CORPUS, figures: StepFiguresPayload | null = null) => decisionsAhead(rows.map(sent), corpus, () => figures, TODAY);
 
 /** What the case's own page dates it by: the whole case, by the same rule (useRoadWindow). */
-const pageWindow = (c: object, figures: StepFiguresPayload | null) => roadEstimateWindow(caseStepEstimate(caseStepInputOf(c, TEST_CORPUS, TODAY)), figures, c);
+const pageWindow = (c: object, figures: StepFiguresPayload | null, corpus = TEST_CORPUS) => roadEstimateWindow(caseStepEstimate(caseStepInputOf(c, corpus, TODAY)), figures, c);
 
 const posted = (months: number) => ({ min: months, max: months, postedOn: "2026-10-01", where: "Service Center Operations" });
 const none = { official: null, measured: null, community: null };
@@ -75,8 +76,8 @@ type LeftOut =
   | "nvcSentDate" | "nvcReceivedDate" | "nvcCaseNumber"
   // The list dates no travel document, and an I-485's biometrics end no wait.
   | "apFilingDate" | "apApprovalDate" | "apDenialDate" | "i485BiometricsDate"
-  // Sent cut down.
-  | "rfeEntries" | "receiptChecks";
+  // Sent cut down: of the requests for information, those that aren't the audit's own letter, so its days aren't needed.
+  | "rfeEntries" | "rfiEntries" | "eta9089AuditDate" | "eta9089AuditDueDate" | "eta9089AuditResponseDate" | "receiptChecks";
 type Undecided = Exclude<Extract<keyof CaseStepCase | keyof EstimateCaseDates, keyof Doc<"cases">>, WaitingCaseField | LeftOut>;
 const nothingUndecided: [Undecided] extends [never] ? true : Undecided = true;
 
@@ -97,6 +98,18 @@ describe("the decisions coming", () => {
     const page = pageWindow(c, FIGURES);
     expect(page).not.toBeNull();
     expect(list([c], TEST_CORPUS, FIGURES)).toMatchObject([{ agency: "USCIS", w: page }]);
+  });
+
+  it("dates a PERM with no DOL status from its own open request for information, as its page does, and an audit's letter as no request", () => {
+    const corpus = { ...TEST_CORPUS, rfiClock: TEST_RFI_CLOCK };
+    const request = { id: "r", title: "PRIVATE", receivedDate: "2026-10-12", responseDueDate: "2026-11-11", createdAt: 1 };
+    const asked = perm("asked", "2026-01-15", { rfiEntries: [request] });
+    const audited = perm("audited", "2026-01-15", { rfiEntries: [request], eta9089AuditDate: "2026-10-12" });
+    const got = list([asked, audited], corpus);
+    expect(got[0]).toMatchObject({ c: { employerName: "asked" }, w: { likely: "2026-11-16" } });
+    for (const [i, c] of [asked, audited].entries()) expect(got[i]!.w).toEqual(pageWindow(c, null, corpus));
+    expect(got[1]!.w).toEqual(pageWindow(perm("plain", "2026-01-15"), null, corpus));
+    expect(JSON.stringify(got)).not.toContain("PRIVATE");
   });
 
   it("puts a PERM DOL's line has gone past first, with how long it has waited and no day", () => {

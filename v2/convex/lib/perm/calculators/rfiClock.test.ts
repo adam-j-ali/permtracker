@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRfiCase, type RfiClock } from './rfiClock';
-
-const clock: RfiClock = {
-  leaveDays: { p25: 31, p50: 31, p75: 31 },
-  afterLeaveDays: { p25: 2, p50: 4, p75: 7, p90: null },
-  slowEndDays: 14,
-  slowEndFrom: "an immigration attorney's estimate",
-  watched: 1021,
-  watchedFrom: '2026-08-27',
-  test: null,
-};
+import { TEST_RFI_CLOCK as clock } from '../../../../test-utils/rfi-clock';
+import { estimateRfiCase } from './rfiClock';
 
 describe('estimateRfiCase', () => {
   it('dates a case from its own RFI day: the 30 days, then a few more', () => {
@@ -34,6 +25,14 @@ describe('estimateRfiCase', () => {
   it("won't count from a day it doesn't know: an RFI begun before our record", () => {
     expect(estimateRfiCase({ enteredOn: '2026-08-27', today: '2026-09-10', clock }).kind).toBe('refused');
     expect(estimateRfiCase({ enteredOn: null, today: '2026-09-10', clock }).kind).toBe('refused');
+  });
+
+  it('counts from a day saved on the case however old it is, and past the window asks for the day it was answered', () => {
+    const saved = { enteredOn: '2026-08-27', from: 'case' as const, clock };
+    expect(estimateRfiCase({ ...saved, today: '2026-09-10' })).toMatchObject({ kind: 'estimate', date: '2026-10-01' });
+    const late = estimateRfiCase({ ...saved, today: '2026-10-20' });
+    expect(late).toMatchObject({ kind: 'refused', reason: 'past-window', daysInRfi: 54 });
+    expect(late.kind === 'refused' && late.detail).toContain('Once the day it was answered is saved');
   });
 
   it("uses the record's own slow end once measured", () => {

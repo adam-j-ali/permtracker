@@ -552,7 +552,7 @@ function checkPersonalDocActive(
  * @param entries - Array of RFI entries
  * @returns The first active entry, or undefined if none
  */
-export function getActiveRfiEntry(entries: RfiEntry[]): RfiEntry | undefined {
+export function getActiveRfiEntry<E extends Partial<Pick<RfiEntry, "receivedDate" | "responseSubmittedDate">>>(entries: readonly E[]): E | undefined {
   return entries.find(
     (entry) => entry.receivedDate && !entry.responseSubmittedDate
   );

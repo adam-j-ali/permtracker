@@ -592,7 +592,7 @@ describe("dashboard.getWaitingCases", () => {
 
     const rows = await auth.query(api.dashboard.getWaitingCases, {});
     expect(rows.map((r) => r.employerName)).toEqual(["Waiting LLC"]);
-    expect(Object.keys(rows[0]!).filter((k) => !(WAITING_CASE_FIELDS as readonly string[]).includes(k)).sort()).toEqual(["_id", "atDol", "rfeEntries", "steps"]);
+    expect(Object.keys(rows[0]!).filter((k) => !(WAITING_CASE_FIELDS as readonly string[]).includes(k)).sort()).toEqual(["_id", "atDol", "rfeEntries", "rfiEntries", "steps"]);
   });
 
   test("gives a spouse's I-485 the main case's category and priority date, and nothing else of that case", async () => {
