@@ -555,6 +555,8 @@ PRECOMPUTED_DOCS = {
     "lca_decided_months": (130, "the LCA page's months before our check's days"),
     # Rebuilt after every full sweep (build_wait_trends.py): how long each month's decisions waited.
     "perm_wait_trend": (3, "the processing-times page's \"Is PERM getting faster?\" chart"),
+    # The same script, after the same sweep: how long a PERM and a wage request take, by the month each was filed.
+    "step_waits": (3, "how a person's own PERM and wage request compare with others filed the same month"),
     # Rewritten after each case-status pass (build_filings_by_day.py): /filings-by-day and the day pages' counts.
     "filings_by_day": (2, "the daily filings page, /filings-by-day"),
     # The month counts a reader picks on /perm-by-the-numbers, rebuilt on each Eastern day's first pass.
@@ -625,7 +627,8 @@ PRECOMPUTED_DOCS = {
 # names it, never a failure; once stored, it's held to its age like the rest.
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
                              "uscis_filed_months", "uscis_decision_letters", "uscis_open_odds",
-                             "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed", "warn_filed_since"})
+                             "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed", "warn_filed_since",
+                             "step_waits"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100
