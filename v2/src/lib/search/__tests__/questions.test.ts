@@ -90,6 +90,8 @@ describe("questionFor", () => {
     ["are you a naturalized or derived citizen", "derived-citizen"],
     ["did my son become a citizen through his father", "derived-citizen"],
     ["when can I apply for citizenship", "n400-early"],
+    ["how do I check if I have a deportation order", "removal-order-check"],
+    ["how long does it take to appeal a removal order", "bia-appeal"],
     ["does the $100,000 h1b fee still apply", "h1b-fees"],
     ["how long does H-4 extension take", "h4-wait"],
     ["mailed to the lockbox on dec 4, still no receipt", "receipt-notice"],

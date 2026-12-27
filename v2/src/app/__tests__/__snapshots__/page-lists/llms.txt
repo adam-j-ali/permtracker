@@ -435,6 +435,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 
 - [When is my annual asylum fee due, and how do I pay it?](https://permtracker.app/tools/annual-asylum-fee)
 - [When can I apply for a work permit after applying for asylum?](https://permtracker.app/tools/asylum-clock)
+- [How do I check if there's a removal order against me?](https://permtracker.app/guides/check-an-immigration-court-case#is-there-a-removal-order-against-you)
 - [What number do I call to check my immigration court case?](https://permtracker.app/guides/check-an-immigration-court-case#check-by-phone)
 - [How do I check my immigration court case online?](https://permtracker.app/guides/check-an-immigration-court-case#check-online)
 - [How do I ask USCIS about my pending asylum case?](https://permtracker.app/uscis-processing-times/i-589#ask)
