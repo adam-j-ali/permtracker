@@ -3,11 +3,13 @@
  * the kinds whose switch is off, since the Privacy Policy doesn't say yet that their days leave the app. The app's own
  * pages list them either way.
  */
+import { audienceOf, type SideProfile } from "./audience";
 import { dolReviewStepsOpen } from "./dolReviewSteps";
 import { i539Open } from "./i539";
 import { n400RemindersFor, whileN400RemindersOpen } from "./naturalization";
 import { optRemindersFor, whileOptRemindersOpen } from "./optRoad";
 import { isDolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
+import type { DeadlineType } from "./perm/deadlines/types";
 import { savedFactUseFor, type SavedFactAccount } from "./savedFactUses";
 import { h2AppealOpen, isWorkVisaDetailDeadline, workVisaDetailsOpen } from "./workVisaDetails";
 
@@ -24,15 +26,46 @@ export interface DeadlineSwitches {
   i539?: boolean;
   /** A PERM's next wage review and supervised recruitment (dolReviewSteps.ts). */
   dolReview?: boolean;
+  /** The days worked out from a case's recruitment (recruitmentRemindersFor). */
+  recruitment?: boolean;
 }
 
-export interface SavedFactSwitches {
+/** Every deadline that exists only once a case has a recruitment day. */
+const RECRUITMENT_DEADLINES: ReadonlySet<string> = new Set<DeadlineType>([
+  "job_order_start_deadline",
+  "notice_of_filing_start_deadline",
+  "first_sunday_ad_deadline",
+  "second_sunday_ad_deadline",
+  "recruitment_window_closes",
+  "filing_window_opens",
+  "filing_window_closes",
+]);
+
+/**
+ * Whether an account is emailed about its cases' recruitment. A person who said the case is their own, whose employer
+ * runs it, only once OWN_RECRUITMENT_REMINDERS_OPEN is "on". Everyone else always: an account that gave no role, or
+ * "Other", may be the one who has to act on the day.
+ */
+function recruitmentRemindersFor(profile: Pick<SideProfile, "jobTitle"> | null | undefined): boolean {
+  return audienceOf(profile?.jobTitle) !== "own-case" || process.env.OWN_RECRUITMENT_REMINDERS_OPEN === "on";
+}
+
+interface SavedFactSwitches {
   n400: boolean;
   opt: boolean;
 }
 
+/** What an account's emails may name: those two, and its recruitment. */
+export interface EmailedDeadlineSwitches extends SavedFactSwitches {
+  recruitment: boolean;
+}
+
+export function emailedDeadlineSwitches(user: SavedFactAccount | null | undefined, profile: Pick<SideProfile, "jobTitle"> | null | undefined): EmailedDeadlineSwitches {
+  return { ...savedFactSwitches(user), recruitment: recruitmentRemindersFor(profile) };
+}
+
 /** The two switches that also wait for the account itself: its OPT days, and its first day to file the N-400. */
-export function savedFactSwitches(user: SavedFactAccount | null | undefined): SavedFactSwitches {
+function savedFactSwitches(user: SavedFactAccount | null | undefined): SavedFactSwitches {
   return { n400: n400RemindersFor(user), opt: optRemindersFor(user) };
 }
 
@@ -43,8 +76,8 @@ export function savedFactCalendars<T extends { calendarSyncN400?: boolean; calen
 }
 
 /** Those deadlines, each switch read from this deployment unless it's given. */
-export function whileSwitchesOpen<T extends { type: string }>(deadlines: readonly T[], { n400, opt, workVisaDetails = workVisaDetailsOpen(), h2Appeal = h2AppealOpen(), i539 = i539Open(), dolReview = dolReviewStepsOpen() }: DeadlineSwitches = {}): T[] {
+export function whileSwitchesOpen<T extends { type: string }>(deadlines: readonly T[], { n400, opt, workVisaDetails = workVisaDetailsOpen(), h2Appeal = h2AppealOpen(), i539 = i539Open(), dolReview = dolReviewStepsOpen(), recruitment = true }: DeadlineSwitches = {}): T[] {
   return whileOptRemindersOpen(whileN400RemindersOpen(deadlines, n400), opt).filter(
-    (d) => (d.type === "h2_appeal_due" ? h2Appeal : workVisaDetails || !isWorkVisaDetailDeadline(d.type)) && (i539 || d.type !== "i539_rfe_due") && (dolReview || !isDolReviewDeadlineType(d.type)),
+    (d) => (d.type === "h2_appeal_due" ? h2Appeal : workVisaDetails || !isWorkVisaDetailDeadline(d.type)) && (i539 || d.type !== "i539_rfe_due") && (dolReview || !isDolReviewDeadlineType(d.type)) && (recruitment || !RECRUITMENT_DEADLINES.has(d.type)),
   );
 }
