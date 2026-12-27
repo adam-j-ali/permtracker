@@ -30,6 +30,9 @@ export function normalizeText(s: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** editDistance's three rows, kept between calls: one search makes tens of thousands of them. */
+let distanceRows: [Int32Array, Int32Array, Int32Array] = [new Int32Array(64), new Int32Array(64), new Int32Array(64)];
+
 /**
  * Optimal string alignment distance (Damerau-Levenshtein with adjacent swaps),
  * stopping early: anything over `max` comes back as `max + 1`.
@@ -38,16 +41,17 @@ export function editDistance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   if (a === b) return 0;
   const n = b.length;
-  let prev2 = new Array<number>(n + 1).fill(0);
-  let prev = Array.from({ length: n + 1 }, (_, j) => j);
-  let cur = new Array<number>(n + 1).fill(0);
+  if (n >= distanceRows[0].length) distanceRows = [new Int32Array(2 * n), new Int32Array(2 * n), new Int32Array(2 * n)];
+  let [prev2, prev, cur] = distanceRows;
+  for (let j = 0; j <= n; j++) prev[j] = j;
   for (let i = 1; i <= a.length; i++) {
     cur[0] = i;
-    let rowMin = cur[0];
+    let rowMin = i;
+    const from = a.charCodeAt(i - 1);
     for (let j = 1; j <= n; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+      const to = b.charCodeAt(j - 1);
+      let v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (from === to ? 0 : 1));
+      if (i > 1 && j > 1 && from === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === to) {
         v = Math.min(v, prev2[j - 2]! + 1);
       }
       cur[j] = v;
@@ -90,62 +94,69 @@ function wordScore(q: string, c: string): number {
 const WHOLE_WORD = 0.95;
 const WORD_START = 0.85;
 
+/** The most the letters-only reading gives, less the share of the letters that differ. */
+const LETTERS_ONLY = 0.85;
+
 /**
- * fuzzyScore for a query and a candidate already through normalizeText: for a caller scoring one query against
- * thousands of names it normalised once (the search palette, src/lib/search/paletteRank.ts).
+ * fuzzyScore for one query against many names, all already through normalizeText. A word of the names is compared with
+ * a word of the query once, however many names carry it: "it solutions" was compared with "inc" and "llc" for each of
+ * 60,000 employers, and held the process for 0.2 s (Dec 27 2026). `min`: the least score the caller keeps; a name that
+ * can't reach it gets some score below it.
  */
-export function scoreNormalized(nq: string, nc: string): number {
-  if (!nq || !nc) return 0;
-  if (nc === nq) return 1;
-
-  // Contained at the start of a word: the strongest partial match. A whole word
-  // (its plural included: "nurse" is "Nurses", not "Nursery") is a clearly
-  // better match than the same letters opening a longer word, by more than the
-  // filing-count weight can make up, so "nurse" finds a nursing job and not a
-  // busier farm job "in a nursery".
-  const at = nc.startsWith(nq) ? 0 : nc.indexOf(` ${nq}`) >= 0 ? nc.indexOf(` ${nq}`) + 1 : -1;
-  if (at >= 0) {
-    const wholeWord = /^(?:es|s)?(?: |$)/.test(nc.slice(at + nq.length));
-    return (wholeWord ? WHOLE_WORD : WORD_START) + 0.05 * (nq.length / nc.length);
-  }
-
-  // Word by word.
-  const qWords = nq.split(" ");
-  const cWords = nc.split(" ");
-  let weighted = 0;
-  let weight = 0;
-  for (const qw of qWords) {
-    let best = 0;
-    for (const cw of cWords) {
-      const s = wordScore(qw, cw);
-      if (s > best) best = s;
-      if (best === 1) break;
-    }
-    weighted += best * qw.length;
-    weight += qw.length;
-  }
-  const byWord = weight > 0 ? weighted / weight : 0;
-
-  // Letters only, against the candidate's start.
+export function scorerFor(nq: string, min = 0): (nc: string) => number {
+  const qWords = nq.split(" ").map((word) => ({ word, scores: new Map<string, number>() }));
   const cq = nq.replace(/ /g, "");
-  const cc = nc.replace(/ /g, "");
-  let byLetters = 0;
-  if (cq.length >= 3) {
-    if (cc.startsWith(cq)) byLetters = 0.9;
-    else {
-      const allowed = allowedEdits(cq.length);
-      if (allowed > 0) {
-        const d = editDistance(cq, cc.slice(0, cq.length), allowed);
-        if (d <= allowed) byLetters = (1 - d / cq.length) * 0.85;
-      }
+  const byLetters = (d: number) => (1 - d / cq.length) * LETTERS_ONLY;
+
+  return (nc) => {
+    if (!nq || !nc) return 0;
+    if (nc === nq) return 1;
+
+    // Contained at the start of a word: the strongest partial match. A whole word
+    // (its plural included: "nurse" is "Nurses", not "Nursery") is a clearly
+    // better match than the same letters opening a longer word, by more than the
+    // filing-count weight can make up, so "nurse" finds a nursing job and not a
+    // busier farm job "in a nursery".
+    const inside = nc.indexOf(` ${nq}`);
+    const at = nc.startsWith(nq) ? 0 : inside >= 0 ? inside + 1 : -1;
+    if (at >= 0) {
+      const wholeWord = /^(?:es|s)?(?: |$)/.test(nc.slice(at + nq.length));
+      return (wholeWord ? WHOLE_WORD : WORD_START) + 0.05 * (nq.length / nc.length);
     }
-  }
-  return Math.max(byWord, byLetters);
+
+    // Word by word.
+    const cWords = nc.split(" ");
+    let weighted = 0;
+    let weight = 0;
+    for (const { word, scores } of qWords) {
+      let best = 0;
+      for (const cw of cWords) {
+        let s = scores.get(cw);
+        if (s === undefined) scores.set(cw, (s = wordScore(word, cw)));
+        if (s > best) best = s;
+        if (best === 1) break;
+      }
+      weighted += best * word.length;
+      weight += word.length;
+    }
+    const byWord = weight > 0 ? weighted / weight : 0;
+
+    // Letters only, against the candidate's start.
+    if (cq.length < 3) return byWord;
+    const cc = cWords.join("");
+    if (cc.startsWith(cq)) return Math.max(byWord, 0.9);
+    // Only a distance that would raise the score, and to `min` at least, is worked out.
+    let allowed = allowedEdits(cq.length);
+    while (allowed > 0 && byLetters(allowed) < Math.max(byWord, min)) allowed -= 1;
+    if (allowed === 0) return byWord;
+    const d = editDistance(cq, cc.slice(0, cq.length), allowed);
+    return d <= allowed ? byLetters(d) : byWord;
+  };
 }
 
 /** How close a candidate is to a query, 0 (nothing alike) to 1 (the same). */
 export function fuzzyScore(query: string, candidate: string): number {
-  return scoreNormalized(normalizeText(query), normalizeText(candidate));
+  return scorerFor(normalizeText(query))(normalizeText(candidate));
 }
 
 /**
@@ -162,8 +173,9 @@ export function everyWordScore(query: string, fields: readonly (string | null | 
   let weakest = 1;
   for (const w of words) {
     let best = 0;
+    const scoreOf = scorerFor(w);
     for (const t of texts) {
-      const sc = scoreNormalized(w, t);
+      const sc = scoreOf(t);
       if (sc > best) best = sc;
       if (best === 1) break;
     }
@@ -247,12 +259,13 @@ export function rankFuzzy<T>(
 ): Ranked<T>[] {
   const nq = normalizeText(query);
   if (!nq) return [];
+  const scoreOf = scorerFor(nq, min);
   const out: (Ranked<T> & { i: number })[] = [];
   items.forEach((item, i) => {
     const t = text(item);
     const texts = typeof t === "string" ? [t] : t;
     let score = 0;
-    for (const s of texts) score = Math.max(score, scoreNormalized(nq, normalizeText(s)));
+    for (const s of texts) score = Math.max(score, scoreOf(normalizeText(s)));
     if (score >= min) out.push({ item, score, i });
   });
   out.sort((a, b) => b.score - a.score || a.i - b.i);
@@ -415,9 +428,10 @@ export class FuzzyIndex<T> {
     const nq = normalizeText(query);
     if (!nq) return [];
     const out: { item: T; score: number; rank: number; i: number }[] = [];
+    const scoreOf = scorerFor(nq, min);
     for (const i of this.candidates(nq)) {
       const e = this.entries[i]!;
-      const score = scoreNormalized(nq, e.norm);
+      const score = scoreOf(e.norm);
       if (score >= min) out.push({ item: e.item, score, rank: score * e.boost, i });
     }
     out.sort((a, b) => b.rank - a.rank || a.i - b.i);
