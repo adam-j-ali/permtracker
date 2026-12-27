@@ -840,9 +840,10 @@ def build_counts(db, table: str, log=print) -> None:
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
 
 
-def slim_values(row: str) -> dict[str, str]:
+def slim_values(table: str, row: str) -> dict[str, str]:
     """Each slim column and what fills it from a case's row (`row`: its table's name, or a trigger's new): the program
-    and status group as SEARCH_CODES' numbers, each date as its day number, the occupation's digits as one number."""
+    and status group as SEARCH_CODES' numbers, each date as its day number, the occupation's digits as one number, the
+    agency's own status as its number in `<table>_statuses`, and the yearly wage as the case holds it."""
     def coded(column: str) -> str:
         return f"CASE {row}.{column} " + " ".join(f"WHEN '{w}' THEN {n}" for w, n in SEARCH_CODES[column].items()) + " END"
     return {
@@ -853,26 +854,34 @@ def slim_values(row: str) -> dict[str, str]:
         "state": f"{row}.state",
         "soc": f"CAST(replace({row}.soc_group, '-', '') AS INTEGER)",
         "visa_class": f"{row}.visa_class",
+        "status": f"(SELECT id FROM {table}_statuses WHERE status = {row}.status)",
+        "wage": f"{row}.wage_yearly",
     }
 
 
+# The slim columns that aren't whole numbers.
+SLIM_TYPES = {"state": "TEXT", "visa_class": "TEXT", "wage": "REAL"}
 # The case columns the slim table is made from: a write that changes none of them leaves it alone.
-SLIM_SOURCES = ("program", "status_group", "filed_on", "decided_on", "state", "soc_group", "visa_class")
+SLIM_SOURCES = ("program", "status_group", "filed_on", "decided_on", "state", "soc_group", "visa_class", "status", "wage_yearly")
+SLIM_TRIGGERS = ("slim_ai", "slim_ad", "slim_au")
 
 
 def slim_ddl(table: str) -> list[str]:
     """The three triggers that keep the slim table in step with every write."""
-    new = slim_values("new")
+    new = slim_values(table, "new")
+    # A status no case had before gets its number first. Not an OR IGNORE, for the same reason as below.
+    name = (f"INSERT INTO {table}_statuses (status) SELECT new.status WHERE new.status IS NOT NULL "
+            f"AND NOT EXISTS (SELECT 1 FROM {table}_statuses WHERE status = new.status)")
     # A plain UPDATE: the index writes UPSERTs, whose own conflict rule overrides an OR REPLACE inside a trigger.
     put = f"INSERT INTO {table}_slim (id, {', '.join(new)}) VALUES (new.rowid, {', '.join(new.values())})"
     move = f"UPDATE {table}_slim SET {', '.join(f'{c} = {v}' for c, v in new.items())} WHERE id = new.rowid"
     take = f"DELETE FROM {table}_slim WHERE id = old.rowid"
     changed = " OR ".join(f"old.{c} IS NOT new.{c}" for c in SLIM_SOURCES)
     return [
-        f"CREATE TRIGGER IF NOT EXISTS {table}_slim_ai AFTER INSERT ON {table} BEGIN {put}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_slim_ai AFTER INSERT ON {table} BEGIN {name}; {put}; END",
         f"CREATE TRIGGER IF NOT EXISTS {table}_slim_ad AFTER DELETE ON {table} BEGIN {take}; END",
         f"CREATE TRIGGER IF NOT EXISTS {table}_slim_au AFTER UPDATE OF {', '.join(SLIM_SOURCES)} ON {table} "
-        f"WHEN {changed} BEGIN {move}; END",
+        f"WHEN {changed} BEGIN {name}; {move}; END",
     ]
 
 
@@ -881,16 +890,20 @@ def build_slim(db, table: str, log=print) -> None:
     by row id in about 30 bytes a case, where the case itself is about 270. A word's matches are row ids, so reading
     their program, status and dates from the cases opened one place in a 13 GB table for each (a year of "software" in
     PERM: 7.5 s for the page and 12.1 s for its count, 0.35 and 0.5 s from here). In one transaction, so no write lands
-    between the fill and its triggers; a table that already has it is left alone."""
-    if table_exists(db, f"{table}_slim"):
+    between the fill and its triggers; one that holds every column is left alone, one that holds fewer is replaced."""
+    values = slim_values(table, table)
+    if set(values) <= table_columns(db, f"{table}_slim"):
         return
     t = time.time()
-    values = slim_values(table)
-    columns = ", ".join(f"{c} {'TEXT' if c in SLIM_SOURCES and c not in SEARCH_CODES else 'INTEGER'}" for c in values)
-    run_stmts(db, [stmt(f"CREATE TABLE {table}_slim (id INTEGER PRIMARY KEY, {columns})"),
+    columns = ", ".join(f"{c} {SLIM_TYPES.get(c, 'INTEGER')}" for c in values)
+    run_stmts(db, [*(stmt(f"DROP TRIGGER IF EXISTS {table}_{name}") for name in SLIM_TRIGGERS),
+                   stmt(f"DROP TABLE IF EXISTS {table}_slim"), stmt(f"DROP TABLE IF EXISTS {table}_statuses"),
+                   stmt(f"CREATE TABLE {table}_statuses (id INTEGER PRIMARY KEY, status TEXT NOT NULL UNIQUE)"),
+                   stmt(f"INSERT INTO {table}_statuses (status) SELECT DISTINCT status FROM {table} WHERE status IS NOT NULL"),
+                   stmt(f"CREATE TABLE {table}_slim (id INTEGER PRIMARY KEY, {columns})"),
                    stmt(f"INSERT INTO {table}_slim (id, {', '.join(values)}) SELECT rowid, {', '.join(values.values())} "
                         f"FROM {table} ORDER BY rowid"),
-                   *(stmt(s) for s in slim_ddl(table))], per_request=10, one_commit=True)
+                   *(stmt(s) for s in slim_ddl(table))], per_request=20, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_slim made, filled and connected")
 
 

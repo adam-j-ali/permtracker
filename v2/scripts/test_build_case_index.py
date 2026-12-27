@@ -607,13 +607,14 @@ def check_counts_table() -> None:
     codes = bci.SEARCH_CODES
 
     def slim(table: str) -> tuple[list, list]:
-        held = ix.execute(f"SELECT * FROM {table}_slim ORDER BY id").fetchall()
-        rows = ix.execute(f"SELECT rowid, program, status_group, filed_on, decided_on, state, soc_group, visa_class FROM {table} "
-                          "ORDER BY rowid").fetchall()
+        held = ix.execute(f"SELECT g.id, g.program, g.status_group, g.filed, g.decided, g.state, g.soc, g.visa_class, s.status, g.wage "
+                          f"FROM {table}_slim AS g LEFT JOIN {table}_statuses AS s ON s.id = g.status ORDER BY g.id").fetchall()
+        rows = ix.execute("SELECT rowid, program, status_group, filed_on, decided_on, state, soc_group, visa_class, status, wage_yearly "
+                          f"FROM {table} ORDER BY rowid").fetchall()
         day = lambda d: None if d is None else (dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days  # noqa: E731
         return ([tuple(r) for r in held],
-                [(i, codes["program"][p], codes["status_group"][g], day(f), day(d), st, None if soc is None else int(soc.replace("-", "")), v)
-                 for i, p, g, f, d, st, soc, v in rows])
+                [(i, codes["program"][p], codes["status_group"][g], day(f), day(d), st, None if soc is None else int(soc.replace("-", "")), v, s, w)
+                 for i, p, g, f, d, st, soc, v, s, w in rows])
     for table in ("case_search", "lca_search"):
         held, rows = slim(table)
         check(f"and holds each case's own few fields by its row id ({table})", (len(held) > 0, held), (True, rows))
@@ -633,8 +634,9 @@ def check_counts_table() -> None:
           counted(ix, "case_search"), truth(ix, "case_search"))
     check("and each case's own few fields", *slim("case_search"))
     with ix:
-        ix.execute("UPDATE case_search SET visa_class = 'L-1', soc_group = '11-1021' WHERE case_number = 'G-100-26001-000004'")
-    check("a visa and an occupation DOL's file corrected keep both exact",
+        ix.execute("UPDATE case_search SET visa_class = 'L-1', soc_group = '11-1021', wage_yearly = 91234.56, status = 'A NEW STATUS WORD' "
+                   "WHERE case_number = 'G-100-26001-000004'")
+    check("a visa, an occupation, a wage and a status word no case had before keep both exact",
           (counted(ix, "case_search"), slim("case_search")[0]), (truth(ix, "case_search"), slim("case_search")[1]))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))

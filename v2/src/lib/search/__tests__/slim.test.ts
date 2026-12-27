@@ -14,11 +14,11 @@ import { makeIndex, type Row } from "./fixture";
 
 /** The planner's own way of reading the cases, before any of the three is there. */
 const NOTHING_BUILT = { case_search: new Set<string>(), lca_search: new Set<string>() };
-/** Enough that a common visa and occupation match over BROAD_ATTRS, which is when the slim table is read whole. */
+/** Enough that a common visa, occupation, status or wage matches over BROAD_ATTRS, which is when the slim table is read whole. */
 const CASES = 3000;
 let db: DatabaseSync;
 
-/** Cases that share days (a page ends inside one), some with no filing or decision day, worksite, occupation or visa. */
+/** Cases that share days (a page ends inside one), some with no filing or decision day, worksite, occupation, visa, status or wage. */
 const rowsOf = (): Row[] =>
   Array.from({ length: CASES }, (_, i) => {
     const group = STATUS_GROUPS[i % 5]!;
@@ -37,6 +37,9 @@ const rowsOf = (): Row[] =>
       state: i % 7 === 0 ? null : (["CA", "TX", "NOT IN USA"] as const)[i % 3]!,
       soc_group: i % 11 === 0 ? null : (["15-1252", "45-2092", "11-1021"] as const)[i % 3]!,
       visa_class: i % 13 === 0 ? null : (["PERM", "H-1B"] as const)[i % 2]!,
+      // One word spelled both ways DOL's files do.
+      status: i % 19 === 0 ? null : i % 10 < 8 ? "CERTIFIED" : i % 10 === 8 ? "CERTIFIED - EXPIRED" : "CERTIFIED-EXPIRED",
+      wage_yearly: i % 14 === 0 ? null : 40_000 + ((i * 7919) % 200_000) + 0.25,
       sources: "live",
     };
   });
@@ -87,8 +90,18 @@ const SEARCHES: [Partial<SearchQuery>, SlimLead | null][] = [
   [{ decidedFrom: "2025-02-01", visas: ["H-1B"] }, null],
   [{ filedFrom: "2025-01-01", filedTo: "2025-02-28", socs: ["15-1252"] }, null],
   [{ states: ["CA"], socs: ["15-1252"] }, null],
+  [{ statuses: ["CERTIFIED"] }, "whole"],
+  [{ statuses: ["CERTIFIED"], wageMax: 200_000, programs: ["perm", "pwd"], groups: ["approved"] }, "whole"],
+  [{ wageMin: 50_000.25, states: ["CA", "TX", "NOT IN USA"], filedFrom: "2024-02-01" }, "whole"],
+  [{ statuses: ["CERTIFIED - EXPIRED"], programs: ["perm"] }, "whole"],
+  [{ statuses: ["CERTIFIED"], wageMin: 230_000 }, "whole"],
+  [{ statuses: ["CERTIFIED"], filedFrom: "2025-01-01", filedTo: "2025-12-31" }, "range"],
+  [{ wageMax: 45_000, decidedFrom: "2025-01-01", decidedTo: "2025-12-31", filedFrom: "2024-02-01" }, "range"],
+  [{ text: "engineer", statuses: ["CERTIFIED"], wageMin: 100_000 }, "words"],
+  [{ employers: ["acme-corp"], wageMax: 150_000, withheld: WITHHELD }, "names"],
+  [{ wageMin: 235_000, withheld: WITHHELD }, "whole"],
 ];
-const SORTS: Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc", "employer-asc"];
+const SORTS: Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc", "employer-asc", "wage-desc"];
 const CHIPS: FacetField[] = ["program", "status_group", "state", "soc_group", "visa_class"];
 
 describe("the slim table's numbers", () => {
@@ -143,15 +156,28 @@ describe("a search read through the slim, counts and daily tables", () => {
   });
 
   it("leaves a search with a filter it doesn't hold, and a rare attribute, to the cases' own indexes", async () => {
-    for (const other of [{ wageMin: 1 }, { statuses: ["CERTIFIED"] }, { letters: ["A"] }, { sources: ["live"] }, { numbers: ["G-100-26001-000001"] }] as Partial<SearchQuery>[]) {
+    for (const other of [{ letters: ["A"] }, { sources: ["live"] }, { numbers: ["G-100-26001-000001"] }] as Partial<SearchQuery>[]) {
       expect(slimLed(q({ text: "engineer", ...other }), "case_search"), JSON.stringify(other)).toBeNull();
       expect(slimLed(q({ employers: ["acme-corp"], programs: ["perm"], ...other }), "case_search"), JSON.stringify(other)).toBeNull();
     }
-    const rare = q({ visas: ["PERM"], socs: ["11-1021"] });
-    const held = read("SELECT COUNT(*) AS n FROM case_search WHERE visa_class = 'PERM' AND soc_group = '11-1021'", []);
+    const held = read("SELECT COUNT(*) AS n FROM case_search WHERE soc_group = '11-1021'", []);
     expect(Number(held[0]!.n)).toBeLessThan(BROAD_ATTRS);
-    const seen = await statements((r) => searchCases(rare, r));
-    expect(seen.some((s) => s.sql.includes("case_search_slim"))).toBe(false);
+    for (const beside of [{ visas: ["PERM"] }, { statuses: ["CERTIFIED"], wageMin: 50_000 }] as Partial<SearchQuery>[]) {
+      const seen = await statements((r) => searchCases(q({ socs: ["11-1021"], ...beside }), r));
+      expect(seen.some((s) => s.sql.includes("case_search_slim")), JSON.stringify(beside)).toBe(false);
+    }
+  });
+});
+
+describe("an exact status or a wage", () => {
+  it("is read through its own index when few cases have it, and the rarer of the two leads", async () => {
+    const idsFrom = async (filters: Partial<SearchQuery>) =>
+      (await statements((r) => searchCases(q(filters), r))).map((s) => /SELECT rowid AS id FROM case_search WHERE (\w+)/.exec(s.sql)?.[1]).filter(Boolean);
+    const common = { statuses: ["CERTIFIED"], wageMin: 50_000 };
+    expect(await idsFrom(common)).toEqual([]);
+    expect(new Set(await idsFrom({ ...common, wageMin: 235_000 }))).toEqual(new Set(["wage_yearly"]));
+    expect(new Set(await idsFrom({ ...common, statuses: ["CERTIFIED - EXPIRED"] }))).toEqual(new Set(["status"]));
+    expect(new Set(await idsFrom({ statuses: ["CERTIFIED - EXPIRED"], wageMin: 235_000, sort: "wage-desc" }))).toEqual(new Set(["wage_yearly"]));
   });
 });
 

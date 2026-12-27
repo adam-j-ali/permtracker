@@ -18,7 +18,7 @@ import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { EMPTY_QUERY, PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
 import { cellsKept, SLIM_FIELDS, slimOf, slimTerms, wordCells } from "./slim";
-import { statusSpellings } from "./statusWords";
+import { spellingsOf } from "./statusWords";
 import { expiryAsked } from "./wageExpiry";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 
@@ -625,7 +625,7 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   if (q.programs.length && omit !== "program") list("program", q.programs);
   if (q.groups.length && omit !== "status_group") list("status_group", q.groups);
   // A word DOL spells two ways matches both (statusWords.ts).
-  if (q.statuses.length) anyOf("status", [...new Set(q.statuses.flatMap(statusSpellings))]);
+  if (q.statuses.length) anyOf("status", spellingsOf(q.statuses));
   if (q.filedFrom) add(`${lead("filed_on")} >= ?`, q.filedFrom);
   if (q.filedTo) add(`${lead("filed_on")} < ?`, boundEnd(q.filedTo));
   if (q.decidedFrom) add(`${lead("decided_on")} >= ?`, q.decidedFrom);
@@ -1286,6 +1286,11 @@ function countOf(
 /** Where the cases of a search the slim table answers come from (slimLed). */
 export type SlimLead = "words" | "names" | "range" | "whole";
 
+/** What gives a slim search its row ids when no word or name does: a date's short range, a status or a wage few cases have, or nothing. */
+type SlimBy = Lens | Opened | null;
+/** The two filters no date's index holds. */
+export type Opened = "status" | "wage";
+
 /** An employer or a firm picked: each has an index of its own, which gives its cases' row ids. */
 const named = (q: SearchQuery): boolean => q.employers.length > 0 || q.firms.length > 0;
 
@@ -1305,23 +1310,67 @@ const without = (q: SearchQuery, ...fields: FacetField[]): SearchQuery => Object
  * tests, so nothing would open a case. `field`: the chip being counted, its own filter left out.
  *
  *  - "words", "names": the row ids come from the words table, or from the employer's or the firm's own index.
- *  - "range": both dates are ranged, and one of them is a year or less, whose index gives the row ids.
- *  - "whole": the slim table is read whole (100 MB of DOL's cases, 300 MB of LCAs): for the worksites or occupations of
- *    a long range, and for a state, an occupation or a visa that many cases have (the caller asks planAttributeCount of
- *    attributesOf).
+ *  - "range": one date is held to a year or less, whose index gives the row ids, beside a range on the other date, an
+ *    exact status or a wage.
+ *  - "whole": the slim table is read whole (110 MB of DOL's cases, 360 MB of LCAs): for an exact status or a wage, for
+ *    the worksites or occupations of a long range, and for a state, an occupation or a visa that many cases have (the
+ *    caller asks planAttributeCount of attributesOf).
  */
 export function slimLed(asked: SearchQuery, table: IndexTable, built?: ReadonlySet<string>, field?: FacetField): SlimLead | null {
   if (table === "uscis_search" || idOf(asked.text) || !isBuilt(built, slimOf(table)) || (field && !OWN_FILTER[field])) return null;
   const q = field ? without(asked, field) : asked;
-  if (q.letters.length || !heldByWalk({ ...q, text: null, employers: [], firms: [] })) return null;
+  if (q.letters.length || !heldByWalk(withoutOpened({ ...q, text: null, employers: [], firms: [] }))) return null;
   if (q.text) return wordQuery(q.text) ? "words" : null;
   if (named(q)) return !field && nameIndexHolds(q) ? null : "names";
-  if (LENSES.every((lens) => ranged(q, lens))) return shortLens(q) ? "range" : "whole";
+  if (opensEach(q) || LENSES.every((lens) => ranged(q, lens))) return shortLens(q) ? "range" : "whole";
   // A worksite's or an occupation's chip is counted from no counts table, so it reads a long range here.
   const uncounted = field === "state" || field === "soc_group";
   if (uncounted ? !hasAttribute(q) && !LENSES.some((lens) => ranged(q, lens)) : !hasAttribute(q) || countedByDay(q, table, built)) return null;
   return attributeIndexHolds(q, field) ? null : "whole";
 }
+
+/**
+ * An exact status or a wage: no date's index holds either, so a list, a count or a chip opened each case to test it
+ * (Dec 27 2026: certified LCAs took 44 s to list, and approved ones over a wage 61 s to count).
+ */
+const opensEach = (q: SearchQuery): boolean => q.statuses.length > 0 || q.wageMin !== null || q.wageMax !== null;
+const withoutOpened = (q: SearchQuery): SearchQuery => ({ ...q, statuses: [], wageMin: null, wageMax: null });
+
+/** One of those filters as a test its own index answers, or null when the search doesn't use it. */
+function openedTest(q: SearchQuery, by: Opened): Test | null {
+  if (by === "status") {
+    const words = spellingsOf(q.statuses);
+    return words.length ? { sql: `status IN (${marks(words)})`, args: words } : null;
+  }
+  const bounds = [
+    ...(q.wageMin === null ? [] : [{ sql: "wage_yearly >= ?", arg: q.wageMin }]),
+    ...(q.wageMax === null ? [] : [{ sql: "wage_yearly <= ?", arg: q.wageMax }]),
+  ];
+  return bounds.length ? { sql: bounds.map((b) => b.sql).join(" AND "), args: bounds.map((b) => b.arg) } : null;
+}
+
+/**
+ * How many cases have the search's status and its wage, each counted through its own index to one past BROAD_ATTRS: the
+ * 928 LCAs over $1.5 million a year are read by their ids, never by reading the slim table whole. Null with neither.
+ */
+export function planOpenedCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
+  const tests = (["status", "wage"] as const).flatMap((by) => {
+    const test = openedTest(q, by);
+    return test ? [{ by, test }] : [];
+  });
+  if (!tests.length) return null;
+  const counts = tests.map(({ by, test }) => `(SELECT COUNT(*) FROM (SELECT 1 FROM ${table} WHERE ${test.sql} LIMIT ${BROAD_ATTRS + 1})) AS ${by}`);
+  return { sql: `SELECT ${counts.join(", ")}`, args: tests.flatMap(({ test }) => test.args) };
+}
+
+/** The filter few enough cases have to lead, by those counts: the rarer of the two. */
+export function openedLead(counts: Record<string, unknown> | undefined): Opened | null {
+  const few = (["status", "wage"] as const).filter((by) => counts?.[by] !== undefined && Number(counts[by]) <= BROAD_ATTRS);
+  return few.sort((a, b) => Number(counts![a]) - Number(counts![b]))[0] ?? null;
+}
+
+/** Whether a list is cut from the slim table read whole: a walk down the dates would open, or pass, case after case. */
+export const cutFromSlim = (q: SearchQuery): boolean => opensEach(q) || socWithVisa(q);
 
 /**
  * One employer in filing order with nothing beside it but its filing days, or one firm in decision order with its
@@ -1346,7 +1395,7 @@ function attributeIndexHolds(q: SearchQuery, field?: FacetField): boolean {
 }
 
 /** An occupation with a visa: the one pair of attributes no index holds together. */
-export const socWithVisa = (q: SearchQuery): boolean => q.socs.length > 0 && q.visas.length > 0;
+const socWithVisa = (q: SearchQuery): boolean => q.socs.length > 0 && q.visas.length > 0;
 
 /**
  * The attributes one index holds, of a search the slim table may be read whole for: how many cases have them is how
@@ -1357,18 +1406,23 @@ export const attributesOf = (q: SearchQuery, field?: FacetField): SearchQuery =>
   return { ...EMPTY_QUERY, programs, groups, states, socs, visas: socs.length ? [] : visas };
 };
 
-/** The row ids a search's words, employer, firm or short range find, and what's left for the slim table to test. */
-function slimSource(q: SearchQuery, table: IndexTable, lens: Lens | null): { ids: Test | null; rest: SearchQuery } {
+/** The row ids a search's words, employer, firm or `by` find, and what's left for the slim table to test. */
+function slimSource(q: SearchQuery, table: IndexTable, by: SlimBy): { ids: Test | null; rest: SearchQuery } {
   const found: Test[] = [];
   if (q.text) found.push({ sql: `SELECT rowid AS id FROM ${table}_text WHERE ${table}_text MATCH ?`, args: [wordQuery(q.text)!] });
   if (q.employers.length) found.push({ sql: `SELECT rowid AS id FROM ${table} WHERE employer_slug IN (${marks(q.employers)})`, args: q.employers });
   if (q.firms.length) found.push({ sql: `SELECT rowid AS id FROM ${table} WHERE firm_slug IN (${marks(q.firms)})`, args: q.firms });
   if (found.length) return { ids: { sql: found.map((f) => f.sql).join(" INTERSECT "), args: found.flatMap((f) => f.args) }, rest: q };
-  if (!lens) return { ids: null, rest: q };
-  // The range's index holds every other filter too, so only the other date is left.
-  const other: Lens = lens === "filed" ? "decided" : "filed";
-  const where = whereOf(withoutRange(q, other), table, undefined, { datesFirst: true, broadWords: false });
-  return { ids: { sql: `SELECT rowid AS id FROM ${table} ${where.clause}`, args: where.args }, rest: { ...EMPTY_QUERY, ...datesOf(q, other) } };
+  if (!by) return { ids: null, rest: q };
+  if (by === "status" || by === "wage") {
+    const { sql, args } = openedTest(q, by)!;
+    return { ids: { sql: `SELECT rowid AS id FROM ${table} WHERE ${sql}`, args }, rest: q };
+  }
+  // The range's index holds every filter but the other date, an exact status and a wage.
+  const other: Lens = by === "filed" ? "decided" : "filed";
+  const where = whereOf(withoutOpened(withoutRange(q, other)), table, undefined, { datesFirst: true, broadWords: false });
+  const { statuses, wageMin, wageMax } = q;
+  return { ids: { sql: `SELECT rowid AS id FROM ${table} ${where.clause}`, args: where.args }, rest: { ...EMPTY_QUERY, ...datesOf(q, other), statuses, wageMin, wageMax } };
 }
 
 /** A search's range on one date, alone. */
@@ -1376,9 +1430,9 @@ const datesOf = (q: SearchQuery, lens: Lens): Partial<SearchQuery> =>
   lens === "filed" ? { filedFrom: q.filedFrom, filedTo: q.filedTo } : { decidedFrom: q.decidedFrom, decidedTo: q.decidedTo };
 
 /** A search's matches, each with its slim row `g`: the part of a statement after its SELECT list. */
-function slimMatches(q: SearchQuery, table: IndexTable, lens: Lens | null, sorted: WithheldKind | null = null, also: readonly string[] = []): Test {
-  const { ids, rest } = slimSource(q, table, lens);
-  const kept = slimTerms(rest);
+function slimMatches(q: SearchQuery, table: IndexTable, by: SlimBy, sorted: WithheldKind | null = null, also: readonly string[] = []): Test {
+  const { ids, rest } = slimSource(q, table, by);
+  const kept = slimTerms(rest, table);
   const withheld = withheldTests(q, withheldKinds(q, sorted));
   const hidden = withheld.length ? withheldRowids(withheld, table) : null;
   const terms = [...kept.terms, ...(hidden ? [`g.id NOT IN (${hidden.sql})`] : []), ...also];
@@ -1386,23 +1440,26 @@ function slimMatches(q: SearchQuery, table: IndexTable, lens: Lens | null, sorte
   return { sql: terms.length ? `${from} WHERE ${terms.join(" AND ")}` : from, args: [...(ids?.args ?? []), ...kept.args, ...(hidden?.args ?? [])] };
 }
 
-/** The range that finds a search's cases, when both its dates are ranged and nothing else finds them. */
-const sourceLens = (q: SearchQuery): Lens | null => (LENSES.every((lens) => ranged(q, lens)) ? shortLens(q) : null);
+/** The range that finds a search's cases (slimLed's "range"), when nothing else does. */
+const sourceLens = (q: SearchQuery): Lens | null => (opensEach(q) || LENSES.every((lens) => ranged(q, lens)) ? shortLens(q) : null);
 
 /**
  * Such a search counted by program and status group at once, whichever of them it filters by: one statement answers the
  * list's total (countIn), the program chips and the status chips, so the three requests a search page sends read it
  * once between them (the reads marked `kept`, src/lib/search/answerCache.ts).
  */
-export function planSlimCount(q: SearchQuery, table: IndexTable, sorted: WithheldKind | null = null): { countSql: string; countArgs: Arg[]; cells: true } {
-  const { sql, args } = slimMatches(without(q, "program", "status_group"), table, sourceLens(q), sorted);
+export function planSlimCount(q: SearchQuery, table: IndexTable, by: SlimBy = sourceLens(q), sorted: WithheldKind | null = null): { countSql: string; countArgs: Arg[]; cells: true } {
+  const { sql, args } = slimMatches(without(q, "program", "status_group"), table, by, sorted);
   return { countSql: `SELECT g.program AS program, g.status_group AS status_group, COUNT(*) AS n ${sql} GROUP BY 1, 2`, countArgs: args, cells: true };
 }
+
+/** The kind of name a list's own order says something of, whose withheld ones it leaves out. */
+const sortedKind = (q: SearchQuery, table: IndexTable): WithheldKind | null => (bySortIndex(q, table) ? nameSortKind(listedSort(q)) : null);
 
 /** The same list with its count read through the slim table. */
 export const countedInSlim = (plan: ListPlan, q: SearchQuery, table: IndexTable): ListPlan => ({
   ...plan,
-  ...planSlimCount(q, table, bySortIndex(q, table) ? nameSortKind(listedSort(q)) : null),
+  ...planSlimCount(q, table, sourceLens(q), sortedKind(q, table)),
 });
 
 /** A count statement's answer as the number of cases the search matches. */
@@ -1412,41 +1469,54 @@ export function countIn(plan: Pick<ListPlan, "cells">, q: SearchQuery, rows: rea
 
 /**
  * Such a search's page in date order. The matches' dates come from the slim table, and only the cases on the page's own
- * days are opened and put in their full order (pageOfPicked). `lens`: the range that finds the cases (planOtherDate).
+ * days are opened and put in their full order. `by`: what finds the cases.
  */
-export function planSlimList(q: SearchQuery, table: IndexTable, lens: Lens | null = null): ListPlan {
+export function planSlimList(q: SearchQuery, table: IndexTable, by: Lens | null = sourceLens(q)): ListPlan {
   const sort = listedSort(q);
-  const refused = [...whereOf(q, table).refused, ...(undecidedSort(q) ? [WAITING_UNDECIDED] : [])];
-  const matches = slimMatches(q, table, lens);
-  const picked = { sql: `SELECT g.id AS id, ${pageKey(sort, "g.")} AS k ${matches.sql}`, args: matches.args };
-  return { ...pageOfPicked(picked, sort, q, table), ...planSlimCount(q, table), refused };
+  const page = q.text || named(q) || by ? pageOfPicked(slimMatches(q, table, by), sort, q, table) : pageOfWhole(sort, q, table);
+  return { ...page, ...planSlimCount(q, table, by), refused: refusedOf(q, table) };
+}
+
+/** What a search asked for that its table doesn't answer, said beside the list. */
+const refusedOf = (q: SearchQuery, table: IndexTable): string[] => [...whereOf(q, table).refused, ...(undecidedSort(q) ? [WAITING_UNDECIDED] : [])];
+
+/** A search led by a status or a wage few cases have, in any order: each match is opened and they're sorted. */
+export function planFewList(q: SearchQuery, table: IndexTable, by: Opened): ListPlan {
+  const sorted = sortedKind(q, table);
+  const { sql, args } = slimMatches(q, table, by, sorted);
+  return {
+    sql: `SELECT c.* FROM (SELECT g.id AS id ${sql}) AS p CROSS JOIN ${table} AS c ON c.rowid = p.id ORDER BY ${orderOf(listedSort(q), q, table)} LIMIT ? OFFSET ?`,
+    args: [...args, q.per, (q.page - 1) * q.per],
+    ...planSlimCount(q, table, by, sorted),
+    refused: refusedOf(q, table),
+  };
 }
 
 /** One field's values and their counts, for a search the slim table answers. */
-export function planSlimFacets(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[]; cells?: true } {
+export function planSlimFacets(q: SearchQuery, field: FacetField, table: IndexTable, by: SlimBy = sourceLens(q)): { sql: string; args: Arg[]; cells?: true } {
   const held = SLIM_FIELDS[field];
   if (!held) {
-    const { countSql, countArgs, cells } = planSlimCount(q, table);
+    const { countSql, countArgs, cells } = planSlimCount(q, table, by);
     return { sql: countSql, args: countArgs, cells };
   }
-  const { sql, args } = slimMatches(without(q, field), table, sourceLens(q), null, [`${held.column} IS NOT NULL`]);
+  const { sql, args } = slimMatches(without(q, field), table, by, null, [`${held.column} IS NOT NULL`]);
   return { sql: `SELECT ${held.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${held.column} ORDER BY n DESC, value LIMIT 60`, args };
 }
 
 /** A slim row's date as a number a page is cut by, a missing one after every other in the sort's direction. */
-function pageKey(sort: Sort, row = ""): string {
-  const column = `${row}${sort.startsWith("filed") ? "filed" : "decided"}`;
+function pageKey(sort: Sort): string {
+  const column = `g.${sort.startsWith("filed") ? "filed" : "decided"}`;
   return `COALESCE(${column}, ${sort.endsWith("-desc") ? -NO_DAY : NO_DAY})`;
 }
 /** Past every day number on either side. */
 const NO_DAY = 1_000_000;
 
 /**
- * One page of the cases `picked` finds (each its row id and its date's number `k`), in a date's order. A day can hold
- * many cases and the case number orders them, so the page is cut by its first and last day: the cases on those days
- * and between are opened and sorted, and the ones before the page's own place among them are skipped.
+ * One page of the matches (slimMatches) in a date's order. A day can hold many cases and the case number orders them,
+ * so the page is cut by its first and last day: the cases on those days and between are opened and sorted, and the ones
+ * before the page's own place among them are skipped. The matches are found once and held.
  */
-function pageOfPicked(picked: Test, sort: Sort, q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } {
+function pageOfPicked(matches: Test, sort: Sort, q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } {
   const start = (q.page - 1) * q.per;
   const desc = sort.endsWith("-desc");
   const nth = `(SELECT k FROM picked ORDER BY k ${desc ? "DESC" : "ASC"} LIMIT 1 OFFSET ?)`;
@@ -1454,8 +1524,27 @@ function pageOfPicked(picked: Test, sort: Sort, q: SearchQuery, table: IndexTabl
   const between = desc ? "p.k BETWEEN span.last AND span.first" : "p.k BETWEEN span.first AND span.last";
   const before = `(SELECT COUNT(*) FROM picked, span WHERE k ${desc ? ">" : "<"} first)`;
   return {
-    sql: `WITH picked AS MATERIALIZED (${picked.sql}), span AS MATERIALIZED (${span}) SELECT c.* FROM span CROSS JOIN picked AS p CROSS JOIN ${table} AS c ON c.rowid = p.id WHERE ${between} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ? - ${before}`,
-    args: [...picked.args, start, start + q.per - 1, q.per, start],
+    sql: `WITH picked AS MATERIALIZED (SELECT g.id AS id, ${pageKey(sort)} AS k ${matches.sql}), span AS MATERIALIZED (${span}) SELECT c.* FROM span CROSS JOIN picked AS p CROSS JOIN ${table} AS c ON c.rowid = p.id WHERE ${between} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ? - ${before}`,
+    args: [...matches.args, start, start + q.per - 1, q.per, start],
+  };
+}
+
+/**
+ * The same page when the slim table is read whole. Millions can match (certified LCAs are 8.9 million), so they're read
+ * again and never held: once for the page's own days, once for the cases on them, and past the first page once for how
+ * many come before.
+ */
+function pageOfWhole(sort: Sort, q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } {
+  const start = (q.page - 1) * q.per;
+  const desc = sort.endsWith("-desc");
+  const k = pageKey(sort);
+  const all = slimMatches(q, table, null);
+  const onDays = slimMatches(q, table, null, null, [`${k} BETWEEN (SELECT MIN(k) FROM days) AND (SELECT MAX(k) FROM days)`]);
+  const earlier = start ? slimMatches(q, table, null, null, [desc ? `${k} > (SELECT MAX(k) FROM days)` : `${k} < (SELECT MIN(k) FROM days)`]) : null;
+  const days = `SELECT ${k} AS k ${all.sql} ORDER BY k ${desc ? "DESC" : "ASC"} LIMIT ? OFFSET ?`;
+  return {
+    sql: `WITH days AS MATERIALIZED (${days}), picked AS MATERIALIZED (SELECT g.id AS id ${onDays.sql}) SELECT c.* FROM picked AS p CROSS JOIN ${table} AS c ON c.rowid = p.id ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ? - ${earlier ? `(SELECT COUNT(*) ${earlier.sql})` : "0"}`,
+    args: [...all.args, q.per, start, ...onDays.args, q.per, start, ...(earlier?.args ?? [])],
   };
 }
 

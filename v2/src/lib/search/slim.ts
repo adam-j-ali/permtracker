@@ -1,6 +1,6 @@
 /**
- * The slim tables (Dec 27 2026): each DOL case's program, status group, two dates, worksite, occupation and visa by its
- * row id, in about 30 bytes where the case itself is about 270 (scripts/build_case_index.py build_slim, kept in step by
+ * The slim tables (Dec 27 2026): each DOL case's program, status, two dates, worksite, occupation, visa and yearly wage
+ * by its row id, in about 35 bytes where the case itself is about 270 (scripts/build_case_index.py build_slim, kept in step by
  * triggers).
  *
  * WHY. The words table answers a search of words with row ids, and an index answers an employer, a firm or a date range
@@ -18,6 +18,7 @@ import { dayNumber } from "@convex/lib/time";
 import codes from "../../../scripts/data/search_codes.json";
 import type { FacetField, IndexTable } from "./plan";
 import type { SearchQuery } from "./query";
+import { spellingsOf } from "./statusWords";
 
 /** A table's slim table, by name: also what builtIndexes.ts lists it under once it's built. */
 export const slimOf = (table: IndexTable): string => `${table}_slim`;
@@ -59,7 +60,7 @@ export function cellsKept(cells: readonly WordCell[], q: SearchQuery, omit?: Fac
 }
 
 /** The slim table's filters for a search, as terms on `g`. */
-export function slimTerms(q: SearchQuery): { terms: string[]; args: (string | number)[] } {
+export function slimTerms(q: SearchQuery, table: IndexTable): { terms: string[]; args: (string | number)[] } {
   const terms: string[] = [];
   const args: (string | number)[] = [];
   const anyOf = (column: string, values: readonly (string | number)[]) => {
@@ -67,20 +68,28 @@ export function slimTerms(q: SearchQuery): { terms: string[]; args: (string | nu
     terms.push(`g.${column} IN (${values.map(() => "?").join(", ")})`);
     args.push(...values);
   };
-  const bound = (column: string, sign: ">=" | "<=", day: string | null) => {
-    if (!day) return;
+  const bound = (column: string, sign: ">=" | "<=", value: number | null) => {
+    if (value === null) return;
     terms.push(`g.${column} ${sign} ?`);
-    args.push(dayNumber(day));
+    args.push(value);
   };
+  const day = (date: string | null) => (date ? dayNumber(date) : null);
   // A program none of DOL's cases has (the receipts') has no code: 0 matches nothing.
   anyOf("program", q.programs.map((p) => (codes.program as Record<string, number>)[p] ?? 0));
   anyOf("status_group", q.groups.map((g) => codes.status_group[g]));
   anyOf("state", q.states);
   anyOf("soc", q.socs.map((s) => Number(s.replace("-", ""))));
   anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
-  bound("filed", ">=", q.filedFrom);
-  bound("filed", "<=", q.filedTo);
-  bound("decided", ">=", q.decidedFrom);
-  bound("decided", "<=", q.decidedTo);
+  bound("filed", ">=", day(q.filedFrom));
+  bound("filed", "<=", day(q.filedTo));
+  bound("decided", ">=", day(q.decidedFrom));
+  bound("decided", "<=", day(q.decidedTo));
+  bound("wage", ">=", q.wageMin);
+  bound("wage", "<=", q.wageMax);
+  if (q.statuses.length) {
+    const words = spellingsOf(q.statuses);
+    terms.push(`g.status IN (SELECT id FROM ${table}_statuses WHERE status IN (${words.map(() => "?").join(", ")}))`);
+    args.push(...words);
+  }
   return { terms, args };
 }

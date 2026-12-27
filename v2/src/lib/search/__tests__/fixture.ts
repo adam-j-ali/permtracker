@@ -102,8 +102,10 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     if (t !== "uscis_search") {
       const coded = (column: "program" | "status_group") =>
         `CASE ${column} ${Object.entries(codes[column]).map(([word, n]) => `WHEN '${word}' THEN ${n}`).join(" ")} END`;
-      db.exec(`CREATE TABLE ${t}_slim (id INTEGER PRIMARY KEY, program INTEGER, status_group INTEGER, filed INTEGER, decided INTEGER, state TEXT, soc INTEGER, visa_class TEXT)`);
-      db.exec(`INSERT INTO ${t}_slim SELECT rowid, ${coded("program")}, ${coded("status_group")}, unixepoch(filed_on) / 86400, unixepoch(decided_on) / 86400, state, CAST(replace(soc_group, '-', '') AS INTEGER), visa_class FROM ${t}`);
+      db.exec(`CREATE TABLE ${t}_statuses (id INTEGER PRIMARY KEY, status TEXT NOT NULL UNIQUE)`);
+      db.exec(`INSERT INTO ${t}_statuses (status) SELECT DISTINCT status FROM ${t} WHERE status IS NOT NULL`);
+      db.exec(`CREATE TABLE ${t}_slim (id INTEGER PRIMARY KEY, program INTEGER, status_group INTEGER, filed INTEGER, decided INTEGER, state TEXT, soc INTEGER, visa_class TEXT, status INTEGER, wage REAL)`);
+      db.exec(`INSERT INTO ${t}_slim SELECT rowid, ${coded("program")}, ${coded("status_group")}, unixepoch(filed_on) / 86400, unixepoch(decided_on) / 86400, state, CAST(replace(soc_group, '-', '') AS INTEGER), visa_class, (SELECT id FROM ${t}_statuses AS s WHERE s.status = ${t}.status), wage_yearly FROM ${t}`);
     }
     // The daily counts as build_daily fills them: by filing or decision day, and daily_by's columns.
     const daily = t === "uscis_search" ? ["program", "status_group"] : ["program", "status_group", "visa_class"];

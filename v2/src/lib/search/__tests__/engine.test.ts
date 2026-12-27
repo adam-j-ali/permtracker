@@ -428,7 +428,7 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
 
   it("tells a broad word from a narrow one by counting at most one past the line", async () => {
     const seen: string[] = [];
-    await searchCases(q({ text: "software", statuses: ["CERTIFIED"] }), words(500_000, seen));
+    await searchCases(q({ text: "software", sources: ["live"] }), words(500_000, seen));
     const checks = seen.filter((s) => /LIMIT \d+\)$/.test(s));
     expect(checks.length).toBeGreaterThan(0);
     expect(checks.every((s) => s.endsWith(`LIMIT ${BROAD_WORDS + 1})`))).toBe(true);

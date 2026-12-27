@@ -989,6 +989,12 @@
    "by": "scripts/build_case_index.py",
    "fresh": "check:check_case_index_fresh"
   },
+  "search:case_search_statuses": {
+   "kind": "derived",
+   "rule": "one row per status word the cases have had, under a hundred, kept by triggers on the table it's made from",
+   "by": "scripts/build_case_index.py",
+   "fresh": "check:check_case_index_fresh"
+  },
   "search:lca_search_counts": {
    "kind": "derived",
    "rule": "a few thousand rows, one per program, status and visa class, kept by triggers on the table it counts",
@@ -998,6 +1004,12 @@
   "search:lca_search_slim": {
    "kind": "derived",
    "rule": "one small row per case, kept by triggers on the table it's made from",
+   "by": "scripts/build_case_index.py",
+   "fresh": "check:check_case_index_fresh"
+  },
+  "search:lca_search_statuses": {
+   "kind": "derived",
+   "rule": "one row per status word the cases have had, under a hundred, kept by triggers on the table it's made from",
    "by": "scripts/build_case_index.py",
    "fresh": "check:check_case_index_fresh"
   },
