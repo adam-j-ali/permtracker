@@ -77,7 +77,8 @@ export function QueueBar({
                 <li data-tip={`${r.label}${r.own ? ", your month, filed before you" : ""}\n${int(r.n)} still in line`} className="min-w-0 flex-1 text-center text-sm">
                   <span className="sr-only">{said}</span>{" "}
                   <span aria-hidden="true" className="flex h-40 flex-col items-center justify-end">
-                    {r.own ? <span className="mb-1 self-end border-2 border-foreground bg-primary px-1 font-bold text-primary-foreground">Yours</span> : null}{" "}
+                    {/* Wider than a phone's column, so there it sits above every count and never over its neighbour's. */}
+                    {r.own ? <span className="mb-auto self-end @md:mb-1 border-2 border-foreground bg-primary px-1 font-bold text-primary-foreground">Yours</span> : null}{" "}
                     <span className="font-semibold tabular-nums">{short(r.n)}</span>{" "}
                     <span
                       className={cn("block w-full border-t-2", r.own ? "border-foreground bg-primary" : "border-data-warn-ink bg-chart-yellow")}

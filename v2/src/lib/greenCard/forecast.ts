@@ -456,11 +456,11 @@ export function homeForecast(input: ForecastInput): Forecast {
       // A window already behind the reader is said once, by the step they're at, and never as a step still to come. A line
       // that's current is reached already, and its note says that.
       const ends = pending?.to ?? d.window?.high;
-      if (ends && ends < today) return { label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input), note: s.id === "visa" ? d.note : null };
-      if (pending) return { label: s.name, window: windowFromToday(pending.from, pending.to, today), note: pending.note };
+      if (ends && ends < today) return { key: s.id, label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input), note: s.id === "visa" ? d.note : null };
+      if (pending) return { key: s.id, label: s.name, window: windowFromToday(pending.from, pending.to, today), note: pending.note };
       const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
       const window = asWindow(d, today);
-      return { label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
+      return { key: s.id, label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
   return { nowLine, nowWindow, nowLong: dol.step === nowId ? longWait(dol, today) : null, nvc, next, places: placesFor(input, dol, run, nowId), datesClash: run.kind === "none" ? (run.clash ?? null) : null };

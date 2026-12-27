@@ -39,7 +39,7 @@ export function MissingFacts({ caseId, facts, onSaved }: { caseId: string; facts
   };
   return (
     <form
-      className="mt-6 bg-tint p-4 sm:p-5"
+      className="bg-tint px-4 py-4 sm:px-6 sm:py-5"
       data-asks=""
       onSubmit={(e) => {
         e.preventDefault();

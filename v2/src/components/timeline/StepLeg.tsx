@@ -163,15 +163,17 @@ export function StepStops({ leg, today, paceOf, className }: { leg: Leg; today: 
 }
 
 /** How long a step usually takes, where nothing closer to this case is known, with who says so and when. */
-export function StepUsualLine({ figure, source, className }: { figure: string; source: string; className?: string }) {
+export function StepUsualLine({ figure, source, className }: { figure: string; source: string | null; className?: string }) {
   return (
     <p className={cn("text-base", className)}>
       <span className="font-bold">
         <KeepWhole>{figure}</KeepWhole>
       </span>{" "}
-      <span className="block text-sm leading-snug text-soft">
-        <KeepWhole>{source}</KeepWhole>
-      </span>
+      {source ? (
+        <span className="block text-sm leading-snug text-soft">
+          <KeepWhole>{source}</KeepWhole>
+        </span>
+      ) : null}
     </p>
   );
 }

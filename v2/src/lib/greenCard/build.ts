@@ -465,10 +465,10 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       : null;
   // A road stopped by a denial goes no further until the denial is undone: no step after it is next, dated or not.
   const stopped = road.some((s) => s.state === "stopped");
-  const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
+  const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ key: s.id, label: s.name, window: null }));
   // An undecided asylum claim's own next step comes before the I-485, which can't be filed until it's granted.
   const asylumNext = main ? asylumNextStep(main.c, input.today) : null;
-  const ahead = [...(asylumNext ? [{ label: asylumNext, window: null }] : []), ...(forecast?.next ?? labelsOnly)].slice(0, 3);
+  const ahead = [...(asylumNext ? [{ key: "asylumNext", label: asylumNext, window: null }] : []), ...(forecast?.next ?? labelsOnly)].slice(0, 3);
   // Each number says which case it's on when the account holds more than one; a receipt only followed says nothing.
   const numbers = sample
     ? []

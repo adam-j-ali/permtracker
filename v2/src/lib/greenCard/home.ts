@@ -56,6 +56,8 @@ export type HomeFact = "ebCategory" | "familyCategory" | "countryOfBirth";
 
 /** A step ahead, with the window it should come in, when one can be given. */
 export interface HomeNextStep {
+  /** The road's own step (convex/lib/road/caseRoadView.ts), for its picture. */
+  key: string;
   label: string;
   window: string | null;
   /** What the window rests on, in a few words; or, with no window, why there's none or what to add for one. */

@@ -96,9 +96,9 @@ export const PERM_WAITING: GreenCardHomeData = {
     href: "/perm-queue",
   },
   next: [
-    { label: "I-140", window: "April to August 2027", note: "USCIS's medians and its 80% figure" },
-    { label: "Visa availability", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/i485-queue-position" },
-    { label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's employment-based medians, the last four quarters" },
+    { key: "i140", label: "I-140", window: "April to August 2027", note: "USCIS's medians and its 80% figure" },
+    { key: "visa", label: "Visa availability", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/i485-queue-position" },
+    { key: "i485", label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's employment-based medians, the last four quarters" },
   ],
   doNow: null,
   alerts: [
@@ -177,9 +177,9 @@ export const I140_REGULAR: GreenCardHomeData = {
     },
   ],
   next: [
-    { label: "Visa availability", window: null, note: "Add your country of birth to the case to date this step.", asks: "countryOfBirth", href: "/tools/i485-queue-position" },
+    { key: "visa", label: "Visa availability", window: null, note: "Add your country of birth to the case to date this step.", asks: "countryOfBirth", href: "/tools/i485-queue-position" },
     {
-      label: "I-485 or consulate",
+      key: "i485", label: "I-485 or consulate",
       window: null,
       note: "Add your country of birth to the case to date this step.",
       asks: "countryOfBirth",
@@ -261,8 +261,8 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
   },
   nowLine: "USCIS's posted time puts the decision between Nov 10, 2026 and Mar 12, 2027.",
   next: [
-    { label: "Your interview or approval", window: "February to May 2027", href: "/uscis-processing-times/i-485" },
-    { label: "Your card in the mail", window: "about two weeks after approval" },
+    { key: "i485Decision", label: "Your interview or approval", window: "February to May 2027", href: "/uscis-processing-times/i-485" },
+    { key: "card", label: "Your card in the mail", window: "about two weeks after approval" },
   ],
   doNow: null,
   alerts: [
@@ -317,9 +317,9 @@ export const CONSULATE_PAUSED: GreenCardHomeData = {
     href: "/consular-posts",
   },
   next: [
-    { label: "Your interview letter", window: null, href: "/consular-posts" },
-    { label: "Your interview", window: null },
-    { label: "Your visa, then entering the US", window: null },
+    { key: "letter", label: "Your interview letter", window: null, href: "/consular-posts" },
+    { key: "interview", label: "Your interview", window: null },
+    { key: "visaIssued", label: "Your visa, then entering the US", window: null },
   ],
   doNow: null,
   alerts: [{ label: "Mumbai's interview schedule", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" }],
