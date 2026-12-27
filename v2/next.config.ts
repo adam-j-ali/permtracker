@@ -369,6 +369,9 @@ const nextConfig: NextConfig = {
       { source: "/corrections", destination: "/changelog/corrections", permanent: true },
       // An update post renamed for what it now says.
       { source: "/changelog/a-picture-on-every-page", destination: "/changelog/green-card-wait-by-category", permanent: true },
+      // The films of Oct 2026, under the names search engines and open tabs still hold (src/lib/constants/films.ts).
+      { source: "/videos/explainer-:side(waiting|attorneys).mp4", destination: "/videos/:side-dec-2026.mp4", permanent: true },
+      { source: "/videos/explainer-:side(waiting|attorneys)-thumb.webp", destination: "/videos/:side-dec-2026.webp", permanent: true },
       { source: "/tutorials", destination: "/guides", permanent: true },
       { source: "/resources", destination: "/guides", permanent: true },
       { source: "/tutorials/:slug", destination: "/guides/:slug", permanent: true },
