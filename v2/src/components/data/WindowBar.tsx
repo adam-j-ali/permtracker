@@ -8,6 +8,9 @@ import { daysBetween } from "@/lib/time";
 import { expectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 
+/** The narrowest a likely window is drawn, in percent of the bar: one day still shows, inside the bar's end. */
+const LEAST_BAND = 1;
+
 /**
  * The step a case is at, against today (src/lib/greenCard/window.ts): the span since the step started, the likely
  * window shaded by how near it is (stageFill), its likeliest day as an ink tick, and today as the lime line (lime marks
@@ -48,7 +51,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
           {/* The likely window, its edges in ink so the band holds 3:1. */}
           <span
             className="absolute inset-y-0 border-x-2 border-data-warn-ink"
-            style={{ background: stageFill(over ? null : expectedStage(w, today)), left: `${pic.from}%`, width: `${Math.max(1, pic.to - pic.from)}%` }}
+            style={{ background: stageFill(over ? null : expectedStage(w, today)), left: `${Math.min(pic.from, 100 - LEAST_BAND)}%`, width: `${Math.max(LEAST_BAND, pic.to - pic.from)}%` }}
           />
           {pic.squeezed && w.started ? (
             <span

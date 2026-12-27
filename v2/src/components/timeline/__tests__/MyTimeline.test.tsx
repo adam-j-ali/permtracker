@@ -41,9 +41,27 @@ describe("the waiting side's timeline", () => {
     expect(screen.getByRole("region", { name: "Where you are" }).textContent).toMatch(/Likely decided\s*Jan 11 to Apr 19, 2027/);
     const perm = screen.getByRole("heading", { level: 2, name: "PERM" }).closest("li")!;
     expect(perm.textContent).toMatch(/Jan 11 to Apr 19, 2027\s*Likely decided/);
-    expect(perm.querySelector(".bg-chart-waiting.border-dashed")).not.toBeNull();
+    expect(perm.querySelector('[style*="--chart-waiting"]')).not.toBeNull();
     const wage = screen.getByRole("heading", { level: 2, name: "Wage request" }).closest("li")!;
-    expect(wage.querySelector(".border-dashed.bg-chart-waiting")).toBeNull();
+    expect(wage.querySelector('[style*="--chart-waiting"]')).toBeNull();
+  });
+
+  it("says how near the likely days are, in the answer and on the step's own line, and once they're over that they were likely by then", () => {
+    const caseData = { caseBasis: "employment", ebCategory: "EB-2", eta9089FilingDate: "2026-03-04" };
+    const said = (today: string) => {
+      const { unmount } = render(<MyTimeline today={today} caseData={caseData} />);
+      const perm = screen.getByRole("heading", { level: 2, name: "PERM" }).closest("li")!;
+      const out = { answer: screen.getByRole("region", { name: "Where you are" }).textContent, step: perm.textContent };
+      unmount();
+      return out;
+    };
+    windows.value = { step: "perm", from: "2027-01-11", to: "2027-02-19", opens: "2027-01-11", source: "estimate" };
+    expect(said("2027-01-04").answer).toMatch(/Expected soon\s*First likely day in 7 days/);
+    expect(said("2027-01-04").step).toMatch(/Jan 11 to Feb 19, 2027\s*Expected soon/);
+    expect(said("2027-01-20").step).toMatch(/Likely by Feb 19, 2027\s*Could come any day now/);
+    expect(said("2027-02-23").answer).toMatch(/Was likely by\s*Feb 19, 2027\s*Later than expected\s*4 days past the last likely day/);
+    expect(said("2027-02-23").step).toMatch(/Later than expected\s*It was likely by Feb 19, 2027\./);
+    windows.value = null;
   });
 
   it("marks what DOL asked on the way, and gives no days to two dates in the wrong order", () => {

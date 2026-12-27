@@ -23,7 +23,7 @@ export const stageFill = (stage: ExpectedStage | null): string => STAGE_FILL[sta
 export function StageTag({ stage, words = STAGE_WORDS[stage], className }: { stage: ExpectedStage; words?: string; className?: string }) {
   const { Icon, paint } = LOOK[stage];
   return (
-    <span data-stage={stage} className={cn("inline-flex w-fit items-center gap-1.5 border-2 px-2 py-0.5 text-base font-semibold leading-snug", paint, className)}>
+    <span data-expected={stage} className={cn("inline-flex w-fit items-center gap-1.5 border-2 px-2 py-0.5 text-base font-semibold leading-snug text-balance", paint, className)}>
       <Icon weight="fill" aria-hidden="true" className="size-5 shrink-0" />
       {words}
     </span>
