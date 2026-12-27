@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { CaseStepResult } from "@/lib/caseStepEstimate";
-import { longWait, stepAnswer } from "../answer";
+import type { RoadWindow } from "@/lib/caseRoadView";
+import { stageDetail } from "@convex/lib/expectedStage";
+import { longWait, stepAnswer, windowBrief } from "../answer";
 
 const today = "2026-12-26";
 const perm = { id: "perm", name: "PERM" } as const;
@@ -62,6 +64,13 @@ describe("stepAnswer", () => {
       stage: "late",
     });
     expect(longWait({ ...pwd, pwd: { passed: false } } as unknown as CaseStepResult, today)).toBeNull();
+  });
+
+  it("gives a case DOL's line has passed a new day and the reason it's late, wherever the two stand together", () => {
+    const w = { ...win("2027-01-30", "2027-01-30", "2027-01-30"), passed: true };
+    expect(stepAnswer({ nowLine: "Now likely decided around Jan 30, 2027.", nowWindow: w }, perm)).toMatchObject({ label: "PERM decision, now likely around", figure: "Jan 30, 2027", stage: "late" });
+    expect(windowBrief({ ...w, source: "estimate", basis: "line" } as RoadWindow, today)).toBe("Now likely around Jan 30, 2027");
+    expect(stageDetail(w, today)).toBe("DOL is already deciding cases filed later");
   });
 
   it("lets a line with no window be the answer, and marks one that asks for a fact", () => {

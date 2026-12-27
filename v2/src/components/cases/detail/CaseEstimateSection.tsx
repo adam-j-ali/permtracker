@@ -51,7 +51,7 @@ import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { longWait, waitingSince } from "@/lib/greenCard/answer";
-import { permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
+import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { waitedInBar, waitedWords, windowPicture } from "@/lib/greenCard/window";
 import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -229,7 +229,7 @@ export function DateLead({ date, earliest, latest, expected, caption, today }: {
   const range = over || due ? null : earliest && latest ? (earliest <= today ? `By ${day(latest)}` : `${day(earliest, earliest.slice(0, 4) !== latest.slice(0, 4))} to ${day(latest)}`) : null;
   return (
     <div className="min-w-0">
-      <p className="text-sm text-muted-foreground">{over ? "Was likely by" : due && last > date ? "Likely by" : "Around"}</p>{" "}
+      <p className="text-sm text-muted-foreground">{over ? "Was likely by" : due && last > date ? "Likely by" : expected.passed ? `${likelyLead(expected)} around` : "Around"}</p>{" "}
       <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{day(over || due ? last : date)}</p>{" "}
       <ExpectedSign w={expected} today={today} className="mt-2" />{" "}
       {range ? (
