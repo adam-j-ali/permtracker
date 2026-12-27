@@ -8,6 +8,7 @@ import { createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { ASYLUM_COUNTED_FIELDS, BALCA_ANSWER_COUNTED, COUNTED_FIELDS, NEVER_COUNTED, PERM_REVIEW_FIELDS, countedFacts } from "../lib/countedFacts";
+import { CASE_RECEIPT_FIELDS } from "../lib/caseReceipts";
 import { casesTable } from "../lib/casesTable";
 import { ASYLUM_FEE_VERSION, PERM_REVIEWS_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
 import { buildDefaultProfile } from "../lib/userDefaults";
@@ -206,6 +207,66 @@ describe("whose cases count", () => {
     expect(cases).toHaveLength(1);
     expect(cases[0]!.facts).toMatchObject({ country: "IN" });
     expect(JSON.stringify(cases)).not.toContain(number);
+  });
+
+  // One case of each kind, by its own receipt number and one counted day.
+  const KINDS: Record<string, Record<string, unknown>> = {
+    i130ReceiptNumber: { caseBasis: "family", i130FilingDate: "2026-01-05" },
+    i140ReceiptNumber: { i140FilingDate: "2026-01-05" },
+    i485ReceiptNumber: { i485FilingDate: "2026-01-05" },
+    i485jReceiptNumber: { i485FilingDate: "2026-01-05" },
+    eadReceiptNumber: { eadApprovalDate: "2026-01-05" },
+    apReceiptNumber: { apApprovalDate: "2026-01-05" },
+    i589ReceiptNumber: { caseBasis: "asylum", eadApprovalDate: "2026-01-05" },
+    i730ReceiptNumber: { caseBasis: "asylum", i730FilingDate: "2026-01-05" },
+    i821ReceiptNumber: { caseBasis: "tps", i821FilingDate: "2026-01-05" },
+    i821dReceiptNumber: { caseBasis: "daca", i821dFilingDate: "2026-01-05" },
+    n400ReceiptNumber: { caseBasis: "n400", n400FilingDate: "2026-01-05" },
+    o1ReceiptNumber: { caseBasis: "o1", o1FilingDate: "2026-01-05" },
+    optReceiptNumber: { caseBasis: "opt", optFilingDate: "2026-01-05" },
+    i751ReceiptNumber: { caseBasis: "i751", i751FilingDate: "2026-01-05" },
+    h4ReceiptNumber: { caseBasis: "h4", h4FilingDate: "2026-01-05" },
+    i539ReceiptNumber: { caseBasis: "h4", h4StatusOnly: true, i539FilingDate: "2026-01-05" },
+    k1ReceiptNumber: { caseBasis: "k1", k1FilingDate: "2026-01-05" },
+    h1bReceiptNumber: { caseType: "h1b", h1bFilingDate: "2026-01-05" },
+  };
+  const twoAccounts = (a: Record<string, unknown>[], b: Record<string, unknown>[]) => world({ firm: { ...NEW, cases: a }, client: { ...NEW, cases: b } });
+
+  it("a case two accounts keep counts once whatever its kind, and its receipt number goes nowhere", async () => {
+    // Every receipt a case can hold but one: an H-2 petition's workers share it.
+    expect(Object.keys(KINDS).sort()).toEqual([...CASE_RECEIPT_FIELDS.map((f) => f.field), "i589ReceiptNumber"].filter((f) => f !== "h2ReceiptNumber").sort());
+    const kinds = Object.entries(KINDS);
+    const kept = (n: number) => kinds.map(([field, c], i) => ({ ...c, [field]: `IOE${String(n * 100 + i).padStart(10, "0")}` }));
+    const one = await (await twoAccounts(kept(1), kept(1))).read();
+    expect(one.cases).toHaveLength(kinds.length);
+    expect(JSON.stringify(one)).not.toMatch(/IOE\d/);
+    expect((await (await twoAccounts(kept(1), kept(2))).read()).cases).toHaveLength(2 * kinds.length);
+  });
+
+  it("a masked receipt number, an H-2 petition's or a family's I-539 beside another case never makes two people one", async () => {
+    const many = [
+      { i140ReceiptNumber: "IOE*123456789", i140FilingDate: "2026-01-05" },
+      { caseType: "h2b", h2ReceiptNumber: "IOE0000000021", eadApprovalDate: "2026-01-05" },
+      { caseType: "h1b", i539ReceiptNumber: "IOE0000000022", h1bFilingDate: "2026-01-05" },
+    ];
+    expect((await (await twoAccounts(many, many)).read()).cases).toHaveLength(2 * many.length);
+  });
+
+  it("three copies of one case count once when only the third holds both of the numbers the others go by", async () => {
+    const perm = { eta9089CaseNumber: "G-100-26100-111111", eta9089FilingDate: "2026-04-10" };
+    const i140 = { i140ReceiptNumber: "LIN3512345678", i140FilingDate: "2026-10-05" };
+    const w = await world({ employer: { ...NEW, cases: [perm] }, client: { ...NEW, cases: [i140] }, firm: { ...NEW, cases: [{ ...perm, ...i140 }] } });
+    const { cases } = await w.read();
+    expect(cases).toHaveLength(1);
+    expect(cases[0]!.facts).toMatchObject({ eta9089FilingDate: "2026-04-10", i140FilingDate: "2026-10-05" });
+  });
+
+  it("an older account that hasn't agreed sends nothing of a kind it never agreed to, shared with a newer one or not", async () => {
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const personal = Object.entries(KINDS).filter(([, c]) => c.caseBasis).map(([field, c], i) => ({ ...c, [field]: `IOE00000000${10 + i}` }));
+    expect((await (await world({ firm: { cases: personal } })).read()).cases).toEqual([]);
+    const shared = await (await world({ firm: { cases: personal }, client: { ...NEW, cases: [personal[0]!] } })).read();
+    expect(shared.cases.map((c) => c.facts?.basis)).toEqual([personal[0]!.caseBasis]);
   });
 
   it("two strangers' cases both count when only an office's own number, one LCA or one wage request matches", async () => {
