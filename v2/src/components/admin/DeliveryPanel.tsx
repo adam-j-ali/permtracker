@@ -303,11 +303,6 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
           <Figure inline icon={<QuestionIcon weight="bold" />} value={formatInt(data.follows.pending)} label="not confirmed" />
           <Figure inline icon={<HandPalmIcon weight="bold" />} value={formatInt(data.follows.unsubscribed)} label="stopped" />
         </div>{" "}
-        {(data.follows.employers ?? 0) > data.follows.top.length ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {`The ${formatInt(data.follows.top.length)} most-followed of ${formatInt(data.follows.employers ?? 0)} employers.`}
-          </p>
-        ) : null}{" "}
         {data.follows.top.length > 0 ? (
           <PagedList as="ol" listClassName="mt-4 divide-y divide-border border-y-2 border-border" items={data.follows.top} noun="employers" label="Most followed employers" render={(f) => (
               <li key={f.slug} className="flex items-baseline justify-between gap-3 py-2 text-sm">

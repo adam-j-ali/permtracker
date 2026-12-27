@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { SubscriptionsPanel, type Signals } from "../SignalsPanel";
+import { SubscriptionsPanel } from "../SignalsPanel";
 
-vi.mock("convex/react", () => ({ usePaginatedQuery: () => ({ results: [], status: "Exhausted", loadMore: () => {} }) }));
+const { lists } = vi.hoisted(() => ({ lists: {} as Record<string, unknown[]> }));
+vi.mock("convex/react", () => ({
+  usePaginatedQuery: (_: unknown, args: { list?: string }) => ({ results: lists[args.list ?? ""] ?? [], status: "Exhausted", loadMore: () => {} }),
+}));
 
 /**
  * Every subscription row says when its person signed up, when they
@@ -24,13 +27,11 @@ const sub = {
   lastSeen: "CERTIFIED",
   source: "perm-case-status",
 };
-const signals = {
-  subscriptions: { caseAlerts: [sub], employerAlerts: [], queueAlerts: [], bulletinAlerts: [], news: [] },
-} as unknown as Signals;
+lists.caseAlerts = [sub];
 
 describe("SubscriptionsPanel", () => {
   it("labels the sign-up, the confirmation and the alert, with the time between", () => {
-    render(<SubscriptionsPanel signals={signals} />);
+    render(<SubscriptionsPanel />);
     fireEvent.click(screen.getByText("Case status alerts"));
     const line = screen.getByText(/^Signed up/);
     expect(line.textContent).toContain("confirmed 8 minutes later");

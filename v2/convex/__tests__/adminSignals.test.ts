@@ -30,9 +30,10 @@ describe("adminSignals.getSignals", () => {
     await expect(auth.query(api.adminSignals.getSignals, {})).rejects.toThrow(
       /Admin access required/,
     );
-    await expect(auth.query(api.adminSignals.getCaseAdditions, { paginationOpts: { numItems: 10, cursor: null } })).rejects.toThrow(
-      /Admin access required/,
-    );
+    const paginationOpts = { numItems: 10, cursor: null };
+    await expect(auth.query(api.adminSignals.getCaseAdditions, { paginationOpts })).rejects.toThrow(/Admin access required/);
+    await expect(auth.query(api.adminSignals.getSignups, { paginationOpts })).rejects.toThrow(/Admin access required/);
+    await expect(auth.query(api.adminSignals.getSubscriptions, { list: "caseAlerts", paginationOpts })).rejects.toThrow(/Admin access required/);
   });
 
   it("counts the accounts on the current policy, by signing up or by accepting, and holds no address there", async () => {
@@ -130,7 +131,8 @@ describe("adminSignals.getSignals", () => {
     });
     expect(s.subscriptions.news[0]).toMatchObject({ status: "unsubscribed", unsubscribedAt: now });
 
-    expect(s.recentCases[0]).toMatchObject({
+    const cases = await auth.query(api.adminSignals.getCaseAdditions, { paginationOpts: { numItems: 10, cursor: null } });
+    expect(cases.page[0]).toMatchObject({
       email: "member@example.com",
       employerName: "ACME Robotics",
       caseNumber: "G-100-26100-111111",
@@ -139,6 +141,36 @@ describe("adminSignals.getSignals", () => {
       kind: "Green card through a job",
       missing: null,
     });
+  });
+
+  it("hands every list over whole, a page at a time, deleted accounts left out", async () => {
+    // Arrange: more rows than one page holds, on both kinds of list
+    const t = createTestContext();
+    const adminId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { email: TEST_ADMIN_EMAIL });
+      await ctx.db.insert("users", { email: "gone@example.com", deletedAt: Date.now() });
+      for (let i = 0; i < 5; i++) {
+        await ctx.db.insert("users", { email: `member${i}@example.com` });
+        await ctx.db.insert("caseStatusAlerts", { email: `sub${i}@example.com`, caseNumber: `G-100-25324-00000${i}`, createdAt: Date.now() });
+      }
+      return id;
+    });
+    const auth = t.withIdentity({ subject: adminId, email: TEST_ADMIN_EMAIL });
+    const whole = async (read: (cursor: string | null) => Promise<{ page: { email: string }[]; isDone: boolean; continueCursor: string }>) => {
+      const emails: string[] = [];
+      for (let cursor: string | null = null, done = false; !done; ) {
+        const got = await read(cursor);
+        emails.push(...got.page.map((r) => r.email));
+        [cursor, done] = [got.continueCursor, got.isDone];
+      }
+      return emails;
+    };
+    // Act
+    const signups = await whole((cursor) => auth.query(api.adminSignals.getSignups, { paginationOpts: { numItems: 2, cursor } }));
+    const subs = await whole((cursor) => auth.query(api.adminSignals.getSubscriptions, { list: "caseAlerts", paginationOpts: { numItems: 2, cursor } }));
+    // Assert
+    expect(signups).toEqual([...[4, 3, 2, 1, 0].map((i) => `member${i}@example.com`), TEST_ADMIN_EMAIL]);
+    expect(subs).toEqual([4, 3, 2, 1, 0].map((i) => `sub${i}@example.com`));
   });
 
   it("shows every kind of case as what it is, and leaves the sample out", async () => {
@@ -160,13 +192,15 @@ describe("adminSignals.getSignals", () => {
       await ctx.db.insert("cases", { ...base, userId: waiting, ownCase: true, i140ReceiptNumber: "IOE0000000001" } as never);
     });
     // Act
-    const s = await t.withIdentity({ subject: adminId, email: TEST_ADMIN_EMAIL }).query(api.adminSignals.getSignals, {});
+    const read = await t
+      .withIdentity({ subject: adminId, email: TEST_ADMIN_EMAIL })
+      .query(api.adminSignals.getCaseAdditions, { paginationOpts: { numItems: 10, cursor: null } });
     // Assert
-    const rows = s.recentCases.filter((c) => c.email === "waiting@example.com");
+    const rows = read.page.filter((c) => c.email === "waiting@example.com");
     expect(rows).toHaveLength(3);
     expect(rows.some((r) => r.employerName === "Sample Co")).toBe(false);
-    expect(rows[0]).toMatchObject({ side: "waiting", number: "IOE0000000001", numberLabel: "I-140 receipt", own: "own case" });
-    expect(rows[1]).toMatchObject({ number: null, missing: "no number yet, dates only", own: "road" });
-    expect(rows[2]).toMatchObject({ kind: "H-1B", number: "I-200-26100-000001", numberLabel: "LCA", own: "own H-1B" });
+    expect(rows[0]).toMatchObject({ side: "waiting", number: "IOE0000000001", numberLabel: "I-140 receipt", own: "another of their own" });
+    expect(rows[1]).toMatchObject({ number: null, missing: "no number yet, dates only", own: "their own" });
+    expect(rows[2]).toMatchObject({ kind: "H-1B", number: "I-200-26100-000001", numberLabel: "LCA", own: "their own visa" });
   });
 });

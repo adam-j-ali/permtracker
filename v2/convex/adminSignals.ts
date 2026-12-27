@@ -16,9 +16,9 @@
  * email addresses and belongs behind it.
  */
 
-import { followKind } from "./lib/followKinds";
+import { namedFollow } from "./lib/followKinds";
 import { v } from "convex/values";
-import { paginationOptsValidator, paginationResultValidator } from "convex/server";
+import { paginationOptsValidator, paginationResultValidator, type PaginationOptions } from "convex/server";
 import { monthLabel } from "./lib/newsletterCompose";
 import { summarizeNewsletter } from "./lib/newsletterSummary";
 import { adminSummaryValidator } from "./lib/newsletterValidators";
@@ -43,17 +43,12 @@ const QUEUE_SHORT: Record<DolQueue, string> = {
   "cw1-oews": "CW-1 wage requests",
 };
 
-/** Newest rows of each subscription list the panel shows. */
-const SUBSCRIPTIONS_SHOWN = 500;
-/** Newest accounts the panel shows. */
-const USERS_SHOWN = 200;
-/** Profiles read to count who signed in this week and to join onto those accounts: every one, with room to grow. */
+/** Rows of each list that getSignals still carries for the page released before the lists were read whole. */
+const NEWEST_KEPT = 500;
+/** Profiles read to count who signed in this week every one, with room to grow. */
 const PROFILES_READ = 5000;
-/** Accounts read to count who accepted the policy version in force: past this the count says it's partial. */
-const POLICY_ACCOUNTS_READ = 5000;
-/** Newest in-app case additions the panel shows. */
-const CASES_SCANNED = 150;
-const CASES_SHOWN = 100;
+/** Accounts read for the counts: past this they say they're partial. */
+const ACCOUNTS_READ = 5000;
 /** The fields that hold a case's number, the first held naming the case, with what each number is. */
 const NUMBER_FIELDS = [
   ["caseNumber", "DOL case"],
@@ -94,31 +89,76 @@ const status = (r: {
 }): SignalSub["status"] =>
   r.unsubscribedAt ? "unsubscribed" : r.confirmedAt ? "confirmed" : "pending";
 
-const subValidator = v.array(
-  v.object({
-    email: v.string(),
-    subject: v.string(),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("confirmed"),
-      v.literal("unsubscribed"),
-    ),
-    createdAt: v.number(),
-    lastNotifiedAt: v.union(v.number(), v.null()),
-    confirmedAt: v.union(v.number(), v.null()),
-    unsubscribedAt: v.union(v.number(), v.null()),
-    alertCount: v.union(v.number(), v.null()),
-    lastSeen: v.union(v.string(), v.null()),
-    source: v.union(v.string(), v.null()),
-  }),
-);
-
-/** The clock fields every subscription table shares. */
-const clock = (r: { confirmedAt?: number; unsubscribedAt?: number; source?: string }) => ({
-  confirmedAt: r.confirmedAt ?? null,
-  unsubscribedAt: r.unsubscribedAt ?? null,
-  source: r.source ?? null,
+const subValidator = v.object({
+  email: v.string(),
+  subject: v.string(),
+  status: v.union(v.literal("pending"), v.literal("confirmed"), v.literal("unsubscribed")),
+  createdAt: v.number(),
+  lastNotifiedAt: v.union(v.number(), v.null()),
+  confirmedAt: v.union(v.number(), v.null()),
+  unsubscribedAt: v.union(v.number(), v.null()),
+  alertCount: v.union(v.number(), v.null()),
+  lastSeen: v.union(v.string(), v.null()),
+  source: v.union(v.string(), v.null()),
 });
+const signupValidator = v.object({ email: v.string(), createdAt: v.number() });
+
+type SubscriptionTable = "caseStatusAlerts" | "dolQueueAlerts" | "bulletinAlerts" | "employerAlerts" | "newsSubscribers";
+
+/** One table's subscriptions, newest first, each row in the panel's shape; `own` says what only this table knows. */
+function subscriptions<T extends SubscriptionTable>(
+  table: T,
+  own: (r: Doc<T>) => Pick<SignalSub, "subject"> & Partial<Pick<SignalSub, "lastNotifiedAt" | "alertCount" | "lastSeen">>,
+) {
+  // Every one of these tables carries the same clock; the compiler can't follow that through a generic table name.
+  const row = (r: Doc<SubscriptionTable>): SignalSub => ({
+    email: r.email,
+    status: status(r),
+    createdAt: r._creationTime,
+    confirmedAt: r.confirmedAt ?? null,
+    unsubscribedAt: r.unsubscribedAt ?? null,
+    source: r.source ?? null,
+    lastNotifiedAt: null,
+    alertCount: null,
+    lastSeen: null,
+    ...own(r as never),
+  });
+  const newestFirst = (ctx: QueryCtx) => ctx.db.query(table as SubscriptionTable).order("desc");
+  return {
+    newest: async (ctx: QueryCtx, n: number) => (await newestFirst(ctx).take(n)).map(row),
+    page: async (ctx: QueryCtx, opts: PaginationOptions) => {
+      const read = await newestFirst(ctx).paginate(opts);
+      return { ...read, page: read.page.map(row) };
+    },
+  };
+}
+
+/** The lists of people who follow something. */
+const SUBSCRIPTIONS = {
+  caseAlerts: subscriptions("caseStatusAlerts", (r) => ({
+    subject: r.caseNumber,
+    lastNotifiedAt: r.lastAlertSentAt ?? null,
+    alertCount: r.alertCount ?? null,
+    lastSeen: r.lastSeenStatus ?? null,
+  })),
+  queueAlerts: subscriptions("dolQueueAlerts", (r) => ({
+    subject: `${QUEUE_SHORT[r.queue ?? "perm"]}, ${monthLabel(r.filingMonth)}`,
+    lastNotifiedAt: r.notifiedAt ?? null,
+    alertCount: r.notifiedAt ? 1 : 0,
+  })),
+  bulletinAlerts: subscriptions("bulletinAlerts", (r) => ({
+    subject: `Visa bulletin, ${r.category} ${r.country}`,
+    lastNotifiedAt: r.lastAlertSentAt ?? null,
+    alertCount: r.alertCount ?? null,
+    lastSeen: r.lastSeenCutoff ?? null,
+  })),
+  employerAlerts: subscriptions("employerAlerts", (r) => ({
+    subject: namedFollow(r.slug, r.employerName, r) ?? (r.scope === "each" ? `${r.employerName}, every case` : r.employerName),
+    lastNotifiedAt: r.lastAlertSentAt ?? null,
+    alertCount: r.alertCount ?? null,
+  })),
+  news: subscriptions("newsSubscribers", () => ({ subject: "Product news" })),
+};
 
 /** One case added in the app, as the admin list shows it. */
 const caseAdditionValidator = v.object({
@@ -137,8 +177,8 @@ const caseAdditionValidator = v.object({
   /** The number that names it, from whichever field holds one, and what that number is. */
   number: v.union(v.string(), v.null()),
   numberLabel: v.union(v.string(), v.null()),
-  /** Whose it is: the person's road, another case of their own, their H-1B, or none of those (a client's). */
-  own: v.union(v.literal("road"), v.literal("own case"), v.literal("own H-1B"), v.null()),
+  /** Whose it is, in the list's words, or null for a client's. */
+  own: v.union(v.literal("their own"), v.literal("another of their own"), v.literal("their own visa"), v.null()),
   household: v.union(v.string(), v.null()),
   /** Why it shows no number, so an empty-looking row says what it holds. */
   missing: v.union(v.string(), v.null()),
@@ -174,7 +214,7 @@ async function caseAdditions(ctx: QueryCtx, cases: Doc<"cases">[]) {
       step: green ? nowStepLabel(c as never) : null,
       number: named ? (c[named[0]] as string) : null,
       numberLabel: named ? named[1] : null,
-      own: c.ownRoad === true ? ("road" as const) : c.ownCase === true ? ("own case" as const) : c.ownVisa === true ? ("own H-1B" as const) : null,
+      own: c.ownRoad === true ? ("their own" as const) : c.ownCase === true ? ("another of their own" as const) : c.ownVisa === true ? ("their own visa" as const) : null,
       household: c.householdRole ?? null,
       missing: named ? null : DATE_FIELDS.some((f) => typeof c[f] === "string" && c[f]) ? "no number yet, dates only" : "no number or dates yet",
     });
@@ -193,11 +233,37 @@ export const getCaseAdditions = query({
   },
 });
 
+/** One list of subscriptions whole, newest first, a page at a time. */
+export const getSubscriptions = query({
+  args: {
+    list: v.union(v.literal("caseAlerts"), v.literal("queueAlerts"), v.literal("bulletinAlerts"), v.literal("employerAlerts"), v.literal("news")),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(subValidator),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    return await SUBSCRIPTIONS[args.list].page(ctx, args.paginationOpts);
+  },
+});
+
+const signup = (u: Doc<"users">) => ({ email: u.email ?? "(no email)", createdAt: u._creationTime });
+
+/** Every account that still stands, newest first, a page at a time. */
+export const getSignups = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(signupValidator),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const read = await ctx.db.query("users").order("desc").paginate(args.paginationOpts);
+    return { ...read, page: read.page.filter((u) => !u.deletedAt).map(signup) };
+  },
+});
+
 export const getSignals = query({
   args: {},
   returns: v.object({
     totals: v.object({
-      users: v.union(v.number(), v.null()),
+      users: v.number(),
       activeLast7d: v.number(),
       signupsLast14d: v.number(),
     }),
@@ -210,108 +276,23 @@ export const getSignals = query({
       acceptedWhenAsked: v.number(),
       partial: v.boolean(),
     }),
-    recentUsers: v.array(
-      v.object({ email: v.string(), createdAt: v.number() }),
-    ),
-    subscriptions: v.object({
-      caseAlerts: subValidator,
-      queueAlerts: subValidator,
-      bulletinAlerts: subValidator,
-      employerAlerts: subValidator,
-      news: subValidator,
-    }),
     newsletter: adminSummaryValidator,
-    recentCases: v.array(caseAdditionValidator),
+    // Read by the page released before getSignups and getSubscriptions: both go once that page has been replaced a day.
+    recentUsers: v.array(signupValidator),
+    subscriptions: v.object({
+      caseAlerts: v.array(subValidator),
+      queueAlerts: v.array(subValidator),
+      bulletinAlerts: v.array(subValidator),
+      employerAlerts: v.array(subValidator),
+      news: v.array(subValidator),
+    }),
   }),
   handler: async (ctx) => {
     await requireAdmin(ctx);
 
     const now = Date.now();
-    const d7 = now - 7 * MS_PER_DAY;
-    const d14 = now - 14 * MS_PER_DAY;
-
-    // Users: newest first. The tables here are small (hundreds of rows);
-    // every collect() below is bounded by the size of the product itself.
-    const users = await ctx.db.query("users").order("desc").take(USERS_SHOWN);
-    const living = users.filter((u) => !u.deletedAt);
-    // Every account read, not the newest few: the panel's own pager and rows-per-page choice cut the list.
-    const recentUsers = living.map((u) => ({
-      email: u.email ?? "(no email)",
-      createdAt: u._creationTime,
-    }));
-
-    // Bounded, not collect(): the panel is a scan surface, not an export.
     const profiles = await ctx.db.query("userProfiles").take(PROFILES_READ);
-    const activeLast7d = profiles.filter(
-      (p) => (p.lastLoginAt ?? 0) > d7,
-    ).length;
-
-    const caseAlerts = (await ctx.db.query("caseStatusAlerts").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
-      (r): SignalSub => ({
-        email: r.email,
-        subject: r.caseNumber,
-        status: status(r),
-        createdAt: r._creationTime,
-        lastNotifiedAt: r.lastAlertSentAt ?? null,
-        ...clock(r),
-        alertCount: r.alertCount ?? null,
-        lastSeen: r.lastSeenStatus ?? null,
-      }),
-    );
-    const queueAlerts = (await ctx.db.query("dolQueueAlerts").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
-      (r): SignalSub => ({
-        email: r.email,
-        subject: `${QUEUE_SHORT[r.queue ?? "perm"]}, ${monthLabel(r.filingMonth)}`,
-        status: status(r),
-        createdAt: r._creationTime,
-        lastNotifiedAt: r.notifiedAt ?? null,
-        ...clock(r),
-        alertCount: r.notifiedAt ? 1 : 0,
-        lastSeen: null,
-      }),
-    );
-    const bulletinAlerts = (await ctx.db.query("bulletinAlerts").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
-      (r): SignalSub => ({
-        email: r.email,
-        subject: `Visa bulletin, ${r.category} ${r.country}`,
-        status: status(r),
-        createdAt: r._creationTime,
-        lastNotifiedAt: r.lastAlertSentAt ?? null,
-        ...clock(r),
-        alertCount: r.alertCount ?? null,
-        lastSeen: r.lastSeenCutoff ?? null,
-      }),
-    );
-    const employerAlerts = (await ctx.db.query("employerAlerts").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
-      (r): SignalSub => ({
-        email: r.email,
-        subject: followKind(r.slug) === "firm" ? `${r.employerName} (law firm)` : followKind(r.slug) === "h1b" ? `${r.employerName} (H-1B filings)` : followKind(r.slug) === "jobs" ? `${r.employerName} (open jobs)` : followKind(r.slug) === "court" ? `${r.employerName} (court)` : r.scope === "each" ? `${r.employerName} (every case)` : r.employerName,
-        status: status(r),
-        createdAt: r._creationTime,
-        lastNotifiedAt: r.lastAlertSentAt ?? null,
-        ...clock(r),
-        alertCount: r.alertCount ?? null,
-        lastSeen: null,
-      }),
-    );
-    const news = (await ctx.db.query("newsSubscribers").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
-      (r): SignalSub => ({
-        email: r.email,
-        subject: "Product news",
-        status: status(r),
-        createdAt: r.createdAt,
-        lastNotifiedAt: null,
-        ...clock(r),
-        alertCount: null,
-        lastSeen: null,
-      }),
-    );
-
-    // In-app case additions, newest first. getCaseAdditions below reads every one, a page at a time.
-    const cases = await ctx.db.query("cases").order("desc").take(CASES_SCANNED);
-    const recentCases = (await caseAdditions(ctx, cases)).slice(0, CASES_SHOWN);
-
-    const everyone = await ctx.db.query("users").take(POLICY_ACCOUNTS_READ);
+    const everyone = await ctx.db.query("users").order("desc").take(ACCOUNTS_READ);
     const accounts = everyone.filter((u) => !u.deletedAt);
     const accepted = accounts.filter((u) => !needsConsent(u.policyAcceptedVersion));
 
@@ -322,23 +303,22 @@ export const getSignals = query({
         accepted: accepted.length,
         // Signing up stamps the version in the same moment; an acceptance a minute later or more was asked for.
         acceptedWhenAsked: accepted.filter((u) => (u.policyAcceptedAt ?? 0) - u._creationTime > MS_PER_MINUTE).length,
-        partial: everyone.length >= POLICY_ACCOUNTS_READ,
+        partial: everyone.length >= ACCOUNTS_READ,
       },
       totals: {
-        users: living.length >= 200 ? null : living.length,
-        activeLast7d,
-        signupsLast14d: living.filter((u) => u._creationTime > d14).length,
+        users: accounts.length,
+        activeLast7d: profiles.filter((p) => (p.lastLoginAt ?? 0) > now - 7 * MS_PER_DAY).length,
+        signupsLast14d: accounts.filter((u) => u._creationTime > now - 14 * MS_PER_DAY).length,
       },
-      recentUsers,
-      subscriptions: {
-        caseAlerts,
-        queueAlerts,
-        bulletinAlerts,
-        employerAlerts,
-        news,
-      },
-      recentCases,
       newsletter: await summarizeNewsletter(ctx),
+      recentUsers: accounts.slice(0, NEWEST_KEPT).map(signup),
+      subscriptions: {
+        caseAlerts: await SUBSCRIPTIONS.caseAlerts.newest(ctx, NEWEST_KEPT),
+        queueAlerts: await SUBSCRIPTIONS.queueAlerts.newest(ctx, NEWEST_KEPT),
+        bulletinAlerts: await SUBSCRIPTIONS.bulletinAlerts.newest(ctx, NEWEST_KEPT),
+        employerAlerts: await SUBSCRIPTIONS.employerAlerts.newest(ctx, NEWEST_KEPT),
+        news: await SUBSCRIPTIONS.news.newest(ctx, NEWEST_KEPT),
+      },
     };
   },
 });
