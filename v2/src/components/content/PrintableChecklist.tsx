@@ -2,6 +2,7 @@
 
 import { useRef, useCallback, useEffect, useState } from "react";
 import { ArrowCounterClockwiseIcon as RotateCcw, ChecksIcon as CheckCheck, PrinterIcon } from "@phosphor-icons/react";
+import { boxesIn, ChecklistTicks, countTicks, type Ticks } from "@/components/content/checklistTicks";
 import { buttonVariants } from "@/components/ui/button";
 
 /**
@@ -13,23 +14,18 @@ function storageKey(title: string): string {
   return `perm-checklist-${slug}`;
 }
 
-/**
- * Read current checkbox state from DOM and persist to localStorage.
- */
-function persistState(container: HTMLDivElement, key: string): boolean[] {
-  const all = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-  const state = Array.from(all).map((c) => c.checked);
+/** Keep the ticks in this browser, in the order the boxes stand. */
+function persistState(container: HTMLDivElement, key: string): void {
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(boxesIn(container).map((box) => box.checked)));
   } catch {
-    // Storage full — ignore
+    // Storage full: the ticks last until the page closes.
   }
-  return state;
 }
 
 /**
- * Wraps checklist content in MDX articles with interactive checkboxes and a print button.
- * - Checkboxes are clickable on screen (MDX renders them disabled by default)
+ * Counts, keeps and prints the ticks of the Markdown checklist inside it (rehypeTaskBoxes draws the boxes). A long one is
+ * split into ChecklistGroups, each with its own picture and count.
  * - Check All / Clear buttons for bulk operations
  * - Progress counter shows checked/total
  * - State persists in localStorage keyed by checklist title
@@ -44,74 +40,37 @@ export default function PrintableChecklist({
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const key = storageKey(title);
-  const [checkedCount, setCheckedCount] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
+  const [ticks, setTicks] = useState<Ticks>({ done: 0, total: 0 });
 
-  /** Recount checked checkboxes from DOM */
-  const recount = useCallback(() => {
-    const container = contentRef.current;
-    if (!container) return;
-    const all = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-    setTotalCount(all.length);
-    setCheckedCount(Array.from(all).filter((c) => c.checked).length);
-  }, []);
-
-  // On mount: enable checkboxes and restore saved state
+  // On mount: put back the ticks this browser kept.
   useEffect(() => {
     const container = contentRef.current;
     if (!container) return;
-
-    const checkboxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-    if (checkboxes.length === 0) return;
-
-    // Restore saved state
-    let saved: boolean[] = [];
     try {
-      const raw = localStorage.getItem(key);
-      if (raw) saved = JSON.parse(raw);
-    } catch {
-      // Corrupted data — ignore
-    }
-
-    checkboxes.forEach((cb, i) => {
-      // Enable the checkbox (MDX disables them by default)
-      cb.disabled = false;
-      cb.style.cursor = "pointer";
-
-      // Restore checked state if saved
-      if (saved[i] !== undefined) {
-        cb.checked = saved[i];
-      }
-
-      // Save on change + recount
-      cb.addEventListener("change", () => {
-        persistState(container, key);
-        recount();
+      const saved: boolean[] = JSON.parse(localStorage.getItem(key) ?? "[]");
+      boxesIn(container).forEach((box, i) => {
+        box.checked = saved[i] ?? box.checked;
       });
-    });
+    } catch {
+      // Storage blocked or unreadable: the list starts as it was written.
+    }
+    setTicks(countTicks(container));
+  }, [key]);
 
-    recount();
-  }, [key, recount]);
+  /** After any tick: keep them all, and count again. */
+  const keepTicks = useCallback(() => {
+    if (!contentRef.current) return;
+    persistState(contentRef.current, key);
+    setTicks(countTicks(contentRef.current));
+  }, [key]);
 
-  const handleCheckAll = useCallback(() => {
-    const container = contentRef.current;
-    if (!container) return;
-    container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((cb) => {
-      cb.checked = true;
+  const setAll = useCallback((checked: boolean) => {
+    if (!contentRef.current) return;
+    boxesIn(contentRef.current).forEach((box) => {
+      box.checked = checked;
     });
-    persistState(container, key);
-    recount();
-  }, [key, recount]);
-
-  const handleClear = useCallback(() => {
-    const container = contentRef.current;
-    if (!container) return;
-    container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((cb) => {
-      cb.checked = false;
-    });
-    persistState(container, key);
-    recount();
-  }, [key, recount]);
+    keepTicks();
+  }, [keepTicks]);
 
   const handlePrint = useCallback(() => {
     const container = contentRef.current;
@@ -121,7 +80,7 @@ export default function PrintableChecklist({
     if (!printWindow) return;
 
     // Sync .checked property to HTML attribute so cloneNode captures it
-    container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((cb) => {
+    boxesIn(container).forEach((cb) => {
       if (cb.checked) {
         cb.setAttribute("checked", "checked");
       } else {
@@ -156,7 +115,8 @@ export default function PrintableChecklist({
       ".content ol li { padding-left: 4px; margin-bottom: 4px; }",
       ".content p { margin-bottom: 8px; color: #333; }",
       ".content strong { font-weight: 700; }",
-      '.content [class*="border-l-4"], .content [class*="not-prose"] { display: none; }',
+      '.content [class*="border-l-4"], .content [class*="not-prose"]:not(summary) { display: none; }',
+      ".content summary { list-style: none; }",
       "footer { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 12px; border-top: 1px solid #ddd; font-size: 10px; color: #999; }",
       "@media print { body { padding: 20px; } @page { margin: 0.6in; } }",
     ].join("\n");
@@ -177,6 +137,9 @@ export default function PrintableChecklist({
     const content = doc.createElement("div");
     content.className = "content";
     const clonedNodes = container.cloneNode(true) as HTMLElement;
+    // Paper shows every part open, without its picture or its count.
+    clonedNodes.querySelectorAll("details").forEach((part) => part.setAttribute("open", ""));
+    clonedNodes.querySelectorAll("summary img, [data-screen-only]").forEach((part) => part.remove());
     while (clonedNodes.firstChild) {
       content.appendChild(doc.adoptNode(clonedNodes.firstChild));
     }
@@ -197,8 +160,8 @@ export default function PrintableChecklist({
     printWindow.print();
   }, [title]);
 
-  const allChecked = totalCount > 0 && checkedCount === totalCount;
-  const noneChecked = checkedCount === 0;
+  const allChecked = ticks.total > 0 && ticks.done === ticks.total;
+  const noneChecked = ticks.done === 0;
 
   const btn = buttonVariants({ variant: "outline" });
 
@@ -207,15 +170,15 @@ export default function PrintableChecklist({
       {/* Toolbar */}
       <div className="mb-4 flex items-center gap-2 flex-wrap">
         {/* Progress counter */}
-        {totalCount > 0 && (
+        {ticks.total > 0 && (
           <span className="mr-auto font-mono text-sm text-muted-foreground">
-            {checkedCount}/{totalCount} done
+            {ticks.done}/{ticks.total} done
           </span>
         )}
 
         <button
           type="button"
-          onClick={handleCheckAll}
+          onClick={() => setAll(true)}
           disabled={allChecked}
           className={btn}
         >
@@ -225,7 +188,7 @@ export default function PrintableChecklist({
 
         <button
           type="button"
-          onClick={handleClear}
+          onClick={() => setAll(false)}
           disabled={noneChecked}
           className={btn}
         >
@@ -243,7 +206,11 @@ export default function PrintableChecklist({
         </button>
       </div>{" "}
 
-      <div ref={contentRef}>{children}</div>
+      <ChecklistTicks.Provider value={ticks}>
+        <div ref={contentRef} onChange={keepTicks}>
+          {children}
+        </div>
+      </ChecklistTicks.Provider>
     </section>
   );
 }
