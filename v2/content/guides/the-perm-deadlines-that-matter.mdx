@@ -2,7 +2,7 @@
 title: "The PERM deadlines that actually matter"
 description: "Four dates fix a PERM case: the wage determination expiry, the 30 to 180 day recruitment window, the quiet period, and the 180 days after certification."
 date: "2026-09-03"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/the-perm-deadlines-that-matter.webp"
 imageAlt: "A wall calendar showing September and October 2007, with October 24 boxed in red"
@@ -15,28 +15,35 @@ seoDescription: "The prevailing wage expiry, the 30 to 180 day recruitment windo
 published: true
 ---
 
-Four PERM dates can't be moved: missing one costs you months, and there's no way to ask for more time. They're all plain arithmetic, so you can work out every one of them in advance. Most of the damage in PERM cases comes from dates nobody computed rather than from anything DOL did.
+Four PERM dates can't be moved: missing one costs you months, and there's no way to ask for more time.
 
-PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) works out the wage determination's expiry and the filing window from your own dates, including whether the determination still closes the window early.
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "The wage determination expires", note: "On a date set by the day DOL issued it" },
+    { picture: "plug", words: "The filing window opens", note: "30 days after the last recruitment step ends" },
+    { picture: "wait", words: "The filing window closes", note: "180 days after the first recruitment step began" },
+    { picture: "certificate", words: "The certification expires", note: "On its 180th calendar day, counting the day of the grant" }
+  ]}
+  note="In order: 20 CFR 656.40(c); 656.17(e) for the window; 656.30(b)(1). The 180th day is the certification date plus 179 days. The date printed on the certification governs if it differs."
+/>
 
-| The deadline | Measured from | The rule |
-|---|---|---|
-| Wage determination expires | the determination date | 20 CFR 656.40(c) |
-| Filing window opens | the last recruitment step, plus 30 days | 20 CFR 656.17(e) |
-| Filing window closes | the first recruitment step, plus 180 days | 20 CFR 656.17(e) |
-| Certification expires | 180 calendar days counting the day of the grant: the certification date plus 179 days. The date printed on the certification governs if it differs | 20 CFR 656.30(b)(1) |
+They're all plain arithmetic, so you can work out every one in advance. PERM Tracker's free [deadline calculator](/tools/perm-deadline-calculator) does it from your own dates, including whether the determination still closes the window early.
 
 ## When does a prevailing wage determination expire?
 
-This is where the chain starts, and it's the one most often described wrongly. A determination isn't valid for a fixed number of days. Under [20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40), how long it lasts depends on when DOL issued it.
+It depends on the day DOL issued it, under [20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40). A determination isn't valid for a fixed number of days.
 
-| Issued between | Valid until |
-|---|---|
-| 2 April and 30 June | 90 days after the determination |
-| 1 July and 31 December | 30 June of the following year |
-| 1 January and 1 April | 30 June of the same year |
+<BarsFigure
+  label="How long a determination lasts, by the day it was issued"
+  bars={[
+    { label: "April 2 to June 30", sub: "Valid for 90 days", value: 90, text: "3 months", tone: "orange" },
+    { label: "July 1 to December 31", sub: "Valid until June 30 of the next year", value: 364, text: "6 to 12 months", tone: "blue" },
+    { label: "January 1 to April 1", sub: "Valid until June 30 of the same year", value: 180, text: "3 to 6 months", tone: "yellow" }
+  ]}
+  counted="Each bar is the longest a determination from those months can last."
+/>
 
-So a determination issued in September is good for roughly nine months, and one issued in May is good for about three. The same employer with the same job can get a very different amount of room to begin recruitment. If you've been told a wage determination lasts a year, that's the July-to-December case being repeated as if it were the rule.
+So a determination issued in September is good for roughly nine months, and one issued in May for about three. If you've been told a wage determination lasts a year, that's the July-to-December case being repeated as if it were the rule.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/the-perm-deadlines-that-matter-section-g.webp"
@@ -48,9 +55,17 @@ So a determination issued in September is good for roughly nine months, and one 
   step={1}
 />
 
-Recruitment has to begin while the determination is still valid. The rule asks employers to "file their applications or begin the recruitment period" inside the validity period, and either one is enough. Recruitment that began on or after the determination date can be filed after the determination expires, as long as it's inside the 180-day window.
+Recruitment has to begin while the determination is still valid. The rule asks employers to "file their applications or begin the recruitment period" inside the validity period, and either one is enough.
 
-The Board of Alien Labor Certification Appeals read it that way en banc in *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011). Recruitment begun before the determination was issued is the exception, and has to be filed while the determination is valid.
+<Fork
+  ask="When did recruitment begin?"
+  ways={[
+    { when: "While the wage was valid", then: "You can file after it expires", note: "As long as it's inside the 180-day window", tint: "good", picture: "news" },
+    { when: "Before DOL issued it", then: "You have to file before it expires", note: "Or before the 180 days end, whichever comes first", tint: "wait", picture: "wait" }
+  ]}
+/>
+
+The Board of Alien Labor Certification Appeals read it that way en banc in *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011).
 
 If the determination lapses before recruitment begins, the employer files a fresh ETA-9141 and rejoins DOL's wage queue. Check with the attorney on the case before relying on a filing after the expiry.
 
@@ -60,28 +75,39 @@ It's the window for filing the application: it opens 30 days after the last recr
 
 <FilingWindowFigure />
 
-The window for filing the application has two edges, and they're measured from two different events. That's the part that trips people.
-
-- It **opens** 30 days after the last recruitment step ends.
-- It **closes** 180 days after the first recruitment step started.
-
-Subtract one from the other and you get the real constraint on recruitment itself: every step has to be finished by day 150, or the 30-day wait won't fit before the window shuts. Recruitment that runs long delays the filing, and it can close the window entirely.
-
-The wage determination adds a second ceiling in one situation only: when recruitment began before the determination was issued. Then the window also closes when the determination expires, whichever comes first. Recruitment begun inside the determination's validity isn't cut short by its expiry.
+The two edges are measured from two different events, and that's the part that trips people. Every step has to be finished by day 150, or the 30-day wait won't fit before the window shuts. Recruitment that runs long delays the filing, and it can close the window entirely.
 
 ## Why the quiet period denies cases
 
-The 30 days after the last recruitment step is the quiet period, and it's the deadline people cross in the wrong direction. Every other date on this page punishes being late. This one punishes being early.
+The 30 days after the last recruitment step are the quiet period. Every other date on this page punishes being late, and this one punishes being early.
 
-Filing on day 29 draws a denial, with no warning or request for evidence first. Refiling means a new application with a new filing date. Since the filing date is the priority date, an avoidable denial here can move somebody back years in the visa queue while the case itself looks like it only lost a few months.
+<DayLine
+  start="The last recruitment step ends"
+  open
+  spans={[
+    { to: 30, tick: "Day 30", when: "The quiet period", what: "Filing now draws a denial, with no warning or request for evidence first.", tint: "bad" },
+    { to: 60, when: "After it", what: "The PERM can be filed, until the window closes.", tint: "good" }
+  ]}
+/>
+
+Refiling means a new application with a new filing date, and the filing date is the priority date. So an avoidable denial here can move somebody back years in the visa queue, while the case itself looks like it only lost a few months.
 
 The quiet period exists so the employer can consider applicants who responded near the end of recruitment. Filing early is treated as evidence that consideration didn't happen.
 
 ## The 180 days after certification
 
-Once DOL certifies the application, [20 CFR 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30) gives 180 calendar days to file it with an I-140. Those are calendar days rather than business days, and the regulation has no extension mechanism in it.
+Once DOL certifies the application, [20 CFR 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30) gives 180 calendar days to file it with an I-140. Weekends and holidays count, and the regulation has no way to extend it.
 
-This is the most expensive deadline in the process, because missing it doesn't send you back a step. It sends you back to the beginning. That means a new wage determination, new recruitment, a new quiet period, a new wait in DOL's queue and a new priority date. Somebody with a 2023 priority date and a lapsed certification restarts in 2026 with a 2026 one.
+<DayLine
+  start="The day DOL certifies the PERM"
+  open
+  spans={[
+    { to: 180, tick: "Day 180", when: "The certification is good", what: "The employer can file the I-140 with it.", tint: "good" },
+    { to: 240, when: "After that", what: "The PERM can't be used, and the case goes back to the beginning.", tint: "bad" }
+  ]}
+/>
+
+It's the most expensive deadline in the process. Somebody with a 2023 priority date and a lapsed certification restarts in 2026 with a 2026 one.
 
 The employer is the petitioner at both stages. So a certification can sit with a company that has moved on, while the worker can't file anything despite having the most to lose.
 
@@ -89,14 +115,15 @@ The employer is the petitioner at both stages. So a certification can sit with a
 
 Not all four are equally bad. Here's what each one costs.
 
-| What you miss | What has to be done again | What survives |
-|---|---|---|
-| Wage determination expiry, before recruitment begins | The wage request, then the wait in DOL's wage queue | Nothing yet: recruitment hadn't started |
-| 180 days from first recruitment | All recruitment: the job order, both Sunday ads, the notice of filing | The wage determination, if it's still valid |
-| The quiet period, by filing early | The application, after a denial. New filing date, so a new priority date | The recruitment, if it's still inside its 180 days |
-| 180 days after certification | Everything. Wage determination, recruitment, filing, priority date | Nothing from the PERM stage |
-
-The pattern worth remembering: the two recruitment-side deadlines cost you work, and the two at either end of the process cost you your place in line.
+<Fork
+  ask="Which one was missed?"
+  ways={[
+    { when: "The wage expired before recruiting began", then: "Ask DOL for the wage again", note: "And wait in its wage queue. Nothing else is lost, since recruitment hadn't started", picture: "coins" },
+    { when: "180 days passed since the first step", then: "Recruit again", note: "The job order, both Sunday ads and the notice of filing. The wage determination survives if it's still valid", picture: "news" },
+    { when: "It was filed inside the quiet 30 days", then: "File again, after a denial", note: "With a new filing date, so a new priority date. The recruitment survives inside its 180 days", picture: "email" },
+    { when: "The 180 days to file the I-140 ran out", then: "Start over", note: "The wage, the recruitment, the filing and the priority date. Nothing from the PERM stage survives", picture: "certificate" }
+  ]}
+/>
 
 ## Working them out
 
@@ -118,10 +145,10 @@ If you don't know the determination date, it's on DOL's record for the wage requ
 
 The deadlines are fixed. Almost nothing else about a PERM case is.
 
-- DOL's decision date depends on a queue, and the queue moves. Where we do publish an estimated decision window, it's graded against real outcomes on the [estimate scorecard](/estimate-scorecard), in the open.
-- Proper recruitment is a separate question. These dates tell you a filing is timely. They say nothing about whether the ads ran in the right paper, whether the notice was posted where it should have been, or whether the file survives an audit.
-- This guide sticks to the standard set of steps. A professional occupation needs three additional recruitment steps with their own timing, and supervised recruitment runs on different rules entirely. Neither is covered here.
-- The employer's intentions are its own. A certification is permission to file and doesn't commit anyone to filing. The 180 days run either way.
+- DOL's decision date depends on a queue, and the queue moves. Where we publish an estimated decision window, it's graded against real outcomes on the [estimate scorecard](/estimate-scorecard), in the open.
+- These dates tell you a filing is timely. They say nothing about whether the ads ran in the right paper, whether the notice was posted where it should have been, or whether the file survives an audit.
+- A professional occupation needs three additional recruitment steps with their own timing, and supervised recruitment runs on different rules entirely. Neither is covered here.
+- A certification is permission to file and doesn't commit the employer to filing. The 180 days run either way.
 
 None of this is legal advice. It's the arithmetic, which is the part you can check yourself.
 

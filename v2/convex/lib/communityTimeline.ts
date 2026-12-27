@@ -464,11 +464,11 @@ export const INTERVIEW_FOR = [
 export type InterviewForId = (typeof INTERVIEW_FOR)[number]["id"];
 
 /**
- * Whether a shared timeline may keep who the interview was for. Off until the Privacy Policy's "Timelines You Share"
- * names it (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer
- * drops it (timelineTextFields), every save refuses it (validateTimeline), and no read hands one back.
+ * Whether a shared timeline may keep who the interview was for: the Privacy Policy's "Timelines You Share" names it
+ * (policy-covers-switches.test.ts holds this to that text). Were it off, the form wouldn't ask, the HTTP layer would
+ * drop it (timelineTextFields), every save would refuse it (validateTimeline), and no read would hand one back.
  */
-export const INTERVIEW_FOR_OPEN = false as boolean;
+export const INTERVIEW_FOR_OPEN = true as boolean;
 
 /** A tick on a held interview: USCIS often sees a marriage or family case's I-130 and I-485 at one appointment. */
 export const INTERVIEW_COVERED = [{ id: "both", label: "One interview covered both the I-130 and the I-485" }] as const;

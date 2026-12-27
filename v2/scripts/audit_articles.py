@@ -96,6 +96,17 @@ def asserted(body, m):
         return False
     return True
 
+TAG = re.compile(r"<[A-Za-z/][^<>]*>")
+#: A drawn figure's own words, in its props; a picture's description, caption and credit aren't the article's text.
+FIGURE_WORDS = re.compile(r'(?<!alt=)(?<!caption=)(?<!credit=)(?<!creditHref=)(?<!src=)"([^"]*\s[^"]*)"')
+
+
+def word_count(body: str) -> int:
+    """The words a reader reads: the text, and what the drawn figures say."""
+    said = " ".join(w for tag in TAG.findall(body) for w in FIGURE_WORDS.findall(tag))
+    return len(re.findall(r"\b\w+\b", f"{TAG.sub(' ', body)} {said}"))
+
+
 def frontmatter(text):
     if not text.startswith("---"):
         return None, text
@@ -349,9 +360,9 @@ def main():
                 frag = body[max(0, m.start()-40):m.start()+40].replace("\n", " ")
                 problems.append((rel, f"{why}: ...{frag.strip()}..."))
 
-        # A guide that answers one question (tagged "situation") is done when the question is: its figures are drawn by
-        # components this count can't see. The floor there catches a stub, never a short answer.
-        words = len(re.findall(r"\b\w+\b", re.sub(r"<[^>]+>", " ", body)))
+        # A guide that answers one question (tagged "situation") is done when the question is: the floor there catches a
+        # stub, never a short answer.
+        words = word_count(body)
         floor = 250 if '"situation"' in fm.get("tags", "") else 500
         if words < floor:
             problems.append((rel, f"only {words} words (floor {floor})"))
@@ -362,6 +373,11 @@ def main():
     seen = sum(1 for pat, _ in BANNED if re.search(pat, bodyp, re.I))
     print(f"control: a planted line trips {seen} of {len(BANNED)} rules "
           f"({'ok' if seen >= 3 else 'DETECTOR BROKEN'})")
+
+    drawn = word_count('Two words <Fork ask="Which way back?" ways={[{ when: "Refile" }]} /><Shot alt="a dark page" />')
+    print(f"control: a figure's words count and a picture's don't ({'ok' if drawn == 5 else 'COUNTER BROKEN'})")
+    if seen < 3 or drawn != 5:
+        problems.append(("the check itself", "a control above failed, so its other answers can't be trusted"))
 
     problems += question_problems(files, drafts)
     problems += guide_link_problems(drafts)

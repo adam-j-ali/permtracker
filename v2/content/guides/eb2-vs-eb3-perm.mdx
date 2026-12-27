@@ -2,7 +2,7 @@
 title: "EB-2 or EB-3: what's the difference?"
 description: "The same PERM can lead to an EB-2 or an EB-3 I-140, and the job's requirements decide which. Both India lines in October 2026, and what a downgrade needs."
 date: "2026-09-08"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/eb2-vs-eb3-perm.webp"
 imageAlt: "Graduates throw their square caps into the air under a white tent at a business school commencement in Hyderabad, India"
@@ -18,33 +18,48 @@ published: true
 
 A PERM doesn't have a category. The I-140 filed on it does, and USCIS assigns it from what the job requires as written on the ETA-9089. What the worker happens to hold beyond that doesn't count.
 
-A master's-degree holder in a job that requires a bachelor's is an EB-3 case. That single fact explains most of the confusion, and most of the strategy. PERM Tracker's free [EB-2 vs EB-3 tool](/tools/eb2-vs-eb3) sets the two lines side by side for your country and priority date, with how many people stand ahead of you in each.
+<Fork
+  ask="What does the job on the ETA-9089 require?"
+  ways={[
+    { when: "An advanced degree, or a bachelor's plus five years", then: "EB-2", picture: "cap" },
+    { when: "A bachelor's, two years of training, or less", then: "EB-3", note: "Even if you hold a master's", picture: "practice" }
+  ]}
+  note="8 CFR 204.5(k) for EB-2 and 204.5(l) for EB-3."
+/>
 
-<Callout type="info" title="The job's minimum requirements decide the category">
-8 CFR 204.5(k) for EB-2 and 204.5(l) for EB-3 both test the position's requirements as stated on the labor certification. The worker has to meet them. Exceeding them changes nothing.
-</Callout>
+You have to meet those requirements, and exceeding them changes nothing. So a master's-degree holder in a job that requires a bachelor's is an EB-3 case.
+
+PERM Tracker's free [EB-2 vs EB-3 tool](/tools/eb2-vs-eb3) sets the two lines side by side for your country and priority date, with how many people stand ahead of you in each.
 
 ## The two categories
 
 EB-2 is for jobs that require an advanced degree, a bachelor's plus five years of progressive experience, or exceptional ability. EB-3 covers jobs that require a bachelor's, two years of training or experience, or less.
 
-<ComparisonTable
-  headers={["", "EB-2", "EB-3"]}
-  rows={[
-    ["Rule", "8 CFR 204.5(k)", "8 CFR 204.5(l)"],
-    ["Job requires", "An advanced degree, or a bachelor's plus five years of progressive experience, or exceptional ability", "A bachelor's (professional), two years of training or experience (skilled), or less (other workers)"],
-    ["Worker must", "Hold what the job requires", "Hold what the job requires"],
-    ["Annual numbers", "28.6% of the employment-based total, plus any unused EB-1", "28.6%, plus any unused EB-1 and EB-2. Other workers are capped within it"],
-    ["Cutoff behaviour", "Retrogresses hard for India and China, and often current elsewhere", "Sometimes ahead of EB-2 for India and China, sometimes behind. The order has flipped more than once"],
-    ["Self-petition", "The national interest waiver", "None"]
+<SideBySide
+  sides={[
+    { name: "EB-2" },
+    { name: "EB-3" }
   ]}
+  rows={[
+    { what: "The job requires", cells: ["An advanced degree, a bachelor's plus five years of progressive experience, or exceptional ability", "A bachelor's (professional), two years of training or experience (skilled), or less (other workers)"] },
+    { what: "Its share of the year's visa numbers", cells: ["28.6%, plus any that EB-1 leaves unused", "28.6%, plus any that EB-1 and EB-2 leave unused. Other workers are capped within it"] },
+    { what: "Its cutoff for India and China", cells: ["Goes backwards hard", "Sometimes ahead of EB-2, sometimes behind. The order has flipped more than once"] },
+    { what: "Without an employer", cells: [{ text: "Yes, by the national interest waiver", tint: "good" }, { text: "No", tint: "bad" }] }
+  ]}
+  note="The shares are of the employment-based total, under INA 203(b)."
 />
 
-The five-years rule matters more than it looks. A bachelor's degree followed by five years of progressive experience in the specialty counts as an advanced degree for EB-2, but only if the job as certified requires it. Writing the requirement onto the ETA-9089 raises the bar for U.S. applicants too, and DOL tests whether the requirement is normal for the occupation.
+The five-years rule matters more than it looks. A bachelor's followed by five years of progressive experience in the specialty counts as an advanced degree for EB-2, but only if the job as certified requires it.
+
+Writing that onto the ETA-9089 raises the bar for U.S. applicants too, and DOL tests whether the requirement is normal for the occupation.
 
 ## Where the queues differ
 
-Both categories get the same share of the annual employment-based total under INA 203(b), and unused numbers fall down from EB-1 to EB-2 to EB-3. For most countries both are current most of the time. For India and China the cutoffs are years back in both, and which one is ahead changes: there have been bulletins where EB-3 India stood ahead of EB-2 India, and a wave of downgrade petitions followed each time.
+Both categories get the same share of the year's visa numbers. What differs is each one's cutoff, the priority date it has reached for your country of birth.
+
+<BulletinRowsNow categories={["EB2", "EB3"]} />
+
+For India and China the cutoffs are years back in both, and which one is ahead changes. There have been bulletins where EB-3 India stood ahead of EB-2 India, and a wave of downgrade petitions followed each time.
 
 [Your place in the green card line](/tools/i485-queue-position#bulletin) shows both categories for each country over every bulletin since October 2014, including the months where the order reversed, and how many applicants USCIS had pending ahead of a date in each.
 
@@ -52,56 +67,88 @@ Both categories get the same share of the annual employment-based total under IN
 
 A second I-140 in the other category can be filed on the same certified PERM, as long as the job's requirements support that category, and it keeps the original priority date under 8 CFR 204.5(e). That's the whole mechanism behind an EB-3 downgrade: the same PERM, a second petition, the old date, a different cutoff.
 
-Two things it doesn't do. It doesn't change the PERM, so a job that requires a bachelor's can't be upgraded to EB-2 by petition alone. That needs a new PERM for a job that requires more. And it doesn't create a second priority date. There's one, and it's retained.
-
-## The downgrade question for India, on the October 2026 bulletin
-
-Downgrading means filing a second I-140, in EB-3, for someone who already has an EB-2 petition, because the EB-3 cutoff for their country is ahead. Here are the two India lines side by side, read on October 16, 2026:
-
-<ComparisonTable
-  headers={["India", "EB-2", "EB-3"]}
+<SideBySide
+  sides={[
+    { name: "Down to EB-3", picture: "folder" },
+    { name: "Up to EB-2", picture: "stamp" }
+  ]}
   rows={[
-    ["Final action date, October 2026 bulletin", "Nov 1, 2013", "Jan 1, 2014"],
-    ["Dates for filing, October 2026 bulletin", "Jan 15, 2015", "Jan 15, 2015"],
-    ["Times it went backwards or shut since October 2014", "10, most recently July 2026", "6, most recently July 2023"],
-    ["Approved petitions waiting for a visa number (primary applicants, June 2026)", "356,360", "106,214"],
-    ["I-485s pending, visa number available (August 5, 2026)", "0", "2,506 to 3,028"],
-    ["I-485s pending, waiting for a visa number (August 5, 2026)", "27,785 to 28,226", "13,395"],
+    { what: "What it takes", cells: ["A second I-140 on the same PERM", "A new PERM, for a job that requires more. A petition alone can't do it"] },
+    { what: "Your priority date", cells: [{ text: "The same one, kept", tint: "good" }, { text: "The same one, kept", tint: "good" }] }
   ]}
 />
 
-In the October 2026 bulletin, EB-3 India's final action date was two months ahead of EB-2's, and its line of approved petitions was far shorter. Neither fact says which will move faster next year: the order has flipped before, and [the EB-2 or EB-3 tool](/tools/eb2-vs-eb3) sets both lines against your own priority date and says when the counts can't tell them apart.
+Neither one creates a second priority date. There's one, and it's retained.
 
-What a downgrade needs, in order:
+## The downgrade question for India, on the October 2026 bulletin
 
-<StepByStep>
-<Step number={1} title="A job that supports EB-3">
-The certified PERM's requirements have to fit an EB-3 classification under 8 CFR 204.5(l), such as the bachelor's degree a professional petition calls for. Whether a given job fits is the attorney's call.
-</Step>
-<Step number={2} title="A new I-140 in EB-3, on the same certified PERM">
-The employer files it. There's no form for converting the old petition. The EB-2 I-140 stays in place.
-</Step>
-<Step number={3} title="The priority date carries over">
-Under [8 CFR 204.5(e)(1)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-204/subpart-A/section-204.5), an approved petition "accords the alien the priority date of the approved petition for any subsequently filed petition" in EB-1, EB-2 or EB-3, and with several approved petitions the earliest date applies. It's lost only if USCIS revokes the approval for fraud, a revoked or invalidated labor certification, or a material error.
-</Step>
-<Step number={4} title="A pending I-485 moves by a transfer request">
-USCIS's Policy Manual covers moving a pending I-485 to a new basis (Volume 7, Part A, Chapter 8). It says "the priority date must be current for the category the applicant wishes to use," judged on the date the request is filed, and that changing categories on a new I-140 "resets the adjudication clock for purposes of portability eligibility," so 180 days start again before job portability applies.
-</Step>
-</StepByStep>
+Downgrading means filing a second I-140, in EB-3, for someone who already has an EB-2 petition, because the EB-3 cutoff for their country is ahead.
+
+<SideBySide
+  sides={[
+    { name: "EB-2 India" },
+    { name: "EB-3 India" }
+  ]}
+  rows={[
+    { what: "Final action date", cells: ["Nov 1, 2013", "Jan 1, 2014"] },
+    { what: "Date for filing", cells: ["Jan 15, 2015", "Jan 15, 2015"] },
+    { what: "Went backwards or shut since October 2014", cells: ["10 times, most recently July 2026", "6 times, most recently July 2023"] },
+    { what: "I-485s pending with a visa number available", cells: ["0", "2,506 to 3,028"] },
+    { what: "I-485s pending without one", cells: ["27,785 to 28,226", "13,395"] }
+  ]}
+  note="The dates are the October 2026 bulletin's, read on October 16, 2026. The I-485s are USCIS's count on August 5, 2026."
+/>
+
+<BarsFigure
+  label="Approved petitions waiting for a visa number"
+  bars={[
+    { label: "EB-2 India", value: 426158, text: "426,158", tone: "orange" },
+    { label: "EB-3 India", value: 108955, text: "108,955", tone: "blue" }
+  ]}
+  counted="USCIS's count as of September 2026. It counts the workers and leaves out their families."
+/>
+
+In the October 2026 bulletin, EB-3 India's final action date was two months ahead of EB-2's, and its line of approved petitions was far shorter.
+
+Neither fact says which will move faster next year: the order has flipped before, and [the EB-2 or EB-3 tool](/tools/eb2-vs-eb3) sets both lines against your own priority date and says when the counts can't tell them apart.
+
+Here's what a downgrade needs, in order.
+
+<StopsFigure
+  stops={[
+    { picture: "practice", words: "A job that fits EB-3", note: "The certified PERM's requirements have to support it, such as the bachelor's degree a professional petition calls for" },
+    { picture: "folder", words: "A new I-140 in EB-3", note: "The employer files it on the same certified PERM. The EB-2 I-140 stays in place" },
+    { picture: "date", words: "The same priority date", note: "With several approved petitions, the earliest date applies" },
+    { picture: "signpost", words: "A pending I-485 moves on request", note: "The date must be current in the new category. The 180 days before you can change jobs start again" }
+  ]}
+  note="In order: 8 CFR 204.5(l); no form converts the old petition; 8 CFR 204.5(e)(1); USCIS Policy Manual, Volume 7, Part A, Chapter 8."
+/>
+
+The priority date is lost only if USCIS revokes the approval for fraud, a revoked or invalidated labor certification, or a material error. Whether a given job fits EB-3 is the attorney's call.
+
+<FinePrint summary="The rules, word for word">
+
+Under [8 CFR 204.5(e)(1)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-204/subpart-A/section-204.5), an approved petition "accords the alien the priority date of the approved petition for any subsequently filed petition" in EB-1, EB-2 or EB-3.
+
+On moving a pending I-485 to a new basis, USCIS's Policy Manual says "the priority date must be current for the category the applicant wishes to use," judged on the date the request is filed. It says changing categories on a new I-140 "resets the adjudication clock for purposes of portability eligibility."
+
+</FinePrint>
 
 Whether a downgrade is worth it for a particular case, and what it means for a pending application, is a question for the attorney on the case. Nothing here is legal advice.
 
 ## What the record can show
 
-[The I-140 trends page](/tools/i140-trends) shows receipts, approvals and denials for each category by quarter, which is where a downgrade wave is visible as a jump in EB-3 receipts. [The filters on PERM wages by job](/perm-wages#explore) show what certified PERM jobs in an occupation required and paid, which is the practical answer to whether an EB-2 requirement is normal for the role.
+[The I-140 trends page](/tools/i140-trends) shows receipts, approvals and denials for each category by quarter, which is where a downgrade wave is visible as a jump in EB-3 receipts.
+
+[The filters on PERM wages by job](/perm-wages#explore) show what certified PERM jobs in an occupation required and paid, which is the practical answer to whether an EB-2 requirement is normal for the role.
 
 ## What this comparison can't tell you
 
 This comparison can't tell you whether your job's requirements are supportable at EB-2, which category will move first for your country next year, or whether a downgrade is worth its fee.
 
-- Whether your job's requirements are supportable at EB-2. DOL's normal-requirements test and USCIS's reading of the ETA-9089 are both judgments on the specific job.
-- Which category will move first for your country next year. The history shows how often the order changed, but it doesn't say when it'll change again.
-- Whether a downgrade is worth its fee. A second I-140 costs the same as the first, the asylum program fee included. [The fees calculator](/tools/green-card-fees) prices it.
+- DOL's normal-requirements test and USCIS's reading of the ETA-9089 are both judgments on the specific job.
+- The history shows how often the order changed, but it doesn't say when it'll change again.
+- A second I-140 costs the same as the first, the asylum program fee included. [The fees calculator](/tools/green-card-fees) prices it.
 
 ## Related
 
