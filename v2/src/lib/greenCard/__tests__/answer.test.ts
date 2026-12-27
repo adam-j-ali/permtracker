@@ -6,7 +6,7 @@ import { longWait, stepAnswer } from "../answer";
 const today = "2026-12-26";
 const perm = { id: "perm", name: "PERM" } as const;
 const i485 = { id: "i485", name: "I-485" } as const;
-const win = (from: string, to: string, likely: string | null = null) => ({ started: "2026-06-15", from, to, likely, today });
+const win = (from: string, to: string, likely: string | null = null) => ({ step: "perm" as const, started: "2026-06-15", from, to, likely, today });
 
 describe("stepAnswer", () => {
   it("prints the likeliest day large, and the range under it", () => {

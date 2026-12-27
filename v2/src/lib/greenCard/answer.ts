@@ -101,6 +101,7 @@ export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: 
 
 /** A road's window as the bar and the answer read it, counted from the day its wait began. */
 export const stepWindow = (w: RoadWindow, started: string | null): StepWindow => ({
+  step: w.step,
   started: w.started ?? started,
   startedAs: w.startedAs,
   from: w.from,

@@ -14,6 +14,7 @@ import {
 import type { Icon } from "@phosphor-icons/react";
 
 import { Sparkline } from "@/components/data/Sparkline";
+import { roadStepColors } from "@/components/status/stage-visuals";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { readTrend } from "@/lib/figureTrend";
@@ -26,15 +27,15 @@ import { cn } from "@/lib/utils";
  * which way it moved on the right. The whole row opens the step's page. One object with rules between its rows, never a
  * card each: eight dark cards down a page read as eight things of the same weight, and took nine phone screens.
  */
-const MARK: Record<string, { Icon: Icon; tile: string }> = {
-  h1b: { Icon: BriefcaseIcon, tile: "bg-foreground text-background" },
-  pwd: { Icon: CurrencyDollarIcon, tile: "bg-stage-pwd text-white" },
-  perm: { Icon: SealCheckIcon, tile: "bg-stage-eta9089 text-black" },
-  i140: { Icon: FileTextIcon, tile: "bg-stage-i140 text-white" },
-  bulletin: { Icon: CalendarDotsIcon, tile: "bg-foreground text-background" },
-  i485: { Icon: IdentificationCardIcon, tile: "bg-stage-i485 text-white" },
-  consular: { Icon: AirplaneTiltIcon, tile: "bg-stage-consular text-white" },
-  "uscis-day": { Icon: PulseIcon, tile: "bg-foreground text-background" },
+const MARK: Record<string, Icon> = {
+  h1b: BriefcaseIcon,
+  pwd: CurrencyDollarIcon,
+  perm: SealCheckIcon,
+  i140: FileTextIcon,
+  bulletin: CalendarDotsIcon,
+  i485: IdentificationCardIcon,
+  consular: AirplaneTiltIcon,
+  "uscis-day": PulseIcon,
 };
 
 const LONG_MONTH = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/g;
@@ -71,7 +72,8 @@ export function RoadBoard({ cards, className }: { cards: readonly RoadCard[]; cl
 
 function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: number; last: boolean }) {
   const stop = STOP[card.key] ?? { name: card.h.label, question: "" };
-  const mark = MARK[card.key] ?? { Icon: FileTextIcon, tile: "bg-foreground text-background" };
+  const Mark = MARK[card.key] ?? FileTextIcon;
+  const { fill, onFill } = roadStepColors(card.key);
   const answer = answerOf(card.key, card.h);
   const moved = answer.trend ? readTrend(answer.trend) : null;
   // "12 of 15 moved forward": the count is the figure, its words sit small under it.
@@ -91,8 +93,8 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
         href={card.h.href}
         className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_auto_1.25rem] lg:gap-x-4 lg:py-5"
       >
-        <span aria-hidden="true" className={cn("row-span-3 grid size-10 place-items-center border-2 border-foreground lg:size-11", mark.tile)}>
-          <mark.Icon weight="bold" className="size-5 lg:size-6" />
+        <span aria-hidden="true" className={cn("row-span-3 grid size-10 place-items-center border-2 border-foreground lg:size-11", fill, onFill)}>
+          <Mark weight="bold" className="size-5 lg:size-6" />
         </span>{" "}
         <span className="self-center font-heading text-lg font-bold leading-tight group-hover:underline lg:text-xl">
           <KeepWhole>{stop.name}</KeepWhole>

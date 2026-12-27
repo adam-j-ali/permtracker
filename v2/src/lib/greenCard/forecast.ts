@@ -402,7 +402,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     if (w) nowWindow = stepWindow(w, started);
     else {
       const posted = roadStepWindow(stepFigures, main as EstimateCaseDates, nowId, today);
-      if (posted) nowWindow = { started, from: posted.from, to: posted.to, likely: null, opens: posted.opens };
+      if (posted) nowWindow = { step: nowId, started, from: posted.from, to: posted.to, likely: null, opens: posted.opens };
     }
   }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
@@ -410,7 +410,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     nvc = nvcOwnDay(main, input.nvc, today);
     if (nvc) nowLine = nvc.line;
     if (nvc && !nvc.reach.reached)
-      nowWindow = { started: nvc.sent, startedAs: nvcStartedAs(nvc.key), from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
+      nowWindow = { step: nowId, started: nvc.sent, startedAs: nvcStartedAs(nvc.key), from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
   }
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   if (!nowLine && nowId && dol.step !== nowId) {
@@ -421,18 +421,18 @@ export function homeForecast(input: ForecastInput): Forecast {
       if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) nowLine = "Your priority date is current in the newest bulletin.";
       else if (w) {
         nowLine = `Likely current ${w}.`;
-        if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
+        if (d.window) nowWindow = { step: nowId, started, from: d.window.low, to: d.window.high, likely: null };
       }
     } else if (d.window && d.window.high < today && end && run.kind === "plan") {
       // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
       // the step a case stands at.
       nowLine = `Most cases are past this step by ${monthYear(d.window.high.slice(0, 7)) ?? d.window.high}.`;
-      nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
+      nowWindow = { step: nowId, started, from: d.window.low, to: d.window.high, likely: null };
       run = runPlan(main, nowId, input.plan, dol, perDay, today, end);
       fromToday = true;
     } else if (w && END_WORD[nowId]) {
       nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
-      if (d.window) nowWindow = { started, startedAs: START_WORD[nowId], from: d.window.low, to: d.window.high, likely: null };
+      if (d.window) nowWindow = { step: nowId, started, startedAs: START_WORD[nowId], from: d.window.low, to: d.window.high, likely: null };
     }
   }
   // Past the bulletin with no I-485 in: why the way is open. What to do about it is the to-do's (doNow.ts).

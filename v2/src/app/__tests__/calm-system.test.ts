@@ -194,6 +194,11 @@ describe("token contrast", () => {
       expect(fails).toEqual([]);
     });
 
+    it(`${theme}: every stage's fill reads at 3:1 on the page, where a bar draws the days waited`, () => {
+      const stages = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular"].map((s) => t[`stage-${s}`]!);
+      for (const fill of stages) expect(contrast(fill, t.background!)).toBeGreaterThanOrEqual(3);
+    });
+
     it(`${theme}: a control's outline reads at 3:1 on every surface`, () => {
       for (const s of SURFACES) expect(contrast(t.input!, t[s]!)).toBeGreaterThanOrEqual(3);
     });
