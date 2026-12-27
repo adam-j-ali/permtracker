@@ -10,6 +10,7 @@ import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFig
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
 import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
 import { RfiFigure } from "@/components/figures/rfi-path/RfiFigure";
+import { ExplainerFilm } from "@/components/home/ExplainerFilm";
 import { TwoTracks } from "@/components/how-perm/TwoTracks";
 import { WhoDoesWhat } from "@/components/how-perm/WhoDoesWhat";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
@@ -19,6 +20,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 import { bulletinMonthLabel, cutoffLabel } from "@/lib/bulletinNext";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { aboutMonths } from "@/lib/board";
+import { FILM_WAITING } from "@/lib/constants/films";
 import { getBulletinBoard } from "@/lib/db/bulletin";
 import { getPlanReading } from "@/lib/db/planFigures";
 import { doc, getFreshness, type Risk } from "@/lib/db/publicData";
@@ -285,6 +287,13 @@ export default async function HowPermWorksPage() {
       <PageSection id="road" title="10. The whole road" foldOnPhone foldLine="Every step on one line, with its time and fee today.">
         <JourneyNow />{" "}
         <More href="/methodology">How these figures are made</More>
+      </PageSection>{" "}
+
+      <PageSection id="film" title="Follow your own case">
+        <Lines>
+          <p>This short film shows what a free account does with your dates.</p>
+        </Lines>{" "}
+        <ExplainerFilm film={FILM_WAITING} className="mt-4 max-w-3xl" />
       </PageSection>{" "}
 
       <StageClosingBox stage="perm" source="how-perm-works" className="mt-10" />

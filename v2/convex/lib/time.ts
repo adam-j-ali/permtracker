@@ -169,3 +169,12 @@ export function easternMidnight(day: string): number {
 export function easternDaysBack(now: number, days: number): number {
   return easternMidnight(dayFromNumber(dayNumber(easternDay(now)) - days));
 }
+
+/** How far off a day is: "in 3 days", "Tomorrow", "2 days overdue". */
+export function formatRelativeDays(daysUntil: number): string {
+  if (daysUntil === 0) return "Today";
+  if (daysUntil === 1) return "Tomorrow";
+  if (daysUntil === -1) return "Yesterday";
+  if (daysUntil < 0) return `${Math.abs(daysUntil)} days overdue`;
+  return `in ${daysUntil} days`;
+}

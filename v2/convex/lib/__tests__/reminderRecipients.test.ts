@@ -670,9 +670,9 @@ describe("which of the day's reminders the second person gets", () => {
 describe("the email's subject", () => {
   it("names the deadlines and the case", () => {
     expect(reminderCopySubject(1, 0, "Software Engineer", "Acme Corp")).toBe(
-      "1 PERM deadline needs your attention: Software Engineer at Acme Corp",
+      "1 deadline needs your attention: Software Engineer at Acme Corp",
     );
-    expect(reminderCopySubject(2, 2, "Analyst", "Initech")).toBe("2 PERM deadlines are overdue: Analyst at Initech");
+    expect(reminderCopySubject(2, 2, "Analyst", "Initech")).toBe("2 deadlines are overdue: Analyst at Initech");
   });
 
   it("keeps a long title and employer short", () => {
@@ -681,9 +681,9 @@ describe("the email's subject", () => {
 
   it("calls the case \"a PERM case\" when its words read like a link or a phone number, as the invitation does", () => {
     expect(reminderCopySubject(1, 0, "Verify at irs-refund.example", "Acme Corp")).toBe(
-      "1 PERM deadline needs your attention: a PERM case",
+      "1 deadline needs your attention: a PERM case",
     );
-    expect(reminderCopySubject(1, 0, "Analyst", "Call (800) 555-0199")).toBe("1 PERM deadline needs your attention: a PERM case");
+    expect(reminderCopySubject(1, 0, "Analyst", "Call (800) 555-0199")).toBe("1 deadline needs your attention: a PERM case");
   });
 });
 

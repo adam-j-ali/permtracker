@@ -2,7 +2,7 @@
 title: "What a consulate's interview wait counts"
 description: "It differs at every consulate. See the State Department's posted wait for yours, which visas it covers, and why it isn't the green card interview."
 date: "2026-12-24"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/visa-interview-wait-at-your-consulate.webp"
 imageAlt: "Two drawings side by side: a signpost with arrows pointing different ways, and a calendar with one day marked"
@@ -21,13 +21,29 @@ The wait is different at every consulate, so look up yours. PERM Tracker's [visa
 
 It's the time until the next interview appointment for a visitor, student or work visa.
 
-H, L, O, P and Q work visas share one column in State's table. The table leaves out people who qualify for an interview waiver. State updates it about once a month. State's [own page](https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html) is the authority on any one consulate.
+<SideBySide
+  sides={[{ name: "In State's table" }, { name: "Not in it" }]}
+  rows={[
+    { what: "Visas", cells: ["Visitor, student and work visas. H, L, O, P and Q share one column", "Immigrant visas, the kind that leads to a green card"] },
+    { what: "People", cells: ["Those who need an interview", "Those who qualify for an interview waiver"] }
+  ]}
+/>
+
+State updates it about once a month. State's [own page](https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html) is the authority on any one consulate.
 
 ## Is this the green card interview?
 
 No. State's table has no immigrant visa column.
 
-The National Visa Center schedules immigrant visa interviews. State posts its [NVC timeframes](https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html) for that side, and [NVC processing times](/nvc-processing-times) keeps every week of them. PERM Tracker's [consulates page](/consular-posts) shows where each consulate stands on immigrant visa scheduling.
+<Fork
+  ask="Which visa is it?"
+  ways={[
+    { when: "Visitor, student or work", then: "State's wait table", note: "Posted for every consulate", tint: "flat" },
+    { when: "An immigrant visa", then: "The National Visa Center", note: "It schedules the interview", tint: "flat" }
+  ]}
+/>
+
+For an immigrant visa, State posts the center's [timeframes](https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html), and [NVC processing times](/nvc-processing-times) keeps every week of them. PERM Tracker's [consulates page](/consular-posts) shows where each consulate stands on immigrant visa scheduling.
 
 State has also paused many immigrant visa interviews since late August 2026. The [interview pause guide](/guides/immigrant-visa-interview-pause) says who it reaches.
 

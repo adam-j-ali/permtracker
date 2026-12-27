@@ -2,7 +2,7 @@
 title: "Do you have to have filed taxes to get an I-485 approved?"
 description: "What the I-485 instructions, USCIS's Policy Manual and the IRS say about tax returns: what's on the document list, who must file and what gets weighed."
 date: "2026-12-22"
-updated: "2026-12-22"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/taxes-and-i485-approval.webp"
 imageAlt: "The first page of IRS Form 1040, the US individual income tax return, for 2026"
@@ -17,39 +17,77 @@ published: true
 
 Tax returns aren't on the I-485's general document list, but an officer can weigh whether you've met your tax obligations.
 
-This page answers from what U.S. Citizenship and Immigration Services (USCIS) and the Internal Revenue Service (IRS) publish, read on December 22, 2026. It isn't advice about your case. Once you've filed your I-485, look up its receipt number in PERM Tracker's [USCIS case status check](/uscis-case-status) to follow it.
+This page answers from what U.S. Citizenship and Immigration Services (USCIS) and the Internal Revenue Service (IRS) publish, read on December 22, 2026. It isn't advice about your case. Once you've filed, PERM Tracker's [USCIS case status check](/uscis-case-status) follows your I-485 by its receipt number.
 
 ## What the I-485 asks for
 
-The general list of documents doesn't include tax returns. It asks for things such as photos, ID, a birth certificate, proof of how you entered and police records ([I-485 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-485instr.pdf), edition 09/18/26). A few categories list tax records among their evidence, such as a physician's national interest waiver.
+The general list of documents doesn't include tax returns. It asks for things such as photos, ID, a birth certificate, proof of how you entered and police records ([I-485 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-485instr.pdf), edition 09/18/26).
 
-The [form itself](https://www.uscis.gov/sites/default/files/document/forms/i-485.pdf) asks one question that mentions taxes: whether you've ever renounced US citizenship to avoid them. In the section on public charge, unpaid taxes count among your household's debts, along with mortgages, car loans and card balances.
+<Fork
+  ask="Which category is yours?"
+  ways={[
+    { when: "Most categories", then: "No tax returns on the list", tint: "flat" },
+    { when: "A few categories", then: "Tax records are part of the evidence", note: "A physician's national interest waiver is one", tint: "wait" }
+  ]}
+/>
+
+The [form itself](https://www.uscis.gov/sites/default/files/document/forms/i-485.pdf) asks one question that mentions taxes: whether you've ever renounced US citizenship to avoid them. In its public charge section, unpaid taxes count among your household's debts, along with mortgages, car loans and card balances.
 
 ## What an officer can weigh
 
-Approving an I-485 is partly the officer's judgment, and tax compliance is one of the factors. USCIS's [Policy Manual on discretion](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-10) lists "Compliance with tax laws" as a positive factor and "Failure to meet tax obligations" as a negative one. Officers weigh all of a person's factors together, with no single fixed test.
+Approving an I-485 is partly the officer's judgment, and taxes are one of the things weighed.
 
-Tax records can also come up for a different reason. When checking for unauthorized work, an officer may review income tax records, pay stubs and W-2 forms ([Policy Manual, unauthorized employment](https://www.uscis.gov/policy-manual/volume-7-part-b-chapter-6)).
+<Fork
+  ask="Have you met your tax obligations?"
+  ways={[
+    { when: "Yes", then: "It counts for you", note: "\"Compliance with tax laws\"", tint: "good" },
+    { when: "No", then: "It counts against you", note: "\"Failure to meet tax obligations\"", tint: "bad" }
+  ]}
+  note="USCIS Policy Manual, volume 7, part A, chapter 10."
+/>
+
+Officers weigh all of a person's factors together, with no single fixed test ([Policy Manual on discretion](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-10)).
+
+Tax records can also come up when an officer checks for unauthorized work. The officer may review income tax records, pay stubs and W-2 forms ([Policy Manual, unauthorized employment](https://www.uscis.gov/policy-manual/volume-7-part-b-chapter-6)).
 
 ## Who the IRS says must file
 
-Filing and owing are different things: you can have to file a return even when you owe nothing. For US citizens and resident aliens, whether you must file depends on your income, filing status, age and whether someone claims you as a dependent ([IRS Publication 501](https://www.irs.gov/publications/p501)).
+Filing and owing are different things: you can have to file a return even when you owe nothing.
 
-If you aren't a citizen, the IRS treats you as a resident for tax purposes only if you meet the [green card test or the substantial presence test](https://www.irs.gov/individuals/international-taxpayers/determining-an-individuals-tax-residency-status). Nonresidents follow [different rules](https://www.irs.gov/individuals/international-taxpayers/taxation-of-nonresident-aliens). A nonresident student on an F, J, M or Q visa must file Form 1040-NR only if they have income that's subject to tax.
+<Fork
+  ask="Are you a resident for taxes?"
+  ways={[
+    { when: "Yes, or a citizen", then: "It depends on your numbers", note: "Your income, filing status and age, and whether someone claims you as a dependent", tint: "flat" },
+    { when: "No", then: "Other rules apply", note: "A student on an F, J, M or Q visa files Form 1040-NR only with income that's taxed", tint: "flat" }
+  ]}
+/>
+
+If you aren't a citizen, you're a resident for taxes only if you meet the [green card test or the substantial presence test](https://www.irs.gov/individuals/international-taxpayers/determining-an-individuals-tax-residency-status).
+
+The IRS explains both: [who must file](https://www.irs.gov/publications/p501) in Publication 501, and [the rules for nonresidents](https://www.irs.gov/individuals/international-taxpayers/taxation-of-nonresident-aliens).
 
 ## If you work for yourself
 
-Self-employment has its own filing line: the IRS says you must file if your net earnings from it were $400 or more. You may also have to pay estimated taxes each quarter ([IRS self-employed tax center](https://www.irs.gov/businesses/small-businesses-self-employed/self-employed-individuals-tax-center)).
+The IRS says you must file once your net earnings from self-employment reach $400. You may also have to pay estimated taxes each quarter ([IRS self-employed tax center](https://www.irs.gov/businesses/small-businesses-self-employed/self-employed-individuals-tax-center)).
 
 ## When an affidavit of support needs a return
 
-Most employment-based applicants don't file Form I-864, the affidavit of support, while most family cases do. An employment case needs one when a relative filed the I-140 or owns five percent or more of the business that did, in the situations the [I-864 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-864instr.pdf) set out.
+Most family cases need Form I-864, the affidavit of support, and most employment cases don't. An employment case needs one when a relative filed the I-140, or owns five percent or more of the business that did, in the situations the [I-864 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-864instr.pdf) set out.
 
-When an I-864 is needed, its sponsor sends an IRS transcript or copy of their return for the most recent tax year. A sponsor who had to file and didn't must file the late returns and send them. One whose income was too low to have to file explains that in writing.
+The sponsor's most recent tax year goes with the form:
+
+<Fork
+  ask="Did the sponsor file that year's return?"
+  ways={[
+    { when: "Yes", then: "Send it", note: "An IRS transcript, or a copy of the return", tint: "good" },
+    { when: "No, but had to", then: "File it late, then send it", tint: "bad" },
+    { when: "No, and didn't have to", then: "Explain that in writing", note: "The income was too low to have to file", tint: "flat" }
+  ]}
+/>
 
 ## Getting a tax transcript
 
-You can get your own transcripts from the IRS online or by mail, including a letter verifying you didn't file ([Get your tax records and transcripts](https://www.irs.gov/individuals/get-transcript)). Keeping copies of your returns with your other I-485 papers means they're ready if USCIS asks.
+The IRS gives you your own transcripts online or by mail, and a letter saying you didn't file if that's the case ([Get your tax records and transcripts](https://www.irs.gov/individuals/get-transcript)). Keep copies of your returns with your other I-485 papers, so they're ready if USCIS asks.
 
 ## What to do next
 

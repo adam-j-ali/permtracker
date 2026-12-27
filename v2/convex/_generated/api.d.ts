@@ -296,6 +296,7 @@ import type * as lib_mailPages from "../lib/mailPages.js";
 import type * as lib_mailRows from "../lib/mailRows.js";
 import type * as lib_maskedEmail from "../lib/maskedEmail.js";
 import type * as lib_matchWords from "../lib/matchWords.js";
+import type * as lib_missedReminders from "../lib/missedReminders.js";
 import type * as lib_monthAlerts from "../lib/monthAlerts.js";
 import type * as lib_months from "../lib/months.js";
 import type * as lib_movedFrom from "../lib/movedFrom.js";
@@ -941,6 +942,7 @@ declare const fullApi: ApiFromModules<{
   "lib/mailRows": typeof lib_mailRows;
   "lib/maskedEmail": typeof lib_maskedEmail;
   "lib/matchWords": typeof lib_matchWords;
+  "lib/missedReminders": typeof lib_missedReminders;
   "lib/monthAlerts": typeof lib_monthAlerts;
   "lib/months": typeof lib_months;
   "lib/movedFrom": typeof lib_movedFrom;

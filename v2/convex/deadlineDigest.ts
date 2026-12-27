@@ -138,10 +138,12 @@ const RETRY_AFTER_MS = 30 * MS_PER_MINUTE;
  * Daily: create per-deadline in-app notifications and send ONE consolidated
  * digest email per user. Trigger + dedup come from getCasesNeedingReminders;
  * this only reshapes the email output from per-deadline to per-user.
+ *
+ * `since`, by hand after a stretch of failed runs: its first day, whose missed reminders go too (lib/missedReminders.ts).
  */
 export const runDeadlineReminders = internalAction({
-  args: { retry: v.optional(v.literal(true)) },
-  handler: async (ctx, { retry }): Promise<{ processed: number; emailsScheduled: number }> => {
+  args: { retry: v.optional(v.literal(true)), since: v.optional(v.string()) },
+  handler: async (ctx, { retry, since }): Promise<{ processed: number; emailsScheduled: number }> => {
     // Config health check. The email blocklist is a permanent suppression list
     // sourced from the BLOCKED_EMAILS env var; if that var goes missing the
     // list silently empties and previously blocked people start receiving mail
@@ -180,12 +182,12 @@ export const runDeadlineReminders = internalAction({
     const reminders: DeadlineReminder[] = [];
     try {
       for (const made of await ctx.runQuery(internal.scheduledJobs.reminderReads)) {
-        reminders.push(...(await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { made, ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) })));
+        reminders.push(...(await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { made, ...(nvc ? { nvc } : {}), ...(again ? { again } : {}), ...(since ? { since } : {}) })));
       }
     } catch (error) {
       // Convex never runs an action twice by itself, and a reminder is due on its one day, so a failed read is tried
       // again in half an hour, once. A run skips what an earlier one sent (existingKeys).
-      if (!retry) await ctx.scheduler.runAfter(RETRY_AFTER_MS, internal.deadlineDigest.runDeadlineReminders, { retry: true });
+      if (!retry) await ctx.scheduler.runAfter(RETRY_AFTER_MS, internal.deadlineDigest.runDeadlineReminders, { retry: true, ...(since ? { since } : {}) });
       throw error;
     }
 

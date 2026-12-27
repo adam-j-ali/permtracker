@@ -2,7 +2,7 @@
 title: "Approved I-140 sent to NVC by mistake: filing the I-485 in the US"
 description: "USCIS sent your approved I-140 to the National Visa Center? You can still file the I-485 in the US: tell NVC, and pay it no fees."
 date: "2026-12-07"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i140-sent-to-nvc-by-mistake.webp"
 imageAlt: "The front of the USCIS Application Support Center at 153-01 Jamaica Avenue in Queens, New York, a brick building with a white sign reading Application Support Center over its glass doors"
@@ -49,11 +49,22 @@ The [I-485 timeline](/guides/i485-timeline-each-step) shows each step.
 
 Three moves can cost you the petition or your money: a withdrawal, the wrong form, and a year of silence with NVC.
 
-| Don't | Why |
-|---|---|
-| Ask NVC to withdraw the case | That cancels the petition itself. NVC says: "To withdraw a petition, you must submit a signed written statement requesting that the petition be withdrawn." An employer's withdrawal sent to USCIS within 180 days of approval revokes an employment-based petition (8 CFR 205.1(a)(3)(iii)(C)). |
-| Use Form I-824 to bring the petition back | Its listed uses don't include that. One does the reverse: "If you are requesting USCIS to send your approved immigrant visa petition to the NVC, select Item Number 1.d." |
-| Stay silent with NVC for a year | That's how a petition gets lost. |
+<SideBySide
+  sides={[{ name: "What you'd do" }, { name: "What it does" }]}
+  rows={[
+    { what: "A withdrawal", cells: ["Ask NVC to withdraw the case", { text: "It cancels the petition itself", tint: "bad" }] },
+    { what: "The wrong form", cells: ["File Form I-824 to bring the petition back", { text: "Its listed uses send a petition to NVC. None brings one back", tint: "bad" }] },
+    { what: "Silence", cells: ["Tell NVC nothing for a year", { text: "The petition can be lost", tint: "bad" }] }
+  ]}
+/>
+
+<FinePrint summary="What NVC, the form and the rule say">
+
+- NVC on withdrawing: "To withdraw a petition, you must submit a signed written statement requesting that the petition be withdrawn."
+- An employer's withdrawal that reaches USCIS within 180 days of approval revokes an employment-based petition (8 CFR 205.1(a)(3)(iii)(C)).
+- Form I-824's listed uses include the reverse move: "If you are requesting USCIS to send your approved immigrant visa petition to the NVC, select Item Number 1.d."
+
+</FinePrint>
 
 ## Can you still file the I-485?
 
@@ -64,32 +75,64 @@ Yes. The I-485 instructions set two conditions, and neither depends on where the
 
 ## Who brings the petition back
 
-USCIS does, and you don't have to fetch it. Each office has its own part:
+USCIS does, and you don't have to fetch it.
 
-| Who | What it does |
-|---|---|
-| NVC | "If you respond that you plan to adjust your status, NVC will hold your file until a USCIS office requests it." State's manual says it "should return the petition to USCIS with a note or cover memorandum indicating that the applicant is seeking to adjust status in the United States" (9 FAM 504.13-2). |
-| USCIS | An officer orders the petition before deciding the I-485. If it isn't in the file, "the officer should hold the final adjudication of the adjustment application in abeyance in order to locate the underlying petition" (USCIS Policy Manual). |
+<StopsFigure
+  stops={[
+    { picture: "email", words: "You tell NVC you're adjusting", note: "In writing" },
+    { picture: "folder", words: "NVC holds your file", note: "Until a USCIS office asks for it" },
+    { picture: "find", words: "A USCIS officer orders it", note: "Before deciding your I-485" },
+    { picture: "stamp", words: "The I-485 is decided", note: "Once the petition is in the file" }
+  ]}
+/>
 
-So expect your I-485 to wait while that happens. No official page says how long.
+So expect your I-485 to wait while the petition travels. No official page says how long.
+
+<FinePrint summary="What each office's own page says">
+
+- NVC: "If you respond that you plan to adjust your status, NVC will hold your file until a USCIS office requests it."
+- State's manual says NVC "should return the petition to USCIS with a note or cover memorandum indicating that the applicant is seeking to adjust status in the United States" (9 FAM 504.13-2).
+- USCIS's Policy Manual, when the petition isn't in the file: "the officer should hold the final adjudication of the adjustment application in abeyance in order to locate the underlying petition."
+
+</FinePrint>
 
 ## Why it went there
 
-Part 4 of the I-140 asks where you'll finish the process: by adjusting status in the US, or at a consulate abroad. If the box says you'll adjust, the petition was sent to NVC in error.
+Part 4 of the I-140 asks where you'll finish the process, and that answer decides where the petition goes.
 
-USCIS is meant to keep it. The rule says the petition "will be retained by the Service for consideration with the application for permanent residence (Form I-485)" (8 CFR 204.5(n)(1)). State's manual names this exact case, where "USCIS forwarded the petition to the Department in error."
+<Fork
+  ask="What does Part 4 say?"
+  ways={[
+    { when: "You'll adjust in the US", then: "USCIS should have kept it", note: "It went to NVC in error", tint: "bad" },
+    { when: "You'll go to a consulate", then: "It belongs at NVC", note: "You can still choose to adjust, and tell NVC so", tint: "flat" }
+  ]}
+/>
+
+The rule says the petition "will be retained by the Service for consideration with the application for permanent residence (Form I-485)" (8 CFR 204.5(n)(1)). State's manual names this exact case, where "USCIS forwarded the petition to the Department in error."
 
 ## The one-year rule, and why telling NVC matters
 
 US law ends a visa case at NVC when the person doesn't apply for the visa in time, and that takes the petition with it.
 
-| The rule | What it says |
-|---|---|
-| INA 203(g) | State "shall terminate the registration of any alien who fails to apply for an immigrant visa within one year following notification to the alien of the availability of such visa." |
-| 8 CFR 205.1(a)(1) | When State does that, the I-140's approval is revoked, and you'd need a new petition. The rule on keeping a priority date for a later petition doesn't list this as a reason to lose it (8 CFR 204.5(e)(2)). |
-| State's manual | It protects you if you chose to adjust on the petition, or "took action (such as filing an I-485) within one year of visa availability." |
+<DayLine
+  start="State says a visa is available"
+  open
+  spans={[
+    { to: 365, tick: "One year", when: "Within a year", what: "Apply for the visa, or file the I-485 and tell NVC. Either protects the petition.", tint: "good" },
+    { to: 470, when: "After a year of nothing", what: "State ends the case. The I-140's approval is revoked, and you'd need a new petition.", tint: "bad" }
+  ]}
+  note="INA 203(g) and 8 CFR 205.1(a)(1)."
+/>
 
-NVC has to know, though, which is what the note in step 2 is for. Its own follow-up form has an answer for it: "I have adjusted status."
+NVC has to know, which is what the note in step 2 is for. Its own follow-up form has an answer for it: "I have adjusted status."
+
+<FinePrint summary="The law and State's manual, word for word">
+
+- INA 203(g): State "shall terminate the registration of any alien who fails to apply for an immigrant visa within one year following notification to the alien of the availability of such visa."
+- State's manual protects you if you chose to adjust on the petition, or "took action (such as filing an I-485) within one year of visa availability."
+- The rule on keeping a priority date for a later petition doesn't list this kind of revocation as a reason to lose it (8 CFR 204.5(e)(2)).
+
+</FinePrint>
 
 ## What the official pages don't say
 
@@ -105,6 +148,8 @@ No USCIS or State Department page we read covers these. Ask an immigration attor
 
 Each was read on Dec 7, 2026, from the agency's own page.
 
+<FinePrint summary="The forms, manuals and rules, with links">
+
 - USCIS, [Form I-485 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-485instr.pdf), edition 09/18/26.
 - USCIS, [Policy Manual, Volume 7, Part A, Chapter 6](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-6), current as of Nov 20, 2026.
 - USCIS, [Form I-824 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-824instr.pdf), edition 04/01/24, and [the fee schedule, Form G-1055](https://www.uscis.gov/sites/default/files/document/forms/g-1055.pdf), edition 11/30/26.
@@ -112,6 +157,8 @@ Each was read on Dec 7, 2026, from the agency's own page.
 - State Department, [9 FAM 504.13](https://fam.state.gov/fam/09FAM/09FAM050413.html), dated June 21, 2024.
 - [8 CFR 204.5](https://www.ecfr.gov/current/title-8/section-204.5) and [8 CFR 205.1](https://www.ecfr.gov/current/title-8/section-205.1), on eCFR.
 - [INA 203(g), 8 U.S.C. 1153(g)](https://www.govinfo.gov/content/pkg/USCODE-2023-title8/html/USCODE-2023-title8-chap12-subchapII-partI-sec1153.htm), on govinfo.
+
+</FinePrint>
 
 ## Related
 

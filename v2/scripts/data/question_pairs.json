@@ -62,6 +62,12 @@
       "reason": "A worker reading an audit letter, and an employer keeping the file."
     },
     {
+      "a": "/blog/perm-audit-what-it-means",
+      "b": "/guides/perm-audit-response",
+      "verdict": "distinct",
+      "reason": "The post tells a worker whether an audit is bad news; the guide is the employer's deadline and what to send."
+    },
+    {
       "a": "/blog/perm-processing-times-2026",
       "b": "/guides/dol-average-vs-your-wait",
       "verdict": "distinct",

@@ -66,7 +66,7 @@ export default function TermsPage() {
         <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 26, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 27, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -360,7 +360,7 @@ export default function TermsPage() {
             <p className="text-soft leading-relaxed mt-4">
               <strong>Five files are open for non-commercial use.</strong> The visa bulletin archive,
               the history of DOL&rsquo;s processing-times readings, PERM decisions by month, the history of
-              wage requests waiting at DOL, and USCIS online filings decided by form and month, offered on{" "}
+              wage requests waiting at DOL, and USCIS cases decided by form and month, offered on{" "}
               <Link href="/open-data" className="link">
                 Open data
               </Link>

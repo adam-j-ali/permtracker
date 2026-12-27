@@ -298,17 +298,6 @@ export function formatDateForDisplay(dateStr: string): string {
 }
 
 /**
- * Format relative days for display (e.g., "2 days ago", "in 3 days").
- */
-export function formatRelativeDays(daysUntil: number): string {
-  if (daysUntil === 0) return "Today";
-  if (daysUntil === 1) return "Tomorrow";
-  if (daysUntil === -1) return "Yesterday";
-  if (daysUntil < 0) return `${Math.abs(daysUntil)} days overdue`;
-  return `in ${daysUntil} days`;
-}
-
-/**
  * The weekly summary's first line: the week's most urgent thing in one sentence, above the tiles (overdue first, then
  * the next seven days, then the seven after). Null when nothing falls in the two weeks: nothing to say, say nothing,
  * since the tiles already show the zeros.

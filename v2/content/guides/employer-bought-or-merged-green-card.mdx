@@ -2,7 +2,7 @@
 title: "Your employer was bought: what happens to your case"
 description: "A merger or sale doesn't always end a green card case. When a successor can use the PERM and I-140, and what happens to your H-1B."
 date: "2026-12-25"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/employer-bought-or-merged-green-card.webp"
 imageAlt: "A fountain pen resting on an open spiral notebook on a wooden table"
@@ -24,19 +24,46 @@ Look up the new company in PERM Tracker's [PERM employer records](/perm-employer
 
 A successor can use the old company's certified PERM, and it files an amended I-140 to rely on an approval the old company already had.
 
-USCIS sets this out in [volume 6 of its Policy Manual](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-3). A successor may also file a first I-140 on the old company's certified PERM, within the certification's validity period.
+<Fork
+  ask="What did the old company have?"
+  ways={[
+    { when: "A certified PERM only", then: "A first I-140, filed on that PERM", note: "While the certification is still valid", tint: "flat" },
+    { when: "An approved I-140", then: "An amended I-140", note: "Filed by the new company", tint: "flat" }
+  ]}
+  note="USCIS Policy Manual, volume 6, part E, chapter 3."
+/>
+
+USCIS sets this out in [volume 6 of its Policy Manual](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-3).
 
 ## The three things the successor proves
 
 The job is the same one, every requirement is met from the priority date onward, and ownership really passed from the old company to the new one.
 
-**The same job.** Pay rate, metro area, duties and requirements must still match the certified PERM. A raise that came with time is fine. The job also has to stay open until you get the green card. USCIS says it ends if the old company stops operating before the sale and you're no longer needed, or if the business lapses for a long stretch after it.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "employer", words: "The same job", note: "Pay rate, metro area, duties and requirements match the certified PERM. A raise that came with time is fine" },
+    { picture: "cap", words: "Every requirement", note: "You had the education and experience the day the PERM was filed. The old company could pay the wage from then until the sale, and the new one can after" },
+    { picture: "folder", words: "The transfer", note: "Described and documented, for example with the merger or purchase agreement" }
+  ]}
+/>
 
-**Every requirement, from the start.** The successor shows that you had the education and experience on the day the PERM was filed. It also shows the old company could pay the offered wage from then until the sale, and that the new one can pay it afterward.
+The successor doesn't have to take on every right and debt of the old company.
 
-**The transfer.** The petition has to describe and document it, for example with the merger or purchase agreement. The successor doesn't have to take on every right and debt of the old company.
+The job also has to stay open until you get the green card. USCIS says it ends if the old company stops operating before the sale and you're no longer needed, or if the business lapses for a long stretch after it.
 
-If those can't be shown, the new company starts over with a new PERM. There's one more way for a case that's far along: with an approved I-140 and an I-485 pending 180 days or more, it can move to a new job in the same or a similar occupation. That's the third of the [three 180-day clocks](/guides/three-180-day-clocks).
+If those can't be shown, the new company starts over with a new PERM. A case that's far along has one more way.
+
+<Fork
+  ask="Can the new company show all of it?"
+  ways={[
+    { when: "Yes", then: "Your case carries on", tint: "good" },
+    { when: "No", then: "A new PERM", tint: "bad" },
+    { when: "No, with an I-485 far along", then: "It can move to a new job", note: "Once it's been pending 180 days, with an approved I-140, in the same or a similar occupation", tint: "wait" }
+  ]}
+/>
+
+That last one is the third of the [three 180-day clocks](/guides/three-180-day-clocks).
 
 ## When nothing needs filing
 
@@ -48,14 +75,26 @@ You may still need to show later, with your I-485 or at the consulate, that it's
 
 The law says no amended H-1B petition is needed when a new company takes over the old one's interests and obligations and your terms of work stay the same.
 
-That's [8 U.S.C. 1184(c)(10)](https://www.law.cornell.edu/uscode/text/8/1184). The Labor Department's rule also lets the new company keep using the old labor condition applications for the workers it takes on. It has to keep a list of them, and put a sworn statement accepting the old obligations in the [public access file](https://www.law.cornell.edu/cfr/text/20/655.730).
+<Fork
+  ask="What's the new company doing?"
+  ways={[
+    { when: "Keeping you on the same terms", then: "No new petition", tint: "good" },
+    { when: "Extending your stay, or hiring", then: "New filings", tint: "wait" },
+    { when: "Moving you to another place", then: "A rule of its own", tint: "wait" }
+  ]}
+  note="8 U.S.C. 1184(c)(10) and 20 CFR 655.730."
+/>
 
-It needs new filings to hire a new H-1B worker or to extend yours. A move to a new place of work has [its own rule](/guides/h1b-worksite-change-amended-petition).
+The first is [8 U.S.C. 1184(c)(10)](https://www.law.cornell.edu/uscode/text/8/1184). For a move, read [when an H-1B needs an amended petition](/guides/h1b-worksite-change-amended-petition).
+
+The Labor Department's rule also lets the new company keep using the old labor condition applications for the workers it takes on. It has to keep a list of them, and put a sworn statement accepting the old obligations in the [public access file](https://www.law.cornell.edu/cfr/text/20/655.730).
 
 ## What to ask your employer
 
 Ask who the petitioner will be, whether your job or location changes, and when the lawyer will file for the successor.
 
-Ask for copies of the approval notices you're entitled to see. If the deal doesn't carry the case over, the [priority date rules](/guides/priority-date-retention-new-employer) decide what you keep.
+- Get copies of the approval notices you're entitled to see.
+- If your PERM is still waiting at the Labor Department when the sale happens, raise it with the lawyer early. That case has questions of its own, and this guide doesn't settle them.
+- If the deal doesn't carry the case over, the [priority date rules](/guides/priority-date-retention-new-employer) decide what you keep.
 
-A case still waiting at the Labor Department when the sale happens raises its own questions that this guide doesn't settle. Raise it with the lawyer early. This isn't legal advice.
+This isn't legal advice.

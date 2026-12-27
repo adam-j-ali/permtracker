@@ -179,7 +179,7 @@ describe("adding a second person to a case's reminders", () => {
       recipientId: row!._id,
       items: [{ deadlineType: "PWD expiration", deadlineDate: "2026-12-01", daysUntil: 7, urgency: "urgent" }],
     });
-    expect(sent[0]!.subject).toBe("1 PERM deadline needs your attention: a PERM case");
+    expect(sent[0]!.subject).toBe("1 deadline needs your attention: a PERM case");
     expect(JSON.stringify(sent[0])).not.toContain("irs-refund");
   });
 
@@ -200,7 +200,7 @@ describe("adding a second person to a case's reminders", () => {
       sent = [];
       await t.action(internal.reminderRecipients.sendCopy, { recipientId: row!._id, items });
       const mail = sent[0]!;
-      expect(mail.subject, title).toBe("1 PERM deadline needs your attention: a PERM case");
+      expect(mail.subject, title).toBe("1 deadline needs your attention: a PERM case");
       expect(mail.text, title).toContain("Deadline reminders for a PERM case");
       expect(mail.html, title).toContain("a PERM case");
       expect(JSON.stringify(mail), title).not.toContain(i === 0 ? "irs-refund" : "555-0199");
@@ -1272,7 +1272,7 @@ describe("the second person's daily reminders", () => {
     expect(sent).toHaveLength(1);
     const mail = sent[0]!;
     expect(mail.to).toBe("para@firm.example");
-    expect(mail.subject).toBe("1 PERM deadline needs your attention: Robotics Engineer at ACME Robotics");
+    expect(mail.subject).toBe("1 deadline needs your attention: Robotics Engineer at ACME Robotics");
     for (const words of ["PWD expiration", "Robotics Engineer at ACME Robotics", "You confirmed these reminders."]) {
       expect(mail.text).toContain(words);
     }

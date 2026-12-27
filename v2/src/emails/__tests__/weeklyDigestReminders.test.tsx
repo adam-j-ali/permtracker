@@ -39,7 +39,7 @@ describe("the weekly email with today's reminders", () => {
     const html = await render(WeeklyDigest({ digestContent: only, reminders: [due] }));
     expect(html.indexOf("Your reminders today (1)")).toBeLessThan(html.indexOf(roads[0]!.title));
     expect(html).not.toContain("Your deadlines");
-    expect(digestSubject(only, [due])).toBe("1 PERM deadline needs your attention, and your journey this week");
+    expect(digestSubject(only, [due])).toBe("I-129 RFE response due in 7 days, and your journey this week");
   });
 
   it("is the same email as before with none", async () => {
