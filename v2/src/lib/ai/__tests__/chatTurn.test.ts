@@ -42,6 +42,7 @@ describe('asksOwnCase', () => {
       'Who is ahead of me?',
       'when is my RFE due',
       'How long until my I-485 is approved?',
+      'when can my PERM be filed?',
     ])
       expect(ask(q), q).toBe(true);
   });

@@ -90,6 +90,7 @@ export function savedTurns(history: unknown): UIMessage[] {
 const OWN_CASE: readonly RegExp[] = [
   /\bwhen\b[^?.]*\b(my|our)\b[^?.]*\b(decided|decision|approved|approval|finish\w*|done|come|get|current)\b/i,
   /\bhow (long|much longer)\b[^?.]*\b(my|our)\b/i,
+  /\b(when|how soon|what day)\b[^?.]*\b(my|our)\b[^?.]*\b(perm|eta.?9089|recruitment)\b/i,
   /\bwhen (will|do|can) i (get|have|receive) (my|the|a) green card\b/i,
   /\b(my|our) (next step|priority date|place in line)\b|\bwhat('s| is) next\b|\bwhere am i\b|\bahead of me\b/i,
 ];

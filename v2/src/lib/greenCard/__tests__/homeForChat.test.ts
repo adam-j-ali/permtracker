@@ -23,7 +23,7 @@ vi.mock("@/app/api/step-estimates/route", () => ({ GET: (r: Request) => reply(nu
 vi.mock("@/app/api/uscis-inquiry/route", () => ({ GET: (r: Request) => reply(null)(r) }));
 vi.mock("@/lib/db/homeFigures", () => ({ readHomeFigures: async () => ({ corpus: null, plan: null, employerMoves: null }) }));
 
-const { homeWords, priorityDateWords, readHomeForChat, requestWords, roadForChat, withWhatDecides } = await import("../homeForChat");
+const { homeWords, permFilingWords, priorityDateWords, readHomeForChat, requestWords, roadForChat, withWhatDecides } = await import("../homeForChat");
 type Case = Parameters<typeof roadForChat>[0][number];
 
 const mine = {
@@ -49,6 +49,14 @@ beforeEach(() => {
   answers["cases:list"] = [mine];
   answers["caseReceipts:mine"] = { receipts: [{ receipt: "LIN3500000002", form: "I-485", watch: null, caseId: "c1", field: "i485ReceiptNumber" }], followed: [] };
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("when the PERM can be filed", () => {
+  const recruiting = { _id: "c3", caseType: "green-card", caseBasis: "employment", caseStatus: "recruitment", progressStatus: "working", pwdDeterminationDate: "2026-07-14", pwdExpirationDate: "2027-06-30", sundayAdFirstDate: "2026-08-30", sundayAdSecondDate: "2026-09-13" } as unknown as Case;
+  it("is the case page's own answer while it's ahead, and nothing once it's in or on a road without one", () => {
+    expect(permFilingWords(recruiting, "2026-12-27")).toBe("Add the job order and the notice of filing to see the day your PERM can be filed. With the days added so far, Feb 26, 2027 is the last day it can be filed.");
+    for (const past of [{ ...recruiting, eta9089FilingDate: "2026-12-01" }, mine, { ...recruiting, caseBasis: "family" }, { ...recruiting, ebCategory: "EB-2-NIW" }] as Case[]) expect(permFilingWords(past, "2026-12-27")).toBeNull();
+  });
 });
 
 describe("the case the assistant reads", () => {

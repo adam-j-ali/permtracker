@@ -20,6 +20,7 @@ import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_URGENT_DAYS } from "./userDefaults"
 import { DEADLINE_LABELS } from "./perm/deadlines/types";
 import { requestNoun } from "./perm/rfeForms";
 import { caseInSentence } from "./caseLabel";
+import { upperFirst } from "./format";
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
@@ -514,7 +515,7 @@ export function generateNotificationMessage(
     : undefined;
 
   const own = ownReminderOf(context);
-  if (own && formattedDate) return `For ${caseLabel}, ${ownCaseReminderDay(context.deadlineType, own.daysUntil, formattedDate)}. ${own.note} ${own.close}`;
+  if (own && formattedDate) return `${upperFirst(caseLabel)}: ${ownCaseReminderDay(context.deadlineType, own.daysUntil, formattedDate)}. ${own.note} ${own.close}`;
 
   switch (type) {
     case "deadline_reminder": {
