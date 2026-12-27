@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
-import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
+import { openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
@@ -48,6 +48,7 @@ import { NoteBanner } from "@/components/ui/note";
 import { HowSoon } from "@/components/community/HowSoon";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
+import { orList } from "@/lib/describe";
 import { easternDay } from "@/lib/time";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { agencyStepNotes } from "@/lib/agencyStepNotes";
@@ -208,6 +209,9 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
 // The family section's stages, named for it: the employment-based ones above use the same steps.
 const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
+/** What a person can share here, as the lead names it. */
+const SHARED_CASES = ["an I-140", "an I-485", ...openForms().map((f) => f.one), ...(ASYLUM_TIMELINES_OPEN ? ["an asylum case (I-589)"] : [])];
+
 /** Where the asylum timelines' own figures are: this page's are green card cases alone. */
 const ASYLUM_LINE = (
   <p className="mt-3 text-base leading-relaxed text-soft">
@@ -303,7 +307,7 @@ export default async function GreenCardTimelinesPage() {
           </h2>{" "}
           <p className="text-base leading-relaxed text-soft">
             <KeepWhole>
-              {`Waiting on ${ASYLUM_TIMELINES_OPEN ? `an I-140, an I-485${AFTER_CARD_TIMELINES_OPEN ? ", an I-751, an N-400" : ""} or an asylum case (I-589)` : "an I-140 or an I-485"}? Add your dates. It takes a minute, with no account and no case ` +
+              {`Waiting on ${orList(SHARED_CASES)}? Add your dates. It takes a minute, with no account and no case ` +
                 "number, and we check each timeline before it counts."}
             </KeepWhole>
           </p>{" "}

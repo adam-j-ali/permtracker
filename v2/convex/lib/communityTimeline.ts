@@ -27,14 +27,16 @@
 import { CONSULATE_COUNTRY } from "../../src/lib/consular/consulateCountries";
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
 import {
+  FORM_ASKS,
   FORM_DATES,
-  FORM_OFFICES,
   FORM_TIMELINES,
   formDates,
   formDaysProblem,
   formFields,
   formTimeline,
   openForms,
+  type FormAnswers,
+  type FormAskId,
   type FormDateId,
   type FormTimelineField,
   type FormTimelineId,
@@ -735,7 +737,8 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** The earliest date any field may carry; PERM case numbers start in 2005. */
 export const EARLIEST_DAY = "2005-01-01";
 
-export interface TimelineInput {
+/** The form as sent. A form shared on its own (./formTimeline.ts) has its own fields, kept only on one, while that form is open. */
+export interface TimelineInput extends Partial<Record<FormTimelineField, string | null>> {
   category?: string | null;
   country?: string | null;
   route?: string | null;
@@ -823,19 +826,11 @@ export interface TimelineInput {
   asylumDecidedOn?: string | null;
   asylumOutcome?: string | null;
   asylumOffice?: string | null;
-  /** The days and the office of a form shared on its own (./formTimeline.ts), kept only on one, while that form is open. */
-  afterFiledOn?: string | null;
-  afterBiometricsOn?: string | null;
-  afterInterviewOn?: string | null;
-  afterApprovedOn?: string | null;
-  afterDeniedOn?: string | null;
-  afterOathOn?: string | null;
-  afterOffice?: string | null;
   public?: boolean | null;
 }
 
 /** The validated shape, every field present and either a value or undefined. */
-export interface TimelineFields {
+export interface TimelineFields extends FormAnswers {
   category?: CategoryId;
   country?: CountryId;
   route?: RouteId;
@@ -908,14 +903,6 @@ export interface TimelineFields {
   asylumOutcome?: OfficeOutcome;
   /** The asylum office, by the case form's id (src/lib/asylumOffices.ts), never the I-485's `fieldOffice`. */
   asylumOffice?: string;
-  afterFiledOn?: string;
-  afterBiometricsOn?: string;
-  afterInterviewOn?: string;
-  afterApprovedOn?: string;
-  afterDeniedOn?: string;
-  afterOathOn?: string;
-  /** The USCIS office that has an I-751 or an N-400, by USCIS's code, never the I-485's `fieldOffice`. */
-  afterOffice?: string;
   public: boolean;
 }
 
@@ -969,7 +956,7 @@ export type TimelineChoiceField =
   | "rfeOutcome"
   | "asylumOutcome"
   | "asylumOffice"
-  | "afterOffice";
+  | FormAskId;
 
 /**
  * Why a timeline was refused, beside the English `message`, so a page in another language can word the same
@@ -1402,8 +1389,12 @@ function validateAsylum(input: TimelineInput, today: string): ValidationResult {
  */
 function validateFormTimeline(input: TimelineInput, form: FormTimelineId, today: string): ValidationResult {
   const out: TimelineFields = { public: input.public === true, category: form };
-  const office = pick(FORM_OFFICES, input.afterOffice);
-  if (office === null) return { ok: false, code: "choice", field: "afterOffice", message: "That USCIS office isn't one this form records." };
+  for (const ask of formTimeline(form)!.asks) {
+    const { choices, name } = FORM_ASKS[ask];
+    const picked = pick(choices, input[ask]);
+    if (picked === null) return { ok: false, code: "choice", field: ask, message: `That ${name} isn't one this form records.` };
+    if (picked !== undefined) Object.assign(out, { [ask]: picked });
+  }
   const dates = formDates(form);
   for (const { id } of dates) {
     const on = isoOrUndefined(input[id], today);
@@ -1415,7 +1406,6 @@ function validateFormTimeline(input: TimelineInput, form: FormTimelineId, today:
   }
   const problem = formDaysProblem(out);
   if (problem) return { ok: false, code: "form-days", ...problem };
-  if (office !== undefined) out.afterOffice = office;
   return { ok: true, value: out };
 }
 
@@ -2253,7 +2243,7 @@ export function reviewFlags(r: TimelineRecord & { caseNumber?: string; permCheck
   if (bio !== null && bio < 0) flags.push("Biometrics is dated before the I-485 filing.");
   if (r.caseNumber && r.permCheckedAt !== undefined && !r.permFiledOn) flags.push("DOL's record has no case with this number.");
   const decided = gap(r.afterFiledOn, r.afterApprovedOn);
-  if (decided !== null && decided < 30) flags.push(`The approval is dated ${decided} days after the filing.`);
+  if (decided !== null && decided < (formTimeline(r.category)?.soonest ?? 0)) flags.push(`The approval is dated ${decided} days after the filing.`);
   const typed = [...DATE_FIELDS, ...ASYLUM_DATES, ...FORM_DATES].map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
   if (typed.length >= 3 && new Set(typed).size === 1) flags.push("Every date is the same day.");
   for (const code of typedCodes(r.accountEvents)) flags.push(`A typed code: ${code}.`);

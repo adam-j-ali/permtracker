@@ -15,7 +15,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, PRIORITY_DATE_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
@@ -64,6 +64,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: AFTER_CARD_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
+  },
+  {
+    // Off: the line isn't approved yet, so nothing on the page may say it.
+    name: "STATUS_TIMELINES_OPEN (a TPS or a DACA case shared on its own)",
+    on: STATUS_TIMELINES_OPEN,
+    heading: "Timelines You Share",
+    says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "your country shows only in those totals"),
   },
   {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",

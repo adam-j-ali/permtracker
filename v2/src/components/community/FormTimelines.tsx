@@ -1,7 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@convex/_generated/api";
-import { formDates, type FormTimelineId } from "@convex/lib/formTimeline";
+import { formDates, ROUND_WORDS, type FormDateId, type FormTimelineId } from "@convex/lib/formTimeline";
 import { MarkKey, markLook, StepTrack, trackSpan } from "@/components/community/TimelineBoard";
 import { ChartTips } from "@/components/data/ChartTips";
 import { PageSection } from "@/components/data/PageSection";
@@ -12,23 +12,28 @@ import { officeByCode } from "@/lib/uscisOffices";
 
 /**
  * The timelines of one form people shared on its own and chose to list, on that form's page: one row each, the days from its
- * filing to each step, and its office once enough of them name it (convex/communityTimelines.ts `afterCard`), drawn as the green card list draws a
- * case. The query sends rows only once enough people have listed theirs. Draws nothing before.
+ * filing to each step, and its office, or whether it's a first request, once enough of them say the same (convex/communityTimelines.ts
+ * `afterCard`), drawn as the green card list draws a case. The query sends rows only once enough people have listed theirs. Draws nothing before.
  */
 
 export type FormTimelinesView = FunctionReturnType<typeof api.communityTimelines.afterCard>;
 export const FORM_LIST_ID = "shared-timelines";
 
 /** Each step's mark, by the green card list's step that looks the same. */
-const LOOKS_LIKE: Record<string, string> = {
+const LOOKS_LIKE: Record<FormDateId, string> = {
   afterFiledOn: "i485FiledOn",
   afterBiometricsOn: "biometricsOn",
+  // The open ring: no form that asks about evidence has an interview.
+  afterRfeOn: "interviewOn",
   afterInterviewOn: "interviewOn",
+  // No row shows a permit's own filing day (convex/lib/formTimeline.ts `toFormRow`).
+  afterPermitFiledOn: "eadOn",
+  afterPermitApprovedOn: "eadOn",
   afterApprovedOn: "i140ApprovedOn",
   afterDeniedOn: "i485DeniedOn",
   afterOathOn: "greenCardOn",
 };
-const look = (id: string) => markLook(LOOKS_LIKE[id] ?? id);
+const look = (id: string) => markLook((LOOKS_LIKE as Readonly<Record<string, string>>)[id] ?? id);
 
 export function FormTimelines({ form, name, view }: { form: FormTimelineId; name: string; view: FormTimelinesView | null }) {
   if (!view?.open || view.rows.length === 0) return null;
@@ -64,10 +69,12 @@ export function FormTimelines({ form, name, view }: { form: FormTimelineId; name
               <tr key={i} className="border-t-2 border-border/40">
                 <th scope="row" className={`${cell} text-left font-semibold`}>
                   {`${short(r.steps.at(-1)?.id ?? "")} `}
-                  {/* Only once enough listed timelines name it. */}
-                  {r.office && officeByCode(r.office) ? (
-                    <span className="block text-sm font-normal text-muted-foreground"><KeepWhole>{`${name} at ${officeByCode(r.office)!.name}`}</KeepWhole></span>
-                  ) : null}
+                  {/* Each only once enough listed timelines say the same. */}
+                  {[r.office && officeByCode(r.office) ? `${name} at ${officeByCode(r.office)!.name}` : null, r.round ? ROUND_WORDS[form]?.[r.round] : null].map((said) =>
+                    said ? (
+                      <span key={said} className="block text-sm font-normal text-muted-foreground"><KeepWhole>{said}</KeepWhole></span>
+                    ) : null,
+                  )}
                 </th>
                 <td className={cell}>
                   <StepTrack

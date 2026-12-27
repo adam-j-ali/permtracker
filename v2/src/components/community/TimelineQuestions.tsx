@@ -63,7 +63,7 @@ import { postNameFromSlug } from "@/lib/consular/postName";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { FORM_DATES, FORM_TIMELINES, formDaysProblem, formFields, formTimeline, openForms, ROW_NAMES_AT, type FormTimelineId } from "@convex/lib/formTimeline";
+import { FORM_ASKS, FORM_DATES, FORM_TIMELINES, formDaysProblem, formFields, formTimeline, openForms, ROUND_WORDS, ROW_NAMES_AT, type FormDateId, type FormTimelineId } from "@convex/lib/formTimeline";
 import { AFTER_CARD_OFFICE_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, asylumOrderProblem } from "@convex/lib/asylumTimeline";
 
@@ -173,9 +173,14 @@ const BASES: readonly { id: Basis; label: string; note: string; picture: BoldPic
 /** The third group, where the form offers it. A case before an immigration judge has no asylum office steps to give. */
 const ASYLUM_BASIS = { id: "asylum", label: "Asylum", note: "Form I-589, with a USCIS asylum office", picture: "shield" } as const satisfies (typeof BASES)[number];
 /** The forms shared on their own, each a road of its own. */
-const FORM_PICTURE: Record<FormTimelineId, BoldPictureName> = { i751: "rings", n400: "certificate" };
+const FORM_PICTURE: Record<FormTimelineId, BoldPictureName> = { i751: "rings", n400: "certificate", tps: "globe", daca: "cap" };
 const formBases = (forms: ReturnType<typeof openForms>): typeof BASES => forms.map((f) => ({ id: f.id, label: f.label, note: `To ${f.what}`, picture: FORM_PICTURE[f.id] }));
 const NO_FORMS: ReturnType<typeof openForms> = [];
+/** Such a form's days that share a screen, where it has them both: the decision, and a TPS work permit filed on its own. */
+const FORM_SCREENS: readonly { key: string; dates: readonly FormDateId[] }[] = [
+  { key: "afterDecision", dates: ["afterApprovedOn", "afterDeniedOn"] },
+  { key: "afterPermit", dates: ["afterPermitFiledOn", "afterPermitApprovedOn"] },
+];
 const ROUTE_PICTURE: Record<string, BoldPictureName> = { adjustment: "card", consular: "globe" };
 /** Under each of an NIW or EB-1 timeline's three details: what the Privacy Policy promises about them. */
 const DETAIL_HELP = "Optional. It's shown only in totals, never with your dates.";
@@ -247,11 +252,11 @@ function planFor(form: TimelineInput, c: Context): Item[] {
   }
   const shared = formTimeline(c.basis);
   if (shared) {
-    const decision = ["afterApprovedOn", "afterDeniedOn"] as const;
-    for (const id of shared.dates) {
-      // Approved or denied, on one screen.
-      if (id === "afterApprovedOn") items.push({ key: "afterDecision", fields: decision, dates: decision });
-      else if (id !== "afterDeniedOn") items.push({ key: id, fields: [id], dates: [id] });
+    const own: readonly FormDateId[] = shared.dates;
+    for (const id of own) {
+      const together = FORM_SCREENS.find((s) => s.dates.includes(id) && s.dates.every((d) => own.includes(d)));
+      if (!together) items.push({ key: id, fields: [id], dates: [id] });
+      else if (id === together.dates[0]) items.push({ key: together.key, fields: together.dates, dates: together.dates });
     }
     return [...items, ...shared.asks.map((f) => ({ key: f, fields: [f] })), { key: "share", fields: ["public"] }];
   }
@@ -581,6 +586,7 @@ export function TimelineQuestions({
 
   const qid = (key: string) => `${uid}-q-${key}`;
   const formName = sharedForm?.form;
+  const rounds = Object.entries((sharedForm && ROUND_WORDS[sharedForm.id]) ?? {}).map(([id, label]) => ({ id, label }));
   const dateLabel = (id: string) => (id === "afterFiledOn" && formName ? `${formName} filed` : null) ?? FORM_DATES.find((f) => f.id === id)?.label ?? DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? FIGURE_DATES.find((f) => f.id === id)?.label ?? ASYLUM_DATES.find((f) => f.id === id)?.label ?? id;
 
   const choices = (
@@ -693,7 +699,13 @@ export function TimelineQuestions({
     i485: "When was your I-485 filed, and when was it approved?",
     eadAp: "When were your work permit and travel document approved?",
     afterDecision: "When was it approved or denied?",
+    afterPermit: "When was your TPS work permit filed, and when was it approved?",
     arrival: "When did your passport come back, and when did you enter the US?",
+  };
+
+  const DAYS_HELP: Partial<Record<string, string>> = {
+    arrival: CONSULATE_HINT,
+    afterPermit: "If its Form I-765 went in with your I-821, both have the same filing day.",
   };
 
   const note = orderNote ? (
@@ -719,7 +731,7 @@ export function TimelineQuestions({
         <p id={qid(i.key)} className={questionCls}>
           <KeepWhole>{QUESTION[i.key] ?? ""}</KeepWhole>
         </p>{" "}
-        <p className={helpCls}>{i.key === "arrival" ? `Only the days that have happened. ${CONSULATE_HINT}` : "Only the days that have happened. Your notices or your USCIS account have them."}</p>{" "}
+        <p className={helpCls}><KeepWhole>{`Only the days that have happened. ${DAYS_HELP[i.key] ?? "Your notices or your USCIS account have them."}`}</KeepWhole></p>{" "}
         {days.map((d, n) => (
           <div key={d} className="mt-6">
             {dayBlock(i, d, { big: false, first: n === 0 })}{" "}
@@ -765,6 +777,17 @@ export function TimelineQuestions({
             {item.key === i.key ? note : null}
           </>
         );
+      case "afterRound":
+        return choices(
+          "afterRound",
+          basis === "daca" ? "Is this your first DACA request, or a renewal?" : "Is this your first time applying for TPS, or a re-registration?",
+          rounds,
+          form.afterRound,
+          (v) => choose("afterRound", v),
+          skipChip("Not saying", () => skipChoice("afterRound")),
+        );
+      case "afterCountry":
+        return menu("afterCountry", "Which country is your TPS for?", FORM_ASKS.afterCountry.choices, "Not saying", "It counts only in totals over at least five people. The public list never shows it.");
       case "afterOffice":
         return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", `Your interview notice or a transfer notice names it. ${AFTER_CARD_OFFICE_OPEN ? `If your timeline is in the public lists, its row names the office only once at least ${ROW_NAMES_AT} listed timelines name it.` : "The public list doesn't show it."}`);
       case "asylumOffice":
@@ -1122,6 +1145,10 @@ export function TimelineQuestions({
         return row(formName ? "Form" : "Based on", label([...BASES, ASYLUM_BASIS, ...FORM_TIMELINES], basisPick ?? (form.category ? basisOf(form.category) : null)));
       case "asylumDecision":
         return [...day("asylumDecidedOn"), ...row("What the office decided", label(ASYLUM_OUTCOMES, form.asylumOutcome))];
+      case "afterRound":
+        return row("Kind of filing", label(rounds, form.afterRound));
+      case "afterCountry":
+        return row("Country your TPS is for", label(FORM_ASKS.afterCountry.choices, form.afterCountry), `${uid}-afterCountry`);
       case "afterOffice":
         return row("USCIS office", OFFICES.find((o) => o.code === form.afterOffice)?.label, `${uid}-afterOffice`);
       case "asylumOffice":

@@ -66,7 +66,7 @@ import {
   CONSULATE_OPEN,
   tellsNvcRow,
 } from "@/lib/communityTimeline";
-import { ROW_NAMES_AT, tellsFormOffice } from "@convex/lib/formTimeline";
+import { formTimeline, ROW_NAMES_AT, tellsFormOffice } from "@convex/lib/formTimeline";
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -970,6 +970,9 @@ export function RowSays({ form }: { form: TimelineInput }) {
       ) : null}{" "}
       {tellsFormOffice(form) ? (
         <p data-row-says="office" className={line}>{`${listed} names the office only once at least ${ROW_NAMES_AT} listed timelines name it.`}</p>
+      ) : null}{" "}
+      {formTimeline(form.category) && form.afterRound ? (
+        <p className={line}>{`${listed} says whether it's a first request or a later one only once at least ${ROW_NAMES_AT} listed timelines say the same.`}</p>
       ) : null}
     </>
   );

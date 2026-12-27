@@ -1971,6 +1971,8 @@ export default defineSchema({
         // A form shared on its own (lib/formTimeline.ts): each its own group, refused while that form isn't open.
         v.literal("i751"),
         v.literal("n400"),
+        v.literal("tps"),
+        v.literal("daca"),
       ),
     ),
     country: v.optional(
@@ -2108,15 +2110,22 @@ export default defineSchema({
     asylumOutcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
     asylumOffice: v.optional(v.string()),
     /**
-     * The days and USCIS office of a form shared on its own (lib/formTimeline.ts), on no other kind. A listed one's row
-     * gives days from filing, never a date or a month.
+     * The days and picks of a form shared on its own (lib/formTimeline.ts), on no other kind. A listed one's row gives days
+     * from filing, never a date, a month or a country.
      */
     afterFiledOn: v.optional(v.string()),
     afterBiometricsOn: v.optional(v.string()),
+    afterRfeOn: v.optional(v.string()),
     afterInterviewOn: v.optional(v.string()),
+    afterPermitFiledOn: v.optional(v.string()),
+    afterPermitApprovedOn: v.optional(v.string()),
     afterApprovedOn: v.optional(v.string()),
     afterDeniedOn: v.optional(v.string()),
     afterOathOn: v.optional(v.string()),
+    /** A TPS or DACA case's first time, or one after it (lib FORM_ROUNDS). */
+    afterRound: v.optional(v.union(v.literal("first"), v.literal("renewal"))),
+    /** The country a TPS case is for (lib/tps.ts), read only by the totals. */
+    afterCountry: v.optional(v.string()),
     afterOffice: v.optional(v.string()),
     /** The author's last save was told a listed row can name that office (lib AFTER_CARD_OFFICE_OPEN). Absent on one saved before: its row never does. */
     officeOnRow: v.optional(v.boolean()),

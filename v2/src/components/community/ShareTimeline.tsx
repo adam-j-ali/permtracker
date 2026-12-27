@@ -103,9 +103,10 @@ const copy = async (text: string): Promise<boolean> => {
   }
 };
 
-/** Each kind as a refusal names it, and the page a kind's own copied link opens. */
-const KIND_WORDS: Readonly<Record<TimelineKind, string>> = { "green-card": "green card", asylum: "asylum", i751: "I-751", n400: "N-400" };
-const aKind = (k: TimelineKind) => `${k === "green-card" ? "a" : "an"} ${KIND_WORDS[k]} timeline`;
+/** Each kind as a refusal names it, after its article. */
+const KIND_WORDS: Readonly<Record<TimelineKind, readonly [article: "a" | "an", name: string]>> = {
+  "green-card": ["a", "green card"], asylum: ["an", "asylum"], i751: ["an", "I-751"], n400: ["an", "N-400"], tps: ["a", "TPS"], daca: ["a", "DACA"],
+};
 
 /** One list for every form that offers none. */
 const NO_UPDATES: readonly AccountEvent[] = [];
@@ -238,7 +239,7 @@ export function ShareTimeline({
       (mine !== null && (mine.caseNumber == null || mine.caseNumber === fixedCase) && (!mine.input.category || isPermCategory(mine.input.category)));
     const opens = kindOf(mine?.input.category);
     if (mine && !offers(opens)) {
-      if (fromCode) setCodeNote(`That code opens ${aKind(opens)}, and this form holds ${KIND_WORDS[onlyKind ?? "green-card"]} ones.`);
+      if (fromCode) setCodeNote(`That code opens ${KIND_WORDS[opens].join(" ")} timeline, and this form holds ${KIND_WORDS[onlyKind ?? "green-card"][1]} ones.`);
       return;
     }
     if (!mine || !fits) {

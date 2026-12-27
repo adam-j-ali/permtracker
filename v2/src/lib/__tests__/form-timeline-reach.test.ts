@@ -1,5 +1,5 @@
 /**
- * An I-751 or an N-400 shared on its own counts in its form's totals and shows as days from filing in its form's list (the
+ * A form shared on its own counts in its form's totals and shows as days from filing in its form's list (the
  * Privacy Policy's "Timelines You Share"), and goes nowhere else: never a green card figure, our search, a download, the
  * API or the assistant. Its fields and its export may be named only in the files below.
  */
@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const NAMES = /\b(after(Filed|Biometrics|Interview|Approved|Denied|Oath)On|afterOffice|exportForms|toFormRow|form_record)\b/;
+const NAMES = /\b(after(Filed|Biometrics|Rfe|Interview|PermitFiled|PermitApproved|Approved|Denied|Oath)On|after(Office|Round|Country)|exportForms|toFormRow|form_record)\b/;
 const MAY = [
   "convex/schema.ts",
   "convex/lib/formTimeline.ts",
@@ -17,6 +17,7 @@ const MAY = [
   "convex/http.ts",
   "scripts/build_reported_cases.py",
   "src/components/community/FormTimelines.tsx",
+  "src/components/community/TimelineFormFields.tsx",
   "src/components/community/TimelineQuestions.tsx",
 ];
 
@@ -29,13 +30,13 @@ function* files(dir: string): Generator<string> {
   }
 }
 
-describe("where an I-751 or an N-400 shared on its own may go", () => {
+describe("where a form shared on its own may go", () => {
   it("is named by these files and no other", () => {
     const naming = ["src", "convex", "scripts", "extension", "sdk"].flatMap((d) => [...files(d)]).filter((f) => NAMES.test(readFileSync(join(process.cwd(), f), "utf8")));
     expect(naming.sort()).toEqual([...MAY].sort());
   });
 
-  it("has its approved line in the policy, word for word, printed with the switch", () => {
+  it("has an I-751's and an N-400's approved line in the policy, word for word, printed with the switch", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(site)/(public)/privacy/page.tsx"), "utf8").replace(/" \+\s*"/g, "").replace(/\\"/g, '"').replace(/\s+/g, " ");
     expect(page).toMatch(/\{AFTER_CARD_TIMELINES_OPEN \? \( <li> <KeepWhole> \{"You can also share an I-751/);
     expect(page).toContain(
