@@ -23,6 +23,7 @@ import { h1bRequests } from "@convex/lib/road/h1bSteps";
 import { myCaseRoad, type MyRoadStep } from "./road";
 import { seasonalSteps } from "./seasonalSteps";
 import { lowerFirst } from "@convex/lib/format";
+import { POSTED_STEP } from "@/lib/postedSteps";
 
 export interface TimelineBar {
   start: string;
@@ -400,6 +401,13 @@ export function timelinePath(t: MyTimeline, today: string, { until }: { until?: 
     if (!span && r.key === "line" && (r.state === "now" || r.state === "done")) {
       const start = lastBefore(today);
       const end = r.state === "now" ? today : start ? firstAfter(t.rows.slice(i + 1), start) : null;
+      if (start && end && end > start) span = { start, end, open: r.state === "now", days: daysBetween(start, end), derived: true };
+    }
+    // A step of a road USCIS decides (fingerprints, an interview, the decision) runs from the day before it on the road:
+    // that wait is the step, so it's a leg with its days, never two dates apart.
+    if (!span && POSTED_STEP[r.key] && !SPAN[r.key] && (r.state === "now" || r.state === "done")) {
+      const end = r.state === "now" ? today : (events.filter((e) => !e.ahead).at(-1)?.date ?? null);
+      const start = end ? lastBefore(end) : null;
       if (start && end && end > start) span = { start, end, open: r.state === "now", days: daysBetween(start, end), derived: true };
     }
     const first = span?.start ?? events.find((e) => !e.ahead)?.date ?? null;

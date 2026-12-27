@@ -11,7 +11,8 @@ import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
 import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { TrendChip } from "@/components/data/FigureRow";
-import { StepBeside } from "@/components/timeline/StepBeside";
+import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
+import { useStepFigures } from "@/hooks/useStepFigures";
 import { useStepPeers } from "@/hooks/useStepPeers";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { shortDate } from "@convex/lib/months";
@@ -25,9 +26,9 @@ import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathEvent, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { forCase, type CaseName } from "@/lib/myCase/whose";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
-import { stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
+import { monthsText, stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
+import { comparePosted, postedStepOf, postedTimeOf, type PostedComparison } from "@/lib/stepPosted";
 import { aheadDays, compareStep, finishedTogether, inUnits, monthStanding, type PeerCase, type PeerStep, type StepComparison } from "@/lib/stepPeers";
-import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +60,7 @@ const pictureOf = (s: PathStep) => stepPicture({ key: PICTURE_KEY[s.key] ?? s.ke
 export function MyTimeline({
   caseData,
   today,
-  usual,
+  plan = null,
   timeline,
   heading = "h1",
   title = "Your timeline",
@@ -68,8 +69,8 @@ export function MyTimeline({
 }: {
   caseData: Record<string, unknown>;
   today: string;
-  /** What says how long a step usually takes: DOL's newest decisions and USCIS's posted times. */
-  usual?: { plan: UsualFigures | null; stepFigures: StepFiguresPayload | null };
+  /** How long DOL's two steps take, from its newest decisions; USCIS's times are read here, for the case's own office and road. */
+  plan?: UsualFigures | null;
   /** Another road's own timeline (the person's H-1B, visaTimeline); the green card road's when left out. */
   timeline?: MyTimelineData;
   heading?: "h1" | "h2";
@@ -99,10 +100,11 @@ export function MyTimeline({
     return key === hereKey ? "var(--primary)" : STEP_COLORS[Math.max(0, at) % STEP_COLORS.length]!;
   };
   const legs = path.steps.map((s) => legOf(s, path, windowRow === s.key ? window : null, today));
+  const { figures } = useStepFigures(!timeline, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis);
   const usualOf = (s: PathStep): StepUsual | null =>
-    timeline || ownForm || !usual || (s.state !== "now" && s.state !== "ahead") || !USUAL_ID[s.key] || (s.key === "petition" && caseData.caseBasis === "family")
+    timeline || ownForm || (s.state !== "now" && s.state !== "ahead") || !USUAL_ID[s.key] || (s.key === "petition" && caseData.caseBasis === "family")
       ? null
-      : stepUsual(USUAL_ID[s.key]!, caseData as never, { plan: usual.plan, stepFigures: usual.stepFigures, main: caseData });
+      : stepUsual(USUAL_ID[s.key]!, caseData as never, { plan, stepFigures: figures, main: caseData });
   const corpus = useCaseCorpus();
   const peers = useStepPeers(!timeline && !ownForm, caseData.caseBasis);
   const own = caseData as PeerCase;
@@ -117,6 +119,18 @@ export function MyTimeline({
     return compareStep(key as PeerStep, s.state === "stopped" ? "done" : s.state, own, peers, today);
   };
   const beside = path.steps.map(besideOf);
+  // Where too few people reported the step, USCIS's posted time for the case's own form, category and office.
+  const posted = path.steps.map((s, i): PostedComparison | null =>
+    timeline || beside[i] || (s.state !== "now" && s.state !== "done") ? null : comparePosted(s.key, s.state, caseData, figures, today, s.events.filter((e) => !e.ahead).at(-1)?.date ?? null),
+  );
+  /** A decision still ahead on another form than the one pending: how long USCIS posts for it. */
+  const postedAhead = (s: PathStep, i: number): StepUsual | null => {
+    if (timeline || s.state !== "ahead" || i < hereAt || !/Decision$|GreenCard$|WorkPermit$/.test(s.key)) return null;
+    const of = postedStepOf(s.key, caseData);
+    if (path.steps.some((x, n) => posted[n] && postedStepOf(x.key, caseData) === of)) return null;
+    const at = postedTimeOf(s.key, caseData, figures);
+    return at?.time ? { figure: `within ${monthsText(at.time.min, at.time.max)}`, source: `For 8 in 10 ${at.group} (USCIS's posted time, ${day(at.time.postedOn)})` } : null;
+  };
   /** What a step ahead's comparison adds: the days it would mean, when the step before it has likely days, and premium's. */
   const aheadOf = (s: PathStep, i: number): Pick<BesideProps, "dates" | "also" | "lead"> => {
     const c = beside[i];
@@ -151,22 +165,25 @@ export function MyTimeline({
       </div>{" "}
 
       {t.events.length === 0 ? (
-        <div className="bg-tint p-5">
-          <p className="text-base">
-            <KeepWhole>
-              {ownForm
-                ? `No dates yet. Add the day your ${ownForm} was filed on your case page, and each date shows here on its step.`
-                : timeline
-                  ? "No dates yet. Add this case's dates on your case page, and each one shows here on its step."
-                  : "No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
-                    "shows here on its step."}
-            </KeepWhole>
-          </p>{" "}
-          {caseId ? (
-            <Link href={`/cases/${caseId}`} className="link mt-2 inline-flex min-h-11 items-center gap-2 font-semibold">
-              Open your case <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-            </Link>
-          ) : null}
+        <div className="grid grid-cols-1 items-center gap-6 border-2 border-foreground bg-tint p-5 shadow-hard [&>*]:min-w-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:p-7">
+          <BoldPicture name="month" framed className="w-36 sm:w-full" />{" "}
+          <div>
+            <p className="text-lg">
+              <KeepWhole>
+                {ownForm
+                  ? `No dates yet. Add the day your ${ownForm} was filed on your case page, and each date shows here on its step.`
+                  : timeline
+                    ? "No dates yet. Add this case's dates on your case page, and each one shows here on its step."
+                    : "No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
+                      "shows here on its step."}
+              </KeepWhole>
+            </p>{" "}
+            {caseId ? (
+              <Link href={`/cases/${caseId}`} className="link mt-2 inline-flex min-h-11 items-center gap-2 font-semibold">
+                Open your case <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
         </div>
       ) : (
         <>
@@ -188,8 +205,10 @@ export function MyTimeline({
                 key={s.key}
                 s={s}
                 leg={legs[i]!}
-                usual={beside[i] ? null : usualOf(s)}
-                beside={beside[i] ? { c: beside[i]!, month: s.state === "now" ? monthStanding(s.key as PeerStep, own, { corpus, figures: usual?.stepFigures ?? null }) : null, ...aheadOf(s, i) } : null}
+                usual={beside[i] || posted[i] ? null : (usualOf(s) ?? postedAhead(s, i))}
+                posted={posted[i] ?? null}
+                editHref={caseId ? `/cases/${caseId}/edit?field=i485FieldOffice` : null}
+                beside={beside[i] ? { c: beside[i]!, month: s.state === "now" ? monthStanding(s.key as PeerStep, own, { corpus, figures }) : null, ...aheadOf(s, i) } : null}
                 onTheWay={(field) => (field && s.key === "adjustment" && ON_THE_WAY[field] ? compareStep(ON_THE_WAY[field]!, "done", own, peers, today) : null)}
                 window={windowRow === s.key ? window : null}
                 here={hereKey === s.key}
@@ -340,7 +359,7 @@ const CHIP: Record<PathStep["state"], { word: string; className: string }> = {
   ahead: { word: "Ahead", className: "border-dashed bg-card text-soft" },
 };
 
-function LegRow({ s, leg, usual, beside, onTheWay, window, here, behind, last, color, today, Heading }: { s: PathStep; leg: Leg; usual: StepUsual | null; beside: BesideProps | null; onTheWay: (field: string | undefined) => StepComparison | null; window: RoadWindow | null; here: boolean; /** Before the step they're at, with no date saved. */ behind: boolean; last: boolean; color: string; today: string; Heading: "h2" | "h3" }) {
+function LegRow({ s, leg, usual, beside, posted, editHref, onTheWay, window, here, behind, last, color, today, Heading }: { s: PathStep; leg: Leg; usual: StepUsual | null; beside: BesideProps | null; posted: PostedComparison | null; /** Where the case's details are edited. */ editHref: string | null; onTheWay: (field: string | undefined) => StepComparison | null; window: RoadWindow | null; here: boolean; /** Before the step they're at, with no date saved. */ behind: boolean; last: boolean; color: string; today: string; Heading: "h2" | "h3" }) {
   const ahead = s.state === "ahead";
   const chip = here && s.state === "now" ? { word: "You're here", className: "bg-primary text-primary-foreground" } : behind ? { ...CHIP.ahead, word: "No date saved" } : CHIP[s.state];
   return (
@@ -374,7 +393,7 @@ function LegRow({ s, leg, usual, beside, onTheWay, window, here, behind, last, c
             {chip.word}
           </span>
         </div>{" "}
-        {leg.start || usual || beside || leg.ahead.length > 0 || (s.updates ?? []).length > 0 ? (
+        {leg.start || usual || beside || posted || leg.ahead.length > 0 || (s.updates ?? []).length > 0 ? (
           <div className="col-span-2 min-w-0 border-t-2 border-foreground/15 px-4 py-4 sm:col-span-1 sm:border-t-0 sm:px-6 sm:pb-6 sm:pt-4">
             {leg.start ? <LegLine leg={leg} window={window} color={color} today={today} stopped={s.state === "stopped"} /> : null}{" "}
             {usual ? (
@@ -388,8 +407,9 @@ function LegRow({ s, leg, usual, beside, onTheWay, window, here, behind, last, c
               </p>
             ) : null}{" "}
             {beside ? <StepBeside {...beside} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
+            {posted ? <StepPosted c={posted} sinceFiling={leg.start?.date !== posted.filed} officeHref={posted.form === "N-400" ? editHref : null} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
             {leg.stops.length > 0 || leg.ahead.length > 0 ? (
-              <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", (leg.start || usual || beside) && "mt-5", beside && "border-t-2 border-foreground/15 pt-5")}>
+              <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", (leg.start || usual || beside || posted) && "mt-5", (beside || posted) && "border-t-2 border-foreground/15 pt-5")}>
                 {leg.stops.map((e) => (
                   <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} c={onTheWay(e.field)} />
                 ))}

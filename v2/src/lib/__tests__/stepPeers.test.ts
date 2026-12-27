@@ -154,6 +154,10 @@ it("dates a step ahead only from likely days still to come", () => {
 
 it("reads the filing month's share for the case's own form", () => {
   const corpus = { backlog: [{ month: "2025-11", total: 10000, decided: 2500, pending: 7500 }] } as never;
-  expect(monthStanding("perm", { eta9089FilingDate: "2025-11-04" }, { corpus, figures: null })).toEqual({ who: "PERMs filed in November 2025", share: 0.25, counted: 10000, whole: true });
+  expect(monthStanding("perm", { eta9089FilingDate: "2025-11-04" }, { corpus, figures: null })).toEqual({ who: "PERMs filed in November 2025", share: 0.25, approved: null, counted: 10000, whole: true });
   expect(monthStanding("perm", { eta9089FilingDate: "2025-10-04" }, { corpus, figures: null })).toBeNull();
+  // Our sample's month: an answer is an approval or a denial, and an answer kept from before the open share was sent says nothing.
+  const sampled = (open?: number) => ({ steps: { i485: { measured: { asOf: "2026-12-25", months: [{ month: "2026-06", counted: 38248, share: 0.32, low: 0.31, high: 0.33, open }] } } } }) as never;
+  expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled(0.6) })).toEqual({ who: "online I-485s filed in June 2026", share: 0.4, approved: 0.32, counted: 38248, whole: false });
+  expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled() })).toBeNull();
 });

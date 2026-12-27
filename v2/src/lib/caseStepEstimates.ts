@@ -53,6 +53,8 @@ export interface SampleMonthFigure {
   share: number;
   low: number;
   high: number;
+  /** Still waiting, or on an evidence request; absent on an answer kept from before it was sent. */
+  open?: number;
 }
 
 export interface ReportedStep {
@@ -610,6 +612,9 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   if (step === "k1") return figures.k1 ?? null;
   return figures.steps[step]?.official ?? null;
 }
+
+/** The day a step's form was filed, where its posted time starts. */
+export const filedOn = (step: EstimateStep, c: EstimateCaseDates): string | null => caseClock(step, c).filed;
 
 /** A pending step's days since its filing beside USCIS's posted time for it; null when it's decided, undated or not posted. */
 export function postedStanding(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, today: string): { days: number; time: OfficialTime } | null {

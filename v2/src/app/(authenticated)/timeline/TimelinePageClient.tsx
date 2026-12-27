@@ -25,7 +25,6 @@ import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline
 import { PageHeading } from "../components/PageHeading";
 import { MyTimeline } from "@/components/timeline/MyTimeline";
 import { ViewToggle } from "@/components/tools/ViewToggle";
-import { useStepFigures } from "@/hooks/useStepFigures";
 import type { UsualFigures } from "@/lib/greenCard/stepUsual";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
@@ -104,8 +103,6 @@ export function TimelinePageClient({ usual = null }: { usual?: UsualFigures | nu
 /** Every live case the account keeps, each its own timeline: the person's road, their other cases, then the family's. */
 function WaitingTimeline({ usual }: { usual: UsualFigures | null }) {
   const cases = useQuery(api.cases.list, {});
-  // USCIS's posted times, for the steps that are its own.
-  const { figures: stepFigures } = useStepFigures();
   // The notices the person's own USCIS account lists, on their road's steps beside its own dates.
   const accountNotices = useAccountNotices();
   // The updates they saved from their USCIS account, each under the receipt on the step that holds it.
@@ -136,7 +133,7 @@ function WaitingTimeline({ usual }: { usual: UsualFigures | null }) {
             title={i === 0 ? "Your timeline" : name.title}
             titlePrivate={i > 0 && name.named}
             of={i === 0 && many ? name : null}
-            usual={{ plan: usual, stepFigures }}
+            plan={usual}
           />
         );
       })}

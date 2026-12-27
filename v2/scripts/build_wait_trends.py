@@ -337,23 +337,32 @@ def waiting_by_month(census: dict) -> dict[str, tuple[int, int]]:
     return {m: (still, total) for m, (still, total) in out.items()}
 
 
+def day_slices(db: Database, table: str, col: str) -> Iterable[tuple[str, list]]:
+    """Every dated row of `table` as conditions on `col`, its first day to its last, each a bounded number of rows."""
+    first, last = (str(query_rows(db, f"SELECT {end}({col}) FROM {table} WHERE {col} > ''")[0][0] or "")[:10] for end in ("MIN", "MAX"))
+    return counted_slices(db, table, col, first, last) if first and last else ()
+
+
 def step_waits(db: Database) -> dict | None:
     """How long PERM and the PERM wage request took, by the month each case was filed and by the month DOL decided it."""
     perm_f, perm_d = defaultdict(list), defaultdict(list)
-    spread(query_rows(db, """
-        SELECT substr(received_date, 1, 7), substr(decision_date, 1, 7), days, COUNT(*) FROM perm_cases
-         WHERE days IS NOT NULL AND received_date > '' AND decision_date > '' AND upper(status) NOT LIKE 'WITHDRAWN%'
-         GROUP BY 1, 2, 3"""), perm_f, perm_d)
+    # Every case DOL's files hold, a slice of rows at a time (counted_slices), so no one read holds up a page's.
+    for cond, args in day_slices(db, "perm_cases", "decision_date"):
+        spread(query_rows(db, f"""
+            SELECT substr(received_date, 1, 7), substr(decision_date, 1, 7), days, COUNT(*) FROM perm_cases
+             WHERE {cond} AND days IS NOT NULL AND received_date > '' AND upper(status) NOT LIKE 'WITHDRAWN%'
+             GROUP BY 1, 2, 3""", args), perm_f, perm_d)
     if query_rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [HISTORY_FILED_TABLE]):
         spread(query_rows(db, f"SELECT m, NULL, days, n FROM {HISTORY_FILED_TABLE} WHERE m >= ?", [FILED_FROM]), perm_f, perm_d)
     perm_through = query_rows(db, "SELECT MAX(decision_date) FROM perm_cases")[0][0]
     pwd_decided = pwd_decided_sql(db)
     pwd_f, pwd_d = defaultdict(list), defaultdict(list)
-    spread(query_rows(db, f"""
-        SELECT substr(received_date, 1, 7), substr({pwd_decided}, 1, 7),
-               CAST(julianday(substr({pwd_decided}, 1, 10)) - julianday(substr(received_date, 1, 10)) AS INTEGER), COUNT(*)
-          FROM pwd_cases WHERE {PWD_COUNTED_SQL} AND received_date IS NOT NULL AND {pwd_decided} IS NOT NULL
-         GROUP BY 1, 2, 3"""), pwd_f, pwd_d)
+    for cond, args in day_slices(db, "pwd_cases", "received_date"):
+        spread(query_rows(db, f"""
+            SELECT substr(received_date, 1, 7), substr({pwd_decided}, 1, 7),
+                   CAST(julianday(substr({pwd_decided}, 1, 10)) - julianday(substr(received_date, 1, 10)) AS INTEGER), COUNT(*)
+              FROM pwd_cases WHERE {cond} AND {PWD_COUNTED_SQL} AND {pwd_decided} IS NOT NULL
+             GROUP BY 1, 2, 3""", args), pwd_f, pwd_d)
     pwd_through = query_rows(db, f"SELECT MAX({pwd_decided}) FROM pwd_cases WHERE upper(visa_class) = 'PERM'")[0][0]
     if not perm_f or not pwd_f or not perm_through or not pwd_through:
         return None

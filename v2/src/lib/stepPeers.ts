@@ -17,7 +17,7 @@ import { businessDaysLeft, i140PremiumCounts } from "@convex/lib/perm/calculator
 import { daysBetween } from "@convex/lib/time";
 
 import type { AppCaseCorpus } from "./db/appCaseCorpus";
-import { REPORTED_MIN_PEOPLE, type EstimateCaseDates, type StepFiguresPayload } from "./caseStepEstimates";
+import { REPORTED_MIN_PEOPLE, type EstimateCaseDates, type SampleMonthFigure, type StepFiguresPayload } from "./caseStepEstimates";
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
@@ -306,10 +306,21 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
 export interface MonthStanding {
   /** "PERMs filed in February 2026". */
   who: string;
+  /** How many have an answer, yes or no. */
   share: number;
+  /** How many were approved, where the source tells an approval from a denial. */
+  approved: number | null;
   counted: number;
   /** Every case, or a random part of them. */
   whole: boolean;
+}
+
+/** A form's cases from one filing month in our sample; null for a month it hasn't enough of, or no answer to give. */
+export function sampleStanding(measured: { months: readonly SampleMonthFigure[] } | null | undefined, form: string, filed: string): MonthStanding | null {
+  const m = measured?.months.find((x) => x.month === filed.slice(0, 7));
+  const said = monthYear(filed.slice(0, 7));
+  if (!m || !said || m.open === undefined || m.counted < REPORTED_MIN_PEOPLE) return null;
+  return { who: `online ${form}s filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false };
 }
 
 export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: { corpus?: Pick<AppCaseCorpus, "backlog"> | null; figures: StepFiguresPayload | null }): MonthStanding | null {
@@ -318,11 +329,10 @@ export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: 
   if (!filed || !said) return null;
   if (step === "perm") {
     const m = corpus?.backlog?.find((b) => b.month === filed);
-    return m && m.total > 0 ? { who: `PERMs filed in ${said}`, share: m.decided / m.total, counted: m.total, whole: true } : null;
+    return m && m.total > 0 ? { who: `PERMs filed in ${said}`, share: m.decided / m.total, approved: null, counted: m.total, whole: true } : null;
   }
-  const [set, form] = step === "adjustment" ? [figures?.steps.i485, "I-485s"] : step === "petition" && c.caseBasis === "family" ? [figures?.steps.i130, "I-130s"] : [null, ""];
-  const m = set?.measured?.months.find((x) => x.month === filed);
-  return m && m.counted >= REPORTED_MIN_PEOPLE ? { who: `${form} filed in ${said}`, share: m.share, counted: m.counted, whole: false } : null;
+  if (step === "adjustment") return sampleStanding(figures?.steps.i485?.measured, "I-485", filed);
+  return step === "petition" && c.caseBasis === "family" ? sampleStanding(figures?.steps.i130?.measured, "I-130", filed) : null;
 }
 
 const plural = (n: number, unit: StepComparison["unit"]) => `${formatInt(n)} ${unit}${n === 1 ? "" : "s"}`;
