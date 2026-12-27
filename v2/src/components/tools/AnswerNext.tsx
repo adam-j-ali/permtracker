@@ -5,6 +5,7 @@ import { RingFigure } from "@/components/data/RingChart";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import type { EstimateProgress } from "@/lib/estimateProgress";
 import type { FlagProgram } from "@/lib/flagCaseNumber";
+import { formatInt } from "@/lib/format";
 
 /** Where a pending result's email box is, for a link that lands on it. */
 export const WATCH_ANCHOR = "watch";
@@ -24,7 +25,7 @@ export function AnswerDate({
   date: ReactNode;
   /**
    * How far along the case is by that date (`estimateProgress`): the days left and the share of the estimated wait
-   * already behind it, drawn as a gauge with that share inside.
+   * already behind it, drawn as a gauge with the days passed inside.
    */
   progress?: EstimateProgress | null;
   /** Under the date: how it's worked out. */
@@ -45,15 +46,15 @@ export function AnswerDate({
             label={`${progress.daysPassed} of an estimated ${progress.totalDays} days have passed`}
             tip={`${progress.passedPct}% of the estimated wait\n${progress.daysPassed} of ${progress.totalDays} days passed`}
           >
-            <RingFigure figure={`${progress.passedPct}%`} words="of the wait" />
+            <RingFigure figure={formatInt(progress.daysPassed)} words={`of ${formatInt(progress.totalDays)} days`} />
           </Gauge>{" "}
           <p className="min-w-0 flex-1 basis-28 pb-0.5 leading-snug">
             {progress.daysLeft === 0 ? (
               <b className="font-heading text-xl font-bold">Estimated for today.</b>
             ) : (
               <>
-                <b className="block font-heading text-xl font-bold">{`About ${progress.daysLeft.toLocaleString("en-US")} ${progress.daysLeft === 1 ? "day" : "days"} left`}</b>{" "}
-                <span className="text-base text-soft">{`of an estimated ${progress.totalDays.toLocaleString("en-US")}`}</span>
+                <b className="block font-heading text-xl font-bold">{`About ${formatInt(progress.daysLeft)} ${progress.daysLeft === 1 ? "day" : "days"} left`}</b>{" "}
+                <span className="text-base text-soft">{`${progress.passedPct}% of the estimated wait has passed`}</span>
               </>
             )}
           </p>

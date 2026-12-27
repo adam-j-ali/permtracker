@@ -16,7 +16,7 @@ import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 import type { HomePeers, HomePlace } from "@/lib/greenCard/home";
 import {
   cutoffLine,
@@ -140,12 +140,11 @@ function SourceRows({ rows }: { rows: HomePeers["rows"] }) {
  * decided, as a ring with their side of it marked. On a wide card the words sit beside the picture.
  */
 function PeersCard({ peers, headingAs: H, moved, step }: { peers: HomePeers; headingAs: "h3" | "h4"; moved?: Moved; step: string | null }) {
-  const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
   return (
     <article className="object @container p-5 sm:p-6" data-compare="peers">
       <H className="font-heading text-lg font-bold">People like you</H>{" "}
       <div className="grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*]:min-w-0">
-        {peers.spread ? <PeerSpreadChart s={peers.spread} step={step} /> : decided !== null ? <MonthShare decided={decided} standing={peers.standing} /> : null}{" "}
+        {peers.spread ? <PeerSpreadChart s={peers.spread} step={step} /> : peers.share !== null ? <MonthShare decided={peers.share} standing={peers.standing} /> : null}{" "}
         <div className="mt-4">
           <p className="text-base leading-relaxed">
             <KeepWhole>{peers.line}</KeepWhole>
@@ -179,14 +178,13 @@ function MonthShare({ decided, standing }: { decided: number; standing: HomePeer
     <RingChart
       className="mt-4"
       label="How much of your filing month is decided"
-      zeros
-      say={(n) => `${n}%`}
+      say={formatWholeShare}
       parts={[
-        { key: "decided", label: "Decided", value: decided, color: "var(--chart-green)", note: side === "decided" ? you : undefined, tip: `${decided}% decided` },
-        { key: "waiting", label: "Still waiting", value: 100 - decided, color: "var(--chart-yellow)", note: side === "waiting" ? you : undefined, tip: `${100 - decided}% still waiting` },
+        { key: "decided", label: "Decided", value: decided, color: "var(--chart-green)", note: side === "decided" ? you : undefined, tip: `${formatWholeShare(decided)} decided` },
+        { key: "waiting", label: "Still waiting", value: 1 - decided, color: "var(--chart-yellow)", note: side === "waiting" ? you : undefined, tip: `${formatWholeShare(1 - decided)} still waiting` },
       ]}
     >
-      <RingFigure figure={`${decided}%`} words="decided" />
+      <RingFigure figure={formatWholeShare(decided)} words="decided" />
     </RingChart>
   );
 }

@@ -182,8 +182,8 @@ work so the server and every browser print the same day
   - **How long:** one bar from day zero to the day half were done (`WaitBars`). **Pay:** a green bar from $0 on a dollar scale (`PayBars`).
   - **How many, by month or by days taken:** columns, the count on the tallest, now in lime (`ColumnChart`, `DaysColumns`).
   - **How something moved:** a plain line, up to four points named on it, the newest in lime (`QueueReadings`). A median or a rate over time is a line too (`ColumnChart line`): a column's height reads as an amount.
-  - **Parts of one whole**, two to six, where the share is the answer: a ring, the whole in its middle, every figure in the list beside it (`RingChart`). Never two rings to compare, never a month's ring beside another month's: that's bars or columns. A bar that filters the list under it stays a bar.
-  - **One share of a limit, or of the way to an end:** a half ring with its figure inside (`Gauge`): days used of the days allowed, a wait so far, a chance out of 100. Lime when it's the reader's own.
+  - **Parts of one whole**, two to five, where the share is the answer: a ring, the whole in its middle, every figure in the list beside it (`RingChart`; `joinSmallest` holds a longer list to five). Never two rings to compare, never three in view, never a month's ring beside another month's: that's bars or columns. A bar that filters the list under it stays a bar.
+  - **One share of a limit, or of the way to an end:** a half ring with its number and its end inside in words (`Gauge`, "68 of 90 days"): days used of the days allowed, a wait so far, a chance out of 100. Lime when it's the reader's own.
   - **What share:** over time, columns out of 100, green approved and red denied; between things, one bar each on a 0 to 100 scale (`BarRows` with `max={100}`), never against the biggest row.
   - **Where:** the state map; a list beside it shares its pick and shows a second figure, never the same one.
   - Figures and names sit on the marks at 390px; a key only where a label can't. `data-tip` on every mark, a table behind.

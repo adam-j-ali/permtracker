@@ -2,9 +2,8 @@ import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
-import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { NEWER_FROM_FY } from "@/lib/employerPrograms";
-import { hasLcaDetail, kindsMakeOneWhole, newVersusTransfer, percent, type LcaKind, type LcaProfile as Profile } from "@/lib/lcaProfile";
+import { hasLcaDetail, newVersusTransfer, percent, type LcaProfile as Profile } from "@/lib/lcaProfile";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
@@ -27,15 +26,6 @@ const ECFR = "https://www.ecfr.gov/current/title-20/chapter-V/part-655/subpart-H
 function yesNo(v: boolean | null): string {
   return v === null ? "not answered" : v ? "Yes" : "No";
 }
-
-const KIND_COLOR: Record<LcaKind["key"], string> = {
-  newEmployment: "var(--chart-blue)",
-  changeEmployer: "var(--chart-orange)",
-  continuedEmployment: "var(--chart-sage)",
-  changePreviousEmployment: "var(--chart-purple)",
-  newConcurrentEmployment: "var(--chart-green)",
-  amendedPetition: "var(--chart-yellow)",
-};
 
 /** One labelled bar, drawn to the block's own leader so concentration shows before the number. */
 function BarRow({
@@ -93,7 +83,6 @@ export function LcaProfile({
   const p = profile;
   const split = newVersusTransfer(p);
   const kindTop = Math.max(0, ...p.kinds.map((k) => k.n));
-  const ring = kindsMakeOneWhole(p);
   const leveled = p.levels.reduce((s, l) => s + l.n, 0);
   const levelTop = Math.max(0, ...p.levels.map((l) => l.n));
   const visas = p.visas.filter((v) => v.n > 0);
@@ -126,23 +115,6 @@ export function LcaProfile({
                 from another employer.
               </p>
             ) : null}{" "}
-            {ring ? (
-              <RingChart
-                label="Worker positions requested, by kind"
-                shares
-                zeros
-                of={p.positions}
-                className="mt-5 lg:grid-cols-1"
-                parts={p.kinds.map((k) => ({
-                  key: k.kind.key,
-                  label: `${k.kind.label} ${k.kind.item}`,
-                  value: k.n,
-                  color: KIND_COLOR[k.kind.key],
-                }))}
-              >
-                <RingFigure figure={formatInt(p.positions)} words="positions" />
-              </RingChart>
-            ) : (
             <ChartTips label="Worker positions requested, by kind" className="mt-4">
             <ul className="space-y-3">
               {p.kinds.map((k) => (
@@ -160,8 +132,7 @@ export function LcaProfile({
                 </Fragment>
               ))}
             </ul>
-            </ChartTips>
-            )}{" "}
+            </ChartTips>{" "}
             <p className="mt-3 text-sm text-muted-foreground">
               Shares of the {formatInt(p.positions)} worker positions requested. These are positions on certified
               LCAs. They don&apos;t count people hired, because DOL certifies an LCA before any petition, and many are

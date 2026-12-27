@@ -57,7 +57,6 @@ export const metadata: Metadata = withSocialCard(
 
 const monthName = (key: string) => monthYear(key) ?? key;
 /** The groups' grounds, the largest first. */
-const GROUP_COLORS = ["var(--chart-blue)", "var(--chart-sage)", "var(--chart-orange)", "var(--chart-yellow)", "var(--chart-purple)"] as const;
 /** Each region's fill in the stacked columns, bottom first. */
 const REGION_FILLS: [string, string][] = [
   ["Southwest Land Border", "bg-chart-yellow"],
@@ -214,7 +213,7 @@ export default async function BorderEncountersPage() {
             label="CBP encounters by group over the last 12 months"
             shares
             className="max-w-2xl"
-            parts={groupParts.map((p, i) => ({ ...p, color: GROUP_COLORS[i % GROUP_COLORS.length]! }))}
+            parts={groupParts}
           >
             <RingFigure figure={formatInt(yearTotal)} words="encounters" />
           </RingChart>

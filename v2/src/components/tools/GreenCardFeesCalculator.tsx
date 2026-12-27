@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 
-import { RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
+import { joinSmallest, RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -36,7 +36,6 @@ const PETITIONERS: readonly { value: FeeInput["petitioner"]; label: string }[] =
  */
 
 /** One ground per form, in the order the schedule lists them. */
-const FORM_COLORS = ["var(--chart-blue)", "var(--chart-orange)", "var(--chart-purple)", "var(--chart-green)", "var(--chart-yellow)", "var(--chart-sage)"] as const;
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const NUMBER = "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -77,11 +76,10 @@ export function GreenCardFeesCalculator() {
     [basis, petitions, petitioner, online, route, premium, adults, children, permits, travel],
   );
   // A form filed at two fees (the I-485, under 14 and over) is one part of the ring: the table lists them apart.
-  const byForm: RingPart[] = [...new Set(result.lines.map((l) => l.form))].map((form, i) => ({
+  const byForm: RingPart[] = [...new Set(result.lines.map((l) => l.form))].map((form) => ({
     key: form,
     label: form,
     value: result.lines.filter((l) => l.form === form).reduce((sum, l) => sum + l.total, 0),
-    color: FORM_COLORS[i % FORM_COLORS.length]!,
   }));
   // The day USCIS must act if it receives the premium request today (8 CFR 106.4(f)(1), holidays skipped). Worked out
   // only once premium is picked, so the server's render and the reader's never differ over the day.
@@ -188,7 +186,7 @@ export function GreenCardFeesCalculator() {
         {/* The total, split by form: which one drives it. The table below lists each line. */}
         {byForm.length > 1 ? (
           <>
-            <RingChart label="The total, by form" say={usd} shares className="mt-5 max-w-xl" parts={byForm}>
+            <RingChart label="The total, by form" say={usd} shares className="mt-5 max-w-xl" parts={joinSmallest(byForm, "fees", usd)}>
               <RingFigure figure={String(byForm.length)} words="fees" />
             </RingChart>{" "}
           </>
