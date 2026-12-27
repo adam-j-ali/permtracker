@@ -52,7 +52,7 @@ export default function CountCasesToggle() {
   return (
     <SettingsCard title="Public wait times">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Label htmlFor="count-cases-toggle" className="text-sm font-medium text-foreground">
             Count my cases in the public figures
           </Label>
@@ -69,11 +69,6 @@ export default function CountCasesToggle() {
               How it&apos;s handled
             </Link>
           </p>
-          {datesOnly ? (
-            <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => handleToggle(true)} disabled={isUpdating}>
-              Count the country and office too
-            </Button>
-          ) : null}
         </div>
         <Switch
           id="count-cases-toggle"
@@ -83,6 +78,12 @@ export default function CountCasesToggle() {
           aria-describedby="count-cases-description"
         />
       </div>
+      {/* Under the row: beside the switch, its width pushed the switch off a 320-pixel screen. */}
+      {datesOnly ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => handleToggle(true)} disabled={isUpdating}>
+          Count the country and office too
+        </Button>
+      ) : null}
     </SettingsCard>
   );
 }
