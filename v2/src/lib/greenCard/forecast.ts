@@ -414,6 +414,9 @@ export function homeForecast(input: ForecastInput): Forecast {
     if (nvc && !nvc.reach.reached)
       nowWindow = { step: nowId, started: nvc.sent, startedAs: nvcStartedAs(nvc.key), from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
   }
+  // No day for want of one the person can save: what to add is said beside the wait, never only in the fold.
+  const undated = nowId === "perm" && dol.step === "perm" && dol.perm.estimate?.kind === "no-date" ? dol.perm.estimate : null;
+  if (undated?.asks) nowLine = undated.note;
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   if (!nowLine && nowId && dol.step !== nowId) {
     const d = planDated(nowId, run, main, dol);
@@ -481,11 +484,11 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
     else if (dol.step === "perm" && dol.perm.estimate?.kind === "date") {
       const ahead = dol.perm.casesAhead;
       const pace = corpus.decisionPace?.pace ?? null;
-      if (ahead !== null) place.ahead = { figure: formatInt(Math.round(ahead)), words: "cases ahead of yours" };
-      const live = dol.liveStatus ? canonicalStatus(dol.liveStatus) : null;
+      const at = dol.status ? canonicalStatus(dol.status) : null;
       // Only a case in the line has a place in it: one on hold or at an RFI isn't being passed or passing anyone. One
       // whose status isn't known (no DOL number saved yet) stands where its filing day puts it, as its estimate counts it.
-      const inTheLine = live === null || live === "ANALYST REVIEW";
+      const inTheLine = at === null || at === "ANALYST REVIEW";
+      if (ahead !== null && inTheLine) place.ahead = { figure: formatInt(Math.round(ahead)), words: "cases ahead of yours" };
       if (dol.perm.percentBehind !== null && inTheLine) place.behind = { figure: `${dol.perm.percentBehind}%`, words: "of DOL's line is behind you" };
       const checked = corpus.sweepFinishedOn ? ` on ${dayWords(corpus.sweepFinishedOn)}` : "";
       if (inTheLine && dol.perm.lineAhead && dol.perm.lineAhead.length > 0) {
@@ -495,7 +498,8 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       // The card prints the daily pace beside its months; the source line says it only when the card doesn't.
       const paceWords = pace && place.perDay == null ? ` DOL decides about ${formatInt(Math.round(pace))} cases a day.` : "";
       place.lines = [lines.perm!];
-      place.source = `Counted from DOL's case records${checked}.${paceWords}`;
+      // One at an RFI is dated from the day it came, so what that rests on is the estimate's own to say.
+      place.source = dol.perm.estimate.modelId === "rfi-clock" ? dol.perm.estimate.basis : `Counted from DOL's case records${checked}.${paceWords}`;
     } else if (dol.step === "perm" && dol.perm.estimate?.kind === "no-date") place.lines = [dol.perm.estimate.note];
     else place.lines = ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."];
     out.push(place);

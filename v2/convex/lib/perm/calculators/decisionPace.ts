@@ -368,7 +368,7 @@ export function estimateByPace(input: PaceEstimateInput): PaceEstimate {
     return {
       kind: "refused",
       reason: "stale-data",
-      detail: `Our last sweep of DOL was ${sweepAgeDays} days ago.`,
+      detail: `Our newest reading of DOL is ${sweepAgeDays} days old.`,
     };
   }
   if (status && status !== "ANALYST REVIEW") {

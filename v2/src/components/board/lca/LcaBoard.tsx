@@ -327,7 +327,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of. It comes from our
-                check of every LCA still in process. DOL issues its certifications in one batch early each working
+                check of DOL&apos;s case status. DOL issues its certifications in one batch early each working
                 morning. So today&apos;s count is the batch itself.
                 Each day is dated by the morning DOL issued it, and a withdrawal an employer makes during a day is counted
                 the next morning.

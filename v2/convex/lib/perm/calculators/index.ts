@@ -143,7 +143,7 @@ export {
   type PwdQueueInput,
   type PwdQueueEstimate,
 } from './pwdQueue';
-export { estimateRfiCase, type RfiClock, type RfiEstimate } from './rfiClock';
+export { estimateRfiCase, RFI_STATUS, type RfiClock, type RfiDay, type RfiEstimate } from './rfiClock';
 export {
   estimateI140Queue,
   type I140QuarterStats,

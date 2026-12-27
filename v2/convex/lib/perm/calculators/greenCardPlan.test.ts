@@ -181,6 +181,29 @@ describe('buildPlan', () => {
       expect(plan.problems[0]).toBe('PERM certified (Apr 1, 2026) is before PERM filed (May 1, 2026).');
     });
 
+    describe('an I-485 filed while the I-140 is still pending', () => {
+      const together = { permCertified: '2026-08-05', i140Filed: '2026-10-05', i485Filed: '2026-10-05' };
+
+      it('takes the two in either order: filed together, or approved after the I-485 went in', () => {
+        expect(buildPlan({ ...base, known: together }, FIGURES).problems).toEqual([]);
+        expect(buildPlan({ ...base, known: { ...together, i140Approved: '2026-10-20' } }, FIGURES).problems).toEqual([]);
+      });
+
+      it("dates the I-140's decision from its own filing, never by the day the I-485 went in", () => {
+        const alone = buildPlan({ ...base, known: { permCertified: '2026-08-05', i140Filed: '2026-10-05' } }, FIGURES);
+        for (const reached of [undefined, 'i485Filed'] as const) {
+          expect(buildPlan({ ...base, known: together, reached }, FIGURES).milestones.i140Approved).toEqual(alone.milestones.i140Approved);
+        }
+      });
+
+      it('still refuses it before the I-140 was filed, a green card before the approval, and a visa case at the NVC before it', () => {
+        const first = (known: PlanInput['known'], route?: PlanInput['route']) => buildPlan({ ...base, known, route }, FIGURES).problems[0];
+        expect(first({ ...together, i485Filed: '2026-09-01' })).toMatch(/^I-485 filed .* is before I-140 filed/);
+        expect(first({ ...together, i140Approved: '2026-10-20', greenCard: '2026-10-12' })).toMatch(/^Green card approved .* is before I-140 approved/);
+        expect(first({ ...together, i140Approved: '2026-10-20' }, 'cp')).toMatch(/is before I-140 approved/);
+      });
+    });
+
     it('never estimates a step past a later date the reader gave', () => {
       // The PERM wait (280 to 300 days) would put certification in May; the reader's I-140 was approved in March.
       const plan = buildPlan({ ...base, known: { permFiled: '2025-08-01', i140Approved: '2026-03-01' } }, FIGURES);

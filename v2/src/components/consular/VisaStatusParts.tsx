@@ -25,6 +25,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@convex/lib/format";
 import { daysBetween } from "@convex/lib/time";
+import { unseenFor } from "@convex/lib/visaLooks";
 import { visaStatus, visaStatusesFor, visaStatusWords, type VisaKind, type VisaStatusKey } from "@convex/lib/visaStatus";
 
 /**
@@ -79,18 +80,23 @@ export function VisaStatusHeading({ status, className }: { status: VisaStatusKey
   );
 }
 
-/** A case's visa status in a list of cases: the page it's from, the status, and how long the last looks have shown it. */
-export function VisaStatusChip({ status, changedOn, today, className }: { status: VisaStatusKey; changedOn: string; today: string; className?: string }) {
+/**
+ * A case's visa status in a list of cases: the page it's from, the status, and how long the last looks have shown it, or
+ * how long nobody has looked once that's a week or more.
+ */
+export function VisaStatusChip({ status, changedOn, checkedOn, today, className }: { status: VisaStatusKey; changedOn: string; checkedOn: string; today: string; className?: string }) {
   const s = visaStatus(status);
   if (!s) return null;
-  const days = Math.max(0, daysBetween(changedOn, today));
+  const unseen = unseenFor({ status, checkedOn }, today);
+  const days = unseen ?? Math.max(0, daysBetween(changedOn, today));
+  const count = `${formatInt(days)} ${days === 1 ? "day" : "days"}`;
   return (
-    <span className={cn("inline-flex max-w-full items-center gap-1.5 border border-border px-2 py-0.5 text-xs font-medium", VISA_TONE_GROUND[s.tone], className)}>
+    <span className={cn("inline-flex max-w-full flex-wrap items-center gap-x-1.5 border border-border px-2 py-0.5 text-xs font-medium", VISA_TONE_GROUND[s.tone], className)}>
       <VisaStatusIcon status={status} className="size-3.5 shrink-0" /> <span>CEAC:</span> <span className="min-w-0 font-semibold">{s.label}</span>
       {days ? (
         <>
           {" "}
-          <span>{`${formatInt(days)} ${days === 1 ? "day" : "days"}`}</span>
+          <span className="whitespace-nowrap">{unseen ? `last look ${count} ago` : count}</span>
         </>
       ) : null}
     </span>

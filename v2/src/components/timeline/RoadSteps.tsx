@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 type PaceOnTheWay = ReturnType<typeof useRoadLegs>["paceOnTheWay"];
 
 /** A person's road, a panel a step: its days, when it should end or how it compared, and what happened on the way. */
-export function RoadSteps({ legs, paceOnTheWay, today, label, Heading, idOf, editHref = null }: {
+export function RoadSteps({ legs, paceOnTheWay, today, label, Heading, idOf, editHref = null, noteOf }: {
   legs: readonly RoadLeg[];
   paceOnTheWay: PaceOnTheWay;
   today: string;
@@ -22,17 +22,19 @@ export function RoadSteps({ legs, paceOnTheWay, today, label, Heading, idOf, edi
   idOf?: (key: string) => string;
   /** Where the case's details are edited; null for a reader who can't. */
   editHref?: string | null;
+  /** What the page says of a step beside its days. */
+  noteOf?: (key: string) => ReactNode;
 }) {
   return (
     <ol aria-label={label}>
       {legs.map((l, i) => (
-        <LegRow key={l.step.key} id={idOf?.(l.step.key)} l={l} editHref={editHref} paceOnTheWay={paceOnTheWay} last={i === legs.length - 1} today={today} Heading={Heading} />
+        <LegRow key={l.step.key} id={idOf?.(l.step.key)} l={l} note={noteOf?.(l.step.key)} editHref={editHref} paceOnTheWay={paceOnTheWay} last={i === legs.length - 1} today={today} Heading={Heading} />
       ))}
     </ol>
   );
 }
 
-function LegRow({ l, editHref, paceOnTheWay, last, today, Heading, id }: { l: RoadLeg; editHref: string | null; paceOnTheWay: PaceOnTheWay; last: boolean; today: string; Heading: "h2" | "h3"; id?: string }) {
+function LegRow({ l, note, editHref, paceOnTheWay, last, today, Heading, id }: { l: RoadLeg; note?: ReactNode; editHref: string | null; paceOnTheWay: PaceOnTheWay; last: boolean; today: string; Heading: "h2" | "h3"; id?: string }) {
   const { step: s, leg, usual, waitsOn, beside, posted, window, here, behind, color } = l;
   const ahead = s.state === "ahead";
   const chip = here && s.state === "now" ? HERE_CHIP : behind ? { ...STEP_CHIP.ahead, word: "No date saved" } : stepChip(s.state, s.events);
@@ -42,6 +44,7 @@ function LegRow({ l, editHref, paceOnTheWay, last, today, Heading, id }: { l: Ro
       {known ? (
         <>
           {leg.start ? <LegLine leg={leg} window={window} color={color} today={today} stopped={s.state === "stopped"} /> : null}{" "}
+          {note}{" "}
           {usual ? <StepUsualLine figure={`Usually ${usual.figure}`} source={usual.source} className={leg.start ? "mt-4" : undefined} /> : null}{" "}
           {waitsOn ? <StepUsualLine figure={waitsOn} source={null} /> : null}{" "}
           {beside ? <StepBeside {...beside} className={leg.start ? "mt-5" : undefined} /> : null}{" "}

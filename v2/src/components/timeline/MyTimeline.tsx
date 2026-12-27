@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
+import { CaseVisaStatus } from "@/components/consular/CaseVisaStatus";
 import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { joinSmallest, RingChart } from "@/components/data/RingChart";
 import { BoldPicture } from "@/components/ui/bold-picture";
@@ -170,6 +171,7 @@ export function MyTimeline({
             Heading={heading === "h1" ? "h2" : "h3"}
             idOf={rowId}
             editHref={caseId ? `/cases/${caseId}/edit?field=i485FieldOffice` : null}
+            noteOf={(key) => (key === "consulate" && caseId ? <CaseVisaStatus caseId={caseId} className="mt-4" /> : null)}
           />
         </>
       )}

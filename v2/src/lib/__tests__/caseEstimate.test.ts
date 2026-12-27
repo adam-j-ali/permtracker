@@ -6,6 +6,7 @@ import { buildCaseEstimate, holidayLine } from "../caseEstimate";
 import type { EstimatorData } from "../db/estimate";
 import { passedRangeText } from "../rangeCoverage";
 import { daysBetween } from "../time";
+import { TEST_RFI_CLOCK as clock } from "../../../test-utils/rfi-clock";
 
 /**
  * The per-case estimate: the composite that finally answers "when could MY
@@ -317,15 +318,6 @@ describe("statuses where a decision already exists", () => {
 });
 
 describe("an RFI case is dated from its own RFI day (Oct 8 2026)", () => {
-  const clock = {
-    leaveDays: { p25: 31, p50: 31, p75: 31 },
-    afterLeaveDays: { p25: 2, p50: 4, p75: 7, p90: null },
-    slowEndDays: 14,
-    slowEndFrom: "an immigration attorney's estimate" as const,
-    watched: 1021,
-    watchedFrom: "2026-08-27",
-    test: null,
-  };
   const base = {
     filingDate: "2025-10-15",
     status: "RFI ISSUED",
@@ -342,6 +334,13 @@ describe("an RFI case is dated from its own RFI day (Oct 8 2026)", () => {
     expect([e.earliestDate, e.estimatedDate, e.latestDate]).toEqual(["2026-11-03", "2026-11-05", "2026-11-15"]);
     expect(e.basis).toContain("October 1, 2026");
     expect(e.caveats.join(" ")).toContain("an immigration attorney's estimate");
+  });
+
+  it("says the day is the case's own when it was read off the case, and points at no DOL status", () => {
+    const e = buildCaseEstimate({ ...base, rfi: { enteredOn: "2026-10-01", from: "case", clock } });
+    if (e?.kind !== "date") throw new Error("expected a dated estimate");
+    expect(e.basis).toMatch(/^The request for information saved on this case came on October 1, 2026,/);
+    expect(`${e.basis} ${e.caveats.join(" ")}`).not.toMatch(/Our check saw|status above/);
   });
 
   it("says an RFI past its window can't be dated, instead of guessing", () => {

@@ -4,6 +4,7 @@
  * (convex/lib/followKinds.ts).
  */
 import { promiseOf, type FollowKind } from "../../convex/lib/followKinds";
+import { lowerFirst } from "../../convex/lib/format";
 import { jobsAsked, jobsLimit, jobsPicked, type UnreadFilter } from "../../convex/lib/jobsFollow";
 import { ConfirmEmail, Facts, Para, Picked } from "./components";
 import type { EmailPicture } from "./components";
@@ -90,9 +91,7 @@ export function EmployerAlertConfirm({
           ? jobsLimit(scope)
           : kind !== "employer"
           ? `You asked to follow ${words.asked}. ${promiseOf(kind, scope)}`
-          : each
-            ? "Confirm and we’ll email you each time the status of one of its PERM cases changes: a certification, a denial, a request for information, a hold, a withdrawal or an appeal. We look for changes twice a day, so that’s two emails a day at most, on days something changed."
-            : "Confirm and we’ll email you when DOL puts five or more of its PERM cases on hold or takes them off it in a day, or decides a batch of them well above its usual pace. Employer updates come at most twice a day."}
+          : `Confirm and ${lowerFirst(promiseOf(kind, scope))}`}
       </Para>
       {alsoEmployers.length > 0 ? <Para>{`The same click also confirms your follow of ${alsoEmployers.join(", ")}.`}</Para> : null}
     </ConfirmEmail>

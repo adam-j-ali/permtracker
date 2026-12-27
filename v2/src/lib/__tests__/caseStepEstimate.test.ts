@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { caseStepEstimate, caseStepInputOf, rfiDayOf, waitsOnDol } from "@/lib/caseStepEstimate";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { TEST_CORPUS as CORPUS } from "../../../test-utils/app-corpus";
+import { TEST_RFI_CLOCK } from "../../../test-utils/rfi-clock";
 
 const TODAY = "2026-10-30";
 
@@ -50,7 +51,7 @@ describe("caseStepEstimate", () => {
       today: TODAY,
     });
     expect(r.step).toBe("perm");
-    if (r.step === "perm") expect(r.liveStatus).toBe("ANALYST REVIEW");
+    if (r.step === "perm") expect(r.status).toBe("ANALYST REVIEW");
   });
 
   it("gives no estimate when nothing is filed with DOL", () => {
@@ -130,16 +131,7 @@ describe("a case already past DOL", () => {
  * it (Dec 14 2026: the app passed no RFI day and showed the stage reading, a second answer for the same case).
  */
 describe("a saved case at RFI", () => {
-  const clock = {
-    leaveDays: { p25: 31, p50: 31, p75: 31 },
-    afterLeaveDays: { p25: 2, p50: 4, p75: 7, p90: null },
-    slowEndDays: 14,
-    slowEndFrom: "an immigration attorney's estimate" as const,
-    watched: 1021,
-    watchedFrom: "2026-08-27",
-    test: null,
-  };
-  const corpus: AppCaseCorpus = { ...CORPUS, rfiClock: clock };
+  const corpus: AppCaseCorpus = { ...CORPUS, rfiClock: TEST_RFI_CLOCK };
   const atRfi = {
     caseStatus: "eta9089",
     eta9089FilingDate: "2025-12-10",
@@ -158,16 +150,56 @@ describe("a saved case at RFI", () => {
   });
 
   it("names the Eastern day of the move, and nothing for a case first watched while already at RFI", () => {
-    expect(rfiDayOf({ liveStatus: "RFI ISSUED", liveStatusChangedAt: SEEN })).toBe("2026-10-20");
+    const seen = (liveStatus: string, liveStatusChangedAt: number | null) => rfiDayOf({ liveStatus, liveStatusChangedAt }, TODAY);
+    expect(seen("RFI ISSUED", SEEN)).toEqual({ on: "2026-10-20", from: "record" });
     // 11:30 PM Eastern on Oct 20 is Oct 21 in UTC: still Oct 20.
-    expect(rfiDayOf({ liveStatus: "RFI ISSUED", liveStatusChangedAt: Date.parse("2026-10-21T03:30:00Z") })).toBe("2026-10-20");
-    expect(rfiDayOf({ liveStatus: "RFI ISSUED", liveStatusChangedAt: null })).toBeNull();
-    expect(rfiDayOf({ liveStatus: "ANALYST REVIEW", liveStatusChangedAt: SEEN })).toBeNull();
+    expect(seen("RFI ISSUED", Date.parse("2026-10-21T03:30:00Z"))?.on).toBe("2026-10-20");
+    expect(seen("RFI ISSUED", null)).toBeNull();
+    expect(seen("ANALYST REVIEW", SEEN)).toBeNull();
   });
 
   it("keeps the stage reading when the RFI's start isn't known, as the public page does", () => {
     const r = caseStepEstimate(caseStepInputOf(atRfi, corpus, TODAY));
     expect(r.step === "perm" && r.perm.estimate?.kind === "date" ? r.perm.estimate.modelId : null).not.toBe("rfi-clock");
+  });
+
+  /** The same case with no DOL number: what's known of its RFI is the request saved on it. */
+  const own = (more: object = {}) => {
+    const c = { caseStatus: "eta9089", eta9089FilingDate: "2025-12-10", rfiEntries: [{ receivedDate: "2026-10-12", responseDueDate: "2026-11-11" }], ...more };
+    const r = caseStepEstimate(caseStepInputOf(c, corpus, TODAY));
+    return r.step === "perm" ? { status: r.status, estimate: r.perm.estimate } : null;
+  };
+  const noRequest = own({ rfiEntries: [] });
+
+  it("dates a case with no DOL status from its own open request's day", () => {
+    const got = own();
+    expect(got?.status).toBe("RFI ISSUED");
+    expect(got?.estimate).toMatchObject({ kind: "date", modelId: "rfi-clock", estimatedDate: "2026-11-16", earliestDate: "2026-11-14", latestDate: "2026-11-26" });
+    // The open one of several, and a wage request's number says nothing about the PERM.
+    expect(own({ rfiEntries: [{ receivedDate: "2026-06-01", responseSubmittedDate: "2026-06-20" }, { receivedDate: "2026-10-12" }] })).toEqual(got);
+    expect(own({ caseNumber: "P-100-25100-123456", liveStatus: "DETERMINATION ISSUED" })).toEqual(got);
+  });
+
+  it("dates it as any other case once the request is answered, or when its day is still ahead", () => {
+    expect(noRequest?.status).toBeNull();
+    expect(noRequest?.estimate).toMatchObject({ kind: "date" });
+    expect(own({ rfiEntries: [{ receivedDate: "2026-10-12", responseSubmittedDate: "2026-10-28" }] })).toEqual(noRequest);
+    expect(own({ rfiEntries: [{ receivedDate: "2027-10-12" }] })).toEqual(noRequest);
+  });
+
+  it("takes DOL's status over the case's own request, and the request's day where DOL's record has none", () => {
+    const inReview = { caseNumber: atRfi.caseNumber, liveStatus: "ANALYST REVIEW" };
+    expect(own(inReview)).toEqual(own({ ...inReview, rfiEntries: [] }));
+    expect(own({ ...atRfi, liveStatusChangedAt: SEEN })?.estimate).toMatchObject({ estimatedDate: "2026-11-24" });
+    expect(own(atRfi)?.estimate).toMatchObject({ modelId: "rfi-clock", estimatedDate: "2026-11-16" });
+  });
+
+  it("reads a letter saved as the audit's too as the audit", () => {
+    expect(own({ eta9089AuditDate: "2026-10-12" })).toEqual(noRequest);
+  });
+
+  it("asks for the day it was answered once the request is past its window", () => {
+    expect(own({ rfiEntries: [{ receivedDate: "2026-07-01" }] })?.estimate).toMatchObject({ kind: "no-date", note: expect.stringContaining("Once the day it was answered is saved") });
   });
 });
 

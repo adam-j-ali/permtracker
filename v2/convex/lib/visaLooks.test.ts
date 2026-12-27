@@ -1,7 +1,7 @@
 /** How the looks at State's visa status page are kept, taken back and followed by a reminder (visaLooks.ts). */
 import { describe, expect, it } from "vitest";
 
-import { lookAgainDue, lookRefusal, MAX_LOOKS, withLook, withoutExtensionLooks, type VisaLook, type VisaLooks } from "./visaLooks";
+import { lookAgainDue, lookRefusal, MAX_LOOKS, unseenFor, withLook, withoutExtensionLooks, type VisaLook, type VisaLooks } from "./visaLooks";
 import type { VisaStatusKey } from "./visaStatus";
 
 const look = (status: VisaStatusKey, checkedOn: string, extra: Partial<VisaLook> = {}): VisaLook => ({ status, checkedOn, source: "typed", ...extra });
@@ -79,5 +79,10 @@ describe("the reminder to look again", () => {
     expect(due("issued", "2026-12-08")).toBe(false);
     expect(due("expired", "2026-12-08")).toBe(false);
     expect(due("something", "2026-12-08")).toBe(false);
+  });
+  it("counts the days nobody has looked from a week on, while the status can change", () => {
+    const unseen = (status: string, today: string) => unseenFor({ status, checkedOn: "2026-12-01" }, today);
+    expect(["2026-12-07", "2026-12-08", "2027-06-01"].map((d) => unseen("refused", d))).toEqual([null, 7, 182]);
+    expect(unseen("issued", "2027-06-01")).toBeNull();
   });
 });
