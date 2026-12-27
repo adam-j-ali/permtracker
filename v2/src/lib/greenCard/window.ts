@@ -10,7 +10,7 @@ import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 
 /** A step's likely window: days are "YYYY-MM-DD". */
 export interface StepWindow extends ExpectedWindow {
-  /** The step it ends, for the colour of the days waited (roadStepColors). */
+  /** The step it ends, for the colour of the days waited (roadStepLook). */
   step: CaseRoadStepId;
   /** The day the step started (its filing), when the case holds it. */
   started: string | null;

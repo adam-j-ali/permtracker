@@ -16,7 +16,7 @@
 import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
-import { monthsBehind, IV_CATEGORIES, type IvCell } from "@/lib/consular/scheduling";
+import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
@@ -27,6 +27,7 @@ import { getVisaHolds } from "@/lib/db/visaHolds";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { postNiv } from "@/lib/db/nivIssuances";
 import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, SEVENTY_FIVE_KEYS, type ConsularPause } from "@/lib/consular/facts";
+import { isPostPage, postsNamed } from "@/lib/consular/postNamed";
 import { PAUSE_CHART_FROM } from "@/lib/consular/seventyFive";
 import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
 import { TRAVEL_BAN, TRAVEL_BAN_COUNTRIES } from "@/lib/travelBan";
@@ -1487,17 +1488,25 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
   });
 }
 
+/** The consulate asked for by its slug, its city or its country; a country with several is refused with each one's slug. */
+function consulateAsked(asked: string | null | undefined): { slug: string; several?: ReadResult<never> } {
+  const typed = (asked ?? "").slice(0, 121).trim();
+  const slug = postSlug(typed);
+  const named = isPostPage(slug) ? null : postsNamed(typed, { consular: true });
+  if (!named) return { slug };
+  const { posts, country } = named;
+  if (posts.length === 1) return { slug: posts[0]! };
+  const message = `${country} has ${posts.length} US consulates. Ask for one of them by its slug: ${posts.join(", ")}.`;
+  return { slug, several: { ok: false, status: 404, code: "not_found", message, choices: [...posts], url: `${SITE_URL}/consular-posts` } };
+}
+
 export async function readConsulate(slugInput: string): Promise<ReadResult<Record<string, unknown>>> {
-  const slug = slugInput.slice(0, 121).trim().toLowerCase();
+  const { slug, several } = consulateAsked(slugInput);
+  if (several) return several;
   if (!SLUG_RE.test(slug)) return bad("That isn't a consulate's slug. The consulates list gives each one's.");
   return keep(`consulate:${slug}`, async () => {
     const post = await getPostDetail(slug);
     const work = post ? null : ((await getWorkPosts()).find((p) => p.slug === slug) ?? null);
-    if (!post && !work) {
-      // "mumbai-india": a city's slug with its country after it.
-      const city = (await getConsularIndex()).posts.filter((p) => slug.startsWith(`${p.slug}-`)).sort((x, y) => y.slug.length - x.slug.length)[0];
-      if (city) return readConsulate(city.slug);
-    }
     if (!post && !work) {
       return { ok: false, status: 404, code: "not_found", message: "No consulate by that slug. The consulates list gives each one's.", url: `${SITE_URL}/consular-posts` };
     }
@@ -1644,13 +1653,14 @@ async function readPlaces(args: TimelineArgs): Promise<ReadResult<Record<string,
   const step = (args.step ?? "").slice(0, 31).trim().toLowerCase();
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   const center = (args.center ?? "").slice(0, 8).trim().toUpperCase();
-  const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
+  const { slug: consulate, several } = consulateAsked(args.consulate);
   const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
   if ([step, office, center, consulate].filter(Boolean).length !== 1) {
     return bad("view=places takes one of step (every place for it), office, center or consulate (every step there).");
   }
   if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like SFV.");
   if (center && !/^[A-Z]{3}$/.test(center)) return bad("center must be a service center's code: NSC or TSC.");
+  if (several) return several;
   if (consulate && !SLUG_RE.test(consulate)) return bad("consulate must be a consulate's slug, from the consulates list.");
   if (basisAsked && !(TIMELINE_BASES as readonly string[]).includes(basisAsked)) return bad("basis must be employment or family.");
   if (basisAsked && consulate) return bad("basis goes with step, office or center: a consulate's figures cover every visa category.");
@@ -1728,10 +1738,11 @@ export async function readTimelines(args: TimelineArgs = {}): Promise<ReadResult
   if (args.center) return bad("center goes with view=places.");
   if (args.step || args.time || args.countedBy) return readStepOverTime(args);
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
-  const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
+  const { slug: consulate, several } = consulateAsked(args.consulate);
   const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
   if (office && consulate) return bad("Give office or consulate, not both.");
   if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like SFV.");
+  if (several) return several;
   if (consulate && !SLUG_RE.test(consulate)) return bad("consulate must be a consulate's slug, from the consulates list.");
   if (basisAsked && !(TIMELINE_BASES as readonly string[]).includes(basisAsked)) return bad("basis must be employment or family.");
   // Family-based cases are kept apart overall ("family") and by office; a consulate's figures cover every category.

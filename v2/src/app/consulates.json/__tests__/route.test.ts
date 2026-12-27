@@ -32,6 +32,9 @@ describe("/consulates.json", () => {
     expect(list[0]!.label).toBe("Mumbai: immigrant visas");
     expect(list[0]!.keywords).toMatch(/consulate/);
     expect(list[0]!.keywords).toMatch(/embassy/);
+    // Its country too, for a consulate with work visas alone as well.
+    expect(list[0]!.keywords).toMatch(/India/);
+    expect(list[3]!.keywords).toMatch(/India/);
   });
 
   it("names each one's page slug and name, so the case form's consulate list is the pages' own", async () => {

@@ -91,7 +91,7 @@ def main() -> int:
     check(counted(reports=[report(post="bridgetown", nvc_month="2026-09")]) == 1
           and counted(reports=[report(post="bridgetown")]) == 0, "the same holds for a report sent on this site")
     facts = rs.pause_facts()
-    check({"bridgetown", "kingston", "islamabad"} <= facts["posts75"] and not {"london", "mumbai"} & facts["posts75"],
+    check({"bridgetown", "kingston", "islamabad", "kuwait-city", "ulaanbaatar"} <= facts["posts75"] and not {"london", "mumbai"} & facts["posts75"],
           f"the record's 75 countries name their consulates ({len(facts['posts75'])})")
     check(facts["since"] == json.load(open(rs.FACTS_FILE))["pause"]["since"], "the pause's first day is the record's")
 

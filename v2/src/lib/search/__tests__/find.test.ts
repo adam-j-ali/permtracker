@@ -181,6 +181,23 @@ describe("findTarget", () => {
     await expect(go("h1b")).resolves.toMatchObject({ reason: "search" });
   });
 
+  it("opens a consulate by its city or its country, and a country's several as their list", async () => {
+    const consulate = (href: string) => ({ href, reason: "consulate" });
+    const reads = readsOf([...NAMES, employer("MUMBAI GRILL INC", "mumbai-grill-inc", 4)]);
+    await expect(go("Mumbai", reads)).resolves.toEqual(consulate("/consular-posts/mumbai"));
+    await expect(go("Mongolia", reads)).resolves.toEqual(consulate("/consular-posts/ulaanbaatar"));
+    await expect(go("hyderabad consulate", reads)).resolves.toEqual(consulate("/consular-posts/hyderabad"));
+    await expect(go("US consulate India", reads)).resolves.toEqual(consulate("/consular-posts?q=India#every-post"));
+    await expect(go("India", reads)).resolves.toEqual(consulate("/consular-posts?q=India#every-post"));
+    expect(reads.asked).toEqual([]);
+  });
+
+  it("keeps a US state and a city with a USCIS office from the consulate of the same name", async () => {
+    await expect(go("Georgia")).resolves.toEqual({ href: "/case-search?state=GA", reason: "search" });
+    await expect(go("San Jose")).resolves.toEqual({ href: "/i485-by-field-office/san-jose-california", reason: "page" });
+    await expect(go("Georgia embassy")).resolves.toMatchObject({ href: "/consular-posts/tbilisi" });
+  });
+
   it("leaves a line two pages fit about equally to the search", async () => {
     await expect(go("green card")).resolves.toMatchObject({ reason: "search" });
   });

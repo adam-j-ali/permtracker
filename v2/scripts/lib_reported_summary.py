@@ -1378,7 +1378,7 @@ def _fold(name: str) -> str:
 @functools.lru_cache(maxsize=1)
 def pause_facts() -> dict:
     """What the count reads from the record: the pause's first day, the day the 75-country pause was struck down, and
-    the consulates in those 75 countries (by every name src/lib/consular/postCountries.ts gives each one's country)."""
+    the consulates in those 75 countries (by every name scripts/data/consular_posts.json gives each one's country)."""
     import lib_posts
     with open(FACTS_FILE, encoding="utf-8") as fh:
         facts = json.load(fh)

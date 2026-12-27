@@ -206,7 +206,7 @@ HAND_REFUSED = ("priority_note", "post", "nvc_complete", "consular_scheduled", "
 
 def _hand_country(v: str, key: str) -> str:
     """Rest of world and the four countries with their own line stay as the merge reads them; any other country with a
-    US visa post is its printed name (src/lib/consular/postCountries.ts); anything else is refused."""
+    US visa post is its printed name (scripts/data/consular_posts.json); anything else is refused."""
     if v.lower() in summary.COUNTRY_LABELS:
         return v
     name = posts.known_countries().get(v.lower())

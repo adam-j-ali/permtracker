@@ -24,7 +24,7 @@
  * Its author sees it at once, marked as waiting.
  */
 
-import { CONSULATE_COUNTRY } from "../../src/lib/consular/consulateCountries";
+import { POST_COUNTRY } from "../../src/lib/consular/postCountries";
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
 import {
   FORM_ASKS,
@@ -111,7 +111,7 @@ export const isPermCategory = (id: string): boolean => CATEGORIES.some((c) => c.
 const OFFICE_CHOICES: readonly { id: string }[] = USCIS_OFFICES.map((o) => ({ id: o.code }));
 
 /** The consulates a case finishing abroad can name, each by its page's address segment. */
-const CONSULATE_CHOICES: readonly { id: string }[] = Object.keys(CONSULATE_COUNTRY).map((id) => ({ id }));
+const CONSULATE_CHOICES: readonly { id: string }[] = Object.keys(POST_COUNTRY).map((id) => ({ id }));
 
 /**
  * Whether a timeline finishing abroad may name its consulate. On only while the Privacy Policy's "Timelines You Share"

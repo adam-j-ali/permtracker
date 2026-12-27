@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { stageFill } from "@/components/data/ExpectedSign";
-import { roadStepColors } from "@/components/status/stage-visuals";
+import { roadStepLook } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
 import { likelyLabel, spanLabel, waitedInBar, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { expectedStage } from "@convex/lib/expectedStage";
@@ -35,7 +35,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : day(pic.first);
   const last = said.includes(pic.last) ? "" : day(pic.last);
   const waited = waitedInBar(w, pic, today);
-  const { fill, onFill } = roadStepColors(w.step);
+  const { fill, onFill } = roadStepLook(w.step);
   return (
     <ChartTips label="When this step is likely to end" className={cn("@container", className)}>
     <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>

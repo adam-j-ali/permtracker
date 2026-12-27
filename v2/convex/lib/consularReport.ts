@@ -25,6 +25,7 @@
  * it, a cell is one or two people's outcomes, readable by anyone who knows they reported.
  */
 
+import { postPage } from "../../src/lib/consular/postCountries";
 import { MIN_CASE_REPORTERS } from "./communityTimeline";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { monthDay } from "./months";
@@ -224,22 +225,26 @@ export const POST_SLUG = /^[a-z0-9-]{2,60}$/;
 // (src/lib/consular/scheduling.ts re-exports both) and for the report route's check that a report names a
 // consulate the site lists (convex/http.ts, /consular-report/save).
 
-/** A post's page address: State's name, plain. */
+/** A post's page address: State's name, plain, whichever of its spellings State used. */
 export function postSlug(name: string): string {
-  return name
+  const plain = name
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/\s*\(.*?\)/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+  return postPage(plain);
 }
 
 const SMALL_WORDS = new Set(["de", "of", "es", "au"]);
 
+/** Names an address can't spell. */
+const PUNCTUATED: Readonly<Record<string, string>> = { "n-djamena": "N'Djamena", "osaka-kobe": "Osaka/Kobe", "port-au-prince": "Port-au-Prince" };
+
 /** "new-delhi" as "New Delhi": a stored post's name where the list of names isn't at hand. */
 export function postNameFromSlug(slug: string): string {
-  if (slug === "port-au-prince") return "Port-au-Prince";
+  if (PUNCTUATED[slug]) return PUNCTUATED[slug];
   return slug
     .split("-")
     .map((w, i) => (w && !(i > 0 && SMALL_WORDS.has(w)) ? w[0]!.toUpperCase() + w.slice(1) : w))

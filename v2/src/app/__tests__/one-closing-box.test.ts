@@ -40,7 +40,7 @@ describe("one closing box a page", () => {
     ["perm-denial-risk/page.tsx", "<StageClosingBox", "</header>", "<AnswerPanel"],
     ["perm-by-state/page.tsx", "<StageClosingBox", "</header>", "<StatePeriodExplorer"],
     ["self-petition/page.tsx", "<StageClosingBox", 'id="approved"', 'id="paths"'],
-    ["nvc-processing-times/page.tsx", "<StageClosingBox", "</header>", "<ToolPageFooter"],
+    ["nvc-processing-times/page.tsx", "{closing}", 'id="yours"', "id={NVC_WEEKS_ID}"],
     ["nvc-waiting-list/page.tsx", 'source="nvc-waiting-list" className="mt-8', 'aria-labelledby="totals"', 'aria-labelledby="employment"'],
     ["visa-refusals/page.tsx", "<StageClosingBox", "<FigureRow", "<ConsularPauseNote"],
     ["uscis-first-in-first-out/page.tsx", 'source="uscis-first-in-first-out" className="mt-8', 'aria-label="Your form and month"', 'id="by-form"'],

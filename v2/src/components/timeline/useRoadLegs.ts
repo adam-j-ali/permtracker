@@ -8,7 +8,8 @@ import { useStepFigures } from "@/hooks/useStepFigures";
 import { useStepPeers } from "@/hooks/useStepPeers";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { RoadWindow } from "@/lib/caseRoadView";
-import { monthsText, stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
+import { dependsOn } from "@/lib/greenCard/home";
+import { lineFactsMissing, monthsText, stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
 import { myTimeline, timelinePath, type MyTimeline, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { legOf, type Leg } from "@/lib/myCase/timelineLegs";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
@@ -69,6 +70,8 @@ export interface RoadLeg {
   posted: PostedComparison | null;
   /** How long it usually takes, where nothing closer to this case is known. */
   usual: StepUsual | null;
+  /** The visa step's wait while the case lacks the facts its line is read by. */
+  waitsOn: string | null;
 }
 
 /** A step as its own dates say it, with no estimate and nobody beside it. */
@@ -134,6 +137,7 @@ export function useRoadLegs(caseData: Record<string, unknown>, today: string, { 
       also: faster ? `With premium processing, half are decided within ${inUnits(faster.median, faster)}.` : null,
     };
   };
+  const lineLacks = timeline || ownForm ? [] : lineFactsMissing(caseData);
   const legs = path.steps.map((s, i): RoadLeg => {
     const likely = windowRow === s.key ? window : null;
     return {
@@ -146,6 +150,7 @@ export function useRoadLegs(caseData: Record<string, unknown>, today: string, { 
       beside: beside[i] ? { c: beside[i]!, month: s.state === "now" ? monthStanding(s.key as PeerStep, own, { corpus, figures }) : null, ...aheadOf(s, i) } : null,
       posted: posted[i] ?? null,
       usual: beside[i] || posted[i] ? null : (usualOf(s) ?? postedAhead(s, i)),
+      waitsOn: s.key === "line" && s.state === "ahead" && lineLacks.length > 0 ? dependsOn(lineLacks) : null,
     };
   });
   /** How a day inside a pending I-485 (biometrics, the work permit) compares with other people's same day. */

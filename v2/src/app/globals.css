@@ -1161,6 +1161,9 @@ details:not([open]) > summary .fold-caret,
 .detail-card-head.ch-i130 { --stage: var(--stage-i130); }
 /* Its name breaks onto a second line before a button beside it does. */
 .detail-card-head :is(h2, h3) { display: flex; flex: 1 1 0; align-items: center; align-self: stretch; gap: 12px; min-width: 11rem; }
+@media (max-width: 23.4rem) { .detail-card-head :is(h2, h3) { min-width: 9rem; } }
+/* What stands beside it keeps the box's own margin where it drops to a row of its own. */
+.detail-card-head > :not(h2, h3) { margin: 6px 0 6px 16px; }
 .detail-card-head :is(h2, h3) > svg:first-child {
   box-sizing: border-box;
   flex-shrink: 0;
@@ -1177,12 +1180,13 @@ details:not([open]) > summary .fold-caret,
 /* Inside a road's step it's a part of the step's own box: a line over it, and no second edge around it. */
 .step-body .detail-card { border-width: 2px 0 0; border-color: var(--border); padding-top: 12px; }
 .step-body .detail-card-head { padding-right: 0; border-bottom: 0; }
+.step-body .detail-card-head > :not(h2, h3) { margin-left: 0; }
 .step-body .detail-card-head :is(h2, h3) { align-self: center; }
 .step-body .detail-card-head :is(h2, h3) > svg:first-child { align-self: center; width: 40px; min-height: 0; height: 40px; padding: 0 8px; border: 2px solid var(--object-border); }
 .step-body .detail-card > :not(.detail-card-head) { margin-inline: -16px; }
 @media (min-width: 640px) { .step-body .detail-card > :not(.detail-card-head) { margin-inline: -20px; } }
 
-.detail-card-head .head-badge {
+.detail-card .head-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;

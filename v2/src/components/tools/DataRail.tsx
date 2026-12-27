@@ -6,25 +6,17 @@ import { useLinkStatus } from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import {
-  AirplaneTiltIcon,
   GavelIcon,
-  GlobeHemisphereWestIcon,
-  StampIcon,
   GraduationCapIcon,
   BellRingingIcon,
+  BriefcaseIcon,
   BuildingsIcon,
-  CalendarDotsIcon,
   ChartPieSliceIcon,
   CaretRightIcon,
   CircleNotchIcon,
   CurrencyDollarIcon,
-  FileTextIcon,
-  IdentificationCardIcon,
   HouseIcon,
   MagnifyingGlassIcon,
-  MegaphoneIcon,
-  ScalesIcon,
-  SealCheckIcon,
   SidebarSimpleIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -34,6 +26,7 @@ import { useLockPageScroll } from "@/hooks/useLockPageScroll";
 import { LinkPending } from "@/components/ui/pending-link";
 
 import { StepNumber } from "@/components/layout/StepNumber";
+import { roadStepLook } from "@/components/status/stage-visuals";
 import {
   HEADER_PAGES,
   MENU_BESIDE,
@@ -105,7 +98,8 @@ const RAIL_W = "17rem";
 const RAIL_W_COLLAPSED = "3rem";
 
 /**
- * One picture per group, on its heading and in the collapsed strip. Groups
+ * One picture per group, on its heading and in the collapsed strip: a step of the road wears its own mark
+ * (roadStepLook), as it does on every page. Groups
  * only: 48 pages have no 48 pictures that tell them apart (a PERM case, a wage
  * request and an LCA would all be the same document), and an icon that doesn't
  * separate one row from the next is decoration. Typed by `DataGroup`, so a new
@@ -113,18 +107,18 @@ const RAIL_W_COLLAPSED = "3rem";
  */
 export const GROUP_ICONS: Record<DataGroup, Icon> = {
   "Your case": MagnifyingGlassIcon,
-  "Wage request": ScalesIcon,
-  Recruitment: MegaphoneIcon,
-  PERM: SealCheckIcon,
-  "I-140": FileTextIcon,
-  "Visa availability": CalendarDotsIcon,
-  "I-485": StampIcon,
-  Consulate: GlobeHemisphereWestIcon,
-  "After the green card": IdentificationCardIcon,
+  "Wage request": roadStepLook("pwd").icon,
+  Recruitment: roadStepLook("recruitment").icon,
+  PERM: roadStepLook("perm").icon,
+  "I-140": roadStepLook("i140").icon,
+  "Visa availability": roadStepLook("bulletin").icon,
+  "I-485": roadStepLook("i485").icon,
+  Consulate: roadStepLook("consular").icon,
+  "After the green card": roadStepLook("card").icon,
   "Employers and firms": BuildingsIcon,
   Breakdowns: ChartPieSliceIcon,
   Wages: CurrencyDollarIcon,
-  "Other visas": AirplaneTiltIcon,
+  "Other visas": BriefcaseIcon,
   "Asylum, TPS and DACA": GavelIcon,
   "Students and OPT": GraduationCapIcon,
 };

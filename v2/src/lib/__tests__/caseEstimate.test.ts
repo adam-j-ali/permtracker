@@ -238,6 +238,21 @@ describe("a case still in line behind DOL's queue, with the straggler rate", () 
     expect(stage(PERM_PASSED_AHEAD + 1)).toBeNull();
   });
 
+  it("gives a case with no DOL status the day its public page gives, while DOL's average still names one ahead", () => {
+    const at = (filingDate: string, status: string | null) =>
+      buildCaseEstimate({ filingDate, status, isFinal: false, estimator: ESTIMATOR, stragglers: STRAGGLERS, today: TODAY });
+    const [saved, known] = [at("2025-08-25", null), at("2025-08-25", "ANALYST REVIEW")];
+    if (saved?.kind !== "date" || known?.kind !== "date") throw new Error("expected two dated estimates");
+    expect([saved.estimatedDate, saved.earliestDate, saved.latestDate]).toEqual([known.estimatedDate, known.earliestDate, known.latestDate]);
+    // It says what it can't see, and never that the case is in review.
+    expect(known.basis).toContain("this case is still in analyst review");
+    expect(saved.basis).toContain("This date is for a case still in analyst review.");
+    expect(saved.caveats).toEqual([expect.stringContaining("Without DOL's status")]);
+    // Filed Nov 2024, the average's day is long gone: most of that month's cases left are at a hold or an RFI.
+    expect(at("2024-11-05", null)?.kind).toBe("no-date");
+    expect(at("2024-11-05", "ANALYST REVIEW")?.kind).toBe("date");
+  });
+
   it("keeps the refusal for a case out of line (an RFI, a hold): the rate is about the line", () => {
     const e = buildCaseEstimate({
       filingDate: "2024-11-05",

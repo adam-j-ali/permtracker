@@ -16,7 +16,7 @@ import { consulateKey, followableConsulateMonths } from "@convex/lib/monthAlerts
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowSquareOutIcon, BriefcaseIcon, HeartIcon, MegaphoneSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -36,6 +36,7 @@ import { searchOn } from "@/lib/search/switch";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
+import { postPage } from "@/lib/consular/postCountries";
 import { FinePrint } from "@/components/data/FinePrint";
 import type { Column } from "@/components/numbers/ColumnChart";
 import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
@@ -94,8 +95,16 @@ const TITLE_FRAMES = [
   (n: string) => `${n} Visa Wait Times`,
 ];
 
+/** The post an address names. State's other spelling of one ("kuwait") goes to the post's own page. */
+async function postOf(params: Promise<{ post: string }>): Promise<string> {
+  const { post } = await params;
+  const page = postPage(post);
+  if (page !== post) permanentRedirect(`/consular-posts/${page}`);
+  return post;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ post: string }> }): Promise<Metadata> {
-  const { post: slug } = await params;
+  const slug = await postOf(params);
   const post = (await getConsularIndex()).posts.find((p) => p.slug === slug);
   if (!post) return workPostMetadata(slug);
   const path = `/consular-posts/${post.slug}`;
@@ -181,7 +190,7 @@ function issuedMonths(post: PostDetail, to: string | null): PostMonth[] {
 }
 
 export default async function ConsularPostPage({ params }: { params: Promise<{ post: string }> }) {
-  const { post: slug } = await params;
+  const slug = await postOf(params);
   const [post, index] = await Promise.all([getPostDetail(slug), getConsularIndex()]);
   if (!post) {
     const work = (await getWorkPosts()).find((p) => p.slug === slug);

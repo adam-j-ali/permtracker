@@ -328,28 +328,28 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         <h2 className="flex items-start gap-1.5">
           <HourglassMediumIcon className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {title}
-        </h2>{" "}
-        {watched ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-body text-sm font-normal">
-            <span className="text-muted-foreground">
-              {live ? (
-                <>
-                  <span className="head-badge">
-                    DOL:{" "}
-                    <b className="font-semibold text-foreground">{live}</b>
-                  </span>
-                  {seen ? <> seen {seen}</> : null}
-                </>
-              ) : watchOff ? (
-                "Watch is off for this case."
-              ) : (
-                "Not seen on DOL yet."
-              )}
-            </span>{" "}
-            <WatchToggle caseId={caseData._id} enabled={!watchOff} />
-          </div>
-        ) : null}
-      </div>
+        </h2>
+      </div>{" "}
+      {watched ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-5 py-3 text-sm last:border-b-0">
+          <span className="text-muted-foreground">
+            {live ? (
+              <>
+                <span className="head-badge">
+                  DOL:{" "}
+                  <b className="font-semibold text-foreground">{live}</b>
+                </span>
+                {seen ? <> seen {seen}</> : null}
+              </>
+            ) : watchOff ? (
+              "Watch is off for this case."
+            ) : (
+              "Not seen on DOL yet."
+            )}
+          </span>{" "}
+          <WatchToggle caseId={caseData._id} enabled={!watchOff} />
+        </div>
+      ) : null}
 
       {suggest ? (
         <div className="px-5 pt-4 empty:hidden">
