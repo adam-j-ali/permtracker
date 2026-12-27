@@ -80,7 +80,7 @@ const faqData = [
       {
         question: "How is this different from using a spreadsheet?",
         answer:
-          "A spreadsheet needs its deadline math done by hand. It doesn’t send reminders, and it breaks when the regulations change. PERM Tracker works out each case’s deadlines from DOL’s regulations (20 CFR 656) and sends an alert before each one. It checks each case against the rules, and when one date changes it updates every date that follows.",
+          "A spreadsheet needs its deadline math done by hand. It doesn’t send reminders, and it breaks when the regulations change. PERM Tracker works out each case’s deadlines from DOL’s regulations (20 CFR 656) and reminds whoever runs the case before each one. It checks each case against the rules, and when one date changes it updates every date that follows.",
       },
       {
         question: "What happens if DOL changes regulations?",

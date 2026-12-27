@@ -209,7 +209,7 @@ describe("runReengagementCheck", () => {
       (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name.includes("sendReengagementNudge")),
     );
     expect(sends).toHaveLength(1);
-    expect(sends[0]!.args).toEqual([{ to: u.email, userName: "Busy Bea", activeCaseCount: 2 }]);
+    expect(sends[0]!.args).toEqual([{ to: u.email, userName: "Busy", activeCaseCount: 2 }]);
   });
 
   it("ignores users who don't have the weekly digest on", async () => {

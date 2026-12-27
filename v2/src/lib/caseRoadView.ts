@@ -318,6 +318,8 @@ export interface RoadWindow extends ExpectedWindow {
   postedOn?: string;
   /** The likeliest day in it, where the estimate names one (DOL's line). */
   likely?: string;
+  /** What its day is, on a step it doesn't end: the N-400's decision, while the person waits for the interview. */
+  dates?: string;
 }
 
 /**
@@ -363,10 +365,10 @@ export function roadEstimateWindow(
   const own = ownEstimatesOf(c);
   if (own) {
     // The first pending step the road dates, in its order: the work permit, then the decision.
-    for (const { step, estimate } of own) {
+    for (const { step, estimate, whileNow } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return ofUscis(step, w);
+      if (w) return { ...ofUscis(step, w), ...(whileNow ? { dates: `${FORM_DATED[estimate]} decision` } : {}) };
     }
     return null;
   }

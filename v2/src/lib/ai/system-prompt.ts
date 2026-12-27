@@ -384,6 +384,8 @@ export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
  */
 export function buildSystemPromptWithContext(context?: {
   side?: 'waiting' | 'managing';
+  /** Whether a person's own case is reminded of its recruitment yet (convex/lib/switchedDeadlines.ts). */
+  ownRecruitmentReminders?: boolean;
   userName?: string;
   totalCases?: number;
   overdueDeadlines?: number;
@@ -415,6 +417,11 @@ export function buildSystemPromptWithContext(context?: {
     contextLines.push(
       "- Who this is: a person waiting on their own case (or a family member's), not a case manager. Speak to them about their own road: where they are, what's normal for people like them, what comes next, and what they can do. Don't assume they have clients or a firm.",
     );
+    if (!context.ownRecruitmentReminders) {
+      contextLines.push(
+        "- Reminders: no email or notification goes to them before a recruitment day or the PERM's filing window on their own case. Asked for one, say those days are on the case, their calendar and their timeline, and never promise a reminder of them.",
+      );
+    }
   } else if (context.side === 'managing') {
     contextLines.push('- Who this is: someone who manages cases for others (an attorney, paralegal, HR or an employer).');
   }
@@ -518,6 +525,8 @@ export const SYSTEM_PROMPT = buildSystemPrompt();
  */
 export function getSystemPrompt(context?: {
   side?: 'waiting' | 'managing';
+  /** Whether a person's own case is reminded of its recruitment yet (convex/lib/switchedDeadlines.ts). */
+  ownRecruitmentReminders?: boolean;
   userName?: string;
   totalCases?: number;
   overdueDeadlines?: number;

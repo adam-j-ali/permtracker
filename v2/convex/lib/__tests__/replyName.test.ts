@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { replyGreetingName } from "../replyName";
+import { accountFirstName, firstNameOf, replyGreetingName } from "../replyName";
 
 describe("replyGreetingName", () => {
   it("greets by the first word of the display name", () => {
@@ -17,6 +17,19 @@ describe("replyGreetingName", () => {
   it("reads a name from the address when there's no display name, never the whole local part", () => {
     expect(replyGreetingName(undefined, "jane.example@mail.test")).toBe("Jane");
     expect(replyGreetingName("", "jane_example99@mail.test")).toBe("Jane");
+  });
+
+  it("keeps a name in any script, and skips an initial", () => {
+    expect(firstNameOf("李 明")).toBe("李");
+    expect(firstNameOf("प्रिया शर्मा")).toBe("प्रिया");
+    expect(firstNameOf("J. Marie Example")).toBe("Marie");
+    expect(firstNameOf("1234")).toBeNull();
+  });
+
+  it("reads an account's own saved name before the one it signed up with", () => {
+    expect(accountFirstName({ fullName: "Sam Okoye" }, { name: "Samuel O" })).toBe("Sam");
+    expect(accountFirstName({}, { name: "Samuel Okoye" })).toBe("Samuel");
+    expect(accountFirstName(null, null)).toBeNull();
   });
 
   it("says 'there' when nothing reads as a name", () => {

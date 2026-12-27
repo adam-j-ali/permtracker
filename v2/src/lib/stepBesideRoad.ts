@@ -12,9 +12,6 @@ import { myTimeline, timelinePath, type PathStep, type TimelinePath } from "./my
 import { comparePosted, type PostedComparison } from "./stepPosted";
 import { compareStep, monthStanding, type MonthStanding, type PeerCase, type PeerStep, type StepComparison, type StepPeersPayload } from "./stepPeers";
 
-/** The steps that can be set beside other people's. */
-const BESIDE: ReadonlySet<string> = new Set<PeerStep>(["pwd", "recruitment", "perm", "petition", "adjustment", "consulate", "card"]);
-
 /** The glance of a drawn road: where the person is, since when and what's dated next. */
 export function pathGlance(path: TimelinePath, today: string): RoadGlance {
   return roadGlance(
@@ -32,7 +29,7 @@ export function pathGlance(path: TimelinePath, today: string): RoadGlance {
  */
 export function besideStep(s: PathStep, path: TimelinePath, hereAt: number, c: PeerCase, peers: StepPeersPayload | null, figures: StepFiguresPayload | null, today: string): StepComparison | null {
   const key = s.key === "undecided" ? "adjustment" : s.key;
-  if (!BESIDE.has(key) || (s.key === "card" && !path.steps.some((x) => x.key === "adjustment"))) return null;
+  if (s.key === "card" && !path.steps.some((x) => x.key === "adjustment")) return null;
   if ((s.state === "ahead" && path.steps.indexOf(s) < hereAt) || (s.state === "stopped" && s.key !== "perm")) return null;
   const unfiled = key === "recruitment" && s.state === "done" && !eta9089Filed(c as FiledInput);
   return compareStep(key as PeerStep, unfiled ? "now" : s.state === "stopped" ? "done" : s.state, c, peers, figures, today);

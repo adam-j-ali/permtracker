@@ -377,6 +377,13 @@ describe("roadEstimateWindow: the road's estimate as days a timeline can draw", 
     expect(windowSourceWords({ ...w, source: "reported", basis: "reported" }, (d) => d)).toBeNull();
   });
 
+  it("says whose decision its day is on a step it doesn't end, and nothing on the decision's own step", () => {
+    const time = { min: 12, max: 14, postedOn: "2026-11-03", where: "Atlanta" };
+    const at = (step: string, c: object) => roadEstimateWindow({ step: null }, { ...figures, i751: time, o1: time } as never, c, { [step]: "now" });
+    expect(at("i751Interview", { caseBasis: "i751", i751FilingDate: "2026-07-15" })).toMatchObject({ step: "i751Interview", dates: "I-751 decision" });
+    expect(at("o1Decision", { caseBasis: "o1", o1FilingDate: "2026-07-15" })).not.toHaveProperty("dates");
+  });
+
   it("has no window without a dated estimate or the figures", () => {
     expect(roadEstimateWindow({ step: "perm", perm: { estimate: { kind: "no-date" } } }, null, {})).toBeNull();
     expect(roadEstimateWindow({ step: null }, null, { i485FilingDate: "2026-07-15" })).toBeNull();

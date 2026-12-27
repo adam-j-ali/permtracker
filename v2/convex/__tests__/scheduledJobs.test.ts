@@ -801,6 +801,24 @@ describe("Scheduled Jobs", () => {
       expect(userIds).toContain(enabledUserId);
       expect(userIds).not.toContain(disabledUserId);
     });
+
+    it("greets by the first name, as the daily email does, and by the address where there's no name", async () => {
+      const t = createTestContext();
+      const { userId, authT } = await createTestUserWithProfile(t, "Sam Okoye", { emailNotificationsEnabled: true, emailWeeklyDigest: true });
+      const named = async () => {
+        const [weekly] = await authT.run((ctx) => ctx.runQuery(internal.scheduledJobs.getUsersForWeeklyDigest, {}));
+        const daily = await authT.run((ctx) => ctx.runQuery(internal.deadlineDigest.getDisplayNames, { userIds: [userId] }));
+        return [weekly!.userName, daily[userId]];
+      };
+      expect(await named()).toEqual(["Sam", "Sam"]);
+      const local = await t.run(async (ctx) => {
+        await ctx.db.patch(userId, { name: undefined });
+        const p = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).first();
+        await ctx.db.patch(p!._id, { fullName: undefined });
+        return (await ctx.db.get(userId))!.email!.split("@")[0];
+      });
+      expect(await named()).toEqual([local, "there"]);
+    });
   });
 
   // ============================================================================

@@ -157,6 +157,19 @@ describe("Google in its own window", () => {
   });
 });
 
+it("opens the window while the switch is off on the trial address, and on no other", async () => {
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_WINDOW", "");
+  window.history.replaceState({}, "", "/login?google=window");
+  const { unmount } = await started();
+  expect(window.open).toHaveBeenCalled();
+  expect(signIn).not.toHaveBeenCalled();
+  unmount();
+  vi.mocked(window.open).mockClear();
+  window.history.replaceState({}, "", "/login?google=1");
+  await started();
+  expect(window.open).not.toHaveBeenCalled();
+});
+
 describe("the redirect is used", () => {
   const redirected = () => {
     expect(signIn).toHaveBeenCalledExactlyOnceWith("google", { redirectTo: "/cases/new?calc=2026-01-15" });

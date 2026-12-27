@@ -32,17 +32,18 @@ export function outcomeFrom(event: Pick<MessageEvent, "origin" | "data">, origin
 }
 
 /**
- * On in a build made with NEXT_PUBLIC_GOOGLE_WINDOW=on; without it every sign-in is the redirect.
- * Hand check in Safari before NEXT_PUBLIC_GOOGLE_WINDOW goes on.
+ * On for everyone in a build made with NEXT_PUBLIC_GOOGLE_WINDOW=on. Until then, only on a page opened as /login?google=window:
+ * the hand check in Safari, which comes before the switch.
  */
-const switchedOn = () => process.env.NEXT_PUBLIC_GOOGLE_WINDOW === "on";
+const switchedOn = (win: Window) =>
+  process.env.NEXT_PUBLIC_GOOGLE_WINDOW === "on" || new URLSearchParams(win.location.search).get("google") === "window";
 
 /**
  * Whether this browser gets the window: a computer with a mouse and room beside it. A phone or a tablet would open a tab
  * and might not come back, and an installed app's second window may not share its cookies, so both keep the redirect.
  */
 export function googleWindowFits(win: Window = window): boolean {
-  if (!switchedOn() || typeof BroadcastChannel === "undefined" || typeof win.matchMedia !== "function") return false;
+  if (!switchedOn(win) || typeof BroadcastChannel === "undefined" || typeof win.matchMedia !== "function") return false;
   const nav = win.navigator as Navigator & { standalone?: boolean };
   if (/Android/.test(nav.userAgent) || isIos({ userAgent: nav.userAgent, platform: nav.platform || "", maxTouchPoints: nav.maxTouchPoints || 0 })) return false;
   if (isRunningInstalled({ matchMedia: win.matchMedia.bind(win), navigator: nav })) return false;

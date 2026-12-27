@@ -792,7 +792,7 @@ export async function WaitSection() {
         <p className="mt-3 leading-relaxed text-muted-foreground">
           The recruitment window, the quiet period and the filing window are
           fixed arithmetic on your prevailing wage determination date. PERM
-          Tracker computes them per case and reminds you before each one.
+          Tracker works them out for each case and puts them on its calendar.
         </p>
         <Link
           href="/signup"

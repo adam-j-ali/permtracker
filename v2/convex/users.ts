@@ -29,6 +29,7 @@ import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
 import { refuseUnproven, type Asking } from "./lib/provenNow";
 import { joinsPractice, lookSoon } from "./lib/practiceNews";
+import { accountFirstName } from "./lib/replyName";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
 const WELCOME_DELAY_MS = 2 * 60 * 1000;
@@ -45,7 +46,7 @@ async function claimWelcome(ctx: MutationCtx, profile: Doc<"userProfiles">): Pro
   await ctx.db.patch(profile._id, { welcomeSentAt: Date.now() });
   await ctx.scheduler.runAfter(WELCOME_DELAY_MS, internal.welcomeEmail.sendWelcomeEmail, {
     to: user.email,
-    userName: user.name || user.email.split("@")[0] || "there",
+    userName: accountFirstName(profile, user) ?? (user.email.split("@")[0] || "there"),
     userId: profile.userId,
   });
   return true;
@@ -1082,7 +1083,7 @@ export const requestAccountDeletion = mutation({
         internal.notificationActions.sendAccountDeletionEmail,
         {
           to: user.email,
-          userName: profile.fullName || user.name || user.email,
+          userName: accountFirstName(profile, user) ?? user.email,
           deletionDate: deletionDateFormatted,
         }
       );
@@ -1197,7 +1198,7 @@ export const prepareImmediateDeletion = internalMutation({
     // Get user info for email before deletion
     const user = await ctx.db.get(userId);
     const email = user?.email;
-    const userName = profile.fullName || user?.name || user?.email || "User";
+    const userName = accountFirstName(profile, user) ?? user?.email ?? "User";
 
     // Set deletedAt to past so permanentlyDeleteAccount guard passes
     await ctx.db.patch(userId, {

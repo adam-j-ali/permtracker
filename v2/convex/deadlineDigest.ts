@@ -52,6 +52,7 @@ import { titleForCase } from "./lib/caseNameInTitles";
 import { savingEmail } from "./lib/emailAllowance";
 import { MS_PER_HOUR, easternDay } from "./lib/time";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
+import { accountFirstName } from "./lib/replyName";
 
 const log = loggers.scheduler;
 
@@ -122,7 +123,8 @@ export const getDisplayNames = internalQuery({
     const out: Record<string, string> = {};
     for (const userId of args.userIds) {
       const user = await ctx.db.get(userId);
-      out[userId] = (user?.name || "").trim().split(/\s+/)[0] || "there";
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).first();
+      out[userId] = accountFirstName(profile, user) ?? "there";
     }
     return out;
   },

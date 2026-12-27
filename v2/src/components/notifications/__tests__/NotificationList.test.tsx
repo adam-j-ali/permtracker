@@ -150,7 +150,7 @@ describe("NotificationList - Empty States", () => {
   it.each([
     ["all", /^no notifications$/i, /deadline reminders and case updates appear here/i],
     ["unread", /no unread notifications/i, /read every notification/i],
-    ["deadlines", /no deadline notifications/i, /a reminder lands here before each deadline/i],
+    ["deadlines", /no deadline notifications/i, /deadline reminders land here/i],
     ["status", /no status updates/i, /a change in a case.s status lands here/i],
     ["rfe_rfi", /no rfe\/rfi alerts/i, /an rfe or rfi on any of your cases lands here/i],
   ] as const)("shows correct %s empty message", (tab, titlePattern, descPattern) => {

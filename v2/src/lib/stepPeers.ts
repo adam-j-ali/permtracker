@@ -176,6 +176,9 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
       };
     case "card":
       return reports("gc-card", CARD_MAILED, isDay(c.i485ApprovalDate), isDay(c.cardReceivedDate), "office");
+    // A road's other steps (the visa in the passport, citizenship) have no one to be set beside.
+    default:
+      return null;
   }
 }
 

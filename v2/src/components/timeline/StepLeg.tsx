@@ -7,6 +7,7 @@ import { StageTag, stageFill } from "@/components/data/ExpectedSign";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { expectedStage, STAGE_WORDS } from "@convex/lib/expectedStage";
+import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import type { BoldPictureName } from "@/lib/boldPictures";
@@ -213,6 +214,12 @@ function End({ date, label, field, right = false, strong = false, edit }: { date
   );
 }
 
+/** What the likely day is called: how near it is, else where it's from, after the decision it dates on a step it doesn't end. */
+const endLabel = (w: RoadWindow, stage: ReturnType<typeof expectedStage>, today: string): string => {
+  const words = stage ? STAGE_WORDS[stage] : (windowSourceWords(w, day) ?? likelyWords(w, today));
+  return w.dates ? `${w.dates}, ${lowerFirst(words)}` : words;
+};
+
 /**
  * The leg itself: its two days, and the line between them with the days on it. An open one ends in a point, at today, and
  * its likely days take the colour and the words of how near they are.
@@ -225,7 +232,7 @@ export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg
     ? said(leg.end)
     : leg.open
       ? likely
-        ? { date: windowSpan(window, today), label: stage ? STAGE_WORDS[stage] : (windowSourceWords(window, day) ?? likelyWords(window, today)) }
+        ? { date: windowSpan(window, today), label: endLabel(window, stage, today) }
         : { date: "Today", label: day(today) }
       : null;
   if (leg.days === null) return <End {...said(leg.start!)} edit={edit} />;
