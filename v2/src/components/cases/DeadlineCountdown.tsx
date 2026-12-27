@@ -16,6 +16,9 @@ export const URGENCY_FILL = {
   normal: "bg-primary text-black",
 } as const;
 
+/** The same three as colours, for a drawing. */
+export const URGENCY_COLOR = { urgent: "var(--data-bad)", soon: "var(--data-warn)", normal: "var(--primary)" } as const;
+
 /** The same countdown as one small chip, for a row: "14 days left" on the urgency colour. */
 export function CountdownChip({ deadline, className }: { deadline: string; className?: string }) {
   return <DaysChip days={getDaysUntilDeadline(deadline)} className={className} />;

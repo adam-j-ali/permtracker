@@ -412,6 +412,15 @@ describe("calculateNextDeadline", () => {
     expect(result!.label).toMatch(/filing window closes/i);
   });
 
+  it("says which day opened the window a filing deadline ends, and nothing for any other deadline", () => {
+    const certified = { ...baseCaseData, caseStatus: "i140" as const, eta9089FilingDate: "2024-03-01", eta9089CertificationDate: "2025-05-20", eta9089ExpirationDate: "2025-11-15" };
+    expect(calculateNextDeadline(certified)).toMatchObject({ date: "2025-11-15", window: { opens: "2025-05-20", to: "to file the I-140" } });
+    const ready = calculateNextDeadline({ ...baseCaseData, ...recruitmentDone, caseStatus: "recruitment", pwdExpirationDate: "2025-08-01" });
+    expect(ready!.window).toMatchObject({ to: "to file the ETA 9089" });
+    expect(ready!.window!.opens! < ready!.date).toBe(true);
+    expect(calculateNextDeadline({ ...baseCaseData, ...pwdDone, caseStatus: "recruitment", pwdExpirationDate: "2025-08-01" })!.window).toBeUndefined();
+  });
+
   it("returns RFI response deadline when active", () => {
     const result = calculateNextDeadline({
       ...baseCaseData,

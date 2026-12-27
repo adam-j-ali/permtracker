@@ -146,6 +146,8 @@ export interface Deadline {
   label: string;
   date: string;
   daysUntil: number;
+  /** The filing window this day ends: when it opened and what it's for. */
+  window?: { opens: string | null | undefined; to: string };
 }
 
 // Note: UrgencyLevel is re-exported from @/lib/status as UrgencyLevelExtended
@@ -704,13 +706,18 @@ export function calculateNextDeadline(caseData: NextUpCaseData): Deadline | null
   // a real miss (an RFI response, a PWD expiring unfiled) and leads the list:
   // the central list already drops the one date that passes harmlessly, the
   // filing window OPENING.
-  const deadlines = extractActiveDeadlines(buildDeadlineInput(caseData as LooseDeadlineCaseData));
-  const first = deadlines[0];
+  const input = buildDeadlineInput(caseData as LooseDeadlineCaseData);
+  const first = extractActiveDeadlines(input)[0];
   if (!first) return null;
+  const windows: Partial<Record<typeof first.type, Deadline["window"]>> = {
+    filing_window_closes: { opens: input.filingWindowOpens, to: "to file the ETA 9089" },
+    i140_filing_deadline: { opens: caseData.eta9089CertificationDate, to: "to file the I-140" },
+  };
 
   return {
     label: first.label,
     date: first.date,
     daysUntil: first.daysUntil,
+    window: windows[first.type],
   };
 }
