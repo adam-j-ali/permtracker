@@ -10,7 +10,7 @@ import {
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { daysBetween } from "@convex/lib/time";
-import { FieldInput, useSaveField } from "@/components/cases/detail/MyCaseDetails";
+import { FieldInput, useSaveField } from "@/components/cases/detail/CaseField";
 import { RoadNumberForm } from "@/components/dashboard/RoadNumberForm";
 import { RoadStations, type LaneState } from "@/components/greenCard/JourneyMap";
 import { ChoiceCard } from "@/components/onboarding/QuestionParts";

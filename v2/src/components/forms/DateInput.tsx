@@ -4,9 +4,9 @@ import * as React from "react";
 import { useState, useRef, useEffect, useEffectEvent, useMemo, useCallback } from "react";
 import { CalendarIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { NOT_A_SUNDAY, outsideLimits } from "@/lib/forms/dayLimits";
 import { parsePastedDate } from "@/lib/forms/pastedDate";
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { readerToday } from "@/lib/readerToday";
 
 // ============================================================================
 // HELPERS
@@ -41,12 +41,10 @@ function sundayFrom(day: string): string {
 }
 
 /**
- * Where a Sunday-only box counts its weeks from with no earliest day set: the nearest Sunday, last week's until
- * Wednesday. The box offers every seventh day from it, so in the evening, when UTC is a day ahead, it offered only Mondays.
+ * Where a Sunday-only box counts its weeks from with no earliest day set. The browser reads it as the earliest day it
+ * takes, so it's a Sunday long gone: counted from this week's, the box refused every ad that had already run.
  */
-function nearestSunday(): string {
-  return sundayFrom(addDaysToISO(readerToday(), -3));
-}
+const SUNDAY_LONG_GONE = "1970-01-04";
 
 // ============================================================================
 // TYPES
@@ -141,6 +139,10 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     // What the box couldn't take, said under it until the next change.
     const [miss, setMiss] = useState<keyof typeof MISSES | null>(null);
+    // A save refused a day outside the box's own first and last one.
+    const [refused, setRefused] = useState(false);
+    // The day the box was drawn with: one saved before a rule moved past it isn't what's being typed (notYetAValue.ts).
+    const [drawnWith] = useState(internalValue);
     const missId = React.useId();
 
     // Sync internal state when external value changes (e.g., auto-calculation from parent)
@@ -169,7 +171,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     // For Sunday-only mode, adjust min date to next Sunday and use step="7"
     const effectiveMinDate = useMemo(() => {
       if (sundayOnly) {
-        return minDate ? sundayFrom(minDate) : nearestSunday();
+        return minDate ? sundayFrom(minDate) : SUNDAY_LONG_GONE;
       }
       return minDate;
     }, [sundayOnly, minDate]);
@@ -195,6 +197,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         const newValue = e.target.value;
         setInternalValue(newValue);
         setMiss(null);
+        setRefused(false);
 
         // Propagate immediately for:
         // 1. Valid complete dates (from date picker or complete typing)
@@ -272,6 +275,9 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     }, [disabled]);
 
     const hasValue = internalValue.length > 0;
+    // The field's own error says it in the same words once the box is left, so it's said once.
+    const outside = !refused || error ? null : sundayOnly && sundayFrom(internalValue) !== internalValue ? NOT_A_SUNDAY : outsideLimits(internalValue, { min: minDate, max: maxDate });
+    const wrong = miss ? MISSES[miss] : outside;
 
     return (
       <div
@@ -286,12 +292,18 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           onBlur={handleBlur}
           onPaste={handlePaste}
           // A form the browser checks says this in its own bubble; one that checks itself (notYetAValue.ts) says it here.
-          onInvalid={(e) => (e.currentTarget.form?.noValidate ? setMiss(e.currentTarget.value ? "year" : "half") : undefined)}
+          onInvalid={(e) => {
+            const box = e.currentTarget;
+            if (!box.form?.noValidate) return;
+            if (isValidDateString(box.value)) setRefused(true);
+            else setMiss(box.value ? "year" : "half");
+          }}
+          data-drawn-with={drawnWith}
           disabled={disabled}
           {...(effectiveMinDate ? { min: effectiveMinDate } : {})}
           {...(maxDate ? { max: maxDate } : {})}
           {...(sundayOnly ? { step: "7" } : {})}
-          aria-invalid={error || miss ? "true" : undefined}
+          aria-invalid={error || wrong ? "true" : undefined}
           className={cn(
             // Base styles
             "h-11 w-full min-w-0 border-2 bg-background px-3 py-1 text-base transition-colors duration-150 outline-none shadow-hard-sm border-border",
@@ -318,7 +330,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           )}
           {...props}
           aria-describedby={
-            miss
+            wrong
               ? [props["aria-describedby"], missId].filter(Boolean).join(" ")
               : props["aria-describedby"]
           }
@@ -366,9 +378,9 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           </button>
         )}
 
-        {miss ? (
+        {wrong ? (
           <p id={missId} role="alert" className="mt-1 text-sm text-destructive">
-            {MISSES[miss]}
+            {wrong}
           </p>
         ) : null}
       </div>

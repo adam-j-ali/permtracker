@@ -446,12 +446,13 @@ export function homeForecast(input: ForecastInput): Forecast {
     .filter((s) => s.state === "ahead")
     .slice(0, 3)
     .map((s, i): HomeNextStep => {
-      if (s.id === "card" && pendingI485 && nowId === "i485") {
-        // A window already behind the reader is said once, by the step they're at, and never as a step still to come.
-        if (pendingI485.to < today) return { label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input) };
-        return { label: s.name, window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
-      }
+      const pending = s.id === "card" && nowId === "i485" ? pendingI485 : null;
       const d = planDated(s.id, run, main, dol);
+      // A window already behind the reader is said once, by the step they're at, and never as a step still to come. A line
+      // that's current is reached already, and its note says that.
+      const ends = pending?.to ?? d.window?.high;
+      if (ends && ends < today) return { label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input), note: s.id === "visa" ? d.note : null };
+      if (pending) return { label: s.name, window: windowFromToday(pending.from, pending.to, today), note: pending.note };
       const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
       const window = asWindow(d, today);
       return { label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };

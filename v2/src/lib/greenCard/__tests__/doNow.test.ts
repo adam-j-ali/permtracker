@@ -109,7 +109,7 @@ describe("DOL's audit, read as the rest of the app reads it (openAudit)", () => 
   it("says a letter also logged as a request once, and keeps another request beside it", () => {
     const same = { ...audited, rfiEntries: [{ responseDueDate: "2026-12-31" }, { responseDueDate: "2026-12-20" }] };
     expect(roadDeadlines(same, TODAY).map((d) => [d.due, d.what])).toEqual([
-      ["2026-12-20", "Answer DOL's request for information"],
+      ["2026-12-20", "Your employer has to answer DOL's request for information"],
       ["2026-12-31", "Your employer has to answer DOL's audit"],
     ]);
   });

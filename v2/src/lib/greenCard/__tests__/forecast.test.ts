@@ -142,6 +142,14 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(h.next[0]).toMatchObject({ label: "PERM", window: "February to May 2028", note: "Counted from today, since the step you're at usually ends by now" });
   });
 
+  it("never says a step still to come is likely in months already gone", () => {
+    // An I-485 filed Mar 2 usually ends July to October 2026, and the card comes at that same decision.
+    const late = home({ cases: [{ _id: "l", caseStatus: "i485", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", i140ApprovalDate: "2025-08-01", i485FilingDate: "2026-01-02" } as HomeCaseInput], plan: PLAN, stepFigures: null, today: "2027-12-27" });
+    expect(late.nowLine).toMatch(/^Most cases are past this step by /);
+    expect(late.next.at(-1)).toMatchObject({ label: "Green card", window: null });
+    expect(late.next.at(-1)!.note ?? "").not.toContain("Counted from today");
+  });
+
   it("says the card follows the decision it comes after", () => {
     expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "Green card", note: "When the I-485 is approved; the card follows by mail" });
   });

@@ -92,7 +92,7 @@ export function CalendarToolbar(props: ToolbarProps<CalendarEvent, object>) {
   const btnText = buttonVariants({ variant: "outline" });
 
   return (
-    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       {/* The month on screen is the heading; the button inside it opens the month picker. A
           heading can hold a button, never the other way round. */}
       <Popover open={isPickerOpen} onOpenChange={onPickerOpenChange}>

@@ -1,4 +1,5 @@
 import type { BoldPictureName } from "./boldPictures";
+import type { MyCaseField, MyCaseFieldKind } from "./myCase/fields";
 
 /**
  * The picture for a step, read from the words the page prints for it. The first rule
@@ -31,6 +32,16 @@ const RULES: readonly [RegExp, BoldPictureName][] = [
 /** The picture for a day said in these words; the calendar page of a date when no kind fits. */
 export function dayPicture(words: string): BoldPictureName {
   return RULES.find(([rule]) => rule.test(words))?.[1] ?? "date";
+}
+
+/** What a typed fact is a picture of, where its kind says it better than its name. */
+const FACTS: Partial<Record<MyCaseFieldKind, BoldPictureName>> = { number: "folder", money: "coins", text: "employer", office: "map", post: "globe", country: "globe" };
+
+/** The picture for a fact saved on a case: a date's by its words, a number's, a wage's or a place's by its kind. */
+export function factPicture(f: Pick<MyCaseField, "kind" | "label">): BoldPictureName {
+  if (f.kind === "text" && /\bjob\b/i.test(f.label)) return "belongings";
+  const said = FACTS[f.kind] ?? dayPicture(f.label);
+  return said === "date" && f.kind !== "date" ? "folder" : said;
 }
 
 /** A road's steps that a form or a word alone names, by the step's id (convex/lib/road). */

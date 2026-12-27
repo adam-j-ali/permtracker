@@ -7,12 +7,14 @@ import { dayNumber, daysBetween } from "@convex/lib/time";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { NVC_REACHES } from "@/lib/nvcOwnDay";
 
-import type { PathEvent, PathStep, TimelinePath } from "./timeline";
+import { SPAN, type PathEvent, type PathStep, type TimelinePath } from "./timeline";
 
 export interface LegDay {
   date: string;
   /** What happened that day: "Filed". A day another step gave says its step: "I-140 approved". */
   label: string;
+  /** The case's own field that holds the day, when this step does. */
+  field?: string;
 }
 
 export interface LegStop extends PathEvent {
@@ -42,16 +44,20 @@ export interface Leg {
 /** An estimate that ends just after today still leaves room to draw it, and one years ahead leaves room for the days so far. */
 const FILL = { least: 0.3, most: 0.8 };
 
+const dayOf = (e: PathEvent): LegDay => ({ date: e.date, label: e.label, ...(e.field ? { field: e.field } : {}) });
 const said = (phrase: string): string => phrase.replace(": ", " ");
 
 export function legOf(step: PathStep, path: TimelinePath, window: RoadWindow | null, today: string): Leg {
   const past = step.events.filter((e) => !e.ahead);
   const ahead = step.events.filter((e) => e.ahead);
-  const named = (date: string): string => {
-    const own = step.events.find((e) => e.date === date);
-    if (own) return own.label;
+  // A step filed and decided on one day has two dates that day: each end reads its own field first.
+  const ends = SPAN[step.key];
+  const named = (date: string, end: 0 | 1): LegDay => {
+    const that = step.events.filter((e) => e.date === date);
+    const own = that.find((e) => e.field === ends?.[end]) ?? that.at(-end);
+    if (own) return dayOf(own);
     const other = path.steps.flatMap((s) => s.events).find((e) => e.date === date);
-    return other ? said(other.phrase) : "";
+    return { date, label: other ? said(other.phrase) : "" };
   };
   const running = step.state === "now";
   const estimate = running && window ? window : null;
@@ -63,8 +69,8 @@ export function legOf(step: PathStep, path: TimelinePath, window: RoadWindow | n
     const one = past.at(-1) ?? null;
     const first = past.length > 1 ? past[0]! : null;
     return {
-      start: first ? { date: first.date, label: first.label } : one ? { date: one.date, label: one.label } : null,
-      end: first && one ? { date: one.date, label: one.label } : null,
+      start: first ? dayOf(first) : one ? dayOf(one) : null,
+      end: first && one ? dayOf(one) : null,
       days: first && one ? daysBetween(first.date, one.date) : null,
       open: false,
       filled: 1,
@@ -75,8 +81,9 @@ export function legOf(step: PathStep, path: TimelinePath, window: RoadWindow | n
   }
   const to = ended ?? today;
   const days = Math.max(0, daysBetween(began, to));
-  const start = { date: began, label: named(began) || (estimate?.startedAs ?? "") };
-  if (!open) return { start, end: { date: to, label: named(to) }, days, open, filled: 1, likely: null, stops: stopsOf(past, began, to, 1), ahead };
+  const first = named(began, 0);
+  const start = first.label ? first : { ...first, label: estimate?.startedAs ?? "" };
+  if (!open) return { start, end: named(to, 1), days, open, filled: 1, likely: null, stops: stopsOf(past, began, to, 1), ahead };
 
   let filled = 1;
   let likely: Leg["likely"] = null;

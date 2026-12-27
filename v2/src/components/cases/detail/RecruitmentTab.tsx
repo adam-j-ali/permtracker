@@ -210,6 +210,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
         <WindowCard
           ws={ws}
           title={begun ? "Recruitment window" : "Time to begin recruitment"}
+          to={begun ? "to finish recruitment" : "to begin recruitment"}
           stageColor="var(--stage-recruitment)"
           startDate={windowStart}
           endDate={windowEnd}

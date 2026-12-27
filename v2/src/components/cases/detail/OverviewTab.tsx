@@ -43,7 +43,8 @@ import { I140PetitionCard } from "./I140Tab";
 import { cn } from "@/lib/utils";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
-import { fmtISODate, fmtCurrency } from "./case-detail-utils";
+import { fmtISODate, fmtCurrency, windowUse } from "./case-detail-utils";
+import { WindowGauge } from "./WindowGauge";
 import { PublicNumber } from "./PublicNumber";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { CardEditLink } from "./CardEditLink";
@@ -149,6 +150,7 @@ export function OverviewTab({
         const navigateUrl = isComplexAction(nextAction.action)
           ? buildEditSectionUrl(caseId, nextUpSection(nextAction.action, caseData))
           : null;
+        const use = nextDeadline?.window ? windowUse(nextDeadline.window.opens, nextDeadline.date, nextDeadline.daysUntil) : null;
         const late = nextDeadline ? nextDeadline.daysUntil < 0 : false;
         // The same urgency colours as the case folders and the dashboard.
         const urgencyClass = nextDeadline ? URGENCY_FILL[getUrgencyLevel(nextDeadline.daysUntil)] : "";
@@ -188,7 +190,9 @@ export function OverviewTab({
               ) : (
                 <div className="next-up-main max-[359px]:flex-wrap">{mainContent}</div>
               )}
-              {nextDeadline ? (
+              {nextDeadline?.window && use ? (
+                <WindowGauge use={use} to={nextDeadline.window.to} className="px-5 pb-4 sm:py-4 sm:pl-0" />
+              ) : nextDeadline ? (
                 <div className="next-up-stat">
                   <div className={cn("big inline-flex min-w-14 justify-center px-2 py-1", urgencyClass)}>
                     {Math.abs(nextDeadline.daysUntil)}

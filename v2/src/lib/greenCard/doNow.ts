@@ -79,7 +79,7 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   const audit = openAudit(c as Parameters<typeof openAudit>[0], today);
   if (audit && audit.due >= today) deadlines.push({ due: audit.due, what: "Your employer has to answer DOL's audit" });
   // Without a request its form's decision ended (openRequests.ts), answered or not.
-  open(dolRequestsLeft(c, [...((auditAsOne(c as Parameters<typeof auditAsOne>[0]).rfiEntries ?? []) as readonly Entry[])]), () => "Answer DOL's request for information");
+  open(dolRequestsLeft(c, [...((auditAsOne(c as Parameters<typeof auditAsOne>[0]).rfiEntries ?? []) as readonly Entry[])]), () => "Your employer has to answer DOL's request for information");
   open(requestsLeft(c, [...(c.rfeEntries ?? [])]), (e) => {
     const form = rfeFormOf(e);
     const notice = requestNoticeOf(e);

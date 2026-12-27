@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
+import { InCaseForm } from "../../../../../test-utils/form-section";
 import { renderWithProviders } from "../../../../../test-utils/render-utils";
 import { ETA9089Section } from "@/components/forms/sections/ETA9089Section";
 import { CaseFormProvider } from "@/components/forms/CaseFormContext";
@@ -73,7 +74,9 @@ describe("the filing window on the case page and the edit page", () => {
 
     const form = renderWithProviders(
       <CaseFormProvider mode="edit" initialData={c as unknown as CaseFormData}>
-        <ETA9089Section values={c as unknown as CaseFormData} onChange={vi.fn()} />
+        <InCaseForm values={c as unknown as CaseFormData}>
+          <ETA9089Section />
+        </InCaseForm>
       </CaseFormProvider>,
     );
     expect(form.container.textContent).toContain(last);

@@ -27,8 +27,9 @@ describe("which case a name points at", () => {
   it("names a client's row by the client when it has no employer, and sends the client only then", () => {
     const client = { beneficiaryIdentifier: "J.D.", caseBasis: "o1" };
     expect(rowNameParts(client, [perm, client])).toEqual({ beneficiaryIdentifier: "J.D." });
-    expect(rowNameParts({ ...client, employerName: "Acme" }, [client])).toEqual({});
-    expect(rowNameParts({ ...client, roadName: "Mine" }, [client])).toEqual({ roadName: "Mine" });
+    expect(rowNameParts({ ...client, employerName: "Acme" }, [client])).toEqual({ beneficiaryIdentifier: "J.D." });
+    expect(rowNameParts({ ...client, employerName: "Acme", ownCase: true }, [client])).toEqual({});
+    expect(rowNameParts({ ...client, roadName: "Mine" }, [client])).toEqual({ roadName: "Mine", beneficiaryIdentifier: "J.D." });
     expect(rowNameParts({ caseNumber: "G-100-1" }, [client])).toEqual({ caseNumber: "G-100-1" });
     expect(rowNameParts({ ...client, householdRole: "spouse" }, [client])).toEqual({ roadName: "Your spouse's case" });
     expect(rowNameParts(eb5, [perm, eb5])).toEqual({ roadName: "Your EB-5 green card" });

@@ -362,10 +362,13 @@ export function paceNow(c: StepComparison, month: MonthStanding | null): "long" 
 
 /** The comparison's answer in a few words: "Faster than most", "About as long as most". */
 export function paceWords(c: StepComparison, month: MonthStanding | null = null): string {
-  if (!c.you) return `Usually about ${plural(c.median, c.unit)}`;
+  if (!c.you) return aheadWords(c);
   if (c.when === "now") return { long: "Longer than most so far", together: "Most are still waiting, like you", within: "Still within the usual wait", usual: "About as long as most" }[paceNow(c, month)];
   return c.you.pace === "quick" ? "Faster than most" : c.you.pace === "slow" ? "Slower than most" : "About as long as most";
 }
+
+/** How long a step ahead is taking now, with what it supposes: "If you file an I-485, usually about 181 days". */
+export const aheadWords = (c: StepComparison, lead?: string | null): string => `${lead ? `${lead}, usually` : "Usually"} about ${plural(c.median, c.unit)}`;
 
 /** The sentence under it, with the figure: how far from the typical wait, and how many took longer or shorter. Null for a step ahead, whose bars say it. */
 export function paceDetail(c: StepComparison, month: MonthStanding | null = null): string | null {

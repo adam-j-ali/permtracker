@@ -19,7 +19,7 @@ describe("every live case of the account on one calendar", () => {
     const { ahead } = accountCalendar(CASES, asylumDay as never, TODAY);
     expect(seen(ahead)).toEqual([
       ["asylum", "2026-12-25", "Asylum clock day 150"],
-      ["perm", "2027-01-05", "Answer DOL's request for information"],
+      ["perm", "2027-01-05", "Your employer has to answer DOL's request for information"],
       ["child", "2027-01-15", "I-485: interview"],
       ["k1", "2027-02-28", "Marry by"],
       ["h1b", "2027-09-30", "In H-1B status: status ends"],

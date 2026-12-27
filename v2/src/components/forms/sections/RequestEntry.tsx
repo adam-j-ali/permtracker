@@ -10,7 +10,9 @@ import { validateDateField } from "@/hooks/useDateFieldValidation";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Fold } from "@/components/ui/fold";
 import { XIcon } from "@phosphor-icons/react";
+import type { CaseSide } from "@/lib/forms/caseSide";
 import { cn } from "@/lib/utils";
 import { ToneBadge } from "@/components/ui/badge";
 import { getRfiRfeUrgency, type UrgencyLevelWithCompletion } from "@/lib/status/urgency";
@@ -122,6 +124,36 @@ export function requestCopy(kind: RequestKind, form?: RfeEntryForm, notice?: Req
     dueHint: "The due date printed on the notice",
   };
 }
+
+/** An entry's boxes in a case manager's words, and in plain ones for the person whose case it is. */
+const ENTRY_WORDS: Record<CaseSide, (copy: RequestKindCopy) => Record<"remove" | "open" | "answered" | "title" | "titleHint" | "came" | "due" | "dueHint" | "sent" | "sentFirst" | "notesHint", string>> = {
+  firm: (copy) => ({
+    remove: `Remove ${copy.label}`,
+    open: `Active ${copy.label}`,
+    answered: "Completed",
+    title: "Title",
+    titleHint: `Brief description of ${copy.label} (optional)`,
+    came: "Received date",
+    due: "Response due",
+    dueHint: copy.dueHint,
+    sent: "Response submitted",
+    sentFirst: "Enter received date first",
+    notesHint: "Additional notes (optional)",
+  }),
+  own: (copy) => ({
+    remove: `Remove this question from ${copy.agency}`,
+    open: "Waiting for an answer",
+    answered: "Answered",
+    title: `What ${copy.agency} asked for`,
+    titleHint: "In a few words.",
+    came: `${copy.agency} asked`,
+    due: "Answer due",
+    dueHint: `Filled in as ${RFI_DUE_DAYS} days from the day it came. If the letter names another day, type that one.`,
+    sent: "Answered",
+    sentFirst: `Add the day ${copy.agency} asked first.`,
+    notesHint: "Anything to keep with it.",
+  }),
+};
 
 type EntryDate = "receivedDate" | "responseDueDate" | "responseSubmittedDate";
 type EntryKey = keyof (RFIEntry | RFEEntry);
@@ -264,7 +296,10 @@ function RequestEntryComponent({
   // What's wrong with this entry: a day outside its limits once its box has been left, then a refused Save's errors,
   // then the form's own.
   const [left, setLeft] = useState<Partial<Record<EntryDate, boolean>>>({});
-  const saveErrors = useFormSectionContextOptional()?.errors;
+  const section = useFormSectionContextOptional();
+  const saveErrors = section?.errors;
+  const side = section?.side ?? "firm";
+  const words = ENTRY_WORDS[side](copy);
   const entryErrors = errors[`${kind}Entries`]?.[index];
   const fieldErrors: Record<string, string> = {};
   for (const [field, value] of [["receivedDate", receivedDate], ["responseDueDate", responseDueDate], ["responseSubmittedDate", responseSubmittedDate]] as const) {
@@ -369,6 +404,7 @@ function RequestEntryComponent({
   // Memoized hint text to prevent recalculation
   const receivedHint = useMemo(() => {
     if (receivedDisabled?.disabled) return receivedDisabled.reason;
+    if (side === "own") return `The day the letter from ${copy.agency} came. It goes to your employer or its law firm.`;
     if (minReceivedDate && maxReceivedDate) {
       return `Must be between ${formatDateForDisplay(minReceivedDate)} and ${formatDateForDisplay(maxReceivedDate)}`;
     }
@@ -376,19 +412,131 @@ function RequestEntryComponent({
       return `Must be after ${copy.priorFiling} filing (${formatDateForDisplay(minReceivedDate)})`;
     }
     return `Date ${copy.label} was received`;
-  }, [receivedDisabled, minReceivedDate, maxReceivedDate, copy]);
+  }, [receivedDisabled, minReceivedDate, maxReceivedDate, copy, side]);
 
   // An answer sent on the day the request arrived, or after its due date, is what happened, so it's kept as entered
   // (owner, Dec 1 2026; V-RFI-04 and V-RFE-04 warn and never refuse). A late one says so, as a warning.
   const submittedHint = useMemo(() => {
-    if (!receivedDate) return "Enter received date first";
+    if (!receivedDate) return words.sentFirst;
+    if (side === "own") return "The day the answer went out. It stops the reminders.";
     if (!responseDueDate) return "Enter response due date first";
     return `On or after the received date (${receivedDate})`;
-  }, [receivedDate, responseDueDate]);
+  }, [receivedDate, responseDueDate, side, words.sentFirst]);
   const submittedLate =
     responseSubmittedDate && responseDueDate && responseSubmittedDate > responseDueDate
       ? `Sent after the due date (${responseDueDate}). It's saved as sent.`
       : undefined;
+
+  const titleBox = (
+    <FormField label={words.title} name={fieldId("title")} hint={words.titleHint}>
+      <CharLimit max={200}>
+        <Input
+          id={fieldId("title")}
+          name={fieldId("title")}
+          type="text"
+          value={title || ""}
+          onChange={handleInputChange("title")}
+          placeholder={copy.titlePlaceholder}
+        />
+      </CharLimit>
+    </FormField>
+  );
+  const descriptionBox = (
+    <FormField
+      label="Description"
+      name={fieldId("description")}
+      hint={`What ${copy.agency} is requesting (optional)`}
+    >
+      <CharLimit max={2000}>
+        <Textarea
+          id={fieldId("description")}
+          name={fieldId("description")}
+          value={description || ""}
+          onChange={handleInputChange("description")}
+          placeholder={`Describe the ${copy.asks} requested...`}
+          rows={2}
+        />
+      </CharLimit>
+    </FormField>
+  );
+  const daysBoxes = (
+    <div className={cn("grid [&>*]:min-w-0 grid-cols-1 gap-4", side === "own" ? "@md:grid-cols-2" : "md:grid-cols-3")}>
+      <FormField
+        label={words.came}
+        name={fieldId("receivedDate")}
+        error={fieldErrors?.receivedDate}
+        hint={keepWhole(receivedHint)}
+      >
+        <DateInput
+          id={fieldId("receivedDate")}
+          name={fieldId("receivedDate")}
+          value={receivedDate || ""}
+          onChange={handleDateChange("receivedDate")}
+          onBlur={handleDateBlur("receivedDate")}
+          minDate={limits.receivedDate.min}
+          maxDate={limits.receivedDate.max}
+          error={!!fieldErrors?.receivedDate}
+          disabled={receivedDisabled?.disabled}
+        />
+      </FormField>
+
+      <FormField
+        label={words.due}
+        name={fieldId("responseDueDate")}
+        error={fieldErrors?.responseDueDate}
+        warning={dueLater}
+        hint={words.dueHint}
+        autoCalculated={autoCalculatedDueDate}
+      >
+        <DateInput
+          id={fieldId("responseDueDate")}
+          name={fieldId("responseDueDate")}
+          value={responseDueDate || ""}
+          onChange={handleDateChange("responseDueDate")}
+          onBlur={handleDueBlur}
+          minDate={limits.responseDueDate.min}
+          maxDate={limits.responseDueDate.max}
+          error={!!fieldErrors?.responseDueDate}
+          disabled={copy.calculateDueDate !== null && !receivedDate}
+          autoCalculated={autoCalculatedDueDate}
+        />
+      </FormField>
+
+      <FormField
+        label={words.sent}
+        name={fieldId("responseSubmittedDate")}
+        error={fieldErrors?.responseSubmittedDate}
+        warning={submittedLate}
+        hint={submittedHint}
+      >
+        <DateInput
+          id={fieldId("responseSubmittedDate")}
+          name={fieldId("responseSubmittedDate")}
+          value={responseSubmittedDate || ""}
+          onChange={handleDateChange("responseSubmittedDate")}
+          onBlur={handleDateBlur("responseSubmittedDate")}
+          minDate={limits.responseSubmittedDate.min}
+          maxDate={limits.responseSubmittedDate.max}
+          error={!!fieldErrors?.responseSubmittedDate}
+          disabled={!receivedDate || !responseDueDate}
+        />
+      </FormField>
+    </div>
+  );
+  const notesBox = (
+    <FormField label="Notes" name={fieldId("notes")} hint={words.notesHint}>
+      <CharLimit max={2000}>
+        <Textarea
+          id={fieldId("notes")}
+          name={fieldId("notes")}
+          value={notes || ""}
+          onChange={handleInputChange("notes")}
+          placeholder="Add any relevant notes..."
+          rows={2}
+        />
+      </CharLimit>
+    </FormField>
+  );
 
   return (
     <div
@@ -401,10 +549,10 @@ function RequestEntryComponent({
       {/* ========== STATUS BADGES ========== */}
       <div className="mb-3 flex items-center justify-between gap-2">
         {isActive && (
-          <ToneBadge tone="bad"><KeepWhole>{`Active ${copy.label}`}</KeepWhole></ToneBadge>
+          <ToneBadge tone="bad"><KeepWhole>{words.open}</KeepWhole></ToneBadge>
         )}
         {isCompleted && (
-          <ToneBadge tone="good">Completed</ToneBadge>
+          <ToneBadge tone="good">{words.answered}</ToneBadge>
         )}
 
         {/* Remove Button */}
@@ -414,7 +562,7 @@ function RequestEntryComponent({
           size="icon"
           onClick={handleRemove}
           className="ml-auto text-destructive-text"
-          aria-label={`Remove ${copy.label}`}
+          aria-label={words.remove}
         >
           <XIcon className="size-4" aria-hidden="true" />
         </Button>
@@ -434,114 +582,25 @@ function RequestEntryComponent({
             onChange={(v: RequestNotice | "") => setValue(`rfeEntries.${index}.notice`, v || undefined, { shouldDirty: true })}
           />
         ) : null}
-        {/* Optional Text Fields */}
-        <FormField label="Title" name={fieldId("title")} hint={`Brief description of ${copy.label} (optional)`}>
-          <CharLimit max={200}>
-            <Input
-              id={fieldId("title")}
-              name={fieldId("title")}
-              type="text"
-              value={title || ""}
-              onChange={handleInputChange("title")}
-              placeholder={copy.titlePlaceholder}
-            />
-          </CharLimit>
-        </FormField>
-
-        <FormField
-          label="Description"
-          name={fieldId("description")}
-          hint={`What ${copy.agency} is requesting (optional)`}
-        >
-          <CharLimit max={2000}>
-            <Textarea
-              id={fieldId("description")}
-              name={fieldId("description")}
-              value={description || ""}
-              onChange={handleInputChange("description")}
-              placeholder={`Describe the ${copy.asks} requested...`}
-              rows={2}
-            />
-          </CharLimit>
-        </FormField>
-
-        {/* Date Fields Grid */}
-        <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
-          <FormField
-            label="Received date"
-            name={fieldId("receivedDate")}
-            error={fieldErrors?.receivedDate}
-            hint={keepWhole(receivedHint)}
-          >
-            <DateInput
-              id={fieldId("receivedDate")}
-              name={fieldId("receivedDate")}
-              value={receivedDate || ""}
-              onChange={handleDateChange("receivedDate")}
-              onBlur={handleDateBlur("receivedDate")}
-              minDate={limits.receivedDate.min}
-              maxDate={limits.receivedDate.max}
-              error={!!fieldErrors?.receivedDate}
-              disabled={receivedDisabled?.disabled}
-            />
-          </FormField>
-
-          <FormField
-            label="Response due"
-            name={fieldId("responseDueDate")}
-            error={fieldErrors?.responseDueDate}
-            warning={dueLater}
-            hint={copy.dueHint}
-            autoCalculated={autoCalculatedDueDate}
-          >
-            <DateInput
-              id={fieldId("responseDueDate")}
-              name={fieldId("responseDueDate")}
-              value={responseDueDate || ""}
-              onChange={handleDateChange("responseDueDate")}
-              onBlur={handleDueBlur}
-              minDate={limits.responseDueDate.min}
-              maxDate={limits.responseDueDate.max}
-              error={!!fieldErrors?.responseDueDate}
-              disabled={copy.calculateDueDate !== null && !receivedDate}
-              autoCalculated={autoCalculatedDueDate}
-            />
-          </FormField>
-
-          <FormField
-            label="Response submitted"
-            name={fieldId("responseSubmittedDate")}
-            error={fieldErrors?.responseSubmittedDate}
-            warning={submittedLate}
-            hint={submittedHint}
-          >
-            <DateInput
-              id={fieldId("responseSubmittedDate")}
-              name={fieldId("responseSubmittedDate")}
-              value={responseSubmittedDate || ""}
-              onChange={handleDateChange("responseSubmittedDate")}
-              onBlur={handleDateBlur("responseSubmittedDate")}
-              minDate={limits.responseSubmittedDate.min}
-              maxDate={limits.responseSubmittedDate.max}
-              error={!!fieldErrors?.responseSubmittedDate}
-              disabled={!receivedDate || !responseDueDate}
-            />
-          </FormField>
-        </div>
-
-        {/* Notes */}
-        <FormField label="Notes" name={fieldId("notes")} hint="Additional notes (optional)">
-          <CharLimit max={2000}>
-            <Textarea
-              id={fieldId("notes")}
-              name={fieldId("notes")}
-              value={notes || ""}
-              onChange={handleInputChange("notes")}
-              placeholder="Add any relevant notes..."
-              rows={2}
-            />
-          </CharLimit>
-        </FormField>
+        {side === "firm" ? (
+          <>
+            {titleBox}
+            {descriptionBox}
+            {daysBoxes}
+            {notesBox}
+          </>
+        ) : (
+          <>
+            {daysBoxes}
+            <Fold name={fieldId("about")} summary="What it asked, and your notes" said={[title, notes].filter(Boolean).join(". ") || undefined}>
+              <div className="mt-2 space-y-4 pb-2">
+                {titleBox}
+                {description ? descriptionBox : null}
+                {notesBox}
+              </div>
+            </Fold>
+          </>
+        )}
       </div>
     </div>
   );

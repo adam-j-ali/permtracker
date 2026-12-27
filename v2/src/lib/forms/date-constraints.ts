@@ -567,11 +567,13 @@ export function getETA9089DateConstraints(values: Partial<CaseFormData>) {
     eta9089FilingDate: {
       min: filingWindowOpen,
       max: effectiveMax,
+      happened: true as const,
       hint: filingHint,
     },
     eta9089AuditDate: {
       min: eta9089FilingDate ? addDaysToDateStr(eta9089FilingDate, 1) : undefined,
       max: todayStr,
+      happened: true as const,
       hint: eta9089FilingDate
         ? `The date on DOL's audit letter, after filing (${formatDateForDisplay(eta9089FilingDate)})`
         : "Enter filing date first",
@@ -585,11 +587,13 @@ export function getETA9089DateConstraints(values: Partial<CaseFormData>) {
     eta9089AuditResponseDate: {
       min: eta9089AuditDate || undefined,
       max: todayStr,
+      happened: true as const,
       hint: "The day you sent it. Stops the reminders",
     },
     eta9089CertificationDate: {
       min: certMinRef ? addDaysToDateStr(certMinRef, 1) : undefined,
       max: todayStr,
+      happened: true as const,
       hint: buildCertificationHint(eta9089AuditDate, eta9089FilingDate),
     },
     ...getDenialReviewConstraints({
@@ -624,11 +628,13 @@ function getDenialReviewConstraints(v: {
     eta9089DenialDate: {
       min: v.certMinRef ? addDaysToDateStr(v.certMinRef, 1) : undefined,
       max: v.todayStr,
+      happened: true as const,
       hint: "The date on DOL's Final Determination letter, if it denied the case",
     },
     eta9089ReconsiderationDate: {
       min: denial,
       max: v.todayStr,
+      happened: true as const,
       hint: reviewDue
         ? `Due by ${formatDateForDisplay(reviewDue)}. Ask for reconsideration or BALCA review, but only one`
         : "Enter the denial date first",
@@ -636,6 +642,7 @@ function getDenialReviewConstraints(v: {
     eta9089ReconsiderationDeniedDate: {
       min: v.eta9089ReconsiderationDate,
       max: v.todayStr,
+      happened: true as const,
       hint: v.eta9089ReconsiderationDate
         ? "The date on DOL's notice upholding the denial. BALCA review is due 30 days after"
         : "Enter the reconsideration request first",
@@ -643,6 +650,7 @@ function getDenialReviewConstraints(v: {
     eta9089BalcaRequestDate: {
       min: upheld || denial,
       max: v.todayStr,
+      happened: true as const,
       hint: balcaDue
         ? `Due by ${formatDateForDisplay(balcaDue)}`
         : "Enter the denial date first",
