@@ -87,8 +87,9 @@ export interface CaseEstimateInput {
   sweepAgeDays?: number | null;
   /**
    * How fast DOL is deciding the in-line cases its queue has passed, measured
-   * nightly, or null when that measurement is stale or thin. Only a case in
-   * analyst review behind the queue uses it; without it that case gets no date.
+   * nightly, or null when that measurement is stale or thin. A case in analyst
+   * review behind the queue uses it, and one with no status known while DOL's
+   * average still names a day ahead for it.
    */
   stragglers?: StragglerRates | null;
   /** The nightly backtest's measurement of the printed range, quoted in its caveat. */
@@ -308,9 +309,18 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
   // days late; the measured rate was typically 6 days off, and level or best
   // on every origin tested. scripts/backtest_queue.py re-measures it nightly
   // (its "passed" section).
+  //
+  // A CASE WITH NO STATUS KNOWN (saved without its DOL number) takes the same
+  // date while DOL's average still names a day ahead for it. Replayed over the
+  // cases DOL had passed on nine weekly start days, Sep 28 to Nov 23 2026,
+  // whatever their status: the rate was typically 9 days off and the average
+  // 32, and 62% were decided by the rate's date. Once the average's own day is
+  // behind it, most of what's left of the month is at a hold, an RFI or an
+  // appeal (9% decided by the rate's date), so it gets no date.
   const s = input.stragglers;
   const passed = est.position === "overdue" && (input.casesAhead ?? 0) <= PERM_PASSED_AHEAD;
-  if (est.position === "overdue" && canon === "ANALYST REVIEW" && s) {
+  const inReview = canon === "ANALYST REVIEW";
+  if (est.position === "overdue" && s && (inReview || (!canon && est.models.length > 0))) {
     const today = parseISO(input.today);
     const at = (n: number) => format(addDays(today, n), "yyyy-MM-dd");
     const passedBy =
@@ -323,19 +333,22 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
       modelDate: at(s.medianDays),
       earliestDate: stillInLine[0],
       latestDate: stillInLine[1],
-      opens: stillInLine[0],
+      // Near words were tested on cases known to be in review.
+      ...(inReview ? { opens: stillInLine[0] } : {}),
       passed,
       totalDays: differenceInCalendarDays(addDays(today, s.medianDays), parseISO(input.filingDate)),
       modelLabel: "Behind DOL's queue",
       basis:
-        `DOL's queue ${passedBy ? `passed this filing month ${passedBy} month${passedBy === 1 ? "" : "s"} ago` : "has passed this filing month"}, ` +
-        `and this case is still in analyst review. Over the last ${s.windowDays} days DOL decided ` +
+        `DOL's queue ${passedBy ? `passed this filing month ${passedBy} month${passedBy === 1 ? "" : "s"} ago` : "has passed this filing month"}` +
+        `${inReview ? ", and this case is still in analyst review" : ". This date is for a case still in analyst review"}. Over the last ${s.windowDays} days DOL decided ` +
         `${s.decided.toLocaleString("en-US")} of the ${s.pool.toLocaleString("en-US")} cases in the same spot, ` +
         `about ${Math.round(s.dailyRate * 100)}% a day: half within ${s.medianDays} days, eight in ten within ${s.p80Days}.`,
       source: "PERM Tracker, from DOL's status for every pending PERM case",
       stage: null,
       caveats: [
-        "A case can still leave the line for an audit, a request for information or a hold, and a rate can't see that coming. If the status above changes, this estimate does too.",
+        inReview
+          ? "A case can still leave the line for an audit, a request for information or a hold, and a rate can't see that coming. If the status above changes, this estimate does too."
+          : "Without DOL's status for this case, we can't tell whether it's at an audit, a request for information or a hold. Any of them takes longer.",
       ],
     };
   }
