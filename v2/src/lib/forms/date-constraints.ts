@@ -7,7 +7,7 @@
  * Rules are derived from perm_flow.md and 20 CFR § 656.40.
  *
  * KEY DEADLINES (accounting for 30-day waiting period before ETA 9089):
- * - Notice of Filing: 150 days after first recruitment
+ * - Notice of Filing: 10 business days before day 150 after first recruitment
  * - Job Order START: 120 days after first recruitment
  * - 1st Sunday Ad: Last Sunday <= 143 days after first recruitment
  * - 2nd Sunday Ad: Last Sunday <= 150 days after first recruitment
@@ -17,7 +17,7 @@
  * recruitment begins, the step that begins it must start by the expiry. Once it
  * has begun inside the PWD's validity the expiry caps nothing. Begun before the
  * determination (or with no determination date) the old buffers hold:
- * 30, 60, 37 and 30 days before the expiry.
+ * 60 days before the expiry for the job order, 37 for the first ad, 30 for the rest (the notice of filing ends by then).
  */
 
 import { easternDay } from "@convex/lib/time";
