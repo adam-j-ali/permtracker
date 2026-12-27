@@ -1,4 +1,5 @@
 import { BADGE_KINDS } from "@/lib/badge";
+import { openForms } from "@convex/lib/formTimeline";
 
 /**
  * Every page that reads the shared timelines' board (`communityTimelines.board`). A sibling module: a route file
@@ -25,9 +26,8 @@ export const LIST_PAGES: readonly string[] = [
   // The work permit tool shows what people reported for their H-4 papers.
   "/tools/ead-extension",
   "/uscis-processing-times/i-129",
-  // After the green card: the figures from saved cases that count and from an I-751 or an N-400 shared on its own.
-  "/uscis-processing-times/i-751",
-  "/uscis-processing-times/n-400",
+  // The forms shared on their own: their figures, from those timelines and from saved cases that count.
+  ...openForms().map((f) => `/uscis-processing-times/${f.form.toLowerCase()}`),
   "/consular-posts",
   // The NIW page sets the reported NIW approvals beside USCIS's posted time.
   "/eb-1-green-card",

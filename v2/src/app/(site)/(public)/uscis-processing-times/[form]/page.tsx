@@ -88,8 +88,9 @@ import { MONTH_NAMES, shortDate } from "@convex/lib/months";
 import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
-import { AFTER_CARD_LIST_ID, AfterCardTimelines } from "@/components/community/AfterCardTimelines";
+import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { TpsCountryWaits } from "@/components/community/TpsCountryWaits";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
@@ -180,7 +181,7 @@ import { ASYLUM_BY_OFFICE_ID, ASYLUM_BY_OFFICE_LABEL, AsylumByOffice } from "@/c
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
 import { ASYLUM_REPORTED_ID, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
-import { AFTER_CARD_FORMS, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { upperFirst } from "@convex/lib/format";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -761,10 +762,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // What people's shared asylum timelines add up to. A failed read loses only its figures.
   const asylumShared = page.form === "I-589" && ASYLUM_TIMELINES_OPEN;
   const asylumFigures = asylumShared ? await getAsylumFigures().catch(softFail("uscis-processing-times/[form]/page.asylumFigures", null)) : null;
-  // The I-751s or N-400s people shared on their own. A failed read loses only their list.
-  const afterCard = AFTER_CARD_TIMELINES_OPEN ? AFTER_CARD_FORMS.find((f) => f.form === page.form)?.id : undefined;
-  const afterCardList = afterCard
-    ? await queryStatic(api.communityTimelines.afterCard, { form: afterCard }, revalidate).catch(softFail("uscis-processing-times/[form]/page.afterCard", null))
+  // The timelines of this form people shared on its own. A failed read loses only their list.
+  const ownForm = openForms().find((f) => f.form === page.form)?.id;
+  const formList = ownForm
+    ? await queryStatic(api.communityTimelines.afterCard, { form: ownForm }, revalidate).catch(softFail("uscis-processing-times/[form]/page.formTimelines", null))
     : null;
   // This form's steps, place by place. A failed read loses only that section.
   const placeIds = placeStepsOf(page.form);
@@ -1021,12 +1022,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     </div>
   );
   // A form that comes after the green card has no step of its own on a timeline: it's one of the "Other papers" there.
-  const sharePaper = PAPER_SHARE.has(page.form) ? (
+  const sharePaper = ownForm || PAPER_SHARE.has(page.form) ? (
     <div className="mt-6 max-w-3xl">
       <p className="text-base leading-relaxed text-soft">
-        <KeepWhole>{`Filed an ${page.form}? Add its days${afterCard ? "" : " under Other papers, with at least one date from your green card"}. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
+        <KeepWhole>{`Filed an ${page.form}? Add its days${ownForm ? "" : " under Other papers, with at least one date from your green card"}. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
       </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={afterCard ? { route: null, basis: afterCard } : PAPER_SHARE.get(page.form)} className="mt-2" />
+      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ownForm ? { route: null, basis: ownForm } : PAPER_SHARE.get(page.form)} className="mt-2" />
     </div>
   ) : page.form === "I-129F" ? (
     <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
@@ -1106,6 +1107,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           foldLine={saidLine}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
+          {page.form === "I-821" ? <TpsCountryWaits rows={summary?.tpsCountries} /> : null}{" "}
           {stepRows}{" "}
           {thinSteps.length ? (
             <div className="mt-3">
@@ -1224,7 +1226,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
-    ...(afterCardList?.open ? [{ id: AFTER_CARD_LIST_ID, label: "Shared timelines" }] : []),
+    ...(formList?.open ? [{ id: FORM_LIST_ID, label: "Shared timelines" }] : []),
     ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: ASYLUM_REPORTED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(page.form === "I-589" ? [{ id: ASYLUM_BY_OFFICE_ID, label: ASYLUM_BY_OFFICE_LABEL }] : []),
@@ -2189,7 +2191,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </div>
         </PhonePart>
       ) : null}{" "}
-      {afterCard ? <AfterCardTimelines form={afterCard} name={page.form} view={afterCardList} /> : null}{" "}
+      {ownForm ? <FormTimelines form={ownForm} name={page.form} view={formList} /> : null}{" "}
       {asylumShared ? <AsylumReported figures={asylumFigures} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
       {page.form === "I-589" ? <AsylumByOffice /> : null}{" "}

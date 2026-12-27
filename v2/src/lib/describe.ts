@@ -26,6 +26,12 @@ export function andList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
+/** "a", "a or b", "a, b or c". */
+export function orList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+}
+
 /**
  * Candidates for `firstThatFits` that say what a page holds: `${lead} See a, b
  * and c${tail}.` for every run of `items` that keeps their order and keeps the

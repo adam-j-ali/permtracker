@@ -1,18 +1,21 @@
 /**
- * The share form's I-751 and N-400 roads, and the list their rows draw. Off, no form offers either.
+ * The share form's roads for a form shared on its own, and the list their rows draw. Off, no form offers one.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gate = vi.hoisted(() => ({ open: true }));
-vi.mock("@convex/lib/afterCardTimeline", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@convex/lib/afterCardTimeline")>();
-  return Object.defineProperty({ ...real }, "AFTER_CARD_TIMELINES_OPEN", { enumerable: true, get: () => gate.open });
+const gate = vi.hoisted(() => ({ open: true, status: true }));
+vi.mock("@convex/lib/formTimelineSwitches", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@convex/lib/formTimelineSwitches")>();
+  return Object.defineProperties({ ...real }, {
+    AFTER_CARD_TIMELINES_OPEN: { enumerable: true, get: () => gate.open },
+    STATUS_TIMELINES_OPEN: { enumerable: true, get: () => gate.status },
+  });
 });
 
 import { roadFromParam } from "@convex/lib/timelineShareRoads";
 
-import { AfterCardTimelines } from "../AfterCardTimelines";
+import { FormTimelines } from "../FormTimelines";
 import { ShareTimeline } from "../ShareTimeline";
 
 const GREEN_KEY = "a".repeat(64);
@@ -21,7 +24,7 @@ const stored: Record<string, object> = {};
 const calls: { url: string; body: Record<string, unknown> }[] = [];
 
 beforeEach(() => {
-  gate.open = true;
+  gate.open = gate.status = true;
   calls.length = 0;
   for (const k of Object.keys(stored)) delete stored[k];
   window.localStorage.clear();
@@ -100,6 +103,57 @@ describe("an N-400 shared on its own", () => {
   });
 });
 
+describe("a TPS or a DACA case shared on its own", () => {
+  const save = async () => {
+    fireEvent.click(screen.getByRole("checkbox", { name: /Show my timeline in the public lists/ }));
+    press("Save my timeline");
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    const { key: _key, ...body } = sent()[0]!;
+    return body;
+  };
+
+  it("asks a TPS case its own questions, and sends its own fields alone", async () => {
+    form();
+    press(/^TPS \(Form I-821/);
+    day("I-821 filed", "2025-01-10");
+    press("Next");
+    day("Biometrics taken", "2025-02-10");
+    press("Next");
+    day("Request for evidence dated", "2025-06-02");
+    press("Next");
+    day("Approved", "2026-02-03");
+    press("Next");
+    day("Work permit filed (I-765)", "2025-05-02");
+    day("Work permit approved", "2025-05-01");
+    press("Next");
+    expect(screen.getByRole("alert").textContent).toContain('"Work permit approved" is before "Work permit filed (I-765)"');
+    day("Work permit filed (I-765)", "2025-01-10");
+    press("Next");
+    press("First time");
+    fireEvent.change(screen.getByLabelText("Which country is your TPS for?"), { target: { value: "SV" } });
+    press("Next");
+    for (const gone of ["Interview held", "Oath", "USCIS office has", "PERM case number"]) expect(text(), gone).not.toContain(gone);
+    expect(await save()).toEqual({
+      category: "tps", afterRound: "first", afterFiledOn: "2025-01-10", afterBiometricsOn: "2025-02-10", afterRfeOn: "2025-06-02", afterPermitFiledOn: "2025-01-10",
+      afterPermitApprovedOn: "2025-05-01", afterApprovedOn: "2026-02-03", afterCountry: "SV", public: true,
+    });
+  });
+
+  it("asks a DACA case no country and no filing day for a work permit that's filed with it", async () => {
+    form({ road: { route: null, basis: "daca" } });
+    day("I-821D filed", "2026-06-01");
+    for (let i = 0; i < 3; i++) press("Next");
+    day("Approved", "2026-08-03");
+    press("Next");
+    expect(screen.queryByLabelText("Work permit filed (I-765)")).toBeNull();
+    day("Work permit approved", "2026-08-03");
+    press("Next");
+    press("Renewal");
+    expect(text()).not.toContain("Which country is your TPS for?");
+    expect(await save()).toEqual({ category: "daca", afterRound: "renewal", afterFiledOn: "2026-06-01", afterPermitApprovedOn: "2026-08-03", afterApprovedOn: "2026-08-03", public: true });
+  });
+});
+
 describe("a form page's own box", () => {
   it("holds that form alone, and opens the one this browser saved", async () => {
     window.localStorage.setItem("pt-timeline-key", GREEN_KEY);
@@ -139,9 +193,9 @@ describe("a form page's own box", () => {
 
 describe("the list", () => {
   it("draws days from filing, and nothing until it's open", () => {
-    const { container, rerender } = render(<AfterCardTimelines form="i751" name="I-751" view={{ open: false, rows: [] }} />);
+    const { container, rerender } = render(<FormTimelines form="i751" name="I-751" view={{ open: false, rows: [] }} />);
     expect(container.textContent).toBe("");
-    rerender(<AfterCardTimelines form="i751" name="I-751" view={{ open: true, rows: [{ steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterApprovedOn", day: 813 }] }] }} />);
+    rerender(<FormTimelines form="i751" name="I-751" view={{ open: true, rows: [{ steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterApprovedOn", day: 813 }] }] }} />);
     expect(container.textContent).toContain("day 813");
     // The key names only the steps somebody gave.
     expect([...container.querySelectorAll('ul[aria-label="What each mark means"] li')].map((h) => h.textContent?.trim())).toEqual(["Filed", "Biometrics", "Approved"]);
@@ -149,9 +203,17 @@ describe("the list", () => {
 });
 
 it("is offered nowhere while it's off", () => {
-  gate.open = false;
+  gate.open = gate.status = false;
   form();
   expect(text()).toContain("What is your case based on?");
-  expect(text()).not.toMatch(/Form (I-751|N-400)/);
-  expect([roadFromParam("i751"), roadFromParam("n400")]).toEqual([null, null]);
+  expect(text()).not.toMatch(/Form (I-751|N-400|I-821)/);
+  expect(["i751", "n400", "tps", "daca"].map(roadFromParam)).toEqual([null, null, null, null]);
+});
+
+it("offers no TPS or DACA case while they're off, and the other two as before", () => {
+  gate.status = false;
+  form();
+  expect(text()).toMatch(/Form I-751/);
+  expect(text()).not.toMatch(/TPS|DACA/);
+  expect(["tps", "daca"].map(roadFromParam)).toEqual([null, null]);
 });

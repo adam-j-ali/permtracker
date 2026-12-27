@@ -3,6 +3,8 @@
  * read this one list, so "how long at this office for the I-485" is the same steps everywhere.
  */
 
+import { STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
+
 /** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
 export const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-140": ["cert-to-i140", "i140-premium", "i140-regular", "i140-premium-niw", "i140-regular-niw", "i140-rfe"],
@@ -24,8 +26,9 @@ export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-751": ["i751-bio", "i751-interview", "i751", "i751-denied"],
   "N-400": ["n400-bio", "n400-interview", "n400-approved", "n400", "n400-denied"],
   "I-730": ["i730"],
-  "I-821": ["i821-bio", "i821"],
-  "I-821D": ["i821d-bio", "i821d-first", "i821d-renewal"],
+  // Its work permit's wait is on the I-765's page too, and here once a TPS case shared on its own can give one.
+  "I-821": ["i821-bio", "i821-rfe", "i821", "i821-first", "i821-renewal", "i821-denied", ...(STATUS_TIMELINES_OPEN ? ["ead-tps-first", "ead-tps-renewal"] : [])],
+  "I-821D": ["i821d-bio", "i821d-rfe", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-denied"],
   "I-129": ["o1-premium", "o1-regular"],
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone",
     ...["asylum", "tps", "parole"].flatMap((k) => ["first", "renewal", "card"].map((t) => `ead-${k}-${t}`))],

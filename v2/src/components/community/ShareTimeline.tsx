@@ -23,13 +23,14 @@ import {
 } from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
 import { shortDate } from "@convex/lib/months";
-import { AFTER_CARD_FORMS, AFTER_CARD_TIMELINES_OPEN, isAfterCard } from "@convex/lib/afterCardTimeline";
+import { formTimeline, openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 import { TimelineQuestions } from "./TimelineQuestions";
 import { TimelineStanding } from "./TimelineStanding";
 import {
+  APART_KINDS,
   adoptKey,
   canShare,
   caseKey,
@@ -80,8 +81,8 @@ import {
  * - `asylum` offers an asylum timeline beside a job and family, once ASYLUM_TIMELINES_OPEN is on. It's kept under a key
  *   of its own, so a person can have both kinds: picking the other kind opens the one this browser saved, and a save
  *   never writes over it. An asylum timeline is never listed, so it has no link to copy, no standing and no picture.
- * - The same choice offers an I-751 or an N-400 shared on its own, once AFTER_CARD_TIMELINES_OPEN is on, each under its own
- *   key. A `road` whose basis is one of the three (that form's own page, a person's own asylum case) holds that kind alone.
+ * - The same choice offers each form that can be shared on its own (`openForms`), each under its own key. A `road` whose
+ *   basis is one of these kinds (that form's own page, a person's own asylum case) holds that kind alone.
  *
  * Renders nothing when the build has no backend to post to.
  */
@@ -102,10 +103,10 @@ const copy = async (text: string): Promise<boolean> => {
   }
 };
 
-/** Each kind as a refusal names it, and the page a kind's own copied link opens. */
-const KIND_WORDS: Readonly<Record<TimelineKind, string>> = { "green-card": "green card", asylum: "asylum", i751: "I-751", n400: "N-400" };
-const aKind = (k: TimelineKind) => `${k === "green-card" ? "a" : "an"} ${KIND_WORDS[k]} timeline`;
-const ownPageOf = (k: TimelineKind) => AFTER_CARD_FORMS.find((f) => f.id === k)?.form;
+/** Each kind as a refusal names it, after its article. */
+const KIND_WORDS: Readonly<Record<TimelineKind, readonly [article: "a" | "an", name: string]>> = {
+  "green-card": ["a", "green card"], asylum: ["an", "asylum"], i751: ["an", "I-751"], n400: ["an", "N-400"], tps: ["a", "TPS"], daca: ["a", "DACA"],
+};
 
 /** One list for every form that offers none. */
 const NO_UPDATES: readonly AccountEvent[] = [];
@@ -162,7 +163,7 @@ export function ShareTimeline({
    * basis's categories. Null on the public pages, where the person picks.
    */
   road?: TimelineRoad | null;
-  /** Offer every other kind of timeline too (asylum, an I-751, an N-400), each while its switch is on: a page about every kind of timeline, never a case's page or the account reader. */
+  /** Offer every other kind of timeline too (asylum, and each form shared on its own), each while it's open: a page about every kind of timeline, never a case's page or the account reader. */
   asylum?: boolean;
   /** Offer "Make a picture" once the timeline is saved. */
   picture?: boolean;
@@ -179,10 +180,10 @@ export function ShareTimeline({
   const offersAsylum = asylumAsked && ASYLUM_TIMELINES_OPEN;
   // The one kind a form holds when its page names it: that form's own page, or a person's own asylum case.
   const onlyKind =
-    AFTER_CARD_TIMELINES_OPEN && isAfterCard(givenRoad?.basis) ? givenRoad.basis : ASYLUM_TIMELINES_OPEN && givenRoad?.basis === "asylum" ? "asylum" : null;
-  const offersAfterCard = asylumAsked && AFTER_CARD_TIMELINES_OPEN;
+    openForms().find((f) => f.id === givenRoad?.basis)?.id ?? (ASYLUM_TIMELINES_OPEN && givenRoad?.basis === "asylum" ? "asylum" : null);
+  const forms = asylumAsked ? openForms() : [];
   const offers = (k: TimelineKind): boolean =>
-    onlyKind ? k === onlyKind : k === "green-card" || (k === "asylum" ? offersAsylum : offersAfterCard);
+    onlyKind ? k === onlyKind : k === "green-card" || (k === "asylum" ? offersAsylum : forms.some((f) => f.id === k));
   // A link's road (`?road=`), read once in the browser, stands in for a page that names none.
   const [linkRoad, setLinkRoad] = useState<TimelineRoad | null>(null);
   const road = givenRoad ?? linkRoad;
@@ -238,7 +239,7 @@ export function ShareTimeline({
       (mine !== null && (mine.caseNumber == null || mine.caseNumber === fixedCase) && (!mine.input.category || isPermCategory(mine.input.category)));
     const opens = kindOf(mine?.input.category);
     if (mine && !offers(opens)) {
-      if (fromCode) setCodeNote(`That code opens ${aKind(opens)}, and this form holds ${KIND_WORDS[onlyKind ?? "green-card"]} ones.`);
+      if (fromCode) setCodeNote(`That code opens ${KIND_WORDS[opens].join(" ")} timeline, and this form holds ${KIND_WORDS[onlyKind ?? "green-card"][1]} ones.`);
       return;
     }
     if (!mine || !fits) {
@@ -289,7 +290,7 @@ export function ShareTimeline({
     }
     const forThisCase = fixedCase ? caseKey(fixedCase) : null;
     // A link to one kind's form opens that kind's timeline alone; any other opens the green card one first.
-    const others = (["asylum", "i751", "n400"] as const).filter(offers);
+    const others = APART_KINDS.filter(offers);
     const k = startKind ? kindKey(startKind) : (forThisCase ?? ownKey() ?? others.map(kindKey).find((x) => x !== null) ?? null);
     if (k) void adopt(k, false, forThisCase !== null);
     // Runs once: the key is this browser's, whatever page the form sits on.
@@ -313,7 +314,7 @@ export function ShareTimeline({
     setOpen(true);
   }, [prefill]);
 
-  const formPage = ownPageOf(kind);
+  const formPage = formTimeline(kind)?.form;
   const check = useMemo(() => validateTimeline(form), [form]);
   if (!usable) return null;
   const offered = !apart && (added !== null || updatesToAdd(form, accountUpdates).length > 0);
@@ -437,7 +438,7 @@ export function ShareTimeline({
             onCaseNumber={fixedCase ? undefined : setCaseNumber}
             road={road}
             asylum={offersAsylum}
-            afterCard={offersAfterCard}
+            forms={forms}
             // A saved timeline, or one filled from a case or an account reading, opens on its answers.
             review={savedAs ? `saved-${savedAs}` : prefill}
             beforeFinish={
