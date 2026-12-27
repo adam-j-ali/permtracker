@@ -214,7 +214,7 @@ export function CourtCases({
               scrollTo={scrollTo}
               per={{ per, options: PER_PAGE_OPTIONS, setPer: (n) => onChange({ ...query, per: n, page: 1 }) }}
             />{" "}
-            <PageCapNote total={total} per={per} />{" "}
+            <PageCapNote total={total} per={per} narrow="Narrow it by a court, a judge, a nationality or a day range" />{" "}
             <div className="mt-6 text-sm">
               <a
                 href={apiUrl("court-cases", { ...query, page: 1 }, { format: "csv" })}
