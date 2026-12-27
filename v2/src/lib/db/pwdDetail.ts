@@ -30,13 +30,18 @@ const text = (v: unknown) => (v == null || v === "" ? null : String(v));
 const int = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export async function getPwdDetail(caseNumber: string): Promise<PwdDetail | null> {
+  return readPwdDetail(caseNumber).catch(softFail("pwdDetail.read", null));
+}
+
+/** The same read for a caller that has to tell a failed read from a row that isn't there: it throws. */
+export async function readPwdDetail(caseNumber: string): Promise<PwdDetail | null> {
   const got = await rows<Record<string, unknown>>(
     `SELECT wage_level, pw_expires, determined_on, req_education, req_experience_months, alt_education,
             alt_experience_months, acwia, acwia_kind, worksite_city, naics
        FROM pwd_cases WHERE case_number = ? LIMIT 1`,
     [caseNumber],
-  ).catch(softFail("pwdDetail.read", null));
-  const r = got?.[0];
+  );
+  const r = got[0];
   if (!r) return null;
   const acwia = text(r.acwia);
   return {

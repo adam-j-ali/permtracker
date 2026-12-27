@@ -50,7 +50,7 @@ function TheJobPage() {
       <JobStateField />
       <ProfessionalQuestion />
       {asksDescription || formData.jobDescription ? (
-        <Fold name="job-description" summary="The job description" startOpen={!!formData.jobDescription}>
+        <Fold name="job-description" summary="The job description" filled={!!formData.jobDescription}>
           <div className="mt-2 space-y-4">
             <JobDescriptionText id="jobDescription" name="jobDescription" description={formData.jobDescription ?? ""} socCode={formData.socCode} onDescriptionChange={(words) => onChange("jobDescription", words)} />
           </div>
@@ -71,20 +71,20 @@ function WageRequestPage() {
         <PwdDays />
       </div>
       <div>
-        <Fold name="wage" summary="The wage and its level" startOpen={!!formData.pwdWageLevel || !!formData.pwdWageAmount || !!formData.offeredWageAmount}>
+        <Fold name="wage" summary="The wage and its level" filled={!!formData.pwdWageLevel || !!formData.pwdWageAmount || !!formData.offeredWageAmount}>
           <div className={`mt-2 pb-3 ${PAIR}`}>
             <PwdWageFields offeredWageOpen={offeredWageOpen} />
           </div>
         </Fold>
         {takesPwdRfi(formData) ? (
-          <Fold name="wage-questions" summary="If DOL asked for more information" startOpen={PWD_RFI_FIELDS.some((field) => formData[field])}>
+          <Fold name="wage-questions" summary="If DOL asked for more information" filled={PWD_RFI_FIELDS.some((field) => formData[field])}>
             <div className={`mt-2 pb-3 ${PAIR}`}>
               <PwdRfiFields />
             </div>
           </Fold>
         ) : null}
         {takesPwdReview(formData, reviewOpen) ? (
-          <Fold name="wage-review" summary="If your employer disputes the wage" startOpen={PWD_REVIEW_FIELDS.some((field) => formData[field])}>
+          <Fold name="wage-review" summary="If your employer disputes the wage" filled={PWD_REVIEW_FIELDS.some((field) => formData[field])}>
             <PwdReviewFields open={reviewOpen} />
           </Fold>
         ) : null}

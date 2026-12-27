@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { calculatePWDExpiration } from "@/lib/perm";
-import { carriesToMyCases, dolCarriedFields, workVisaCaseFor, dolCarryHref, readDolCarry } from "../dolCarried";
+import { carriesToMyCases, dolCarriedFields, workVisaCaseFor, dolCarryHref, readDolCarry, wageRequestFileFacts } from "../dolCarried";
 
 describe("Add to my cases, from a public case page", () => {
   it("carries a PERM case's public record to the new-case form and reads it back the same", () => {
@@ -30,6 +30,13 @@ describe("Add to my cases, from a public case page", () => {
     expect(f.pwdExpirationDate).toBe(calculatePWDExpiration("2026-06-24"));
     // Still in process: filed only.
     expect(dolCarriedFields({ caseNumber: "P-100-26324-376560", filed: "2026-11-20", outcome: "IN PROCESS" })).toEqual({ pwdCaseNumber: "P-100-26324-376560", pwdFilingDate: "2026-11-20" });
+  });
+
+  it("takes a wage request's own determination day before the file's decision day, and only a yearly wage", () => {
+    const file = { decisionDate: "2026-07-07", wage: 153667, wageUnit: "Year" };
+    expect(wageRequestFileFacts(file, { determinedOn: "2026-07-08", level: "III" })).toEqual({ decided: "2026-07-08", level: "III", wage: 153667 });
+    expect(wageRequestFileFacts({ ...file, wage: 73.88, wageUnit: "Hour" }, null)).toEqual({ decided: "2026-07-07" });
+    expect(wageRequestFileFacts(null, null)).toEqual({});
   });
 
   it("carries only the numbers the app tracks, and only fields that pass their shape", () => {
