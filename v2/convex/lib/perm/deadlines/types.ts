@@ -340,6 +340,7 @@ export const SUPERSESSION_REASONS = {
   PWD_ISSUED: "The wage determination has been issued",
   RFE_RESPONDED: "RFE response has been submitted",
   RECRUITMENT_INCOMPLETE: "Recruitment activities not yet complete",
+  NO_DAY_TO_FILE: "The first day to file would come after the last",
   NO_DATE: "No date set for this deadline",
   NOT_CERTIFIED: "ETA 9089 not yet certified",
   JOB_ORDER_STARTED: "Job order has been started",

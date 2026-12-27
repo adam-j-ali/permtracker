@@ -12,6 +12,7 @@ import { toast } from "@/lib/toast";
 import { fmtISODate } from "../case-detail-utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { easternDay } from "@/lib/time";
 
 /**
  * Each recruitment step the case entered, with the proof the rule names for it and the files that prove it. A file
@@ -94,7 +95,7 @@ export function RecruitmentProof({
               {`${stillMissing.length === 1 ? "One step has" : `${stillMissing.length} steps have`} no proof yet: ${stillMissing
                 .map(stepInSentence)
                 .join("; ")}.`}
-              {filingWindowOpens ? ` The filing window opens ${fmtISODate(filingWindowOpens)}.` : ""}
+              {filingWindowOpens ? ` The filing window ${filingWindowOpens > easternDay() ? "opens" : "opened"} ${fmtISODate(filingWindowOpens)}.` : ""}
             </span>
           </p>
         ) : null}

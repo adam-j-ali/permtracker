@@ -22,6 +22,7 @@ import { captureError } from "@/lib/sentry";
 import {
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
+  cantFileLine,
   getFilingWindowStatus,
   isBasicRecruitmentComplete,
   pwdFilingLimitFromCase,
@@ -327,10 +328,13 @@ export function useSectionState(values: Partial<CaseFormData>, saved?: { caseNum
     let eta9089StatusInfo: string | undefined;
 
     const reviewDue = denialReviewDeadline(values);
+    const cantFile = cantFileLine(values);
     if (etaFiled) {
       if (reviewDue) {
         eta9089StatusInfo = `${reviewDue.kind === "review" ? "Reconsideration or BALCA review" : "BALCA review"} due ${fmtDate(reviewDue.date)}`;
       }
+    } else if (cantFile) {
+      eta9089DisabledReason = cantFile;
     } else if (!recruitmentComplete) {
       eta9089DisabledReason = 'Complete all recruitment activities first';
     } else if (!eta9089Window.isOpen && eta9089Window.daysUntilOpen && eta9089Window.daysUntilOpen > 0) {
@@ -340,8 +344,6 @@ export function useSectionState(values: Partial<CaseFormData>, saved?: { caseNum
       // The window's last day is still open: 0 days left means it closes today, never that it has closed.
       eta9089StatusInfo =
         (eta9089Window.daysRemaining ?? 0) > 0 ? `Window closes in ${eta9089Window.daysRemaining}d` : "Window closes today";
-    } else if (eta9089Window.daysRemaining !== undefined && eta9089Window.daysRemaining <= 0) {
-      eta9089DisabledReason = 'Filing window has closed';
     }
 
     const eta9089Complete = isETA9089Complete(values);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { calculateNextAction, type NextUpCaseData } from "../../next-up-section.utils";
 import { getActionFieldNames, isEditableAction } from "../action-config";
@@ -40,6 +40,13 @@ const cases: Array<[string, NextUpCaseData, string[]]> = [
 ];
 
 describe("the next-up box opens for each step", () => {
+  // Inside the 180 days of the recruitment above: later, a case not filed yet can't be.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2025-10-01T16:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it("goes back to the I-140 once a certification reverses a denial", () => {
     const reversed = { ...filed, caseStatus: "i140" as const, eta9089DenialDate: "2026-03-02", eta9089ReconsiderationDate: "2026-03-20", eta9089CertificationDate: "2026-06-01" };
     expect(calculateNextAction(reversed)?.action).toBe("File I-140");

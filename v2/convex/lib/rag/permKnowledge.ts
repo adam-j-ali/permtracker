@@ -441,10 +441,8 @@ Closure Process:
 7. Progress status becomes "Not Applicable"
 
 Recovery:
-- Must start entirely new PERM process
-- New PWD application required
-- All recruitment must be redone
-- Previous recruitment cannot be used
+- A new PWD application is required
+- Recruitment already run can be used with the new determination only when the ETA 9089 is filed within 180 days of the first step and before the new determination expires (20 CFR 656.17(e), 656.40(c)); otherwise all of it is run again
 
 Prevention Strategies:
 - Dashboard shows PWD expiration warnings

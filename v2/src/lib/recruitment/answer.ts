@@ -6,7 +6,7 @@
 import { shortDate } from "@convex/lib/months";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { andList } from "@/lib/describe";
-import { ADDITIONAL_STEPS_REQUIRED, recruitmentDaysOf, recruitmentStanding, secondAdInJournal, type RecruitmentDays, type RecruitmentPart } from "@/lib/perm";
+import { ADDITIONAL_STEPS_REQUIRED, filingShut, recruitmentDaysOf, recruitmentStanding, secondAdInJournal, type FilingShut, type RecruitmentDays, type RecruitmentPart } from "@/lib/perm";
 
 export interface RecruitmentAnswer {
   /**
@@ -44,6 +44,37 @@ export function stillNeeded(part: RecruitmentPart, days: RecruitmentDays): strin
 const NO_DEGREE = "If the job needs a bachelor's degree, add its extra steps too: they can move these days.";
 const NO_WAGE_DAY = "Add the day your wage request was decided too. It can make the last day to file earlier.";
 
+const wageEnded = (on: string) => `Your wage determination ended ${day(on)}. If the first step began by then, add its day. If none did, your employer needs a new one.`;
+
+/** What has to happen before a PERM that can't go in on these days can. The employer does it. */
+function employerNeeds({ newWage, recruitmentLasts }: FilingShut): string {
+  if (!newWage) return "your employer has to recruit again";
+  return recruitmentLasts
+    ? `your employer needs a new wage determination, and has to recruit again unless your PERM is filed by ${day(recruitmentLasts)}`
+    : "your employer needs a new wage determination and has to recruit again";
+}
+
+/** The answer for days a PERM can't be filed on (convex/lib/perm/recruitment/filingShut.ts), once a step is in. */
+function shutAnswer(shut: FilingShut, today: string): RecruitmentAnswer {
+  const { why, on, from = on } = shut;
+  const needs = employerNeeds(shut);
+  const passed = on < today;
+  const next = `${needs[0]!.toUpperCase()}${needs.slice(1)}.`;
+  switch (why) {
+    case "not-begun":
+      return { kind: "missing", line: wageEnded(on), notes: [] };
+    case "issue-day-missing":
+      return { kind: "missing", line: "Add the day your wage request was decided to see whether your PERM can still be filed.", notes: [`That wage determination ${passed ? "ended" : "ends"} ${day(on)}.`] };
+    case "began-late":
+      return { kind: "trouble", line: `Your wage determination ${passed ? "ended" : "ends"} ${day(on)}, before recruitment ${from <= today ? "began" : "begins"} on ${day(from)}, so your PERM can't be filed on it.`, notes: [next, "Check each day with your law firm."] };
+    case "no-day":
+      return { kind: "trouble", line: `These days leave no day to file. The first day would be ${day(from)}, and the last ${passed ? "was" : "is"} ${day(on)}.`, notes: ["Check each day with your law firm.", `If they're right, ${needs}.`] };
+    case "began-early":
+    case "too-old":
+      return { kind: "passed", line: `The last day to file was ${day(on)}.`, notes: [`If your PERM went in by then, add the day it was filed. If it didn't, ${needs}.`] };
+  }
+}
+
 export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, today: string): RecruitmentAnswer {
   const days = recruitmentDaysOf(caseData);
   const standing = recruitmentStanding(days, today);
@@ -58,9 +89,15 @@ export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, t
     const begin = !beginBy
       ? []
       : beginBy < today
-        ? [`Your wage determination ended ${day(beginBy)}. If the first step began by then, add its day. If none did, your employer needs a new one.`]
+        ? [wageEnded(beginBy)]
         : [`The first step has to begin by ${day(beginBy)}, when your wage determination ends.`];
     return { kind: "missing", line: "Add your employer's ads and postings to see the day your PERM can be filed.", notes: begin };
+  }
+  const degree = days.isProfessionalOccupation ? [] : [NO_DEGREE];
+  const shut = filingShut(caseData, today);
+  if (shut) {
+    const answer = shutAnswer(shut, today);
+    return { ...answer, notes: [...answer.notes, ...degree] };
   }
   if (!opens || !closes) {
     return {
@@ -69,13 +106,7 @@ export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, t
       notes: [...(closes ? [`With the days added so far, ${day(closes)} is the last day it can be filed.`] : []), ...wage],
     };
   }
-  const notes = [...(days.isProfessionalOccupation ? [] : [NO_DEGREE]), ...wage];
-  if (standing.noDayToFile) {
-    return { kind: "trouble", line: `These days leave no day to file. The first day would be ${day(opens)}, and the last is ${day(closes)}.`, notes: ["Check each day with your law firm.", ...notes] };
-  }
-  if (closes < today) {
-    return { kind: "passed", line: `The last day to file was ${day(closes)}.`, notes: ["If your PERM went in by then, add the day it was filed. If it didn't, your employer has to recruit again.", ...notes] };
-  }
+  const notes = [...degree, ...wage];
   return opens <= today
     ? { kind: "open", line: `Your PERM can be filed now, and by ${day(closes)}.`, notes }
     : { kind: "ahead", line: `Your PERM can be filed from ${day(opens)}, and by ${day(closes)}.`, notes };

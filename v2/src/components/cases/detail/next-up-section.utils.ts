@@ -33,12 +33,14 @@ import {
 import {
   additionalStepsTaken,
   isProfessionalRecruitmentComplete,
-  calculateFilingWindowFromCase,
+  cantFileLine,
+  filingShut,
   getReadyToFileDate,
   extractActiveDeadlines,
   buildDeadlineInput,
   denialStanding,
   denialReviewDeadline,
+  type FilingShut,
   type LooseDeadlineCaseData,
 } from "@/lib/perm";
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
@@ -47,7 +49,6 @@ import type { SectionName } from "@/hooks/useSectionState";
 import { afterVisa } from "@/lib/afterVisa";
 import type { NvcOwnDay } from "@/lib/nvcOwnDay";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
-import { filingWindowShut } from "@/lib/cases/dateRules";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
 
@@ -158,7 +159,7 @@ export type UrgencyLevel = UrgencyLevelExtended;
 // CONSTANTS
 // ============================================================================
 
-/** Build the input for calculateFilingWindowFromCase from NextUpCaseData (the determination date decides whether the PWD still caps the window). */
+/** The case's own recruitment and wage days, an empty one as none, for the day the ETA 9089 can go in. */
 function buildFilingWindowInput(caseData: NextUpCaseData) {
   return {
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
@@ -347,6 +348,10 @@ function addTheDay(action: NextActionName, description: string): NextAction {
 
 /** The next step of a case whose ETA 9089 isn't filed: the wage request, the recruitment, the 30 days, then the filing. */
 function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextAction {
+  // Before any step is asked for: none of them helps a case that can't be filed on its dates.
+  const cantFile = cantFileLine(caseData);
+  if (cantFile) return { action: "Plan the next step", description: cantFile, icon: createElement(AlertTriangle, { className: "h-5 w-5" }), urgency: "overdue" };
+
   // 1. PWD
   if (!caseData.pwdDeterminationDate && canonicalStatus(caseData.liveStatus ?? "") === "DETERMINATION ISSUED") {
     return addTheDay("Add the determination date", "DOL's record shows the wage determination issued. Its date starts the recruitment and filing dates");
@@ -434,11 +439,8 @@ function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextActi
   }
 
   // Filing window check (30-day quiet period)
-  const filingWindow = calculateFilingWindowFromCase(buildFilingWindowInput(caseData));
-  if (filingWindow) {
-    const ready = getReadyToFileDate(buildFilingWindowInput(caseData)) ?? filingWindow.opens;
-    const shut = filingWindowShut(filingWindow, ready, easternDay());
-    if (shut) return { action: "Plan the next step", description: shut, icon: createElement(AlertTriangle, { className: "h-5 w-5" }), urgency: "overdue" };
+  const ready = getReadyToFileDate(buildFilingWindowInput(caseData));
+  if (ready) {
     const daysUntilOpens = calculateDaysUntil(ready, easternDay());
     if (daysUntilOpens > 0) {
       return {
@@ -672,12 +674,27 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   return null;
 }
 
+/** Where the day that settles each reason an ETA 9089 can't be filed is entered. */
+const CANT_FILE_SECTION: Record<FilingShut["why"], SectionName> = {
+  "not-begun": "recruitment",
+  "began-late": "pwd",
+  "began-early": "eta9089",
+  "issue-day-missing": "pwd",
+  "no-day": "recruitment",
+  "too-old": "eta9089",
+};
+
 /** The part of the edit form a next step is kept in, for the steps the card opens the form for. */
 export function nextUpSection(action: NextActionName, caseData: NextUpCaseData): SectionName {
   const petition = isFamilyBased(caseData) ? "i130" : "i140";
   if (action === "Respond to RFI") return "eta9089";
   if (action === "Choose the green card path") return "greenCard";
-  if (action === "Plan the next step") return deniedPetition(caseData) ? petition : caseData.i485DenialDate ? "greenCard" : "eta9089";
+  if (action === "Plan the next step") {
+    if (deniedPetition(caseData)) return petition;
+    if (caseData.i485DenialDate) return "greenCard";
+    const cantFile = filingShut(caseData);
+    return cantFile ? CANT_FILE_SECTION[cantFile.why] : "eta9089";
+  }
   if (action === "Respond to RFE" || action === "Answer USCIS's notice") {
     const entry = findActiveEntry(requestsLeft(caseData, caseData.rfeEntries ?? []));
     const form = entry ? namedRfeForm(entry) : null;

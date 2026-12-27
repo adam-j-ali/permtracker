@@ -941,6 +941,33 @@ describe("queryCases", () => {
       }
     });
 
+    it("says why an ETA 9089 can't be filed, so the answer never calls the case ready", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const steps = {
+        jobOrderStartDate: "2025-03-03",
+        jobOrderEndDate: "2025-04-04",
+        sundayAdFirstDate: "2025-03-09",
+        sundayAdSecondDate: "2025-03-16",
+        noticeOfFilingStartDate: "2025-03-03",
+        noticeOfFilingEndDate: "2025-03-17",
+      };
+      await asUser.run(async (ctx) => {
+        const add = (employerName: string, extra: object) =>
+          ctx.db.insert("cases", { ...createCaseData({ employerName, caseStatus: "eta9089", progressStatus: "working" }), ...steps, ...extra, userId: asUser.userId });
+        await add("Begun late", { pwdDeterminationDate: "2024-09-10", pwdExpirationDate: "2025-01-31" });
+        await add("Begun in time", { pwdDeterminationDate: "2025-02-10", pwdExpirationDate: "2025-06-10" });
+        await add("Closed", { pwdDeterminationDate: "2024-09-10", pwdExpirationDate: "2025-01-31", caseStatus: "closed" });
+      });
+      const rows = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: ["employerName"] })) as unknown as Array<{ employerName: string; cantFileEta9089?: string }>;
+      expect(Object.fromEntries(rows.map((r) => [r.employerName, r.cantFileEta9089]))).toEqual({
+        "Begun late":
+          "The wage determination expired Jan 31, 2025, before recruitment began on Mar 3, 2025, so the ETA 9089 can't be filed on it. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Aug 30, 2025.",
+        "Begun in time": undefined,
+        Closed: undefined,
+      });
+    });
+
     it("returnAllFields returns all fields", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

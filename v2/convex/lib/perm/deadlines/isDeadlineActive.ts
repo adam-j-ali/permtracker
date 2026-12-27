@@ -22,6 +22,7 @@ import type {
 } from "./types";
 import { ALL_DEADLINE_TYPES, SUPERSESSION_REASONS } from "./types";
 import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
+import { recruitmentDaysOf, recruitmentStanding } from "../recruitment/standing";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialStanding } from "../calculators/denialReview";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
@@ -53,7 +54,7 @@ import { OPT_DEADLINE_TYPES, isOptDeadlineType, optDeadlineDate, type OptDeadlin
  *
  * Supersession rules per perm_flow.md:
  * - PWD expiration: Inactive when ETA 9089 filed
- * - Filing window (opens/closes): Inactive when ETA 9089 filed
+ * - Filing window (opens/closes): Inactive when ETA 9089 filed; opens, also when the first day to file would come after the last
  * - Recruitment window: Inactive when ETA 9089 filed
  * - I-140 deadline: Inactive when I-140 filed
  * - RFI due: Inactive when response submitted
@@ -171,7 +172,11 @@ export function isDeadlineActive(
     case "pwd_expiration":
       return checkPwdExpirationActive(caseData);
 
-    case "filing_window_opens":
+    case "filing_window_opens": {
+      const window = checkFilingWindowActive(caseData);
+      return window.isActive && recruitmentStanding(recruitmentDaysOf({ ...caseData })).noDayToFile ? { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DAY_TO_FILE } : window;
+    }
+
     case "filing_window_closes":
       return checkFilingWindowActive(caseData);
 

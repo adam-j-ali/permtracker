@@ -9,7 +9,7 @@ import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "
 import type { ReactNode } from "react";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { easternDay } from "@/lib/time";
-import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialStanding, getReadyToFileDate, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
+import { FILING_WINDOW_WAIT_DAYS, cantFileLine, denialReviewDeadline, denialStanding, getReadyToFileDate, isRecruitmentComplete, pwdFilingLimitFromCase, recruitmentStanding } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { PermReviewsAsk } from "./PermReviewsAsk";
@@ -73,7 +73,10 @@ export function ETA9089Tab({
   // Filing window only shown if recruitment is complete (or ETA already filed)
   const recruitDone = isRecruitmentComplete(caseData);
   const isFiled = eta9089Filed(caseData);
-  const showFilingWindow = (recruitDone || isFiled) && !!filingWindowOpens && !!filingWindowCloses;
+  // Dates that leave no day between the first to file and the last make no window to draw.
+  const { noDayToFile } = recruitmentStanding(caseData);
+  const showFilingWindow = (recruitDone || isFiled) && !noDayToFile && !!filingWindowOpens && !!filingWindowCloses;
+  const cantFile = cantFileLine(caseData);
 
   // Filing window calc
   const ws = showFilingWindow
@@ -193,8 +196,10 @@ export function ETA9089Tab({
               ) : null}
               <div className="field-cell">
                 <div className="fc-label">Filing window</div>
-                <div className="fc-val num" style={{ fontSize: "0.875rem" }}>
-                  {filingWindowOpens && filingWindowCloses
+                <div className="fc-val tabular-nums" style={{ fontSize: "0.875rem" }}>
+                  {noDayToFile
+                    ? "No day on these dates"
+                    : filingWindowOpens && filingWindowCloses
                     ? `${fmtISOShort(filingWindowOpens)} to ${fmtISOShort(filingWindowCloses)}`
                     : "-"}
                 </div>
@@ -223,7 +228,7 @@ export function ETA9089Tab({
                       ? "DOL's record now shows this case certified. Add the date on the certification here."
                       : isFiled
                         ? filedLine(audit?.due, audited.eta9089AuditResponseDate)
-                        : notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses, easternDay(), getReadyToFileDate(caseData, filingWindowOpens))}
+                        : cantFile ?? notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses, easternDay(), getReadyToFileDate(caseData, filingWindowOpens))}
                 </span>
               </div>
             )}

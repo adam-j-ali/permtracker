@@ -711,6 +711,8 @@ export {
   type RecruitmentStanding,
 } from './recruitment/standing';
 
+export { cantFileLine, filingShut, notBegunLine, type FilingShut } from './recruitment/filingShut';
+
 export { secondAdInJournal, JOURNAL_AD_RULE, type SecondAdChoice } from './recruitment/journalAd';
 
 // ============================================================================

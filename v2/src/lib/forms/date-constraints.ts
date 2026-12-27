@@ -684,6 +684,7 @@ function buildFilingWindowHint(
   if (!recruitmentComplete) {
     return "Complete all recruitment activities first.";
   }
+  if (windowOpen && windowMax && windowOpen > windowMax) return "These dates leave no day to file.";
   if (windowOpen && windowMax) {
     const pwdNote = pwdTrumps ? " (limited by PWD expiration)" : "";
     return `Filing window: ${formatDateForDisplay(windowOpen)} to ${formatDateForDisplay(windowMax)}${pwdNote}`;

@@ -92,6 +92,19 @@ describe("isDeadlineActive", () => {
       noticeOfFilingEndDate: "2024-08-15",
     };
 
+    // The determination expired before the first step, so the first day to file (Oct 1) would come after the last.
+    it("is inactive when no day is left to file on, while the closing stays", () => {
+      const late: CaseDataForDeadlines = {
+        ...completedRecruitment,
+        pwdDeterminationDate: "2024-01-10",
+        pwdExpirationDate: "2024-06-30",
+        filingWindowOpens: "2024-10-01",
+        filingWindowCloses: "2024-06-30",
+      };
+      expect(isDeadlineActive("filing_window_opens", late)).toEqual({ isActive: false, supersededReason: "The first day to file would come after the last" });
+      expect(isDeadlineActive("filing_window_closes", late).isActive).toBe(true);
+    });
+
     it("is active when ETA 9089 not filed and recruitment complete", () => {
       const caseData: CaseDataForDeadlines = {
         ...completedRecruitment,
