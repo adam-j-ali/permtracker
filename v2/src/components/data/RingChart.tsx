@@ -1,22 +1,21 @@
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { BAND_OUTLINE, bandPath, PLAIN, type BandShape } from "@/components/data/ringBand";
 import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { shareMark } from "@/components/ui/share-mark";
-import { formatShareOf } from "@convex/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export interface RingPart {
   key: string;
   label: string;
   value: number;
-  /** A CSS colour: a chart ground (`var(--chart-blue)`), or `var(--primary)` for the reader's own. */
-  color: string;
+  /** A CSS colour: a chart ground (`var(--chart-blue)`), or `var(--primary)` for the reader's own. Left out where the
+   *  part carries no meaning a colour should say: it takes the next of `PART_COLORS`. */
+  color?: string;
   /** Time or cases that belong to none of the named parts: drawn on the plain ground. */
   rest?: boolean;
-  /** The page of the cases it counts: the part opens it, and so does its name in the list. */
-  href?: string;
   /** Under its name in the list: what it holds, a margin, a mark for the reader's own part. */
   note?: ReactNode;
   /** Its own readout, for a part with more to say than its figure and share. */
@@ -24,25 +23,42 @@ export interface RingPart {
 }
 
 const SIZE = 200;
-const OUTER = 97;
-const INNER = 60;
+const RING: BandShape = { mid: { x: SIZE / 2, y: SIZE / 2 }, outer: 97, inner: 60 };
 
-const at = (r: number, turn: number): string => {
-  const a = (turn - 0.25) * 2 * Math.PI;
-  return `${(SIZE / 2 + r * Math.cos(a)).toFixed(2)} ${(SIZE / 2 + r * Math.sin(a)).toFixed(2)}`;
-};
+/** One part of a ring from `from` to `to`, in turns. */
+export const slice = (from: number, to: number): string => bandPath(RING, from, to);
 
 /** A chart ground's class as the colour an SVG fills with: "bg-chart-red" to "var(--chart-red)". */
 export const groundColor = (tone: string): string => `var(--${tone.replace(/^bg-/, "")})`;
 
-/** A circle in two arcs, since one can't end where it starts. The inner one runs the other way, which cuts the hole. */
-const circle = (r: number, sweep: 0 | 1): string => `M ${at(r, 0)} A ${r} ${r} 0 1 ${sweep} ${at(r, 0.5)} A ${r} ${r} 0 1 ${sweep} ${at(r, 0)} Z`;
+/** The most parts a ring shows: a sixth is too thin to tell from its neighbours. */
+const MOST_PARTS = 5;
 
-/** One part of the ring from `from` to `to`, in turns. A part that is the whole has no seam: a line across it reads as a split. */
-export function slice(from: number, to: number): string {
-  if (to - from >= 0.9999) return `${circle(OUTER, 1)} ${circle(INNER, 0)}`;
-  const big = to - from > 0.5 ? 1 : 0;
-  return `M ${at(OUTER, from)} A ${OUTER} ${OUTER} 0 ${big} 1 ${at(OUTER, to)} L ${at(INNER, to)} A ${INNER} ${INNER} 0 ${big} 0 ${at(INNER, from)} Z`;
+/** The colours of parts that carry no meaning of their own, in the order they're taken: never green or red, which do. */
+export const PART_COLORS = ["var(--chart-orange)", "var(--chart-sage)", "var(--chart-blue)", "var(--chart-yellow)", "var(--chart-purple)"] as const;
+
+/** Each part's own figure in a line, for the note under one that holds several: "Relief granted 25, Protection granted 0". */
+export const figuresOf = (parts: readonly Pick<RingPart, "label" | "value">[], say: (value: number) => string = formatInt): string =>
+  parts.map((p) => `${p.label}\u00a0${say(p.value)}`).join(", ");
+
+/**
+ * Parts held to what a ring can show: past five, the smallest are one part, named by how many it holds ("3 other
+ * stages"), with each one's own figure under it.
+ */
+export function joinSmallest(parts: readonly RingPart[], noun: string, say?: (value: number) => string): readonly RingPart[] {
+  if (parts.length <= MOST_PARTS) return parts;
+  const kept = new Set([...parts].sort((a, b) => b.value - a.value).slice(0, MOST_PARTS - 1));
+  const joined = parts.filter((p) => !kept.has(p));
+  return [
+    ...parts.filter((p) => kept.has(p)),
+    {
+      key: "joined",
+      label: `${joined.length} other ${noun}`,
+      value: joined.reduce((sum, p) => sum + p.value, 0),
+      color: PLAIN,
+      note: figuresOf(joined, say),
+    },
+  ];
 }
 
 /** The middle of a ring or a gauge: the whole in one figure, sized to fit, and the word for it. */
@@ -59,16 +75,15 @@ export function RingFigure({ figure, words }: { figure: string; words: string })
 /**
  * Parts of one whole as a ring, with the whole in its middle and a list beside it that carries every figure: for a
  * handful of parts whose shares are the answer (where the days went, how the cases stand). The ring is a picture, so the
- * list is the data; a part under a pointer or a finger says its own figure. Five or six parts at most, and never a
- * series over time: that's a line or bars.
+ * list is the data; a part under a pointer or a finger says its own figure. Five parts at most (`joinSmallest` holds a
+ * longer list to them), and never a series over time: that's a line or bars.
  */
 export function RingChart({
   parts,
   label,
   children,
-  say = (n) => n.toLocaleString("en-US"),
+  say = formatInt,
   shares = false,
-  of,
   zeros = false,
   className,
 }: {
@@ -81,17 +96,15 @@ export function RingChart({
   say?: (value: number) => string;
   /** Each part's share in the list, ahead of its figure: for a chart whose shares are the answer. */
   shares?: boolean;
-  /** What a share is out of, where the page's own total isn't exactly the parts' sum (DOL's boxes overlap by a few). */
-  of?: number;
   /** Keep a part that counted nothing in the list, where none is an answer ("Protection granted, 0"). */
   zeros?: boolean;
   className?: string;
 }): ReactNode {
-  const shown = parts.filter((p) => p.value > 0);
+  const painted = parts.map((p, i) => ({ ...p, fill: p.rest ? PLAIN : (p.color ?? PART_COLORS[i % PART_COLORS.length]) }));
+  const shown = painted.filter((p) => p.value > 0);
   const total = shown.reduce((sum, p) => sum + p.value, 0);
   if (total === 0) return null;
-  const whole = of ?? total;
-  const listed = zeros ? parts : shown;
+  const listed = zeros ? painted : shown;
   const before = (n: number) => shown.slice(0, n).reduce((sum, p) => sum + p.value, 0) / total;
   // The figures stand as columns: every one gets the width of the longest, a comma or a point being half a digit.
   const ch = (text: string) => text.length - (text.match(/[,.]/g)?.length ?? 0) / 2;
@@ -106,13 +119,10 @@ export function RingChart({
               <path
                 key={p.key}
                 d={slice(p.from, p.to)}
-                style={{ fill: p.rest ? "var(--muted)" : p.color, stroke: "var(--foreground)" }}
-                strokeWidth={1.75}
+                style={{ fill: p.fill, stroke: "var(--foreground)" }}
+                strokeWidth={BAND_OUTLINE}
                 strokeLinejoin="round"
-                data-tip={p.tip ?? `${p.label}\n${say(p.value)}\n${formatShareOf(p.value, whole)} of the whole`}
-                data-href={p.href}
-                data-open={p.href ? p.label : undefined}
-                className={p.href ? "cursor-pointer" : undefined}
+                data-tip={p.tip ?? `${p.label}\n${say(p.value)}\n${formatShareOf(p.value, total)} of the whole`}
               />
             ))}
           </svg>
@@ -123,24 +133,24 @@ export function RingChart({
         {listed.map((p) => (
           <Fragment key={p.key}>
             {" "}
-            <li className="flex items-baseline gap-2.5 text-base">
-              <span aria-hidden="true" className="size-4 shrink-0 translate-y-0.5 border-2 border-foreground" style={{ background: p.rest ? "var(--muted)" : p.color }} />{" "}
+            <li className="flex flex-wrap items-baseline gap-x-2.5 text-base">
+              <span aria-hidden="true" className="size-4 shrink-0 translate-y-0.5 border-2 border-foreground" style={{ background: p.fill }} />{" "}
               <span className="min-w-0 flex-1 leading-tight">
-                {p.href ? (
-                  <Link href={p.href} className="link py-3">
-                    {keepWhole(p.label)}
-                  </Link>
-                ) : (
-                  <KeepWhole>{p.label}</KeepWhole>
-                )}
-                {p.note ? <span className="mt-0.5 block text-sm text-soft">{keepWhole(p.note)}</span> : null}
+                <KeepWhole>{p.label}</KeepWhole>
               </span>{" "}
               {shares ? (
                 <>
-                  <span className="whitespace-nowrap font-bold tabular-nums">{p.value > 0 ? shareMark(p.value, whole) : null}</span>{" "}
+                  <span className="whitespace-nowrap font-bold tabular-nums">{p.value > 0 ? shareMark(p.value, total) : null}</span>{" "}
                 </>
               ) : null}
               <span className={cn("whitespace-nowrap tabular-nums", shares ? "text-right text-soft" : "font-bold")} style={shares ? sayWidth : undefined}>{say(p.value)}</span>
+              {/* Under the whole row, from the label's edge: a figure in it never breaks for want of width. */}
+              {p.note ? (
+                <>
+                  {" "}
+                  <span className="mt-0.5 basis-full pl-6.5 text-sm leading-tight text-soft">{keepWhole(p.note)}</span>
+                </>
+              ) : null}
             </li>
           </Fragment>
         ))}

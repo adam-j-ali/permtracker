@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
+import { joinSmallest, PART_COLORS, RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { statusMeaning } from "@/lib/caseStatusVocabulary";
 import { caseStatusTint, prettyStatus, type CaseStatusTint } from "@/lib/statusTone";
@@ -13,7 +13,7 @@ import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Each stage in the colour of what it means: the ordinary line yellow, held or diverted blue, an adverse one red. Two
- * stages can share a meaning, so the second takes the next free ground. The seventh and after are one part.
+ * stages can share a meaning, so the second takes the next free ground.
  */
 const TINT_COLOR: Record<CaseStatusTint, string> = {
   wait: "var(--chart-yellow)",
@@ -23,15 +23,12 @@ const TINT_COLOR: Record<CaseStatusTint, string> = {
   aside: "var(--chart-blue)",
   flat: "var(--chart-sage)",
 };
-const FREE = ["var(--chart-orange)", "var(--chart-sage)", "var(--chart-blue)", "var(--chart-yellow)", "var(--chart-purple)", "var(--chart-green)"];
-const MOST_PARTS = 6;
 
-function stageParts(stages: EntityPending["stages"], waiting: number): RingPart[] {
-  const shown = stages.length > MOST_PARTS ? stages.slice(0, MOST_PARTS - 1) : stages;
+function stageParts(stages: EntityPending["stages"], waiting: number): readonly RingPart[] {
   const used = new Set<string>();
-  const parts: RingPart[] = shown.map((s) => {
+  const parts: RingPart[] = stages.map((s) => {
     const own = TINT_COLOR[caseStatusTint(s.status)];
-    const color = used.has(own) ? (FREE.find((c) => !used.has(c)) ?? own) : own;
+    const color = used.has(own) ? (PART_COLORS.find((c) => !used.has(c)) ?? own) : own;
     used.add(color);
     const meaning = statusMeaning(s.status);
     const share = formatShareOf(s.n, waiting);
@@ -43,8 +40,7 @@ function stageParts(stages: EntityPending["stages"], waiting: number): RingPart[
       tip: `${prettyStatus(s.status)}\n${formatInt(s.n)} waiting\n${share.charAt(0).toUpperCase()}${share.slice(1)} of the ${formatInt(waiting)} waiting${meaning ? `\n${meaning}` : ""}`,
     };
   });
-  const rest = stages.slice(shown.length).reduce((n, s) => n + s.n, 0);
-  return rest > 0 ? [...parts, { key: "rest", label: `${stages.length - shown.length} other stages`, value: rest, color: "var(--muted)", rest: true }] : parts;
+  return joinSmallest(parts, "stages");
 }
 
 /**

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { twoPlaces } from "@/components/data/linePath";
+
 /**
  * The hover target for one point or bar of an SVG chart, inside `ChartTips`.
  *
@@ -57,11 +59,10 @@ export function ChartHit({
 /** One point for `ChartHitRows`: its column, its point and its tip. */
 export type HitRow = readonly [x: number, width: number, cx: number, cy: number, tip: string];
 
-const hundredths = (n: number) => Math.round(n * 100) / 100;
 
 /** A point as a `HitRow`, its places rounded to hundredths of a unit: finer than any screen draws, and short to send. */
 export function hitRow(column: { x: number; width: number }, cx: number, cy: number, tip: string): HitRow {
-  return [hundredths(column.x), hundredths(column.width), hundredths(cx), hundredths(cy), tip];
+  return [twoPlaces(column.x), twoPlaces(column.width), twoPlaces(cx), twoPlaces(cy), tip];
 }
 
 /**

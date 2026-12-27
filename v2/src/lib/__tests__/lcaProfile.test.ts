@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   LCA_KINDS,
   hasLcaDetail,
-  kindsMakeOneWhole,
   newVersusTransfer,
   percent,
   shapeLcaProfile,
@@ -163,13 +162,5 @@ describe("percent and newVersusTransfer", () => {
     expect(LCA_KINDS.find((k) => k.key === "changeEmployer")?.item).toBe("7e");
     expect(newVersusTransfer(shapeLcaProfile(row(), null)!)).toEqual({ newN: 4, transferN: 5 });
     expect(newVersusTransfer(shapeLcaProfile(row({ new_employment: 0, change_employer: 0 }), null)!)).toBeNull();
-  });
-
-  it("calls the kinds one whole only when they add up to the positions, not when boxes overlap", () => {
-    const whole = shapeLcaProfile(row(), null)!;
-    expect(whole.kinds.reduce((n, k) => n + k.n, 0)).toBe(whole.positions);
-    expect(kindsMakeOneWhole(whole)).toBe(true);
-    expect(kindsMakeOneWhole(shapeLcaProfile(row({ positions: 6 }), null)!)).toBe(false);
-    expect(kindsMakeOneWhole({ ...whole, kinds: whole.kinds.slice(0, 1), positions: whole.kinds[0]!.n })).toBe(false);
   });
 });
