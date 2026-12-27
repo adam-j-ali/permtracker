@@ -1,10 +1,12 @@
 /** The I-589 page's figures from shared asylum timelines: what each part says, and that nothing shows before it may. */
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { AsylumFigures } from "@/lib/asylumFigures";
 
 import { AsylumReported } from "../AsylumReported";
+
+vi.mock("@/components/community/ShareTimeline", () => ({ ShareTimeline: ({ road }: { road?: { basis: string } }) => <p>{`share form: ${road?.basis}`}</p> }));
 
 const FIGURES: AsylumFigures = {
   builtOn: "2027-01-04",
@@ -23,7 +25,8 @@ const text = () => document.body.textContent ?? "";
 describe("AsylumReported", () => {
   it("invites and shows no figure while none may show", () => {
     render(<AsylumReported figures={null} />);
-    expect(screen.getByRole("link", { name: "Add your dates" }).getAttribute("href")).toMatch(/^\/green-card-timelines(\?road=asylum)?#share$/);
+    expect(text()).toContain("share form: asylum");
+    expect(text()).toContain("your timeline is never listed");
     expect(text()).not.toMatch(/\d+ (weeks|people|decisions)/);
     expect(document.querySelector("table")).toBeNull();
   });
