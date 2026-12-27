@@ -115,6 +115,9 @@ const NO_VISAS_ISSUED: ReadonlySet<string> = new Set([
   "St Georges", "St Petersburg", "Tripoli", "Vladivostok", "Yekaterinburg",
 ]);
 
+/** State's row for the Department itself, by its key in State's tables: a line of figures, never a consulate. */
+export const DEPARTMENT_KEY = "department";
+
 /** Each consulate with work, student and visitor visas alone and a page of its own: its page's slug to its country. */
 export const WORK_POST_COUNTRY: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(WAIT_ONLY_COUNTRY)
