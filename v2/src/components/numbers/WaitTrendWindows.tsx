@@ -11,7 +11,7 @@ const SHUTDOWN = "2025-10";
 
 /**
  * The charts of `WaitTrendChart`, drawn from the packed months. The server still draws all of it into the HTML, every
- * window and its hidden table included; being a client part only keeps the drawn columns out of the page's data.
+ * window and its hidden table included; being a client part only keeps the drawn months out of the page's data.
  */
 export function WaitTrendWindows({
   packed,
@@ -53,6 +53,7 @@ export function WaitTrendWindows({
       gapKey={gapKey(months, filesEnd)}
       partialKey="This month so far"
       scaleMax={scaleMax}
+      line
     />
   );
 
