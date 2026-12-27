@@ -67,6 +67,9 @@ const ROAD_STEP_OF: Partial<Record<MyRoadStep["key"], CaseRoadStepId>> = {
   card: "card",
 };
 
+/** A step of this page as the one road names it. */
+export const roadStepId = (key: MyRoadStep["key"], family: boolean): CaseRoadStepId | undefined => (key === "petition" ? (family ? "i130" : "i140") : ROAD_STEP_OF[key]);
+
 export interface MyRoadStep {
   key:
     | "asylum"
@@ -486,7 +489,7 @@ export function myCaseRoad(
   // under way), the visa step done only by the bulletin's reading or what follows it, and a standing denial stopping
   // the road at its step. The home, the map and the email read the same rule.
   const endOf = (key: MyRoadStep["key"]) => (key === "petition" && road === "family" ? "i130ApprovalDate" : END[key]);
-  const ids = steps.map((s) => (s.key === "petition" ? (road === "family" ? "i130" : "i140") : ROAD_STEP_OF[s.key]!));
+  const ids = steps.map((s) => roadStepId(s.key, road === "family")!);
   const states = greenCardStepStatesOf({ ...c, ...pick } as unknown as RoadCase, ids);
   const placed: MyRoadStep[] = steps.map((s, i) => ({ ...s, state: states[ids[i]!] ?? "ahead" }));
   // What's asked comes from the first step under way that has something to ask: the visa step asks nothing, so beside

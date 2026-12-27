@@ -50,8 +50,9 @@ export const STEP_CHIP: Record<PathStep["state"], StepChip> = {
 export const stepChip = (state: PathStep["state"], fields: readonly { field?: string; value?: string | null }[]): StepChip =>
   state === "stopped" && fields.some((f) => f.field === "petitionRevokedDate" && f.value !== null) ? { ...STEP_CHIP.stopped, word: "Approval revoked" } : STEP_CHIP[state];
 
-/** The step the road is at. */
+/** The step the road is at: the reader's own, and a case they keep for someone else. */
 export const HERE_CHIP: StepChip = { word: "You're here", className: "bg-primary text-primary-foreground" };
+export const NOW_CHIP: StepChip = { ...HERE_CHIP, word: "Now" };
 
 /**
  * A step's box: its picture on its colour, its name and where it stands, then what's known about it. A step still ahead is
@@ -118,7 +119,7 @@ export interface StopPace {
   tone: string;
 }
 /** One thing that happened on the way, or is still to come, with its own picture. */
-export function Stop({ e, note, coming = false, pace = null }: { e: PathEvent | LegStop; note: string | null; coming?: boolean; /** The day beside everyone else's same day. */ pace?: StopPace | null }) {
+function Stop({ e, note, coming = false, pace = null }: { e: PathEvent | LegStop; note: string | null; coming?: boolean; /** The day beside everyone else's same day. */ pace?: StopPace | null }) {
   return (
     <>
       {" "}
@@ -143,6 +144,21 @@ export function Stop({ e, note, coming = false, pace = null }: { e: PathEvent | 
         </span>
       </li>
     </>
+  );
+}
+
+/** What happened on the way and what's dated next, each with its picture. */
+export function StepStops({ leg, today, paceOf, className }: { leg: Leg; today: string; /** How a day on the way compares with other people's. */ paceOf?: (e: LegStop) => StopPace | null; className?: string }) {
+  if (leg.stops.length === 0 && leg.ahead.length === 0) return null;
+  return (
+    <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", className)}>
+      {leg.stops.map((e) => (
+        <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} pace={paceOf?.(e) ?? null} />
+      ))}
+      {leg.ahead.map((e) => (
+        <Stop key={`${e.label}-${e.date}`} e={e} note={`in ${dayCount(daysBetween(today, e.date))}`} coming />
+      ))}
+    </ul>
   );
 }
 

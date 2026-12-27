@@ -8,11 +8,10 @@ import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { joinSmallest, RingChart } from "@/components/data/RingChart";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
 import { TrendChip } from "@/components/data/FigureRow";
-import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
+import { RoadSteps } from "@/components/timeline/RoadSteps";
 import { donePace } from "@/components/timeline/stepPace";
-import { day, HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, STEP_CHIP, StepUsualLine, Stop, windowSpan } from "@/components/timeline/StepLeg";
+import { day, pictureOf, windowSpan } from "@/components/timeline/StepLeg";
 import { TimelineSummary, type SummaryStep } from "@/components/timeline/TimelineSummary";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
 import { expectedStage } from "@convex/lib/expectedStage";
@@ -67,7 +66,6 @@ export function MyTimeline({
   const { t, path, glance, window, ownForm, colorOf, legs, paceOnTheWay } = useRoadLegs(caseData, today, { timeline, plan });
   const beside = legs.map((l) => l.beside?.c ?? null);
   const H = heading;
-  const Step = heading === "h1" ? "h2" : "h3";
   const caseId = typeof caseData._id === "string" ? caseData._id : null;
   const rowId = (key: string) => `step-${caseId ?? "case"}-${key}`;
   if (view === "summary" && t.events.length > 0) {
@@ -163,20 +161,15 @@ export function MyTimeline({
             colorOf={colorOf}
             together={finishedTogether(beside)}
           />{" "}
-          <ol aria-label={`${title}, step by step`}>
-            {legs.map((l, i) => (
-              <LegRow
-                key={l.step.key}
-                id={rowId(l.step.key)}
-                l={l}
-                editHref={caseId ? `/cases/${caseId}/edit?field=i485FieldOffice` : null}
-                paceOnTheWay={paceOnTheWay}
-                last={i === legs.length - 1}
-                today={today}
-                Heading={Step}
-              />
-            ))}
-          </ol>
+          <RoadSteps
+            label={`${title}, step by step`}
+            legs={legs}
+            paceOnTheWay={paceOnTheWay}
+            today={today}
+            Heading={heading === "h1" ? "h2" : "h3"}
+            idOf={rowId}
+            editHref={caseId ? `/cases/${caseId}/edit?field=i485FieldOffice` : null}
+          />
         </>
       )}
     </div>
@@ -352,38 +345,5 @@ function SoFar({ steps, days, typical }: NonNullable<ReturnType<typeof finishedT
       />{" "}
       <p className="mt-2 leading-snug text-soft">{`Your ${steps} finished steps took ${dayCount(days)}. The typical waits for those steps add up to ${dayCount(typical)}.`}</p>
     </div>
-  );
-}
-
-function LegRow({ l, editHref, paceOnTheWay, last, today, Heading, id }: { l: RoadLeg; /** Where the case's details are edited. */ editHref: string | null; paceOnTheWay: ReturnType<typeof useRoadLegs>["paceOnTheWay"]; last: boolean; today: string; Heading: "h2" | "h3"; id: string }) {
-  const { step: s, leg, usual, beside, posted, window, here, behind, color } = l;
-  const ahead = s.state === "ahead";
-  const chip = here && s.state === "now" ? HERE_CHIP : behind ? { ...STEP_CHIP.ahead, word: "No date saved" } : stepChip(s.state, s.events);
-  const known = leg.start || usual || beside || posted || leg.ahead.length > 0 || (s.updates ?? []).length > 0;
-  return (
-    <StepFrame id={id} picture={pictureOf(s)} color={color} title={s.title} Heading={Heading} chip={{ ...chip, state: s.state }} ahead={ahead} here={here && s.state === "now"} current={s.state === "now"} last={last} gap={s.gap}>
-      {known ? (
-        <>
-          {leg.start ? <LegLine leg={leg} window={window} color={color} today={today} stopped={s.state === "stopped"} /> : null}{" "}
-          {usual ? <StepUsualLine figure={`Usually ${usual.figure}`} source={usual.source} className={leg.start ? "mt-4" : undefined} /> : null}{" "}
-          {beside ? <StepBeside {...beside} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
-          {posted ? <StepPosted c={posted} sinceFiling={leg.start?.date !== posted.filed} officeHref={posted.form === "N-400" ? editHref : null} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
-          {leg.stops.length > 0 || leg.ahead.length > 0 ? (
-            <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", (leg.start || usual || beside || posted) && "mt-5", (beside || posted) && "border-t-2 border-foreground/15 pt-5")}>
-              {leg.stops.map((e) => (
-                <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} pace={paceOnTheWay(s, e.field, e.day)} />
-              ))}
-              {leg.ahead.map((e) => (
-                <Stop key={`${e.label}-${e.date}`} e={e} note={`in ${dayCount(daysBetween(today, e.date))}`} coming />
-              ))}
-            </ul>
-          ) : null}{" "}
-          {/* Each receipt's updates from the person's own USCIS account, beside the step's own dates. */}
-          {(s.updates ?? []).map((u) => (
-            <AccountUpdateList key={u.field} thing={u.thing} lines={u.lines} headingAs={Heading === "h2" ? "h3" : "h4"} className="max-w-lg" />
-          ))}
-        </>
-      ) : null}
-    </StepFrame>
   );
 }

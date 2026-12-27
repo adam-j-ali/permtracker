@@ -51,6 +51,8 @@ import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
+import { myTimeline } from "@/lib/myCase/timeline";
+import { plainLegs } from "@/components/timeline/useRoadLegs";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
 import { easternDay } from "@/lib/time";
@@ -96,7 +98,8 @@ export function OverviewTab({
   const { figures } = useStepFigures(needsStepFigures(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null, caseData.caseBasis ?? null);
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
-  const steps = caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true));
+  const withNotices = withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true);
+  const steps = caseRoadView(withNotices);
   // A pending I-485 is dated only while its priority date is current, so the bulletin is read for it.
   const withVisa = useVisaCurrent(estimatePending("i485", caseData) ? [caseData] : null)(caseData);
   const when = roadEstimateWindow(estimate, figures, withVisa);
@@ -225,6 +228,7 @@ export function OverviewTab({
       <RoadNow
         title="The road to the green card"
         steps={steps}
+        legs={plainLegs(myTimeline(withNotices as unknown as Record<string, unknown>, today), today)}
         window={when}
         lines={lines}
         long={longWait(estimate, today)}

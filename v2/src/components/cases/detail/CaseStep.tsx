@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
-import { HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame } from "@/components/timeline/StepLeg";
+import { HERE_CHIP, LegLine, NOW_CHIP, pictureOf, stepChip, StepFrame } from "@/components/timeline/StepLeg";
 import type { PlainLeg } from "@/components/timeline/useRoadLegs";
 import type { MyCaseField } from "@/lib/myCase/fields";
 import { dayCount } from "@/lib/myCase/roadGlance";
@@ -62,7 +62,7 @@ export function CaseStep({ caseId, mine, line, fields, today, last, editing = 0,
       color={color}
       title={title}
       Heading="h3"
-      chip={{ ...(here && state === "now" ? (mine ? HERE_CHIP : { ...HERE_CHIP, word: "Now" }) : stepChip(state, fields)), state }}
+      chip={{ ...(here && state === "now" ? (mine ? HERE_CHIP : NOW_CHIP) : stepChip(state, fields)), state }}
       ahead={state === "ahead"}
       here={here && state === "now"}
       current={state === "now"}

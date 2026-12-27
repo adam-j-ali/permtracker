@@ -123,7 +123,7 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
   const list = Array.isArray(c.accountNotices) ? (c.accountNotices as AccountNotice[]) : [];
   return list.flatMap((n) => {
     const step = noticeStep(n.form);
-    return step && NOTICE_ROW[step] === key && /^\d{4}-\d{2}-\d{2}$/.test(n.on) ? [{ label: noticeLabel(n), date: n.on }] : [];
+    return step && NOTICE_ROW[step] === key && /^\d{4}-\d{2}-\d{2}$/.test(n.on) ? [{ label: noticeLabel(n, c.accountNoticesOfClient === true), date: n.on }] : [];
   });
 }
 

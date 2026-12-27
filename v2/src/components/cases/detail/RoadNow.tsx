@@ -11,16 +11,20 @@ import { stepAnswer, stepWindow, type LongWait, type StepAnswer } from "@/lib/gr
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
-import { CaseRoadView } from "./CaseRoadView";
+import { DatedSteps } from "@/components/timeline/RoadSteps";
+import type { PlainLeg } from "@/components/timeline/useRoadLegs";
+import { roadStepId, type MyRoadStep } from "@/lib/myCase/road";
 
 /**
  * Where a case is, said once: its road as one line of pictures, when the step it's at should end, what else that step
- * waits on, and every step's dates one press away (CaseRoadView). The case manager's overview and a client's read-only
- * view of the same case both draw it, from the same estimate (roadEstimateWindow, roadStepLines).
+ * waits on, and every step's dates one press away. The case manager's overview and a client's read-only view of the same
+ * case both draw it, from the same estimate (roadEstimateWindow, roadStepLines); the client's page has its steps in full
+ * under it, so it takes no `legs`.
  */
 export function RoadNow({
   title,
   steps,
+  legs,
   window: w,
   lines: said = {},
   long = null,
@@ -31,6 +35,8 @@ export function RoadNow({
 }: {
   title: string;
   steps: readonly RoadViewStep[];
+  /** The same road as legs (plainLegs), for the fold of every step and its dates. */
+  legs?: readonly PlainLeg[];
   /** When the step it's at is likely decided; null with no dated estimate. */
   window: RoadWindow | null;
   /** Each step's estimate or ask, in a sentence. */
@@ -70,7 +76,9 @@ export function RoadNow({
   };
   // Several steps can be under way at once (an I-140 filed with the I-485): each says its own.
   const notes = steps.filter((s) => s.state === "now" && noteOf(s.id));
-  const shown = new Set(notes.map((s) => s.id));
+  const shown = new Set<string>(notes.map((s) => s.id));
+  const family = steps.some((s) => s.id === "i130");
+  const idOf = (key: string) => roadStepId(key as MyRoadStep["key"], family) ?? key;
   // The wait against today: beside the answer where nothing else is, else under it. A phone leaves it to the card lower
   // down when there is one.
   const bar = barWindow ? <WindowBar w={barWindow} today={today} className="mt-3 max-w-3xl" /> : null;
@@ -126,17 +134,24 @@ export function RoadNow({
           ) : null}
         </div>
       ) : null}{" "}
-      <details className="group/fold mt-4 border-t-2 border-border pt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
-          Every step and its dates <FoldCaret className="size-4" />
-        </summary>{" "}
-        <CaseRoadView
-          steps={steps}
-          extra={Object.fromEntries(steps.filter((s) => !shown.has(s.id)).map((s) => [s.id, noteOf(s.id)]))}
-          className="mt-3"
-          client={!mine}
-        />
-      </details>
+      {legs ? (
+        <details className="group/fold mt-4 border-t-2 border-border pt-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
+            Every step and its dates <FoldCaret className="size-4" />
+          </summary>{" "}
+          <div className="mt-3 pb-3">
+            <DatedSteps
+              legs={legs}
+              today={today}
+              label="The case, step by step, with its dates"
+              noteOf={(key) => {
+                const id = idOf(key);
+                return shown.has(id) ? null : noteOf(id);
+              }}
+            />
+          </div>
+        </details>
+      ) : null}
     </section>
   );
 }

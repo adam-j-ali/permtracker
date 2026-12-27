@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { GreenCardTab, I130Card } from "../GreenCardTab";
 import { QuickStatsPanel } from "../QuickStatsPanel";
-import { CaseRoadView } from "../CaseRoadView";
+import { plainLegs } from "@/components/timeline/useRoadLegs";
+import { myTimeline } from "@/lib/myCase/timeline";
+import { RoadNow } from "../RoadNow";
 import { caseRoadView } from "@/lib/caseRoadView";
 import type { CaseDetailData } from "../case-detail-types";
 
@@ -97,9 +99,12 @@ describe("a family case's green card tab", () => {
 
 describe("a family case's overview", () => {
   it("walks the I-130 on its road, never a wage request", () => {
-    const { container } = render(<CaseRoadView steps={caseRoadView(family({ createdAt: 1 } as Partial<CaseDetailData>))} />);
-    const text = container.textContent ?? "";
-    expect(text).toContain("I-130 filed");
+    const c = family({ createdAt: 1 } as Partial<CaseDetailData>);
+    const { container } = render(
+      <RoadNow title="The road" steps={caseRoadView(c)} legs={plainLegs(myTimeline(c as unknown as Record<string, unknown>, "2026-12-27"), "2026-12-27")} window={null} today="2026-12-27" />,
+    );
+    const text = container.querySelector("details")?.textContent ?? "";
+    expect(text).toContain("I-130");
     expect(text).toContain("Visa availability");
     expect(text.indexOf("I-130")).toBeLessThan(text.indexOf("Visa availability"));
     expect(text).not.toContain("Wage request");

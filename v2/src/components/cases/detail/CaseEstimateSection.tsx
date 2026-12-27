@@ -245,7 +245,7 @@ export function DateLead({ date, earliest, latest, expected, caption, today }: {
 
 /**
  * The case's estimate, read once from the central estimator (caseStepEstimate): this card and the road at the top of
- * the Overview (CaseRoadView) both show it, so they can never name different days.
+ * the Overview (RoadNow) both show it, so they can never name different days.
  */
 // It reads the case's dates and numbers, never its id, so a client's read-only view of a case can use it too.
 export function useCaseStepEstimate(caseData: Omit<CaseEstimateSectionCase, "_id">) {

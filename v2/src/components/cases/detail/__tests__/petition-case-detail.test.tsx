@@ -10,7 +10,9 @@ import { GreenCardTab } from "../GreenCardTab";
 import { PERM_ONLY_TABS, tabsHiddenFor } from "../CaseDetailTabs";
 import { I140Tab } from "../I140Tab";
 import { QuickStatsPanel } from "../QuickStatsPanel";
-import { CaseRoadView } from "../CaseRoadView";
+import { plainLegs } from "@/components/timeline/useRoadLegs";
+import { myTimeline } from "@/lib/myCase/timeline";
+import { RoadNow } from "../RoadNow";
 import { caseRoadView } from "@/lib/caseRoadView";
 
 vi.mock("convex/react", () => ({
@@ -53,9 +55,11 @@ describe("a no-PERM case's tabs", () => {
 
 describe("a no-PERM case's overview", () => {
   it("walks the I-140 on its road, never a wage request or a PERM", () => {
-    const { container } = render(<CaseRoadView steps={caseRoadView(niw())} />);
-    const text = container.textContent ?? "";
-    expect(text).toContain("I-140 filed");
+    const { container } = render(
+      <RoadNow title="The road" steps={caseRoadView(niw())} legs={plainLegs(myTimeline(niw() as unknown as Record<string, unknown>, "2026-12-27"), "2026-12-27")} window={null} today="2026-12-27" />,
+    );
+    const text = container.querySelector("details")?.textContent ?? "";
+    expect(text).toContain("I-140");
     // The road lists the dates entered, then the steps ahead to the card.
     expect(text).toContain("Visa availability");
     expect(text.indexOf("I-140")).toBeLessThan(text.indexOf("Visa availability"));

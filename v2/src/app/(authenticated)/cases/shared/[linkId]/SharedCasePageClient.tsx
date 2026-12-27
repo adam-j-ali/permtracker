@@ -25,7 +25,9 @@ import { YourAccountBesideFirm } from "@/components/cases/shared/AccountBesideFi
 import { SuggestADate } from "@/components/cases/shared/SuggestedDates";
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
 import { RoadNow } from "@/components/cases/detail/RoadNow";
-import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
+import { YourTimeline } from "@/components/cases/detail/YourTimeline";
+import { RoadSteps } from "@/components/timeline/RoadSteps";
+import { useRoadLegs } from "@/components/timeline/useRoadLegs";
 import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
@@ -57,7 +59,8 @@ import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
 import { sharedRoadView } from "@/lib/sharedRoad";
 import { toast } from "@/lib/toast";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { visaTimelineOf } from "@/lib/myCase/accountCalendar";
+import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";
 
 type Shared = NonNullable<ReturnType<typeof useQuery<typeof api.clientCaseLinks.sharedCase>>>;
 type SharedCase = Shared["case"];
@@ -264,7 +267,8 @@ function useSharedVisa(linkId: string, updatedAt: number): boolean | null {
 function SharedCase({ shared }: { shared: Shared }) {
   const c = shared.case;
   const title = caseTitle({ employerName: c.employerName, caseNumber: c.caseNumber });
-  const shown = shownProgress(c, readerToday());
+  const today = readerToday();
+  const shown = shownProgress(c, today);
   const numbers = caseNumbers(c);
   const visaCurrent = useSharedVisa(shared.linkId, c.updatedAt);
   const dolNumber = c.caseNumber ? normaliseCaseNumber(c.caseNumber) : null;
@@ -275,9 +279,10 @@ function SharedCase({ shared }: { shared: Shared }) {
   const office = typeof fields.i485FieldOffice === "string" ? fields.i485FieldOffice : null;
   const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null);
   // At the National Visa Center, when it should reach the case's own day (src/lib/nvcOwnDay.ts).
-  const nvc = useNvcOwnDay(c, readerToday()).own;
+  const nvc = useNvcOwnDay(c, today).own;
   const estimate = useCaseStepEstimate(c);
   const withVisa = { ...c, visaCurrent };
+  const { legs, paceOnTheWay } = useRoadLegs(withVisa as unknown as Record<string, unknown>, today, { timeline: visaTimelineOf(fields, today) ?? undefined });
   const lines = { ...roadEstimateLines(estimate, dayOf), ...roadStepLines(stepFigures.figures, withVisa, dayOf) };
   const under = nvc
     ? {
@@ -339,18 +344,23 @@ function SharedCase({ shared }: { shared: Shared }) {
         steps={sharedRoadView(c, visaCurrent)}
         window={roadEstimateWindow(estimate, stepFigures.figures, withVisa)}
         lines={lines}
-        long={longWait(estimate, readerToday())}
+        long={longWait(estimate, today)}
         under={under}
-        today={readerToday()}
+        today={today}
         mine
       />
 
-      <div className="gantt-wrap">
-        <div className="detail-card-head">
-          <h2>Case timeline</h2>
+      <section aria-labelledby="shared-steps-h">
+        <h2 id="shared-steps-h" className={CARD_TITLE}>
+          Step by step
+        </h2>{" "}
+        <div className="mt-4">
+          <RoadSteps label="Your case, step by step" legs={legs} paceOnTheWay={paceOnTheWay} today={today} Heading="h3" />
+        </div>{" "}
+        <div className="mt-6">
+          <YourTimeline caseData={c} today={today} />
         </div>
-        <InlineCaseTimeline caseData={c} />
-      </div>
+      </section>
 
       <SuggestADate linkId={shared.linkId} sharedBy={shared.sharedBy} />
 
