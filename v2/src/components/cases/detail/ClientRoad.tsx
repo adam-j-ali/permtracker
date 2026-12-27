@@ -13,21 +13,17 @@ import { MY_ROAD_STEP } from "@/lib/caseInquiry";
 import { OWN_ROAD_ESTIMATED_STEPS } from "@/lib/caseRoadView";
 import { postedFormOf } from "@/lib/firmRoadFigures";
 import { myCaseRoad, type MyRoadStep } from "@/lib/myCase/road";
-import { cn } from "@/lib/utils";
+import { myTimeline } from "@/lib/myCase/timeline";
+import { readerToday } from "@/lib/readerToday";
+import { plainLegs } from "@/components/timeline/useRoadLegs";
 import { I751WindowNote } from "./I751Note";
 import { Facts } from "./CaseField";
+import { CaseStep } from "./CaseStep";
 import { O1PeriodNote } from "./O1Note";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { CARD_TITLE } from "@/lib/pageTitle";
-
-const STATE: Record<MyRoadStep["state"], { words: string; cls: string }> = {
-  done: { words: "Done", cls: "bg-tint" },
-  now: { words: "Now", cls: "bg-foreground text-background" },
-  ahead: { words: "Ahead", cls: "border-2 border-input text-muted-foreground" },
-  stopped: { words: "Denied", cls: "bg-data-bad text-black" },
-};
 
 /** The estimate that dates a step the case is on: the same one the person's own page shows under it. */
 const estimatedStep = (s: MyRoadStep): CaseRoadStepId | null =>
@@ -47,7 +43,9 @@ const INQUIRY_STEPS: ReadonlySet<string> = new Set(Object.values(MY_ROAD_STEP));
 export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }): ReactNode {
   const [open, setOpen] = useState<string | null>(null);
   const { on: estimates, ask } = useSavedFactUse("clientEstimates");
+  const today = readerToday();
   const road = myCaseRoad(caseData);
+  const lines = new Map(plainLegs(myTimeline(caseData, today), today).map((l) => [l.step.key, l]));
   // Asked once, under the first step it would say something about.
   const askAt = ask ? road.steps.find((s) => estimatedStep(s) ?? (s.state === "now" && INQUIRY_STEPS.has(s.key)))?.key : undefined;
   const inquiries = useCaseInquiries(estimates ? caseData : null);
@@ -58,7 +56,6 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
     if (p && !posted.has(p.href)) posted.set(p.href, { ...p, at: s.key });
   }
   const about = road.about.filter((f) => f.field !== "caseBasis" && f.kind !== "path");
-  const facts = (of: string, fields: typeof about) => <Facts caseId={caseId} of={of} fields={fields} open={open} onOpen={setOpen} onClose={() => setOpen(null)} className="mt-3" />;
   return (
     <section aria-labelledby="client-road" className="space-y-6">
       <h2 id="client-road" className={CARD_TITLE}>
@@ -67,20 +64,15 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
       {about.length > 0 ? (
         <div className="object p-4 sm:p-5">
           <h3 className="font-heading text-lg font-bold">About the client</h3>{" "}
-          {facts("the client", about)}
+          <Facts caseId={caseId} of="the client" fields={about} open={open} onOpen={setOpen} onClose={() => setOpen(null)} className="mt-3" />
         </div>
       ) : null}{" "}
-      <ol className="space-y-4">
-        {road.steps.map((s) => {
+      <ol>
+        {road.steps.map((s, i) => {
           const form = [...posted.values()].find((p) => p.at === s.key);
           const estimated = estimates ? estimatedStep(s) : null;
           return (
-            <li key={s.key} className="object p-4 sm:p-5" aria-current={s.state === "now" ? "step" : undefined}>
-              <h3 className="flex flex-wrap items-center gap-3 font-heading text-lg font-bold">
-                <KeepWhole>{s.title}</KeepWhole>{" "}
-                <span className={cn("px-2 py-0.5 font-sans text-sm font-semibold", STATE[s.state].cls)}>{STATE[s.state].words}</span>
-              </h3>{" "}
-              {facts(s.title, [...s.numbers, ...s.dates])}{" "}
+            <CaseStep key={s.key} caseId={caseId} line={lines.get(s.key)!} mine={false} fields={[...s.numbers, ...s.dates]} today={today} last={i === road.steps.length - 1}>
               {s.key === "i751Filed" && s.state === "now" ? <I751WindowNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "o1Period" ? <O1PeriodNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {estimated ? <RoadStepEstimate caseData={caseData} step={estimated} client className="mt-3" /> : null}{" "}
@@ -91,7 +83,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
                   <KeepWhole>{form.words}</KeepWhole> <ArrowRightIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
                 </Link>
               ) : null}
-            </li>
+            </CaseStep>
           );
         })}
       </ol>

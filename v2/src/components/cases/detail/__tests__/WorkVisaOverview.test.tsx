@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
-import { textContent } from "../../../../../test-utils/text-content";
 import { tabsHiddenFor } from "../CaseDetailTabs";
 import { WorkVisaOverview, whenInWords } from "../WorkVisaOverview";
 
@@ -41,19 +40,28 @@ describe("an H-1B case's overview", () => {
 
   it("shows what the case holds, each line changed in place", () => {
     render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
-    expect(screen.getByRole("button", { name: /^I-200-26001-123456\b.*change LCA case number$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Change LCA case number\s+I-200-26001-123456$/ })).toBeInTheDocument();
+    // A step still ahead offers its facts once asked.
+    fireEvent.click(screen.getByRole("button", { name: /^Add it\s*: In H-1B status$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add H-1B start" }));
     expect(screen.getByLabelText("H-1B start")).toHaveFocus();
   });
 
-  it("ties the LCA to the petition on the same case, or asks for its receipt", () => {
-    const { rerender } = render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
-    expect(screen.getByRole("link", { name: "Add its receipt number" })).toHaveAttribute("href", "/cases/c1/edit?field=h1bReceiptNumber");
-    rerender(
-      <WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456", h1bReceiptNumber: "IOE0000000012", h1bFilingDate: "2026-12-01" }} />,
+  it("draws the LCA's days from filed to certified, and links each number to its agency's record", () => {
+    render(
+      <WorkVisaOverview
+        caseId="c1"
+        kind="h1b"
+        today="2027-01-15"
+        caseData={{ lcaCaseNumber: "I-200-26001-123456", lcaFilingDate: "2026-11-02", lcaCertificationDate: "2026-11-09", h1bReceiptNumber: "IOE0000000012", h1bFilingDate: "2026-12-01" }}
+      />,
     );
-    expect(screen.getByText(textContent("Its H-1B petition, filed Dec 1, 2026:"))).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /IOE0000000012/ }).map((a) => a.getAttribute("href"))).toContain("/uscis-case-status?receipt=IOE0000000012");
+    const steps = within(screen.getByRole("region", { name: "The case, step by step" })).getAllByRole("listitem");
+    expect(within(steps[0]!).getByRole("button", { name: /Change Nov 9, 2026\s+LCA certified/ })).toBeInTheDocument();
+    expect(within(steps[0]!).getByText("7 days")).toBeInTheDocument();
+    expect(within(steps[0]!).getByRole("link", { name: /DOL's record of this LCA/ })).toHaveAttribute("href", "/perm-case-status?case=I-200-26001-123456");
+    expect(within(steps[1]!).getByText("45 days so far")).toBeInTheDocument();
+    expect(within(steps[1]!).getByRole("link", { name: /This receipt's status with USCIS/ })).toHaveAttribute("href", "/uscis-case-status?receipt=IOE0000000012");
   });
 
   it("shows a request for evidence on the petition", () => {
@@ -98,10 +106,10 @@ describe("the case page's tabs", () => {
 
 it("says what can follow a denied H-2 petition and a revoked H-1B approval", () => {
   const { unmount } = render(<WorkVisaOverview caseId="c1" kind="h2b" today="2026-12-24" caseData={{ h2PetitionFilingDate: "2026-07-01", h2PetitionDenialDate: "2026-12-01" }} />);
-  expect(screen.getByText("Petition denied by USCIS")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Change Dec 1, 2026\s+Denied/ })).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "What can come after a denied I-129" })).toBeInTheDocument();
   unmount();
   render(<WorkVisaOverview caseId="c1" kind="h1b" today="2026-12-24" caseData={{ h1bApprovalDate: "2026-06-01", petitionRevokedDate: "2026-12-01" }} />);
-  expect(screen.getByText("Approval revoked")).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "The case, step by step" })).getAllByText("Approval revoked").length).toBeGreaterThan(0);
   expect(screen.getByRole("region", { name: "What can come after a revoked I-129" })).toBeInTheDocument();
 });

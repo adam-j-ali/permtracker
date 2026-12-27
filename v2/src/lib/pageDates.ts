@@ -162,7 +162,6 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/policy-changes": "dol",
   "/debarments": "dol",
   "/estimate-scorecard": "sweep",
-  "/open-data": "dol",
   "/layoffs": "dol",
   "/perm-employers": "corpus",
   "/perm-attorneys": "corpus",
@@ -174,6 +173,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/perm-wages/browse/[letter]": "corpus",
   "/perm-denial-risk": "dol",
 
+  // Its cards print figures read every day (the receipt sample, the timelines people report), beside the monthly files.
+  "/open-data": "sweep",
   "/perm-queue": "sweep",
   "/perm-queue/[month]": "sweep",
   "/perm-queue/[month]/[day]": "sweep",

@@ -12,6 +12,8 @@ export interface MyCaseField {
   label: string;
   kind: MyCaseFieldKind;
   value: string | null;
+  /** A choice that says something of the person's own case: the privacy mask blurs it, as it does a number or a name. */
+  personal?: boolean;
   /** How the value reads on this case, where its choice's own name is wrong for it (an H-4 case with no work permit). */
   reads?: string;
 }

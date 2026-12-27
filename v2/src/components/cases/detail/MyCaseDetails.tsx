@@ -136,13 +136,14 @@ import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { TrendChip } from "@/components/data/FigureRow";
-import { HERE_CHIP, LegLine, PICTURE_KEY, STEP_CHIP, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
+import { HERE_CHIP, LegLine, PICTURE_KEY, stepChip, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
 import { stepTrend } from "@/components/timeline/stepPace";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
 import { stepPicture } from "@/lib/dayPictures";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import { aheadWords, besideWords } from "@/lib/stepPeers";
 import { Facts, FieldEditor, FieldInput, RECEIPT_FIELDS, shown, Tile, useSaveField } from "./CaseField";
+import { legFields } from "./CaseStep";
 import { StepRfe } from "./StepRfe";
 import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
@@ -854,8 +855,7 @@ function RoadStep({
   // The day the step they're at is waiting on is the first one offered.
   if (step.state === "now") dates.sort((a, b) => Number(b.field === endField) - Number(a.field === endField));
   const leg = road?.leg.start ? road.leg : null;
-  const ends = new Set([leg?.start?.field, leg?.end?.field].filter((f): f is string => !!f && dates.some((d) => d.field === f)));
-  const offLine = dates.filter((d) => !ends.has(d.field));
+  const { ends, rest: offLine } = legFields(leg, dates);
   // What's still to come shows on a folded step too, as does how long a wage is good for while the PERM isn't filed.
   const coming = offLine.filter((d) => d.value && (d.value >= today || d.field === "pwdExpirationDate"));
   const changing = dates.find((d) => ends.has(d.field) && d.field === open);
@@ -918,7 +918,7 @@ function RoadStep({
       color={road?.color ?? "var(--chart-blue)"}
       title={step.title}
       Heading="h4"
-      chip={{ ...(step.state === "now" && !beside ? HERE_CHIP : STEP_CHIP[step.state]), state: step.state }}
+      chip={{ ...(step.state === "now" && !beside ? HERE_CHIP : stepChip(step.state, step.dates)), state: step.state }}
       ahead={step.state === "ahead"}
       here={step.state === "now" && !beside}
       current={current}
@@ -974,7 +974,7 @@ function RoadStep({
         {asksInquiry ? <SavedFactAsk uses={["inquiry"]} className="mt-3" /> : null}{" "}
         {!shown && (numbers.length > 0 || offLine.length > 0) ? (
           <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded((x) => !x)} className="link -mb-2 mt-1 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold">
-            {expanded ? "Show less" : step.state === "ahead" ? "Add it" : "See or change the rest"}
+            {expanded ? "Show less" : step.state === "ahead" ? "Add it" : [...step.numbers, ...step.dates].some((f) => f.value) ? "See or change the rest" : "Add its dates"}
             <span className="sr-only">{`: ${step.title}`}</span>
             <CaretDownIcon className="fold-caret size-4" weight="bold" aria-hidden="true" />
           </button>

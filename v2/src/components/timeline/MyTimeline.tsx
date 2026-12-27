@@ -11,7 +11,7 @@ import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
 import { TrendChip } from "@/components/data/FigureRow";
 import { StepBeside, StepPosted } from "@/components/timeline/StepBeside";
 import { donePace } from "@/components/timeline/stepPace";
-import { day, HERE_CHIP, LegLine, pictureOf, StepFrame, STEP_CHIP, StepUsualLine, Stop, windowSpan } from "@/components/timeline/StepLeg";
+import { day, HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, STEP_CHIP, StepUsualLine, Stop, windowSpan } from "@/components/timeline/StepLeg";
 import { TimelineSummary, type SummaryStep } from "@/components/timeline/TimelineSummary";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
 import { daysBetween } from "@convex/lib/time";
@@ -353,7 +353,7 @@ function SoFar({ steps, days, typical }: NonNullable<ReturnType<typeof finishedT
 function LegRow({ l, editHref, paceOnTheWay, last, today, Heading, id }: { l: RoadLeg; /** Where the case's details are edited. */ editHref: string | null; paceOnTheWay: ReturnType<typeof useRoadLegs>["paceOnTheWay"]; last: boolean; today: string; Heading: "h2" | "h3"; id: string }) {
   const { step: s, leg, usual, beside, posted, window, here, behind, color } = l;
   const ahead = s.state === "ahead";
-  const chip = here && s.state === "now" ? HERE_CHIP : behind ? { ...STEP_CHIP.ahead, word: "No date saved" } : STEP_CHIP[s.state];
+  const chip = here && s.state === "now" ? HERE_CHIP : behind ? { ...STEP_CHIP.ahead, word: "No date saved" } : stepChip(s.state, s.events);
   const known = leg.start || usual || beside || posted || leg.ahead.length > 0 || (s.updates ?? []).length > 0;
   return (
     <StepFrame id={id} picture={pictureOf(s)} color={color} title={s.title} Heading={Heading} chip={{ ...chip, state: s.state }} ahead={ahead} here={here && s.state === "now"} current={s.state === "now"} last={last} gap={s.gap}>

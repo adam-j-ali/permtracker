@@ -5,7 +5,7 @@
  * and how a step lists its facts. A saved fact stands beside a picture of what it is; one still missing is a small
  * button that adds it.
  */
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import { CaretDownIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 
@@ -382,7 +382,7 @@ export function Tile({ f, note = null, onOpen }: { f: MyCaseField; /** What a da
         <span
           className={cn("block break-words font-bold underline-offset-4 group-hover/fact:underline", f.kind === "number" && "font-mono")}
           // A number, a wage or a name (a receipt, an employer) is the person's own: the privacy mask blurs it.
-          data-private={f.kind === "number" || f.kind === "text" || f.kind === "money" || undefined}
+          data-private={f.kind === "number" || f.kind === "text" || f.kind === "money" || f.personal || undefined}
         >
           {f.kind === "date" ? (shortDate(f.value) ?? f.value) : shown(f)}
         </span>{" "}
@@ -396,7 +396,7 @@ export function Tile({ f, note = null, onOpen }: { f: MyCaseField; /** What a da
 const ADDS_SHOWN = 4;
 
 /** A step's facts: the saved ones side by side, then a small button for each one still missing, each opened in place. */
-export function Facts({ caseId, of, fields, open, onOpen, onClose, noteOf, className }: { caseId: Id<"cases">; /** What they belong to, for a screen reader: "Wage request". */ of: string; fields: readonly MyCaseField[]; open: string | null; onOpen: (field: string) => void; onClose: () => void; noteOf?: (f: MyCaseField) => string | null; className?: string }) {
+export function Facts({ caseId, of, fields, open, onOpen, onClose, noteOf, edit, className }: { caseId: Id<"cases">; /** What they belong to, for a screen reader: "Wage request". */ of: string; fields: readonly MyCaseField[]; open: string | null; onOpen: (field: string) => void; onClose: () => void; noteOf?: (f: MyCaseField) => string | null; /** The box a fact is changed in, where a case's facts save by other rules than the road's. */ edit?: (f: MyCaseField, onDone: () => void) => ReactNode; className?: string }) {
   const [more, setMore] = useState(false);
   const listId = useId();
   const saved = fields.filter((f) => f.value);
@@ -407,11 +407,12 @@ export function Facts({ caseId, of, fields, open, onOpen, onClose, noteOf, class
   const all = more || missing.slice(cut).some((f) => f.field === open);
   const editing = missing.find((f) => f.field === open);
   if (fields.length === 0) return null;
+  const box = edit ?? ((f: MyCaseField, onDone: () => void) => <FieldEditor key={f.field} caseId={caseId} f={f} onDone={onDone} />);
   return (
     <div className={cn("space-y-3", className)}>
       {saved.length > 0 ? (
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 min-[560px]:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-          {saved.map((f) => (open === f.field ? <FieldEditor key={f.field} caseId={caseId} f={f} onDone={onClose} /> : <Tile key={f.field} f={f} note={noteOf?.(f)} onOpen={() => onOpen(f.field)} />))}
+          {saved.map((f) => (open === f.field ? box(f, onClose) : <Tile key={f.field} f={f} note={noteOf?.(f)} onOpen={() => onOpen(f.field)} />))}
         </div>
       ) : null}{" "}
       {missing.length > 0 ? (
@@ -430,7 +431,7 @@ export function Facts({ caseId, of, fields, open, onOpen, onClose, noteOf, class
       ) : null}{" "}
       {editing ? (
         <div className="max-w-md">
-          <FieldEditor caseId={caseId} f={editing} onDone={onClose} />
+          {box(editing, onClose)}
         </div>
       ) : null}
     </div>
