@@ -192,6 +192,8 @@ function calculateDependentValue(
 export interface ClearedFieldInfo {
   field: keyof CaseFormData;
   reason: string;
+  /** The same on a person's own case, when the case manager's words name what it calls something else. */
+  ownReason?: string;
 }
 
 /**
@@ -230,19 +232,19 @@ export function cascadeFieldChange(
         // Track for recursive cascade (e.g., filing→determination→expiration)
         fieldsToRecurse.push(dependentField);
         // Say why a date the person entered went away
-        const clearReasons: Record<string, string> = {
-          "i140ApprovalDate:i140DenialDate":
-            "I-140 Denial date cleared because approval date was entered",
-          "i140DenialDate:i140ApprovalDate":
-            "I-140 Approval date cleared because denial date was entered",
+        const clearReasons: Record<string, Pick<ClearedFieldInfo, "reason" | "ownReason">> = {
+          "i140ApprovalDate:i140DenialDate": { reason: "I-140 Denial date cleared because approval date was entered" },
+          "i140DenialDate:i140ApprovalDate": { reason: "I-140 Approval date cleared because denial date was entered" },
         };
         if (after.pwdFilingDate) {
-          clearReasons["pwdFilingDate:pwdDeterminationDate"] =
-            "PWD determination date cleared: it has to come after the filing date";
+          clearReasons["pwdFilingDate:pwdDeterminationDate"] = {
+            reason: "PWD determination date cleared: it has to come after the filing date",
+            ownReason: "The day DOL set the wage is empty again: it has to come after the day the request was filed.",
+          };
         }
         const key = `${fieldName}:${dependentField}`;
         if (clearReasons[key]) {
-          clearedFields.push({ field: dependentField, reason: clearReasons[key] });
+          clearedFields.push({ field: dependentField, ...clearReasons[key] });
         }
       }
     }

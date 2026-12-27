@@ -68,7 +68,7 @@ const FIELD_NAME_MAP: Record<string, string> = {
 };
 
 const DATE_FIELDS = [
-  'pwdFilingDate', 'pwdDeterminationDate',
+  'pwdFilingDate', 'pwdDeterminationDate', 'pwdExpirationDate',
   'sundayAdFirstDate', 'sundayAdSecondDate',
   'jobOrderStartDate', 'jobOrderEndDate',
   'noticeOfFilingStartDate', 'noticeOfFilingEndDate',

@@ -2,9 +2,11 @@
 
 import { WarningIcon } from "@phosphor-icons/react";
 
+import { errorsToFieldMap } from "@/components/forms/case-form.helpers";
 import { RequestEntryList } from "@/components/forms/sections/RequestEntryList";
 import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { validateCaseForm } from "@/lib/forms/case-form-schema";
 import { denialLine } from "@/lib/forms/denialLine";
 import { OWN_PERM_DAYS, PERM_AUDIT_DAYS, PERM_DENIAL_DAYS, type PermDayField } from "@/lib/myCase/permDays";
 import { easternDay } from "@/lib/time";
@@ -34,8 +36,8 @@ const DAYS: Record<PermDayField, { firm: string; fallbackHint?: string; ownHint:
   eta9089BalcaDecisionDate: { firm: LATER_DECISION_LABELS.eta9089BalcaDecisionDate, fallbackHint: "The date on BALCA's decision", ownHint: "The date on its decision." },
 };
 
-export function PermDay({ field }: { field: PermDayField }) {
-  const { side, formData, warnings } = useFormSectionContext();
+export function PermDay({ field, warning }: { field: PermDayField; warning?: string }) {
+  const { side, formData } = useFormSectionContext();
   const { firm, fallbackHint, ownHint } = DAYS[field];
   const letter = formData.eta9089AuditDate;
   return (
@@ -43,8 +45,7 @@ export function PermDay({ field }: { field: PermDayField }) {
       field={field}
       label={side === "firm" ? firm : OWN_PERM_DAYS[field]}
       fallbackHint={fallbackHint}
-      // The case manager's form says it in a box of its own, across the section.
-      warning={side === "own" ? warnings[field] : undefined}
+      warning={warning}
       ownHint={
         field === "eta9089AuditDueDate" && letter
           ? `Leave it empty for ${shortDate(auditLetterDue(letter))}, ${AUDIT_ANSWER_DAYS} days from the letter. Add a day only if the letter or an extension names another.`
@@ -70,7 +71,9 @@ export function DenialDays() {
     if (field === "eta9089BalcaDecisionDate") return laterDecisionOffered(field, formData, "form");
     return side === "firm" || field !== "eta9089ReconsiderationDeniedDate" || !!formData.eta9089ReconsiderationDate;
   };
-  return PERM_DENIAL_DAYS.filter(offered).map((field) => <PermDay key={field} field={field} />);
+  // A request made after its last day is said at once on a person's own case; the case manager's form lists it with a refused save.
+  const doubts = side === "own" && formData.eta9089DenialDate ? errorsToFieldMap(validateCaseForm(formData).warnings) : {};
+  return PERM_DENIAL_DAYS.filter(offered).map((field) => <PermDay key={field} field={field} warning={doubts[field]} />);
 }
 
 export function DenialLine() {

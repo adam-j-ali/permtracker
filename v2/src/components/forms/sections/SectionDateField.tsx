@@ -33,6 +33,7 @@ export function SectionDateField({
   ownHint,
   warning,
   sundayOnly,
+  min,
   workedOut,
 }: {
   field: DayField;
@@ -46,6 +47,8 @@ export function SectionDateField({
   /** What to look at again in a day that can still be saved. */
   warning?: string;
   sundayOnly?: boolean;
+  /** The first day that can be typed, for a day whose rule isn't among date-constraints.ts's. */
+  min?: string;
   /** Worked out from another day: shown, never typed. */
   workedOut?: boolean;
 }) {
@@ -72,7 +75,7 @@ export function SectionDateField({
           onDateChange(field, typed);
         }}
         onBlur={(event) => onBlur(field, event.target.value || undefined)}
-        minDate={workedOut ? undefined : constraint?.min}
+        minDate={workedOut ? undefined : (min ?? constraint?.min)}
         maxDate={workedOut ? undefined : constraint?.max}
         sundayOnly={sundayOnly}
         autoCalculated={auto}
