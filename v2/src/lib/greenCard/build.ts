@@ -151,6 +151,14 @@ function receiptsRoad(receipts: readonly HomeReceiptInput[], figures: Readonly<R
   return caseRoadView(readingsOn(c, held, figures) as unknown as RoadCase);
 }
 
+/** Where the road is: the step under way, the one it stopped at (denied, revoked), its end once every step is done, or unknown. */
+function whereNow(road: readonly RoadViewStep[], nowStep: RoadViewStep | null, days: number | null): GreenCardHomeData["now"] {
+  if (nowStep) return { stepName: stepInSentence(nowStep), days: days !== null && days >= 0 ? days : null };
+  const stopped = road.find((s) => s.state === "stopped");
+  if (stopped) return { stepName: stepInSentence(stopped), days: null, stopped: true };
+  return { stepName: road.length > 0 && road.every((s) => s.state === "done") ? "the end of the road" : null, days: null };
+}
+
 /** The main case with the newest reading of each receipt it holds (readingsOn). */
 function withReceiptReadings(c: HomeCaseInput, receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): HomeCaseInput {
   const held = receipts.flatMap((r) => (r.caseId === c._id && r.field ? [{ receipt: r.receipt, field: r.field, r }] : []));
@@ -485,7 +493,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const watched = numbers.filter((n) => input.caseMail && n.kind === "case" && n.alert === "on" && !input.alerts.some((a) => a.label.endsWith(` ${n.number}`)));
   return {
     firstName: input.firstName ?? null,
-    now: { stepName: nowStep ? stepInSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
+    now: whereNow(road, nowStep, days),
     road,
     numbers,
     peers:

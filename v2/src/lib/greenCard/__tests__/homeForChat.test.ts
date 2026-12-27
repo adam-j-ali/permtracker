@@ -23,7 +23,7 @@ vi.mock("@/app/api/step-estimates/route", () => ({ GET: (r: Request) => reply(nu
 vi.mock("@/app/api/uscis-inquiry/route", () => ({ GET: (r: Request) => reply(null)(r) }));
 vi.mock("@/lib/db/homeFigures", () => ({ readHomeFigures: async () => ({ corpus: null, plan: null, employerMoves: null }) }));
 
-const { priorityDateWords, readHomeForChat, requestWords, roadForChat, withWhatDecides } = await import("../homeForChat");
+const { homeWords, priorityDateWords, readHomeForChat, requestWords, roadForChat, withWhatDecides } = await import("../homeForChat");
 type Case = Parameters<typeof roadForChat>[0][number];
 
 const mine = {
@@ -225,5 +225,15 @@ describe("the answer", () => {
     expect(out.data).toBeUndefined();
     expect(JSON.stringify(out)).not.toMatch(/asylum/i);
     expect(asked).toEqual([]);
+  });
+});
+
+describe("where the assistant says the case is", () => {
+  const at = (now: Parameters<typeof homeWords>[0]["now"]) => homeWords({ now, next: [], numbers: [], road: [], peers: null, alerts: [], firstName: null, doNow: null } as never).whereYouAre;
+
+  it("says a stopped case stopped, and never guesses a step it can't see", () => {
+    expect(at({ stepName: "the I-140", days: 12 })).toBe("the I-140");
+    expect(at({ stepName: "the I-140", days: null, stopped: true })).toBe("the case stopped at the I-140");
+    expect(at({ stepName: null, days: null })).toMatch(/^not known/);
   });
 });
