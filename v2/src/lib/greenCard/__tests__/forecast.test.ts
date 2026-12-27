@@ -249,10 +249,11 @@ describe("the person's place in line", () => {
     expect(place.title).toBe("DOL's PERM line");
     expect(place.ahead).toEqual({ figure: formatInt(Math.round(own.perm.casesAhead)), words: "cases ahead of yours" });
     expect(place.behind ?? null).toEqual(own.perm.percentBehind === null ? null : { figure: `${own.perm.percentBehind}%`, words: "of DOL's line is behind you" });
-    expect(place.lines).toEqual([
-      roadEstimateLines(own, (d) => shortDate(d) ?? d, today).perm,
-      "Counted from DOL's case records on Oct 28, 2026.",
-    ]);
+    expect(place.lines).toEqual([roadEstimateLines(own, (d) => shortDate(d) ?? d, today).perm]);
+    expect(place.source).toBe("Counted from DOL's case records on Oct 28, 2026.");
+    // With no DOL number saved its status isn't known, and its filing day alone puts it in the same place.
+    const unnumbered = home({ cases: [{ ...permCase, caseNumber: undefined, liveStatus: undefined }], corpus: CORPUS, today }).places!.find((p) => p.key === "perm")!;
+    expect(unnumbered.months).toEqual(place.months);
     // The card prints the daily pace beside the months ahead, so the source line never says it a second time.
     expect(place.months?.length).toBeGreaterThan(0);
     expect(place.perDay).toBe(620);
@@ -276,8 +277,8 @@ describe("the person's place in line", () => {
     expect(place.ahead).toEqual({ figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" });
     expect(place.lines).toEqual([
       "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date in December 2028.",
-      "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
     ]);
+    expect(place.source).toBe("Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.");
     expect(lineAsk(I140_CASE)).toEqual({ pd: "2025-09-01", category: "EB2", country: "india" });
   });
 

@@ -23,7 +23,6 @@
 "use client";
 
 import { useMemo, createContext, useContext, type ReactNode } from "react";
-import { dolReviewFieldsOf, type DolReviewField } from "@convex/lib/dolReviewSteps";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
@@ -369,60 +368,6 @@ export function useBasicInfoSection(props?: {
     suggestedCaseStatus,
     isAutoStatusEnabled,
     onAutoStatusToggle,
-  };
-}
-
-/**
- * usePWDSection - Hook for PWDSection component
- */
-export function usePWDSection(props?: {
-  values?: {
-    pwdFilingDate?: string;
-    pwdDeterminationDate?: string;
-    pwdExpirationDate?: string;
-    pwdRfiReceivedDate?: string;
-    pwdRfiDueDate?: string;
-    pwdRfiSubmittedDate?: string;
-    pwdCaseNumber?: string;
-    pwdWageAmount?: number;
-    offeredWageAmount?: number;
-    pwdWageLevel?: string;
-  } & Partial<Record<DolReviewField, string>>;
-  errors?: Record<string, string>;
-  autoCalculatedFields?: Set<string>;
-  dateConstraints?: Record<string, DateConstraint>;
-  validationStates?: Record<string, ValidationState>;
-  fieldDisabledStates?: Record<string, FieldDisabledState>;
-  onChange?: (field: string, value: string | number | undefined) => void;
-  onDateChange?: (field: string, value: string) => void;
-  onBlur?: (field: string, value: string | undefined) => void;
-}) {
-  const context = useFormSectionContextOptional();
-
-  const values = props?.values ?? {
-    pwdFilingDate: context?.formData.pwdFilingDate,
-    pwdDeterminationDate: context?.formData.pwdDeterminationDate,
-    pwdExpirationDate: context?.formData.pwdExpirationDate,
-    pwdRfiReceivedDate: context?.formData.pwdRfiReceivedDate,
-    pwdRfiDueDate: context?.formData.pwdRfiDueDate,
-    pwdRfiSubmittedDate: context?.formData.pwdRfiSubmittedDate,
-    pwdCaseNumber: context?.formData.pwdCaseNumber,
-    pwdWageAmount: context?.formData.pwdWageAmount,
-    offeredWageAmount: context?.formData.offeredWageAmount,
-    pwdWageLevel: context?.formData.pwdWageLevel,
-    ...dolReviewFieldsOf(context?.formData ?? {}),
-  };
-
-  return {
-    values,
-    errors: props?.errors || context?.errors || {},
-    autoCalculatedFields: props?.autoCalculatedFields || context?.autoCalculatedFields || new Set(),
-    dateConstraints: props?.dateConstraints || context?.dateConstraints || {},
-    validationStates: props?.validationStates || context?.validationStates || {},
-    fieldDisabledStates: props?.fieldDisabledStates || context?.fieldDisabledStates || {},
-    onChange: props?.onChange || context?.onChange || (() => {}),
-    onDateChange: props?.onDateChange || context?.onDateChange || (() => {}),
-    onBlur: props?.onBlur || context?.onBlur || (() => {}),
   };
 }
 

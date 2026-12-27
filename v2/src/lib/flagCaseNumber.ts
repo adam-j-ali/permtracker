@@ -120,6 +120,18 @@ export function normaliseFlagCaseNumber(input: string): FlagCaseRef | null {
   return { caseNumber, program: programOf(caseNumber) };
 }
 
+/** What each number looks like, for a box that was handed something else. */
+export const NUMBER_LOOKS = {
+  pwd: "A wage request number looks like P-100-26152-966538.",
+  perm: "A PERM case number looks like G-100-26059-671463.",
+} as const satisfies Partial<Record<FlagProgram, string>>;
+
+/** What was typed as a number of this program, tidied, or null when it isn't one. */
+export function numberOf(program: FlagProgram, typed: string): string | null {
+  const ref = normaliseFlagCaseNumber(typed);
+  return ref?.program === program ? ref.caseNumber : null;
+}
+
 /**
  * A case number to READ a record by: what normaliseFlagCaseNumber takes, or a shape the case page also looks up in DOL's
  * older files: the legacy three-part PERM form (A-23043-00641: 92,248 cases in perm_cases) and the FY2008 LCA form

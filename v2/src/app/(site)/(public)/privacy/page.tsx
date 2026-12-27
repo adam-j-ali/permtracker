@@ -171,6 +171,11 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a PERM case: the job’s description, if you add one. We use it to show it on your case, and never in the public figures."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"For a PERM case, if you enter them: the days a redetermination, a Center Director review or a " +
                     "BALCA review of the wage was asked for and answered, and what the answer was; and for " +
                     "supervised recruitment, the days DOL asked for the draft ad and the recruitment report, the " +

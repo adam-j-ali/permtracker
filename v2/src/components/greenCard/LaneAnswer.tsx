@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, PencilSimpleIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { stepAt } from "@convex/lib/road/caseRoadView";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { canAskNow } from "@/lib/caseInquiry";
 import { stepAnswer } from "@/lib/greenCard/answer";
-import type { GreenCardHomeData } from "@/lib/greenCard/home";
+import { placeWords, type GreenCardHomeData } from "@/lib/greenCard/home";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ export function LaneAnswer({ data, caseId, moved }: { data: GreenCardHomeData; c
   const askNow = inquiries.filter(canAskNow);
   const later = inquiries.filter((i) => !canAskNow(i));
   // The estimate's own sentence is the figure above, so the fold keeps what's under it: what was counted, and when.
-  const how = place?.lines.filter((l) => l !== data.nowLine) ?? [];
+  const how = place ? placeWords(place).filter((l) => l !== data.nowLine) : [];
   const placeless = place && !place.ahead && !a ? place.lines[0] : null;
   if (!a && !place?.ahead && !placeless && inquiries.length === 0) return null;
   const figures = [
@@ -136,9 +136,11 @@ export function MovedWords({ moved }: { moved: Moved }) {
 }
 
 /** A fold that looks like one: a caret that turns when it opens, the whole line a 44px target. */
-export function Fold({ summary, name, children }: { summary: ReactNode; name: string; children: ReactNode }) {
+export function Fold({ summary, name, filled = false, children }: { summary: ReactNode; name: string; /** It holds something: it opens then, on the first draw or once a record fills it. */ filled?: boolean; children: ReactNode }) {
+  const [opened, setOpened] = useState(filled);
+  if (filled && !opened) setOpened(true);
   return (
-    <details className="group" data-fold={name}>
+    <details className="group" data-fold={name} open={opened}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
         <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
         {keepWhole(summary)}

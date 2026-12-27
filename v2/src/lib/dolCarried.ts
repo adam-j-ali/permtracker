@@ -34,6 +34,22 @@ export interface DolCarried {
   wage?: number;
 }
 
+/**
+ * What DOL's quarterly file adds to a wage request's live record: the determination's own day before the file's
+ * decision day, the level, and the wage when it's a yearly one, which is how a case keeps it.
+ */
+export function wageRequestFileFacts(
+  file: { decisionDate: string | null; wage: number | null; wageUnit: string | null } | null,
+  detail: { determinedOn: string | null; level: string | null } | null,
+): Pick<DolCarried, "decided" | "level" | "wage"> {
+  const decided = detail?.determinedOn ?? file?.decisionDate;
+  return {
+    ...(decided ? { decided: decided.slice(0, 10) } : {}),
+    ...(detail?.level ? { level: detail.level } : {}),
+    ...(file?.wage && /^y/i.test(file.wageUnit ?? "") ? { wage: file.wage } : {}),
+  };
+}
+
 const PERM_NUMBER = /^G-[1-4]00-\d{5}-\d+$/;
 const PWD_NUMBER = /^P-100-\d{5}-\d+$/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -166,7 +182,8 @@ export function dolCarriedFields(c: DolCarried): DolCarriedFields {
     if (c.decided && WAGE_ISSUED_RE.test(outcome)) {
       out.pwdDeterminationDate = c.decided;
       out.pwdExpirationDate = calculatePWDExpiration(c.decided);
-      if (c.level) out.pwdWageLevel = c.level;
+      // DOL's file prints "II"; a case keeps it as its own list does (caseChoices.ts).
+      if (c.level) out.pwdWageLevel = `Level ${c.level}`;
       if (c.wage) out.pwdWageAmount = c.wage;
     }
   }

@@ -18,7 +18,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { WindowBar } from "@/components/data/WindowBar";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
-import { nextLine, openingLine, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
+import { nextLine, openingLine, placeWords, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { cn } from "@/lib/utils";
@@ -327,7 +327,7 @@ export function Hero({
         <div className="mt-4">
           <Fold name="how" summary="How we worked this out">
             <div className="mt-1 max-w-3xl space-y-2 text-sm leading-relaxed text-muted-foreground">
-              {perm.lines.map((l) => (
+              {placeWords(perm).map((l) => (
                 <p key={l}>
                   <KeepWhole>{l}</KeepWhole>
                 </p>

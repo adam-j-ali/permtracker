@@ -154,7 +154,7 @@ export function SiteBreadcrumbs({
           {/* The time of the read, on the page's own day; a page whose day is another says when it was checked. */}
           {readAt ? (
             easternDay(readAt) === updated ? (
-              <span className="sm:-ml-1">
+              <span className={timeAlone ? "sm:-ml-1" : "-ml-1"}>
                 <span className={timeAlone ? "max-sm:sr-only" : undefined}>, </span>
                 {clockLabel(readAt)}
               </span>

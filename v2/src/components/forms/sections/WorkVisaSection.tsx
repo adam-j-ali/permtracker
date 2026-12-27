@@ -8,7 +8,7 @@
  * Shown only for an H-1B, H-2A or H-2B case, which the form offers only while WORK_VISA_CASES_OPEN is on.
  */
 
-import { DolRecordFill } from "@/components/forms/DolRecordFill";
+import { DolRecordFill, type FillField } from "@/components/forms/DolRecordFill";
 import * as React from "react";
 
 import { FormField } from "@/components/forms/FormField";
@@ -143,7 +143,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
               <DolRecordFill
                 number={v.lcaCaseNumber}
                 values={v as Record<string, unknown>}
-                onFill={(field, value) => onChange?.(field as keyof CaseFormData, value)}
+                onFill={onChange as FillField}
               />
             </div>
           ) : null}
@@ -255,7 +255,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
               <DolRecordFill
                 number={v.h2CaseNumber}
                 values={v as Record<string, unknown>}
-                onFill={(field, value) => onChange?.(field as keyof CaseFormData, value)}
+                onFill={onChange as FillField}
               />
             </div>
           ) : null}

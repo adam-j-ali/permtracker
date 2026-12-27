@@ -7,6 +7,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/render-utils';
+import { InCaseForm } from '../../../../../test-utils/form-section';
 import { PWDSection } from '../PWDSection';
 
 describe('PWDSection', () => {
@@ -33,7 +34,7 @@ describe('PWDSection', () => {
   describe('Basic Rendering', () => {
     it('renders all 6 PWD fields', () => {
       renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       // Check for field labels
@@ -47,7 +48,7 @@ describe('PWDSection', () => {
 
     it('renders filing date as date input', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -61,7 +62,7 @@ describe('PWDSection', () => {
 
     it('renders determination date as date input', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -75,7 +76,7 @@ describe('PWDSection', () => {
 
     it('renders expiration date as date input', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -89,7 +90,7 @@ describe('PWDSection', () => {
 
     it('renders PWD case number as text input', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="text"]');
@@ -103,7 +104,7 @@ describe('PWDSection', () => {
 
     it('renders wage amount as number input', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="number"]');
@@ -116,7 +117,7 @@ describe('PWDSection', () => {
 
     it('renders wage level as select dropdown', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -135,7 +136,7 @@ describe('PWDSection', () => {
   describe('Expiration Field Disabled State', () => {
     it('expiration date field is disabled/readonly', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -148,7 +149,7 @@ describe('PWDSection', () => {
 
     it('expiration date field has readonly styling', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -170,11 +171,10 @@ describe('PWDSection', () => {
       const autoCalculatedFields = new Set(['pwdExpirationDate']);
 
       renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          autoCalculatedFields={autoCalculatedFields}
-        />
+          autoCalculatedFields={autoCalculatedFields}><PWDSection /></InCaseForm>
       );
 
       expect(screen.getByText('Auto')).toBeInTheDocument();
@@ -184,11 +184,10 @@ describe('PWDSection', () => {
       const autoCalculatedFields = new Set<string>();
 
       renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          autoCalculatedFields={autoCalculatedFields}
-        />
+          autoCalculatedFields={autoCalculatedFields}><PWDSection /></InCaseForm>
       );
 
       expect(screen.queryByText('Auto')).not.toBeInTheDocument();
@@ -198,11 +197,10 @@ describe('PWDSection', () => {
       const autoCalculatedFields = new Set(['pwdExpirationDate']);
 
       const { container } = renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          autoCalculatedFields={autoCalculatedFields}
-        />
+          autoCalculatedFields={autoCalculatedFields}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -223,11 +221,10 @@ describe('PWDSection', () => {
   describe('Error Display', () => {
     it('displays error for filing date', () => {
       renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          errors={{ pwdFilingDate: 'Cannot be in future' }}
-        />
+          errors={{ pwdFilingDate: 'Cannot be in future' }}><PWDSection /></InCaseForm>
       );
 
       expect(screen.getByText('Cannot be in future')).toBeInTheDocument();
@@ -235,11 +232,10 @@ describe('PWDSection', () => {
 
     it('displays error for determination date', () => {
       renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          errors={{ pwdDeterminationDate: 'Must be after filing date' }}
-        />
+          errors={{ pwdDeterminationDate: 'Must be after filing date' }}><PWDSection /></InCaseForm>
       );
 
       expect(screen.getByText('Must be after filing date')).toBeInTheDocument();
@@ -247,14 +243,13 @@ describe('PWDSection', () => {
 
     it('displays multiple errors for different fields', () => {
       renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
           errors={{
             pwdFilingDate: 'Cannot be in future',
             pwdDeterminationDate: 'Must be after filing date',
-          }}
-        />
+          }}><PWDSection /></InCaseForm>
       );
 
       expect(screen.getByText('Cannot be in future')).toBeInTheDocument();
@@ -263,7 +258,7 @@ describe('PWDSection', () => {
 
     it('does not display errors when errors prop is empty', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} errors={{}} />
+        <InCaseForm values={mockValues} onChange={mockOnChange} errors={{}}><PWDSection /></InCaseForm>
       );
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -271,7 +266,7 @@ describe('PWDSection', () => {
 
     it('does not display errors when errors prop is undefined', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -286,7 +281,7 @@ describe('PWDSection', () => {
     it('calls onChange when filing date changes', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={onChange} />
+        <InCaseForm values={mockValues} onChange={onChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -305,7 +300,7 @@ describe('PWDSection', () => {
     it('calls onChange with correct field name for determination date', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={onChange} />
+        <InCaseForm values={mockValues} onChange={onChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -329,7 +324,7 @@ describe('PWDSection', () => {
     it('calls onChange when PWD case number changes', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={onChange} />
+        <InCaseForm values={mockValues} onChange={onChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="text"]');
@@ -348,7 +343,7 @@ describe('PWDSection', () => {
     it('calls onChange when wage amount changes', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={onChange} />
+        <InCaseForm values={mockValues} onChange={onChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="number"]');
@@ -367,7 +362,7 @@ describe('PWDSection', () => {
     it('calls onChange when wage level changes', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={onChange} />
+        <InCaseForm values={mockValues} onChange={onChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -391,11 +386,10 @@ describe('PWDSection', () => {
     it('calls onDateChange when determination date changes', async () => {
       const onDateChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          onDateChange={onDateChange}
-        />
+          onDateChange={onDateChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -416,11 +410,10 @@ describe('PWDSection', () => {
     it('calls onDateChange when filing date changes', async () => {
       const onDateChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={mockValues}
           onChange={mockOnChange}
-          onDateChange={onDateChange}
-        />
+          onDateChange={onDateChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -437,7 +430,7 @@ describe('PWDSection', () => {
     it('does NOT call onDateChange when onDateChange prop is not provided', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={onChange} />
+        <InCaseForm values={mockValues} onChange={onChange}><PWDSection /></InCaseForm>
       );
 
       const inputs = container.querySelectorAll('input[type="date"]');
@@ -460,7 +453,7 @@ describe('PWDSection', () => {
   describe('Wage Level Dropdown', () => {
     it('has 4 wage level options', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -480,7 +473,7 @@ describe('PWDSection', () => {
 
     it('includes Level I option', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -495,7 +488,7 @@ describe('PWDSection', () => {
 
     it('includes Level II option', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -510,7 +503,7 @@ describe('PWDSection', () => {
 
     it('includes Level III option', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -525,7 +518,7 @@ describe('PWDSection', () => {
 
     it('includes Level IV option', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -540,10 +533,9 @@ describe('PWDSection', () => {
 
     it('displays selected wage level value', () => {
       const { container } = renderWithProviders(
-        <PWDSection
+        <InCaseForm
           values={{ ...mockValues, pwdWageLevel: 'Level III' }}
-          onChange={mockOnChange}
-        />
+          onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const selects = container.querySelectorAll('select');
@@ -562,7 +554,7 @@ describe('PWDSection', () => {
   describe('Layout', () => {
     it('uses 3-column grid on desktop', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       // Should have grid with md:grid-cols-3
@@ -573,7 +565,7 @@ describe('PWDSection', () => {
 
     it('renders date fields in first row (3 columns)', () => {
       const { container } = renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const dateInputs = container.querySelectorAll('input[type="date"]');
@@ -588,7 +580,7 @@ describe('PWDSection', () => {
   describe('Contextual Hints', () => {
     it('shows hint about determination date triggering calculation', () => {
       renderWithProviders(
-        <PWDSection values={mockValues} onChange={mockOnChange} />
+        <InCaseForm values={mockValues} onChange={mockOnChange}><PWDSection /></InCaseForm>
       );
 
       const hint = screen.getByText(/Determination date triggers expiration calculation/i);

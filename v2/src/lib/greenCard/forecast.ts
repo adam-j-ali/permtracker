@@ -14,7 +14,7 @@ import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
 import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
 import { nvcOwnDay, nvcStartedAs, type NvcOwnDay } from "@/lib/nvcOwnDay";
-import { percentBehind } from "@/lib/queueAhead";
+import { lineAheadByMonth, percentBehind, type LineAheadRow } from "@/lib/queueAhead";
 import {
   buildPlan,
   bulletinLineOf,
@@ -472,16 +472,19 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       const pace = corpus.decisionPace?.pace ?? null;
       if (ahead !== null) place.ahead = { figure: formatInt(Math.round(ahead)), words: "cases ahead of yours" };
       const live = dol.liveStatus ? canonicalStatus(dol.liveStatus) : null;
-      // Only a case in the line has a place in it: one on hold or at an RFI isn't being passed or passing anyone.
-      if (dol.perm.percentBehind !== null && live === "ANALYST REVIEW") place.behind = { figure: `${dol.perm.percentBehind}%`, words: "of DOL's line is behind you" };
+      // Only a case in the line has a place in it: one on hold or at an RFI isn't being passed or passing anyone. One
+      // whose status isn't known (no DOL number saved yet) stands where its filing day puts it, as its estimate counts it.
+      const inTheLine = live === null || live === "ANALYST REVIEW";
+      if (dol.perm.percentBehind !== null && inTheLine) place.behind = { figure: `${dol.perm.percentBehind}%`, words: "of DOL's line is behind you" };
       const checked = corpus.sweepFinishedOn ? ` on ${dayWords(corpus.sweepFinishedOn)}` : "";
-      if (live === "ANALYST REVIEW" && dol.perm.lineAhead && dol.perm.lineAhead.length > 0) {
+      if (inTheLine && dol.perm.lineAhead && dol.perm.lineAhead.length > 0) {
         place.months = dol.perm.lineAhead;
         place.perDay = pace;
       }
       // The card prints the daily pace beside its months; the source line says it only when the card doesn't.
       const paceWords = pace && place.perDay == null ? ` DOL decides about ${formatInt(Math.round(pace))} cases a day.` : "";
-      place.lines = [lines.perm!, `Counted from DOL's case records${checked}.${paceWords}`];
+      place.lines = [lines.perm!];
+      place.source = `Counted from DOL's case records${checked}.${paceWords}`;
     } else if (dol.step === "perm" && dol.perm.estimate?.kind === "no-date") place.lines = [dol.perm.estimate.note];
     else place.lines = ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."];
     out.push(place);
@@ -495,7 +498,9 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       place.ahead = { figure: formatInt(Math.round(dol.pwd.requestsAhead)), words: "wage requests filed before yours, still in line" };
       const pct = pwdPercentBehind(input);
       if (pct !== null) place.behind = { figure: `${pct}%`, words: "of DOL's wage request line is behind you" };
-      place.lines = [lines.pwd!, `Counted from DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`];
+      place.lines = [lines.pwd!];
+      place.months = pwdLineAhead(input);
+      place.source = `Counted from DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`;
     } else place.lines = ["Add your wage request's filing date or its DOL case number to the case, and this shows how many requests are ahead of yours."];
     out.push(place);
   }
@@ -506,6 +511,17 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
   const f = fieldsOf(main);
   if (visa && visa.state !== "done" && input.plan !== undefined && (employmentRoad(f) || caseRoadOf(f) === "family")) out.push(linePlace(input, run));
   return out;
+}
+
+/** The wage requests still in line ahead of this one, by the month they were filed: the day counts its estimate reads. */
+function pwdLineAhead({ main, corpus }: ForecastInput): LineAheadRow[] | null {
+  const filed = fieldsOf(main).pwdFilingDate;
+  const days = corpus?.pwdDay?.queue.byDay;
+  if (!filed || !days) return null;
+  const pending = new Map<string, number>();
+  for (const [d, n] of days) pending.set(d.slice(0, 7), (pending.get(d.slice(0, 7)) ?? 0) + n);
+  const months = [...pending].map(([filingMonth, n]) => ({ filingMonth, total: n, pending: n, decided: 0, decidedPct: 0 }));
+  return lineAheadByMonth(months, filed, undefined, Object.fromEntries(days));
 }
 
 /** The share of the wage request line filed after this case's request, by filing day, the counts its estimate reads. */
@@ -599,7 +615,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     // Rounded as the place-in-line page rounds it: the count is an estimate, and its last digits say nothing.
     const [low, high] = [roundPeople(people.peopleAhead.low), roundPeople(people.peopleAhead.high)];
     place.ahead = { figure: low === high ? low : `${low} to ${high}`, words: "people ahead of your priority date, families counted" };
-    place.lines.push(`Counted from what USCIS and the State Department publish; the line got ${formatInt(people.perYear)} green cards in fiscal ${people.fy}.`);
+    place.source = `Counted from what USCIS and the State Department publish; the line got ${formatInt(people.perYear)} green cards in fiscal ${people.fy}.`;
   }
   return place;
 }

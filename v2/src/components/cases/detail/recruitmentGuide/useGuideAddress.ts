@@ -5,8 +5,20 @@ import { useCallback } from "react";
 
 /** How many pages of the guide were opened since the case page, kept in the browser's own history entry. */
 const DEPTH = "guidePages";
+/** The box the page was opened for, kept there too. */
+const FIELD = "guideField";
 
-const depthHere = (): number => Number((window.history.state as Record<string, unknown> | null)?.[DEPTH] ?? 0);
+const kept = (key: string): unknown => (window.history.state as Record<string, unknown> | null)?.[key];
+const depthHere = (): number => Number(kept(DEPTH) ?? 0);
+
+/** The box this page of the guide was opened for, when it was one. */
+export function fieldAsked(): string | null {
+  const field = kept(FIELD);
+  return typeof field === "string" ? field : null;
+}
+
+/** Whether the guide was just opened from the case page to fill in one box there. */
+export const openedForOneBox = (): boolean => fieldAsked() !== null && depthHere() === 1;
 
 function addressWith(guide: string | null, at: string | null): string {
   const url = new URL(window.location.href);
@@ -21,11 +33,11 @@ function addressWith(guide: string | null, at: string | null): string {
  * A guide's place in the page's address (`?guide=recruitment&at=job-order`), so a link, a reload and the browser's Back
  * land on the same page of it. Closing goes back past every page opened since, so Back never opens the guide again.
  */
-export function useGuideAddress(guide: string): { at: string | null; open: (at: string) => void; close: () => void } {
+export function useGuideAddress(guide: string): { at: string | null; open: (at: string, field?: string) => void; close: () => void } {
   const params = useSearchParams();
   // Next adds its own keys to the entry. An entry that already holds them is taken for one of Next's, and useSearchParams
   // never hears of it, so the current state isn't copied in.
-  const open = useCallback((at: string) => window.history.pushState({ [DEPTH]: depthHere() + 1 }, "", addressWith(guide, at)), [guide]);
+  const open = useCallback((at: string, field?: string) => window.history.pushState({ [DEPTH]: depthHere() + 1, [FIELD]: field }, "", addressWith(guide, at)), [guide]);
   const close = useCallback(() => {
     const depth = depthHere();
     if (depth > 0) window.history.go(-depth);

@@ -17,7 +17,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
 import { formatInt, formatWholeShare } from "@/lib/format";
-import type { HomePeers, HomePlace } from "@/lib/greenCard/home";
+import { placeShows, placeWords, type HomePeers, type HomePlace } from "@/lib/greenCard/home";
 import {
   cutoffLine,
   gapHistory,
@@ -66,7 +66,7 @@ export function HowYouCompare({
   headingAs: "h2" | "h3";
   cardAs: "h3" | "h4";
 }): ReactNode {
-  const lines = places.filter((p) => !p.asks);
+  const lines = places.filter((p) => !p.asks && placeShows(p, said));
   if (!peers && !here && lines.length === 0) return null;
   const people = here ? <HereCard key="peers" here={here} peers={peers} headingAs={cardAs} moved={moved} /> : peers ? <PeersCard key="peers" peers={peers} headingAs={cardAs} moved={moved} step={step} /> : null;
   return (
@@ -194,9 +194,8 @@ function MonthShare({ decided, standing }: { decided: number; standing: HomePeer
  * then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
  */
 function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace; headingAs: "h3" | "h4"; said: string | null; aheadShown?: boolean }) {
-  // The card's first line is its answer and leads; once the card above has said it, what's left is how it was counted,
-  // and none of that is set in bold.
-  const kept = p.lines.filter((l) => l !== said);
+  // The card's first line is its answer and leads; once the card above has said it, what's left isn't set in bold.
+  const kept = placeWords(p).filter((l) => l !== said);
   const lead = kept[0] !== undefined && kept[0] === p.lines[0] ? kept[0] : undefined;
   const rest = lead === undefined ? kept : kept.slice(1);
   const queue = !!p.months && p.months.length > 0;
@@ -213,7 +212,7 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
           <span className="mt-2 block text-base">{p.ahead.words}</span>
         </p>
       ) : null}{" "}
-      {queue ? <QueueBar rows={p.months!} perDay={p.perDay ?? null} total={!aheadShown} className="mt-3" /> : null}{" "}
+      {queue ? <QueueBar rows={p.months!} perDay={p.perDay ?? null} total={!aheadShown} what={p.key === "pwd" ? "Wage requests" : undefined} className="mt-3" /> : null}{" "}
       {lead ? (
         <p className={p.ahead || p.months ? "mt-4 text-base font-semibold leading-relaxed" : "mt-3 text-base leading-relaxed"}>
           <KeepWhole>{lead}</KeepWhole>

@@ -98,10 +98,11 @@ import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
-import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
+import { numberOf, NUMBER_LOOKS } from "@/lib/flagCaseNumber";
 import { tileId, type MyCaseField } from "@/lib/myCase/fields";
 import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS, i140PremiumCounts } from "@/lib/perm";
+import { guidePageOf } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
@@ -136,8 +137,9 @@ import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { WagesBeside } from "./WagesBeside";
 import { JobLevelCard } from "./JobLevelCard";
-import { RecruitmentGuide } from "./recruitmentGuide/RecruitmentGuide";
+import { RECRUITMENT_GUIDE, RecruitmentGuide } from "./recruitmentGuide/RecruitmentGuide";
 import { RecruitmentRows, RecruitmentStepAnswer } from "./recruitmentGuide/RecruitmentRows";
+import { useGuideAddress } from "./recruitmentGuide/useGuideAddress";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
@@ -180,13 +182,9 @@ export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string):
     const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
     return /^[A-Z]{3}\d{10}$/.test(tight) ? { ok: true, value: tight } : { ok: false, message: "A USCIS receipt is three letters and ten digits, like IOE0000000000." };
   }
-  const ref = normaliseFlagCaseNumber(typed);
-  const want = f.field === "pwdCaseNumber" ? "pwd" : "perm";
-  if (ref && ref.program === want) return { ok: true, value: ref.caseNumber };
-  return {
-    ok: false,
-    message: want === "pwd" ? "A wage request number looks like P-100-26152-966538." : "A PERM case number looks like G-100-26059-671463.",
-  };
+  const program = f.field === "pwdCaseNumber" ? "pwd" : "perm";
+  const number = numberOf(program, typed);
+  return number ? { ok: true, value: number } : { ok: false, message: NUMBER_LOOKS[program] };
 }
 
 /** How a saved value reads. */
@@ -665,7 +663,7 @@ export function MyCaseDetails({
           <SwitchedPausedCountNote caseData={caseData} />
         </section>{" "}
         {/* Optional, and only on a PERM's road: the case page's own questions, never setup's. */}
-        {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseId={caseId} caseData={caseData} skip={skip} onSkip={addSkip} /> : null}{" "}
+        {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseData={caseData} /> : null}{" "}
         <div className="empty:hidden">
           <YourMonths caseData={roadData as CaseWithDates} today={today} />
           <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />
@@ -1155,6 +1153,13 @@ function RoadStep({
     setExpanded(true);
   }
   const panelId = useId();
+  const guide = useGuideAddress(RECRUITMENT_GUIDE);
+  // A fact the recruitment guide asks for is filled in there, on the page that holds every rule about it.
+  const press = (field: string) => {
+    const page = guidePageOf(field);
+    if (page) guide.open(page.key, field);
+    else onToggle(field);
+  };
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
   const numbers = step.numbers.filter((n) => n.field !== asked && !folded.has(n.field));
@@ -1189,7 +1194,7 @@ function RoadStep({
       {numbers.length > 0 ? (
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
           {numbers.map((n) =>
-            open === n.field ? <FieldEditor key={n.field} caseId={caseId} f={n} onDone={onClose} /> : <Tile key={n.field} f={n} onOpen={() => onToggle(n.field)} mono />,
+            open === n.field ? <FieldEditor key={n.field} caseId={caseId} f={n} onDone={onClose} /> : <Tile key={n.field} f={n} onOpen={() => press(n.field)} mono />,
           )}
         </div>
       ) : null}{" "}
@@ -1200,12 +1205,19 @@ function RoadStep({
             open === d.field ? (
               <FieldEditor key={d.field} caseId={caseId} f={d} onDone={onClose} />
             ) : (
-              <Tile key={d.field} f={d} onOpen={() => onToggle(d.field)} short waiting={step.state === "now" && d.field === endField} />
+              <Tile key={d.field} f={d} onOpen={() => press(d.field)} short waiting={step.state === "now" && d.field === endField} />
             ),
           )}
         </div>
       ) : null}{" "}
-      {emptyDates.length > 0 ? <AddDates caseId={caseId} step={step.title} fields={emptyDates} open={open} onToggle={onToggle} onClose={onClose} /> : null}{" "}
+      {emptyDates.length === 0 ? null : guidePageOf(emptyDates[0]!.field) ? (
+        <Button type="button" variant="outline" size="sm" className="mt-3 min-h-11" onClick={() => press(emptyDates[0]!.field)}>
+          <PlusIcon weight="bold" aria-hidden="true" />
+          Add a date<span className="sr-only">{` to ${step.title}`}</span>
+        </Button>
+      ) : (
+        <AddDates caseId={caseId} step={step.title} fields={emptyDates} open={open} onToggle={onToggle} onClose={onClose} />
+      )}{" "}
       {(step.folds ?? []).map((fold) => {
         const fields = [...step.numbers, ...step.dates].filter((f) => fold.fields.includes(f.field) && f.field !== asked);
         if (fields.length === 0) return null;

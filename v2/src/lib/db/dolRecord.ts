@@ -4,9 +4,10 @@ import { easternDay } from "@convex/lib/time";
 import { lookupCase } from "@/lib/db/caseLookup";
 import { one } from "@/lib/db/client";
 import { lookupLcaCaseOutcome, lookupLcaDisclosed } from "@/lib/db/lcaCases";
-import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
+import { lookupPwdCaseOutcome, lookupPwdDetermination } from "@/lib/db/pwdCases";
+import { readPwdDetail } from "@/lib/db/pwdDetail";
 import { lookupSeasonalCaseOutcome, lookupSeasonalRecord } from "@/lib/db/seasonalCases";
-import { appealOf, type DolCarried } from "@/lib/dolCarried";
+import { appealOf, wageRequestFileFacts, type DolCarried } from "@/lib/dolCarried";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { flagFilingDay } from "@convex/lib/filingDay";
 import { isSeasonalApplication } from "@/lib/seasonalForms";
@@ -52,14 +53,19 @@ export async function readDolRecord(caseNumber: string): Promise<{ record: DolCa
       };
     }
   } else if (caseNumber.startsWith("P-")) {
-    const { row } = await lookupPwdCaseOutcome(caseNumber, { discover: false });
-    if (row) {
+    const [{ row }, file, detail] = await Promise.all([lookupPwdCaseOutcome(caseNumber, { discover: false }), lookupPwdDetermination(caseNumber), readPwdDetail(caseNumber)]);
+    const employer = row?.employerName ?? file?.employerName;
+    const title = row?.jobTitle ?? file?.jobTitle;
+    const filed = row?.filingDate ?? file?.receivedDate;
+    const outcome = row?.status ?? file?.status.toUpperCase();
+    if (row || file) {
       record = {
         caseNumber,
-        ...(row.employerName ? { employer: row.employerName } : {}),
-        ...(row.jobTitle ? { title: row.jobTitle } : {}),
-        ...(row.filingDate ? { filed: row.filingDate.slice(0, 10) } : {}),
-        ...(row.status ? { outcome: row.status } : {}),
+        ...(employer ? { employer } : {}),
+        ...(title ? { title } : {}),
+        ...(filed ? { filed: filed.slice(0, 10) } : {}),
+        ...wageRequestFileFacts(file, detail),
+        ...(outcome ? { outcome } : {}),
       };
     }
   } else {
