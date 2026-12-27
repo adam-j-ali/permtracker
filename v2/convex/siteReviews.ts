@@ -41,6 +41,7 @@ import { REVIEW_LINK_TTL_MS, sealEmail } from "./lib/sealedEmail";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { INSIDER_REVIEW_IDS, parseSenjaWidget, senjaTime } from "../src/lib/reviews/senjaParse";
 import { reviewViaValidator, type ReviewVia } from "./lib/reviewSources";
+import { accountFirstName } from "./lib/replyName";
 import { tellLowScore } from "./lowScores";
 
 const log = createLogger("SiteReviews");
@@ -537,12 +538,6 @@ export async function withdrawAlertRating(
 // Prefill
 // ============================================================================
 
-/** A first name to greet with, from an account's full name; null when there's nothing usable. */
-function firstName(full: string | undefined): string | null {
-  const first = (full ?? "").trim().split(/\s+/)[0] ?? "";
-  return first.length > 0 && first.length <= 80 ? first : null;
-}
-
 /** The signed-in reader's name and address, to fill the form. Null when no one is signed in. */
 export const prefillForMe = query({
   args: {},
@@ -555,7 +550,7 @@ export const prefillForMe = query({
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
-    const name = firstName(profile?.fullName ?? user?.name);
+    const name = accountFirstName(profile, user);
     return { ...(name ? { name } : {}), ...(user?.email ? { email: user.email } : {}) };
   },
 });
@@ -574,7 +569,7 @@ export const nameForEmail = internalQuery({
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", user._id))
       .first();
-    return firstName(profile?.fullName ?? user.name);
+    return accountFirstName(profile, user);
   },
 });
 

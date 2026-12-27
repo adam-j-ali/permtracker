@@ -103,6 +103,7 @@ import { SHOWN_NOTICE } from "./lib/policyNoticeMark";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 import { emailedDeadlineSwitches, whileSwitchesOpen, type EmailedDeadlineSwitches } from "./lib/switchedDeadlines";
+import { accountFirstName } from "./lib/replyName";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -529,7 +530,7 @@ export const getUsersForWeeklyDigest = internalQuery({
         results.push({
           userId: profile.userId,
           email: user.email,
-          userName: profile.fullName ?? user.name ?? user.email.split("@")[0] ?? "there",
+          userName: accountFirstName(profile, user) ?? (user.email.split("@")[0] || "there"),
           profile,
         });
       }

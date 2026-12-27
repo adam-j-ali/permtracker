@@ -29,6 +29,7 @@ import { AdminEmail } from "../src/emails/AdminEmail";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
 import { isUserSuspended } from "./lib/suspension";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { firstNameOf } from "./lib/replyName";
 
 /**
  * Copy all data from one user to another.
@@ -824,7 +825,7 @@ export const sendAdminEmail = action({
       throw new Error("Unauthorized: Admin access required");
     }
 
-    const recipientName = args.toName ?? args.toEmail.split("@")[0] ?? args.toEmail;
+    const recipientName = firstNameOf(args.toName) ?? args.toEmail.split("@")[0] ?? args.toEmail;
     const html = await render(
       AdminEmail({
         recipientName,
@@ -911,14 +912,13 @@ export const sendPasswordNotice = internalAction({
     let queued = 0;
     let failed = 0;
     for (const r of recipients) {
-      const first = r.name?.trim().split(/\s+/)[0];
-      const html = await render(AdminEmail({ recipientName: first || "there", subject: args.subject, body: args.body }));
+      const html = await render(AdminEmail({ recipientName: firstNameOf(r.name) ?? "there", subject: args.subject, body: args.body }));
       const result = await sendOrQueue(ctx, "admin-email", resend, {
         from: FROM_EMAIL,
         to: [r.email],
         subject: args.subject,
         html,
-        text: letterText(first || "there", args.body),
+        text: letterText(firstNameOf(r.name) ?? "there", args.body),
       });
       if (result.error) failed++;
       else if ("queued" in result && result.queued === true) queued++;
