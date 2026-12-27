@@ -52,6 +52,22 @@ index abb411669cd0b35db9300102a1f9ba39f8abfab4..caf4e2fe69830e793c9befa77bbc26bc
  function requireEnv(value, name) {
      if (value === undefined) {
          throw new Error(`Missing environment variable \`${name}\``);
+diff --git a/dist/nextjs/server/index.js b/dist/nextjs/server/index.js
+index b38c71792d469cd7f7ab063423b6ba4f84459c8f..77ead06a96276b2b89300f678228fce3b3a7e7b5 100644
+--- a/dist/nextjs/server/index.js
++++ b/dist/nextjs/server/index.js
+@@ -109,7 +109,10 @@ handler, options = {}) {
+         // Port the cookies from the auth middleware to the response
+         if (authResult.kind === "refreshTokens" &&
+             authResult.refreshTokens !== undefined) {
+-            const nextResponse = NextResponse.next(response);
++            // Only an answer that lets the page through is rebuilt as one: a redirect stays a redirect.
++            const nextResponse = response.headers.has("x-middleware-next")
++                ? NextResponse.next(response)
++                : new NextResponse(response.body, response);
+             await setAuthCookies(nextResponse, authResult.refreshTokens, cookieConfig);
+             return nextResponse;
+         }
 diff --git a/dist/nextjs/server/proxy.js b/dist/nextjs/server/proxy.js
 index fe819ee2f480988d171e02731c406aca80a3c49e..7b0f57252028dbdf69db3ed968394da141e9c3d9 100644
 --- a/dist/nextjs/server/proxy.js
