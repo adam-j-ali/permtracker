@@ -62,7 +62,11 @@ import {
   type TimelineInput,
   formHints,
   isListedCode,
+  CONSULATE_NAMED_AT,
+  CONSULATE_OPEN,
+  tellsNvcRow,
 } from "@/lib/communityTimeline";
+import { AFTER_CARD_OFFICE_NAMED_AT, AFTER_CARD_OFFICE_OPEN, tellsAfterCardOffice } from "@convex/lib/afterCardTimeline";
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -940,6 +944,37 @@ export function Contacts({ uid, form, set }: { uid: string; form: TimelineInput;
   );
 }
 
+/**
+ * What a listed row says beyond its steps, for what this form holds, said on the screen the person saves from: someone who
+ * opens a saved timeline on its answers may never see the question that says it. A save tells the server the National Visa
+ * Center's days, or an I-751's office, may join the row only while this line is in view (`data-row-says`, read by timelineClient's `rowSaid`).
+ */
+export function RowSays({ form }: { form: TimelineInput }) {
+  const rfe = [form.rfeIssuedOn, form.rfeRespondedOn, ...((form.moreRfes ?? []) as RfeRow[]).flatMap((e) => [e.issuedOn, e.respondedOn])].some(Boolean);
+  const days = [
+    ...(RFE_DAYS_OPEN && rfe ? [NOID_OPEN ? "the days of a request for evidence or a notice of intent to deny" : "a request for evidence's days"] : []),
+    ...(INTERVIEW_SCHEDULED_OPEN && form.interviewScheduledOn ? ["the day you were told of your interview"] : []),
+  ];
+  const listed = "If your timeline is in the public lists, its row";
+  const line = "mt-2 text-sm leading-relaxed text-muted-foreground";
+  return (
+    <>
+      {tellsNvcRow(form, NVC_ROW_OPEN) ? (
+        <p data-row-says="nvc" className={line}>
+          <KeepWhole>{NVC_HINT}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {days.length > 0 ? <p className={line}>{`${listed} shows ${days.join(" and ")} too, as days from filing: never the dates.`}</p> : null}{" "}
+      {CONSULATE_OPEN && form.route === "consular" && form.consulate ? (
+        <p className={line}>{`${listed} names your consulate only once at least ${CONSULATE_NAMED_AT} listed timelines name it.`}</p>
+      ) : null}{" "}
+      {tellsAfterCardOffice(form, AFTER_CARD_OFFICE_OPEN) ? (
+        <p data-row-says="office" className={line}>{`${listed} names the office only once at least ${AFTER_CARD_OFFICE_NAMED_AT} listed timelines name it.`}</p>
+      ) : null}
+    </>
+  );
+}
+
 /** `formName`: an I-751 or an N-400 shared on its own, listed on that form's page with no month (the Privacy Policy's "Timelines You Share"). */
 export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput; set: Set; kept: string; formName?: string }) {
   return (
@@ -963,7 +998,8 @@ export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput
           {formName ? keepWhole(formName) : "green card timelines"}
         </Link>{" "}
         page. {kept}
-      </p>
+      </p>{" "}
+      <RowSays form={form} />
     </div>
   );
 }
