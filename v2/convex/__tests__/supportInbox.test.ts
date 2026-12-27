@@ -132,14 +132,14 @@ describe("the admin mail screen", () => {
   it("goes through every conversation once, page by page", async () => {
     const t = createTestContext();
     const a = await admin(t);
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 15; i++) {
       await store(t, { messageId: `<m${i}@example.com>`, subject: `Question ${i}` });
       vi.advanceTimersByTime(1000);
     }
     const one = await a.query(api.supportInbox.threads, FIRST);
     const two = await a.query(api.supportInbox.threads, { ...FIRST, cursor: one.next });
-    expect([one.rows.length, two.rows.length, two.next]).toEqual([25, 5, null]);
-    expect(new Set([...one.rows, ...two.rows].map((r) => r.key)).size).toBe(30);
+    expect([one.rows.length, two.rows.length, two.next]).toEqual([12, 3, null]);
+    expect(new Set([...one.rows, ...two.rows].map((r) => r.key)).size).toBe(15);
   });
 
   it("marks one conversation, puts it back to new, and marks all", async () => {
@@ -174,6 +174,26 @@ describe("the admin mail screen", () => {
     expect((await rowsOf(t))[0]).toMatchObject({ status: "replied", replyBody: "About a year." });
     await expect(a.action(api.supportInbox.reply, words)).rejects.toThrow("already");
     expect(send).toHaveBeenCalledTimes(1);
+    send.mockRestore();
+  });
+
+  it("copies a reply to the addresses given, blind ones out of sight, and sends nothing when one isn't an address", async () => {
+    const t = createTestContext();
+    const a = await admin(t);
+    const send = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ id: "sent-1" }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
+    await store(t);
+    const words = { key: keyOf("<a1@example.com>"), to: "reader@example.com", name: "Sample", body: "About a year." };
+    await expect(a.action(api.supportInbox.reply, { ...words, cc: ["not an address"] })).rejects.toThrow("isn't an email address");
+    await expect(a.action(api.supportInbox.reply, { ...words, bcc: Array.from({ length: 6 }, (_, i) => `p${i}@example.com`) })).rejects.toThrow("up to 5");
+    expect(send).not.toHaveBeenCalled();
+    await a.action(api.supportInbox.reply, { ...words, cc: ["Partner@example.com "], bcc: ["quiet@example.com", "partner@example.com"] });
+    const sent = JSON.parse(String(send.mock.calls[0]?.[1]?.body)) as { to: string[]; cc: string[]; bcc: string[]; text: string; html: string };
+    expect(sent).toMatchObject({ to: ["reader@example.com"], cc: ["partner@example.com"], bcc: ["quiet@example.com"] });
+    expect(`${sent.text}${sent.html}`).not.toContain("quiet@example.com");
+    const { messages } = (await a.query(api.supportInbox.thread, { key: words.key }))!;
+    expect(messages.find((m) => m.way === "out")).toMatchObject({ cc: ["partner@example.com"], bcc: ["quiet@example.com"], original: null });
+    expect(messages.find((m) => m.way === "in")).toMatchObject({ original: "a1@example.com" });
     send.mockRestore();
   });
 

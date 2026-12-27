@@ -9,7 +9,7 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { PaperclipIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, EnvelopeOpenIcon } from "@phosphor-icons/react";
 
 import { ClosesWithTab, useLeaveTab } from "@/components/cases/detail/UnsavedEdits";
 
@@ -17,7 +17,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pager } from "@/components/ui/pager";
 import { useFocusNext } from "@/components/ui/use-focus-next";
-import type { Folder, Message, ThreadRow } from "@/lib/admin/supportInbox";
+import { copiesInWords, inboxHref, type Folder, type Message, type ThreadRow } from "@/lib/admin/supportInbox";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
@@ -118,7 +118,7 @@ export function SupportInboxView(p: SupportInboxViewProps) {
           </button>
         ))}{" "}
         <span className="text-sm font-bold" role="status">
-          {p.unread >= 100 ? "99+" : p.unread} unread
+          {p.unread > 0 ? `${p.unread >= 100 ? "99+" : p.unread} unread` : null}
         </span>
       </div>
       <form
@@ -133,6 +133,7 @@ export function SupportInboxView(p: SupportInboxViewProps) {
           type="search"
           autoComplete="off"
           aria-label="Search mail"
+          placeholder="Name, address or words"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           className={cn(FIELD_BOX, "w-full min-w-0 max-w-md")}
@@ -143,25 +144,29 @@ export function SupportInboxView(p: SupportInboxViewProps) {
       </form>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] [&>*]:min-w-0">
         <div className={cn(open && "max-lg:hidden")}>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN} disabled={shown.length === 0} onClick={() => mark(true)}>
-              Mark picked read
-            </button>{" "}
-            <button type="button" className={BTN} disabled={shown.length === 0} onClick={() => mark(false)}>
-              Mark picked unread
-            </button>{" "}
-            <button type="button" className={BTN} disabled={p.unread === 0} onClick={p.onAllRead}>
+          {shown.length > 0 ? (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold">{shown.length} picked</span>{" "}
+              <button type="button" className={BTN} onClick={() => mark(true)}>
+                Mark read
+              </button>{" "}
+              <button type="button" className={BTN} onClick={() => mark(false)}>
+                Mark unread
+              </button>
+            </div>
+          ) : p.unread > 0 ? (
+            <button type="button" className={cn(BTN, "mb-3")} onClick={p.onAllRead}>
               Mark all read
             </button>
-          </div>
+          ) : null}
           {p.rows === undefined ? (
-            <Skeleton className="mt-3 h-64" />
+            <Skeleton className="h-64" />
           ) : p.rows.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">{p.q ? "No mail matches that search." : "No mail in this folder."}</p>
+            <p className="text-sm text-muted-foreground">{p.q ? "No mail matches that search." : "No mail in this folder."}</p>
           ) : (
-            <ul className="mt-3 border-2 border-border bg-card">
+            <ul className="border-2 border-border bg-card lg:max-h-[70vh] lg:overflow-y-auto">
               {p.rows.map((r) => (
-                <li key={r.key} className={cn("flex border-b border-border last:border-b-0", p.openKey === r.key && "bg-tint")}>
+                <li key={r.key} className={cn("flex border-b border-border last:border-b-0", p.openKey === r.key ? "bg-tint" : "hover:bg-muted")}>
                   <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-start justify-center pt-4">
                     <input type="checkbox" className="size-5 accent-primary" checked={picked.has(r.key)} onChange={() => toggle(r.key)} />
                     <span className="sr-only" data-private="">
@@ -181,21 +186,16 @@ export function SupportInboxView(p: SupportInboxViewProps) {
                       </span>{" "}
                       <span className="shrink-0 text-muted-foreground">{when(r.at)}</span>
                     </span>{" "}
-                    <span className="mt-1 block break-words" data-private="">
+                    <span className="mt-1 line-clamp-2 break-words" data-private="">
                       {r.subject}
                     </span>{" "}
-                    <span className="mt-1 block break-words font-normal text-muted-foreground" data-private="">
+                    <span className="mt-1 line-clamp-2 break-words font-normal text-muted-foreground" data-private="">
                       {r.snippet}
                     </span>{" "}
                     <span className="mt-1 flex flex-wrap items-center gap-x-3 font-normal">
                       {r.unread ? <span className="border-2 border-foreground px-1 text-sm font-bold">New</span> : null}{" "}
                       {r.held ? <span>Held</span> : null} {r.replied ? <span>Answered</span> : null}{" "}
-                      {r.count > 1 ? <span>{r.count} messages</span> : null}{" "}
-                      {r.attachments > 0 ? (
-                        <span className="inline-flex items-center gap-1">
-                          <PaperclipIcon aria-hidden="true" className="size-4" /> {r.attachments} {r.attachments === 1 ? "file" : "files"}
-                        </span>
-                      ) : null}
+                      {r.count > 1 ? <span>{r.count} messages</span> : null}
                     </span>
                   </button>
                 </li>
@@ -218,7 +218,10 @@ export function SupportInboxView(p: SupportInboxViewProps) {
         </div>
         <div className={cn(!open && "max-lg:hidden")}>
           {p.openKey === null ? (
-            <p className="text-sm text-muted-foreground">Pick a message to read it.</p>
+            <div className="flex min-h-64 flex-col items-center justify-center gap-3 border-2 border-border bg-tint p-8 text-center">
+              <EnvelopeOpenIcon aria-hidden="true" weight="duotone" className="size-12 text-primary-text" />{" "}
+              <p className="font-heading text-lg font-bold">Pick a message to read it</p>
+            </div>
           ) : (
             <Thread
               key={p.openKey}
@@ -289,19 +292,17 @@ function Thread({
               </p>{" "}
               <p className="break-words text-sm text-muted-foreground" data-private="">
                 To {m.to}
-                {m.cc.length ? `, copy to ${m.cc.join(", ")}` : ""}
+                {copiesInWords(m.cc, m.bcc)}
               </p>{" "}
               <p className="mt-3 whitespace-pre-wrap break-words text-base" data-private="">
                 {m.text}
               </p>
-              {m.attachments.length ? (
-                <ul className="mt-3 space-y-1 text-sm" aria-label="Files">
-                  {m.attachments.map((a, i) => (
-                    <li key={`${a.name}-${i}`} className="break-words" data-private="">
-                      {a.name} ({Math.max(1, Math.round(a.size / 1024)).toLocaleString("en-US")} KB)
-                    </li>
-                  ))}
-                </ul>
+              {m.original ? (
+                <a href={inboxHref(m.original)} target="_blank" rel="noopener noreferrer" className="link mt-3 flex min-h-11 w-fit items-center gap-2 text-sm font-bold">
+                  Open the original in Gmail, with any files
+                  <ArrowSquareOutIcon aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
               ) : null}
               {why?.[m.id] ? (
                 <p className="mt-3 break-words text-sm" data-private="">

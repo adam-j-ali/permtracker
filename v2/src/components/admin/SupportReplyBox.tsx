@@ -12,18 +12,27 @@ import { useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
+import { Fold } from "@/components/ui/fold";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFocusNext } from "@/components/ui/use-focus-next";
+import { copiesInWords, typedAddresses } from "@/lib/admin/supportInbox";
 
 const BTN =
   "inline-flex min-h-11 max-w-full items-center justify-center break-words border-2 border-border bg-card px-3 text-left text-sm font-bold shadow-hard-sm focus-visible:outline-2 focus-visible:outline-primary disabled:text-muted-foreground";
 const FIELD = "border-2 border-input bg-card px-3 text-base";
+
+/** The two copy lines, by the name each has in the send. */
+const COPY_LINES = [
+  { id: "cc", label: "Copy to" },
+  { id: "bcc", label: "Blind copy to" },
+] as const;
 
 export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; newestIn: string | null }) {
   const info = useQuery(api.supportInbox.replyTo, { key: threadKey });
   const send = useAction(api.supportInbox.reply);
   const [name, setName] = useState<string | null>(null);
   const [body, setBody] = useState("");
+  const [copies, setCopies] = useState({ cc: "", bcc: "" });
   const [sure, setSure] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -44,13 +53,16 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
     return <p className="text-sm text-muted-foreground">{info ? "This message has its reply." : "There's nobody to reply to here."}</p>;
 
   const greeted = name ?? info.name;
+  const cc = typedAddresses(copies.cc);
+  const bcc = typedAddresses(copies.bcc);
   const go = async () => {
     setSending(true);
     setError("");
     try {
-      await send({ key: threadKey, to: info.to, name: greeted.trim(), body });
+      await send({ key: threadKey, to: info.to, name: greeted.trim(), body, cc, bcc });
       setSentTo({ newest: newestIn });
       setBody("");
+      setCopies({ cc: "", bcc: "" });
       setSure(false);
       focusNext(() => document.getElementById("mail-sent"));
     } catch (e) {
@@ -100,7 +112,28 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
         />
       </div>
       <p className="whitespace-pre-line text-base">{"Best regards,\nThe PERM Tracker team\npermtracker.app"}</p>{" "}
-      <p className="text-sm text-muted-foreground">Their message is quoted under it.</p>
+      <p className="text-sm text-muted-foreground">Their message is quoted under it.</p>{" "}
+      <Fold summary="Add a copy" name="mail-copies">
+        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0" data-private="">
+          {COPY_LINES.map(({ id, label }) => (
+            <label key={id} className="block text-sm font-bold">
+              {label}{" "}
+              <input
+                type="text"
+                inputMode="email"
+                autoComplete="off"
+                value={copies[id]}
+                disabled={sending}
+                onChange={(e) => {
+                  setCopies((c) => ({ ...c, [id]: e.target.value }));
+                  setSure(false);
+                }}
+                className={`${FIELD} mt-1 min-h-11 w-full min-w-0 font-normal`}
+              />
+            </label>
+          ))}
+        </div>
+      </Fold>
       <div className="flex flex-wrap gap-3">
         {sure ? (
           <>
@@ -137,6 +170,7 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
       {sure ? (
         <p className="break-words text-sm" data-private="">
           To {info.to}
+          {copiesInWords(cc, bcc)}
         </p>
       ) : null}
       {error ? (

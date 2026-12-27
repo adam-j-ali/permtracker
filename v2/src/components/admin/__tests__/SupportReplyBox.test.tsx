@@ -28,8 +28,19 @@ describe("the reply box", () => {
     type();
     press(/^Send to sample\.reader@example\.com$/);
     press(/^Send now$/);
-    expect(convex.send).toHaveBeenCalledWith({ key: "k", to: "sample.reader@example.com", name: "Sample", body: "Here you go" });
+    expect(convex.send).toHaveBeenCalledWith({ key: "k", to: "sample.reader@example.com", name: "Sample", body: "Here you go", cc: [], bcc: [] });
     expect(await screen.findByText("Sent")).toBeInTheDocument();
+  });
+
+  it("names everyone who gets a copy before it sends", () => {
+    render(<SupportReplyBox threadKey="k" newestIn="m1" />);
+    type();
+    fireEvent.change(screen.getByLabelText("Copy to"), { target: { value: "one@example.com, two@example.com" } });
+    fireEvent.change(screen.getByLabelText("Blind copy to"), { target: { value: "three@example.com" } });
+    press(/^Send to/);
+    expect(screen.getByText(/^To sample\.reader@example\.com, copy to one@example\.com, two@example\.com, blind copy to three@example\.com$/)).toBeInTheDocument();
+    press(/^Send now$/);
+    expect(convex.send).toHaveBeenCalledWith(expect.objectContaining({ cc: ["one@example.com", "two@example.com"], bcc: ["three@example.com"] }));
   });
 
   it("keeps the words when a send fails, and through a new message", async () => {

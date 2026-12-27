@@ -301,6 +301,8 @@ export const replyToEmail = internalAction({
     fromName: v.optional(v.string()),
     /** The name to greet; by default the sender's first name (replyGreetingName). */
     recipientName: v.optional(v.string()),
+    cc: v.optional(v.array(v.string())),
+    bcc: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args): Promise<{ success: boolean; to: string; subject: string }> => {
     // Get the original email
@@ -349,9 +351,11 @@ export const replyToEmail = internalAction({
       })
     );
 
+    const copies = { ...(args.cc?.length ? { cc: args.cc } : {}), ...(args.bcc?.length ? { bcc: args.bcc } : {}) };
     const { data, error } = await sendOrQueue(ctx, "support-reply", resend, {
       from: fromHeader,
       to: [original.fromEmail],
+      ...copies,
       subject: replySubject(original.subject),
       text,
       html,
@@ -375,6 +379,7 @@ export const replyToEmail = internalAction({
       id: args.supportEmailId,
       replyBody: args.replyBody,
       replyMessageId: data?.id || "",
+      ...copies,
     });
 
     log.info("Reply sent", { resourceId: args.supportEmailId });
@@ -409,12 +414,16 @@ export const markReplied = internalMutation({
     id: v.id("supportEmails"),
     replyBody: v.string(),
     replyMessageId: v.string(),
+    cc: v.optional(v.array(v.string())),
+    bcc: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.id, {
       status: "replied",
       replyBody: args.replyBody,
       replyMessageId: args.replyMessageId,
+      replyCc: args.cc,
+      replyBcc: args.bcc,
       repliedAt: Date.now(),
     });
     await fileMail(ctx, args.id);
