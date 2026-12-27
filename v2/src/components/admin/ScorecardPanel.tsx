@@ -25,6 +25,7 @@ import {
 } from "@/lib/scorecard/verdict";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { ShortList } from "./ShortList";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
@@ -54,6 +55,9 @@ interface Doc {
   /** Dec 22 2026 on: our dates by the month recorded and how far ahead they reached. */
   monthLead?: Partial<Record<"perm" | "pwd" | "seasonal", MonthLeadCell[]>>;
 }
+
+/** The panel's lists of sentences. */
+const BULLETS = "mt-3 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed text-soft";
 
 const MONTH_LEAD_NAMES = { perm: "PERM", pwd: "Wage requests", seasonal: "H-2A, H-2B and CW-1" } as const;
 
@@ -135,11 +139,7 @@ function RivalCard({ r, h, names }: { r: RivalReading; h: HeadToHead | undefined
         <span>{r.headline}</span>
       </h3>{" "}
       {h ? <CaseStrip name={r.name} won={h.oursCloser} lost={h.rivalCloser} ties={h.ties} /> : null}{" "}
-      <ul className="mt-3 space-y-1.5 text-base leading-relaxed text-soft">
-        {r.points.map((p) => (
-          <li key={p}>{p}</li>
-        ))}
-      </ul>
+      <ShortList lines={r.points} shown={2} more="more on this" className="mt-3 space-y-1.5 text-base leading-relaxed text-soft" />
       {r.source === "rival-c" ? (
         <p className="mt-2 text-sm text-muted-foreground">
           {nameSources("Rival C", names)}: a published method we run on our own data. Its site is never asked.
@@ -243,7 +243,7 @@ export function ScorecardPanel() {
       <section aria-labelledby="sc-who" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
         <h2 id="sc-who" className={CARD_TITLE}>Who&apos;s closer, on the same cases</h2>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
-          Each square is one case we both dated. Green means we were closer, red means they were, and grey is a tie.
+          Of the cases we both dated: green where we were closer, red where they were, and the pale part is a tie.
         </p>{" "}
         {rivals.length === 0 ? (
           <p className="mt-3 text-base text-muted-foreground">No shared cases yet.</p>
@@ -259,22 +259,14 @@ export function ScorecardPanel() {
       {ours.length > 0 ? (
         <section aria-labelledby="sc-ours" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
           <h2 id="sc-ours" className={CARD_TITLE}>What our own numbers say</h2>{" "}
-          <ul className="mt-3 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
-            {ours.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <ShortList lines={ours} shown={3} className={BULLETS} />
         </section>
       ) : null}{" "}
 
       {doc.readings?.priorityDate && doc.readings.priorityDate.length > 0 ? (
         <section aria-labelledby="sc-pd" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
           <h2 id="sc-pd" className={CARD_TITLE}>Priority dates: our pace or dividing by visas</h2>{" "}
-          <ul className="mt-3 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
-            {doc.readings.priorityDate.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <ShortList lines={doc.readings.priorityDate} shown={1} className={BULLETS} />
         </section>
       ) : null}{" "}
 
