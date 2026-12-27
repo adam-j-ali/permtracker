@@ -2,7 +2,7 @@
 title: "Automatic visa revalidation: a short trip on an expired visa"
 description: "Come back from Canada or Mexico within 30 days with an expired US visa: the seven conditions in 22 CFR 41.112(d), and who can't use it."
 date: "2026-12-25"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/automatic-visa-revalidation.webp"
 imageAlt: "Cars lined up at the inspection lanes of the San Ysidro port of entry on the Mexican border"
@@ -47,19 +47,33 @@ An F student carries a current, endorsed Form I-20 with the I-94. A J exchange v
 
 ## Two examples
 
-The rule turns on where you went, how long you were away and what you did there. Both examples assume every other condition is met.
+The rule turns on where you went, how long you were away and what you did there. Here’s the same H-1B worker twice, with an expired visa stamp, an approval that runs another year and every other condition met.
 
-An H-1B worker with an expired H-1B visa stamp and an approval that runs another year spends five days in Toronto, applies for nothing there, and flies home. The rule can cover that return.
-
-The same worker books a visa interview in Toronto first. Once they've applied, the old visa can't be revalidated, whatever happens at the interview. They need the new visa to come back.
+<SideBySide
+  sides={[
+    { name: "A work trip", picture: "plane" },
+    { name: "A visa interview", picture: "interview" }
+  ]}
+  rows={[
+    { what: "The trip", cells: ["Five days in Toronto, then home", "A new visa interview booked in Toronto first"] },
+    { what: "Applies for a visa there", cells: [{ text: "No", tint: "good" }, { text: "Yes", tint: "bad" }] },
+    { what: "Coming back", cells: [{ text: "The rule can cover the return", tint: "good" }, { text: "They need the new visa, whatever happens at the interview", tint: "bad" }] }
+  ]}
+/>
 
 ## Who can't use it
 
-Applying for a new visa on the trip ends it, and so do longer trips and visits to other countries. Nationals of countries the US lists as supporting terrorism are excluded.
+Applying for a new visa on the trip ends it, and so do longer trips and visits to other countries.
 
-If you applied for a visa and were denied, or you're still waiting for the answer, you need the new visa to return. So a visa interview in Canada that's refused or still pending leaves you no way back on the old visa.
-
-An M student can use this rule for Canada and Mexico only.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "stamp", words: "A new visa applied for", note: "Refused or still pending, you need the new visa to return" },
+    { picture: "globe", words: "A longer trip or another country", note: "Over 30 days, or anywhere the rule doesn’t name" },
+    { picture: "shield", words: "Listed countries", note: "Nationals of countries the US lists as supporting terrorism" },
+    { picture: "cap", words: "M students", note: "Canada and Mexico only, not the adjacent islands" }
+  ]}
+/>
 
 The State Department's two pages don't name the same countries. Its [page on this rule](https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/visa-expiration-date/auto-revalidate.html) names Iran, Syria and Sudan. Its [list of state sponsors of terrorism](https://www.state.gov/state-sponsors-of-terrorism/) names Cuba, North Korea and Iran. Both were read on December 25, 2026.
 
@@ -67,6 +81,15 @@ If you're a national of Syria or Sudan, ask CBP or a lawyer before you rely on t
 
 ## Before you go
 
-Print your I-94 and check its end date. Carry the paper copy, since a picture of it may not be accepted, or your passport with a valid admission stamp. Carry your approval notice too. Ask your employer's lawyer if anything about your status is unclear.
+Print your I-94 and check its end date first. A wrong date there can undo the trip, and [this guide shows how to correct it](/guides/wrong-i-94-how-to-correct-it).
 
-Check your [I-94 record](/guides/wrong-i-94-how-to-correct-it) first. A wrong date there can undo the trip. The rule is about readmission at a US port of entry, so ask the other country and your airline what they need from you too.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "certificate", words: "Your I-94 on paper", note: "A picture of it may not be accepted. A passport with a valid admission stamp works too" },
+    { picture: "folder", words: "Your approval notice", note: "Carry it with you" },
+    { picture: "scales", words: "A lawyer’s answer", note: "Ask your employer’s lawyer if anything about your status is unclear" }
+  ]}
+/>
+
+The rule is about readmission at a US port of entry, so ask the other country and your airline what they need from you too.
