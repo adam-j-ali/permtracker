@@ -115,6 +115,7 @@ export const NavigateInputSchema = z.object({
       '/timeline',
       '/notifications',
       '/settings',
+      '/settings?tab=numbers',
       '/settings?tab=notifications',
       '/settings?tab=calendar-sync',
       '/settings?tab=uscis-account',

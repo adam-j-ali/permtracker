@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { addressHash } from "../../src/lib/browserAlerts";
 import { createTestContext, fillRateWindow } from "../../test-utils/convex";
 import { internal } from "../_generated/api";
 import { CASES_PER_BROWSER, GLOBAL_BUDGET } from "../casePushAlerts";
@@ -84,6 +85,25 @@ describe("casePushAlerts.subscribe", () => {
     const { rows } = await t.query(internal.casePushAlerts.activeRows, { cursor: null });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.lastSeenStatus).toBeUndefined();
+  });
+
+  it("stops one case and leaves the browser's others, and a number it can't read stops nothing", async () => {
+    const t = createTestContext();
+    const other = "P-100-26125-868956";
+    const endpoint = "https://fcm.googleapis.com/fcm/send/one";
+    const endpointHash = await addressHash(endpoint);
+    for (const caseNumber of [CASE, other]) await t.mutation(internal.casePushAlerts.subscribe, { caseNumber, subscription: sub(1), endpointHash, ipHash: hash("ip1") });
+    const stop = (body: object) => t.fetch("/case-alert/push/stop", { method: "POST", body: JSON.stringify({ endpoint, ...body }) });
+    const left = async () => (await t.query(internal.casePushAlerts.activeRows, { cursor: null })).rows.map((r) => r.caseNumber);
+
+    expect((await stop({ caseNumber: 5 })).status).toBe(400);
+    expect((await stop({ caseNumber: "" })).status).toBe(400);
+    await stop({ caseNumber: "not a number" });
+    expect(await left()).toHaveLength(2);
+    await stop({ caseNumber: CASE });
+    expect(await left()).toEqual([other]);
+    await stop({});
+    expect(await left()).toEqual([]);
   });
 
   it("lets one of two sweeps claim a new status, and puts the old one back when delivery fails", async () => {

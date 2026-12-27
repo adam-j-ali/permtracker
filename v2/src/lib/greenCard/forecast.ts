@@ -36,6 +36,7 @@ import {
   type PlanFigures,
   type QueueDating,
 } from "@/lib/perm";
+import { holdsPermNumber } from "@convex/lib/dolCaseNumber";
 import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
 import { i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
@@ -94,7 +95,7 @@ type CaseFields = GreenCardFields &
   CaseStepCase & { _id: string; i140PremiumProcessing?: boolean | null; i140I907ReceivedDate?: string | null; consularPost?: string | null };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const dateIn = (c: HomeCaseInput, field: string): string | null => {
+export const dateIn = (c: HomeCaseInput, field: string): string | null => {
   const v = c[field];
   return typeof v === "string" && ISO.test(v) ? v : null;
 };
@@ -766,8 +767,8 @@ export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: Compare
   if (!usual) return null;
   const filed = dolFiledDays(c as DolWaitCase)[step];
   const decided = step === "perm" ? firstDate(c, ["eta9089CertificationDate", "eta9089DenialDate"]) : dateIn(c, "pwdDeterminationDate");
-  // DOL's final word with no decision day on the case: its days can't be counted.
-  if (step === "perm" && !decided && c.liveStatus && /certified|denied|withdrawn/i.test(c.liveStatus)) return null;
+  // DOL's final word with no decision day on the case: its days can't be counted. A filed PERM says its wage was issued.
+  if (!decided && (step === "perm" ? /certified|denied|withdrawn/i.test(c.liveStatus ?? "") : holdsPermNumber(c))) return null;
   const own = ownDays(filed ? [filed, filed] : null, decided, ctx.today);
   return own ? compared(own, usual) : null;
 }
