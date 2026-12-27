@@ -22,6 +22,7 @@ import { CaseStep } from "./CaseStep";
 import type { CaseDetailData } from "./case-detail-types";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { O1PeriodNote } from "./O1Note";
+import { AsylumStepWaits } from "./AsylumStepWaits";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { StepInquiryLines } from "./StepInquiryLines";
@@ -39,6 +40,7 @@ const INQUIRY_STEPS: ReadonlySet<string> = new Set(Object.values(MY_ROAD_STEP));
  * each with its receipt number and dates as tiles that open in place. The steps, their fields and their states are the
  * road a person's own case shows (src/lib/myCase/road.ts), without the questions and alerts written to the person. Beside
  * each step USCIS decides, its posted time (src/lib/firmRoadFigures.ts) and, once the account allows it, when it may be decided.
+ * An asylum claim the asylum office still has shows how long each step took for the people who shared theirs.
  * An I-751's 90 days to file and an O-1's period are said by the same rules as on the person's own page, the period as
  * soon as its last day is saved: the extension is due by it whether or not the visa's day was typed. The immigration
  * court, once the case has one, comes after the steps: these kinds have no Green card tab, where the others keep it.
@@ -78,6 +80,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
             <CaseStep key={s.key} caseId={caseId} line={lines.get(s.key)!} mine={false} fields={[...s.numbers, ...s.dates]} today={today} last={i === road.steps.length - 1}>
               {s.key === "i751Filed" && s.state === "now" ? <I751WindowNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "o1Period" ? <O1PeriodNote caseData={caseData} client className="mt-3" /> : null}{" "}
+              {s.key === "asylum" ? <AsylumStepWaits caseData={caseData} className="mt-4" /> : null}{" "}
               {estimated ? <RoadStepEstimate caseData={caseData} step={estimated} client className="mt-3" /> : null}{" "}
               {askAt === s.key ? <SavedFactAsk uses={["clientEstimates"]} className="mt-3" /> : null}{" "}
               <StepInquiryLines inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)} whose="this" markPrivate className="mt-3" />{" "}

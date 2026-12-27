@@ -59,15 +59,17 @@ afterAll(() => db.close());
 
 const get = (qs: string) => new Request(`https://permtracker.app/api/search?${qs}`, { headers: { "x-real-ip": "203.0.113.7" } });
 
-describe("GET /api/search, the immigration courts", () => {
-  beforeEach(() => {
-    vi.stubEnv("SEARCH_API", "on");
-    missing.current = false;
-    resetListPagingForTests();
-    clearSearchAnswers();
-    resetCourtCachesForTests();
-  });
+beforeEach(() => {
+  vi.stubEnv("SEARCH_API", "on");
+  vi.stubEnv("DATABASE_COURTS_LOCAL_PATH", "/courts.db");
+  missing.current = false;
+  fileGone.current = false;
+  resetListPagingForTests();
+  clearSearchAnswers();
+  resetCourtCachesForTests();
+});
 
+describe("GET /api/search, the immigration courts", () => {
   it("counts the decisions grouped as asked, each value named and each court with its page", async () => {
     const r = await GET(get("view=courts&programs=courts&group_by=court"));
     expect(r.status).toBe(200);
@@ -123,14 +125,6 @@ describe("GET /api/search, the immigration courts", () => {
 });
 
 describe("GET /api/search, the court cases one by one", () => {
-  beforeEach(() => {
-    vi.stubEnv("SEARCH_API", "on");
-    vi.stubEnv("DATABASE_COURTS_LOCAL_PATH", "/courts.db");
-    fileGone.current = false;
-    resetListPagingForTests();
-    resetCourtCachesForTests();
-  });
-
   it("lists a court's cases with their names, kept out of search engines", async () => {
     const r = await GET(get("view=court-cases&court_cases=decided&court=MIA"));
     expect(r.status).toBe(200);

@@ -33,7 +33,7 @@ from lib_reported_cases import PREMIUM_FIELDS
 from lib_status_groups import (
     FINAL_GROUPS, canonical_status, dol_final, dol_group, uscis_group,
 )
-from lib_wage import comparable_wage
+from lib_wage import ranged_wage
 
 COLUMNS: tuple[str, ...] = (
     "program", "case_number", "status", "status_group", "is_final", "filed_on", "decided_on", "decided_seen",
@@ -274,7 +274,7 @@ def merge_dol(program: str, case_number: str, *, file: Mapping | None = None, hi
         row["city"] = text(detail.get("city"))
         row["wage"] = number(detail.get("wage"))
         row["wage_unit"] = text(detail.get("wage_unit"))
-        row["wage_yearly"] = comparable_wage(row["wage"], row["wage_unit"])
+        row["wage_yearly"] = ranged_wage(program, row["wage"], row["wage_unit"])
         row["firm"] = text(detail.get("attorney_name"))
         firm_src = text(detail.get("attorney_slug"))
         # PERM's firm pages key its cases by the file's own slug; the other files' spellings reach a page through

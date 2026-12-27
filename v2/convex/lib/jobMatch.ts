@@ -23,7 +23,7 @@ export const ONE_JOB = "o.posted, o.title, o.system, o.board, o.sponsor";
 export const JOB_PLACES = "json_group_array(json_object('place', o.place, 'url', o.url, 'states', o.states, 'us', o.us)) AS places";
 
 export interface JobPlace {
-  /** The place as the posting prints it. */
+  /** The place by its short name (`shortPlace`). */
   place: string | null;
   url: string;
   /** The states and "remote" it names, as ",TX,remote,". */
@@ -32,9 +32,23 @@ export interface JobPlace {
   us: number | null;
 }
 
+/** The country after a place. "Remote, United States" keeps it: there it's the whole place. */
+const COUNTRY = /(Remote)?, (?:United States of America|United States|USA|US)(?=,| \(|$)/g;
+/** The ZIP after a state's code. A postcode abroad has its country after it, so it stays. */
+// eslint-disable-next-line security/detect-unsafe-regex -- fixed counts, one optional part, anchored at the end: linear on any input.
+const ZIP = /(\b[A-Z]{2}) \d{5}(?:-\d{4})?$/;
+
+/** "Chicago, IL 60607, United States" as "Chicago, IL". A posting can name several places in one line, and two that read the same become one. */
+export function shortPlace(place: string): string {
+  const short = (one: string) => one.trim().replace(/\s*,\s*/g, ", ").replace(COUNTRY, (kept, remote) => (remote ? kept : "")).replace(ZIP, "$1");
+  return [...new Set(place.split(";").map(short).filter(Boolean))].join("; ");
+}
+
 /** Those places by name. Sorted here: the database server refuses an ORDER BY inside json_group_array. */
 export const jobPlaces = (cell: unknown): JobPlace[] =>
-  (JSON.parse(String(cell)) as JobPlace[]).sort((a, b) => (a.place ?? "").localeCompare(b.place ?? "") || a.url.localeCompare(b.url));
+  (JSON.parse(String(cell)) as JobPlace[])
+    .map((p) => ({ ...p, place: p.place && shortPlace(p.place) }))
+    .sort((a, b) => (a.place ?? "").localeCompare(b.place ?? "") || a.url.localeCompare(b.url));
 
 /** A title with its slashes, brackets, hyphens and commas as spaces, so every word in it follows one. */
 const TITLE_WORDS = "' ' || replace(replace(replace(replace(replace(title, '/', ' '), '(', ' '), '-', ' '), ',', ' '), '&', ' ')";

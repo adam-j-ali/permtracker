@@ -152,6 +152,9 @@ export function annualFeeBy(c: object): "uscis" | "court" | null {
   return heldInCourt(f) || f.asylumOfficeOutcome === "referred" || f.noticeToAppearDate ? "court" : "uscis";
 }
 
+/** Filed, undecided and still with the asylum office: whoever has the claim is who its annual fee is paid to. */
+export const atAsylumOffice = (c: object): boolean => annualFeeBy(c) === "uscis";
+
 /**
  * What an undecided asylum claim waits for next: a judge's decision once it's in court, else the interview until its
  * day has passed, then the asylum office's decision. Null once it's decided, and where a judge's order is saved with

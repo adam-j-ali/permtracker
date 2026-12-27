@@ -37,18 +37,18 @@ export const MATCH_AMBIGUOUS_OVER = 3;
 
 /**
  * The last day a browser notification or a Telegram follow of a wage request looks for its PERM: the day the wage
- * determination DOL issued on `issuedOn` ("YYYY-MM-DD") expires, by the one rule for it (calculatePWDExpiration).
+ * determination DOL issued on `since` ("YYYY-MM-DD") expires, by the one rule for it (calculatePWDExpiration).
  * Those two channels stop status alerts at the decision, so this is what ends them (convex/lib/caseWatchRules.ts).
  * A seasonal filing looks for its step's own number of days (`windowDays`, src/lib/stepAfter.ts).
  */
-export function matchWindowEnds(issuedOn: string, caseNumber?: string): string {
+export function matchWindowEnds(since: string, caseNumber?: string): string {
   const days = caseNumber ? (stepOf(caseNumber)?.windowDays ?? null) : null;
-  return days === null ? calculatePWDExpiration(issuedOn) : dayFromNumber(dayNumber(issuedOn) + days);
+  return days === null ? calculatePWDExpiration(since) : dayFromNumber(dayNumber(since) + days);
 }
 
 /** True while `today` ("YYYY-MM-DD", Eastern) is on or before the last day to look. */
-export function matchWindowOpen(issuedOn: string, today: string, caseNumber?: string): boolean {
-  return today <= matchWindowEnds(issuedOn, caseNumber);
+export function matchWindowOpen(since: string, today: string, caseNumber?: string): boolean {
+  return today <= matchWindowEnds(since, caseNumber);
 }
 
 const ABBREVIATIONS: Record<string, string> = {

@@ -3,7 +3,7 @@ import "server-only";
 import type { FoundCase } from "@/lib/caseFinder";
 import type { FilingProgram } from "@/lib/filingsByDay";
 import { wageRequestNumber } from "@/lib/caseLinks";
-import { formatWage, looksYearly, LOOKS_YEARLY_SHORT } from "@/lib/wageFormat";
+import { formatWage, withWageNote } from "@/lib/wageFormat";
 
 import { fileOnlyWhere, liveFileCol, liveFileJoins, PROGRAM_FILES } from "@/lib/wageRequestRanges";
 import { rows } from "./client";
@@ -65,7 +65,7 @@ function wageText(wage: number | null, unit: string | null): string | null {
   const w = wage === null || wage === undefined ? null : Number(wage);
   const text = formatWage(w, unit);
   if (!text) return null;
-  return looksYearly(w, unit) ? `${text} (${LOOKS_YEARLY_SHORT})` : text;
+  return withWageNote(text, w, unit);
 }
 
 function toCase(r: Row): FoundCase {

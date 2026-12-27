@@ -15,5 +15,5 @@ export const LONG_WAIT_SPANS = [6, 12, 24] as const;
 export const longWaitsSpan = (months: number) => (months === 12 ? "a year" : months === 24 ? "2 years" : `${months} months`);
 
 export const longWaitsQuestion = (form: string, months = 12) => `How many ${form}s have waited over ${longWaitsSpan(months)}?`;
-export const longWaitsAnswer = (form: string, w: LongWaitsFigure, months = 12, cases = withIoeNumbers(`${form}s`)) =>
-  `About ${about(w.overYear)} ${cases} filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;
+export const longWaitsAnswer = (form: string, w: LongWaitsFigure, months = 12) =>
+  `About ${about(w.overYear)} ${withIoeNumbers(`${form}s`)} filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;

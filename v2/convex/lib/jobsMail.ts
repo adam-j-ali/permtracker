@@ -35,6 +35,8 @@ const SPONSOR_LINE = {
 
 /** "December 19". */
 const dayWords = (iso: string): string => (longDate(iso) ?? iso).replace(/, \d{4}$/, "");
+/** "Dec 26" with a space no line breaks at. */
+const oneLine = (day: string): string => day.replace(" ", "\u00a0");
 const openJobsUrl = (pageUrl: string): string => `${pageUrl}#jobs-h`;
 
 export function newJobsMail(a: {
@@ -71,7 +73,7 @@ export function newJobsMail(a: {
       line,
       parts: [
         {
-          items: items.map(({ place, posted, ...i }) => ({ ...i, over: [place, posted ? `Posted ${posted}` : null].filter(Boolean).join(" · ") })),
+          items: items.map(({ place, posted, ...i }) => ({ ...i, over: [place, posted ? `Posted ${oneLine(posted)}` : null].filter(Boolean).join(" · ") })),
           ...(rest > 0 ? { link: { href: all, label: more } } : {}),
         },
       ],

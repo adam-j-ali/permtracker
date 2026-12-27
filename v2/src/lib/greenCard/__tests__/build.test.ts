@@ -415,7 +415,7 @@ describe("the account's alerts, as the home lists them", () => {
       "Example Co, new H-1B filings",
       "Receipt block IOE09",
       "Receipt blocks that moved, daily",
-      "I-765s filed online in October 2026",
+      "I-765s filed in October 2026",
       "USCIS's posted time for the N-400",
       "TPS notices for Haiti",
     ]);

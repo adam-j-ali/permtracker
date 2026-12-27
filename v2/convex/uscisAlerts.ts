@@ -111,7 +111,6 @@ import { longDate } from "./lib/months";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
-import { HELD_IOE_OFFICE } from "./lib/heldMailWords";
 
 const log = createLogger("UscisAlerts");
 
@@ -137,10 +136,9 @@ function unsubscribeSecret(): string {
   return secret;
 }
 
-/** The office a receipt's three letters name, from USCIS's glossary, or null. For the confirming email alone. */
+/** The office a receipt's three letters name, from USCIS's glossary, or null. */
 function officeOf(receipt: string): string | null {
-  const letters = receipt.slice(0, 3);
-  return letters === "IOE" ? HELD_IOE_OFFICE : (RECEIPT_PREFIXES[letters]?.name ?? null);
+  return RECEIPT_PREFIXES[receipt.slice(0, 3)]?.name ?? null;
 }
 
 const replyValidator = v.object({

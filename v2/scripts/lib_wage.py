@@ -60,6 +60,13 @@ def annualised(wage: float | None, unit: str | None) -> float | None:
     return w * period["perYear"]
 
 
+def ranged_wage(program: str, wage: float | None, unit: str | None) -> float | None:
+    """`comparable_wage` inside the plausible yearly band of its file, else None: what sorts, filters and averages read."""
+    yearly = comparable_wage(wage, unit)
+    lowest, highest = PERM_BAND if program == "perm" else FLAG_BAND
+    return yearly if yearly is not None and lowest <= yearly <= highest else None
+
+
 def comparable_wage(wage: float | None, unit: str | None) -> float | None:
     """`comparableWage` in src/lib/wageFormat.ts: the figure one row's wage compares with another's by, yearly. A row
     with no unit is yearly already (the PERM file stores it so); scripts/data/wage_cases.json holds both halves."""

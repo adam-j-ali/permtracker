@@ -53,6 +53,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getUscisProcessingTimes: { js: "processingTimes", py: "processing_times" },
   getLcaWages: { js: "lcaWages", py: "lca_wages" },
   getWageLevels: { js: "wageLevels", py: "wage_levels" },
+  getUscisAsylum: { js: "asylumFigures", py: "asylum_figures" },
   getUscisRelatives: { js: "i130Figures", py: "i130_figures" },
   getUscisDecisions: { js: "decisions", py: "decisions" },
   getUscisMonthSoFar: { js: "monthSoFar", py: "month_so_far" },

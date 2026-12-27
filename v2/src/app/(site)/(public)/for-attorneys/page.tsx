@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 
 import { StakesSection, SecuritySection, CTASection } from "@/components/home";
+import { AttorneyFilmBand } from "@/components/home/AttorneyFilmBand";
 import { AttorneyHero } from "@/components/home/AttorneyHero";
 import { AttorneyTour } from "@/components/home/AttorneyTour";
 import { FirmSiteSection } from "@/components/home/FirmSiteSection";
@@ -12,7 +13,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
- * The practitioner pitch, on its own page: the app itself, page by page, then
+ * The practitioner pitch, on its own page: the film, the app itself, page by page, then
  * the stakes and the security table, addressed to attorneys and paralegals.
  * The homepage leads with the person waiting on a case and links here.
  *
@@ -42,6 +43,7 @@ export default function ForAttorneysPage() {
   return (
     <>
       <AttorneyHero />
+      <AttorneyFilmBand />
       <AttorneyTour />
       {/* What DOL calls a job, for the person preparing the case: moved here from the homepage (Dec 2 2026), which
           leads with the steps people wait on. */}

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "@/lib/alertChannels";
 import { convexSiteUrl } from "@/lib/convexSite";
 import type { DolQueue } from "@convex/lib/mailKinds";
-import { lookFor, stepAfter } from "@/lib/stepAfter";
+import { lookFor, onceActed, stepAfter } from "@/lib/stepAfter";
 import { cn } from "@/lib/utils";
 
 /**
@@ -125,7 +125,7 @@ export function CaseTelegramAlert({
         afterIssue && step
           ? `Our Telegram bot sends one message for each ${step.nextNoun} that may follow this ${step.first}, ${lookFor(step, expires)}.`
           : step
-          ? `Our Telegram bot sends one message minutes after DOL's status for this ${step.first} changes, and once ${step.done}, one for each ${step.nextNoun} that may follow it.`
+          ? `Our Telegram bot sends one message minutes after DOL's status for this ${step.first} changes, and ${onceActed(step)}one for each ${step.nextNoun} that may follow it.`
           : "Our Telegram bot sends one message minutes after DOL's status for this case changes."
       }
       className={className}

@@ -599,6 +599,28 @@ const SAMPLE_I130 = {
   unreadable: [],
 };
 
+const sampleAsylumCounts = (cases: number) => ({
+  waiting: [{ asOf: "2023-09-30", cases: cases - 1_000 }, { asOf: "2024-12-31", cases }],
+  quarter: { filed: 900, finished: 400, granted: 100, deniedOrReferred: 100, closed: 200 },
+});
+const SAMPLE_ASYLUM = {
+  byOffice: {
+    from: "2024-10-01",
+    to: "2024-12-31",
+    readOn: AS_OF,
+    sourceFile: "sample.xlsx",
+    all: sampleAsylumCounts(10_000),
+    offices: [{ id: "sample-city", name: "Sample City", ...sampleAsylumCounts(10_000) }],
+  },
+  reportedWaits: {
+    builtOn: AS_OF,
+    steps: [{ id: "filedToInterview", label: "Filing to interview", medianWeeks: 100, people: 20 }],
+    offices: [{ id: "sample-city", name: "Sample City", steps: [{ id: "filedToInterview", medianWeeks: 90 }] }],
+    outcomes: { asOf: AS_OF, decisions: 20, granted: 8, referredToJudge: 8, denied: 4 },
+  },
+  unreadable: [],
+};
+
 const SAMPLE_I140 = {
   quarter: {
     fiscalQuarter: "FY2026 Q3",
@@ -819,6 +841,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "uscis" && second === "h1b-limit") return { ok: true, data: sampleH1bLimit(), meta: meta("/tools/h1b-six-year-limit") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
   if (head === "uscis" && second === "figures") return { ok: true, data: SAMPLE_QUARTERLY, meta: meta("/uscis-processing-times/i-918#u-decisions", "2026-06-30") };
+  if (head === "uscis" && second === "asylum") return { ok: true, data: SAMPLE_ASYLUM, meta: meta("/uscis-processing-times/i-589", "2024-12-31") };
   if (head === "uscis" && second === "i130") return { ok: true, data: SAMPLE_I130, meta: meta("/uscis-processing-times/i-130", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };

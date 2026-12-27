@@ -55,6 +55,11 @@ def main() -> int:
         check(False, "a bundle whose columns changed is refused, naming the missing one")
     except vs.Refused as e:
         check("decision_date" in str(e), "a bundle whose columns changed is refused, naming the missing one")
+    try:
+        vs.parse_officers(dict(officers_b, heads=[("OUTCOME" if h == "CASE DECISION" else h) for h in officers_b["heads"]]))
+        check(False, "a renamed column of the officer lookup is refused, never read as empty")
+    except vs.Refused as e:
+        check("decision" in str(e), "a renamed column of the officer lookup is refused, never read as empty")
     vs.CASE_FLOOR = 100
     try:
         vs.parse_cases(cases_b)

@@ -72,6 +72,7 @@ for call, want in [
     (lambda: figures.decisions("I-485", "2026-11"), "/v1/uscis/decisions?form=I-485&time=2026-11"),
     (lambda: figures.i140_figures(), "/v1/uscis/i140"),
     (lambda: figures.i485_figures(), "/v1/uscis/i485"),
+    (lambda: figures.asylum_figures(), "/v1/uscis/asylum"),
     (lambda: figures.consulates(), "/v1/consulates"),
     (lambda: figures.consulate("mumbai"), "/v1/consulates/mumbai"),
     (lambda: figures.timelines(office="SFV"), "/v1/timelines?office=SFV"),

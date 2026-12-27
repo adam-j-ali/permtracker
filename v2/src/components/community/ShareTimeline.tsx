@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { CheckIcon, ImageSquareIcon, WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { formTimeline, openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
+import { ASYLUM_REPORTED_HREF } from "@/components/uscis/AsylumWaits";
 import { TimelineQuestions } from "./TimelineQuestions";
 import { TimelineStanding } from "./TimelineStanding";
 import {
@@ -80,7 +82,8 @@ import {
  *
  * - `asylum` offers an asylum timeline beside a job and family, once ASYLUM_TIMELINES_OPEN is on. It's kept under a key
  *   of its own, so a person can have both kinds: picking the other kind opens the one this browser saved, and a save
- *   never writes over it. An asylum timeline is never listed, so it has no link to copy, no standing and no picture.
+ *   never writes over it. An asylum timeline is never listed: it links the totals it counts in where another copies its
+ *   link, and has no standing and no picture.
  * - The same choice offers each form that can be shared on its own (`openForms`), each under its own key. A `road` whose
  *   basis is one of these kinds (that form's own page, a person's own asylum case) holds that kind alone.
  *
@@ -482,7 +485,11 @@ export function ShareTimeline({
 
         {saved && key ? (
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-border pt-4">
-            {kind === "asylum" ? null : (
+            {kind === "asylum" ? (
+              <Link href={ASYLUM_REPORTED_HREF} className="link inline-flex min-h-11 basis-full items-center text-base font-semibold">
+                What everyone&apos;s asylum dates add up to
+              </Link>
+            ) : (
               <Button type="button" variant="outline" onClick={async () => flash("link", await copy(`${SITE_URL}${formPage ? `/uscis-processing-times/${formPage.toLowerCase()}` : sharePath}`))}>
                 {copied === "link" ? "Link copied" : `Copy the link to ${formPage ? `the ${formPage} page` : shareLabel}`}
               </Button>

@@ -635,7 +635,7 @@ SPECS: dict[str, Spec] = {s.slug: s for s in (
     ),
     Spec(
         slug="uscis-online-decided-by-month",
-        title="USCIS online filings decided, by form and receipt month (sample)",
+        title="USCIS cases decided, by form and receipt month (sample of IOE receipt numbers)",
         summary="For each USCIS form's cases whose receipt numbers start with IOE, and each month USCIS received them, "
                 "how many cases USCIS's public Case Status page shows as approved, denied, closed, withdrawn or still "
                 "open. Each is given as a count and a share, and the decided and approved shares carry a 95% range. No "
@@ -675,9 +675,8 @@ SPECS: dict[str, Spec] = {s.slug: s for s in (
         keywords=("USCIS", "case status", "processing times", "I-485", "I-765", "immigration", "green card",
                   "receipt number"),
         made=(
-            "Each day we check a spread of receipt numbers on USCIS's public Case Status page and record the status "
-            "it shows. Numbers are drawn at random across each month's range, and the newest numbers are also checked "
-            "one by one. A number counts once, at the newest status we saw for it. We then count each month's cases "
+            "The figures are read from USCIS's public Case Status page, for receipt numbers drawn at random across each "
+            "month's range. A number counts once, at the newest status seen for it. Each month's cases are then counted "
             "by form and status.",
             "A month is counted in full once every IOE receipt number in its range has been checked: its shares "
             "are then counts. Before that, a month is sampled, each share is weighted to the size of each part of the "
@@ -823,8 +822,8 @@ def uscis_facts(rows: list[dict], doc: dict) -> Facts:
     f = Facts(f"receipt months {month_words(months[0])} to {month_words(months[-1])} as the sample stood on "
               f"{day_words(str(doc['as_of']))}", months[0], months[-1], f"Cases: {n(cases)}")
     if full and sampled and sampled[-1] < full[0]:
-        f.made.append(f"In this copy the {len(sampled)} months up to {month_words(sampled[-1])} are sampled, and the "
-                      f"{len(full)} months from {month_words(full[0])} on are counted in full.")
+        f.made.append(f"In this copy {count_of(len(sampled), 'month is', 'months are')} sampled, up to {month_words(sampled[-1])}, and "
+                      f"{count_of(len(full), 'month is', 'months are')} counted in full, from {month_words(full[0])} on.")
     elif full and sampled:
         f.made.append(f"In this copy {len(sampled)} months are sampled and {len(full)} are counted in full; the "
                       "counted_in_full column says which.")

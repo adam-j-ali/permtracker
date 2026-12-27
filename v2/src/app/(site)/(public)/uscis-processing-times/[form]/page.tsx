@@ -180,7 +180,8 @@ import { I130Offices } from "@/components/uscis/I130Offices";
 import { ASYLUM_BY_OFFICE_ID, ASYLUM_BY_OFFICE_LABEL, AsylumByOffice } from "@/components/uscis/AsylumByOffice";
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
-import { ASYLUM_REPORTED_ID, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
+import { ASYLUM_INVITED_LABEL, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
+import { ASYLUM_REPORTED_ID } from "@/components/uscis/AsylumWaits";
 import { openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { upperFirst } from "@convex/lib/format";
@@ -1228,7 +1229,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(formList?.open ? [{ id: FORM_LIST_ID, label: "Shared timelines" }] : []),
-    ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: ASYLUM_REPORTED_LABEL }] : []),
+    ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: asylumFigures ? ASYLUM_REPORTED_LABEL : ASYLUM_INVITED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(page.form === "I-589" ? [{ id: ASYLUM_BY_OFFICE_ID, label: ASYLUM_BY_OFFICE_LABEL }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
