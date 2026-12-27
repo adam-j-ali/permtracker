@@ -172,7 +172,11 @@ export const runDeadlineReminders = internalAction({
       }
     }
 
-    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) });
+    // A scheduled run that throws is written down nowhere we read, so a failed read is recorded before it stops the run.
+    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) }).catch(async (error: unknown) => {
+      await recordError(ctx, "cron", "deadlineDigest.read", error);
+      throw error;
+    });
 
     let processed = 0;
     const emailWorthy: Array<{
