@@ -44,12 +44,12 @@ export function recruitmentEndEvents(c: object): { label: string; date: string }
   return typeof end === "string" && end !== "" ? [{ label: "Last day of recruitment", date: end }] : [];
 }
 
-/** The first day the PERM can be filed, once every recruitment day is in, and the last, from the first step on. Null once
- *  it's filed, before recruitment begins, and while the days leave none to file on. */
-export function permFilingDays(c: object): { opens?: string; closes?: string } | null {
+/** The first day the PERM can be filed, once every recruitment day is in; the soonest it could be by the ones in so far;
+ *  and the last, from the first step on. Null once it's filed, before recruitment begins, and while the days leave none. */
+export function permFilingDays(c: object): { opens?: string; soonest?: string; closes?: string } | null {
   if (eta9089Filed(c as FiledInput)) return null;
-  const { opens, closes, noDayToFile } = standingOf(c);
-  return noDayToFile || (!opens && !closes) ? null : { opens, closes };
+  const { opens, soonest, closes, noDayToFile } = standingOf(c);
+  return noDayToFile || (!soonest && !closes) ? null : { opens, soonest, closes };
 }
 
 export function permFilingEvents(c: object): { label: string; date: string }[] {

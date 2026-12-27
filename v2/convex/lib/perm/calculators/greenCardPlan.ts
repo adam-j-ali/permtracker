@@ -301,8 +301,8 @@ export interface PlanInput {
    * typed is done, never drawn as still waiting.
    */
   reached?: Milestone;
-  /** The first and last day the PERM can be filed, by the case's own recruitment: its filing is never dated outside them. */
-  filing?: { opens?: string; closes?: string };
+  /** The soonest and last day the PERM can be filed, by the case's own recruitment: its filing is never dated outside them. */
+  filing?: { soonest?: string; closes?: string };
 }
 
 export type StepState = 'done' | 'now' | 'ahead';
@@ -519,9 +519,9 @@ function checkKnown(known: PlanInput['known']): string[] {
 }
 
 /** The PERM's filing inside the days the case's own recruitment leaves for it; a last day already gone holds nothing. */
-function insideFilingDays(r: DayRange, { opens, closes }: NonNullable<PlanInput['filing']>, today: string): DayRange {
+function insideFilingDays(r: DayRange, { soonest, closes }: NonNullable<PlanInput['filing']>, today: string): DayRange {
   const hold = (d: string) => {
-    const from = opens && d < opens ? opens : d;
+    const from = soonest && d < soonest ? soonest : d;
     return closes && closes >= today ? earlier(from, closes) : from;
   };
   return { low: hold(r.low), mid: hold(r.mid), high: hold(r.high) };

@@ -60,9 +60,9 @@ describe('buildPlan', () => {
     const usual = filed();
 
     it('never dates the filing before the first of them or after the last', () => {
-      const [opens, closes] = ['2026-11-20', '2026-12-15'];
-      expect(usual.low < opens && usual.high > closes).toBe(true);
-      expect(filed({ opens, closes })).toMatchObject({ low: opens, high: closes });
+      const [soonest, closes] = ['2026-11-20', '2026-12-15'];
+      expect(usual.low < soonest && usual.high > closes).toBe(true);
+      expect(filed({ soonest, closes })).toMatchObject({ low: soonest, high: closes });
       expect(filed({ closes })).toMatchObject({ low: usual.low, high: closes });
     });
 

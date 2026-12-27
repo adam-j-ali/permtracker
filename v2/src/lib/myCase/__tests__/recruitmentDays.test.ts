@@ -39,7 +39,10 @@ describe("the days a PERM can be filed, on a person's own road", () => {
   });
 
   it("gives the last day from the first step on, and no first day while a day is missing", () => {
-    expect(permFilingDays({ ...DAYS, noticeOfFilingEndDate: undefined })).toEqual({ opens: undefined, closes });
+    const missing = { ...DAYS, noticeOfFilingEndDate: undefined };
+    // The job order still ends last, so the day it leaves is already the soonest the PERM could be filed.
+    expect(permFilingDays(missing)).toEqual({ opens: undefined, soonest: opens, closes });
+    expect(onTimeline(missing).map(([label]) => label)).not.toContain(FIRST);
   });
 
   it("gives neither before recruitment, once the PERM is filed, or when the days leave none", () => {
