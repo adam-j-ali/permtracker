@@ -4,7 +4,7 @@ seoTitle: "PERM Process 2026: Steps and Timeline"
 seoDescription: "The PERM process step by step: the wage request, recruitment, the ETA 9089, DOL's review and the I-140, with how long each takes now and every deadline."
 description: "PERM runs in four steps: the wage request, recruitment, DOL's review and the I-140. See who does each one, how long it takes now, and the dates to meet."
 date: "2026-02-07"
-updated: "2026-12-25"
+updated: "2026-12-27"
 tags: ["perm", "guide", "comprehensive", "strategy", "2026", "best-practices"]
 category: "start"
 published: true
@@ -16,9 +16,9 @@ imageCredit: "Photo: G. Edward Johnson / Wikimedia Commons, CC BY 4.0"
 imageSource: "https://commons.wikimedia.org/wiki/File:Department_of_Labor_sign_Washington_DC_2025-02-07_15-38-08.jpg"
 ---
 
-New to PERM? [How PERM works, in pictures](/how-perm-works) walks the same road with drawings.
+PERM is how an employer shows the Department of Labor (DOL) that it looked for a US worker for a job and couldn't find one, before it sponsors someone for a green card.
 
-PERM is how an employer shows the Department of Labor (DOL) that it looked for a US worker for a job and couldn't find one, before it sponsors someone for a green card. The employer does all the filing. If you're the worker, PERM Tracker's free [case check](/perm-case-status) shows where your case is, and this guide says what's happening at each step.
+The employer does all the filing. If you're the worker, PERM Tracker's free [case check](/perm-case-status) shows where your case is, and this guide says what's happening at each step. If all of it is new, [How PERM works, in pictures](/how-perm-works) walks the same road with drawings.
 
 ## The four steps, and how long each takes now
 
@@ -54,23 +54,17 @@ The determination prints an expiry date, between 90 days and a year after it's i
 
 Now the employer advertises the job and keeps a record of everyone who answers. The rules are in [20 CFR 656.17](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17) and [656.10(d)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10).
 
-<StepByStep>
-  <Step number={1} title="A job order with the state">
-    It runs with the state workforce agency for 30 days.
-  </Step>
-  <Step number={2} title="Two Sunday newspaper ads">
-    They run on two different Sundays. A professional journal can stand in for one of them when the job asks for both experience and an advanced degree, and a journal is where that job would normally be advertised.
-  </Step>
-  <Step number={3} title="A notice at the workplace">
-    It's posted for 10 business days in a row, and sent through any in-house media the employer normally uses for openings like this one. Where a union represents the job, the notice goes to the union.
-  </Step>
-  <Step number={4} title="Three more steps, for a professional job">
-    The employer picks three from a list of ten, such as its own website, a job search website or a job fair. The [recruitment checklist](/guides/perm-recruitment-checklist) has all ten, with the proof each one needs.
-  </Step>
-  <Step number={5} title="The recruitment report">
-    It says what was done, how many people applied, and the lawful, job-related reason each US worker was turned down.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "bell", words: "A job order with the state", note: "It runs with the state workforce agency for 30 days" },
+    { picture: "news", words: "Two Sunday newspaper ads", note: "On two different Sundays" },
+    { picture: "employer", words: "A notice at the workplace", note: "Posted for 10 business days in a row, and in any in-house media the employer normally uses. Where a union represents the job, it goes to the union" },
+    { picture: "signpost", words: "Three more steps, for a professional job", note: "Picked from a list of ten, such as the employer's website, a job search website or a job fair" },
+    { picture: "folder", words: "The recruitment report", note: "What was done, how many people applied, and the lawful, job-related reason each US worker was turned down" }
+  ]}
+/>
+
+A professional journal can stand in for one Sunday ad when the job asks for both experience and an advanced degree, and a journal is where that job would normally be advertised. The [recruitment checklist](/guides/perm-recruitment-checklist) has all ten extra steps, with the proof each one needs.
 
 ### When the PERM can be filed
 
@@ -99,14 +93,19 @@ The day it's filed becomes the worker's **priority date**, their place in line f
 
 <DolNow />
 
-A case can sit at "Analyst Review" for months with nothing wrong. DOL works through cases in the order they were filed, and [the backlog page](/perm-queue) shows which month it's on today. From there, DOL does one of four things:
+A case can sit at "Analyst Review" for months with nothing wrong. DOL works through cases in the order they were filed, and [the backlog page](/perm-queue) shows which month it's on today.
 
-| What DOL does | What comes next |
-|---|---|
-| Certifies it | The employer files the I-140 before the certification expires |
-| Asks for documents, in an RFI or an audit | The employer answers by the date in the letter. [What to do](/guides/perm-rfi-issued-what-to-do) |
-| Orders supervised recruitment | The employer recruits again, under DOL's direction. [What follows](/perm-rfi-audit/supervised-recruitment) |
-| Denies it | The employer can ask for reconsideration, or appeal, within 30 days. [The choices](/guides/perm-denied-what-happens-next) |
+<Fork
+  ask="What does DOL do next?"
+  ways={[
+    { when: "Certifies it", then: "The employer files the I-140", note: "Before the certification expires", tint: "good", picture: "certificate" },
+    { when: "Asks for documents", then: "The employer answers", note: "By the date in the letter. It's called an RFI or an audit", tint: "wait", picture: "folder" },
+    { when: "Orders supervised recruitment", then: "The employer recruits again", note: "Under DOL's direction", tint: "wait", picture: "news" },
+    { when: "Denies it", then: "The employer can ask again, or appeal", note: "Within 30 days", tint: "bad", picture: "gavel" }
+  ]}
+/>
+
+There's a guide for each harder turn: [an RFI](/guides/perm-rfi-issued-what-to-do), [supervised recruitment](/perm-rfi-audit/supervised-recruitment) and [a denial](/guides/perm-denied-what-happens-next).
 
 ### What gets a case denied
 
@@ -122,8 +121,18 @@ With the PERM certified, the employer files Form I-140 with USCIS. The certifica
 
 USCIS checks two things above all:
 
-- **The employer can pay the wage** from the priority date on. USCIS looks at what the worker's already paid, the company's net income, and its net current assets. Net current assets are current assets minus current liabilities, taken from the balance sheet, which is Schedule L on a corporation's [Form 1120](https://www.irs.gov/pub/irs-pdf/f1120.pdf). [USCIS's policy manual](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-4) has the detail.
-- **The worker met the job's requirements** by the priority date, shown with degrees and experience letters.
+<SideBySide
+  sides={[
+    { name: "The employer can pay", picture: "coins" },
+    { name: "The worker qualified", picture: "certificate" }
+  ]}
+  rows={[
+    { what: "When", cells: ["From the priority date on", "By the priority date"] },
+    { what: "What shows it", cells: ["What the worker's already paid, the company's net income, and its net current assets", "Degrees and experience letters"] }
+  ]}
+/>
+
+Net current assets are current assets minus current liabilities. They come from the balance sheet, which is Schedule L on a corporation's [Form 1120](https://www.irs.gov/pub/irs-pdf/f1120.pdf). [USCIS's policy manual](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-4) has the detail.
 
 Premium processing gets an answer within 15 business days for an extra fee. For how long it takes without that, see [I-140 processing times](/uscis-processing-times/i-140).
 
@@ -146,7 +155,14 @@ Miss one of these and the step has to start over, or the case ends.
 
 ## EB-2 or EB-3?
 
-The job's requirements decide it. EB-2 takes a job that needs a master's degree, or a bachelor's and five years of experience after it. EB-3 takes a job that needs a bachelor's degree, two years of training or experience, or less. The worker has to meet whichever the PERM asks for.
+The job's requirements decide it, and the worker has to meet whichever the PERM asks for.
+
+<SideBySide
+  sides={[{ name: "EB-2" }, { name: "EB-3" }]}
+  rows={[
+    { what: "The job needs", cells: ["A master's degree, or a bachelor's and five years of experience after it", "A bachelor's degree, two years of training or experience, or less"] }
+  ]}
+/>
 
 It matters because each category has its own line, and which one is shorter depends on the worker's country of birth and changes over time. [Compare the two lines for your country](/tools/eb2-vs-eb3).
 
@@ -154,8 +170,18 @@ It matters because each category has its own line, and which one is shorter depe
 
 One new rule is final and starts in February. The other is still a proposal.
 
-- **Higher wage levels from February 9, 2027:** DOL's [final wage rule](/blog/final-h1b-perm-wage-rule) raises all four levels for wage requests submitted from that day.
-- **New recruitment rules, proposed:** DOL [published a rewrite](/blog/proposed-perm-rule-rin-1205-ac29) on November 17, 2026. Nothing changes until a final rule takes effect.
+<EventLine
+  events={[
+    { when: "November 17, 2026", what: "DOL published a rewrite of the recruitment rules. Nothing changes until a final rule takes effect", tint: "wait" },
+    { when: "February 9, 2027", what: "All four wage levels go up, for wage requests submitted from that day", tint: "good" }
+  ]}
+  kinds={[
+    { tint: "wait", means: "Proposed" },
+    { tint: "good", means: "Final" }
+  ]}
+/>
+
+Read more on [the final wage rule](/blog/final-h1b-perm-wage-rule) and [the proposed recruitment rules](/blog/proposed-perm-rule-rin-1205-ac29).
 
 ## If you manage PERM cases
 
@@ -186,6 +212,8 @@ This short film shows how to look up a PERM case on PERM Tracker, see where DOL'
 
 All of this comes from [20 CFR Part 656](https://www.ecfr.gov/current/title-20/chapter-V/part-656).
 
+<FinePrint summary="Which section covers what">
+
 | Section | What it covers |
 |---|---|
 | [656.10](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10) | General instructions, with the notice at the workplace |
@@ -196,5 +224,7 @@ All of this comes from [20 CFR Part 656](https://www.ecfr.gov/current/title-20/c
 | [656.26](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.26) | Appeals |
 | [656.30](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30) | How long a certification lasts |
 | [656.40](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40) | The prevailing wage |
+
+</FinePrint>
 
 This is general information, not legal advice. The attorney on the case knows its facts.
