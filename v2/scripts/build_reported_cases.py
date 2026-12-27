@@ -899,6 +899,33 @@ def chunks(items: list, size: int) -> list[list]:
     return [items[i:i + size] for i in range(0, len(items), size)] or [[]]
 
 
+# The pages a build couldn't refresh, owed until a refresh succeeds: one may hold a figure that has to come down.
+OWED_DOC = "reported_cases_owed"
+OWED_RED_SECONDS = 3600
+
+
+def refresh_pages(db, offices: list[str], posts: list[str]) -> tuple[str, bool]:
+    """Ask the site to refresh the pages the list is on, with these offices' and consulates' and any still owed. What to
+    note, and whether the debt is old enough that the run must end red."""
+    from itertools import zip_longest
+    from lib_db import read_doc, write_doc
+    from lib_policy_feed import expire_policy_page
+    owed = read_doc(db, OWED_DOC) or {}
+    offices = sorted({*offices, *owed.get("offices", [])})
+    posts = sorted({*posts, *owed.get("posts", [])})
+    since = owed.get("since") or int(time.time())
+    # Written first, so a run stopped partway still owes it.
+    write_doc(db, OWED_DOC, {"since": since, "offices": offices, "posts": posts})
+    ok = True
+    # One call unless more offices or consulates moved than the route takes in one (MAX_OFFICES, MAX_POSTS).
+    for o, p in zip_longest(chunks(offices, 120), chunks(posts, 200), fillvalue=[]):
+        ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p}) is not False and ok
+    if not ok:
+        return "the pages weren't refreshed; the next run asks again", time.time() - since >= OWED_RED_SECONDS
+    write_doc(db, OWED_DOC, {})
+    return f"refreshed the list's pages{' and ' + ', '.join(offices) if offices else ''}", False
+
+
 @contextlib.contextmanager
 def one_build_at_a_time():
     """Wait for a build already running on this machine: two at once, each from its own caller, only slowed each other,
@@ -932,7 +959,11 @@ def build(a: argparse.Namespace) -> int:
         digest = shared_digest(shared) if shared is not None else ""
         if a.if_shared_changed and (read_doc(db, SHARED_DOC) or {}).get("digest") == digest:
             print("nothing shared on the site changed since the last build", flush=True)
-            return 0
+            if not read_doc(db, OWED_DOC):
+                return 0
+            note, late = refresh_pages(db, [], [])
+            record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=0, note=note, started_at=started)
+            return int(late)
         sources = read_sources(db, shared)
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
@@ -984,19 +1015,14 @@ def build(a: argparse.Namespace) -> int:
         notes = [line] if reports is not None else [line, "Convex sent no consulate reports: their figures kept"]
         offices = sorted(changed.offices | {k.split(":", 1)[1] for k in moved if k.startswith("office:")})
         posts = refreshed_posts(moved, bodies)
-        if changed.anything or offices or moved:
-            from lib_policy_feed import expire_policy_page
-            from itertools import zip_longest
-            ok = True
-            # One call unless more offices or consulates moved than the route takes in one (MAX_OFFICES, MAX_POSTS).
-            for o, p in zip_longest(chunks(offices, 120), chunks(posts, 200), fillvalue=[]):
-                ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p}) and ok
-            notes.append(f"refreshed the list's pages{' and ' + ', '.join(offices) if offices else ''}"
-                         if ok else "the pages weren't refreshed; their own window will")
+        late = False
+        if changed.anything or offices or moved or read_doc(db, OWED_DOC):
+            note, late = refresh_pages(db, offices, posts)
+            notes.append(note)
         if digest:
             write_doc(db, SHARED_DOC, {"digest": digest})
-        record_run(db, SCRIPT, status="ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
-        return 0
+        record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
+        return int(late)
     except Exception as e:  # noqa: BLE001
         msg = f"{type(e).__name__}: {str(e)[:300]}"
         print(f"::error::{msg}", flush=True)
