@@ -39,15 +39,16 @@ export const PART_COLORS = ["var(--chart-orange)", "var(--chart-sage)", "var(--c
 
 /** Each part's own figure in a line, for the note under one that holds several: "Relief granted 25, Protection granted 0". */
 export const figuresOf = (parts: readonly Pick<RingPart, "label" | "value">[], say: (value: number) => string = formatInt): string =>
-  parts.map((p) => `${p.label}\u00a0${say(p.value)}`).join(", ");
+  parts.map((p) => `${p.label}\u00a0${say(p.value).replaceAll(" ", "\u00a0")}`).join(", ");
 
 /**
  * Parts held to what a ring can show: past five, the smallest are one part, named by how many it holds ("3 other
- * stages"), with each one's own figure under it.
+ * stages"), with each one's own figure under it. A plain part (`rest`) goes in it first, or two plain parts would sit
+ * side by side.
  */
 export function joinSmallest(parts: readonly RingPart[], noun: string, say?: (value: number) => string): readonly RingPart[] {
   if (parts.length <= MOST_PARTS) return parts;
-  const kept = new Set([...parts].sort((a, b) => b.value - a.value).slice(0, MOST_PARTS - 1));
+  const kept = new Set(parts.filter((p) => !p.rest).sort((a, b) => b.value - a.value).slice(0, MOST_PARTS - 1));
   const joined = parts.filter((p) => !kept.has(p));
   return [
     ...parts.filter((p) => kept.has(p)),
