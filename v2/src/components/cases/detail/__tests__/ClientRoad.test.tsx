@@ -5,7 +5,7 @@ import type { Id } from "@convex/_generated/dataModel";
 
 const estimate = vi.hoisted(() => vi.fn(() => null));
 const inquiries = vi.hoisted(() => vi.fn((_c: unknown) => []));
-vi.mock("../MyCaseDetails", () => ({ FieldEditor: () => null, Tile: () => null }));
+vi.mock("../CaseField", () => ({ Facts: () => null }));
 vi.mock("../RoadStepEstimate", () => ({ RoadStepEstimate: estimate }));
 const use = vi.hoisted(() => ({ on: false, ask: false }));
 vi.mock("@/hooks/useSavedFactUse", () => ({ useSavedFactUse: (u: string) => (u === "clientEstimates" ? use : { on: false, ask: false }) }));

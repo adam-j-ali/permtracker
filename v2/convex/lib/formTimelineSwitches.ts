@@ -18,7 +18,7 @@ export const AFTER_CARD_TIMELINES_OPEN = true as boolean;
 export const AFTER_CARD_OFFICE_OPEN = true as boolean;
 
 /**
- * Whether a TPS or a DACA case can be shared on its own. Off until the Privacy Policy says so; while off, both are refused and
- * shown nowhere, as AFTER_CARD_TIMELINES_OPEN says above.
+ * Whether a TPS or a DACA case can be shared on its own, as the Privacy Policy says. While off, both are refused and shown
+ * nowhere, as AFTER_CARD_TIMELINES_OPEN says above.
  */
-export const STATUS_TIMELINES_OPEN = false as boolean;
+export const STATUS_TIMELINES_OPEN = true as boolean;

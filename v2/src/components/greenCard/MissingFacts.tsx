@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import type { Id } from "@convex/_generated/dataModel";
-import { FieldInput, useSaveField } from "@/components/cases/detail/MyCaseDetails";
+import { FieldInput, useSaveField } from "@/components/cases/detail/CaseField";
 import { Button } from "@/components/ui/button";
 import type { HomeFact } from "@/lib/greenCard/home";
 import type { MyCaseField } from "@/lib/myCase/fields";

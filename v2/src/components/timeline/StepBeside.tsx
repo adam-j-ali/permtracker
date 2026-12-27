@@ -7,7 +7,7 @@ import { RingChart } from "@/components/data/RingChart";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { SourceKind } from "@/lib/sourceKind";
-import { besideWords, inUnits, paceDetail, paceNow, paceWords, shareWords, type MonthStanding, type StepComparison } from "@/lib/stepPeers";
+import { aheadWords, besideWords, inUnits, paceDetail, paceNow, paceWords, shareWords, type MonthStanding, type StepComparison } from "@/lib/stepPeers";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthsText } from "@/lib/greenCard/stepUsual";
 import { postedPace, type PostedComparison } from "@/lib/stepPosted";
@@ -94,7 +94,7 @@ export function StepBeside({
     <div data-source-kind={KIND[c.source]} data-beside={c.when} className={cn("@container", className)}>
       <div className={cn("grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0", (!c.bars || ring) && "@2xl:grid-cols-2")}>
         <div>
-          {c.you ? <TrendChip trend={paceTrend(c, month)} className="text-base" /> : <p className="font-heading text-lg font-bold leading-tight"><KeepWhole>{lead ? `${lead}, usually about ${inUnits(c.median, c)}` : paceWords(c)}</KeepWhole></p>}{" "}
+          {c.you ? <TrendChip trend={paceTrend(c, month)} className="text-base" /> : <p className="font-heading text-lg font-bold leading-tight"><KeepWhole>{aheadWords(c, lead)}</KeepWhole></p>}{" "}
           {c.you ? (
             <p className="mt-2 leading-snug">
               <KeepWhole>{paceDetail(c, month) ?? ""}</KeepWhole>
