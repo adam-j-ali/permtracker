@@ -14,7 +14,7 @@ import { MONTH_FORMS } from "./monthAlerts";
 import { MONTH_NAMES } from "./months";
 import { postNameFromSlug } from "./consularReport";
 import { premiumDeadlineSaid } from "./premiumQuestion";
-import { postNamed } from "../../src/lib/consular/postNamed";
+import { postHref, postsNamed } from "../../src/lib/consular/postNamed";
 import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
 
 import questionMap from "../../scripts/data/question_map.json";
@@ -188,9 +188,9 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
     if (said) return { ...asked, question: said.question, says: { short: said.short, full: said.full } };
   }
   if (asked && CONSULATE_ANSWERS.has(asked.id)) {
-    const post = postNamed(text);
-    if (!post) return asked;
-    return { ...asked, question: `How long does a 221(g) take at the ${postNameFromSlug(post)} consulate?`, page: `/consular-posts/${post}#221g` };
+    const [post, ...others] = postsNamed(text, { consular: true })?.posts ?? [];
+    if (!post || others.length) return asked;
+    return { ...asked, question: `How long does a 221(g) take at the ${postNameFromSlug(post)} consulate?`, page: `${postHref(post)}#221g` };
   }
   if (asked?.id === "approvals-this-week") {
     const named = MONTH_FORMS.filter((f) => text.includes(` i${f.slice(2)} `) || text.includes(` i${f.slice(2)}s `));

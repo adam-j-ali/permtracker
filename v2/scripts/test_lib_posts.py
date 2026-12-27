@@ -28,7 +28,7 @@ def main() -> int:
                        ("US Embassy Abu Dhabi", "abu-dhabi"), ("Ho Chi Minh City", "ho-chi-minh-city"),
                        ("Bombay", "mumbai"), ("Kuwait", "kuwait-city"), ("US Embassy Kuwait City", "kuwait-city"),
                        ("Ulaanbataar", "ulaanbaatar"), ("Ulaanbaatar", "ulaanbaatar"), ("Mexico City", "mexico-city"),
-                       ("Lisbon", "lisbon")):
+                       ("Lisbon", "lisbon"), ("Delhi", "new-delhi"), ("Yangon", "rangoon")):
         check(post_key(text), want, text)
     for slug, want in (("kuwait", "kuwait-city"), ("ulaanbataar", "ulaanbaatar"), ("taipei", "taipei"),
                        ("port-au-prince", "port-au-prince"), ("hyderabad", "hyderabad")):

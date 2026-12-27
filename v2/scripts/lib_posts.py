@@ -15,10 +15,6 @@ import unicodedata
 POSTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "consular_posts.json")
 # Words that say "an embassy" or where it is, never which one.
 NOISE = re.compile(r"\b(u s|us|united states|american|embassy|consulate|general|in|the|of|at|post)\b")
-ALIASES = {"juarez": "ciudad-juarez", "cuidad juarez": "ciudad-juarez", "cdj": "ciudad-juarez",
-           "ho chi minh": "ho-chi-minh-city", "hcmc": "ho-chi-minh-city", "saigon": "ho-chi-minh-city",
-           "bombay": "mumbai", "madras": "chennai", "calcutta": "kolkata", "sao paulo": "sao-paulo",
-           "rio": "rio-de-janeiro", "santo domingo": "santo-domingo"}
 
 
 def post_slug(name: str) -> str:
@@ -75,7 +71,7 @@ def post_key(text: str | None) -> str | None:
     """The site's key for a post as a person wrote it, or None."""
     if not text or not text.strip():
         return None
-    posts = known_posts()
+    posts, also = known_posts(), _record()["alsoCalled"]
     candidates = [text, *re.split(r"[,/;]| - ", text)]
     for c in candidates:
         words = post_slug(c).replace("-", " ")
@@ -83,9 +79,7 @@ def post_key(text: str | None) -> str | None:
             form = re.sub(r"\s+", " ", form).strip()
             if not form:
                 continue
-            if form in ALIASES and ALIASES[form] in posts:
-                return ALIASES[form]
-            slug = post_page(form.replace(" ", "-"))
+            slug = also.get(form) or post_page(form.replace(" ", "-"))
             if slug in posts:
                 return slug
     return None

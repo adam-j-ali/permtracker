@@ -4,7 +4,9 @@
  * In order: a pasted list of two or more DOL case numbers is the full search of exactly those cases (Dec 2 2026), read
  * whole before the line is cut to the words' cap; one number pasted more than once opens its record. A DOL case
  * number or a USCIS receipt opens its record. A receipt cut to 7 to 12 characters opens its range of receipts; any
- * other number cut short opens the page that says what one looks like. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
+ * other number cut short opens the page that says what one looks like. A US consulate, by its city or its country, opens
+ * its page, and a country with several opens their list ("Mumbai", "US embassy in Mongolia", "India"); a country that's
+ * also a state ("Georgia") or a city that's also a USCIS office ("San Jose") needs the word. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
  * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
  * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
  * full search, with the words that name a state, a time, a program or an outcome read as those filters; the search
@@ -15,6 +17,7 @@
  *
  * Pure but for `reads`, which the route fills from the database (src/lib/db/findNames.ts) and the tests by hand.
  */
+import { postsHref, postsNamed } from "@/lib/consular/postNamed";
 import { programKey } from "@/lib/entitySlug";
 import { caseSearchHref, CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
 import { looksLikeReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
@@ -56,7 +59,7 @@ export interface FindReads {
   courtPages(): Promise<CourtPage[]>;
 }
 
-export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "court" | "name-search" | "search" | "day";
+export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "consulate" | "court" | "name-search" | "search" | "day";
 
 export interface FindAnswer {
   href: string;
@@ -203,6 +206,10 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   if (looksLikeReceipt(line) || readPartialReceipt(line).suggestion) {
     return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
   }
+  // The whole line is a consulate's city or a country, before a page or a name that only starts with the word ("India"
+  // opened Indianapolis's field office, and "Mumbai" a restaurant).
+  const consulates = postsNamed(line);
+  if (consulates?.whole) return { href: postsHref(consulates), reason: "consulate" };
   // A page named exactly or in order, when words are left once a state, a time, a program and an outcome are read
   // ("texas" alone is the state; "h1b" alone the program's search). A form's name ("DS-260") is its page, never a number.
   const whole = understand(line);
@@ -215,6 +222,8 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
     const asked = questionFor(line);
     if (asked) return { href: asked.page, reason: "question" };
   }
+  // A consulate named inside a line about one ("mumbai consulate interview dates").
+  if (consulates) return { href: postsHref(consulates), reason: "consulate" };
   // "Annandale immigration court", "judge Diao": the line says which kind it means, so no employer is meant.
   const courtPage = async () => theCourtPage(line, await reads.courtPages().catch(softFail("find.courtPages", [] as CourtPage[])));
   if (readCourtLine(line).kind) {

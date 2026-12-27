@@ -231,6 +231,17 @@ describe("the one box's examples", () => {
     expect(push).toHaveBeenCalledWith("/immigration-courts/annandale-virginia-ann");
   });
 
+  it.each([
+    ["Mongolia", "US consulate in Ulaanbaatar"],
+    ["US embassy in India", "US consulates in India"],
+  ])("says which consulates Enter opens for %s", async (line, label) => {
+    const user = userEvent.setup();
+    render(<FindBox />);
+    await user.type(box(), line);
+    await screen.findByRole("option", { name: new RegExp(label) });
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent(label);
+  });
+
   it("lists the employers before a judge whose name also fits", async () => {
     const user = userEvent.setup();
     render(<FindBox />);

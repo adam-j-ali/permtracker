@@ -1,5 +1,5 @@
 {
-  "_about": "Every US consulate that issues immigrant visas, by its page's address (/consular-posts/<address>), with its country and any second name for it after a comma; the first is the one shown. stateSpellings: where State's scheduling tool spells a post differently from its issuance tables, the tool's name, folded, to the issuance key. Read by src/lib/consular/postCountries.ts and scripts/lib_posts.py.",
+  "_about": "Every US consulate that issues immigrant visas, by its page's address (/consular-posts/<address>), with its country and any second name for it after a comma; the first is the one shown. stateSpellings: where State's scheduling tool spells a post differently from its issuance tables, the tool's name, folded, to the issuance key. alsoCalled: other names people type for a consulate's city, with or without green card interviews, to its page's address. Read by src/lib/consular/postCountries.ts and postNamed.ts and by scripts/lib_posts.py.",
   "countries": {
     "abidjan": "Côte d'Ivoire, Ivory Coast",
     "abu-dhabi": "United Arab Emirates, UAE",
@@ -151,5 +151,23 @@
     "port au prince": "port - au - prince",
     "taipei": "ait taipei",
     "ulaanbataar": "ulaanbaatar"
+  },
+  "alsoCalled": {
+    "bombay": "mumbai",
+    "calcutta": "kolkata",
+    "cdj": "ciudad-juarez",
+    "cuidad juarez": "ciudad-juarez",
+    "delhi": "new-delhi",
+    "hcmc": "ho-chi-minh-city",
+    "ho chi minh": "ho-chi-minh-city",
+    "juarez": "ciudad-juarez",
+    "kiev": "kyiv",
+    "kobe": "osaka-kobe",
+    "madras": "chennai",
+    "ndjamena": "n-djamena",
+    "osaka": "osaka-kobe",
+    "rio": "rio-de-janeiro",
+    "saigon": "ho-chi-minh-city",
+    "yangon": "rangoon"
   }
 }

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "./client";
+import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
 import type { WaitCell, WaitKind } from "@/lib/visaWaits";
 
 /**
@@ -45,12 +46,13 @@ export const getVisaWaits = cache(async (): Promise<VisaWaits | null> => {
   const [newest, history] = await Promise.all([
     rows<Record<string, unknown>>(
       `SELECT post, visa_class, measure, wait_text, kind, amount, unit, bound, days
-         FROM visa_wait_times WHERE reading = ? ORDER BY post`,
-      [newestDay],
+         FROM visa_wait_times WHERE reading = ? AND post_key <> ? ORDER BY post`,
+      [newestDay, DEPARTMENT_KEY],
     ),
     rows<Record<string, unknown>>(
       `SELECT reading, post, visa_class, measure, wait_text, kind, amount, unit, bound, days
-         FROM visa_wait_times WHERE visa_class = 'H,L,O,P,Q' AND measure = 'next' ORDER BY reading, post`,
+         FROM visa_wait_times WHERE visa_class = 'H,L,O,P,Q' AND measure = 'next' AND post_key <> ? ORDER BY reading, post`,
+      [DEPARTMENT_KEY],
     ),
   ]);
   return {

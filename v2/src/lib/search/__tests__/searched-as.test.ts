@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { postsHref, postsNamed } from "@/lib/consular/postNamed";
 import { rankGroups } from "@/lib/search/paletteRank";
 import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "@/lib/search/questions";
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
@@ -23,6 +24,8 @@ function first(line: string): string | undefined {
   if (shaped) return shaped.href;
   const asked = questionFor(line, NOW);
   if (asked && readsAsQuestion(line)) return asked.page;
+  const consulates = postsNamed(line);
+  if (consulates) return postsHref(consulates);
   return rankGroups<{ href: string; name: string }>(line, [
     { heading: "Pages", rows: PAGES, priority: 4 },
     { heading: "Questions", rows: QUESTIONS, priority: 1 },

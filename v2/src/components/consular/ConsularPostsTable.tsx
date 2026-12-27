@@ -4,7 +4,10 @@ import Link from "next/link";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
+import { useQueryString } from "@/components/ui/pagination";
 import { behindLabel, IV_CATEGORY_LABEL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
+import { countriesOf, postHref, postsNamed } from "@/lib/consular/postNamed";
+import { postNameFromSlug } from "@/lib/consular/postName";
 import type { PostIssuedMonths, PostSummary } from "@/lib/db/consularPosts";
 import { formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
@@ -65,6 +68,25 @@ export function ConsularVisaCount({ posts, byMonth = null, className }: { posts:
         <MonthFrameBoxes pick={pick ?? { kind: "last", months: 12 }} set={(next) => set(next?.kind === "last" && next.months === 12 ? null : next)} first={first} newest={newest} label="Pick the months of visas counted" />
       </div>
     </div>
+  );
+}
+
+/** The consulates the search in the address names that have no row below, since they issue no immigrant visas. */
+function WorkPostsNamed({ posts }: { posts: readonly PostSummary[] }) {
+  const named = postsNamed(new URLSearchParams(useQueryString()).get("q") ?? "", { consular: true });
+  const others = (named?.posts ?? []).filter((page) => !posts.some((p) => p.slug === page));
+  if (!others.length) return null;
+  return (
+    <p className="mb-3 flex flex-wrap items-center gap-x-4 text-base">
+      <span>{`For work, student and visitor visas${named?.country ? ` in ${named.country}` : ""}:`}</span>{" "}
+      {others.map((page) => (
+        <span key={page}>
+          <Link href={postHref(page)} className="link inline-flex min-h-11 items-center font-bold">
+            {postNameFromSlug(page)}
+          </Link>{" "}
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -152,12 +174,13 @@ export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
   };
   return (
     <>
+      <WorkPostsNamed posts={posts} />
       <FilterableStatTable
         rows={rows}
         columns={columns}
-        searchText={(p) => p.name}
+        searchText={(p) => [p.name, ...countriesOf(p.slug)].join(" ")}
         suggestText={(p) => p.name}
-        searchPlaceholder="Manila, Mumbai, Ciudad Juárez…"
+        searchPlaceholder="Manila, Mumbai, India…"
         initialSort="employmentIssued"
         address=""
         caption="Every consulate: the month NVC is scheduling in each category, and the immigrant visas it issued"

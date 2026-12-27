@@ -32,6 +32,12 @@ describe("GET /.well-known/search", () => {
     expect(text).toContain("[Microsoft Corporation](https://permtracker.app/perm-employers/microsoft-corporation): 1,234 decided, 1,200 certified");
   });
 
+  it("names a country's consulates, the ones with work visas alone included", async () => {
+    const text = await (await get("US consulate India")).text();
+    expect(text).toContain("[Mumbai](https://permtracker.app/consular-posts/mumbai)");
+    expect(text).toContain("[Hyderabad](https://permtracker.app/consular-posts/hyderabad)");
+  });
+
   it("asks for words when there are none, and refuses a long query before matching anything", async () => {
     expect((await get(null)).status).toBe(400);
     expect((await get("   ")).status).toBe(400);

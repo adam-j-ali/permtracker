@@ -1,11 +1,13 @@
 /**
- * The site's search for AI agents: `GET /.well-known/search?q=...` answers in Markdown with the pages, employers, law
- * firms and articles that match, each with its address, read live (the pages and articles from the site's own index,
+ * The site's search for AI agents: `GET /.well-known/search?q=...` answers in Markdown with the pages, consulates (by
+ * city or country), employers, law firms and articles that match, each with its address, read live (the pages and articles from the site's own index,
  * the employers and firms from DOL's records). Agents find it from the agent:* meta tags every page carries, the
  * convention Cloudflare's Search for Agents uses, so they can search here instead of crawling. It returns links and
  * one line each, never a written answer: the agent reads the page it picks.
  */
 
+import { postNameFromSlug } from "@/lib/consular/postName";
+import { postHref, postsNamed } from "@/lib/consular/postNamed";
 import { getAllPosts } from "@/lib/content";
 import { searchNameOrLetters } from "@/lib/db/entities";
 import { entityHref } from "@/lib/entityPayload";
@@ -53,6 +55,7 @@ export async function GET(request: Request): Promise<Response> {
     if (lines.length) out.push(`## ${title}`, "", ...lines, "");
   };
   section("Pages", pages.map((p) => `- [${p.label}](${SITE_URL}${p.href})`));
+  section("US consulates", (postsNamed(q)?.posts ?? []).map((p) => `- [${postNameFromSlug(p)}](${SITE_URL}${postHref(p)})`));
   section(
     "Employers (PERM cases DOL has decided)",
     employers.slice(0, NAMES_SHOWN).map((e) => `- [${e.name}](${SITE_URL}${entityHref("employer", e.slug)}): ${n(e.total)} decided, ${n(e.certified)} certified`),

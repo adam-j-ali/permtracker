@@ -26,7 +26,7 @@ import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, type ConsularPause } from "@
 import { k1Months } from "@/lib/consular/niv";
 import { workPostHeading } from "@/lib/consular/describe";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
-import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
+import { countriesOf } from "@/lib/consular/postNamed";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { changeWords, yearOnYear, type SeventyFiveMonth } from "@/lib/consular/seventyFive";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
@@ -168,9 +168,6 @@ export interface ConsulateRow {
   /** Set on a consulate with work, student and visitor visas alone, which State's scheduling table never lists. */
   work?: boolean;
 }
-
-/** A post's country names (src/lib/consular/postCountries.ts), the first the one shown. */
-const countriesOf = (slug: string): string[] => (POST_COUNTRY[slug] ?? WORK_POST_COUNTRY[slug] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
 
 /** Every consulate, as the words may name it: its city, its key in State's tables, its country. */
 export function consulatePlaces(posts: readonly ConsulateRow[]): Place<ConsulateRow>[] {

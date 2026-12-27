@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { questionFor } from "@/lib/search/questions";
-import { shapedPage } from "@/lib/search/shapedPage";
 
 import { OTHER_SPELLINGS, POST_COUNTRY, postCountry } from "../postCountries";
+import { postsNamed } from "../postNamed";
 import { postSlug } from "../scheduling";
 import { WAIT_ONLY_COUNTRY } from "../waitPosts";
 
@@ -61,7 +61,7 @@ describe("a post State spells two ways", () => {
     ["Ulaanbaatar", "ulaanbaatar"],
   ])("%s opens its page from a search and from a question", (name, page) => {
     expect(postSlug(name)).toBe(page);
-    expect(shapedPage(`${name} consulate`)?.href).toBe(`/consular-posts/${page}`);
+    expect(postsNamed(`${name} consulate`)?.posts).toEqual([page]);
     expect(questionFor(`221g at the ${name} embassy how long`)?.page).toBe(`/consular-posts/${page}#221g`);
   });
 });
