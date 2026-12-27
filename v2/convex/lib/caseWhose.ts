@@ -121,20 +121,18 @@ export function unnamedRowName(c: ListedRow, cases: readonly ListedRow[]): strin
 
 /**
  * The parts a list that heads its rows with caseTitle needs to name one, the timeline and its picker: a family member's
- * case by whose it is, the name given to it, or the name its own pages give it. A client's case with no employer carries
- * its person and number, the next things caseTitle reads; without them two clients' rows both read "Your case".
+ * case by whose it is, the name given to it, or the name its own pages give it. A client's case carries its person too, who
+ * tells two at one employer apart, and with no employer its number, the next thing caseTitle reads.
  */
 export function rowNameParts(c: ListedRow, cases: readonly ListedRow[]): { roadName?: string; beneficiaryIdentifier?: string; caseNumber?: string } {
   if (c.householdRole) return { roadName: whoseCaseTitle(c) ?? "" };
+  const person = !isOwnRow(c) && c.beneficiaryIdentifier ? { beneficiaryIdentifier: c.beneficiaryIdentifier } : {};
   const given = givenNameOf(c);
-  if (given.roadName) return given;
+  if (given.roadName) return { ...given, ...person };
   const name = unnamedRowName(c, cases);
   if (name) return { roadName: name };
-  if (c.employerName) return {};
-  return {
-    ...(c.beneficiaryIdentifier ? { beneficiaryIdentifier: c.beneficiaryIdentifier } : {}),
-    ...(c.caseNumber ? { caseNumber: c.caseNumber } : {}),
-  };
+  if (c.employerName) return person;
+  return { ...person, ...(c.caseNumber ? { caseNumber: c.caseNumber } : {}) };
 }
 
 /**

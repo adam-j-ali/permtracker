@@ -1,11 +1,11 @@
 "use client";
 
 import type { CaseType } from "@convex/lib/perm/workVisa";
-import * as React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { cn } from "@/lib/utils";
 import { petitionFormOf, type CaseStatus, type EbCategory, type ProgressStatus } from "@/lib/perm";
+import { CaseWho } from "@/components/cases/CaseWho";
 import { caseTitle } from "@convex/lib/caseLabel";
 
 export interface CaseForSelection {
@@ -13,7 +13,7 @@ export interface CaseForSelection {
   employerName: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts). */
   roadName?: string;
-  /** The client and DOL's case number, on a case with no name and no employer to go by (convex/lib/caseWhose.ts). */
+  /** The client, and DOL's case number on a case with no name and no employer to go by (convex/lib/caseWhose.ts). */
   beneficiaryIdentifier?: string;
   caseNumber?: string;
   positionTitle: string;
@@ -34,67 +34,26 @@ export interface CaseSelectionItemProps {
   onToggle: (id: string) => void;
 }
 
-/**
- * CaseSelectionItem - A single selectable case row in the case selection modal.
- *
- * Features:
- * - Checkbox on left for selection
- * - Employer name + position title (truncated if long)
- * - Status badge on right
- */
-export function CaseSelectionItem({
-  case: caseData,
-  isSelected,
-  onToggle,
-}: CaseSelectionItemProps) {
-  const handleClick = () => {
-    onToggle(caseData._id);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onToggle(caseData._id);
-    }
-  };
-
+/** One case in the timeline's picker. The whole row is its checkbox's label, so a tap anywhere on it picks the case. */
+export function CaseSelectionItem({ case: caseData, isSelected, onToggle }: CaseSelectionItemProps) {
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
+    <label
       className={cn(
-        "flex items-center gap-3 px-3 py-2.5 border-b border-border/50 cursor-pointer transition-colors duration-150",
-        "hover:bg-accent/10 motion-safe:hover:-translate-y-[1px] motion-safe:active:translate-y-0 active:shadow-hard-sm transition-[color,background-color,border-color,box-shadow,transform]",
+        "flex min-h-11 cursor-pointer items-center gap-3 border-b border-border/50 px-3 py-2.5 text-sm transition-colors duration-150 hover:bg-accent",
         isSelected && "bg-tint"
       )}
       data-testid={`case-selection-item-${caseData._id}`}
     >
-      {/* Checkbox */}
-      <Checkbox
-        checked={isSelected}
-        onCheckedChange={() => onToggle(caseData._id)}
-        onClick={(e) => e.stopPropagation()}
-        aria-label={`Select ${caseTitle(caseData)}`}
-        className="shrink-0"
-      />
-
-      {/* Case Info */}
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-sm truncate" title={caseTitle(caseData)} data-private>
+      <Checkbox checked={isSelected} onCheckedChange={() => onToggle(caseData._id)} className="shrink-0" />{" "}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold" title={caseTitle(caseData)} data-private>
           {caseTitle(caseData)}
-        </p>{" "}
-        <p
-          className="text-sm text-muted-foreground truncate"
-          title={caseData.positionTitle}
-        >
-          {caseData.positionTitle}
-        </p>
-      </div>
-
-      {/* Status Badge */}
+        </span>{" "}
+        <span className="block truncate text-muted-foreground" title={caseData.positionTitle || undefined}>
+          <CaseWho c={caseData} />
+        </span>
+      </span>{" "}
       <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} className="shrink-0" />
-    </div>
+    </label>
   );
 }

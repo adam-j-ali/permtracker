@@ -39,6 +39,7 @@ const FACTS: Partial<Record<MyCaseFieldKind, BoldPictureName>> = { number: "fold
 
 /** The picture for a fact saved on a case: a date's by its words, a number's, a wage's or a place's by its kind. */
 export function factPicture(f: Pick<MyCaseField, "kind" | "label">): BoldPictureName {
+  if (f.kind === "text" && /\bjob\b/i.test(f.label)) return "belongings";
   const said = FACTS[f.kind] ?? dayPicture(f.label);
   return said === "date" && f.kind !== "date" ? "folder" : said;
 }

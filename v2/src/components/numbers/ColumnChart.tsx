@@ -361,8 +361,9 @@ export function ColumnChart({
                   // striped bar (and the key's small square) read as the letter Z.
                   c.partial && "border-2 border-foreground bg-hatch text-input",
                 )}
-                // A zero draws nothing: its top line alone read as a small count.
-                style={{ height: pct(h), ...(c.value === 0 && !c.now && !c.partial ? { borderTopWidth: 0 } : {}) }}
+                // A zero draws nothing: its top line alone read as a small count. The marked column always shows its lime,
+                // or a short one is only its dark top line.
+                style={{ height: pct(h), ...(c.now && c.top ? { minHeight: 8 } : c.value === 0 && !c.now && !c.partial ? { borderTopWidth: 0 } : {}) }}
               >
                 {labelled && c.top ? (
                   <span className={cn("col-top", topShown(at))} aria-hidden="true">

@@ -44,6 +44,10 @@ export const STEP_CHIP: Record<PathStep["state"], StepChip> = {
   ahead: { word: "Ahead", className: "border-dashed bg-card text-soft" },
 };
 
+/** Where a step stands in a word: one that stopped was denied, or its approval was revoked. */
+export const stepChip = (state: PathStep["state"], fields: readonly { field?: string; value?: string | null }[]): StepChip =>
+  state === "stopped" && fields.some((f) => f.field === "petitionRevokedDate" && f.value !== null) ? { ...STEP_CHIP.stopped, word: "Approval revoked" } : STEP_CHIP[state];
+
 /** The step the road is at. */
 export const HERE_CHIP: StepChip = { word: "You're here", className: "bg-primary text-primary-foreground" };
 

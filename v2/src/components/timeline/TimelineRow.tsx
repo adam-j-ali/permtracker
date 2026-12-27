@@ -3,7 +3,7 @@
  * Individual case row in the timeline grid.
  *
  * Features:
- * - Sticky left sidebar with employer name + position title (truncated)
+ * - Sticky left sidebar with the case's heading over its person and job (truncated)
  * - Scrollable right section with timeline bars
  * - Milestone markers and range bars
  * - Hover effect with primary color tint
@@ -31,6 +31,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { TimelineMilestoneMarker } from "./TimelineMilestoneMarker";
 import { TimelineRangeBar } from "./TimelineRangeBar";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { CaseWho, hasWho } from "@/components/cases/CaseWho";
 import { requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 
 // ============================================================================
@@ -53,7 +54,7 @@ interface TimelineCaseData extends GreenCardDates {
   employerName: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts). */
   roadName?: string;
-  /** The client and DOL's case number, on a case with no name and no employer to go by (convex/lib/caseWhose.ts). */
+  /** The client, and DOL's case number on a case with no name and no employer to go by (convex/lib/caseWhose.ts). */
   beneficiaryIdentifier?: string;
   caseNumber?: string;
   /** The kind of case, which names one with no employer. */
@@ -222,8 +223,8 @@ export function TimelineRow({
           type="button"
           onClick={handleCaseNameClick}
           className={cn(
-            // A row with no job title under it has room for the whole name: two lines, three in a phone's narrow column.
-            caseData.positionTitle ? "truncate leading-tight" : "line-clamp-2 leading-tight max-sm:line-clamp-3 max-sm:leading-[1.2]",
+            // A row with no line under it has room for the whole name: two lines, three in a phone's narrow column.
+            hasWho(caseData) ? "truncate leading-tight" : "line-clamp-2 leading-tight max-sm:line-clamp-3 max-sm:leading-[1.2]",
             "font-semibold text-sm text-foreground text-left",
             // The whole cell is the button, so a finger can't miss it.
             "after:absolute after:inset-0",
@@ -236,8 +237,8 @@ export function TimelineRow({
         >
           {caseTitle(caseData)}
         </button>
-        <div className="truncate text-sm text-muted-foreground leading-tight" title={caseData.positionTitle}>
-          {caseData.positionTitle}
+        <div className="truncate text-sm text-muted-foreground leading-tight" title={caseData.positionTitle || undefined}>
+          <CaseWho c={caseData} />
         </div>
       </div>
 

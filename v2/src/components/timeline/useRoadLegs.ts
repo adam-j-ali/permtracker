@@ -9,7 +9,7 @@ import { useStepPeers } from "@/hooks/useStepPeers";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { monthsText, stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
-import { myTimeline, timelinePath, type MyTimeline, type PathStep } from "@/lib/myCase/timeline";
+import { myTimeline, timelinePath, type MyTimeline, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { legOf, type Leg } from "@/lib/myCase/timelineLegs";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { besideStep, decidedOn, pathGlance } from "@/lib/stepBesideRoad";
@@ -43,6 +43,15 @@ function stopPace(c: StepComparison): StopPace | null {
   return { text: `${quick ? "Faster" : "Slower"} than ${you.tenths.of10} in 10 people`, tone: quick ? "text-data-good-ink" : "text-data-bad-ink" };
 }
 
+/** A step's colour on its road: red where it stopped, lime where the road is, else its own by its place. */
+function stepColor(path: TimelinePath, key: string, hereKey: string | null): string {
+  const at = path.steps.findIndex((s) => s.key === key);
+  if (path.steps[at]?.state === "stopped") return "var(--chart-red)";
+  return key === hereKey ? "var(--primary)" : STEP_COLORS[Math.max(0, at) % STEP_COLORS.length]!;
+}
+
+const hereKeyOf = (path: TimelinePath, at: number | undefined): string | null => (at === undefined ? null : path.steps[at]!.key);
+
 /** One step of the road with everything the site knows about it. */
 export interface RoadLeg {
   step: PathStep;
@@ -62,6 +71,16 @@ export interface RoadLeg {
   usual: StepUsual | null;
 }
 
+/** A step as its own dates say it, with no estimate and nobody beside it. */
+export type PlainLeg = Pick<RoadLeg, "step" | "leg" | "color" | "here">;
+
+/** A road's steps from their dates alone: a work visa case's, and a client's on their firm's page. */
+export function plainLegs(t: MyTimeline, today: string): PlainLeg[] {
+  const path = timelinePath(t, today);
+  const hereKey = hereKeyOf(path, pathGlance(path, today).here?.index);
+  return path.steps.map((s) => ({ step: s, leg: legOf(s, path, null, today), color: stepColor(path, s.key, hereKey), here: hereKey === s.key }));
+}
+
 /**
  * A person's road as legs, each with its likely end and how its days compare: what the timeline draws and what the case
  * page's own road reads, worked out once so the two can't disagree. `timeline` is another road's own (the person's H-1B,
@@ -78,12 +97,8 @@ export function useRoadLegs(caseData: Record<string, unknown>, today: string, { 
   const windowRow = window ? (WINDOW_STEP[window.step] ?? null) : null;
   const path = timelinePath(t, today, { until: window?.to });
   const glance = pathGlance(path, today);
-  const hereKey = glance.here ? path.steps[glance.here.index]!.key : null;
-  const colorOf = (key: string): string => {
-    const at = path.steps.findIndex((s) => s.key === key);
-    if (path.steps[at]?.state === "stopped") return "var(--chart-red)";
-    return key === hereKey ? "var(--primary)" : STEP_COLORS[Math.max(0, at) % STEP_COLORS.length]!;
-  };
+  const hereKey = hereKeyOf(path, glance.here?.index);
+  const colorOf = (key: string): string => stepColor(path, key, hereKey);
   const { figures } = useStepFigures(!timeline, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis);
   const usualOf = (s: PathStep): StepUsual | null =>
     timeline || ownForm || (s.state !== "now" && s.state !== "ahead") || !USUAL_ID[s.key] || (s.key === "petition" && caseData.caseBasis === "family")
