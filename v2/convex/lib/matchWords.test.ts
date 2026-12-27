@@ -8,7 +8,8 @@ const WAGE = "P-100-26118-846661";
 const PERM = "G-100-26286-296040";
 const match = {
   pwdCaseNumber: WAGE,
-  issuedOn: "2026-09-02",
+  since: "2026-09-02",
+  acted: true,
   employerName: "Example Systems, Inc.",
   jobTitle: "IT Project Manager Lead",
   candidate: { caseNumber: PERM, filingDate: "2026-10-13", employerName: "EXAMPLE SYSTEMS INC", jobTitle: "IT Project Manager Lead" },
@@ -70,7 +71,8 @@ describe("a wage request's own Telegram messages", () => {
 describe("the words for a seasonal filing's next step", () => {
   const h2b = {
     pwdCaseNumber: "P-400-26240-000101",
-    issuedOn: "2026-10-05",
+    since: "2026-10-05",
+    acted: true,
     employerName: "Example Landscaping, Inc.",
     jobTitle: "Landscape Laborer",
     candidate: { caseNumber: "H-400-27001-000202", filingDate: "2027-01-01", employerName: "EXAMPLE LANDSCAPING INC", jobTitle: "Landscape Laborer" },
@@ -101,6 +103,12 @@ describe("the words for a seasonal filing's next step", () => {
     expect(all).toContain("DOL approved job order JO-A-300-26300-000301 on October 5, 2026.");
     expect(all).toContain("DOL's record names your job order on this application.");
     expect(all).not.toMatch(/\bwage\b/);
+    // Before an approval is on record, the day it was submitted, and never a word of approval.
+    const open = { ...jo, acted: false };
+    const early = [matchPush(open).title, matchPush(open).body, matchMessage(open).text, matchFooter(jo.pwdCaseNumber)].join("\n");
+    expect(early).toContain("Job order JO-A-300-26300-000301 was submitted on October 5, 2026.");
+    expect(early).toContain("DOL's record names your job order on this application.");
+    expect(early).not.toMatch(/approve/);
   });
 
   it("names a firm's case, and counts more than one", () => {

@@ -2,7 +2,7 @@
 title: "Business necessity in PERM: when it's needed and how DOL tests it"
 description: "When a PERM job requirement needs business necessity under 20 C.F.R. § 656.17(h), the two-part test, and the places the rule checks a requirement."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-business-necessity.webp"
 imageAlt: "Form ETA-9141's minimum job requirements, the part business necessity has to justify"
@@ -27,58 +27,111 @@ Requirements "must be those normally required for the occupation and must not ex
 
 Any requirement beyond what's normal for the occupation, or above its SVP level, needs business necessity (§ 656.17(h)(1)). So does a foreign language, and a combination of occupations that isn't normal for the employer or customary in the area.
 
-<ComparisonTable
-  headers={["Requirement", "Needs business necessity when", "Rule", "ETA-9089 question"]}
+<StopsFigure
+  loose
+  stops={[
+    { picture: "bars", words: "More than the norm", note: "Not normal for the occupation, or above its SVP level in the O*NET Job Zones. Question G.9" },
+    { picture: "globe", words: "A foreign language", note: "Always, whether it's required or preferred. Question G.8" },
+    { picture: "practice", words: "Two occupations in one", note: "Unless the employer has normally hired for the combination, or workers in the area customarily do it. Question G.7" },
+    { picture: "belongings", words: "Living on the premises", note: "A related test for household domestic workers: it has to be essential, with no cost-effective alternative. Question G.6" }
+  ]}
+  note="§ 656.17(h)(1), (h)(2), (h)(3) and (j)(2), in that order. The questions are the ETA-9089's."
+/>
+
+The test has two parts, and both must hold:
+
+<SideBySide
+  sides={[
+    { name: "It fits the business", picture: "employer" },
+    { name: "The job needs it", picture: "folder" }
+  ]}
   rows={[
-    ["Any requirement", "It isn't normal for the occupation, or it exceeds the occupation's SVP level in the O*NET Job Zones", "§ 656.17(h)(1)", "G.9"],
-    ["A foreign language", "Always, whether required or preferred", "§ 656.17(h)(2)", "G.8"],
-    ["A combination of occupations", "Unless the employer has normally employed people for the combination, or workers in the area customarily do it", "§ 656.17(h)(3)", "G.7"],
-    ["Living on the employer's premises", "A related test for household domestic workers: the requirement must be essential, with no cost-effective alternative", "§ 656.17(j)(2)", "G.6"]
+    { what: "What has to be true", cells: ["The requirement bears a reasonable relationship to the occupation, in the context of this employer's business", "It's essential to performing the job in a reasonable manner. Convenience on its own doesn't meet this"] }
   ]}
 />
 
-The test has two parts and both must hold: the requirement bears a reasonable relationship to the occupation in the context of this employer's business, and it's essential to performing the job in a reasonable manner. Convenience on its own doesn't meet the second part.
-
 ## Reading the SVP level
 
-20 C.F.R. § 656.3 (2025) defines Specific Vocational Preparation. It's "the amount of lapsed time required by a typical worker to learn the techniques, acquire the information, and develop the facility needed for average performance in a specific job-worker situation." O*NET assigns each occupation a Job Zone, and each Job Zone carries an SVP range.
+Specific Vocational Preparation (SVP) is how long a typical worker needs to learn the job. O*NET puts each occupation in a Job Zone, and each zone has an SVP range.
 
-| SVP level (§ 656.3) | Lapsed time | O*NET Job Zone, SVP range |
-|---|---|---|
-| 6 | Over 1 year up to and including 2 years | Zone 3 covers 6.0 to below 7.0 |
-| 7 | Over 2 years up to and including 4 years | Zone 4 covers 7.0 to below 8.0 |
-| 8 | Over 4 years up to and including 10 years | Zone 5 covers 8.0 and above |
+<BarsFigure
+  label="The most preparation each level covers"
+  bars={[
+    { label: "Zone 3, SVP level 6", sub: "Over 1 year up to and including 2", value: 2, text: "2 years", tone: "blue" },
+    { label: "Zone 4, SVP level 7", sub: "Over 2 years up to and including 4", value: 4, text: "4 years", tone: "blue" },
+    { label: "Zone 5, SVP level 8", sub: "Over 4 years up to and including 10", value: 10, text: "10 years", tone: "blue" }
+  ]}
+  counted="The times are 20 C.F.R. § 656.3 (2025). O*NET OnLine's Job Zone help page, read October 16, 2026, gives zone 3 as 6.0 to below 7.0, zone 4 as 7.0 to below 8.0 and zone 5 as 8.0 and above."
+/>
 
-The Job Zone ranges are from O*NET OnLine's Job Zone help page, read October 16, 2026. A job in a Zone 4 occupation that asks for more preparation than its range allows is the case question G.9 is there to catch.
+The regulation's own words are "the amount of lapsed time required by a typical worker to learn the techniques, acquire the information, and develop the facility needed for average performance in a specific job-worker situation."
+
+A job in a Zone 4 occupation that asks for more preparation than its range allows is the case question G.9 is there to catch.
 
 ## A foreign language needs its own proof
 
-Section 656.17(h)(2) allows business necessity for a language from the nature of the occupation, such as a translator. It also allows it from the need to communicate with "a large majority of the employer's customers, contractors, or employees" who can't communicate effectively in English. The second route has to be documented with the number and proportion of those clients, contractors or employees, or a detailed plan to market in another country, plus a detailed explanation of why the job needs frequent contact with them.
+Section 656.17(h)(2) gives a language two ways to show business necessity, and the second takes documents.
+
+<Fork
+  ask="Why does the job need the language?"
+  ways={[
+    { when: "The occupation itself", then: "The nature of the job shows it", note: "A translator, for example", picture: "books" },
+    { when: "The people it deals with", then: "The file has to prove it", note: "\"A large majority of the employer's customers, contractors, or employees\" can't communicate effectively in English", picture: "interview" }
+  ]}
+/>
+
+For the second way, the file needs a detailed explanation of why the job needs frequent contact with those people, plus one of these:
+
+- The number and proportion of those clients, contractors or employees.
+- A detailed plan to market in another country.
 
 ## Where the explanation goes
 
-The ETA-9089's general instructions require one section of Appendix C, "a brief explanation justifying the response," for each of questions G.6 through G.12 answered Yes. For G.9 the instruction is to "explain briefly how the job requirements are supported by business necessity." Each Appendix C entry holds up to 1,500 characters. The documents behind it stay in the audit file, to be produced if DOL asks.
+Each of questions G.6 through G.12 answered Yes needs its own entry in Appendix C of the ETA-9089.
+
+<MarkedPaper
+  paper="An Appendix C entry, for G.9"
+  boxes={[
+    { name: "The question it answers", value: "G.9, answered Yes", wide: true },
+    { name: "The explanation", value: "How the job requirements are supported by business necessity", wide: true, mark: "Brief: up to 1,500 characters" }
+  ]}
+  note="The form's general instructions ask for &quot;a brief explanation justifying the response.&quot; For G.9 they say to &quot;explain briefly how the job requirements are supported by business necessity.&quot;"
+/>
+
+The documents behind it stay in the audit file, to be produced if DOL asks.
 
 ## Six places the regulation checks a requirement
 
 The regulation checks a requirement against the G.9 explanation, a language's proof, the worker's experience at hire, alternative requirements, comparable hires and the ads.
 
-1. A requirement above the norm needs an explanation. G.9 answered Yes needs the Appendix C entry, and the file needs the documents behind it (§ 656.17(h)(1)).
-2. A language needs more than a preference behind it. The rule asks for counts, proportions or a marketing plan, and why this job needs the contact (§ 656.17(h)(2)).
-3. If the worker already works for the employer, the employer can't require more of U.S. applicants than the worker had when hired, with two narrow exceptions (§ 656.17(i)(3)). [Experience gained with the employer](/guides/perm-experience-gained-with-employer) covers both exceptions.
-4. Alternative requirements "must be substantially equivalent" to the primary ones. And a current employee who qualifies only through the alternatives leads to denial unless the application states that "any suitable combination of education, training, or experience is acceptable" (§ 656.17(h)(4)), which is the choice question G.4b records.
-5. The employer can't have hired workers with less training or experience for substantially comparable jobs (§ 656.17(i)(2)).
-6. No ad may list requirements or duties beyond the ETA-9089 (§ 656.17(f)(6)).
+<StopsFigure
+  loose
+  stops={[
+    { picture: "bars", words: "Above the norm", note: "G.9 answered Yes needs the Appendix C entry, and the file needs the documents behind it" },
+    { picture: "globe", words: "A language", note: "Counts, proportions or a marketing plan, and why this job needs the contact" },
+    { picture: "card", words: "The worker at hire", note: "U.S. applicants can't be asked for more than the worker had when hired, with two narrow exceptions" },
+    { picture: "scales", words: "Alternative requirements", note: "They \"must be substantially equivalent\" to the primary ones" },
+    { picture: "family", words: "Comparable hires", note: "No one hired with less training or experience for a substantially comparable job" },
+    { picture: "news", words: "The ads", note: "No requirement or duty beyond the ETA-9089" }
+  ]}
+  note="In order: 20 C.F.R. § 656.17(h)(1), (h)(2), (i)(3), (h)(4), (i)(2) and (f)(6)."
+/>
+
+[Experience gained with the employer](/guides/perm-experience-gained-with-employer) covers the two exceptions for a worker already on staff.
+
+Alternatives carry one more rule. A current employee who qualifies only through them leads to denial unless the application states that "any suitable combination of education, training, or experience is acceptable" (§ 656.17(h)(4)). Question G.4b records that choice.
 
 ## What the denial data can and can't show
 
-The [denial rates page](/perm-denial-risk) measures denials from DOL's own published files by offered wage, occupation, state and three factors the ETA-9089 records: a layoff, the worker's ownership interest, and a job that isn't full time. Business necessity isn't one of them, so the site has no measured rate for how often an explained requirement is accepted.
+The site has no measured rate for how often an explained requirement is accepted, because DOL's files don't record business necessity as a factor.
+
+The [denial rates page](/perm-denial-risk) measures denials from DOL's own published files by offered wage, occupation, state and three factors the ETA-9089 records: a layoff, the worker's ownership interest, and a job that isn't full time.
 
 ## What this guide can't decide
 
 It can't decide whether a requirement is justified for your job, which is the attorney's judgment.
 
-- Whether a requirement is justified for your job. That's a judgment on the employer's business and the job's duties, made by the attorney on the case. Nothing here is legal advice.
+That judgment rests on the employer's business and the job's duties. Nothing here is legal advice.
 
 ## Related
 

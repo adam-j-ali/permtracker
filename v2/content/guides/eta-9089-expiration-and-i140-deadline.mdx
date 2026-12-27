@@ -2,7 +2,7 @@
 title: "I-140 deadline: how many days after PERM approval?"
 description: "How many days after PERM approval to file the I-140: 180 calendar days, ending on the date DOL prints on the ETA 9089. Why sources differ by a day."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/eta-9089-expiration-and-i140-deadline.webp"
 imageAlt: "DOL's final determination: the certification approval with its filing, determination and expiration dates"
@@ -17,40 +17,68 @@ published: true
 
 File the I-140 by the expiration date on your certified PERM, which is the certification day plus 179 days.
 
-This guide is for the attorney or HR team about to file an I-140 on a certified PERM, and for the worker reading the date on their own certification. The deadline is the expiration date DOL prints on the certification. File the I-140 by that date and the certification does its job. Miss it and the PERM stage starts again.
+<DayLine
+  start="DOL certifies on Monday, October 5, 2026"
+  open
+  spans={[
+    { to: 180, tick: "Apr 2", when: "Up to Friday, April 2, 2027", what: "File the I-140. This is the expiration date DOL prints.", tint: "good" },
+    { to: 240, when: "After that", what: "The certification has expired, and the PERM stage starts again.", tint: "bad" }
+  ]}
+  note="An example. 20 CFR 656.30(b)(1)."
+/>
 
 PERM Tracker's free [case app for attorneys](/for-attorneys) fills that date in from the certification date and sends reminders before it.
 
-<Callout type="important" title="The rule, 20 C.F.R. § 656.30(b)(1)">
-An approved permanent labor certification granted on or after July 16, 2007 "expires if not filed in support of a Form I-140 petition with the Department of Homeland Security within 180 calendar days of the date the Department of Labor granted the certification."
-</Callout>
+The rule covers every certification granted on or after July 16, 2007. It "expires if not filed in support of a Form I-140 petition with the Department of Homeland Security within 180 calendar days of the date the Department of Labor granted the certification" ([20 C.F.R. § 656.30(b)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.30)).
 
 ## The form behind the certification
 
 Form ETA-9089 is the Department of Labor's Application for Permanent Employment Certification, the labor certification step (often called PERM) of an employer-sponsored green card.
 
-The employer files it with DOL, not with USCIS, and DOL can [certify it](https://flag.dol.gov/programs/perm) only if there aren't enough able, willing and qualified U.S. workers for the job and hiring the foreign worker won't hurt the wages and conditions of U.S. workers in similar jobs.
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "The employer gets the wage", note: "The prevailing wage is the going rate DOL sets for that job and area" },
+    { picture: "news", words: "It recruits for the job", note: "DOL's rules say how and when" },
+    { picture: "stamp", words: "It files the ETA-9089 with DOL", note: "And certifies, under penalty of perjury, a list of conditions, such as paying at least that wage" },
+    { picture: "folder", words: "It files the I-140 with USCIS", note: "Before the certification expires" }
+  ]}
+/>
 
-On the form the employer certifies, under penalty of perjury, a list of conditions, including that the offered wage is at least the prevailing wage, the going rate DOL sets for that job and area ([20 C.F.R. § 656.10(c)](https://www.law.cornell.edu/cfr/text/20/656.10)).
+DOL can [certify it](https://flag.dol.gov/programs/perm) only if there aren't enough able, willing and qualified U.S. workers for the job, and hiring the foreign worker won't hurt the wages and conditions of U.S. workers in similar jobs.
 
-Before filing, the employer usually gets that wage from DOL and runs a required recruitment for the job ([20 C.F.R. § 656.17](https://www.law.cornell.edu/cfr/text/20/656.17)). If DOL certifies the application, the employer files Form I-140 with USCIS before the certification expires, which is the date this guide is about. [What each section of the form asks](/guides/what-is-form-eta-9089) has its own guide.
+The conditions are in [20 C.F.R. § 656.10(c)](https://www.law.cornell.edu/cfr/text/20/656.10) and the recruitment in [§ 656.17](https://www.law.cornell.edu/cfr/text/20/656.17). [What each section of the form asks](/guides/what-is-form-eta-9089) has its own guide.
 
 ## The date to use is the one DOL prints
 
-DOL's Final Determination form for a certified ETA-9089 has a "Labor Certification Validity Information" block with three fields: 11 (the filing date), 12 (the determination date) and 13 (the expiration date). The same page says the certification "will expire if not filed in support of Immigrant Petition for Alien Workers (Form I-140) with the Department of Homeland Security by the aforementioned expiration date."
+Use the date in field 13 of DOL's Final Determination, the page that comes with a certified ETA-9089.
 
-On the certifications we've seen, that date is the determination date plus 179 days, which counts the determination day itself as the first of the 180. DOL publishes no note on the count. If the date printed on a certification ever differs from that arithmetic, the printed date is the one the form ties the expiration to.
+<MarkedPaper
+  paper="Labor Certification Validity Information"
+  boxes={[
+    { name: "11. Filing date", value: "June 3, 2025" },
+    { name: "12. Determination date", value: "October 5, 2026" },
+    { name: "13. Expiration date", value: "April 2, 2027", mark: "The I-140 deadline", wide: true }
+  ]}
+  note="An example."
+/>
+
+The same page says the certification "will expire if not filed in support of Immigrant Petition for Alien Workers (Form I-140) with the Department of Homeland Security by the aforementioned expiration date."
+
+On the certifications we've seen, that date is the determination date plus 179 days, which counts the determination day itself as the first of the 180. DOL publishes no note on the count. If a printed date ever differs from that arithmetic, follow the printed one.
 
 ## Why sources disagree by a day
 
-The regulation says "within 180 calendar days of the date" of the grant. Count the grant day as day one and the last day is the grant plus 179. Count from the next day and it's the grant plus 180. Both readings appear in guides and calculators, which is the whole of the one-day gap.
+The regulation says "within 180 calendar days of the date" of the grant, and that can be counted two ways. Both turn up in guides and calculators.
 
-<ComparisonTable
-  headers={["Determination date", "Date DOL prints (plus 179)", "Counted from the next day (plus 180)"]}
+<SideBySide
+  sides={[
+    { name: "Grant day counted", sub: "Plus 179 days. DOL prints this one" },
+    { name: "Grant day left out", sub: "Plus 180 days" }
+  ]}
   rows={[
-    ["Monday, March 2, 2026", "Friday, August 28, 2026", "Saturday, August 29, 2026"],
-    ["Monday, June 15, 2026", "Friday, December 11, 2026", "Saturday, December 12, 2026"],
-    ["Monday, October 5, 2026", "Friday, April 2, 2027", "Saturday, April 3, 2027"]
+    { what: "Certified Monday, March 2, 2026", cells: ["Friday, August 28, 2026", "Saturday, August 29, 2026"] },
+    { what: "Certified Monday, June 15, 2026", cells: ["Friday, December 11, 2026", "Saturday, December 12, 2026"] },
+    { what: "Certified Monday, October 5, 2026", cells: ["Friday, April 2, 2027", "Saturday, April 3, 2027"] }
   ]}
 />
 
@@ -60,53 +88,67 @@ The earlier date is the safe one, and it's also the date on the certification. T
 
 Read the deadline in field 13 the day the certification arrives, and have the employer sign it. Then prepare the I-140 against the certified job and file with USCIS before the printed date.
 
-<StepByStep>
-<Step number={1} title="Read field 13 on the day the certification arrives">
-That's the deadline. Put it on the case with a reminder well ahead of it.
-</Step>
-<Step number={2} title="Have the employer sign the certification">
-Under 20 C.F.R. § 656.17(a)(1) (2025), an application "filed and certified electronically must, upon receipt of the labor certification, be signed immediately by the employer in order to be valid."
-</Step>
-<Step number={3} title="Prepare the I-140 against the certified job">
-The certification "is valid only for the particular job opportunity, the alien named on the original application," and the area of intended employment it states (§ 656.30(c)(2)). If the job has moved since filing, [where to file PERM](/guides/where-to-file-perm-worksite) covers when a new area means a new PERM.
-</Step>
-<Step number={4} title="File with USCIS before the printed date">
-The rule offers no extension. If a duplicate certification is ever needed, it carries "the same filing and expiration dates" as the original (§ 656.30(e)(3)). So it doesn't buy time.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Read field 13 the day it arrives", note: "Put the date on the case, with a reminder well ahead of it" },
+    { picture: "stamp", words: "Have the employer sign it", note: "At once. A certification that isn't signed isn't valid" },
+    { picture: "folder", words: "Prepare the I-140 for the same job", note: "The certification covers only the job, the worker and the area it names" },
+    { picture: "email", words: "File before the printed date", note: "There's no extension. A duplicate certification carries the same dates, so it doesn't buy time" }
+  ]}
+  note="In order: field 13; 20 CFR 656.17(a)(1); 656.30(c)(2); 656.30(e)(3)."
+/>
+
+The signing rule's words are that an application "filed and certified electronically must, upon receipt of the labor certification, be signed immediately by the employer in order to be valid" (§ 656.17(a)(1), 2025). If the job has moved since filing, [where to file PERM](/guides/where-to-file-perm-worksite) covers when a new area means a new PERM.
 
 ## When the last day is a weekend or a holiday
 
-A petition filed on paper gets the next business day. One filed online doesn't. Both answers come from USCIS's Policy Manual, read on November 10, 2026, and USCIS takes the I-140 either way: its [form page](https://www.uscis.gov/i-140) lists "By mail (paper); or Online."
+A petition filed on paper gets the next business day, and one filed online doesn't. USCIS takes the I-140 [either way](https://www.uscis.gov/i-140).
 
-| How the I-140 is filed | When the last day is a Saturday, Sunday or federal holiday |
-|---|---|
-| By mail, on paper | Timely "if USCIS receives it by the end of the next business day" ([6 USCIS-PM E.6](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-6), section B.3) |
-| Online | No extra day. USCIS counts an online filing as "received immediately upon submission", and says it applies no next-business-day rule to filings made electronically ([1 USCIS-PM B.6](https://www.uscis.gov/policy-manual/volume-1-part-b-chapter-6), section E) |
+<Fork
+  ask="The last day is a Saturday, a Sunday or a federal holiday. How is the I-140 going in?"
+  ways={[
+    { when: "On paper, by mail", then: "The next business day counts", note: "If USCIS has received it by the end of that day", tint: "good", picture: "email" },
+    { when: "Online", then: "No extra day", note: "USCIS counts it as received the moment you submit it", tint: "bad", picture: "phone" }
+  ]}
+  note="USCIS Policy Manual, read on November 10, 2026."
+/>
 
-USCIS rewrote that second section on October 23, 2026, after its [policy alert of September 23](https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20260923-DefinitionOfDay.pdf) on what a "day" means for a filing deadline. The alert keeps the next business day for deadlines counted in days. It ends it for deadlines set another way, such as filing before a 21st birthday.
+The paper rule is [6 USCIS-PM E.6](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-6), section B.3: timely "if USCIS receives it by the end of the next business day". The online rule is [1 USCIS-PM B.6](https://www.uscis.gov/policy-manual/volume-1-part-b-chapter-6), section E: "received immediately upon submission".
+
+USCIS rewrote that second section on October 23, 2026, after its [policy alert of September 23](https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20260923-DefinitionOfDay.pdf). The alert keeps the next business day for deadlines counted in days. It ends it for deadlines set another way, such as filing before a 21st birthday.
 
 Treat the extra day as a cushion for a paper filing and nothing more. PERM Tracker's app keeps the printed date as the deadline on purpose, so the date it shows is never later than the real one.
 
 ## What missing it costs
 
-The certification expires and can't support an I-140. The employer would need a new PERM application, recruitment included, and the new case brings a new priority date: the priority date is the filing date of the approved certification (§ 656.30(a)(2)), so a later filing means a later date. For a worker in a backlogged category, that's a later place in line under the visa bulletin.
+The certification expires and can't support an I-140, so the employer starts over.
+
+<StopsFigure
+  stops={[
+    { picture: "news", words: "A new PERM", note: "Recruitment too" },
+    { picture: "date", words: "A later priority date", note: "The new filing's day" },
+    { picture: "queue", words: "A later place in line", note: "In a backlogged category" }
+  ]}
+  note="20 CFR 656.30(a)(2) for the priority date."
+/>
 
 The [three 180-day clocks guide](/guides/three-180-day-clocks) sets this clock beside the two USCIS ones that people confuse it with.
 
 ## What the case status shows
 
-DOL's case-status service moves a certified case to CERTIFIED - EXPIRED once the 180 days pass. This site's reading, since DOL publishes no note on it, is that the status records the clock running out. It can't say whether an I-140 went in, because the I-140 is filed with USCIS and nothing suggests DOL hears about it.
+DOL's case-status service moves a certified case to CERTIFIED - EXPIRED once the 180 days pass, whether or not an I-140 went in.
 
-A case filed with USCIS on day 30 and one where nobody filed both end up there. The [status meanings page](/perm-case-statuses) covers it with the others, and the [case lookup](/perm-case-status) shows the status for any case number.
+DOL publishes no note on that status, so this is our reading: it records the clock running out. The I-140 is filed with USCIS, and nothing suggests DOL hears about it. A case filed on day 30 and one where nobody filed both end up there.
+
+The [status meanings page](/perm-case-statuses) covers it with the others, and the [case lookup](/perm-case-status) shows the status for any case number.
 
 ## What this guide can't tell you
 
 This guide can't tell you whether an I-140 for your case was filed, how long USCIS will take once it is, or anything about your own case's legal position.
 
-- Whether an I-140 for your case was filed. The employer's attorney knows, and DOL's record doesn't.
-- How long USCIS will take once it's filed. The [I-140 processing time](/uscis-processing-times/i-140) page has USCIS's figures, with [the queue of petitions waiting](/uscis-processing-times/i-140#queue) beside them.
-- Anything about your own case's legal position. Nothing here is legal advice. The attorney on the case is the one to ask.
+- The employer's attorney knows whether the I-140 went in. DOL's record doesn't.
+- The [I-140 processing time](/uscis-processing-times/i-140) page has USCIS's figures, with [the queue of petitions waiting](/uscis-processing-times/i-140#queue) beside them.
+- Nothing here is legal advice. The attorney on the case is the one to ask.
 
 ## Related
 

@@ -2,7 +2,7 @@
 title: "I-140 premium processing: days, fee and refunds"
 description: "How long an I-140 takes with premium processing and without it: when the 15 or 45 business days start and stop, and when the fee comes back."
 date: "2026-11-25"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i140-processing-times-and-premium.webp"
 imageAlt: "A long aisle of shelved case files with barcode labels at the USCIS National Benefits Center in Lee's Summit, Missouri"
@@ -15,15 +15,23 @@ seoDescription: "USCIS's I-140 median, the 15 or 45 business day premium clock, 
 published: true
 ---
 
-The I-140 is the petition an employer files with USCIS after DOL certifies the PERM application. It has no deadline unless someone pays for [premium processing](/premium-processing). PERM Tracker's free [premium clock](/uscis-processing-times/i-140#premium-h) counts the business day USCIS must act by on yours.
+The I-140 is the petition an employer files with USCIS after DOL certifies the PERM application. USCIS has no deadline to answer it unless someone pays for [premium processing](/premium-processing).
 
-<Callout type="info" title="The short answer">
-With premium, USCIS acts within 15 business days, or 45 for multinational managers and national interest waivers. Acting can mean an approval, a denial or a request for evidence, and a request starts the count again. Without premium, the petition waits its turn.
-</Callout>
+<Fork
+  ask="Which I-140 is it?"
+  ways={[
+    { when: "Most of them", then: "15 business days", note: "Every PERM case, extraordinary ability, and outstanding professors and researchers", tint: "good", picture: "wait" },
+    { when: "E13, or a national interest waiver", then: "45 business days", note: "E13 is USCIS's code for a multinational manager or executive", tint: "wait", picture: "month" }
+  ]}
+/>
+
+That's how long USCIS has to act with premium. Acting can mean an approval, a denial or a request for evidence, and a request starts the count again. PERM Tracker's free [premium clock](/uscis-processing-times/i-140#premium-h) counts the business day on yours.
 
 ## Premium processing: 15 or 45 business days
 
-Premium processing is a paid request on Form I-907. Your classification sets the clock.
+Premium processing is a paid request on Form I-907, and your classification sets the clock.
+
+<FinePrint summary="Every class, by USCIS's code">
 
 | I-140 classification (USCIS's code) | USCIS acts within |
 |---|---|
@@ -36,43 +44,74 @@ Premium processing is a paid request on Form I-907. Your classification sets the
 | Multinational executives and managers (E13) | **45 business days** |
 | National interest waiver (E21) | **45 business days** |
 
+</FinePrint>
+
 The rule is 8 CFR 106.4, read on [eCFR](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-106/section-106.4) on November 25, 2026. USCIS's own page is [How Do I Request Premium Processing?](https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing) (last reviewed November 10, 2026).
 
 ### When the clock starts, stops and starts over
 
-| What happens | What the clock does |
-|---|---|
-| USCIS receives the form and the fee, 15-day class | It starts that day. |
-| The same, 45-day class | It starts once USCIS also has everything else it needs to decide. That can be later than the day the I-907 arrives. |
-| A weekend, a federal holiday or a day offices close | The day doesn't count. |
-| USCIS asks for evidence | It stops. A new full period starts the day USCIS receives your answer. |
-| An approval, a denial, a notice of intent to deny or a request for evidence | USCIS has acted. Its own page adds opening a fraud investigation to that list. |
+<StopsFigure
+  stops={[
+    { picture: "email", words: "USCIS gets the form and the fee", note: "The clock starts that day. When USCIS has 45 days, it starts once everything else it needs is in too, which can be later" },
+    { picture: "month", words: "Only business days count", note: "A weekend, a federal holiday or a day offices close is left out" },
+    { picture: "folder", words: "USCIS asks for evidence", note: "The clock stops. A new full period starts the day USCIS receives your answer" },
+    { picture: "gavel", words: "USCIS acts", note: "With an approval, a denial, a notice of intent to deny or a request for evidence" }
+  ]}
+  note="8 CFR 106.4(e)(22) and (f)(1) to (3)."
+/>
 
-An office closure takes the day out whether it's for weather, an executive order or any other reason, nationwide or only where the case is decided. Executive Order 14444 closed the government on December 24, 2026, so that day doesn't count. These are paragraphs (e)(22) and (f)(1) to (3) of the rule.
+USCIS's own page adds opening a fraud investigation to the list of ways it can act.
+
+An office closure takes the day out whether it's for weather, an executive order or any other reason, nationwide or only where the case is decided. Executive Order 14444 closed the government on December 24, 2026, so that day doesn't count.
 
 The [premium clock](/uscis-processing-times/i-140#premium-h) does this count from the day USCIS received your I-907 or your evidence response. It can't know about a closure that hasn't happened yet. For a 45-day class you may need to enter a later start.
 
 ### Do you get the premium fee back after 15 business days?
 
-Yes, if USCIS hasn't acted by then. It refunds the fee and still decides the I-140 (106.4(f)(4)).
+Yes, if USCIS hasn't acted by then. It refunds the fee and still decides the I-140.
 
-- **A request for evidence counts as acting**, so it brings no refund.
-- **In a fraud investigation**, USCIS may keep the fee without telling you (106.4(f)(5)).
-- **Refunds are rare.** DHS counted 1,473 premium I-140 fees refunded a year out of 122,136 requests, about 1 in 100 (fiscal 2024 and 2025, in its [December 15, 2026 proposal](https://www.federalregister.gov/documents/2026/12/15/2026-25482/amending-the-premium-processing-timeframe)). The ones our own sample sees are on [the I-140 processing time page](/uscis-processing-times/i-140).
+<Fork
+  ask="What had USCIS done by the last day?"
+  ways={[
+    { when: "Nothing", then: "The fee comes back", note: "And USCIS still decides the I-140", tint: "good", picture: "coins" },
+    { when: "Asked for evidence", then: "No refund", note: "A request counts as acting", tint: "bad", picture: "folder" },
+    { when: "Opened a fraud investigation", then: "USCIS may keep the fee", note: "Without telling you", tint: "bad", picture: "find" }
+  ]}
+  note="8 CFR 106.4(f)(4) and (f)(5)."
+/>
 
-<Callout type="warning" title="A proposed rule would change these clocks">
-On December 15, 2026, DHS proposed 30 business days for E11 and E12 ([document 2026-25482](https://www.federalregister.gov/documents/2026/12/15/2026-25482/amending-the-premium-processing-timeframe), docket USCIS-2026-0562). The clock would wait until USCIS has everything it needs. Scheduling biometrics or an interview would count as acting, with a fresh period once that step is done. USCIS could also keep the fee without acting while it investigates the petitioner or the beneficiary.
+Refunds are rare. DHS counted 1,473 premium I-140 fees refunded a year out of 122,136 requests, about 1 in 100 (fiscal 2024 and 2025, in its [December 15, 2026 proposal](https://www.federalregister.gov/documents/2026/12/15/2026-25482/amending-the-premium-processing-timeframe)). The ones our own sample sees are on [the I-140 processing time page](/uscis-processing-times/i-140).
 
-It's only a proposal, with a comment deadline of February 16, 2027. The table above stays the rule until a final rule changes it.
-</Callout>
+### A proposed rule would change these clocks
+
+On December 15, 2026, DHS proposed new premium rules. The ones above stay in force until a final rule changes them.
+
+<SideBySide
+  sides={[{ name: "Now" }, { name: "Proposed" }]}
+  rows={[
+    { what: "Extraordinary ability, and outstanding professors and researchers (E11, E12)", cells: ["15 business days", "30 business days"] },
+    { what: "When the clock starts", cells: ["The day USCIS gets the form and the fee, for a 15-day class", "Once USCIS has everything it needs"] },
+    { what: "Scheduling biometrics or an interview", cells: ["Isn't on the list of ways to act", "Counts as acting, with a fresh period once that step is done"] },
+    { what: "While USCIS investigates", cells: ["It may keep the fee in a fraud investigation", "It could keep the fee without acting, while it investigates the petitioner or the beneficiary"] }
+  ]}
+/>
+
+It's [document 2026-25482](https://www.federalregister.gov/documents/2026/12/15/2026-25482/amending-the-premium-processing-timeframe), docket USCIS-2026-0562, with a comment deadline of February 16, 2027.
 
 ## Who files it, and how
 
 The employer files the I-907, or the attorney or representative who filed its I-140. The worker may pay the fee but can't sign or file the form, except in a self-petition.
 
-**Filing both together?** The I-140 and the I-907 go by mail.
+<Fork
+  ask="Where's the I-140 now?"
+  ways={[
+    { when: "Not filed yet", then: "Mail both together", note: "The I-140 and the I-907 go by mail", picture: "email" },
+    { when: "Pending, filed on paper", then: "Mail the I-907 to a USCIS lockbox", note: "The one for the state where the worker will work, with a copy of the I-140's receipt notice", picture: "map" },
+    { when: "Pending, and the receipt starts IOE", then: "Upload it, or mail it", note: "As a PDF, in the online account", picture: "phone" }
+  ]}
+/>
 
-**I-140 already pending, on paper?** Mail the I-907 to the USCIS lockbox for the state where the worker will work, with a copy of the I-140's receipt notice. A lockbox is a mail center that opens forms and sends them on.
+A lockbox is a mail center that opens forms and sends them on.
 
 | The worker will work in | Mail it to |
 |---|---|
@@ -82,13 +121,11 @@ The employer files the I-907, or the attorney or representative who filed its I-
 
 Take the full address from the table headed "Filing Form I-907 to Upgrade a Pending Form I-140" on [USCIS's I-140 address page](https://www.uscis.gov/i-140-addresses). It's different for the post office and for a courier.
 
-**Does the receipt start IOE?** Then you can upload the I-907 as a PDF in the online account, or mail it.
+USCIS's own pages disagree on the address. Its [I-907 page](https://www.uscis.gov/i-907) says it changed on December 1, 2026 and points to that table. It accepts forms postmarked on or before January 4, 2027 at the earlier address too.
 
-**USCIS's own pages disagree.** Its [I-907 page](https://www.uscis.gov/i-907) says the mailing address changed on December 1, 2026 and points to that table. It accepts forms postmarked on or before January 4, 2027 at the earlier address too. Its [premium processing page](https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing), last updated November 10, still says to use the service center that has the I-140, and that a lockbox rejects an I-907 sent alone. We'd follow the newer page, and check both on the day you mail it.
+Its [premium processing page](https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing), last updated November 10, still says to use the service center that has the I-140, and that a lockbox rejects an I-907 sent alone. We'd follow the newer page, and check both on the day you mail it.
 
-**Sent it to the wrong place?** The clock starts only on the day the right one receives it. An I-140 and an I-907 mailed together to the wrong address are both sent back.
-
-**More than one petition?** Send one I-907 per I-140, each in its own envelope.
+If it goes to the wrong place, the clock starts only on the day the right one receives it. An I-140 and an I-907 mailed together to the wrong address are both sent back. Send one I-907 per I-140, each in its own envelope.
 
 These rules are from the pages linked above and USCIS's [I-140 page](https://www.uscis.gov/i-140), read December 26, 2026.
 
@@ -108,11 +145,16 @@ It helps when a date depends on the approval itself: an H-1B near its six-year l
 
 It's worth it when you need the I-140 approved for its own sake. USCIS can't approve an I-485 before the I-140 behind it. Premium never reaches the I-485, though, which still waits for its own review.
 
-| Your situation | Why the approval matters |
-|---|---|
-| You might change jobs | Once the I-485 has been pending 180 days, an approved I-140 usually keeps the case alive if the employer later withdraws it. [The 180-day rule](/guides/i140-revoked-before-after-180-days) |
-| Your final action date is current, or close | The I-140 is the step in the way. |
-| A child is close to 21 | The days an I-140 is pending come off the child's age, so a faster approval takes off fewer. Try both dates in the [CSPA calculator](/tools/cspa-age-calculator) first. |
+<StopsFigure
+  loose
+  stops={[
+    { picture: "practice", words: "You might change jobs", note: "Once the I-485 has been pending 180 days, an approved I-140 usually keeps the case alive if the employer later withdraws it" },
+    { picture: "queue", words: "Your final action date is current, or close", note: "The I-140 is the step in the way" },
+    { picture: "family", words: "A child is close to 21", note: "The days an I-140 is pending come off the child's age, so a faster approval takes off fewer" }
+  ]}
+/>
+
+[The 180-day rule](/guides/i140-revoked-before-after-180-days) covers the first. For a child, try both dates in the [CSPA calculator](/tools/cspa-age-calculator) before you pay.
 
 To see what others near you got, open [your receipt's block](/uscis-receipt-blocks). Where the approvals show it, the page says how many of its I-140s were likely premium.
 
@@ -122,28 +164,20 @@ USCIS sets no date for deciding a regular I-140. The wait depends on how many pe
 
 <UscisSampleNow form="I-140" />
 
-- **Your category:** the [I-140 queue](/uscis-processing-times/i-140#queue) puts each one's pending count beside the time USCIS posts.
-- **The whole form:** the [I-140 processing times page](/uscis-processing-times/i-140) has USCIS's median for the quarter.
-- **The direction:** [I-140 trends](/tools/i140-trends) charts petitions received, approved and denied.
+The [I-140 queue](/uscis-processing-times/i-140#queue) puts each category's pending count beside the time USCIS posts. The [I-140 processing times page](/uscis-processing-times/i-140) has USCIS's median for the quarter, and [I-140 trends](/tools/i140-trends) charts petitions received, approved and denied.
 
 ### Reading USCIS's processing times page
 
 USCIS's page gives you two things: a time for your category and office, and the first day you can ask about your case. The steps are the CIS Ombudsman's, from its alert of May 16, 2024 ([Case Assistance Alerts](https://www.dhs.gov/case-assistance-alerts), last updated March 11, 2025).
 
-<StepByStep>
-<Step title="Find your receipt date">
-It's on the I-797C, the receipt notice USCIS sent.
-</Step>
-<Step title="Pick the form, the category and the office">
-Choose Form I-140, then your category, then the office, and select Get processing time.
-</Step>
-<Step title="Read the time for what it is">
-It's how long USCIS took to finish 80% of the cases it decided in the past six months. It doesn't show how soon USCIS will act on yours.
-</Step>
-<Step title="Get your inquiry date">
-Enter your receipt date and select Get Inquiry Date. USCIS shows the earliest day you can ask, which can change. If it offers a service request link instead, you can ask now.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "email", words: "Find your receipt date", note: "It's on the I-797C, the receipt notice USCIS sent" },
+    { picture: "find", words: "Pick the form, category and office", note: "Choose Form I-140, then your category, then the office, and select Get processing time" },
+    { picture: "bars", words: "Read the time for what it is", note: "How long USCIS took to finish 80% of the cases it decided in the past six months. It doesn't show how soon it'll act on yours" },
+    { picture: "date", words: "Get your inquiry date", note: "Enter your receipt date and select Get Inquiry Date. It's the earliest day you can ask, and it can change. A service request link instead means you can ask now" }
+  ]}
+/>
 
 That 80% figure and the quarterly median can be months apart, and [median vs 80%](/guides/uscis-processing-times-median-vs-80-percent) says which answers what. Our [USCIS case inquiry date tool](/tools/uscis-case-inquiry) puts both on one calendar for your receipt date.
 

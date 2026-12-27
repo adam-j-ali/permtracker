@@ -1,9 +1,8 @@
 """Google Search Console's figures for permtracker.app, kept day by day, and the weekly read of what lost or gained.
 
 Each run reads the last few days whose figures Google calls final (they settle about two to three days late): clicks,
-impressions and the average position, by page and by query, into `gsc_pages` and `gsc_queries`, and each page's figures
-split by country and by device into `gsc_page_segments`. Then it compares the last seven stored days with the seven
-before them and writes perm_docs['gsc_weekly']: the pages that lost the most impressions and the ones that gained, the
+impressions and the average position, by page and by query, into `gsc_pages` and `gsc_queries`. Then it compares the
+last seven stored days with the seven before them and writes perm_docs['gsc_weekly']: the pages that lost the most impressions and the ones that gained, the
 queries that lost and gained, the queries grouped by what the person wants, and the pages on Google's first page that
 few people click. The morning report reads that document.
 
@@ -40,10 +39,6 @@ KEEP_DAYS = 490
 #: A page or query counts in the weekly read once it had this many impressions in either week.
 MIN_IMPRESSIONS = 100
 TOP = 20
-#: A page's countries past its busiest COUNTRIES_PER_PAGE on a day are kept as one OTHER row, so a page holds at most
-#: COUNTRIES_PER_PAGE + 1 country rows and 3 device rows (desktop, mobile, tablet) a day, however many countries saw it.
-COUNTRIES_PER_PAGE = 5
-OTHER = "other"
 #: Google's first page: an average position of 10 or better.
 PAGE_ONE = 10.0
 #: A first-page page is named when its click-through is under this share of the typical one at its position.
@@ -180,16 +175,10 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS gsc_queries (
         day TEXT NOT NULL, query TEXT NOT NULL, clicks INTEGER NOT NULL, impressions INTEGER NOT NULL,
         position REAL NOT NULL, PRIMARY KEY (day, query))""",
-    """CREATE TABLE IF NOT EXISTS gsc_page_segments (
-        day TEXT NOT NULL, page TEXT NOT NULL, kind TEXT NOT NULL, segment TEXT NOT NULL, clicks INTEGER NOT NULL,
-        impressions INTEGER NOT NULL, position REAL NOT NULL, PRIMARY KEY (day, page, kind, segment))""",
     """CREATE TABLE IF NOT EXISTS gsc_days (
         day TEXT PRIMARY KEY, clicks INTEGER NOT NULL, impressions INTEGER NOT NULL)""",
 ]
-SEGMENT_COLS = ("day", "page", "kind", "segment", "clicks", "impressions", "position")
-#: Each split the API is asked for: the kind stored, its dimensions, and how many of a page's rows are kept by name.
-SEGMENTS = (("country", ["page", "country"], COUNTRIES_PER_PAGE), ("device", ["page", "device"], None))
-TABLES = ("gsc_pages", "gsc_queries", "gsc_page_segments", "gsc_days")
+TABLES = ("gsc_pages", "gsc_queries", "gsc_days")
 #: Older days given their total in one run, one short read each, so a page never adds up a hundred thousand rows.
 TOTALS_PER_RUN = 120
 
@@ -203,27 +192,6 @@ def settled_days(today: dt.date, days: int) -> list[str]:
 def as_rows(day: str, api_rows: list[dict]) -> list[tuple]:
     """The API's rows for one day as (day, key, clicks, impressions, position)."""
     return [(day, r["keys"][0], int(r["clicks"]), int(r["impressions"]), round(float(r["position"]), 2)) for r in api_rows]
-
-
-def segment_rows(day: str, kind: str, api_rows: list[dict], keep: int | None = None) -> list[tuple]:
-    """The API's (page, segment) rows for one day as (day, page, kind, segment, clicks, impressions, position). With
-    `keep`, a page's segments past its `keep` busiest (by impressions, then clicks) become one OTHER row: clicks and
-    impressions summed, the position averaged over impressions, as Google averages it. One segment past `keep` stays
-    as itself, since folding it saves no row."""
-    by_page: dict[str, list[tuple]] = {}
-    for r in api_rows:
-        page, segment = r["keys"][0], r["keys"][1]
-        by_page.setdefault(page, []).append((segment, int(r["clicks"]), int(r["impressions"]), float(r["position"])))
-    out: list[tuple] = []
-    for page, segs in by_page.items():
-        segs.sort(key=lambda s: (-s[2], -s[1], s[0]))
-        named, rest = (segs, []) if keep is None or len(segs) <= keep + 1 else (segs[:keep], segs[keep:])
-        out.extend((day, page, kind, s, c, i, round(p, 2)) for s, c, i, p in named)
-        if rest:
-            shown = sum(s[2] for s in rest)
-            position = sum(s[3] * s[2] for s in rest) / shown if shown else sum(s[3] for s in rest) / len(rest)
-            out.append((day, page, kind, OTHER, sum(s[1] for s in rest), shown, round(position, 2)))
-    return out
 
 
 def store_totals(db, read_days: list[str]) -> int:
@@ -333,15 +301,13 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
         fetch = lambda day, dims: lib_gsc.all_rows(token, day, day, dims)  # noqa: E731
     read = {}
     for day in days:
-        segments = [r for kind, dims, keep in SEGMENTS for r in segment_rows(day, kind, fetch(day, dims), keep)]
-        read[day] = (as_rows(day, fetch(day, ["page"])), as_rows(day, fetch(day, ["query"])), segments)
-    for day, (p, q, s) in read.items():
-        print(f"{day}: {len(p):,} pages, {len(q):,} queries, {len(s):,} page rows by country and device, "
-              f"{sum(r[2] for r in p):,} clicks")
+        read[day] = (as_rows(day, fetch(day, ["page"])), as_rows(day, fetch(day, ["query"])))
+    for day, (p, q) in read.items():
+        print(f"{day}: {len(p):,} pages, {len(q):,} queries, {sum(r[2] for r in p):,} clicks")
     if args.dry_run:
         return 0
     # These days are settled, so one with no page at all is an answer that failed. Written, it would empty that day.
-    empty = [day for day, (p, _q, _s) in read.items() if not p]
+    empty = [day for day, (p, _q) in read.items() if not p]
     if len(empty) == len(read):
         nothing_read(db or Database(), SCRIPT, 0, f"no page on any of {len(empty)} settled days", started_at=started)
         return 1
@@ -349,13 +315,11 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
     db = db or Database()
     db.script(DDL)
     written = 0
-    for day, (p, q, s) in read.items():
+    for day, (p, q) in read.items():
         for table, key, rows in (("gsc_pages", "page", p), ("gsc_queries", "query", q)):
             got = sync_rows(db, table, ("day", key), ("day", key, "clicks", "impressions", "position"), rows,
                             scope_sql="day = ?", scope_args=[day])
             written += got["written"] + got["deleted"]
-        got = sync_rows(db, "gsc_page_segments", SEGMENT_COLS[:4], SEGMENT_COLS, s, scope_sql="day = ?", scope_args=[day])
-        written += got["written"] + got["deleted"]
     written += store_totals(db, list(read))
     horizon = (dt.date.fromisoformat(days[-1]) - dt.timedelta(days=KEEP_DAYS)).isoformat()
     for table in TABLES:

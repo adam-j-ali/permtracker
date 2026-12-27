@@ -22,8 +22,9 @@ export interface PossiblePermMatchProps {
   pwdCaseNumber: string;
   employerName: string;
   jobTitle: string;
-  /** "October 2, 2026": the day DOL's record showed the wage issued. */
-  issuedOn: string;
+  /** "October 2, 2026": the day DOL's record showed the wage issued or the job order approved, or with `acted` false the order's filing. */
+  since: string;
+  acted: boolean;
   candidates: readonly {
     caseNumber: string;
     employerName: string;
@@ -45,7 +46,8 @@ export function PossiblePermMatch({
   pwdCaseNumber,
   employerName,
   jobTitle,
-  issuedOn,
+  since,
+  acted,
   candidates,
   named = false,
   unsubscribeUrl,
@@ -57,7 +59,7 @@ export function PossiblePermMatch({
   const what = several ? `${candidates.length} ${step?.applicationNoun}s` : step?.application;
   return (
     <EmailLayout
-      previewText={`${employerName} filed ${what} for ${jobTitle} after your ${step?.was}.`}
+      previewText={`${employerName} filed ${what} for ${jobTitle} ${step?.tie}.`}
       hero={{ title: matchTitle(pwdCaseNumber, how), tint: "blue", picture: "find" }}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
@@ -65,7 +67,7 @@ export function PossiblePermMatch({
       stopLink={{ href: unsubscribeUrl, label: `Stop emails about this ${step?.first}` }}
       footerText={matchFooter(pwdCaseNumber)}
     >
-      <Para>{`${matchLead({ pwdCaseNumber, issuedOn, employerName, ...how }, { explain: true })}.`}</Para>
+      <Para>{`${matchLead({ pwdCaseNumber, since, acted, employerName, ...how }, { explain: true })}.`}</Para>
 
       {candidates.map((c, i) => (
         <div key={c.caseNumber}>
@@ -92,7 +94,8 @@ PossiblePermMatch.PreviewProps = {
   pwdCaseNumber: "P-100-26118-123456",
   employerName: "Example Systems, Inc.",
   jobTitle: "IT Project Manager Lead",
-  issuedOn: "September 2, 2026",
+  since: "September 2, 2026",
+  acted: true,
   candidates: [
     {
       caseNumber: "G-100-26286-123456",

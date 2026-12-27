@@ -33,6 +33,21 @@ describe("the kind of petition on a case", () => {
     await expect(me.mutation(api.cases.update, { id, petitionKind: "eb4-religious" })).rejects.toThrow(/V-PK-01/);
   });
 
+  it("never has the days it dates kept to be scored, nor a work visa petition's", async () => {
+    turn(true);
+    vi.stubEnv("ESTIMATE_SCORING", "on");
+    const t = createTestContext();
+    const me = await createAuthenticatedContext(t, "Owner");
+    const window = { basis: "posted", from: "2027-06-17", to: "2027-06-17" };
+    const eb4 = await me.mutation(api.cases.create, { ...EB4, petitionKind: "eb4-religious" });
+    const h1b = await me.mutation(api.cases.create, { ...H1B, petitionKind: "h1b-extension" });
+    const eb2 = await me.mutation(api.cases.create, { ...EB4, ebCategory: "EB-2" });
+    await me.mutation(api.estimateRecords.note, { caseId: eb4, step: "i140", ...window });
+    await me.mutation(api.estimateRecords.note, { caseId: h1b, step: "visaPetition", ...window });
+    await me.mutation(api.estimateRecords.note, { caseId: eb2, step: "i140", ...window });
+    expect((await t.run((ctx) => ctx.db.query("estimateRecords").collect())).map((r) => r.caseId)).toEqual([eb2]);
+  });
+
   it("is kept from its own case's list, cleared at any time, and gone once the category it belonged to is", async () => {
     turn(true);
     const t = createTestContext();

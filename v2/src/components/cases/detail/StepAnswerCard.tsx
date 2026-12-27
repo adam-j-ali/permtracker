@@ -2,12 +2,11 @@
 
 import type { ReactNode } from "react";
 
-import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { FoldCaret } from "@/components/data/Fold";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import type { RoadWindow } from "@/lib/caseRoadView";
+import type { RoadWindow, WindowStepId } from "@/lib/caseRoadView";
 import { stepAnswer, stepWindow } from "@/lib/greenCard/answer";
 import { cn } from "@/lib/utils";
 import { RoadStepEstimate } from "./RoadStepEstimate";
@@ -27,7 +26,7 @@ export function StepAnswerCard({
   today,
 }: {
   caseData: Record<string, unknown>;
-  step: { id: CaseRoadStepId; name: string };
+  step: { id: WindowStepId; name: string };
   window: RoadWindow;
   /** The estimate in a sentence (roadStepLines). */
   line: string;

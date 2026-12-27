@@ -23,6 +23,7 @@ import { useHereBeside } from "@/hooks/useHereBeside";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
+import { emailsCaseUpdates } from "@/lib/greenCard/caseMail";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
 import type { GreenCardHomeData, HomeNumber } from "@/lib/greenCard/home";
@@ -156,7 +157,7 @@ export function YourGreenCardHome({
     stepFigures,
     alerts: homeAlertsFrom(prefs ?? null),
     caseMail: prefs
-      ? { follows: prefs.caseAlerts, ...(profile ? { statusEmails: profile.emailNotificationsEnabled && profile.emailStatusUpdates } : {}) }
+      ? { follows: prefs.caseAlerts, ...(profile ? { statusEmails: emailsCaseUpdates(profile) } : {}) }
       : undefined,
     corpus: server === undefined ? undefined : server.corpus,
     employerMoves: server?.employerMoves ?? null,

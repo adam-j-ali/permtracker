@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { stopEveryBrowserAlert } from "@/components/tools/BrowserPushAlert";
+import { stopEveryBrowserAlert } from "@/lib/browserAlerts";
 import { toast } from "@/lib/toast";
 
 /**

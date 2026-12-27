@@ -1,6 +1,6 @@
 "use client";
 
-import { caseRoadView, restingLabel, type RoadWindow } from "@/lib/caseRoadView";
+import { caseRoadView, restingLabel, stepOfWindow, type RoadWindow } from "@/lib/caseRoadView";
 import { caseKindOf, caseNameOf, type CaseName } from "@/lib/myCase/whose";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { SeasonalCard } from "@/components/greenCard/SeasonalCard";
@@ -52,11 +52,10 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   const picking = useSelectToDelete();
   // A spouse's and a child's cards sit side by side; one alone takes the row.
   const families = cases.filter((c) => c.householdRole).length;
-  // When each green card road's step is likely decided. A work visa case has no estimate.
+  // When each case's step is likely decided.
   const [windows, onRead] = useWindowsByCase();
-  const roads = cases.filter((c) => c.ownVisa !== true && !isOwnSeasonal(c));
   const likely = new Map(
-    roads.flatMap((c) => {
+    cases.flatMap((c) => {
       const w = windowHere(c, windows[c._id]);
       const key = w ? cardKeyAt(c, w.step) : null;
       return w && key ? [[key, w] as const] : [];
@@ -71,7 +70,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   return (
     <SelectToDeleteProvider value={picking}>
     <div className="space-y-10">
-      {roads.map((c) => (
+      {cases.map((c) => (
         <RoadWindowOf key={c._id} row={c} onRead={onRead} />
       ))}
       <div className="space-y-4">
@@ -95,7 +94,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
               return (
                 <li key={c._id} className="relative md:col-span-2">
                   <PickBox id={c._id} name={pickName(c)} />
-                  <H1bCard c={c as unknown as Parameters<typeof H1bCard>[0]["c"]} titled inList={rows} />
+                  <H1bCard c={c as unknown as Parameters<typeof H1bCard>[0]["c"]} titled inList={rows} window={windowHere(c, windows[c._id])} />
                 </li>
               );
             }
@@ -104,7 +103,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
               return (
                 <li key={c._id} className="relative md:col-span-2">
                   <PickBox id={c._id} name={pickName(c)} />
-                  <SeasonalCard c={c} title={caseNameOf(c, cases).title} inList={rows} />
+                  <SeasonalCard c={c} title={caseNameOf(c, cases).title} inList={rows} window={windowHere(c, windows[c._id])} />
                 </li>
               );
             }
@@ -142,7 +141,7 @@ function CaseList({ titled, children }: { titled: boolean; children: ReactNode }
 
 /** A case's window when it's for a step the case is at; an estimate for any other step isn't said here. */
 function windowHere(c: MyCaseCard, w: RoadWindow | null | undefined): RoadWindow | null {
-  return w && caseRoadView(c as never).some((s) => s.id === w.step && s.state === "now") ? w : null;
+  return w && stepOfWindow(c, w, caseRoadView(c as never))?.state === "now" ? w : null;
 }
 
 /** A number on the road, as typed on the case page: the step's case or receipt number, NVC's case number. */

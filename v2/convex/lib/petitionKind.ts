@@ -78,6 +78,14 @@ export function petitionKindOf(c: PetitionKindCase & Held): PetitionKind | null 
   return of ? PETITION_KINDS.find((k) => k.value === c.petitionKind && k.of === of) ?? null : null;
 }
 
+/**
+ * Whether the window a case showed for its petition was read from its kind: USCIS posts an I-360's time by kind alone.
+ * Showing it is the kind's one use, so no such window is kept to be scored (convex/estimateRecords.ts) or counted in the
+ * public totals (estimateTotals.ts).
+ */
+export const datedByKind = (shown: { step: string; basis: string }, c: PetitionKindCase): boolean =>
+  shown.step === "i140" && shown.basis === "posted" && petitionKindsFor(c) === "eb4";
+
 /** Why a save can't keep the kind it sends, or null. A clear, an absent field and what the case already holds are taken. */
 export function petitionKindRefused(sent: Held, open: boolean, c: PetitionKindCase, kept: Held = {}): string | null {
   const value = sent.petitionKind;

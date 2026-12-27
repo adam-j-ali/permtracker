@@ -101,7 +101,7 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "USCIS Case Status Tracker by Receipt Number";
 const DESCRIPTION =
-  "USCIS case status for an I-485, I-140 or any receipt: the last status our sample saw, an email when it changes, and how many ahead are still open.";
+  "USCIS case status for an H-1B, I-140, I-485 or any receipt: the last status we saw, an email when it changes, and how many ahead are still open.";
 
 const USCIS_STATUS_URL = "https://egov.uscis.gov/casestatus/landing.do";
 const USCIS_EMMA_URL = "https://www.uscis.gov/tools/meet-emma-our-virtual-assistant";

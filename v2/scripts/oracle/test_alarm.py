@@ -619,6 +619,15 @@ check("a daily job's second failure in a row pages at once", alarm.route_of(_JKE
 _fine = alarm.job_runs(_runs, {_job: {"state": "inactive", "result": "success", "type": "oneshot", "start": "4"}}, T0 + 900)
 _fresh = alarm.job_runs(_fine, {_job: {"state": "failed", "type": "oneshot", "start": "5"}}, T0 + 1200)
 check("a run that passes starts the clock again", _fresh[_job]["first"] == T0 + 1200, str(_fresh))
+_idle = {_job: {"state": "inactive", "result": "success", "type": "oneshot", "start": "0"}}
+_booted = alarm.job_runs(alarm.job_runs(None, {_job: {"state": "failed", "type": "oneshot", "start": "9"}}, T0), _idle, T0 + 70_000)
+check("a restart of the server isn't a run that passed", _booted.get(_job, {}).get("fails") == 1, str(_booted))
+check("...so the next day's failure is the second in a row",
+      alarm.job_runs(_booted, {_job: {"state": "failed", "type": "oneshot", "start": "4"}}, T0 + 86_400)[_job]["fails"] == 2)
+_ev = [{"at": T0, "key": _JKEY, "route": "alarm.job-once", "run": "9"}]
+check("...and the failed run isn't over while nothing has run since",
+      "over" not in alarm.record_events(_ev, {}, {}, {_JKEY: "9"}, T0 + 70_000)[0])
+check("...it's over once a run has passed", alarm.record_events(_ev, {}, {}, {}, T0 + 80_000)[0].get("over") == T0 + 80_000)
 _legacy = {_job: {"start": "2", "fails": 2}}
 check("a streak recorded before this rule (no first time) keeps the old two-in-a-row rule",
       alarm.route_of(_JKEY, _ji, _legacy, T0) == "alarm.job-twice")

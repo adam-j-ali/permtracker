@@ -23,6 +23,7 @@ import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import type { JobOrderTiming } from "@/lib/jobOrderTiming";
 import { readerToday } from "@/lib/readerToday";
 import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
@@ -144,6 +145,8 @@ export interface StepFiguresPayload {
   i140?: I140Lanes | null;
   /** The usual business days to a premium I-140's approval, first and last (premiumSpeed.ts); null before the count's first run. */
   premiumI140?: [number, number] | null;
+  /** How long an H-2A job order waits until its application can be filed. */
+  jobOrder?: JobOrderTiming | null;
   /** People's reported days from answering an I-140's request for evidence to its approval (the "rfe-decision" side figure). */
   rfeDecision?: ReportedStep | null;
   /** The I-485's own, "i485-rfe-decision": an answered I-485 request is never dated by the I-140's. */
@@ -257,6 +260,14 @@ export interface EstimateCaseDates {
   /** Which kind of petition an EB-4 or H-1B case is, and what says it's an H-1B (convex/lib/petitionKind.ts). */
   petitionKind?: string | null;
   caseType?: string | null;
+  // A work visa's petition (VISA_PETITION_DATES): its filing, its decision and an approval taken back.
+  h1bFilingDate?: string | null;
+  h1bApprovalDate?: string | null;
+  h1bDenialDate?: string | null;
+  h2PetitionFilingDate?: string | null;
+  h2PetitionApprovalDate?: string | null;
+  h2PetitionDenialDate?: string | null;
+  petitionRevokedDate?: string | null;
   /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
   ebCategory?: string | null;
   // A family road's I-130, and the category its posted time is read for (convex/lib/perm/greenCard.ts FAMILY_CATEGORIES).
@@ -1006,28 +1017,50 @@ export function ownH1bPace(
   return { by: plusDays(filed, days), days, n: lane.n, premium: asked !== null };
 }
 
+/** The days each work visa's petition keeps on a case: an H-1B's are its own, and an H-2 and a CW-1 share one set. */
+const SEASONAL_PETITION = { filed: "h2PetitionFilingDate", approved: "h2PetitionApprovalDate", denied: "h2PetitionDenialDate" } as const;
+export const VISA_PETITION_DATES = {
+  h1b: { filed: "h1bFilingDate", approved: "h1bApprovalDate", denied: "h1bDenialDate" },
+  h2a: SEASONAL_PETITION,
+  h2b: SEASONAL_PETITION,
+  cw1: SEASONAL_PETITION,
+} as const;
+type VisaWithPetition = keyof typeof VISA_PETITION_DATES;
+
 /**
- * When a pending work visa petition is likely decided by USCIS's posted time for its visa, as days and in a sentence. An H-1B's time
- * differs by what the petition asks for: a case that says which gets that kind's own time, and any other both ends. Null
- * once decided, or for a premium petition, which its own clock dates.
+ * The work visa petition USCIS's posted time can date: filed and waiting. Null once decided or taken back, on premium
+ * processing, which its own clock dates, or with a request for evidence, which stops the wait the posted time counts.
  */
+export function visaPetitionPending(c: EstimateCaseDates): { visa: VisaWithPetition; filed: string } | null {
+  if (!c.caseType || !(c.caseType in VISA_PETITION_DATES)) return null;
+  const visa = c.caseType as VisaWithPetition;
+  const dates = VISA_PETITION_DATES[visa];
+  const filed = isoDayOf(c[dates.filed]);
+  if (!filed || c[dates.approved] || c[dates.denied] || c.premiumStartDate || c.petitionRevokedDate || c.rfeEntries?.length) return null;
+  return { visa, filed };
+}
+
+/**
+ * When that petition is likely decided by USCIS's posted time for its visa. An H-1B's time differs by what the petition
+ * asks for: a case that says which gets that kind's own time, and any other both ends.
+ */
+export function visaPetitionWindow(c: EstimateCaseDates, figures: StepFiguresPayload | null): (Omit<BestWindow, "note"> & { filed: string }) | null {
+  const pending = visaPetitionPending(c);
+  const time = pending ? (kindTime(figures, c) ?? figures?.petitionVisas?.[pending.visa]) : null;
+  if (!pending || !time) return null;
+  const at = (months: number) => plusDays(pending.filed, months * DAYS_PER_MONTH);
+  return { from: at(time.min), to: at(time.max), basis: "posted", postedOn: time.postedOn, filed: pending.filed };
+}
+
+/** That window with the sentence that says it. */
 export function visaPetitionWhen(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): { line: string; w: ExpectedWindow } | null {
-  const visa = c.caseType === "h1b" || c.caseType === "h2a" || c.caseType === "h2b" || c.caseType === "cw1" ? c.caseType : null;
-  const kind = visa === "h1b" ? petitionKindOf(c) : null;
-  const ofKind = kind ? kindTime(figures, c as EstimateCaseDates) : null;
-  const time = ofKind ?? (visa ? figures?.petitionVisas?.[visa] : null);
-  const filed = isoDayOf(visa === "h1b" ? c.h1bFilingDate : c.h2PetitionFilingDate);
-  const decided = visa === "h1b" ? c.h1bApprovalDate || c.h1bDenialDate : c.h2PetitionApprovalDate || c.h2PetitionDenialDate;
-  if (!time || !filed || decided || c.premiumStartDate || c.petitionRevokedDate) return null;
-  // A request for evidence stops the wait the posted time counts.
-  if (Array.isArray(c.rfeEntries) && c.rfeEntries.length > 0) return null;
-  const [from, to] = [plusDays(filed, time.min * DAYS_PER_MONTH), plusDays(filed, time.max * DAYS_PER_MONTH)];
-  const posted = postedTimeWords(time.postedOn, day);
-  const said = (line: string) => ({ line, w: { to } });
-  if (kind && ofKind) {
-    const within = postedKindWords(figures, c as EstimateCaseDates, day);
-    return said(`${within} From this filing, that${to < today ? ` was ${day(to)}` : `'s ${from === to ? day(to) : `${day(from)} to ${day(to)}`}`}.`);
-  }
+  const w = visaPetitionWindow(c as EstimateCaseDates, figures);
+  if (!w) return null;
+  const { from, to } = w;
+  const posted = postedTimeWords(w.postedOn, day);
+  const said = (line: string) => ({ line, w });
+  const within = postedKindWords(figures, c as EstimateCaseDates, day);
+  if (within) return said(`${within} From this filing, that${to < today ? ` was ${day(to)}` : `'s ${from === to ? day(to) : `${day(from)} to ${day(to)}`}`}.`);
   if (to < today) return said(`By ${posted}, a decision was likely by ${day(to)}.`);
   if (from === to) return said(`By ${posted}, 8 in 10 are decided by ${day(to)}.`);
   return said(`By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`);

@@ -13,6 +13,8 @@ import { OPEN_FOR_DAYS } from "@convex/lib/jobMatch";
 import { longDate, shortDate } from "@convex/lib/months";
 import { dayNumber, easternDay } from "@convex/lib/time";
 
+import { JobPlaceLinks } from "./JobPlaceLinks";
+
 const PAGE = 5;
 const noChange = () => () => {};
 const SPONSOR = { yes: "The posting says it sponsors visas.", no: "The posting says it doesn't sponsor visas." };
@@ -51,23 +53,26 @@ export function JobOpeningList({
       </p>{" "}
       <ul id="job-openings" className="mt-3 divide-y divide-border border-y-2 border-border">
         {open.map((o) => (
-          <li key={o.url + o.title} className="grid grid-cols-1 gap-x-6 py-3 transition-colors hover:bg-accent sm:grid-cols-[minmax(0,1fr)_auto] [&>*]:min-w-0">
+          <li key={o.places[0]!.url} className="grid grid-cols-1 gap-x-6 py-3 transition-colors hover:bg-accent sm:grid-cols-[minmax(0,1fr)_auto] [&>*]:min-w-0">
             <div className="break-words">
               <p className="text-base font-bold">
                 <KeepWhole>{o.title}</KeepWhole>
               </p>{" "}
               <p className="text-base text-soft">
-                {[o.place, o.posted ? `Posted ${shortDate(o.posted)}` : null].filter(Boolean).join(" · ")}
+                {[o.places.length === 1 ? o.places[0]!.place : null, o.posted ? `Posted ${shortDate(o.posted)}` : null].filter(Boolean).join(" · ")}
               </p>{" "}
-              {o.sponsor ? <p className="text-base text-soft">{SPONSOR[o.sponsor]}</p> : null}
+              {o.sponsor ? <p className="text-base text-soft">{SPONSOR[o.sponsor]}</p> : null}{" "}
+              {o.places.length > 1 ? <JobPlaceLinks title={o.title} places={o.places} /> : null}
             </div>{" "}
-            <div className="sm:text-right">
-              <a href={o.url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
-                See the posting
-                <span className="sr-only">{`: ${o.title} (opens in a new tab)`}</span>
-                <ArrowSquareOutIcon aria-hidden="true" weight="bold" className="size-4" />
-              </a>
-            </div>
+            {o.places.length === 1 ? (
+              <div className="sm:text-right">
+                <a href={o.places[0]!.url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+                  See the posting
+                  <span className="sr-only">{`: ${o.title} (opens in a new tab)`}</span>
+                  <ArrowSquareOutIcon aria-hidden="true" weight="bold" className="size-4" />
+                </a>
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>{" "}

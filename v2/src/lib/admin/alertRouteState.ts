@@ -16,27 +16,33 @@ export interface AlertLatest {
   report: { day: string; sections: { key: string; status: string; summary: string }[] } | null;
 }
 
-/** "on": it's happening now; "seen": it happened lately; "clear": nothing now; "unknown": nothing recorded. */
-export type AlertTone = "on" | "seen" | "clear" | "unknown";
+/** "on": it's happening now; "seen": it happened lately; "clear": nothing now. */
+export type AlertTone = "on" | "seen" | "clear";
 
 export interface AlertState {
   tone: AlertTone;
   text: string;
 }
 
-const REPORT_WORD: Record<string, string> = { fail: "Failing", warn: "Watch", unknown: "Unread", off: "Off", ok: "OK" };
+/** What a section's verdict in the morning report says about the kind it carries. */
+const IN_REPORT: Partial<Record<string, { tone: AlertTone; word: string }>> = {
+  fail: { tone: "seen", word: "Failing" },
+  warn: { tone: "seen", word: "Watch" },
+  ok: { tone: "clear", word: "Fine" },
+};
 
-export function alertState(route: AlertRoute, latest: AlertLatest): AlertState {
+/** Null when nothing is recorded about the kind. */
+export function alertState(route: AlertRoute, latest: AlertLatest): AlertState | null {
   const watch = route.id === "watch.receipts" ? (latest.receipts ?? null) : latest.watch;
   if (route.id === "watch.blip") {
-    if (!watch) return { tone: "unknown", text: "No check recorded yet." };
+    if (!watch) return null;
     const n = watch.blips.length;
     return n === 0
       ? { tone: "clear", text: "None in the last day." }
       : { tone: "seen", text: `${n === 1 ? "Once" : `${n} times`} in the last day, the newest ${stamp(Math.max(...watch.blips))}.` };
   }
   if (route.runs === "watch") {
-    if (!watch) return { tone: "unknown", text: "No check recorded yet." };
+    if (!watch) return null;
     return watch.down && routeOfReason(watch.reason) === route.id
       ? { tone: "on", text: `On since ${stamp(watch.since)}: ${watch.reason}.` }
       : { tone: "clear", text: "Clear at the last check." };
@@ -48,14 +54,7 @@ export function alertState(route: AlertRoute, latest: AlertLatest): AlertState {
       : { tone: "clear", text: "None among the newest recorded errors." };
   }
   const section = route.section ? latest.report?.sections.find((s) => s.key === route.section) : undefined;
-  if (section && latest.report) {
-    const word = REPORT_WORD[section.status] ?? section.status;
-    return {
-      tone: section.status === "fail" || section.status === "warn" ? "seen" : section.status === "ok" ? "clear" : "unknown",
-      text: `${word} in the ${dayLabel(latest.report.day)} report: ${section.summary}`,
-    };
-  }
-  return route.channel === "email" || route.channel === "phone"
-    ? { tone: "unknown", text: "Sent as it happens. Nothing more is recorded here." }
-    : { tone: "unknown", text: "Not in the newest report." };
+  const said = section && IN_REPORT[section.status];
+  if (!said || !latest.report) return null;
+  return { tone: said.tone, text: `${said.word} in the ${dayLabel(latest.report.day)} report: ${section.summary}` };
 }

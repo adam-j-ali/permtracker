@@ -148,7 +148,7 @@ describe("a person's own case, edited as their road", () => {
       const { unmount } = off();
       expect(screen.queryByText(/We'll email you/)).toBeNull();
       expect(screen.getByText("Emails about this case are off.")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings?tab=notifications");
+      expect(screen.getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings?tab=numbers");
       unmount();
     }
   });

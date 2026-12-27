@@ -11,7 +11,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
-import { citationRuns } from "@/lib/content/citationRuns";
 import { buttonVariants } from "@/components/ui/button";
 import { NavLink } from "@/components/ui/nav-link";
 import { ExplainerFilm } from "@/components/home/ExplainerFilm";
@@ -32,7 +31,6 @@ import { UscisSampleNow } from "@/components/content/UscisSampleNow";
 import { StatusNextNow } from "@/components/content/StatusNextNow";
 import { HumanitarianNow, WaiverNow } from "@/components/content/UscisCountsNow";
 import { Eb5Investment } from "@/components/uscis/Eb5Investment";
-import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
 import { AppealWaitingNow } from "@/components/content/AppealWaitingNow";
 import { H4PostedNow } from "@/components/content/H4PostedNow";
@@ -42,7 +40,6 @@ import { MonthFold } from "@/components/content/MonthFold";
 import { FinePrint, type FinePrintProps } from "@/components/data/FinePrint";
 import { ListPages } from "@/components/ui/list-pages";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
-import { RfiJourneyNow } from "@/components/content/RfiJourneyNow";
 import { DolNow } from "@/components/content/DolNow";
 import { LastPermFiling } from "@/components/content/LastPermFiling";
 import { RecruitmentNow } from "@/components/content/RecruitmentNow";
@@ -55,6 +52,7 @@ import { DayLine } from "@/components/content/DayLine";
 import { EventLine } from "@/components/content/EventLine";
 import { Fork } from "@/components/content/Fork";
 import { MarkedPaper } from "@/components/content/MarkedPaper";
+import { SampleDocument } from "@/components/content/SampleDocument";
 import { SideBySide } from "@/components/content/SideBySide";
 import { StopsFigure } from "@/components/content/StopsFigure";
 import { MdxTable } from "@/components/content/MdxTable";
@@ -251,9 +249,6 @@ export const mdxComponents: MDXComponents = {
   ScreenshotFigure,
   VideoFigure,
   PrintableChecklist,
-  // Live figures: an async server component reading the sweep's census, so a
-  // guide's count is true on the day it is read (see OnHoldNow's comment).
-  OnHoldNow,
   // DOL's queue month and average, dated, so no article types a figure that ages.
   DolNow,
   LastPermFiling,
@@ -289,7 +284,6 @@ export const mdxComponents: MDXComponents = {
   HowSoonNow,
   ReportedMedianNow,
   ReconsiderationNow,
-  RfiJourneyNow,
   // A visa bulletin cutoff as a gate on a rail of priority dates, stepped through one line's real bulletins (an async server component).
   BulletinFigure,
   // DOL's wage-request line as a conveyor, run forward in DOL's working days (an async server component).
@@ -443,29 +437,24 @@ export const mdxComponents: MDXComponents = {
       className="bg-tint px-1.5 py-0.5 font-mono text-sm"
       {...props}
     >
-      {props.className === "language-document" && typeof children === "string"
-        ? citationRuns(children).map((run, i) =>
-            run.cite ? (
-              <span key={i} className="whitespace-nowrap">
-                {run.text}
-              </span>
-            ) : (
-              run.text
-            ),
-          )
-        : children}
+      {children}
     </code>
   ),
-  pre: ({ children, ...props }) => (
+  pre: ({ children, ...props }) => {
+    if (isValidElement<{ className?: string; children?: unknown }>(children) && children.props.className === "language-document" && typeof children.props.children === "string") {
+      return <SampleDocument text={children.props.children} />;
+    }
     // A code block wider than the column scrolls sideways, so it takes a tab stop: a keyboard can't scroll it otherwise.
-    <pre
-      tabIndex={0}
-      className="my-6 overflow-x-auto overscroll-x-none border border-border bg-[#0d1117] p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      {...props}
-    >
-      {children}
-    </pre>
-  ),
+    return (
+      <pre
+        tabIndex={0}
+        className="my-6 overflow-x-auto overscroll-x-none border border-border bg-[#0d1117] p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        {...props}
+      >
+        {children}
+      </pre>
+    );
+  },
 
   // Blockquote
   blockquote: ({ children, ...props }) => (

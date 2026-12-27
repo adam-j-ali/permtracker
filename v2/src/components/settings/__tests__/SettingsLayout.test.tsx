@@ -22,12 +22,12 @@ const labels = () => screen.getAllByRole("tab").map((t) => t.textContent?.trim()
 describe("the Settings menu", () => {
   it("gives the USCIS account its own section, before the developer tools", () => {
     renderMenu();
-    expect(labels()).toEqual(["Profile", "Notifications", "Quiet hours", "Calendar sync", "Auto-close", "USCIS account", "API keys", "Support"]);
+    expect(labels()).toEqual(["Profile", "Case numbers", "Notifications", "Quiet hours", "Calendar sync", "Auto-close", "USCIS account", "API keys", "Support"]);
   });
 
   it("puts what someone waiting on their own case reaches for first, and names the developer tools as such", () => {
     renderMenu(WAITING_NAV_ITEMS);
-    expect(labels()).toEqual(["Profile", "Notifications", "USCIS account", "Calendar sync", "Quiet hours", "For developers", "Support"]);
+    expect(labels()).toEqual(["Profile", "Your numbers", "Notifications", "USCIS account", "Calendar sync", "Quiet hours", "For developers", "Support"]);
   });
 
   it("leaves only auto-close, which is about clients' cases, out of the waiting side's menu", () => {

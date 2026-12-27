@@ -2239,5 +2239,10 @@
     "drawing": "fingerprint",
     "credit": "Drawing: PERM Tracker",
     "alt": "A fingerprint scanner"
+  },
+  "changelog/immigration-court-cases-one-by-one": {
+    "drawing": "court",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A courthouse with four columns, one of them green"
   }
 }

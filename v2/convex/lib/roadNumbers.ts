@@ -9,6 +9,7 @@
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { stateCaseNumber } from "../../src/lib/uscis/receipt";
 import { SITE_URL } from "./links";
+import { dolNumberKey, holdsWageRequest } from "./dolCaseNumber";
 import { petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
@@ -158,11 +159,23 @@ export const FORM_WORDS: Record<PickableForm, string> = {
 };
 
 /** A number a saved case holds: a DOL case number or a USCIS receipt, named as the person's pages name it. */
-export interface HeldNumber {
+export interface HeldNumber<Kind extends string = "case" | "receipt"> {
   label: string;
   value: string;
-  kind: "case" | "receipt";
+  kind: Kind;
   /** A receipt's form. */
+  form?: string;
+  /** Every field of the case that holds it: a wage request typed in its own box is carried into the DOL number's too. */
+  fields: string[];
+}
+
+/** The same with the National Visa Center's number, for the account's own list. */
+export type AccountNumber = HeldNumber<"case" | "receipt" | "visa">;
+
+interface HeldField<Kind extends string> {
+  field: string;
+  kind: Kind;
+  label?: string;
   form?: string;
 }
 
@@ -170,8 +183,9 @@ export interface HeldNumber {
  * Every field a saved case keeps a number in, in the road's order, then the person's own H-1B's. The I-140's field
  * holds an EB-4's I-360 or an EB-5's I-526 (RECEIPT_FIELD), named by the case's category.
  */
-const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: string; form?: string }[] = [
+const HELD_FIELDS: readonly HeldField<HeldNumber["kind"]>[] = [
   { field: "pwdCaseNumber", kind: "case", label: "Wage request" },
+  { field: "eta9089CaseNumber", kind: "case", label: "PERM case" },
   { field: "caseNumber", kind: "case", label: "PERM case" },
   { field: "i130ReceiptNumber", kind: "receipt", form: "I-130" },
   { field: "i589ReceiptNumber", kind: "receipt", form: "I-589" },
@@ -196,16 +210,46 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "h2ReceiptNumber", kind: "receipt", form: "I-129" },
 ];
 
-/** The numbers a saved case holds (an empty field left out), each with its name and, for a receipt, its form. */
+/** Two more that stay with the account: the Privacy Policy names them for the person's own case alone. */
+const OWN_ALONE_FIELDS: readonly HeldField<AccountNumber["kind"]>[] = [
+  { field: "i907ReceiptNumber", kind: "receipt", form: "I-907" },
+  { field: "nvcCaseNumber", kind: "visa", label: "NVC case" },
+];
+
+/**
+ * The numbers a saved case holds (an empty field left out), each once, with its name and, for a receipt, its form. A
+ * number two fields hold is listed under the first, which names the step it's for.
+ */
 export function heldNumbersOf(c: Record<string, unknown>): HeldNumber[] {
+  return numbersIn(c, HELD_FIELDS);
+}
+
+/** Every number a case holds, for its own account's list alone (convex/accountNumbers.ts), never a chat or a client. */
+export function accountNumbersOf(c: Record<string, unknown>): AccountNumber[] {
+  return numbersIn<AccountNumber["kind"]>(c, [...HELD_FIELDS, ...OWN_ALONE_FIELDS]);
+}
+
+function numbersIn<Kind extends string>(c: Record<string, unknown>, fields: readonly HeldField<Kind>[]): HeldNumber<Kind>[] {
   const petition = petitionFormOf({ ebCategory: typeof c.ebCategory === "string" ? (c.ebCategory as never) : undefined });
-  return HELD_FIELDS.flatMap(({ field, kind, label, form }): HeldNumber[] => {
+  const held = new Map<string, HeldNumber<Kind>>();
+  for (const { field, kind, label, form } of fields) {
     const value = c[field];
-    if (typeof value !== "string" || value.trim().length === 0) return [];
-    if (kind === "case") return [{ label: label!, value, kind }];
+    if (typeof value !== "string" || value.trim().length === 0) continue;
+    const key = dolNumberKey(value);
+    const before = held.get(key);
+    if (before) {
+      before.fields.push(field);
+      continue;
+    }
+    if (kind !== "receipt") {
+      // The DOL number's box holds the wage request until the PERM is filed.
+      held.set(key, { label: field === "caseNumber" && holdsWageRequest(c) ? "Wage request" : label!, value, kind, fields: [field] });
+      continue;
+    }
     const f = form ?? petition;
-    return [{ label: `${f} receipt`, value, kind, form: f }];
-  });
+    held.set(key, { label: `${f} receipt`, value, kind, form: f, fields: [field] });
+  }
+  return [...held.values()];
 }
 
 /**

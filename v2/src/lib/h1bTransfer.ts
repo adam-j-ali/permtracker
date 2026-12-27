@@ -11,7 +11,7 @@ export const H1B_TRANSFER_ID = "h1b-transfer";
 
 const H1B_PAGE = "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations";
 const INSTRUCTIONS = "https://www.uscis.gov/sites/default/files/document/forms/i-129instr.pdf";
-const cfr20 = (section: string, p: string) => ({
+export const cfr20 = (section: string, p: string) => ({
   label: `20 CFR ${section}${p}`,
   href: `https://www.ecfr.gov/current/title-20/chapter-V/part-655/subpart-H/section-${section}#p-${section}${p}`,
 });
@@ -20,7 +20,7 @@ const PORTABILITY = {
   href: "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/subpart-A/section-214.2#p-214.2(h)(2)(i)(H)",
 };
 
-const ecfr = (label: string, title: number, path: string, section: string, p: string) => ({
+export const ecfr = (label: string, title: number, path: string, section: string, p: string) => ({
   label,
   href: `https://www.ecfr.gov/current/title-${title}/chapter-${path}/section-${section}${p ? `#p-${section}${p}` : ""}`,
 });

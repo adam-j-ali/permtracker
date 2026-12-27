@@ -88,12 +88,17 @@ export async function ReportedStepsNow({
   );
 }
 
-/** One step's median, as words for a sentence: "155 days (the median of 157 cases decided in the last 6 months)". */
-export async function ReportedMedianNow({ step, place }: { step: string; place?: string }) {
+/**
+ * One step's median, as words for a sentence: "155 days (the median of 157 cases decided in the last 6 months)", or
+ * `brief` for a figure whose own note says what the numbers are: "155 days (157 cases)".
+ */
+export async function ReportedMedianNow({ step, place, brief = false }: { step: string; place?: string; brief?: boolean }) {
   const got = await stepsFor(place);
   const s = got?.steps.find((x) => x.id === step);
   // A step still short of cases reads as a span nobody can give yet, never as a number.
   if (!s || s.median === null) return <>{"some time (too few people have reported this step yet to measure it)"}</>;
   const days = `${formatInt(s.median)} ${s.median === 1 ? "day" : "days"}`;
-  return <>{`${days} (the median of ${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"} that finished it in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""})`}</>;
+  const cases = `${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"}`;
+  if (brief) return <>{`${days} (${cases})`}</>;
+  return <>{`${days} (the median of ${cases} that finished it in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""})`}</>;
 }

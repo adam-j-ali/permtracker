@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
+import { MoreText } from "@/components/data/MoreText";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
@@ -52,7 +53,7 @@ function Bars({ line }: { line: ScoreLine }) {
   return (
     <div className="mt-2 space-y-1.5" aria-hidden="true">
       {[
-        { who: "Ours", value: line.ours, bar: "bg-foreground" },
+        { who: "Ours", value: line.ours, bar: "bg-chart-blue" },
         { who: line.agency, value: line.theirs, bar: "border-2 border-foreground bg-transparent" },
       ].map((b) => (
         <div key={b.who} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 text-sm">
@@ -100,8 +101,8 @@ function Row({ line }: { line: ScoreLine }) {
   );
 }
 
-/** Lines a card shows before the rest fold: a form's months since 2022 made the phone page 30,000 px long. */
-const SHOWN_LINES = 6;
+/** Lines a card shows before the rest fold: six a card made the phone page 18,000 px long. */
+const SHOWN_LINES = 2;
 
 /** A card's open lines and its folded ones: what's outside or needs a check is always open, then the newest. */
 function openAndFolded(lines: ScoreLine[]): [ScoreLine[], ScoreLine[]] {
@@ -221,16 +222,18 @@ export function FigureScoresView({ lines, waits, failed }: { lines: ScoreLine[] 
       {waits.length > 0 ? (
         <>
           <h3 className="mt-6 font-heading text-lg font-bold">Not scored yet</h3>{" "}
-          <ul className="mt-2 space-y-3 text-base">
-            {waits.map((w) => (
-              <li key={w.key}>
-                <span className="font-bold">
-                  {keepWhole(`${w.title} (${w.forms.join(", ")})`)}
-                </span>{" "}
-                <span className="text-muted-foreground">against {w.agency}: {w.reason}</span>{" "}
-              </li>
-            ))}
-          </ul>
+          {[...new Set(waits.map((w) => w.reason))].map((reason) => (
+            <div key={reason} className="mt-2 max-w-3xl">
+              <ul className="space-y-1 text-base font-semibold">
+                {waits.filter((w) => w.reason === reason).map((w) => (
+                  <li key={w.key}>{keepWhole(`${w.title} (${w.forms.join(", ")}), against ${w.agency}`)}</li>
+                ))}
+              </ul>{" "}
+              <MoreText gist="Why not yet" className="mt-1">
+                <p className="text-base text-soft">{reason}</p>
+              </MoreText>
+            </div>
+          ))}
         </>
       ) : null}
     </section>

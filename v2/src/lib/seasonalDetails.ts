@@ -71,7 +71,8 @@ const DIVISION = /\b(county|parish|borough|census area|municipality|region|city|
 
 /** "Austin, Travis County, TX", leaving out what the record lacks. */
 export function worksitePhrase(city: string | null, county: string | null, state: string | null): string | null {
-  const titled = (s: string) => s.trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  // A name printed in both cases ("McLean") is already right.
+  const titled = (s: string) => (/[a-z]/.test(s) && /[A-Z]/.test(s) ? s.trim() : s.trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()));
   const parts = [
     city ? titled(city) : null,
     county ? (DIVISION.test(county.trim()) ? titled(county) : `${titled(county)} County`) : null,

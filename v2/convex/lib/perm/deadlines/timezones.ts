@@ -20,8 +20,7 @@
 
 import type { DeadlineType } from "./types";
 import type { ViolationType } from "../../deadlineEnforcementHelpers";
-import { loggers } from "../../logging";
-import { EASTERN_TIMEZONE } from "../../time";
+import { dayInZone, EASTERN_TIMEZONE } from "../../time";
 
 // ============================================================================
 // TYPES
@@ -147,8 +146,7 @@ export function getEffectiveTimezone(
 /**
  * Get today's date (YYYY-MM-DD) in a specific timezone.
  *
- * Uses Intl.DateTimeFormat for reliable timezone conversion without
- * external dependencies. Uses formatToParts for guaranteed YYYY-MM-DD format.
+ * A zone that's missing or that Intl doesn't know falls back to Eastern (dayInZone).
  *
  * @param timezone - IANA timezone string (e.g., "America/New_York")
  * @returns ISO date string (YYYY-MM-DD) representing "today" in that timezone
@@ -159,42 +157,7 @@ export function getEffectiveTimezone(
  * getTodayInTimezone("America/New_York")    // "2025-07-01" (already July 1 ET)
  */
 export function getTodayInTimezone(timezone: string): string {
-  try {
-    const now = new Date();
-    // "en-CA" locale natively produces YYYY-MM-DD ordering in formatToParts
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(now);
-
-    const year = parts.find((p) => p.type === "year")?.value;
-    const month = parts.find((p) => p.type === "month")?.value;
-    const day = parts.find((p) => p.type === "day")?.value;
-
-    if (!year || !month || !day) {
-      loggers.deadline.warn("getTodayInTimezone: formatToParts missing components, using default timezone", {
-        timezone,
-      });
-      return getTodayInTimezone(DEFAULT_USER_TIMEZONE);
-    }
-
-    return `${year}-${month}-${day}`;
-  } catch (error) {
-    loggers.deadline.error("getTodayInTimezone: invalid timezone, using default timezone", {
-      timezone,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    // Fall back to DEFAULT_USER_TIMEZONE instead of UTC for consistency
-    // with how missing profile timezone is handled elsewhere
-    try {
-      return getTodayInTimezone(DEFAULT_USER_TIMEZONE);
-    } catch {
-      // Last resort: UTC (should never happen since DEFAULT_USER_TIMEZONE is valid)
-      return new Date().toISOString().split("T")[0]!;
-    }
-  }
+  return dayInZone(timezone);
 }
 
 /**

@@ -72,7 +72,7 @@ const NOTICE_LIMIT = { limit: 1, windowMs: MS_PER_DAY };
 export const NOTICE_DELAY_MS = 5 * 60_000;
 /** The most reviews the public read hands back; the page's rows hold the newest 36 and its full list 12 a page. */
 const PUBLIC_READ = 500;
-const ADMIN_READ = 100;
+const ADMIN_READ = 500;
 /** Declined reviews scrubbed per run; the daily run reschedules itself while a full batch remains. */
 const SCRUB_BATCH = 200;
 

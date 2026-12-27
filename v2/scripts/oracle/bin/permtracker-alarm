@@ -496,8 +496,10 @@ def keep_tries(tried: dict | None, info: dict[str, dict]) -> dict[str, dict]:
 def job_runs(prev: dict | None, info: dict[str, dict], now: float | None = None, tried: dict | None = None) -> dict[str, dict]:
     """How many runs in a row each failed timed job has failed, and since when (`first`, the check that first saw
     the streak's first failed run). A run that ends well drops the job, so a failure, a success and a failure count
-    as one; a job running now keeps its count. A run this alarm started itself (`tried`) is part of the failure it
-    was trying to mend, so it adds nothing to the count."""
+    as one; a job running now keeps its count, and so does one that hasn't run since the server restarted, which
+    systemd calls inactive with no start (Dec 27 2026: Sunday's restart cleared the count, so a daily job that failed
+    on Saturday and on Sunday never paged). A run this alarm started itself (`tried`) is part of the failure it was
+    trying to mend, so it adds nothing to the count."""
     out = {}
     for unit, i in info.items():
         if i.get("type") != "oneshot":
@@ -511,7 +513,7 @@ def job_runs(prev: dict | None, info: dict[str, dict], now: float | None = None,
                 out[unit] = {**before, "start": i.get("start"), "fails": before.get("fails", 0) + again}
             else:
                 out[unit] = {"start": i.get("start"), "fails": 1, "first": now}
-        elif i.get("state") == "activating" and before:
+        elif before and (i.get("state") == "activating" or i.get("start") in (None, "", "0")):
             out[unit] = before
     return out
 
@@ -553,10 +555,11 @@ def record_events(events: list[dict] | None, on: dict[str, str], routes: dict[st
                   runs: dict[str, str | None], now: float) -> list[dict]:
     """A day of alarm starts, each with its kind, which the health sampler copies into the server's report: the
     morning report lists from here what the routing list kept out of the email (a job's one failed run). A timed job
-    starts one event per failed run; anything else, one each time it comes on. `over` is when it went off."""
+    starts one event per failed run; anything else, one each time it comes on. `over` is when it went off, or when the
+    job's next run took its place: when that one failed too, its own event starts at that moment."""
     kept = [dict(e) for e in (events or []) if now - float(e.get("at") or 0) < EVENTS_KEEP_S]
     for e in kept:
-        if "over" not in e and (e.get("key") not in on or runs.get(e["key"]) != e.get("run")):
+        if "over" not in e and (runs.get(e["key"]) != e.get("run") or (e.get("run") is None and e.get("key") not in on)):
             e["over"] = now
         elif "over" not in e and routes.get(e["key"], e.get("route")) != e.get("route"):
             # A job's failed run that has now failed long enough to page is the same run, gone up a kind.

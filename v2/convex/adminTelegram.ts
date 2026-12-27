@@ -22,10 +22,10 @@ import { MS_PER_DAY } from "./lib/time";
 
 /** Every follow ever made is read (a few hundred at most for a long while); past this the panel says so. */
 const FOLLOWS_READ = 2000;
-/** The newest follows listed. */
-const FOLLOWS_SHOWN = 50;
 /** A week of recorded errors read, of every sender, for the bot's own. */
 const ERRORS_READ = 2000;
+/** The bot's failures the list holds, newest first. */
+const FAILURES_SHOWN = 100;
 
 /** What a follow watches, in the panel's words. */
 export function followTarget(f: TelegramTarget): string {
@@ -156,7 +156,6 @@ export const getTelegram = query({
 
     const follows = [...all]
       .sort((a, b) => b.createdAt - a.createdAt)
-      .slice(0, FOLLOWS_SHOWN)
       .map((f) => ({
         chat: `Chat ${chatNo.get(f.chatId)}`,
         kind: f.kind,
@@ -203,7 +202,7 @@ export const getTelegram = query({
       failedLast7d: errors.length,
       capped,
       follows,
-      recentFailures: errors.slice(0, 10).map((e) => ({ at: e.createdAt, operation: e.operation, message: e.message.slice(0, 300) })),
+      recentFailures: errors.slice(0, FAILURES_SHOWN).map((e) => ({ at: e.createdAt, operation: e.operation, message: e.message.slice(0, 300) })),
     };
   },
 });

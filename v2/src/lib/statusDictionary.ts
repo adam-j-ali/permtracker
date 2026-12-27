@@ -265,8 +265,8 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & { forms: string })[] = [
     label: "Available for 9142A linking",
     pending: true,
     forms: "H-2A job orders",
-    summary: "The job order is in and waiting to be attached to the H-2A application (Form ETA-9142A) the employer files for the same work. The job order comes first, 60 to 75 days before the first date of need.",
-    unsourced: "DOL publishes no definition of this status. This reading comes from its name and from 20 CFR 655.121, which has the job order filed before the application.",
+    summary: "The employer can now file the H-2A application (Form ETA-9142A) that uses this job order. The state agency's 7 days to raise a problem ended without an answer. The approval usually still comes after.",
+    unsourced: "DOL publishes no definition of this status. This reading comes from its name, from 20 CFR 655.121(e)(2), which gives the state agency 7 days, and from DOL's record: nearly every job order here got this status on day 7, and employers do file from it.",
   },
   {
     status: "APPROVED",

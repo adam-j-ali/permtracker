@@ -2,7 +2,7 @@
 title: "The PERM audit file: what goes in it and how long to keep it"
 description: "What a PERM audit file holds, why 20 C.F.R. § 656.10(f) keeps it five years, the 30-day audit clock, and an index to copy into every case."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-audit-file-index.webp"
 imageAlt: "20 C.F.R. § 656.10(f), the five years an employer keeps a PERM file"
@@ -27,17 +27,20 @@ They aren't filed with the ETA-9089, and an audit gives the employer 30 days to 
 
 The file is kept 5 years from the day the ETA-9089 is filed (§ 656.10(f)). An audit answer and a request for reconsideration each get 30 days.
 
-<ComparisonTable
-  headers={["Clock", "Starts", "Length", "Rule"]}
-  rows={[
-    ["Keep the file", "The day the ETA-9089 is filed", "5 years", "§ 656.10(f)"],
-    ["Answer an audit", "The date on the audit letter", "30 days", "§ 656.20(a)(2)"],
-    ["Extension", "Granted by the Certifying Officer, at their discretion", "One, of up to 30 days", "§ 656.20(c)"],
-    ["Ask for reconsideration of a denial", "The date the denial issues", "30 days", "§ 656.24(g)(1)"]
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "Keep the file: 5 years", note: "From the day the ETA-9089 is filed. § 656.10(f)" },
+    { picture: "email", words: "Answer an audit: 30 days", note: "From the date on the audit letter. § 656.20(a)(2)" },
+    { picture: "date", words: "One extension: up to 30 days", note: "If the Certifying Officer grants it. § 656.20(c)" },
+    { picture: "gavel", words: "Ask again after a denial: 30 days", note: "Reconsideration, from the date the denial issues. § 656.24(g)(1)" }
   ]}
 />
 
-The last row is the reason the file matters even after an audit is answered. A request for reconsideration may include only documents DOL already received in response to its own request, or documents that existed when the application was filed and were "maintained by the employer to support the application for permanent labor certification in compliance with the requirements of § 656.10(f)" (§ 656.24(g)(2)).
+The last clock is the reason the file matters even after an audit is answered. A request for reconsideration can use only two kinds of document (§ 656.24(g)(2)):
+
+- Ones DOL already received in response to its own request.
+- Ones that existed when the application was filed and were "maintained by the employer to support the application for permanent labor certification in compliance with the requirements of § 656.10(f)."
 
 A document that wasn't kept can't be offered later.
 
@@ -45,11 +48,39 @@ As a worked example: an application filed on Wednesday, December 30, 2026 is kep
 
 ## Why an audit can arrive on any case
 
-The regulation keeps the supporting documents out of the filing and has the employer "furnish required supporting documentation prior to a final determination" once DOL says the case is being audited (§ 656.17(a)(3)). Review "may lead to an audit," and "certain applications may be selected randomly for audit and quality control purposes" (§ 656.20(a)). So the file is built the same way for every case, whether or not anything about it looks unusual.
+Any case can be picked, so the file is built the same way for every one.
+
+<Fork
+  ask="Why does DOL audit a case?"
+  ways={[
+    { when: "Its review of the case", then: "Review \"may lead to an audit\"", picture: "find" },
+    { when: "Chance", then: "Some are \"selected randomly for audit and quality control purposes\"", picture: "calculator" }
+  ]}
+  note="20 C.F.R. § 656.20(a)."
+/>
+
+The regulation keeps the supporting documents out of the filing. Once DOL says the case is being audited, the employer has to "furnish required supporting documentation prior to a final determination" (§ 656.17(a)(3)).
 
 ## The index
 
-Each line names the document and the rule that calls for it. Print it, or keep it open beside the case folder.
+The file has nine tabs, and each line below names a document and the rule that calls for it.
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "stamp", words: "1. The application" },
+    { picture: "coins", words: "2. The wage" },
+    { picture: "news", words: "3. Recruitment" },
+    { picture: "bars", words: "4. Results" },
+    { picture: "practice", words: "5. The job and its requirements" },
+    { picture: "belongings", words: "6. Layoffs" },
+    { picture: "family", words: "7. Ownership or family ties" },
+    { picture: "calculator", words: "8. Payments" },
+    { picture: "email", words: "9. Letters to and from DOL" }
+  ]}
+/>
+
+Print the list, or keep it open beside the case folder.
 
 <PrintableChecklist title="PERM Audit File Index">
 
@@ -105,9 +136,21 @@ Each line names the document and the rule that calls for it. Print it, or keep i
 
 ## What's changing, and what isn't yet
 
-DOL's PERM proposal (RIN 1205-AC29) was published on November 17, 2026, with a comment deadline of January 19, 2027 (91 Fed. Reg. 73916 (Nov. 17, 2026)). It would keep records for 5 years from the latest of three days: the I-140's approval, the certification's expiry when no I-140 is filed, or a denial or withdrawal.
+DOL has proposed counting the 5 years from a later day. Nothing changes until a final rule takes effect.
 
-Nothing changes until a final rule takes effect, so today's rule is the five-year rule above. [What the proposal would change](/blog/proposed-perm-rule-rin-1205-ac29) sets it beside today's rules.
+<SideBySide
+  sides={[
+    { name: "Today's rule" },
+    { name: "DOL's proposal", sub: "Published November 17, 2026" }
+  ]}
+  rows={[
+    { what: "5 years, counted from", cells: ["The day the application is filed", "The latest of three days: the I-140's approval, the certification's expiry when no I-140 is filed, or a denial or withdrawal"] },
+    { what: "In force?", cells: [{ text: "Yes", tint: "good" }, { text: "Not yet. It has a comment deadline of January 19, 2027", tint: "wait" }] }
+  ]}
+  note="RIN 1205-AC29, 91 Fed. Reg. 73916 (Nov. 17, 2026)."
+/>
+
+[What the proposal would change](/blog/proposed-perm-rule-rin-1205-ac29) sets it beside today's rules.
 
 ## What this guide can't do
 

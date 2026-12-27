@@ -3,6 +3,7 @@
 /**
  * Under an H-2A, H-2B or CW-1 case's dates ahead while one of its decisions waits. DOL's: the application's own page has
  * when DOL usually decides one like it, from its filing season and group, so this links there and counts nothing itself.
+ * Before it, an H-2A job order's: when its application can usually be filed.
  * USCIS's: its posted time for the visa's petition, counted from this one's filing (visaPetitionWhen).
  */
 import Link from "next/link";
@@ -15,6 +16,7 @@ import { useStepFigures } from "@/hooks/useStepFigures";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { visaPetitionWhen } from "@/lib/caseStepEstimates";
+import { jobOrderWords, savedJobOrderView } from "@/lib/jobOrderTiming";
 import { isSeasonalApplication } from "@/lib/seasonalForms";
 import { fmtISODate } from "./case-detail-utils";
 
@@ -22,8 +24,21 @@ export function H2WaitNote({ caseId, caseData, today }: { caseId: string; caseDa
   const number = typeof caseData.h2CaseNumber === "string" ? caseData.h2CaseNumber.trim().toUpperCase() : "";
   const petition = !!(caseData.h2PetitionFilingDate || caseData.h2ReceiptNumber || caseData.h2PetitionApprovalDate || caseData.h2PetitionDenialDate);
   const atDol = !petition && !!(caseData.h2ApplicationDate || number) && !caseData.h2CertificationDate && !caseData.h2DenialDate;
-  const { figures } = useStepFigures(!!caseData.h2PetitionFilingDate && !caseData.h2PetitionApprovalDate && !caseData.h2PetitionDenialDate, null, null);
+  const atUscis = !!caseData.h2PetitionFilingDate && !caseData.h2PetitionApprovalDate && !caseData.h2PetitionDenialDate;
+  const { figures } = useStepFigures(atUscis || (!petition && !!caseData.h2JobOrderDate), null, null);
+  const order = petition ? null : savedJobOrderView(caseData, figures?.jobOrder ?? null, today);
   const when = visaPetitionWhen(caseData, figures, today, fmtISODate);
+  if (order) {
+    const { usual, own, past } = jobOrderWords(order, fmtISODate);
+    return (
+      <div className="space-y-2 text-base">
+        <p>
+          <KeepWhole>{`${usual} Counted from this one, that's ${own}.${past ? ` ${past}` : ""}`}</KeepWhole>
+        </p>{" "}
+        <ExpectedSign w={{ to: order.late }} today={today} />
+      </div>
+    );
+  }
   if (atDol) {
     const href = isSeasonalApplication(number) ? dolCasePageHref(number) : null;
     if (href) {

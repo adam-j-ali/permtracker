@@ -41,6 +41,9 @@ import { weekdayName } from "./lib/months";
  */
 type CaseDoc = Doc<"cases">;
 
+/** The most cases one answer lists, and how many it lists unless asked for fewer. */
+const MOST_LISTED = 100;
+
 /** The requests for evidence the assistant's filters may count: none on a filing of the person's own. */
 const assistantRequests = (c: CaseDoc) => withoutOwnFilingRequests(c.caseBasis, c.rfeEntries);
 
@@ -255,7 +258,7 @@ function projectFields(
  *
  * ## Aggregation Options
  * - `countOnly`: If true, return only the count of matching cases
- * - `limit`: Maximum number of cases to return (default: 100)
+ * - `limit`: Maximum number of cases to return (default: 100). By deadline, every late case and the next one ahead come whatever the limit
  *
  * @example
  * // Get all cases in recruitment stage
@@ -439,6 +442,7 @@ export const queryCases = query({
       };
     }
 
+    let limit = args.limit ?? MOST_LISTED;
     if (args.sortBy === "updated") {
       filteredCases = [...filteredCases].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
     } else if (args.sortBy === "created") {
@@ -450,10 +454,12 @@ export const queryCases = query({
         const [x, y] = [nearest.get(a._id)!, nearest.get(b._id)!];
         return x === y ? 0 : x - y;
       });
+      // "What's due next?" asked with a limit of one would answer with the latest-running case alone, or skip the late
+      // ones: the list holds every late case and the next one ahead.
+      const late = filteredCases.filter((c) => nearest.get(c._id)! < 0).length;
+      limit = Math.max(limit, Math.min(late + 1, MOST_LISTED));
     }
 
-    // Apply limit for regular queries (not idsOnly)
-    const limit = args.limit ?? 100;
     const limitedCases = filteredCases.slice(0, limit);
 
     // Project fields

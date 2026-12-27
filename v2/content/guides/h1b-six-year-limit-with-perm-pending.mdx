@@ -2,7 +2,7 @@
 title: "H-1B past six years with a PERM pending: the 365-day rule"
 description: "A PERM or I-140 filed 365 days earlier allows one-year H-1B extensions past six years. An approved I-140 and a backlogged date allow three. Worked dates."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/h1b-six-year-limit-with-perm-pending.webp"
 imageAlt: "An hourglass in a brass frame, its white sand running from the upper bulb into the lower one"
@@ -24,38 +24,49 @@ An approved I-140 with a backlogged date allows three-year ones. Both come from 
 
 One-year extensions need a PERM or I-140 filed for you at least 365 days earlier. Three-year extensions need an approved I-140 and a visa unavailable only because of the per-country limit.
 
-<ComparisonTable
-  headers={["", "One-year extensions", "Three-year extensions"]}
-  rows={[
-    ["The law", "AC21 section 106(a) and (b)", "AC21 section 104(c)"],
-    ["The regulation", "8 CFR 214.2(h)(13)(iii)(D)", "8 CFR 214.2(h)(13)(iii)(E)"],
-    ["What you need", "A PERM, or an I-140, filed for you at least 365 days earlier", "An approved EB-1, EB-2 or EB-3 I-140, and a visa unavailable only because of the per-country limit"],
-    ["Length of each extension", "Up to 1 year", "Up to 3 years"],
-    ["Ends when", "The certification expires, or there's a final decision denying, revoking or closing the PERM, the I-140 or the green card application", "The I-140 approval is revoked, or the green card application or immigrant visa is decided"],
-    ["Must the H-1B employer be the one that filed?", "No, (D)(6)", "No, (E)(4)"]
+<SideBySide
+  sides={[
+    { name: "One-year extensions", sub: "AC21 section 106(a) and (b)", picture: "date" },
+    { name: "Three-year extensions", sub: "AC21 section 104(c)", picture: "certificate" }
   ]}
+  rows={[
+    { what: "What you need", cells: ["A PERM, or an I-140, filed for you at least 365 days earlier", "An approved EB-1, EB-2 or EB-3 I-140, and a visa unavailable only because of the per-country limit"] },
+    { what: "Each extension", cells: ["Up to 1 year", "Up to 3 years"] },
+    { what: "Ends when", cells: ["The certification expires, or a final decision denies, revokes or closes the PERM, the I-140 or the green card application", "The I-140 approval is revoked, or the green card application or immigrant visa is decided"] },
+    { what: "Must the H-1B employer be the one that filed?", cells: [{ text: "No", tint: "good" }, { text: "No", tint: "good" }] }
+  ]}
+  note="8 CFR 214.2(h)(13)(iii)(D) for one year and (E) for three. The employer answers are at (D)(6) and (E)(4)."
 />
 
-The law behind the first column says the six-year limit "shall not apply" when "365 days or more have elapsed since the filing" of a labor certification or an immigrant petition. The second says someone "eligible to be granted that status but for application of the per country limitations" may be extended "until the alien's application for adjustment of status has been processed and a decision made thereon." The six-year limit itself is at 8 CFR 214.2(h)(13)(iii)(A).
+<FinePrint summary="What the law itself says">
+
+The law behind the first column says the six-year limit "shall not apply" when "365 days or more have elapsed since the filing" of a labor certification or an immigrant petition.
+
+The second says someone "eligible to be granted that status but for application of the per country limitations" may be extended "until the alien's application for adjustment of status has been processed and a decision made thereon."
+
+The six-year limit itself is at 8 CFR 214.2(h)(13)(iii)(A).
+
+</FinePrint>
 
 ## Worked through with dates
 
 Say your six years of H-1B time, after any time recaptured, end on Thursday, September 30, 2027. An extension would start on Friday, October 1, 2027.
 
-<StepByStep>
-  <Step number={1} title="When the PERM has to have been filed">
-    At least 365 days before the extension starts: by Thursday, October 1, 2026. The regulation allows the petition to be filed earlier, "provided that the application for labor certification or immigrant visa petition must have been filed at least 365 days prior to the date the period of admission authorized under this exemption will take effect" ((D)(5)).
-  </Step>
-  <Step number={2} title="When the H-1B petition can go in">
-    Within 6 months of the requested start date, so from about Thursday, April 1, 2027.
-  </Step>
-  <Step number={3} title="What happens after that year">
-    Another one-year extension, and another, for as long as the PERM or I-140 stays alive. The next one doesn't have to rest on the same filing ((D)(7)).
-  </Step>
-  <Step number={4} title="When the I-140 is approved">
-    If your date is held back by the per-country limit, the next petition can ask for up to three years at a time under (E).
-  </Step>
-</StepByStep>
+<EventLine
+  kinds={[
+    { tint: "wait", means: "A last day" },
+    { tint: "good", means: "Something opens" }
+  ]}
+  events={[
+    { when: "Thursday, October 1, 2026", tint: "wait", what: "The PERM has to have been filed by now, at least 365 days before the extension starts." },
+    { when: "About Thursday, April 1, 2027", tint: "good", what: "The H-1B petition can go in, within 6 months of the requested start date." },
+    { when: "Thursday, September 30, 2027", tint: "wait", what: "The six years end." },
+    { when: "Friday, October 1, 2027", tint: "good", what: "The one-year extension starts. Another can follow, and another, for as long as the PERM or I-140 stays alive." },
+    { when: "Once the I-140 is approved", tint: "good", what: "If your date is held back by the per-country limit, the next petition can ask for up to three years at a time under (E)." }
+  ]}
+/>
+
+The petition can go in before the 365 days are up, "provided that the application for labor certification or immigrant visa petition must have been filed at least 365 days prior to the date the period of admission authorized under this exemption will take effect" ((D)(5)). The next extension doesn't have to rest on the same filing ((D)(7)).
 
 A PERM filed in August 2026 passes its 365th day in August 2027. Count the 365 days from the filing date on DOL's record, which [case status](/perm-case-status) shows for your case number. The [six-year limit calculator](/tools/h1b-six-year-limit) does the arithmetic with your dates, including recaptured time.
 
@@ -63,28 +74,56 @@ A PERM filed in August 2026 passes its 365th day in August 2027. Count the 365 d
 
 A pending I-140 doesn't extend an H-1B, and neither does paying for premium processing. Your employer has to file the H-1B extension (Form I-129), and USCIS has to receive it before your current H-1B ends (8 CFR 214.1(c)(4)).
 
-Once it's filed on time, you can keep working for the same employer for up to 240 days after the end date while USCIS decides (8 CFR 274a.12(b)(20)). If USCIS denies the extension sooner, that permission ends with the denial.
+<DayLine
+  title="If the extension was filed on time"
+  start="The day your H-1B ends"
+  open
+  spans={[
+    { to: 240, tick: "240 days", when: "The next 240 days", what: "You can keep working for the same employer while USCIS decides. A denial ends that sooner.", tint: "good" },
+    { to: 320, when: "After that", what: "This permission has run out.", tint: "bad" }
+  ]}
+  note="8 CFR 274a.12(b)(20)."
+/>
 
-If you still have time left in your six years, the extension doesn't depend on the I-140. If you don't, it needs one of the two ways above: a PERM or I-140 filed at least 365 days earlier, or an approved I-140 with a backlogged date. That's when a premium decision can matter, and the [premium calculator](/premium-processing) counts its last day. Ask your employer's lawyer which one the extension will rest on, and when they'll file it.
+<Fork
+  ask="Do you still have time left in your six years?"
+  ways={[
+    { when: "Yes", then: "The extension doesn't depend on the I-140", tint: "good", picture: "date" },
+    { when: "No", then: "It needs one of the two ways above", note: "That's when a premium decision can matter", tint: "wait", picture: "certificate" }
+  ]}
+/>
+
+The [premium calculator](/premium-processing) counts a premium decision's last day. Ask your employer's lawyer which of the two ways the extension will rest on, and when they'll file it.
 
 ## Recaptured time moves the end date
 
-Time spent outside the United States for more than 24 hours during an approved H-1B doesn't count toward the six years, and "such remaining time may be recaptured in a subsequent H-1B petition" (8 CFR 214.2(h)(13)(iii)(C)). It's the petitioner's job to prove it, with passport stamps, I-94 records or tickets. Recapture can push your end date past the PERM's 365th day.
+Time spent outside the United States for more than 24 hours during an approved H-1B doesn't count toward the six years, and "such remaining time may be recaptured in a subsequent H-1B petition" (8 CFR 214.2(h)(13)(iii)(C)).
+
+It's the petitioner's job to prove it, with passport stamps, I-94 records or tickets. Recapture can push your end date past the PERM's 365th day.
 
 ## What ends the one-year route
 
 A final denial of the PERM or I-140, a certification that expires unused, a withdrawal or closure, or not filing the I-485 in time ends the one-year route. A case on hold doesn't.
 
-- A final denial of the PERM or the I-140 ends the route. A denial isn't final while the time to appeal is open or while an appeal is pending ((D)(3)).
-- A certification that expires unused ends it too. If no I-140 is filed within 180 days of certification, the certification expires (20 CFR 656.30(b)(1)) and the PERM no longer supports anything.
-- So does a withdrawal or closure. The regulation counts a case that's "administratively or otherwise" closed ((D)(2)(iv)).
-- Then there's the I-485's own deadline. If your I-140 is approved and you don't file for a green card within one year of a visa becoming available, you lose the one-year route ((D)(10)). USCIS can excuse it for circumstances beyond your control.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "gavel", words: "A final denial", note: "Of the PERM or the I-140. It isn't final while the time to appeal is open or an appeal is pending ((D)(3))" },
+    { picture: "date", words: "A certification that expires", note: "It does if no I-140 is filed within 180 days (20 CFR 656.30(b)(1))" },
+    { picture: "folder", words: "A withdrawal or closure", note: "The regulation counts a case \"administratively or otherwise\" closed ((D)(2)(iv))" },
+    { picture: "wait", words: "No I-485 in time", note: "With an I-140 approved, you have one year from a visa becoming available ((D)(10))" }
+  ]}
+/>
+
+USCIS can excuse a late I-485 for circumstances beyond your control.
 
 A case on hold isn't on that list. DOL's suspension of some employers' PERM cases in October 2026 put cases on hold, and a hold isn't a final decision. The [suspension guide](/guides/employer-suspended-from-perm) takes that stage by stage.
 
 ## A proposal to watch
 
-DHS proposed on October 14, 2026 to remove 8 CFR 214.1(c)(5), under which USCIS generally gives deference to a prior approval when deciding an extension on the same facts (Federal Register document 2026-20941). It's a proposal, and its comments closed on Friday, November 13, 2026. A read of the Federal Register on November 19 found no final rule, and nothing changes unless one is published.
+DHS proposed on October 14, 2026 to remove 8 CFR 214.1(c)(5), under which USCIS generally gives deference to a prior approval when deciding an extension on the same facts (Federal Register document 2026-20941).
+
+It's a proposal, and its comments closed on Friday, November 13, 2026. On December 27 the Federal Register listed no final rule under its number (RIN 1615-AD26), and nothing changes unless one is published.
 
 If it became final, USCIS would no longer give a prior approval that deference.
 

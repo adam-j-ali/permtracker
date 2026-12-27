@@ -27,7 +27,7 @@ export interface HomeNumber {
   /** The form or program, as people say it: "PERM", "I-140", "I-485", "I-765". */
   form: string;
   number: string;
-  /** The status in the agency's own words, and its group for the badge's colour. */
+  /** The status in the agency's own words, and a receipt's group for its badge (a DOL status is its own badge). */
   status: string | null;
   grp: string | null;
   /** The day the status began ("YYYY-MM-DD"). */

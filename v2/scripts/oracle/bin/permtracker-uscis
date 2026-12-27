@@ -549,7 +549,12 @@ case "$job" in
         "$REVALIDATE_BASE/api/revalidate-policy" || echo "::warning::revalidate-policy call failed after the rule watch"
     fi
     rm -f "$out"
-    step 10m ingest_policy_notices.py --days 3 --inspection
+    # The Federal Register's last three days, and once a day (the 4:07 AM Eastern run) its last 180, which follows every
+    # filed document to publication. Dec 27 2026: that long look back ran on GitHub's runners, and a Register that
+    # refused one of them turned a morning's report red while this server read it every half hour.
+    h=$(TZ=America/New_York date +%-H); m=$(TZ=America/New_York date +%-M)
+    if [ "$h" = 4 ] && [ "$m" -lt 30 ]; then back=180; else back=3; fi
+    step 10m ingest_policy_notices.py --days "$back" --inspection
     step 4m ingest_white_house.py
     step 6m ingest_uscis_news.py
     step 8m ingest_state_news.py
@@ -567,7 +572,6 @@ case "$job" in
     # run with the site's key (DATA_GOV_API_KEY, uscis.env, since Oct 27 2026);
     # without it, DEMO_KEY's 50 requests a day allow only the 7:07 AM and
     # 5:07 PM Eastern runs.
-    h=$(TZ=America/New_York date +%-H); m=$(TZ=America/New_York date +%-M)
     if [ -n "${DATA_GOV_API_KEY:-}" ] || { { [ "$h" = 7 ] || [ "$h" = 17 ]; } && [ "$m" -lt 30 ]; }; then
       step 4m ingest_regulations_gov.py
       step 4m ingest_congress_bills.py

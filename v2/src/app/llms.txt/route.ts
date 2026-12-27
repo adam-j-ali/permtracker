@@ -207,7 +207,7 @@ export async function GET() {
       ...figures,
       "",
       premiumLines.length > 0
-        ? "These refresh when DOL publishes, and the premium figures each night. Cite the date alongside the number."
+        ? "The premium figures move most days, the rest when DOL publishes. Cite the date alongside the number."
         : "These refresh when DOL publishes. Cite the date alongside the number.",
       "",
     );

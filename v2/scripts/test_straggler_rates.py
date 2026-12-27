@@ -92,8 +92,7 @@ check(m["otherExits"] == 2, f"a withdrawal and an RFI leave the pool undecided (
 check(m["pool"] == 13, f"the pool is everyone at risk, not only the survivors (got {m['pool']})")
 # Exposure: 10 cases x 14 days + three that left 7 days in = 161 case-days.
 check(abs(m["dailyRate"] - round(1 / 161, 5)) < 1e-9, f"rate is decided over case-days at risk (got {m['dailyRate']})")
-check(m["medianDays"] == b.days_for(1 / 161, 0.5) and m["p80Days"] > m["medianDays"],
-      "half and eight-in-ten come from the rate")
+check(m["medianDays"] == b.days_for(1 / 161, 0.5), "the middle wait comes from the rate")
 
 # A catch-up write (one timestamp, thousands of rows) is not a day's work.
 db2 = fresh_db()

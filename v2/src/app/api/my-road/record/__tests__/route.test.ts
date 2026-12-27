@@ -12,7 +12,7 @@ const lookupCase = vi.fn();
 vi.mock("@/lib/db/caseLookup", () => ({ lookupCase: (...a: unknown[]) => lookupCase(...a) }));
 const one = vi.fn();
 vi.mock("@/lib/db/client", () => ({ one: (...a: unknown[]) => one(...a) }));
-vi.mock("@/lib/db/lcaCases", () => ({ lookupLcaCaseOutcome: vi.fn(), lookupLcaDisclosed: vi.fn() }));
+vi.mock("@/lib/db/lcaCases", () => ({ lookupLcaCaseOutcome: vi.fn(), lookupLcaDisclosed: vi.fn(), readLcaPay: vi.fn() }));
 vi.mock("@/lib/db/pwdCases", () => ({ lookupPwdCaseOutcome: vi.fn() }));
 
 const seasonalLive = vi.fn();

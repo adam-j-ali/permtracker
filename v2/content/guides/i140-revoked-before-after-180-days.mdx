@@ -2,7 +2,7 @@
 title: "Can a former employer revoke your I-140? The 180-day line"
 description: "A withdrawal revokes an approved I-140 only inside 180 days. After that it stays approved, and the priority date is kept except for four reasons."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i140-revoked-before-after-180-days.webp"
 imageAlt: "A USCIS employee's hands turning the pages of a case file at the National Benefits Center, a typed USCIS notice on top"
@@ -20,47 +20,82 @@ A former employer's withdrawal revokes an approved I-140 only if it comes less t
 
 Even inside 180 days, it stays if an I-485 based on it has been pending 180 days. PERM Tracker's free [priority date retention calculator](/tools/job-change-check#exact-days) shows the day a withdrawal stops revoking your I-140.
 
-<Callout type="info" title="The short answer">
-Withdrawn less than 180 days after approval: automatically revoked, unless an I-485 based on it has been pending 180 days. Withdrawn 180 days or more after approval: it "remains approved unless its approval is revoked on other grounds" (8 CFR 205.1(a)(3)(iii)(C)). Either way, the old employer's job offer is gone. After 180 days, what survives is the approval and its priority date.
-</Callout>
+<Fork
+  ask="How long after approval was it withdrawn?"
+  ways={[
+    { when: "Less than 180 days", then: "It's revoked automatically", note: "Unless an I-485 based on it has been pending 180 days", tint: "bad", picture: "wait" },
+    { when: "180 days or more", then: "It stays approved", note: "\"Unless its approval is revoked on other grounds\"", tint: "good", picture: "certificate" }
+  ]}
+  note="8 CFR 205.1(a)(3)(iii)(C). Either way, the old employer's job offer is gone. After 180 days, what survives is the approval and its priority date."
+/>
 
 ## The timing, case by case
 
 A withdrawal or the employer going out of business revokes an approved I-140 only within its first 180 days, unless an I-485 has been pending 180 days. An invalidated labor certification revokes it at any time.
 
-<ComparisonTable
-  headers={["What happened", "When", "Result", "The rule"]}
+<SideBySide
+  sides={[
+    { name: "Less than 180 days after approval" },
+    { name: "180 days or more after" }
+  ]}
   rows={[
-    ["The employer withdrew the I-140", "Less than 180 days after approval, and no I-485 pending 180 days", "Automatically revoked", "8 CFR 205.1(a)(3)(iii)(C)"],
-    ["The employer withdrew the I-140", "180 days or more after approval, or 180 days or more after the I-485 was filed", "Remains approved", "8 CFR 205.1(a)(3)(iii)(C)"],
-    ["The employer went out of business", "Less than 180 days after approval, and no I-485 pending 180 days", "Automatically revoked", "8 CFR 205.1(a)(3)(iii)(D)"],
-    ["The employer went out of business", "180 days or more after approval, or 180 days or more after the I-485 was filed", "Remains approved", "8 CFR 205.1(a)(3)(iii)(D)"],
-    ["The labor certification behind it was invalidated", "Any time", "Automatically revoked", "8 CFR 205.1(a)(3)(iii)(A)"]
+    { what: "The employer withdrew it", cells: [{ text: "Revoked", tint: "bad" }, { text: "Stays approved", tint: "good" }] },
+    { what: "The employer went out of business", cells: [{ text: "Revoked", tint: "bad" }, { text: "Stays approved", tint: "good" }] },
+    { what: "Either one, with an I-485 pending 180 days", cells: [{ text: "Stays approved", tint: "good" }, { text: "Stays approved", tint: "good" }] },
+    { what: "The labor certification was invalidated", cells: [{ text: "Revoked", tint: "bad" }, { text: "Revoked", tint: "bad" }] }
+  ]}
+  note="8 CFR 205.1(a)(3)(iii): paragraph (C) for a withdrawal, (D) for a closed business and (A) for the labor certification. Each revocation here is automatic."
+/>
+
+Here's one approval worked through:
+
+<DayLine
+  start="Approved Monday, April 20, 2026"
+  open
+  spans={[
+    { to: 180, tick: "Oct 17", when: "Up to Friday, October 16, 2026", what: "A withdrawal is \"less than 180 days after approval\" and revokes it.", tint: "bad" },
+    { to: 260, when: "From Saturday, October 17, 2026", what: "Day 180. A withdrawal leaves it approved.", tint: "good" }
   ]}
 />
 
-Here's one date worked through. An I-140 approved on Monday, April 20, 2026 reaches 180 days on Saturday, October 17, 2026. A withdrawal filed on October 16 is "less than 180 days after approval" and revokes it. One filed on October 17 or later leaves it approved.
-
 ## What the employer can still take away
 
-A withdrawal after 180 days rescinds the job offer. The regulation says that when a petition is withdrawn, "the job offer of the petitioning employer is rescinded and the alien must obtain a new employment-based preference petition in order to seek adjustment of status or issuance of an immigrant visa". So the surviving approval keeps your place in line. It doesn't, by itself, get you a green card.
+A withdrawal after 180 days still takes away the job offer. The surviving approval keeps your place in line. It doesn't, by itself, get you a green card.
+
+The regulation says that when a petition is withdrawn, "the job offer of the petitioning employer is rescinded and the alien must obtain a new employment-based preference petition in order to seek adjustment of status or issuance of an immigrant visa".
 
 The exception is portability. If your I-485 has been pending 180 days, INA 204(j) keeps the petition valid for a new job "in the same or a similar occupational classification", filed on Supplement J (8 CFR 245.25).
 
 ## The priority date: kept, with four exceptions
 
-An approved petition gives you its priority date "for any subsequently filed petition for any classification under section 203(b)(1), (2), or (3)" (8 CFR 204.5(e)(1)). A new employer's PERM and I-140 can carry it. The date is lost only if USCIS revokes the approval because of one of four things (204.5(e)(2)):
+An approved petition gives you its priority date "for any subsequently filed petition for any classification under section 203(b)(1), (2), or (3)" (8 CFR 204.5(e)(1)). A new employer's PERM and I-140 can carry it.
 
-1. Fraud, or a willful misrepresentation of a material fact
-2. DOL revoking the labor certification behind it
-3. USCIS or the State Department invalidating that labor certification
-4. A USCIS determination that the approval rested on a material error
+The date is lost only if USCIS revokes the approval for one of four reasons (204.5(e)(2)):
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "gavel", words: "Fraud", note: "Or a willful misrepresentation of a material fact" },
+    { picture: "employer", words: "DOL revoked the certification", note: "The labor certification behind the petition" },
+    { picture: "certificate", words: "The certification was invalidated", note: "By USCIS or the State Department" },
+    { picture: "find", words: "A material error", note: "USCIS determines that the approval rested on one" }
+  ]}
+/>
 
 An employer's withdrawal isn't on that list. The [priority date retention calculator](/tools/job-change-check#exact-days) walks your own dates through the rules.
 
 ## Revocation on other grounds
 
-Separately from withdrawal, USCIS can revoke an approval "upon notice to the petitioner on any ground other than those specified in § 205.1" (8 CFR 205.2). That takes a notice of intent, a chance to respond with evidence, and a written decision. The petitioner has 15 days after the notice of revocation to appeal.
+Separately from withdrawal, USCIS can revoke an approval "upon notice to the petitioner on any ground other than those specified in § 205.1" (8 CFR 205.2).
+
+<StopsFigure
+  stops={[
+    { picture: "email", words: "A notice of intent", note: "USCIS tells the petitioner why" },
+    { picture: "folder", words: "A chance to respond", note: "With evidence" },
+    { picture: "stamp", words: "A written decision", note: "The notice of revocation" },
+    { picture: "wait", words: "15 days to appeal", note: "Counted from the notice of revocation" }
+  ]}
+/>
 
 The notice goes to the petitioner, which is the employer, so a former employee may not hear of it directly. Ask the attorney who represents you now to keep watch.
 
@@ -68,8 +103,17 @@ The notice goes to the petitioner, which is the employer, so a former employee m
 
 An approval that stands still supports three-year H-1B extensions past six years, even with a new employer, and an H-4 spouse's work permit.
 
-- **Three-year H-1B extensions past six years** need "the beneficiary of an approved immigrant visa petition" whose date is held back only by the per-country limit, and they run until a final decision to revoke the approval (8 CFR 214.2(h)(13)(iii)(E)). A new H-1B employer can use the old approval ((E)(4)).
-- **An H-4 spouse's work permit** needs the H-1B to be the beneficiary of an approved I-140, or to hold H-1B time past six years under AC21 (8 CFR 214.2(h)(9)(iv)).
+<SideBySide
+  sides={[
+    { name: "H-1B past six years", picture: "passport" },
+    { name: "An H-4 spouse's work permit", picture: "rings" }
+  ]}
+  rows={[
+    { what: "What it needs", cells: ["\"The beneficiary of an approved immigrant visa petition\" whose date is held back only by the per-country limit", "An H-1B spouse who has an approved I-140, or who holds H-1B time past six years under AC21"] },
+    { what: "What it gives", cells: ["Extensions of up to three years, until a final decision to revoke the approval. A new H-1B employer can use the old approval", "Permission to work"] }
+  ]}
+  note="8 CFR 214.2(h)(13)(iii)(E) and (E)(4) for the extensions; 8 CFR 214.2(h)(9)(iv) for the spouse."
+/>
 
 The [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) covers the extensions with dates.
 
@@ -77,17 +121,17 @@ The [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) covers the ex
 
 Keep your own copies of the approval notice, the certified ETA 9089 and the receipt numbers, write down three dates, and ask the new employer's attorney three questions.
 
-<StepByStep>
-  <Step number={1} title="Keep your own copies">
-    The I-140 approval notice, the certified ETA 9089 and the receipt numbers. A new employer's attorney will want them, and it's easier to keep them now than to ask a former employer later.
-  </Step>
-  <Step number={2} title="Write down three dates">
-    The I-140 approval date, the I-485 receipt date if you have one, and the date you left.
-  </Step>
-  <Step number={3} title="Ask the new employer's attorney">
-    Can the new I-140 carry my old priority date? Is my I-485 past 180 days, so that Supplement J applies? Can the old approval support my next H-1B extension?
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "Keep your own copies", note: "The approval notice, the certified ETA 9089 and the receipt numbers. It's easier now than asking a former employer later" },
+    { picture: "date", words: "Write down three dates", note: "The I-140 approval, the I-485 receipt if you have one, and the day you left" },
+    { picture: "interview", words: "Ask the new employer's attorney", note: "The three questions are below" }
+  ]}
+/>
+
+1. Can the new I-140 carry my old priority date?
+2. Is my I-485 past 180 days, so that Supplement J applies?
+3. Can the old approval support my next H-1B extension?
 
 [What a new employer files after an approved I-140](/guides/priority-date-retention-new-employer) sets the new PERM and I-140 beside Supplement J.
 

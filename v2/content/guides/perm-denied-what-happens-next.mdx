@@ -2,7 +2,7 @@
 title: "PERM denied: what to do in the first 30 days"
 description: "A PERM denial starts two 30-day windows the day it's issued. What to do first, reconsideration or BALCA review or a refile, and what each one can use."
 date: "2026-09-08"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-denied-what-happens-next.webp"
 imageAlt: "Looking up at the concrete window grid of the Labor Department's headquarters, with the raised words Frances Perkins Department of Labor Building"
@@ -18,13 +18,25 @@ published: true
 
 After a PERM denial, the employer has 30 days from the date it was issued to ask for reconsideration or Board review.
 
-It isn't the end of the case, but the choices narrow once those days run out. PERM Tracker's free [case lookup](/perm-case-status) shows DOL's own record and can email you each time it changes.
+<DayLine
+  start="Denial dated Monday, November 2, 2026"
+  open
+  spans={[
+    { to: 30, tick: "Dec 2", when: "Up to Wednesday, December 2, 2026", what: "Ask for reconsideration, or for review by the Board.", tint: "good" },
+    { to: 45, when: "After that", what: "The denial is final. Only a new application is left.", tint: "bad" }
+  ]}
+  note="An example. 20 CFR 656.24(g)(1) and 656.26(a)(2)(i)."
+/>
 
-<Callout type="important" title="Count 30 days from the date on the denial">
-A request for reconsideration goes in "within 30 days from the date of issuance of the denial" (20 CFR 656.24(g)(1)). A request for review by the Board goes in "within 30 days of the date of the determination" (20 CFR 656.26(a)(2)(i)). Both count from the date DOL issued it, whatever day the letter reached anyone. A denial dated Monday, November 2, 2026 runs to Wednesday, December 2, 2026.
-</Callout>
+Count from the date printed on the denial, whatever day the letter reached anyone. The days are calendar days.
 
-DOL's own answers on appeals add two details. The days are calendar days, and they count from the date printed on the letter.
+PERM Tracker's free [case lookup](/perm-case-status) shows DOL's own record and can email you each time it changes.
+
+<FinePrint summary="The two rules, word for word">
+
+A request for reconsideration goes in "within 30 days from the date of issuance of the denial" (20 CFR 656.24(g)(1)). A request for review by the Board goes in "within 30 days of the date of the determination" (20 CFR 656.26(a)(2)(i)).
+
+</FinePrint>
 
 <ScreenshotFigure
   src="/images/content/figures/guides/perm-denied-what-happens-next-dol-faq-deadline.webp"
@@ -39,52 +51,61 @@ DOL's own answers on appeals add two details. The days are calendar days, and th
 
 Read the grounds and mark day 30. Then pick a route with the attorney, check what it does to your H-1B, and keep watching the case.
 
-<StepByStep>
-  <Step number={1} title="Read the grounds">
-    The Final Determination has to "state the reasons for the determination" (656.24(e)(1)). Everything else depends on whether those reasons are a fixable defect on the form or a reading of the rules the employer disputes.
-  </Step>
-  <Step number={2} title="Mark day 30 now">
-    Write the date down where both the employer and the attorney see it. The two windows run at the same time.
-  </Step>
-  <Step number={3} title="Pick a route with the attorney">
-    The choice is reconsideration, a request for review, or a new filing. This guide's table of the three routes shows what each can use.
-  </Step>
-  <Step number={4} title="Check what the choice does to your H-1B">
-    The one-year extensions past six years rest on a PERM filed at least 365 days earlier. A denial isn't final for that purpose "during the period authorized for filing an appeal of the decision, or while an appeal is pending" (8 CFR 214.2(h)(13)(iii)(D)(3)). Ask whether the route you pick keeps that protection.
-  </Step>
-  <Step number={5} title="Keep watching the case">
-    The status changes as each step moves. [Case status](/perm-case-status) shows it, and an email on that page tells you when DOL moves it.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Read the grounds", note: "The letter has to give the reasons. Is it a defect on the form that can be fixed, or a reading of the rules the employer disputes?" },
+    { picture: "month", words: "Mark day 30 now", note: "Where both the employer and the attorney see it. The two windows run at the same time" },
+    { picture: "signpost", words: "Pick a route with the attorney", note: "Reconsideration, a request for review, or a new filing" },
+    { picture: "passport", words: "Check what it does to your H-1B", note: "One-year extensions past six years rest on a PERM filed at least 365 days earlier. Ask whether the route keeps that protection" },
+    { picture: "bell", words: "Keep watching the case", note: "The status changes as each step moves" }
+  ]}
+/>
+
+The letter has to "state the reasons for the determination" (656.24(e)(1)). For an H-1B extension, a denial isn't final "during the period authorized for filing an appeal of the decision, or while an appeal is pending" (8 CFR 214.2(h)(13)(iii)(D)(3)).
+
+The [case status](/perm-case-status) page shows where the case is, and an email there tells you when DOL moves it.
 
 ## The three routes
 
 A denied PERM can go to reconsideration, go to BALCA on a request for review, or be refiled as a new application. The first two have 30 days from the denial.
 
-<ComparisonTable
-  headers={["Route", "Who decides", "What it can use", "The window"]}
-  rows={[
-    ["Reconsideration", "The certifying officer who denied it", "Documents DOL already had, or documents that existed at filing and were kept to support the application", "30 days from the denial, 20 CFR 656.24(g)"],
-    ["Request for review (BALCA)", "The Board of Alien Labor Certification Appeals", "The record the officer decided on, plus legal argument. No new evidence", "30 days from the denial, 20 CFR 656.26(a)"],
-    ["Refile", "A new analyst, in the ordinary queue", "Anything, because it's a new application", "No window, but recruitment older than 180 days has to be redone"]
+<Fork
+  ask="Which way back?"
+  ways={[
+    { when: "Reconsideration", then: "The officer who denied it looks again", note: "Within 30 days. It can use documents DOL already had, or ones that existed at filing and were kept to support the application", picture: "find" },
+    { when: "Request for review", then: "The appeals board, BALCA, decides", note: "Within 30 days. It uses the record the officer decided on, plus legal argument. No new evidence", picture: "scales" },
+    { when: "Refile", then: "A new analyst, in the ordinary queue", note: "At any time, with anything, because it's a new application. Recruitment older than 180 days has to be redone", picture: "stamp" }
   ]}
+  note="In order: 20 CFR 656.24(g); 20 CFR 656.26(a); 656.24(e)(5). BALCA is the Board of Alien Labor Certification Appeals."
 />
 
-Reconsideration is narrow on purpose. It can rely only on documents DOL already received, or documents the employer had no earlier chance to submit that existed when the application was filed and were kept on file (656.24(g)(2)). It's refused outright where the denial came from disregarding "a system prompt or other direct instruction" (656.24(g)(3)). The officer can reconsider, or treat the request as a request for review and send it to the Board (656.24(g)(4)).
+Reconsideration is narrow on purpose. New documents count only if the employer had no earlier chance to submit them, and they existed when the application was filed (656.24(g)(2)).
 
-A request for review goes to the same officer, who assembles the file and sends it to BALCA. The Board reviews on the record: the evidence is what was already in front of the officer, and the submissions are argument (656.26(a)(4)(i)). Under 656.27(c) it can affirm the denial, direct the officer to grant the certification, or order a hearing. It can do those three things and nothing else.
+It's refused outright where the denial came from disregarding "a system prompt or other direct instruction" (656.24(g)(3)). The officer can also treat the request as a request for review and send it to the Board (656.24(g)(4)).
+
+A request for review goes to the same officer, who assembles the file and sends it to BALCA. The Board can affirm the denial, direct the officer to grant the certification, or order a hearing, and nothing else (656.26(a)(4)(i) and 656.27(c)).
 
 ## What letting the window pass costs
 
-The denial letter has to warn that missing the 30-day window for review "constitutes a failure to exhaust administrative remedies", and that the denial then "shall become the final determination of the Secretary" (656.24(e)(3) and (4)). That forecloses a federal court looking at it later. So deciding not to appeal is a decision too, and it has a date.
+Once the 30 days pass, the denial becomes final and a federal court can't look at it later. So deciding not to appeal is a decision too, and it has a date.
+
+The letter has to say so. Missing the window for review "constitutes a failure to exhaust administrative remedies", and the denial then "shall become the final determination of the Secretary" (656.24(e)(3) and (4)).
 
 One more thing to know before choosing: while a request for review is pending at the Board, a new application for the same worker in the same occupation can't be filed (656.24(e)(6)). An appeal and a refile can't run side by side.
 
 ## Refiling instead
 
-If no request for review is made, "a new application may be filed at any time" (656.24(e)(5)). The denial changes the recruitment: the mandatory steps behind a PERM must be "conducted at least 30 days, but no more than 180 days, before the filing" (656.17(e)(1)(i)), so a refile after a long wait usually means advertising again. The new case gets a new case number, a new filing date and a new priority date, and joins the back of DOL's ordinary line.
+If no request for review is made, "a new application may be filed at any time" (656.24(e)(5)).
 
-Refiling is the common choice when the denial names a fixable defect on the form. An appeal is the choice when the officer's reading of the regulation is what's in dispute, because a refile on the same facts gets the same reading.
+<Fork
+  ask="What did the denial turn on?"
+  ways={[
+    { when: "A defect on the form", then: "Refiling is the common choice", note: "The new case gets a new number, a new filing date and a new priority date, and joins the back of the line", picture: "stamp" },
+    { when: "How the officer read the rule", then: "An appeal is the choice", note: "A refile on the same facts gets the same reading", picture: "scales" }
+  ]}
+/>
+
+A refile after a long wait usually means advertising again. The mandatory steps must be "conducted at least 30 days, but no more than 180 days, before the filing" (656.17(e)(1)(i)).
 
 DOL can also require an employer to use supervised recruitment for future applications, for up to two years from the denial, when documentation was missing or inadequate or a material misrepresentation was found (656.24(f)).
 
@@ -92,20 +113,25 @@ DOL can also require an employer to use supervised recruitment for future applic
 
 More cases wait at reconsideration than at BALCA, and the BALCA cases have been open longer since filing.
 
-| Measured, as of October 16, 2026 | Reconsideration appeals | BALCA appeals |
-|---|---|---|
-| Cases at the stage | 2,661 | 887 |
-| Typical time since filing | 524 days | 851 days |
-| Middle half | 407 to 679 days | 672 to 1,081 days |
+<BarsFigure
+  label="How long the middle case has been open since filing"
+  bars={[
+    { label: "Waiting on reconsideration", sub: "2,661 cases. The middle half: 407 to 679 days", value: 524, text: "524 days", tone: "yellow" },
+    { label: "Waiting at BALCA", sub: "887 cases. The middle half: 672 to 1,081 days", value: 851, text: "851 days", tone: "orange" }
+  ]}
+  counted="Measured October 16, 2026."
+/>
 
-Those are ages counted from the filing date, and the appeal is only part of them: a case at BALCA has usually spent a year or more in DOL's line before the denial, then the reconsideration step, then the Board's own queue. The stage pages for [reconsideration](/perm-rfi-audit/reconsideration-appeals) and [BALCA appeals](/perm-rfi-audit/balca-appeals) list every case, oldest filing first, and update each day.
+Those ages count from the filing date, and the appeal is only part of them. A case at BALCA has usually spent a year or more in DOL's line before the denial, then the reconsideration step, then the Board's own queue.
+
+The stage pages for [reconsideration](/perm-rfi-audit/reconsideration-appeals) and [BALCA appeals](/perm-rfi-audit/balca-appeals) list every case, oldest filing first, and update each day.
 
 ## What a denial leaves alone
 
 A denial leaves an approved I-140 from an earlier PERM in place, and it doesn't end your current H-1B petition.
 
 - An approved I-140 from an earlier PERM keeps its priority date for a later petition under 8 CFR 204.5(e). The [retention calculator](/tools/job-change-check#exact-days) walks the rules.
-- As for your H-1B status today, a denial doesn't end the current petition. It can end the route past six years once it's final, as step 4 explains, and the [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) has the dates.
+- As for your H-1B status today, a denial doesn't end the current petition. It can end the route past six years once it's final, as the H-1B step above explains, and the [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) has the dates.
 
 Nothing here is legal advice. The grounds in the letter decide the best route, and the attorney reads them against the record.
 

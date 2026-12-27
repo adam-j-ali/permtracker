@@ -2,7 +2,7 @@
 title: "Green card sponsors for your job, from DOL's own record"
 description: "Which employers file PERM green card cases for your occupation, from DOL's decided cases, and how to check which of them are still filing today."
 date: "2026-10-17"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/green-card-sponsors-for-your-job.webp"
 imageAlt: "The sponsor finder on permtracker.app, filtering PERM sponsors by their record"
@@ -15,57 +15,75 @@ featured: false
 published: true
 ---
 
-If you're looking for an employer that sponsors green cards for the work you do, DOL's records answer it directly. Every PERM application names an occupation code, and DOL publishes the decided ones. Grouped by occupation, they show which employers file for your job, how many, and what they offered. PERM Tracker's free [sponsor finder](/sponsor-finder) lists them for your job and state, with each one's approval rate, offered wage and time to a decision.
+DOL's records show which employers file green card cases for the work you do. Every PERM application names an occupation code, and DOL publishes the decided ones.
 
-<Callout type="info" title="Where these numbers come from">
-DOL's PERM disclosure files for fiscal years 2024 to 2026, through June 30, 2026: 373,939 decided cases. Read from this site's occupation pages on October 16, 2026. A case still waiting at DOL isn't in them, so the last step below checks current activity.
-</Callout>
+PERM Tracker's free [sponsor finder](/sponsor-finder) lists them for your job and state, with each one's approval rate, offered wage and time to a decision.
 
 ## Who files for four common jobs
 
 Microsoft files the most decided PERM cases for software developers and data scientists, Cummins for mechanical engineers, and Ernst & Young for accountants and auditors.
 
-<ComparisonTable
-  headers={["Occupation (SOC code)", "Decided PERM cases", "Median offered wage", "Employers filing the most"]}
-  rows={[
-    ["Software Developers (15-1252)", "76,524", "$139,128", "Microsoft 4,310; Oracle America 1,599; JPMorgan Chase 1,137; Wal-Mart Associates 1,031; Apple 1,014; NVIDIA 749"],
-    ["Data Scientists (15-2051)", "6,928", "$136,885", "Microsoft 328; Wal-Mart Associates 220; LinkedIn 113; ByteDance 111; Uber 110; Adobe 77"],
-    ["Mechanical Engineers (17-2141)", "2,992", "$104,832", "Cummins 77; ASML US 69; Rivian 56; KLA 53; Tesla 47; Lucid 39"],
-    ["Accountants and Auditors (13-2011)", "3,686", "$90,979", "Ernst & Young 456; Deloitte Tax 142; PwC 108; KPMG 70; Grant Thornton 68; BDO 44"],
+<BarsFigure
+  label="The middle wage offered, by job"
+  bars={[
+    { label: "Software developers", sub: "Microsoft filed the most: 4,310 of 76,524 cases", value: 139128, text: "$139,128", tone: "blue" },
+    { label: "Data scientists", sub: "Microsoft filed the most: 328 of 6,928", value: 136885, text: "$136,885", tone: "blue" },
+    { label: "Mechanical engineers", sub: "Cummins filed the most: 77 of 2,992", value: 104832, text: "$104,832", tone: "blue" },
+    { label: "Accountants and auditors", sub: "Ernst & Young filed the most: 456 of 3,686", value: 90979, text: "$90,979", tone: "blue" }
   ]}
+  counted="Decided cases in DOL's PERM files for fiscal years 2024 to 2026, through June 30, 2026: 373,939 in all. Read on October 16, 2026."
 />
 
-The four rows' own pages: [Software Developers](/perm-wages/software-developers), [Data Scientists](/perm-wages/data-scientists), [Mechanical Engineers](/perm-wages/mechanical-engineers) and [Accountants and Auditors](/perm-wages/accountants-and-auditors). Every occupation with at least one case has its own page under [PERM wages by job](/perm-wages): 1,410 of them. Each one lists the sponsors and law firms that filed the most, where the jobs are, and the full ladder of offered wages by year and by state.
+<FinePrint summary="The six employers filing the most in each">
+
+| Occupation (SOC code) | Employers, by decided cases |
+|---|---|
+| Software Developers (15-1252) | Microsoft 4,310; Oracle America 1,599; JPMorgan Chase 1,137; Wal-Mart Associates 1,031; Apple 1,014; NVIDIA 749 |
+| Data Scientists (15-2051) | Microsoft 328; Wal-Mart Associates 220; LinkedIn 113; ByteDance 111; Uber 110; Adobe 77 |
+| Mechanical Engineers (17-2141) | Cummins 77; ASML US 69; Rivian 56; KLA 53; Tesla 47; Lucid 39 |
+| Accountants and Auditors (13-2011) | Ernst & Young 456; Deloitte Tax 142; PwC 108; KPMG 70; Grant Thornton 68; BDO 44 |
+
+</FinePrint>
+
+Each has its own page: [Software Developers](/perm-wages/software-developers), [Data Scientists](/perm-wages/data-scientists), [Mechanical Engineers](/perm-wages/mechanical-engineers) and [Accountants and Auditors](/perm-wages/accountants-and-auditors).
+
+So does every occupation with at least one case, 1,410 of them, under [PERM wages by job](/perm-wages). A page lists the sponsors and law firms that filed the most, where the jobs are, and the offered wages by year and by state.
 
 ## Reading an occupation page
 
 Match the occupation code as well as the title, read the sponsor list as volume and the wage as a floor, and check who's filing now on the employer's page.
 
-<StepByStep>
-<Step number={1} title="Match the occupation code as well as the title">
-Search your job on [PERM wages by job](/perm-wages). Two codes can carry similar titles, and DOL's files still hold older codes. "Software Developers, Applications" (15-1132) is a retired code, and Google LLC, which filed 1,158 cases under that old code in this window, isn't among the six employers listed for the newer "Software Developers" code. Check both.
-</Step>
-<Step number={2} title="Read the sponsor list as volume">
-The list ranks employers by how many cases they filed under the code. It says who files the most, and big employers lead it because they file the most of everything.
-</Step>
-<Step number={3} title="Read the wage as a floor">
-The median is what employers committed to in federal filings, every experience level and city mixed. Your offer depends on the level and the area: [DOL's wage levels](/tools/wage-levels) and [compare my offer](/tools/compare-my-offer) narrow it down.
-</Step>
-<Step number={4} title="Check who's filing now">
-Open an employer from the list on [PERM employers](/perm-employers). Its "Right now" section reads DOL's live record: cases pending today, the newest filings, and wage requests still waiting, which are usually the first step of a new PERM.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Match the occupation code", note: "Two codes can carry similar titles, so the title isn't enough" },
+    { picture: "bars", words: "Read the sponsor list as volume", note: "Big employers lead it because they file the most of everything" },
+    { picture: "coins", words: "Read the wage as a floor", note: "It's what employers committed to, every level and city mixed" },
+    { picture: "queue", words: "Check who's filing now", note: "The \"Right now\" section of the employer's page" }
+  ]}
+/>
+
+Search your job on [PERM wages by job](/perm-wages), and check old codes as well as new ones. "Software Developers, Applications" (15-1132) is a retired code, and Google LLC filed 1,158 cases under it in this window. So it isn't among the six employers listed for the newer "Software Developers" code.
+
+Your own offer depends on the level and the area: [DOL's wage levels](/tools/wage-levels) and [compare my offer](/tools/compare-my-offer) narrow it down. An employer's page, from [PERM employers](/perm-employers), reads DOL's live record: cases pending today, the newest filings, and wage requests still waiting, which are usually the first step of a new PERM.
 
 ## The decided record and the live one can differ a lot
 
-The sponsor lists cover cases DOL has already decided. An employer's current activity can look quite different, and its own page shows the cases still pending. On October 16, 2026:
+The sponsor lists cover cases DOL has already decided. An employer's current activity can look quite different, and its own page shows the cases still pending.
 
-| Employer | PERM cases pending now | Newest PERM filing on record | Wage requests pending now |
-|---|---|---|---|
-| Microsoft Corporation | 598, all on hold since October 8 | September 16, 2026 | 315 |
-| Amazon.com Services LLC | 677 | October 15, 2026 | 1,033 |
-| Apple Inc. | 259 | October 8, 2026 | 608 |
-| Google LLC | 15 | September 25, 2026 | 1,025 |
+<BarsFigure
+  label="Waiting at DOL on October 16, 2026"
+  bars={[
+    { label: "Microsoft Corporation, PERM cases", sub: "All on hold since October 8. Newest filed September 16", value: 598, text: "598", tone: "yellow" },
+    { label: "Microsoft Corporation, wage requests", value: 315, text: "315", tone: "blue" },
+    { label: "Amazon.com Services LLC, PERM cases", sub: "Newest filed October 15", value: 677, text: "677", tone: "yellow" },
+    { label: "Amazon.com Services LLC, wage requests", value: 1033, text: "1,033", tone: "blue" },
+    { label: "Apple Inc., PERM cases", sub: "Newest filed October 8", value: 259, text: "259", tone: "yellow" },
+    { label: "Apple Inc., wage requests", value: 608, text: "608", tone: "blue" },
+    { label: "Google LLC, PERM cases", sub: "Newest filed September 25", value: 15, text: "15", tone: "yellow" },
+    { label: "Google LLC, wage requests", value: 1025, text: "1,025", tone: "blue" }
+  ]}
+  counted="Read from each employer's page here. A wage request is usually the first step of a new PERM."
+/>
 
 A large count of pending wage requests beside few new PERMs, as at Google LLC, means the earlier step is busy. It can't say how many of those requests will become PERMs, or under which company name.
 
@@ -73,17 +91,28 @@ A large count of pending wage requests beside few new PERMs, as at Google LLC, m
 
 [PERM sponsorship by industry](/perm-industries) shows each industry's approval rate, median wage and top sponsors.
 
-[Find a sponsor](/sponsor-finder) starts from your job. Type it the way you'd say it, and the finder matches it to DOL's occupation code and offers close alternatives. For that job (and a state, if you pick one), each employer shows its own PERM filings, approval rate, median offered wage and typical time to a decision.
+[Find a sponsor](/sponsor-finder) starts from your job. Type it the way you'd say it, and the finder matches it to DOL's occupation code and offers close alternatives.
+
+For that job, and a state if you pick one, each employer shows its own PERM filings, approval rate, median offered wage and typical time to a decision.
 
 You can filter on those figures, on industry and on cases waiting with DOL now, sort by any column, and open each employer's filings for the job in [Find a case](/case-search). On October 16, 2026, 13,931 sponsors had filed at least one PERM in the last 12 months.
 
 ## Nobody may charge you to be sponsored
 
-The PERM is the employer's application, and so are its costs. Under [20 CFR 656.12(b)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.12), an employer "must not seek or receive payment of any kind" for it, its attorney's fees included, and the rule counts wage deductions, kickbacks and free labor as payment.
+The PERM is the employer's application, and so are its costs.
 
-You may pay for a lawyer of your own, but when one attorney represents both you and the employer, the employer pays. A payment can cost the employer the application, the certification or its right to file (656.12(c)). [Why the employer has to pay its attorney](/blog/perm-attorney-fees-employer-must-pay) covers the rule and what counts as payment.
+<Fork
+  ask="Who's asking you to pay?"
+  ways={[
+    { when: "A lawyer of your own", then: "You may pay", tint: "good", picture: "scales" },
+    { when: "Your employer, or its attorney", then: "You can't be charged", note: "Even when that attorney represents you both. Wage deductions, kickbacks and free labor count as payment", tint: "bad", picture: "employer" },
+    { when: "Someone selling a sponsor or an offer", then: "The rule forbids it", note: "A real sponsor files under its own name", tint: "bad", picture: "phone" }
+  ]}
+/>
 
-So a person who asks you for money to find a sponsor, arrange an offer or file a PERM is asking for what the rule forbids. USCIS warns about job offers sent by email from overseas, "especially if you are asked to pay money to receive a job offer" ([Common scams](https://www.uscis.gov/scams-fraud-and-misconduct/avoid-scams/common-scams)). A real sponsor files under its own name, and every PERM it has filed is on its page here: look it up before you send anything.
+Under [20 CFR 656.12(b)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.12), an employer "must not seek or receive payment of any kind" for the PERM, its attorney's fees included. A payment can cost the employer the application, the certification or its right to file (656.12(c)). [Why the employer has to pay its attorney](/blog/perm-attorney-fees-employer-must-pay) covers the rule and what counts as payment.
+
+USCIS warns about job offers sent by email from overseas, "especially if you are asked to pay money to receive a job offer" ([Common scams](https://www.uscis.gov/scams-fraud-and-misconduct/avoid-scams/common-scams)). Every PERM a real sponsor has filed is on its page here: look it up before you send anything.
 
 ## Jobs DOL's PERM file barely shows
 

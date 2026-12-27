@@ -150,7 +150,7 @@ const PER_CASE_READ = 500;
 const PER_OFFICE_READ = 1_000;
 const OFFICE_ROWS = 100;
 /** Rows the admin page reads for each of its lists. */
-const ADMIN_READ = 100;
+const ADMIN_READ = 500;
 /** The owner hears that timelines wait at most once a day. */
 const NOTICE_LIMIT = { limit: 1, windowMs: MS_PER_DAY };
 

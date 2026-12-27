@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pathlib
 import sys
+import urllib.error
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_i485_inventory as inv  # noqa: E402
@@ -151,6 +152,17 @@ def main() -> int:
     check("a refusing Archive is no failure of ours: the run is ok, under its own name", (last[0], last[1]),
           ("ingest_i485_inventory.py --archive", "ok"))
     check("and the note names the months to ask for again", "2024-04" in last[2] and "2026-06" in last[2], True)
+
+    listed = lib_warn.archive_index
+
+    def no_list(prefix, pattern):
+        raise urllib.error.URLError("the Internet Archive is refusing (HTTP 503)")
+    lib_warn.archive_index = no_list
+    check("nor does an Archive that refuses its whole list", inv.load_archive(db), 0)
+    rows = db.execute("SELECT status, note FROM ingest_runs")["response"]["result"]["rows"]
+    last = [c.get("value") for c in rows[-1]]
+    check("...which the run's note says", (last[0], "its list of USCIS's files" in last[1]), ("ok", True))
+    lib_warn.archive_index = listed
 
     lib_warn.archive_copy = lambda url, accept=None, newest=12: lib_warn.ArchiveCopy(b"PK", "2025-01-01", url)
     inv.parse_workbook = lambda blob: (None, [])

@@ -23,6 +23,8 @@ const COMMENTS = /\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm;
 
 /** Each a deliberate fallback that isn't a read of a record: a request body, a best-effort note after a failure. */
 const APP_ALLOWED: Record<string, number> = {
+  // The same as the re-check's below: an unreadable body is refused as a bad request.
+  "src/app/api/account-numbers/route.ts": 1,
   "src/app/api/client-error/route.ts": 1,
   "src/app/api/chat/execute-tool/route.ts": 1,
   // A request body that can't be read is answered as a bad request.

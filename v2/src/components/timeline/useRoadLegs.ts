@@ -87,16 +87,16 @@ export function plainLegs(t: MyTimeline, today: string): PlainLeg[] {
 /**
  * A person's road as legs, each with its likely end and how its days compare: what the timeline draws and what the case
  * page's own road reads, worked out once so the two can't disagree. `timeline` is another road's own (the person's H-1B,
- * visaTimeline), which has no estimate and nobody to compare with.
+ * visaTimeline), which has its petition's likely end and nobody to compare with.
  */
 export function useRoadLegs(caseData: Record<string, unknown>, today: string, { timeline, plan = null }: { timeline?: MyTimeline; plan?: UsualFigures | null } = {}) {
   const t = timeline ?? myTimeline(caseData, today);
   // A TPS, DACA, naturalization, O-1 or OPT road has no green card at its end: its own words when it rests
   // (convex/lib/road/caseRoadView.ts), its form as USCIS names it.
   const ownForm = !timeline && hasNoGreenCard(caseData) ? uscisFormOf(OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM]) : null;
-  // The estimate belongs to the green card road; an H-1B has none.
+  // The bulletin belongs to the green card road; an H-1B waits on none.
   const withVisa = useVisaCurrent(timeline ? null : [caseData]);
-  const window = useRoadWindow(withVisa(caseData), !timeline);
+  const window = useRoadWindow(withVisa(caseData));
   const windowRow = window ? (WINDOW_STEP[window.step] ?? null) : null;
   const path = timelinePath(t, today, { until: window?.to });
   const glance = pathGlance(path, today);

@@ -14,25 +14,20 @@ import { longDate } from "@convex/lib/months";
 import { Button } from "@/components/ui/button";
 import { NoteBanner } from "@/components/ui/note";
 import { dolDayBefore } from "@/lib/cases/dolFilingDay";
-import type { DolCarried } from "@/lib/dolCarried";
+import { askDolRecord, type DolRecordAnswer } from "@/lib/dolRecordAnswer";
 import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 
 export function FilingDayOffer({ caseId, caseNumber, saved }: { caseId: Id<"cases">; caseNumber: string; saved: string }) {
   const update = useMutation(api.cases.update);
-  const [got, setGot] = useState<{ record: DolCarried; fromDol: boolean } | null>(null);
+  const [got, setGot] = useState<DolRecordAnswer | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/my-road/record?case=${encodeURIComponent(caseNumber)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
-        if (live) setGot(body as { record: DolCarried; fromDol: boolean } | null);
-      })
-      .catch(() => {
-        // DOL's record couldn't be read: there's nothing to offer this time.
-      });
+    void askDolRecord(caseNumber).then((answer) => {
+      if (live) setGot(answer);
+    });
     return () => {
       live = false;
     };

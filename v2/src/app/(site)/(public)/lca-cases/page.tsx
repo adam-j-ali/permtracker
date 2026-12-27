@@ -19,7 +19,7 @@ import { LCA_CASES } from "@/lib/search/presets";
  * board's figures and pictures between it and its pages of LCAs.
  */
 
-const TITLE = "LCA Status Tracker and Case Search";
+const TITLE = "H-1B LCA Status Tracker and Case Search";
 const DESCRIPTION =
   "Check an H-1B LCA by case number or employer: DOL's status, and the wage once DOL publishes it. The case's page can email you when it moves.";
 

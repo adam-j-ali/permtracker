@@ -5,7 +5,8 @@ import { useConvex, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { longDate } from "@convex/lib/months";
-import { appealOf, dolCarriedFields, fillsFromDol, type DolCarried } from "@/lib/dolCarried";
+import { appealOf, dolCarriedFields, fillsFromDol } from "@/lib/dolCarried";
+import { askDolRecord } from "@/lib/dolRecordAnswer";
 import { RECEIPT_DATE_FIELDS } from "@convex/lib/receiptReconcile";
 import { RECEIPT_FIELD, type RoadForm } from "@convex/lib/roadNumbers";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
@@ -23,14 +24,8 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
   return async (caseId, typed) => {
     const number = tidyCaseNumber(typed).toUpperCase();
     if (!fillsFromDol(number)) return null;
-    let got: { record: DolCarried; fromDol: boolean };
-    try {
-      const r = await fetch(`/api/my-road/record?case=${encodeURIComponent(number)}`);
-      if (!r.ok) return null;
-      got = (await r.json()) as { record: DolCarried; fromDol: boolean };
-    } catch {
-      return null;
-    }
+    const got = await askDolRecord(number);
+    if (!got) return null;
     const c = (await convex.query(api.cases.get, { id: caseId })) as Record<string, unknown> | null;
     if (!c) return null;
     const fill: Record<string, unknown> = {};

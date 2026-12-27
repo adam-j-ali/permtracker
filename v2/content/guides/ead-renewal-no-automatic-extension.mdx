@@ -2,7 +2,7 @@
 title: "EAD renewals no longer extend automatically: file early"
 description: "A renewal filed on or after October 30, 2025 doesn't extend your EAD. A final rule kept that on October 14, 2026. Who it hits, and when to file."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/ead-renewal-no-automatic-extension.webp"
 imageAlt: "The first page of the final rule removing automatic extensions for certain EADs"
@@ -19,23 +19,34 @@ A work permit renewal filed on or after October 30, 2025 doesn't extend your old
 
 That matters if you have a pending I-485, or you're an [H-4 spouse](/h-4-visa) whose work permit rests on the H-1B's approved I-140. PERM Tracker's free [EAD extension checker](/tools/ead-extension) reads your receipt's received date and says whether your card was extended.
 
-<Callout type="info" title="The rule, and its two dates">
-On October 30, 2025 an interim final rule (the IFR) ended automatic extensions for renewals filed on or after that day (90 FR 48799). The final rule followed on October 14, 2026: DHS published Federal Register document 2026-20955 (91 FR 65306), effective that day. It "adopts the IFR as final without change." So the date that decides your case is the day your renewal was filed.
-</Callout>
+<EventLine
+  title="The rule, and its two dates"
+  kinds={[
+    { tint: "bad", means: "Extensions end" },
+    { tint: "aside", means: "Made final" }
+  ]}
+  events={[
+    { when: "October 30, 2025", tint: "bad", what: "An interim final rule (the IFR) ends automatic extensions for renewals filed on or after this day.", source: "90 FR 48799" },
+    { when: "October 14, 2026", tint: "aside", what: "The final rule \"adopts the IFR as final without change,\" effective the same day.", source: "Federal Register document 2026-20955, 91 FR 65306" }
+  ]}
+/>
 
 ## Which rule covers your renewal
 
 The filing date decides it: a renewal filed before October 30, 2025 can get an automatic extension of up to 540 days, and one filed on or after that date gets none.
 
-<ComparisonTable
-  headers={["Your renewal was filed", "What happens when the old card expires", "The rule"]}
-  rows={[
-    ["Before October 30, 2025", "An automatic extension of up to 540 days, if the renewal met the conditions (same category, filed before the card expired, an eligible category)", "8 CFR 274a.13(d)"],
-    ["On or after October 30, 2025", "No extension. For a pending I-485 or an H-4 spouse, the card and the permission to work both end the day after the card's end date", "8 CFR 274a.13(e)"]
+<Fork
+  ask="When was your renewal filed?"
+  ways={[
+    { when: "Before October 30, 2025", then: "Extended, up to 540 days", note: "If it was in the same category, filed before the card expired, and in an eligible category", tint: "good", picture: "card" },
+    { when: "October 30, 2025 or later", then: "No extension", note: "For a pending I-485 or an H-4 spouse, the card and the permission to work both end the day after its end date", tint: "bad", picture: "wait" }
   ]}
+  note="8 CFR 274a.13(d) for the first, and 274a.13(e) for the second."
 />
 
-For categories where USCIS grants the permission to work separately, which includes a pending I-485 (category C09) and an H-4 spouse (C26), 274a.13(e)(2) says the card "will expire, and the attendant employment authorization will terminate, the day after the end validity date". The text makes exceptions only for what another law provides and for Temporary Protected Status, which follows its own Federal Register notices.
+For a pending I-485 (category C09) and an H-4 spouse (C26), 274a.13(e)(2) says the card "will expire, and the attendant employment authorization will terminate, the day after the end validity date". The same goes for every category where USCIS grants the permission to work separately.
+
+The text makes exceptions only for what another law provides and for Temporary Protected Status, which follows its own Federal Register notices.
 
 The [EAD extension checker](/tools/ead-extension) tells you which side of the line an older renewal falls on, and the date its extension runs to.
 
@@ -43,42 +54,72 @@ The [EAD extension checker](/tools/ead-extension) tells you which side of the li
 
 It hits hardest anyone working on the EAD alone, such as a pending I-485 applicant who has let H-1B status go, or an H-4 spouse. H-1B holders with a pending I-485 are hit less.
 
-- Anyone working on the EAD alone is hit hardest. A pending I-485 applicant who has let H-1B status go, or an H-4 spouse, stops working the day after the card ends if the new card hasn't come.
-- H-1B holders with a pending I-485 are hit less. If you still hold H-1B status, you can keep working for the H-1B employer on that status (8 CFR 274a.12(b)(9)) while the EAD renewal waits. Keeping the H-1B current is the insurance.
-- Take the final rule's own example. A pending I-485 applicant's EAD expires May 30, 2026. The renewal went in on February 4, 2026. If USCIS hasn't decided it by May 31, that person can't keep working from May 31 on "unless the alien is employment authorized on a separate basis." Approval later lets them work again, from the new card's dates.
+<SideBySide
+  sides={[
+    { name: "On the EAD alone", sub: "An H-4 spouse, or an I-485 applicant who let H-1B go", picture: "card" },
+    { name: "Still in H-1B status", sub: "With a pending I-485", picture: "shield" }
+  ]}
+  rows={[
+    { what: "The card ends before the new one comes", cells: [{ text: "You stop working the day after", tint: "bad" }, { text: "You can keep working for the H-1B employer", tint: "good" }] },
+    { what: "The insurance", cells: ["File as early as you can", "Keep the H-1B current"] }
+  ]}
+  note="8 CFR 274a.12(b)(9) for the H-1B."
+/>
+
+The final rule works an example of its own, for a pending I-485:
+
+<DayLine
+  start="Renewal filed February 4, 2026"
+  open
+  spans={[
+    { to: 115, tick: "May 30", when: "Up to May 30, 2026", what: "The old card is good, so they keep working.", tint: "good" },
+    { to: 165, when: "From May 31, 2026", what: "Not decided yet? They can't keep working \"unless the alien is employment authorized on a separate basis.\" Approval lets them work again, from the new card's dates.", tint: "bad" }
+  ]}
+/>
 
 ## When to file
 
 File the renewal as early as USCIS recommends, up to 180 days before your current card expires.
 
-USCIS's Form I-765 page (last updated October 7, 2026) says: "We generally recommend you file a Form I-765 to request a renewal Employment Authorization Document (EAD) up to 180 days before your current EAD expires." It adds that USCIS generally doesn't backdate or postdate the new card to the end of the old one, so the new card's dates start when it's approved.
+<DayLine
+  title="Say your card expires Wednesday, March 31, 2027"
+  start="Friday, October 2, 2026"
+  open
+  spans={[
+    { to: 180, tick: "Mar 31", when: "The 180 days before", what: "File in here, as close to October 2 as you can. Every week you wait is a week less margin.", tint: "good" },
+    { to: 230, when: "After March 31, 2027", what: "No new card yet means a gap.", tint: "bad" }
+  ]}
+  note="It's the date your card prints after the words Card Expires."
+/>
 
-<StepByStep>
-  <Step number={1} title="Find your card's end date">
-    It's printed on the card as "Card Expires". Say it's Wednesday, March 31, 2027.
-  </Step>
-  <Step number={2} title="Count back 180 days">
-    For that card, 180 days earlier is Friday, October 2, 2026. That's the earliest date USCIS recommends filing.
-  </Step>
-  <Step number={3} title="File as close to that date as you can">
-    Every week you wait is a week less margin. The final rule says applicants can lower the risk by filing "as early as permitted under applicable regulations and form instructions" and by including all the evidence up front, so the case isn't slowed by a request for evidence.
-  </Step>
-  <Step number={4} title="Compare the margin with USCIS's current wait">
-    The [USCIS processing times page](/uscis-processing-times) shows how long USCIS has been taking on the I-765 from its own quarterly figures. If the wait is longer than your margin, plan for a gap with your employer now, before the card ends.
-  </Step>
-</StepByStep>
+USCIS's Form I-765 page (last updated October 7, 2026) says: "We generally recommend you file a Form I-765 to request a renewal Employment Authorization Document (EAD) up to 180 days before your current EAD expires."
+
+It adds that USCIS generally doesn't backdate or postdate the new card to the end of the old one, so the new card's dates start when it's approved.
+
+**Send all the evidence up front.** The final rule says applicants can lower the risk by filing "as early as permitted under applicable regulations and form instructions" with everything in it, so the case isn't slowed by a request for evidence.
+
+**Compare your margin with the wait.** The [USCIS processing times page](/uscis-processing-times) shows how long USCIS has been taking on the I-765 from its own quarterly figures. If that's longer than your margin, plan for a gap with your employer now, before the card ends.
 
 ## H-4 spouses
 
-An H-4 spouse can get a work permit only if the H-1B is the beneficiary of an approved I-140, or has H-1B time extended past six years under AC21 (8 CFR 214.2(h)(9)(iv)). USCIS's I-765 page says the H-4 application can be filed "at the same time as your Form I-539 and your H1-B spouse's Form I-129". If the H-4 status itself needs extending, file both as early as the rules allow.
+An H-4 spouse can get a work permit only if the H-1B is the beneficiary of an approved I-140, or has H-1B time extended past six years under AC21 (8 CFR 214.2(h)(9)(iv)).
+
+USCIS's I-765 page says the H-4 application can be filed "at the same time as your Form I-539 and your H1-B spouse's Form I-129". If the H-4 status itself needs extending, file both as early as the rules allow.
 
 ## What doesn't change
 
 Your pending I-485, the 180-day filing recommendation and advance parole all stay as they were.
 
-- Nothing about your pending I-485 moves. The work permit is a separate application.
-- The 180-day recommendation stands. What's gone is the extension that used to cover the wait.
-- Advance parole is a separate form, the I-131, with its own processing time. The [EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) covers both.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "Your pending I-485", note: "The work permit is a separate application" },
+    { picture: "month", words: "The 180-day advice", note: "What's gone is the extension that used to cover the wait" },
+    { picture: "plane", words: "Advance parole", note: "A separate form, the I-131, with its own wait" }
+  ]}
+/>
+
+The [EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) covers both waits.
 
 Nothing here is legal advice. If you're close to a gap, the employer's attorney can say whether anything else covers your work.
 
@@ -86,9 +127,9 @@ Nothing here is legal advice. If you're close to a gap, the employer's attorney 
 
 This guide can't tell you how long your renewal will take, whether the rule will change again, or the details of your own category.
 
-- USCIS's figures describe its recent pace across many cases. Your renewal can take more or less time.
+- USCIS's figures describe its recent pace across many cases. Your renewal can take more or less.
 - The rule could change again. The [policy changes page](/policy-changes) carries the Federal Register's documents as they're published.
-- Your own category's details are in USCIS's form instructions, which set the rules for each category. Some categories differ.
+- USCIS's form instructions set the rules for each category, and some differ.
 
 ## Related
 

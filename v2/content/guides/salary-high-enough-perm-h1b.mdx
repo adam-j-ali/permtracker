@@ -2,7 +2,7 @@
 title: "Is your salary high enough for PERM or H-1B? The wage levels"
 description: "DOL sets four prevailing wage levels for every job and area. What each level means for your offer, and what DOL's final rule changes from February 9, 2027."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/salary-high-enough-perm-h1b.webp"
 imageAlt: "One-dollar bills spread out, the back of one in focus with ONE printed in large letters"
@@ -16,31 +16,68 @@ featured: false
 published: true
 ---
 
-For an H-1B or a PERM, your salary has to clear a floor DOL sets for your job and area. That floor is the prevailing wage, and it comes in four levels for every occupation in every area. This guide shows what the levels are and reads them for one real job. Then it explains how to check your own with PERM Tracker's free [wage levels tool](/tools/wage-levels), which reads DOL's own wage search.
+For an H-1B or a PERM, your salary has to clear a floor DOL sets for your job and area. That floor is the prevailing wage, and it comes in four levels.
 
-<Callout type="info" title="The rule in one line each">
-PERM: the employer attests that "the offered wage equals or exceeds the prevailing wage" ([20 CFR 656.10(c)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10)). H-1B: the wage must be "the greater of the actual wage rate" paid to similar workers "or the prevailing wage" ([20 CFR 655.731(a)](https://www.ecfr.gov/current/title-20/chapter-V/part-655/subpart-H/section-655.731)).
-</Callout>
-
-## The four levels
-
-The statute requires DOL's wage surveys to "provide at least four levels of wages commensurate with experience, education, and the level of supervision" (INA 212(p)(4)). DOL builds them from the Bureau of Labor Statistics' OEWS survey, and its own description, in a March 2026 proposal, places them at approximately these points of each occupation's wage distribution:
-
-<ComparisonTable
-  headers={["Level", "DOL's name", "Roughly this point of the occupation's wages"]}
+<SideBySide
+  sides={[
+    { name: "PERM", picture: "stamp" },
+    { name: "H-1B", picture: "passport" }
+  ]}
   rows={[
-    ["Level I", "Entry", "17th percentile"],
-    ["Level II", "Qualified", "34th percentile"],
-    ["Level III", "Experienced", "50th percentile"],
-    ["Level IV", "Fully competent", "67th percentile"],
+    { what: "Your pay has to reach", cells: ["The prevailing wage", "The prevailing wage, or what the employer pays similar workers, whichever is higher"] },
+    { what: "Who sets the prevailing wage", cells: ["DOL's National Prevailing Wage Center", "The employer picks a source: DOL's levels, or another legitimate one, such as a published salary survey"] },
+    { what: "Where the level is written", cells: ["DOL's wage determination", "The labor condition application (LCA)"] }
   ]}
 />
 
-The level depends on what the job requires. DOL's wage center starts every job at Level I and moves it up after comparing the job's requirements with what the occupation normally calls for, "including the education, training, experience, skills, knowledge, and tasks required in the occupation," in DOL's own description of its 2009 guidance. What the worker happens to hold beyond the job's requirements doesn't change it.
+PERM Tracker's free [wage levels tool](/tools/wage-levels) reads DOL's own wage search, so you can check an offer against the four levels for your job.
+
+## The four levels
+
+Each level sits at a different point of what the occupation pays, from entry level up.
+
+<BarsFigure
+  label="Where each level sits among an occupation's wages"
+  max={100}
+  bars={[
+    { label: "Level I, entry", value: 17, text: "17th percentile", tone: "blue" },
+    { label: "Level II, qualified", value: 34, text: "34th", tone: "blue" },
+    { label: "Level III, experienced", value: 50, text: "50th", tone: "blue" },
+    { label: "Level IV, fully competent", value: 67, text: "67th", tone: "blue" }
+  ]}
+  counted="Roughly, by DOL's own description in March 2026. At the 17th percentile, 17 in 100 workers earn less."
+/>
+
+The level depends on what the job requires. DOL's wage center starts every job at Level I and moves it up when the job asks for more than the occupation normally does. What the worker holds beyond that doesn't change it.
+
+<FinePrint summary="Where the four levels come from">
+
+The statute requires DOL's wage surveys to "provide at least four levels of wages commensurate with experience, education, and the level of supervision" (INA 212(p)(4)). DOL builds them from the Bureau of Labor Statistics' OEWS survey.
+
+Its description of its 2009 guidance compares the job with the occupation, "including the education, training, experience, skills, knowledge, and tasks required in the occupation."
+
+</FinePrint>
 
 ## One job, three cities
 
-Here are DOL's four levels for Software Developers (SOC 15-1252) in the wage series that runs July 2026 to June 2027, read from DOL's own [wage search](https://flag.dol.gov/wage-data/wage-search) on October 16, 2026:
+The area counts as much as the level. For a software developer, Level I in San Jose is above Level III in Dallas.
+
+<BarsFigure
+  label="A software developer's yearly floor"
+  bars={[
+    { label: "Dallas, Level I", value: 95202, text: "$95,202", tone: "blue" },
+    { label: "Seattle, Level I", value: 111613, text: "$111,613", tone: "blue" },
+    { label: "Dallas, Level III", value: 138590, text: "$138,590", tone: "yellow" },
+    { label: "San Jose, Level I", value: 152797, text: "$152,797", tone: "orange" }
+  ]}
+  counted="DOL's wage series for July 2026 to June 2027."
+/>
+
+So read an offer against the area where the work is. Where the company is based doesn't count.
+
+<FinePrint summary="All four levels in the three cities">
+
+Software Developers (SOC 15-1252), read from DOL's own [wage search](https://flag.dol.gov/wage-data/wage-search) on October 16, 2026:
 
 <ComparisonTable
   headers={["Area", "Level I", "Level II", "Level III", "Level IV"]}
@@ -51,49 +88,58 @@ Here are DOL's four levels for Software Developers (SOC 15-1252) in the wage ser
   ]}
 />
 
-The same job's Level I in San Jose is above its Level III in Dallas. The area is as large a factor as the level, which is why an offer has to be read against the area where the work is. Where the company is based doesn't count.
+</FinePrint>
 
 ## Check your own offer
 
 Find the job's occupation code and pick the area and the wage series. Then read DOL's four levels against the offer, and see what certified offers paid.
 
-<StepByStep>
-<Step number={1} title="Find the occupation code">
-Your job title isn't enough on its own. Search the job on [PERM wages by job](/perm-wages): each occupation page prints its SOC code, and the wage request or the LCA uses one.
-</Step>
-<Step number={2} title="Pick the area and the series">
-Open [prevailing wage levels](/tools/wage-levels), choose the state and the metro or non-metro area where you'll work, and pick the series. Wages turn over every July 1, so a determination issued in October 2026 uses the July 2026 series.
-</Step>
-<Step number={3} title="Read the four levels against the offer">
-The tool prints DOL's yearly and hourly figure for each level.
-</Step>
-<Step number={4} title="See what certified offers paid">
-[Compare my offer](/tools/compare-my-offer) places a salary among the offers DOL certified for the same job, so you can see whether yours sits low, typical or high.
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "find", words: "Find the occupation code", note: "Your job title isn't enough on its own. The wage request or the LCA uses a SOC code" },
+    { picture: "map", words: "Pick the area and the series", note: "The state and the metro or non-metro area where you'll work. Wages turn over every July 1" },
+    { picture: "bars", words: "Read the four levels", note: "DOL's yearly and hourly figure for each, against the offer" },
+    { picture: "coins", words: "See what certified offers paid", note: "Whether yours sits low, typical or high for the same job" }
+  ]}
+/>
+
+[PERM wages by job](/perm-wages) prints each occupation's SOC code, [prevailing wage levels](/tools/wage-levels) has the areas and the levels, and [compare my offer](/tools/compare-my-offer) places a salary among the offers DOL certified. A determination issued in October 2026 uses the July 2026 series.
 
 ## Who decides the level
 
 For PERM, DOL's National Prevailing Wage Center sets the wage when the employer asks for a determination. For an H-1B, the employer can take it from DOL's OEWS levels or another legitimate source.
 
-- **For PERM**, the employer asks DOL for a prevailing wage determination on Form ETA-9141, and DOL's National Prevailing Wage Center sets the wage. Where that queue stands: <DolNow show="pwd" />
-- **For an H-1B**, the employer can take the wage from DOL's OEWS levels itself, or from another legitimate source such as a published salary survey, under [20 CFR 655.731(a)(2)](https://www.ecfr.gov/current/title-20/chapter-V/part-655/subpart-H/section-655.731). The LCA names the level and the source, and [where H-1B wages come from](/lca-wage-sources) shows how often each source is used.
+The PERM employer asks on Form ETA-9141. Here's where that queue stands: <DolNow show="pwd" />
+
+The rules are [20 CFR 656.10(c)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10) for PERM, where the employer attests that "the offered wage equals or exceeds the prevailing wage", and [20 CFR 655.731(a)](https://www.ecfr.gov/current/title-20/chapter-V/part-655/subpart-H/section-655.731) for H-1B: "the greater of the actual wage rate" paid to similar workers "or the prevailing wage". [Where H-1B wages come from](/lca-wage-sources) shows how often each source is used.
 
 The level can matter twice for an H-1B. Under the weighted selection rule DHS finalized on December 29, 2025 (90 FR 60864), which applied to the fiscal year 2027 cap season, the wage level of the offer affects the [odds of being selected in the lottery](/tools/h1b-lottery-odds-calculator). The [H-1B lottery odds page](/h1b-lottery-odds) explains how the weighting works at each level.
 
 ## The final rule raises all four levels from February 9, 2027
 
-DOL's final rule moves Level I from about the 17th percentile to the 34th, Level II to the 52nd, Level III to the 70th and Level IV to the 88th ([Federal Register document 2026-25225](https://www.federalregister.gov/d/2026-25225)). These are the levels it proposed in March 2026, unchanged.
+DOL's final rule raises every level, for wage requests submitted and LCAs filed from February 9, 2027.
 
-The new levels apply to wage requests submitted and LCAs filed from February 9, 2027. A wage determination, PERM application or LCA DOL approved before then keeps its wage. [What the final rule changes](/blog/final-h1b-perm-wage-rule) has who it covers, an example in dollars and how many filings sit at each level.
+<BarsFigure
+  label="Where each level will sit from February 9, 2027"
+  max={100}
+  bars={[
+    { label: "Level I", sub: "Now about the 17th", value: 34, text: "34th percentile", tone: "orange" },
+    { label: "Level II", sub: "Now about the 34th", value: 52, text: "52nd", tone: "orange" },
+    { label: "Level III", sub: "Now about the 50th", value: 70, text: "70th", tone: "orange" },
+    { label: "Level IV", sub: "Now about the 67th", value: 88, text: "88th", tone: "orange" }
+  ]}
+  counted="Federal Register document 2026-25225. The same levels DOL proposed in March 2026."
+/>
+
+A wage determination, PERM application or LCA DOL approved before then keeps its wage. [What the final rule changes](/blog/final-h1b-perm-wage-rule) has who it covers, an example in dollars and how many filings sit at each level, and the rule itself is [document 2026-25225](https://www.federalregister.gov/d/2026-25225).
 
 <RuleStatus rin="1205-AC30" />
 
 ## What this can't tell you
 
-- Which level your job is. DOL decides that for a PERM from the job's requirements, and your employer's attorney drafts them. The PERM job can sit at a different level from your H-1B job, since it's the job you'll hold after the green card ([the PERM job is a future job](/guides/green-card-job-future-job)).
-- Whether an employer will raise an offer. A wage at or above the prevailing wage meets the rule. Anything more is the employer's choice.
-- Anything about your case. Nothing here is legal advice.
+- DOL decides the level for a PERM from the job's requirements, and your employer's attorney drafts them. It can differ from your H-1B's level, since [the PERM job is a future job](/guides/green-card-job-future-job).
+- Whether an employer will raise an offer is the employer's choice. A wage at or above the prevailing wage meets the rule.
+- Nothing here is legal advice, and it can't say anything about your own case.
 
 ## Related
 

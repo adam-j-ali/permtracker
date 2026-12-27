@@ -2,7 +2,7 @@
 title: "My employer can't file PERM: what it means for my green card"
 description: "Your employer is barred from PERM, by DOL or by a settlement. What that touches at each stage, what it leaves alone, and your H-1B time while it lasts."
 date: "2026-11-01"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/employer-barred-from-perm.webp"
 imageAlt: "The Department of Labor's sign on the lawn outside the Frances Perkins Building, with the building's long rows of windows behind it"
@@ -18,27 +18,38 @@ published: true
 
 If your employer can't file PERM, the bar stops its new filings, but your H-1B and any priority date you already hold stay.
 
-The bar comes from a DOL notice or from a promise in a settlement, as Cloudera made with the Justice and Labor Departments on October 13, 2026. PERM Tracker's [debarments page](/debarments) gathers DOL's debarment lists.
+A bar comes one of two ways: a notice from DOL, or a promise in a settlement.
 
-<Callout type="info" title="Two kinds of bar">
-The first kind is a notice from DOL. Under 20 CFR 656.31(f), DOL can bar an employer, attorney or agent "for a reasonable period of no more than three years". These are on DOL's debarment lists, which PERM Tracker's [debarments page](/debarments) gathers in one place for PERM, H-1B, H-2A and H-2B.
+<SideBySide
+  sides={[
+    { name: "A notice from DOL", picture: "gavel" },
+    { name: "A promise in a settlement", picture: "folder" }
+  ]}
+  rows={[
+    { what: "How long", cells: ["Up to three years: \"a reasonable period of no more than three years\"", "What the settlement says. For Cloudera, 24 months from its most recent PERM withdrawal"] },
+    { what: "On DOL's debarment lists?", cells: ["Yes", "No"] }
+  ]}
+  note="20 CFR 656.31(f) for DOL's notice, which can name an employer, attorney or agent."
+/>
 
-The second is a promise in a settlement. Cloudera agreed to "self debar from PERM for 24 months by not filing any ETA Forms 9089 during that period and not posting any advertisements related to PERM recruitment", counted from its most recent PERM withdrawal. That isn't on DOL's lists. The [settlements page](/debarments/settlements) has it.
-</Callout>
+PERM Tracker's [debarments page](/debarments) gathers DOL's lists in one place for PERM, H-1B, H-2A and H-2B, and the [settlements page](/debarments/settlements) has the promises.
+
+Cloudera made its promise to the Justice and Labor Departments on October 13, 2026. It agreed to "self debar from PERM for 24 months by not filing any ETA Forms 9089 during that period and not posting any advertisements related to PERM recruitment".
 
 ## What the bar touches at your stage
 
 A bar works on the employer's next filings. What it means for you depends on how far your case had gone.
 
-<ComparisonTable
-  headers={["Where your case is", "What the bar touches", "What still holds", "The rule"]}
-  rows={[
-    ["No PERM filed yet", "This employer can't file one until the bar ends", "Another employer can file a PERM for you now. Its filing date becomes your priority date", "20 CFR 656.31(f), 8 CFR 204.5(d)"],
-    ["PERM filed, then withdrawn", "A withdrawn PERM can't support an I-140, so it gives no priority date", "If it was filed 365 days or more before your H-1B ran out, ask whether it still counts for an extension (below)", "8 CFR 214.2(h)(13)(iii)(D)"],
-    ["PERM certified, I-140 not filed", "The promise Cloudera made covers ETA Forms 9089 and PERM ads. It says nothing about I-140s", "The certification is good for 180 days. Ask whether the employer will file your I-140 inside them", "20 CFR 656.30(b)(1)"],
-    ["I-140 approved", "Nothing in the bar reaches an approved I-140", "Your priority date is kept for any later petition, by any employer, unless USCIS revokes the approval for one of four reasons", "8 CFR 204.5(e)"],
-    ["I-485 pending 180 days or more", "This stage is USCIS's", "You can move to a same or similar job with a new employer", "INA 204(j), 8 CFR 245.25"]
+<Fork
+  ask="Where is your case?"
+  ways={[
+    { when: "No PERM filed yet", then: "This employer can't file one until the bar ends", note: "Another employer can file for you now, and its filing date becomes your priority date", tint: "bad", picture: "wait" },
+    { when: "PERM filed, then withdrawn", then: "It can't support an I-140, so it gives no priority date", note: "If it was filed 365 days or more before your H-1B ran out, ask whether it still counts for an extension (below)", tint: "bad", picture: "folder" },
+    { when: "PERM certified, I-140 not filed", then: "The certification is good for 180 days", note: "Ask whether the employer will file your I-140 inside them. The promise Cloudera made covers ETA Forms 9089 and PERM ads, and says nothing about I-140s", tint: "wait", picture: "stamp" },
+    { when: "I-140 approved", then: "Nothing in the bar reaches it", note: "Your priority date is kept for any later petition, by any employer, unless USCIS revokes the approval for one of four reasons", tint: "good", picture: "certificate" },
+    { when: "I-485 pending 180 days or more", then: "You can move to a same or similar job", note: "With a new employer. This stage is USCIS's", tint: "good", picture: "card" }
   ]}
+  note="In order: 20 CFR 656.31(f) and 8 CFR 204.5(d); 8 CFR 214.2(h)(13)(iii)(D); 20 CFR 656.30(b)(1); 8 CFR 204.5(e); INA 204(j) and 8 CFR 245.25."
 />
 
 **The four reasons a priority date is lost** are set out in 8 CFR 204.5(e)(2):
@@ -54,11 +65,17 @@ An employer's bar on filing isn't one of them.
 
 The bar doesn't touch H-1B filings, by this employer or another. Three rules matter.
 
-- A filing 365 days old can carry you past six years. H-1B time can be extended a year at a time once a PERM or I-140 was filed for you at least 365 days earlier, and the H-1B employer "need not be the employer that filed" it (8 CFR 214.2(h)(13)(iii)(D)(1), (6)).
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "A filing 365 days old: one more year at a time", note: "A PERM or I-140 filed for you at least 365 days earlier carries you past six years, whoever filed it" },
+    { picture: "certificate", words: "An approved I-140: three years at a time", note: "When the green card line isn't current for your country. Any employer can ask" },
+    { picture: "practice", words: "A new employer: when it files", note: "You can start work then, or on the start date it asks for if that's later" }
+  ]}
+  note="8 CFR 214.2(h)(13)(iii)(D) for the first, (h)(13)(iii)(E) for the second, and (h)(2)(i)(H) for the third."
+/>
 
-  The extensions stop when the application is denied, revoked or "administratively or otherwise close[d]" ((D)(2)). The regulation doesn't say whether a withdrawal counts as closed, so ask the attorney before relying on a withdrawn PERM.
-- An approved I-140 can carry you past six years too. With an approved I-140 and a green card line that isn't current for your country, H-1B time can be extended three years at a time, by any employer ((h)(13)(iii)(E)).
-- You can move to a new employer. A new H-1B employer can file for you, and you can start work when it files, or on the start date it asks for if that's later ((h)(2)(i)(H)).
+For the first, the H-1B employer "need not be the employer that filed" the application ((D)(6)). The extensions stop when it's denied, revoked or "administratively or otherwise close[d]" ((D)(2)). The regulation doesn't say whether a withdrawal counts as closed, so ask the attorney before relying on a withdrawn PERM.
 
 The 365 days run from a filing, and one filing's days can't be added to another's ((D)(8)). If you're changing employers to get a PERM filed, the sooner it's filed, the sooner it counts.
 
@@ -66,17 +83,19 @@ The 365 days run from a filing, and one filing's days can't be added to another'
 
 Write down your dates, check where your case stands, and ask three questions.
 
-<StepByStep>
-  <Step number={1} title="Write down your dates">
-    The PERM filing date, any withdrawal date, the I-140 approval date, the I-485 receipt date, and the day your H-1B time runs out. Every rule above turns on one of them.
-  </Step>
-  <Step number={2} title="Check your case">
-    Put your case number into [case status](/perm-case-status) to see DOL's current status. A withdrawn case shows WITHDRAWN. If you don't have the number, [find it by employer](/case-search).
-  </Step>
-  <Step number={3} title="Ask the attorney three questions">
-    Was my PERM withdrawn, and does its filing still count toward an H-1B extension? If it was certified, will the employer file my I-140 inside the 180 days? If my I-140 is approved, which petition keeps my priority date if I move?
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "date", words: "Write down your dates", note: "The PERM filing, any withdrawal, the I-140 approval, the I-485 receipt, and the day your H-1B time runs out" },
+    { picture: "find", words: "Check your case", note: "DOL's current status. A withdrawn case shows WITHDRAWN" },
+    { picture: "interview", words: "Ask the attorney three questions", note: "On the withdrawal, the I-140 and your priority date" }
+  ]}
+/>
+
+Put your case number into [case status](/perm-case-status). If you don't have the number, [find it by employer](/case-search). Then ask:
+
+1. Was my PERM withdrawn, and does its filing still count toward an H-1B extension?
+2. If it was certified, will the employer file my I-140 inside the 180 days?
+3. If my I-140 is approved, which petition keeps my priority date if I move?
 
 Nothing here is legal advice. Your options depend on your dates, and the attorney has them.
 

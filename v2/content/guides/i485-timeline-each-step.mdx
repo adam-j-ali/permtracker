@@ -2,7 +2,7 @@
 title: "I-485 timeline: how long each step takes now"
 description: "Biometrics, work permit, transfer, interview and green card: each I-485 step's days from thousands of cases people reported."
 date: "2026-11-20"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i485-timeline-each-step.webp"
 imageAlt: "The Homeland Security seal over the words National Benefits Center, Lee's Summit, Missouri, on a wall at the USCIS center"
@@ -17,11 +17,7 @@ published: true
 
 An employment-based I-485 moves through the same handful of steps for almost everyone, and the question is always how long each one takes right now. PERM Tracker's [green card timelines](/green-card-timelines) page answers it from what people posted publicly and shared here, each person counted once.
 
-Every step's days, from biometrics to the card in the mail, are on the [reported green card timelines](/green-card-timelines#stages-h) page.
-
-Each row counts only the cases that finished that step in the last 6 months. When 6 months hold too few, it uses 12. An I-485 filed in 2021 never outvotes one filed this year.
-
-The long bar is the middle half of those cases and the upright tick across it is the median. The small bars at the right end of the row are the median by the month each case finished. When they climb, the step is slowing down.
+Each figure below counts only the cases that finished that step in the last 6 months, or in the last 12 when 6 hold too few. An I-485 filed in 2021 never outvotes one filed this year. The [chart of every step](/green-card-timelines#stages-h), from biometrics to the card in the mail, also shows which ones are slowing down.
 
 ## The short answer
 
@@ -33,45 +29,53 @@ A case that moves to a field office is slower. The move itself came <ReportedMed
 
 Biometrics come first. The work permit and advance parole follow, then a move to a field office for many and an interview for some. The card comes last.
 
-<StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "fingerprint", words: "Biometrics", note: <><ReportedMedianNow step="i485-bio" brief /> after filing</> },
+    { picture: "card", words: "The work permit", note: <><ReportedMedianNow step="i485-ead" brief /> after filing</> },
+    { picture: "plane", words: "Advance parole, to travel", note: <><ReportedMedianNow step="i485-ap" brief /> after filing</> },
+    { picture: "map", words: "The move to a field office", note: <><ReportedMedianNow step="i485-office" brief /> after filing</> },
+    { picture: "interview", words: "The interview, for some", note: <><ReportedMedianNow step="i485-interview" brief /> after filing, then the approval <ReportedMedianNow step="interview-gc" brief /> later</> },
+    { picture: "email", words: "The card in the mail", note: <><ReportedMedianNow step="gc-card" brief /> after the approval</> }
+  ]}
+  note="Each is a median: half the people who reported that step waited less, and half waited longer."
+/>
 
-<Step number={1} title="Biometrics">
-For biometrics, USCIS mails an appointment at an Application Support Center to take fingerprints and a photo. The appointment came <ReportedMedianNow step="i485-bio" /> after filing.
-</Step>
+**The work permit** is asked for on an I-765 filed with the I-485, in category (c)(9). The [EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) has USCIS's own figures beside these.
 
-<Step number={2} title="The work permit">
-An I-765 filed with the I-485 asks for a work permit on the pending application, category (c)(9). It was approved <ReportedMedianNow step="i485-ead" /> after filing. The [EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) has USCIS's own figures beside it.
-</Step>
+**Advance parole** is asked for on an I-131. It lets you travel and come back while the I-485 waits. If you were ever in the US without status for more than 180 days, read [the travel warning](/uscis-processing-times/i-131#waits) before you book.
 
-<Step number={3} title="Advance parole">
-An I-131 filed with the I-485 asks for advance parole, so you can travel and come back while the I-485 waits. The travel document came <ReportedMedianNow step="i485-ap" /> after filing. If you were ever in the US without status for more than 180 days, read [the travel warning](/uscis-processing-times/i-131#waits) before you book.
-</Step>
+**The move** happens because many employment-based I-485s start at the National Benefits Center and are later sent to a local field office, the office that would interview you. Your online case status then says the case was transferred and a new office has jurisdiction. Some offices are much faster than others, and each [field office's page](/i485-by-field-office) shows its own cases.
 
-<Step number={4} title="The move to a field office">
-Many employment-based I-485s start at the National Benefits Center and are later sent to a local field office, which is the office that would interview you. Your online case status then says the case was transferred and a new office has jurisdiction. The move came <ReportedMedianNow step="i485-office" /> after filing. Each [field office's page](/i485-by-field-office) shows its own cases, and some offices are much faster than others.
-</Step>
+**The interview** is skipped for many employment-based cases, which are approved without one. The [interview guide](/guides/i485-interview-to-green-card) covers that stretch in detail.
 
-<Step number={5} title="The interview, for some">
-Many employment-based cases are approved without an interview. For the people who had one, it came <ReportedMedianNow step="i485-interview" /> after filing, and the approval followed <ReportedMedianNow step="interview-gc" /> later. The [interview guide](/guides/i485-interview-to-green-card) covers that stretch in detail.
-</Step>
-
-<Step number={6} title="The card">
-After approval, your case status says the card is being produced, then that it was mailed. The card reached people <ReportedMedianNow step="gc-card" /> after the approval.
-</Step>
-
-</StepByStep>
+**The card** shows in your case status twice after approval: first being produced, then mailed.
 
 ## Biometrics: the notice, the visit and rescheduling
 
-People who reported theirs got the biometrics appointment <ReportedMedianNow step="i485-bio" /> after filing. USCIS schedules it itself, at a local Application Support Center, and sends the date, time and place on Form I-797C.
+USCIS schedules biometrics itself, at a local Application Support Center.
 
-At the visit, USCIS collects your biometrics, such as fingerprints, a photograph and a signature, to confirm who you are and run background checks. Bring the appointment notice (every one, if you got more than one) and a valid photo ID, such as a passport or driver's license.
+<StopsFigure
+  stops={[
+    { picture: "email", words: "The notice comes", note: "Form I-797C, with the date, time and place" },
+    { picture: "fingerprint", words: "You go", note: "USCIS collects your fingerprints, a photograph and a signature" },
+    { picture: "shield", words: "It runs checks", note: "To confirm who you are, and for background checks" }
+  ]}
+/>
+
+Bring the appointment notice (every one, if you got more than one) and a valid photo ID, such as a passport or driver's license.
 
 ### To move your biometrics appointment
 
-To move it, ask through your USCIS online account before the appointment time, and give a good reason. Don't mail the request. USCIS takes requests in the account until 12 hours before.
+<Fork
+  ask="How close is the appointment?"
+  ways={[
+    { when: "More than 12 hours away", then: "Ask in your USCIS online account", note: "Give a good reason. Don't mail the request", picture: "passport" },
+    { when: "Closer, or already missed", then: <>Call <a href="tel:+18003755283" className="link whitespace-nowrap">800-375-5283</a></>, note: "The USCIS Contact Center", picture: "phone" }
+  ]}
+/>
 
-Closer than that, or if you've missed it, call the USCIS Contact Center at 800-375-5283. If you miss it without doing this, USCIS can treat your application as abandoned and deny it. You also have to reschedule to use a different center, because another one won't take you on the day.
+If you miss it without doing this, USCIS can treat your application as abandoned and deny it. You also have to reschedule to use a different center, because another one won't take you on the day.
 
 If USCIS closes the center on your day, for weather or a federal closing, it reschedules you itself and mails a new notice. It did that for every center on December 24, 2026. Check its [office closings page](https://www.uscis.gov/about-us/uscis-office-closings) the morning you go.
 
@@ -81,7 +85,9 @@ After the visit there's usually nothing to do but wait for the work permit and t
 
 ## Where you stand
 
-Your own place depends on your office and on the [visa bulletin](/visa-bulletin), which decides whether an I-485 can be filed and approved at all. USCIS's [I-485 processing times](/uscis-processing-times/i-485) are its own medians across every case, and the [I-485 inventory](/guides/i485-inventory-month-by-month) counts how many employment-based I-485s are pending ahead of each priority date. For the question many people ask before the interview, see [whether you have to have filed taxes](/guides/taxes-and-i485-approval).
+Your own place depends on your office and on the [visa bulletin](/visa-bulletin), which decides whether an I-485 can be filed and approved at all.
+
+USCIS's [I-485 processing times](/uscis-processing-times/i-485) are its own medians across every case, and the [I-485 inventory](/guides/i485-inventory-month-by-month) counts how many employment-based I-485s are pending ahead of each priority date. For the question many people ask before the interview, see [whether you have to have filed taxes](/guides/taxes-and-i485-approval).
 
 If you're waiting on one, add your dates on the [green card timelines](/green-card-timelines) page. It takes a minute with no account and no case number, and every new timeline makes these figures sharper for the next person.
 
@@ -89,4 +95,6 @@ If you're waiting on one, add your dates on the [green card timelines](/green-ca
 
 ## What these figures can't tell you
 
-They come from people who chose to report their case, so they aren't a sample of everyone. People with a fast or a stuck case are likelier to post than people whose case went as expected. Nobody can check a date people report after PERM, and PERM Tracker doesn't. Read each median as what the people who reported saw, beside USCIS's own figures, never in place of them.
+They come from people who chose to report their case, so they aren't a sample of everyone. People with a fast or a stuck case are likelier to post than people whose case went as expected.
+
+Nobody can check a date people report after PERM, and PERM Tracker doesn't. Read each median as what the people who reported saw, beside USCIS's own figures, never in place of them.

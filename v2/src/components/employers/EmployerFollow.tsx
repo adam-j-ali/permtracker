@@ -114,8 +114,8 @@ export function EmployerFollow({
           ) : docMissing ? (
             <p className="mb-6 text-base text-soft">
               Today&apos;s picture of its pending cases isn&apos;t available: the site&apos;s
-              employer census couldn&apos;t be read or is more than eight days old. It&apos;s
-              rewritten every night, so this usually clears by the next day.
+              employer census couldn&apos;t be read or is more than eight days old. This usually
+              clears by the next day.
             </p>
           ) : !showPending ? null : (
             <p className="mb-6 text-base text-soft">

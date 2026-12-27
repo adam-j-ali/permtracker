@@ -236,22 +236,17 @@ def run_stmts(db: "Database", stmts: Iterable[dict], per_request: int = 200, one
     whole. Returns each statement's affected-row count, aligned with `stmts`
     (0 when the far end reports none), so a caller can tell which writes applied.
 
-    `one_commit`: each request is one transaction (BEGIN before its statements, COMMIT after). Each statement committed
-    alone cost about 6 ms on the server, 1,000 rows in 6.13 s against 0.19 s in one transaction (Nov 26 2026). A
-    statement that fails raises after its request; the server still commits the rest of that request, so use it for
-    writes that can be run again (INSERT OR REPLACE, INSERT OR IGNORE).
+    `one_commit`: each request is one transaction, applied whole or not at all (`run_together`). Each statement
+    committed alone cost about 6 ms on the server, 1,000 rows in 6.13 s against 0.19 s in one transaction (Nov 26 2026).
     """
     counts: list[int] = []
     it = iter(stmts)
     while chunk := list(islice(it, per_request)):
-        reqs = [stmt("BEGIN")] + chunk + [stmt("COMMIT")] if one_commit else chunk
-        res = db.pipeline(reqs + [{"type": "close"}])
-        results = (res.get("results") or []) if isinstance(res, dict) else []
         if one_commit:
-            bad = [r for r in results if isinstance(r, dict) and r.get("type") == "error"]
-            if bad:
-                raise RuntimeError(f"a statement failed in a one-commit request: {(bad[0].get('error') or {}).get('message', '')[:200]}")
-            results = results[1:]
+            counts.extend(run_together(db, chunk))
+            continue
+        res = db.pipeline(chunk + [{"type": "close"}])
+        results = (res.get("results") or []) if isinstance(res, dict) else []
         for j in range(len(chunk)):
             r = results[j] if j < len(results) else {}
             got = ((r.get("response") or {}).get("result") or {}).get("affected_row_count")
@@ -285,6 +280,20 @@ def result_error(result: dict) -> dict | None:
     return next((e for e in steps if e), None)
 
 
+def run_together(db: "Database", stmts: Sequence[dict]) -> list[int]:
+    """Send `stmts` as one request that applies all of them or none; returns each one's affected-row count.
+
+    A request refused by a locked database is sent again whole, so nothing of the first try may stay: sent as plain
+    statements after a BEGIN, a lock on the first left the rest to commit, and the second try wrote them again (Dec 27
+    2026: 3,600 rows twice in a table with no key).
+    """
+    res = db.pipeline([all_or_nothing(stmts), {"type": "close"}])
+    ran = res["results"][0]["response"]["result"]["step_results"]
+    if not ran[len(stmts) + 1]:     # BEGIN, the statements, COMMIT, ROLLBACK
+        raise RuntimeError("a group of writes was rolled back with no error given")
+    return [int(r.get("affected_row_count") or 0) for r in ran[1:len(stmts) + 1]]
+
+
 def run_groups(db: "Database", groups: Sequence[Sequence[dict]], per_request: int = 200) -> list[list[int]]:
     """Send statement groups in order, never splitting a group across two requests, each request all or nothing.
 
@@ -298,11 +307,7 @@ def run_groups(db: "Database", groups: Sequence[Sequence[dict]], per_request: in
     sizes: list[int] = []
 
     def send() -> None:
-        res = db.pipeline([all_or_nothing(chunk), {"type": "close"}])
-        ran = res["results"][0]["response"]["result"]["step_results"]
-        if not ran[len(chunk) + 1]:     # BEGIN, the statements, COMMIT, ROLLBACK
-            raise RuntimeError("a group of writes was rolled back with no error given")
-        counts = [int(r.get("affected_row_count") or 0) for r in ran[1:len(chunk) + 1]]
+        counts = run_together(db, chunk)
         at = 0
         for n in sizes:
             out.append(counts[at:at + n])
