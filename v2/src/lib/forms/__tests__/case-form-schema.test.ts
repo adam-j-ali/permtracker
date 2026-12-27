@@ -843,3 +843,15 @@ describe("a request for evidence's problem, on its own form's entry (rfeForms.ts
     ).toEqual(['rfeEntries.1.receivedDate']);
   });
 });
+
+describe("a request already answered", () => {
+  const refusedOn = (list: "rfiEntries" | "rfeEntries", answered: string) => {
+    const request = { id: "a", createdAt: 1, receivedDate: "2026-11-20", responseDueDate: "2026-12-20", responseSubmittedDate: answered };
+    return validateCaseForm(createValidCaseFormData({ [list]: [request] })).errors.map((e) => e.field).filter((f) => f.startsWith(list));
+  };
+
+  it.each(["rfiEntries", "rfeEntries"] as const)("can't have been answered before the day it came, on %s", (list) => {
+    expect(refusedOn(list, "2026-11-19")).toEqual([`${list}.0.responseSubmittedDate`]);
+    expect(refusedOn(list, "2026-11-20")).toEqual([]);
+  });
+});

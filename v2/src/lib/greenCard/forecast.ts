@@ -20,6 +20,7 @@ import {
   buildPlan,
   bulletinLineOf,
   bulletinReach,
+  chargeabilityOf,
   casePriorityDate,
   caseRoadOf,
   caseRoadShown,
@@ -570,7 +571,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     place.asks = !first ? "ebCategory" : reached || input.road.length === 0 ? "filed" : "later";
     return place;
   }
-  if (!chargeable(f)) {
+  if (!chargeabilityOf(f)) {
     place.lines = ["Add your country of birth to the case, and this shows whether your date is current."];
     place.asks = "countryOfBirth";
     return place;
@@ -661,8 +662,6 @@ function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undef
   }
   return place;
 }
-
-const chargeable = (f: CaseFields) => !!(f.chargeabilityCountry || f.countryOfBirth);
 
 // ============================================================================
 // EACH NUMBER AGAINST THE USUAL

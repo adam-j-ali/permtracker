@@ -107,6 +107,8 @@ STEPS = (
     _s("interview-gc", "Interview to green card", "interview", "i485_decided", "i485"),
     _s("gc-card", "Green card approved to the card in the mail", "i485_decided", "card", "i485"),
     _s("nvc-complete", "NVC case created to documents accepted", "nvc_case", "nvc_complete", "consular"),
+    _s("nvc-letter", "NVC case created to its welcome letter", "nvc_case", "nvc_welcome", "consular"),
+    _s("fees-complete", "NVC fees paid to documents accepted", "nvc_fees_paid", "nvc_complete", "consular"),
     _s("ds260-complete", "DS-260 submitted to NVC documents accepted", "ds260_submitted", "nvc_complete", "consular"),
     _s("nvc-interview", "NVC documents accepted to the consulate interview", "nvc_complete", "consular_interview", "consular"),
     # Employment cases only (an EB category), for the green card planner: the step above is mostly family visas.
@@ -1378,7 +1380,7 @@ def _fold(name: str) -> str:
 @functools.lru_cache(maxsize=1)
 def pause_facts() -> dict:
     """What the count reads from the record: the pause's first day, the day the 75-country pause was struck down, and
-    the consulates in those 75 countries (by every name src/lib/consular/postCountries.ts gives each one's country)."""
+    the consulates in those 75 countries (by every name scripts/data/consular_posts.json gives each one's country)."""
     import lib_posts
     with open(FACTS_FILE, encoding="utf-8") as fh:
         facts = json.load(fh)

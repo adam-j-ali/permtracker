@@ -28,6 +28,7 @@ import tempfile
 import time
 from typing import NamedTuple
 
+import lib_posts
 import lib_reported_cases as rc
 import lib_reported_steps as steps
 
@@ -593,7 +594,7 @@ def report_row(row: dict) -> dict:
     """A consulate report of any kind of visa (Convex's `reports` list) as the reports' own figures read it
     (lib_reported_summary.report_view): never a merge record, because only the employment ones are green card cases."""
     return {
-        "post": row.get("post"), "category": row.get("category"), "mode": row.get("mode"), "line": row.get("line"),
+        "post": lib_posts.post_page(row["post"]), "category": row.get("category"), "mode": row.get("mode"), "line": row.get("line"),
         "outcome": row.get("outcome"), "nvc_month": row.get("nvcCompleteMonth"), "scheduled": row.get("scheduledOn"),
         "interview": row.get("interviewOn"), "approved": row.get("approvedOn"), "resolved": row.get("resolvedOn"),
         "hold_reason": row.get("holdReason"), "cancelled_by": row.get("cancelledBy"), "saved": _et_day(row.get("updatedAt")),
@@ -628,6 +629,8 @@ def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
                 left_out += 1
                 continue
             r = {k: v for k, v in r.items() if v is not None}
+            if "post" in r:
+                r["post"] = lib_posts.post_page(r["post"])  # rows stored under State's other spelling count at the same page
             try:
                 rc.check_record(r)
             except ValueError as e:

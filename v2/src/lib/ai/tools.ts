@@ -23,6 +23,7 @@ import {
 import { ASSISTANT_RFE_FORMS } from '@convex/lib/perm/rfeForms';
 import { LATER_DECISION_FIELDS, LATER_DECISIONS_OPEN, type LaterDecisionField } from '@convex/lib/laterDecisions';
 import { DOCUMENT_CATEGORIES } from '@convex/lib/documents';
+import { EMPLOYER_KEPT_FIELDS } from '@convex/lib/perm/recruitment/employerKept';
 import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
@@ -1188,6 +1189,11 @@ export const UpdateCaseInputSchema = z.object({
 
 export type UpdateCaseInput = z.infer<typeof UpdateCaseInputSchema>;
 
+/** The same for someone waiting on their own case, without what stays with the employer (EMPLOYER_KEPT_FIELDS). */
+export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(
+  Object.fromEntries(EMPLOYER_KEPT_FIELDS.map((field) => [field, true])) as Record<(typeof EMPLOYER_KEPT_FIELDS)[number], true>,
+);
+
 /**
  * Schema for archiveCase tool input (soft delete)
  */
@@ -1544,7 +1550,7 @@ export const ReceiptSampleInputSchema = z.object({
   byMonth: z.boolean().optional().describe('True for the shares by the month USCIS received the cases instead of by block.'),
 });
 export const ConsulatesInputSchema = z.object({
-  slug: z.string().max(120).optional().describe("One consulate's slug, from the list. Leave out for every consulate."),
+  slug: z.string().max(120).optional().describe("One consulate: its slug from the list, its city or its country. Leave out for every consulate."),
 });
 export const ImmigrationCourtsInputSchema = z.object({
   court: z.string().max(120).optional().describe("One immigration court's slug, from this tool's list. Every court when all are left out."),

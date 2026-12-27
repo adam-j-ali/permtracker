@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { embassyForPost, noticeRange, type Embassy } from "@/lib/consular/embassies";
 import { caughtUpByReading, IV_CATEGORIES, postName, postSlug, type IvCategory, type IvCell, type SchedulingRow } from "@/lib/consular/scheduling";
+import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
 import { shiftMonth } from "@convex/lib/months";
 
 import { rows } from "./client";
@@ -156,9 +157,6 @@ export interface WorkPost {
   name: string;
 }
 
-/** Rows of State's nonimmigrant tables that aren't a consulate: visas the Department itself issued. */
-const NOT_A_CONSULATE: ReadonlySet<string> = new Set(["department"]);
-
 /**
  * The consulates State's nonimmigrant tables list in the newest 12 months that the immigrant visa list
  * (getConsularIndex) doesn't have: Hyderabad, Chennai, Toronto. Each has a page of its own under the same address.
@@ -172,7 +170,7 @@ export const getWorkPosts = cache(async (): Promise<WorkPost[]> => {
   );
   const slugs = new Set(index.posts.map((p) => p.slug));
   return got
-    .filter((r) => !NOT_A_CONSULATE.has(r.post_key))
+    .filter((r) => r.post_key !== DEPARTMENT_KEY)
     .map((r) => {
       const name = postName(r.post_key, r.post, null);
       return { key: r.post_key, slug: postSlug(name), name };

@@ -401,6 +401,11 @@ describe("getPWDDateConstraints", () => {
     expect(constraints.pwdDeterminationDate.min).toBe(expectedMin);
     expect(constraints.pwdDeterminationDate.hint).toContain("after filing");
   });
+
+  it("holds the wage's last day after the day DOL set it", () => {
+    expect(getPWDDateConstraints({ pwdDeterminationDate: "2026-10-28" }).pwdExpirationDate.min).toBe("2026-10-29");
+    expect(getPWDDateConstraints({}).pwdExpirationDate.min).toBeUndefined();
+  });
 });
 
 describe("getRecruitmentDateConstraints", () => {

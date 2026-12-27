@@ -159,7 +159,7 @@ export function TimelineSummary({
       <ol
         aria-label={`${label}, every step`}
         className={cn(
-          "mt-2.5 grid grid-cols-1 gap-1.5 [&>*]:min-w-0 sm:mt-4 across:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] across:gap-3 short:mt-1.5 short:gap-1.5",
+          "mt-2.5 grid grid-cols-1 gap-1.5 [&>*]:min-w-0 sm:mt-4 across:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] across:gap-3 short:mt-1.5 short:gap-1.5 short:md:grid-cols-[repeat(auto-fit,minmax(6rem,1fr))]",
           // The narrowest phones on their side take two columns of rows, read down and then across.
           "short:max-md:grid-flow-col short:max-md:grid-cols-2 short:max-md:grid-rows-[repeat(var(--rows),auto)]",
         )}
@@ -194,7 +194,7 @@ export function TimelineSummary({
                 ) : null}
               </span>{" "}
               <span className="min-w-0 self-center px-2.5 py-1 leading-tight across:self-start across:px-3.5 across:pb-0 across:pt-3 short:px-2 short:pb-0.5 short:pt-1">
-                <span className={cn("block text-base font-bold leading-tight group-hover:underline lg:text-lg lg:leading-tight short:text-base short:leading-tight", s.state === "ahead" && "text-soft")}>
+                <span className={cn("block text-base font-bold leading-tight group-hover:underline lg:text-lg lg:leading-tight short:text-base short:leading-tight short:md:text-sm", s.state === "ahead" && "text-soft")}>
                   <KeepWhole>{s.title}</KeepWhole>
                 </span>{" "}
                 <span className="sr-only">{`${s.here && s.state === "now" ? "You're here" : STATE_WORD[s.state]}.`}</span>{" "}

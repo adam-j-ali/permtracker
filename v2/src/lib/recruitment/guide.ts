@@ -29,6 +29,9 @@ export interface GuidePage {
   fields: readonly (keyof CaseFormData)[];
 }
 
+/** The guide's name in a case page's address (recruitmentGuide/useGuideAddress.ts). */
+export const RECRUITMENT_GUIDE = "recruitment";
+
 export const FILING_DAYS_PAGE = "filing-days" satisfies GuidePageKey;
 export const WAGE_PAGE = "wage-request" satisfies GuidePageKey;
 
@@ -106,6 +109,9 @@ export const PERM_PAGE: GuidePage = {
 };
 
 const ALL_PAGES: readonly GuidePage[] = [...GUIDE_PAGES, PERM_PAGE];
+
+/** A person's own case with the guide open at one of its pages. */
+export const guideHref = (caseId: string, at: GuidePageKey): string => `/cases/${caseId}?${new URLSearchParams({ guide: RECRUITMENT_GUIDE, at })}`;
 
 export const guidePage = (key: string | null): GuidePage | undefined => ALL_PAGES.find((p) => p.key === key);
 

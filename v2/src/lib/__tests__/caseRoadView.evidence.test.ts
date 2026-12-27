@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { caseRoadView, nowStepLabel, PROOFS, type RoadCase } from "../caseRoadView";
 import { myCaseRoad } from "../myCase/road";
@@ -79,6 +79,18 @@ describe("a later recorded step proves what came before it", () => {
   it("holds every proof in one table, each with its reason", () => {
     expect(PROOFS.length).toBeGreaterThan(0);
     for (const p of PROOFS) expect(p.why.length).toBeGreaterThan(10);
+  });
+});
+
+describe("recruitment, whose stage moves once every day is in", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("stays under way until its last day is over, then hands on to the PERM", () => {
+    const c: RoadCase = { caseStatus: "recruitment", progressStatus: "waiting_period", caseBasis: "employment", ebCategory: "EB-2", pwdDeterminationDate: "2026-07-14", pwdExpirationDate: "2027-06-30", sundayAdFirstDate: "2026-12-06", sundayAdSecondDate: "2026-12-13", noticeOfFilingStartDate: "2026-12-01", noticeOfFilingEndDate: "2026-12-15", jobOrderStartDate: "2026-12-01", jobOrderEndDate: "2026-12-31" };
+    for (const [today, recruitment, perm] of [["2026-12-27", "now", "ahead"], ["2027-01-01", "done", "now"]] as const) {
+      vi.useFakeTimers({ now: new Date(`${today}T17:00:00Z`) });
+      expect(stateOf(c)).toMatchObject({ pwd: "done", recruitment, perm });
+    }
   });
 });
 

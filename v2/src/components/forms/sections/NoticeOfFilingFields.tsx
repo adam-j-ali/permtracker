@@ -1,11 +1,18 @@
 "use client";
 
-import { NOTICE_MIN_BUSINESS_DAYS } from "@/lib/perm";
+import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
+import { calculateNoticeOfFilingEnd, NOTICE_MIN_BUSINESS_DAYS } from "@/lib/perm";
 
 import { SectionDateField } from "./SectionDateField";
 
-/** The notice of filing: the day it went up, and the day it could come down, worked out in business days. */
+/**
+ * The notice of filing: the day it went up, and the day it came down. The end fills itself in, the first day the rule
+ * allows; a person's own case takes a later one when the notice stayed up longer, since the wait to file runs from it. A
+ * case manager changes theirs on the case page.
+ */
 export function NoticeOfFilingFields() {
+  const { side, formData } = useFormSectionContext();
+  const start = formData.noticeOfFilingStartDate;
   return (
     <>
       <SectionDateField field="noticeOfFilingStartDate" label="Notice start" fallbackHint="Notice of filing start date" ownHint="The day it went up at work." />
@@ -13,8 +20,9 @@ export function NoticeOfFilingFields() {
         field="noticeOfFilingEndDate"
         label="Notice end"
         hint={`Auto-calculated +${NOTICE_MIN_BUSINESS_DAYS} business days`}
-        ownHint={`Worked out for you: ${NOTICE_MIN_BUSINESS_DAYS} business days from the day it went up.`}
-        workedOut
+        ownHint={`The day it came down, at least ${NOTICE_MIN_BUSINESS_DAYS} business days later.`}
+        min={start ? calculateNoticeOfFilingEnd(start) : undefined}
+        workedOut={side === "firm"}
       />
     </>
   );

@@ -36,6 +36,8 @@
     { "id": "i485-rfe-decision", "form": "I-485", "from": "i485_rfe_answered", "to": "i485_decided", "label": "I-485 RFE answered to approved" },
     { "id": "i485j", "form": "I-485J", "from": "i485j_filed", "to": "i485j_approved", "label": "I-485 Supplement J filed to approved" },
     { "id": "nvc-complete", "form": "NVC", "from": "nvc_case", "to": "nvc_complete", "label": "NVC case created to documents accepted" },
+    { "id": "nvc-letter", "form": "NVC", "from": "nvc_case", "to": "nvc_welcome", "label": "NVC case created to its welcome letter" },
+    { "id": "fees-complete", "form": "NVC", "from": "nvc_fees_paid", "to": "nvc_complete", "label": "NVC fees paid to documents accepted" },
     { "id": "ds260-complete", "form": "DS-260", "from": "ds260_submitted", "to": "nvc_complete", "label": "DS-260 submitted to NVC documents accepted" },
     { "id": "nvc-interview", "form": "DS-260", "from": "nvc_complete", "to": "consular_interview", "label": "NVC documents accepted to the consulate interview" },
     { "id": "consular-visa", "form": "DS-260", "from": "consular_interview", "to": "visa_issued", "label": "Consulate interview to visa issued" },

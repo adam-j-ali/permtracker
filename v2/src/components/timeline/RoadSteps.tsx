@@ -33,16 +33,17 @@ export function RoadSteps({ legs, paceOnTheWay, today, label, Heading, idOf, edi
 }
 
 function LegRow({ l, editHref, paceOnTheWay, last, today, Heading, id }: { l: RoadLeg; editHref: string | null; paceOnTheWay: PaceOnTheWay; last: boolean; today: string; Heading: "h2" | "h3"; id?: string }) {
-  const { step: s, leg, usual, beside, posted, window, here, behind, color } = l;
+  const { step: s, leg, usual, waitsOn, beside, posted, window, here, behind, color } = l;
   const ahead = s.state === "ahead";
   const chip = here && s.state === "now" ? HERE_CHIP : behind ? { ...STEP_CHIP.ahead, word: "No date saved" } : stepChip(s.state, s.events);
-  const known = leg.start || usual || beside || posted || leg.ahead.length > 0 || (s.updates ?? []).length > 0;
+  const known = leg.start || usual || waitsOn || beside || posted || leg.ahead.length > 0 || (s.updates ?? []).length > 0;
   return (
     <StepFrame id={id} picture={pictureOf(s)} color={color} title={s.title} Heading={Heading} chip={{ ...chip, state: s.state }} ahead={ahead} here={here && s.state === "now"} current={s.state === "now"} last={last} gap={s.gap}>
       {known ? (
         <>
           {leg.start ? <LegLine leg={leg} window={window} color={color} today={today} stopped={s.state === "stopped"} /> : null}{" "}
           {usual ? <StepUsualLine figure={`Usually ${usual.figure}`} source={usual.source} className={leg.start ? "mt-4" : undefined} /> : null}{" "}
+          {waitsOn ? <StepUsualLine figure={waitsOn} source={null} /> : null}{" "}
           {beside ? <StepBeside {...beside} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
           {posted ? <StepPosted c={posted} sinceFiling={leg.start?.date !== posted.filed} officeHref={posted.form === "N-400" ? editHref : null} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
           <StepStops

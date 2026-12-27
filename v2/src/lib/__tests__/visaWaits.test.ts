@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FEATURED, WAIT_COLUMNS, monthSlots, waitBarDays, waitWords } from "../visaWaits";
+import { FEATURED, WAIT_COLUMNS, monthSlots, nextInterviewsAt, waitBarDays, waitWords } from "../visaWaits";
 
 const cell = (over: Partial<Parameters<typeof waitWords>[0]>) => ({
   kind: "value" as const,
@@ -47,6 +47,13 @@ describe("months, missing ones included", () => {
     expect(slots.filter((s) => s.reading === null).map((s) => s.month)).toEqual([
       "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-07", "2026-08", "2026-09",
     ]);
+  });
+});
+
+describe("one consulate's next interviews", () => {
+  it("finds the row State's table spells another way than the consulate's page", () => {
+    const row = { post: "Kuwait", visaClass: "H,L,O,P,Q", measure: "next", waitText: "2 Months", kind: "value", amount: 2, unit: "month", bound: null, days: 60 } as const;
+    expect(nextInterviewsAt([row], "kuwait-city")).toMatchObject([{ id: "work", cell: { days: 60 } }]);
   });
 });
 

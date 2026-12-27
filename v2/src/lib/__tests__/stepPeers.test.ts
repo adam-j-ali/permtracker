@@ -45,6 +45,7 @@ const PEERS: StepPeersPayload = {
     },
     pwd: { through: "2026-09-30", filed: {}, decided: { "2026-09": cell(6000, 90) }, now: { m: "2026-09", bars: [30, 1, 2] } },
   },
+  recruitment: { "2023-12": cell(9000, 60), "2024-12": cell(6540, 70, [15, 0, 0, 0, 0, 600, 800, 900, 700, 600, 600, 700, 1500, 140]), "2025-03": cell(11000, 65) },
   premium: { cell: cell(400, -10), from: "2026-11-16", to: "2026-12-13" },
 };
 /** USCIS posts nothing here that contradicts anyone: the rule that holds reports against it has its own tests below. */
@@ -77,6 +78,29 @@ describe("who a step is set beside", () => {
     // Decided after DOL's newest whole month: that month stands in for it.
     expect(go("perm", "done", { eta9089FilingDate: "2025-08-10", eta9089DenialDate: "2026-12-05" })).toMatchObject({ n: 7000, time: "in November 2026" });
     expect(go("perm", "done", { eta9089FilingDate: "2019-01-10", eta9089CertificationDate: "2019-05-05" })).toBeNull();
+  });
+
+  describe("recruitment", () => {
+    const began = { jobOrderStartDate: "2026-12-07", sundayAdFirstDate: "2026-12-13", noticeOfFilingStartDate: "2026-12-01" } as PeerCase;
+
+    it("counts from the first step DOL's form lists, beside the closest year of the same month, and says which", () => {
+      const c = go("recruitment", "now", began)!;
+      expect(c).toMatchObject({ n: 6540, time: "in December 2024", source: "dol", you: { days: 19 } });
+      expect(besideWords(c)).toBe("Compared with every PERM DOL decided whose recruitment began in December 2024 (6,540 cases).");
+      expect(c.counted).toMatch(/DOL's file has no finished count for December 2026, so this is the closest December\.$/);
+      expect(paceDetail(c)).toBe("Of the cases already decided, 9 in 10 waited longer before filing than you have so far.");
+      expect(c.bars!.bars.findIndex((b) => b.you)).toBe(1);
+    });
+
+    it("runs to the filing, and says nothing for a month nobody can stand for or past the last day to file", () => {
+      expect(go("recruitment", "done", { jobOrderStartDate: "2025-03-03", eta9089FilingDate: "2025-07-01" } as PeerCase)).toMatchObject({ n: 11000, you: { days: 120 }, counted: "Counted from the first recruitment step to the day the PERM was filed." });
+      expect(go("recruitment", "done", { jobOrderStartDate: "2025-03-03" } as PeerCase)).toBeNull();
+      expect(go("recruitment", "now", { ...began, jobOrderStartDate: "2026-08-03" } as PeerCase)).toBeNull();
+      expect(go("recruitment", "now", { jobOrderStartDate: "2026-03-02", sundayAdFirstDate: "2026-03-08" } as PeerCase)).toBeNull();
+      // The wage ended before the first step, so there's no PERM to file on it.
+      expect(go("recruitment", "now", { ...began, pwdDeterminationDate: "2026-02-02", pwdExpirationDate: "2026-06-30" } as PeerCase)).toBeNull();
+      expect(go("recruitment", "ahead", {})).toMatchObject({ n: 6540, you: null });
+    });
   });
 
   it("times a premium petition on its own clock, from the premium request when that came later", () => {

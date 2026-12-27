@@ -12,15 +12,13 @@ import { BoldPicture, pictureGround } from "@/components/ui/bold-picture";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { stepPicture } from "@/lib/dayPictures";
-import type { HomeFact, HomeNextStep, HomePlace } from "@/lib/greenCard/home";
+import { dependsOn, type HomeFact, type HomeNextStep, type HomePlace } from "@/lib/greenCard/home";
 import type { CaseName } from "@/lib/myCase/whose";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 
 // Its boxes are the case page's own (MyCaseDetails), loaded only for a case that's missing a fact.
 const MissingFacts = dynamic(() => import("./MissingFacts").then((m) => m.MissingFacts), { ssr: false, loading: () => <div className="min-h-44" /> });
-
-const FACT_WORDS: Record<HomeFact, string> = { ebCategory: "green card category", familyCategory: "family category", countryOfBirth: "country of birth" };
 
 /** What the case is missing, each fact once: the steps and the bulletin's line may both want it. */
 function factsMissing(next: readonly HomeNextStep[], places: readonly HomePlace[]): HomeFact[] {
@@ -119,7 +117,7 @@ export function NextSteps({
  */
 function Step({ s, first, alone, note, facts }: { s: HomeNextStep; first: boolean; alone: boolean; note: string | null; facts: readonly HomeFact[] }) {
   const figure = s.window ? `Likely ${s.window}` : s.usual ? `Usually ${s.usual.figure}` : null;
-  const rests = s.window ? note : s.usual ? s.usual.source : s.asks ? `Depends on your ${facts.map((f) => FACT_WORDS[f]).join(" and ")}` : note;
+  const rests = s.window ? note : s.usual ? s.usual.source : s.asks ? dependsOn(facts) : note;
   const picture = stepPicture({ key: s.key, name: s.label });
   return (
     <li

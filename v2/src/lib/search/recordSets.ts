@@ -15,6 +15,7 @@ import { KIND_WORDS } from "@/lib/capExempt";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { ALL_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
+import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
 import { WAIT_COLUMNS } from "@/lib/visaWaits";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { H2A_FIRST_FY } from "@/lib/uscisH2a";
@@ -1608,6 +1609,7 @@ const VISA_WAITS: RecordSet = {
   many: "waits",
   shelf: CONSULAR,
   table: "visa_wait_times",
+  base: `post_key <> '${DEPARTMENT_KEY}'`,
   fields: [
     { key: "reading", label: "State's update", kind: "date", sql: "reading" },
     { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },

@@ -10,6 +10,7 @@ import {
 } from "../caseExport";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import type { FullCaseData } from "../caseExport";
+import { parseCsv } from "@/lib/import/csvImport";
 
 // ============================================================================
 // MOCKS
@@ -606,9 +607,7 @@ describe("exportFullCasesCSV", () => {
   it("carries the SOC code and title, each under its own heading", async () => {
     exportFullCasesCSV([{ ...mockFullCaseData, socCode: "15-1252", socTitle: "Software Developers" } as typeof mockFullCaseData]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
-    const [header, row] = (await blob.text()).split("\n");
-    const columns = header!.split(",");
-    const cells = row!.split(",");
+    const [columns, cells] = parseCsv(await blob.text()) as [string[], string[]];
     expect(cells[columns.indexOf("socCode")]).toBe("15-1252");
     expect(cells[columns.indexOf("socTitle")]).toBe("Software Developers");
     // One cell per heading: the header and the row read one list.
@@ -619,7 +618,7 @@ describe("exportFullCasesCSV", () => {
     exportFullCasesCSV([mockFullCaseData]);
     exportFullCasesCSV([mockFullCaseData, { ...mockFullCaseData, n400FilingDate: "2026-02-03" } as typeof mockFullCaseData]);
     const files = (URL.createObjectURL as any).mock.calls.map((c: [Blob]) => c[0].text());
-    const [plain, both] = (await Promise.all(files)).map((t: string) => t.split("\n").map((l) => l.split(",")));
+    const [plain, both] = (await Promise.all(files)).map(parseCsv);
     expect(plain![0]).not.toContain("n400FilingDate");
     const at = both![0]!.indexOf("n400FilingDate");
     expect(at).toBe(both![0]!.length - 1);
@@ -632,9 +631,7 @@ describe("exportFullCasesCSV", () => {
       { ...mockFullCaseData, caseStatus: "complete", i485FilingDate: "2025-01-02", cardReceivedDate: "2025-08-01", countryOfBirth: "IN" } as typeof mockFullCaseData,
     ]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
-    const [header, row] = (await blob.text()).split("\n");
-    const columns = header!.split(",");
-    const cells = row!.split(",");
+    const [columns, cells] = parseCsv(await blob.text()) as [string[], string[]];
     // The last of the 54 older columns is still the 54th, so a sheet that read the older file by position reads this one.
     expect(columns.indexOf("updatedAt")).toBe(53);
     expect(columns.indexOf("greenCardPath")).toBeGreaterThan(columns.indexOf("updatedAt"));
@@ -647,9 +644,7 @@ describe("exportFullCasesCSV", () => {
   it("adds the I-485 denial date after the rest of v3, so every column before it stays where it was", async () => {
     exportFullCasesCSV([{ ...mockFullCaseData, i485FilingDate: "2025-01-02", i485DenialDate: "2025-09-01" } as typeof mockFullCaseData]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
-    const [header, row] = (await blob.text()).split("\n");
-    const columns = header!.split(",");
-    const cells = row!.split(",");
+    const [columns, cells] = parseCsv(await blob.text()) as [string[], string[]];
     // v4's family columns come after it (the next test).
     expect(columns.indexOf("i485DenialDate")).toBe(columns.indexOf("cardReceivedDate") + 1);
     expect(cells[columns.indexOf("i485DenialDate")]).toBe("2025-09-01");
@@ -667,9 +662,7 @@ describe("exportFullCasesCSV", () => {
       } as typeof mockFullCaseData,
     ]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
-    const [header, row] = (await blob.text()).split("\n");
-    const columns = header!.split(",");
-    const cells = row!.split(",");
+    const [columns, cells] = parseCsv(await blob.text()) as [string[], string[]];
     expect(columns.indexOf("i485DenialDate")).toBeLessThan(columns.indexOf("caseBasis"));
     expect(columns.slice(columns.indexOf("caseBasis"), columns.indexOf("i130DenialDate") + 1)).toEqual([
       "caseBasis",
@@ -700,9 +693,7 @@ describe("exportFullCasesCSV", () => {
       } as typeof mockFullCaseData,
     ]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
-    const [header, row] = (await blob.text()).split("\n");
-    const columns = header!.split(",");
-    const cells = row!.split(",");
+    const [columns, cells] = parseCsv(await blob.text()) as [string[], string[]];
     expect(EXPORT_VERSION).toBe("v5");
     expect(columns.slice(columns.indexOf("i130DenialDate") + 1, columns.indexOf("usEntryDate") + 1)).toEqual([
       "nvcWelcomeLetterDate",
@@ -735,9 +726,7 @@ describe("exportFullCasesCSV", () => {
       } as typeof mockFullCaseData,
     ]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
-    const [header, row] = (await blob.text()).split("\n");
-    const columns = header!.split(",");
-    const cells = row!.split(",");
+    const [columns, cells] = parseCsv(await blob.text()) as [string[], string[]];
     // The I-485's Supplement J receipt and the I-907's day (Dec 14 2026) came after them, then the work permit's and
     // the travel document's own fingerprints and arrival days, at the very end.
     expect(columns.slice(columns.indexOf("usEntryDate") + 1)).toEqual([
@@ -759,6 +748,8 @@ describe("exportFullCasesCSV", () => {
       "sundayAdSecondInJournal",
       "sundayAdJournalName",
       "nvcSentDate",
+      // This case's extra recruitment step, in a file that holds one
+      "additionalRecruitmentMethods",
     ]);
     expect(cells[columns.indexOf("eadExpirationDate")]).toBe("2027-09-30");
     expect(cells[columns.indexOf("apExpirationDate")]).toBe("2026-09-30");

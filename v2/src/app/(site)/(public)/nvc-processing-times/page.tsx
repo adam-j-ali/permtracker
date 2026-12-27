@@ -124,6 +124,8 @@ export default async function NvcProcessingTimesPage() {
   const steps = newest ? NVC_STEPS.filter((s) => readings.some((r) => s.through(r))) : [];
   const weeks = [...readings].reverse();
   const questions = questionsOf(readings);
+  const closing = <StageClosingBox stage="consular" source="nvc-processing-times" className="mt-8 max-w-5xl" />;
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={getFAQPageSchema(questions)} />
@@ -138,11 +140,13 @@ export default async function NvcProcessingTimesPage() {
         </p>{" "}
         {newest ? <AnswerShare line={answerOf(newest)} path="/nvc-processing-times" /> : null}
       </header>{" "}
-      <StageClosingBox stage="consular" source="nvc-processing-times" className="mt-6 max-w-5xl" />{" "}
       {!newest ? (
+        <>
         <EmptyState className="mt-8" title="No reading yet">
           State&apos;s weekly page hasn&apos;t been read yet. <a href={STATE_PAGE} className="link" target="_blank" rel="noopener noreferrer">See it there</a>.
         </EmptyState>
+        {closing}
+        </>
       ) : (
         <>
           <div data-answer="" data-embed="nvc-times" className="mt-6 sm:mt-8">
@@ -152,6 +156,7 @@ export default async function NvcProcessingTimesPage() {
           <PageSection id="yours" title="When will NVC reach yours?">
             <NvcWhen readings={readings} />
           </PageSection>
+          {closing}
 
           <PageSection id={NVC_WEEKS_ID} title="Week by week">
             <FigurePlate

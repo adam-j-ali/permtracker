@@ -26,6 +26,7 @@ import {
   RefreshPageInputSchema,
   CreateCaseInputSchema,
   UpdateCaseInputSchema,
+  UpdateOwnCaseInputSchema,
   ArchiveCaseInputSchema,
   ReopenCaseInputSchema,
   DeleteCaseInputSchema,
@@ -1021,7 +1022,7 @@ AUTONOMOUS: No confirmation needed.`,
     // =========================================================================
 
     createCase: actionTool('createCase', text(createCaseTool.description), CreateCaseInputSchema),
-    updateCase: actionTool('updateCase', text(updateCaseTool.description), UpdateCaseInputSchema),
+    updateCase: actionTool('updateCase', text(updateCaseTool.description), side === 'waiting' ? UpdateOwnCaseInputSchema : UpdateCaseInputSchema),
     archiveCase: actionTool('archiveCase', text(archiveCaseTool.description), ArchiveCaseInputSchema),
     reopenCase: actionTool('reopenCase', text(reopenCaseTool.description), ReopenCaseInputSchema),
     deleteCase: actionTool('deleteCase', text(deleteCaseTool.description), DeleteCaseInputSchema),

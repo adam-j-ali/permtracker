@@ -12,6 +12,7 @@ import { dropDraft, draftKey } from "@/lib/forms/caseDraft";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { api } from "@convex/_generated/api";
+import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
 import { CaseForm } from "@/components/forms/CaseForm";
 import {
   Dialog,
@@ -51,12 +52,13 @@ export function AddCasePageClient() {
   return <ManagingAddCase />;
 }
 
-/** The waiting side's "Add a case": the road's own number box, a number brought from a lookup already in it. */
+/** The waiting side's "Add a case": the road's own number box, a number brought from a lookup already in it, and the dates brought from the deadline calculator above it. */
 function WaitingAddCase() {
   const { record: dolRecord } = useDolCarry();
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <NewCaseHeading waiting />{" "}
+      <CarriedCaseCard />{" "}
       <AddToMyRoad initialNumber={dolRecord?.caseNumber ?? ""} offerOpen />
     </div>
   );

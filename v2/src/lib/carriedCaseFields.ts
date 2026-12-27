@@ -8,9 +8,13 @@ import { calculatePWDExpiration } from "@/lib/perm";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { CarriedDates } from "@/lib/carriedCase";
 
+/** The wage determination and its last day, by the same central rule the calculator printed. */
+export function carriedWageDays(d: CarriedDates): { pwdDeterminationDate: string; pwdExpirationDate: string } {
+  return { pwdDeterminationDate: d.pwd, pwdExpirationDate: calculatePWDExpiration(d.pwd) };
+}
+
 /**
- * The case fields the dates fill. The wage expiration comes from the same
- * central rule the calculator printed. The recruitment steps go in the
+ * The case fields the dates fill on a case manager's form. The recruitment steps go in the
  * recruitment notes, because the calculator never says which step came first
  * (a job order, an advertisement, the notice), and putting a date on the wrong
  * step would move the case's filing window.
@@ -21,8 +25,7 @@ export function carriedCaseFields(d: CarriedDates): {
   recruitmentNotes?: string;
 } {
   return {
-    pwdDeterminationDate: d.pwd,
-    pwdExpirationDate: calculatePWDExpiration(d.pwd),
+    ...carriedWageDays(d),
     ...(d.first ? { recruitmentNotes: carriedRecruitmentNote(d) } : {}),
   };
 }

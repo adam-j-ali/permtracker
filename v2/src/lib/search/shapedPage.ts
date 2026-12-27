@@ -7,8 +7,6 @@ import { normalizeText } from "@/lib/fuzzy";
 import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
-import { POST_COUNTRY } from "@/lib/consular/postCountries";
-import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import { postNameFromSlug } from "@convex/lib/consularReport";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -130,11 +128,6 @@ export function shapedPage(
 
   if (/\b(ioe|eac|wac|lin|src|msc)\b.*\breceipt blocks?\b/.test(text) || /\breceipt numbers near\b/.test(text)) {
     return { href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" };
-  }
-
-  if (/\b(consulate|221g|interview)\b/.test(text)) {
-    const post = [...Object.keys(POST_COUNTRY), ...Object.keys(WORK_POST_COUNTRY)].find((slug) => ` ${text} `.includes(` ${slug.replaceAll("-", " ")} `));
-    if (post) return { href: `/consular-posts/${post}`, label: `${postNameFromSlug(post)} consulate` };
   }
 
   if (/\bsoftware perm\b/.test(text)) return { href: "/perm-industries", label: "PERM by industry" };

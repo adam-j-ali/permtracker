@@ -11,11 +11,13 @@ import { Spark as Trend } from "@/components/data/FigureVisual";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
+import { BriefcaseIcon, GlobeHemisphereWestIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { Figure, FigureRow, TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import {
@@ -35,6 +37,8 @@ import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { CaveatFold } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
+import { sparkInk } from "@/lib/figureTrend";
+import { formatInt } from "@/lib/format";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { NvcNow } from "@/components/consular/NvcNow";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -62,6 +66,14 @@ function yearOf(iso: string): string {
 function dateLabel(iso: string): string {
   return `${MONTH_ABBR[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
 }
+
+/** Which way a count moved in a year, for the people in it: a longer list is a longer wait. */
+const moveOf = (change: number): Pick<FigureTrend, "dir" | "tone"> =>
+  change > 0 ? { dir: "up", tone: "bad" } : change < 0 ? { dir: "down", tone: "good" } : { dir: "level", tone: "neutral" };
+
+/** A total against the November before. */
+const listTrend = (now: number, before: number | undefined): FigureTrend | undefined =>
+  before ? { ...moveOf(now - before), text: `${changeLabel((now - before) / before)} in a year` } : undefined;
 
 /** The row a category's bars open, in the table of every year. */
 const rowId = (key: string) => `nvc-row-${key}`;
@@ -137,7 +149,9 @@ function CategoryTable({ rows, caption }: { rows: CategorySeries[]; caption: str
                 <Spark row={r} max={max} />{" "}
               </td>
               <td className="px-1.5 py-3 sm:px-4 text-right font-bold tabular-nums">{r.latest.toLocaleString("en-US")}{" "}</td>
-              <td className="px-1.5 py-3 sm:px-4 text-right tabular-nums">{r.change === null ? "not measured" : changeLabel(r.change)}{" "}</td>
+              <td className="px-1.5 py-3 sm:px-4 text-right tabular-nums">
+                {r.change === null ? "not measured" : <TrendChip trend={{ ...moveOf(r.change), text: changeLabel(r.change) }} className="whitespace-nowrap max-sm:[&>svg]:hidden" />}{" "}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -204,28 +218,35 @@ export default async function NvcWaitingListPage() {
             <h2 id="totals" className="sr-only">
               Totals
             </h2>
-            <dl className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
+            <FigureRow>
               {[
-                { label: "Employment-based", now: newest.E, prev: before?.E, years: series.map((y) => y.E) },
-                { label: "Family-sponsored", now: newest.F, prev: before?.F, years: series.map((y) => y.F) },
-                { label: "Everyone on the list", now: newest.ALL, prev: before?.ALL, years: series.map((y) => y.ALL) },
-              ].map((t) => (
-                <Fragment key={t.label}>
-                  {" "}
-                  <div className="bg-sage p-5 border-2 shadow-hard border-border">
-                    <dt className="text-base text-soft">{keepWhole(t.label)}</dt>{" "}
-                    <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">{t.now.toLocaleString("en-US")}</dd>{" "}
-                    <dd className="mt-2">
-                      <Trend values={t.years} />
-                    </dd>{" "}
-                    <dd className="font-mono text-sm text-muted-foreground">
-                      {dateLabel(newest.asOf)}
-                      {t.prev ? `, ${changeLabel((t.now - t.prev) / t.prev)} in a year` : ""}
-                    </dd>
-                  </div>
-                </Fragment>
-              ))}
-            </dl>
+                { label: "Employment-based", icon: <BriefcaseIcon weight="bold" className="text-primary-text" />, now: newest.E, prev: before?.E, years: series.map((y) => y.E) },
+                { label: "Family-sponsored", icon: <UsersThreeIcon weight="bold" className="text-primary-text" />, now: newest.F, prev: before?.F, years: series.map((y) => y.F) },
+                { label: "Everyone on the list", icon: <GlobeHemisphereWestIcon weight="bold" className="text-primary-text" />, now: newest.ALL, prev: before?.ALL, years: series.map((y) => y.ALL) },
+              ].map((t) => {
+                const trend = listTrend(t.now, t.prev);
+                return (
+                  <Fragment key={t.label}>
+                    <Figure
+                      kind="official"
+                      label={t.label}
+                      icon={t.icon}
+                      value={formatInt(t.now)}
+                      visual={
+                        <Trend
+                          values={t.years}
+                          label={`${t.label}, each November`}
+                          className={sparkInk(trend?.tone)}
+                          tips={series.map((y, i) => `${dateLabel(y.asOf)}\n${formatInt(t.years[i]!)} waiting`)}
+                        />
+                      }
+                      trend={trend}
+                      note={`people, on ${dateLabel(newest.asOf)}`}
+                    />{" "}
+                  </Fragment>
+                );
+              })}
+            </FigureRow>
           </section>{" "}
           <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-8 max-w-5xl" />{" "}
           {/* The consulate pause follows the totals it qualifies; the scope note stays above them. */}

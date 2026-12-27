@@ -415,7 +415,7 @@ function RequestEntryComponent({
   }, [receivedDisabled, minReceivedDate, maxReceivedDate, copy, side]);
 
   // An answer sent on the day the request arrived, or after its due date, is what happened, so it's kept as entered
-  // (owner, Dec 1 2026; V-RFI-04 and V-RFE-04 warn and never refuse). A late one says so, as a warning.
+  // (V-RFI-04 and V-RFE-04 warn and never refuse). A late one says so, as a warning.
   const submittedHint = useMemo(() => {
     if (!receivedDate) return words.sentFirst;
     if (side === "own") return "The day the answer went out. It stops the reminders.";
@@ -424,7 +424,7 @@ function RequestEntryComponent({
   }, [receivedDate, responseDueDate, side, words.sentFirst]);
   const submittedLate =
     responseSubmittedDate && responseDueDate && responseSubmittedDate > responseDueDate
-      ? `Sent after the due date (${responseDueDate}). It's saved as sent.`
+      ? `Sent after the due date (${formatDateForDisplay(responseDueDate)}). It's saved as sent.`
       : undefined;
 
   const titleBox = (

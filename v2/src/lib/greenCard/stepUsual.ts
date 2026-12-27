@@ -3,12 +3,12 @@ import { shortDate } from "@convex/lib/months";
 import { i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
 import { officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { formatInt } from "@/lib/format";
-import { caseRoadOf, greenCardPathOf, isFamilyBased, type GreenCardFields } from "@/lib/perm";
+import { caseRoadOf, chargeabilityOf, greenCardPathOf, isFamilyBased, type GreenCardFields } from "@/lib/perm";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
 import { CARD_MAILED } from "@/lib/stepPeers";
 
-import { daysInMonths, type UsualTime } from "./home";
+import { daysInMonths, type HomeFact, type UsualTime } from "./home";
 
 /** How long a step usually takes, in a few words, and whose figure that is, dated. */
 export interface StepUsual {
@@ -55,6 +55,12 @@ export function dolUsual(step: "perm" | "pwd", plan: UsualFigures | null | undef
   if (!span || !asOf) return null;
   const what = step === "perm" ? "PERM cases DOL decided" : "wage requests DOL determined";
   return { kind: "range", low: span.low, high: span.high, of: `that 8 in 10 of the ${what} on ${dayWords(asOf)} had waited` };
+}
+
+/** The facts the visa bulletin's line is read by that the case doesn't hold yet. */
+export function lineFactsMissing(f: GreenCardFields): HomeFact[] {
+  const category: HomeFact[] = isFamilyBased(f) ? (f.familyCategory ? [] : ["familyCategory"]) : f.ebCategory || f.i140Category ? [] : ["ebCategory"];
+  return chargeabilityOf(f) ? category : [...category, "countryOfBirth"];
 }
 
 /**

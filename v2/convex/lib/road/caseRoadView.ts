@@ -50,7 +50,7 @@ import {
   type OptStepId,
   type TpsStepId,
 } from "./steps";
-import { permFilingEvents, RECRUITMENT_DAY_LABELS, recruitmentEndEvents } from "./recruitmentDays";
+import { permFilingEvents, RECRUITMENT_DAY_LABELS, recruitmentEndEvents, recruitmentStillRunning } from "./recruitmentDays";
 import { lowerFirst } from "../format";
 
 export type CaseRoadStepId =
@@ -489,9 +489,9 @@ type ProofFact =
  *
  * Steps that can run at the same time never prove each other's decision: an I-130 or an I-140 filed with the I-485, a
  * work permit or travel document with the I-485. `on` keeps a row to the roads it holds on; `path` to a consular case
- * or to any other.
+ * or to any other; `unless` to a case whose own days don't say otherwise.
  */
-export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId[]; files?: readonly CaseRoadStepId[]; on?: readonly CaseRoad[]; path?: "consular" | "adjustment"; why: string }[] = [
+export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId[]; files?: readonly CaseRoadStepId[]; on?: readonly CaseRoad[]; path?: "consular" | "adjustment"; unless?: (c: RoadCase) => boolean; why: string }[] = [
   {
     by: { stage: "recruitment" },
     decides: ["pwd"],
@@ -499,9 +499,11 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
     why: "The case's stage moves to recruitment only once the wage is determined.",
   },
   {
+    // The stage moves here once every day is in, the last of them still to come or not.
     by: { stage: "recruitment", progress: "waiting_period" },
     decides: ["recruitment"],
     on: ["perm"],
+    unless: recruitmentStillRunning,
     why: "The 30 days before filing start once every recruitment step is done.",
   },
   {
@@ -653,7 +655,7 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
     const before = decided.size + filed.size;
     for (const id of steps) if (ownDecision(id)) decided.add(id);
     for (const p of PROOFS) {
-      if ((p.on && !p.on.includes(road)) || (p.path === "consular" && !consular) || (p.path === "adjustment" && consular) || !holds(p.by)) continue;
+      if ((p.on && !p.on.includes(road)) || (p.path === "consular" && !consular) || (p.path === "adjustment" && consular) || !holds(p.by) || p.unless?.(c)) continue;
       for (const id of p.decides ?? []) decided.add(id);
       for (const id of p.files ?? []) filed.add(id);
     }

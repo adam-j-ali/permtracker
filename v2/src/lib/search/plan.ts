@@ -212,6 +212,8 @@ export interface ListShape {
    * they can't pick an index, and a withheld name's rows are left out by their row ids, which the index holds.
    */
   byLetter?: boolean;
+  /** A receipts' walk whose own column has a range (sortInRange): the walk starts inside it, so its test may lead. */
+  within?: string;
 }
 
 /** A state, occupation or visa search matching more cases than this reads in date order (planAttributeCount). */
@@ -692,6 +694,11 @@ const monthStart = (month: string) => `${month}-01`;
 function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): Where {
   const listed = q.numbers !== null;
   const plus = listed || !!shape?.sortWalk ? "+" : "";
+  const day = (column: string) => (listed || column !== shape?.within ? `${plus}${column}` : column);
+  // The received day's index holds the form, the status group and the number, so a range of those days leads and the
+  // three are tested on what it holds (Dec 27 2026, live: a month's I-130s counted through the form, past 5 s). A
+  // block's 10,000 numbers are the narrower way in.
+  const held = plus || (receivedDayAsked(q) && !q.blocks.length) ? "+" : "";
   const parts: string[] = [];
   const args: Arg[] = [];
   const refused: string[] = [];
@@ -700,14 +707,14 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
     args.push(...values);
   };
   const anyOf = (column: string, values: readonly string[]) =>
-    values.length === 1 ? add(`${plus}${column} = ?`, values[0]!) : add(`${plus}${column} IN (${marks(values)})`, ...values);
+    values.length === 1 ? add(`${column} = ?`, values[0]!) : add(`${column} IN (${marks(values)})`, ...values);
   /**
    * Receipts whose number starts with any of `prefixes`: a range each on the primary key, which leads with the program,
    * so the program is named too (always 'uscis' here).
    */
   const startsWith = (prefixes: readonly string[]) => {
-    const one = `(${plus}case_number >= ? AND ${plus}case_number < ?)`;
-    if (!plus && !parts.includes("program = 'uscis'")) add("program = 'uscis'");
+    const one = `(${held}case_number >= ? AND ${held}case_number < ?)`;
+    if (!held && !parts.includes("program = 'uscis'")) add("program = 'uscis'");
     add(prefixes.length === 1 ? one : `(${prefixes.map(() => one).join(" OR ")})`, ...prefixes.flatMap((p) => [p, prefixEnd(p)]));
   };
 
@@ -735,22 +742,29 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
       parts.push("0");
     }
   }
-  if (q.groups.length && omit !== "status_group") anyOf("status_group", q.groups);
+  if (q.groups.length && omit !== "status_group") anyOf(`${held}status_group`, q.groups);
   // USCIS's own words, whatever their capitals: the table's status column compares without case.
-  if (q.statuses.length && omit !== "status") anyOf("status", q.statuses);
-  if (q.forms.length && omit !== "form") anyOf("form", q.forms);
+  if (q.statuses.length && omit !== "status") anyOf(`${plus}status`, q.statuses);
+  if (q.forms.length && omit !== "form") anyOf(`${held}form`, q.forms);
   if (q.centers.length && omit !== "center") startsWith(q.centers);
   if (q.blocks.length) startsWith(q.blocks);
   const from = [q.filedFrom?.slice(0, 7), q.receivedFrom].filter((m): m is string => !!m).sort().at(-1);
   const to = [q.filedTo?.slice(0, 7), q.receivedTo].filter((m): m is string => !!m).sort()[0];
-  if (from) add(`${plus}filed_on >= ?`, monthStart(from));
-  if (to) add(`${plus}filed_on <= ?`, monthStart(to));
-  if (q.decidedFrom) add(`${plus}decided_on >= ?`, q.decidedFrom);
-  if (q.decidedTo) add(`${plus}decided_on < ?`, boundEnd(q.decidedTo));
-  if (q.receivedDayFrom) add(`${plus}received_on >= ?`, q.receivedDayFrom);
-  if (q.receivedDayTo) add(`${plus}received_on < ?`, boundEnd(q.receivedDayTo));
-  if (q.movedFrom) add(`${plus}moved_on >= ?`, q.movedFrom);
-  if (q.movedTo) add(`${plus}moved_on < ?`, boundEnd(q.movedTo));
+  if (from) add(`${day("filed_on")} >= ?`, monthStart(from));
+  if (to) add(`${day("filed_on")} <= ?`, monthStart(to));
+  if (q.decidedFrom) add(`${day("decided_on")} >= ?`, q.decidedFrom);
+  if (q.decidedTo) add(`${day("decided_on")} < ?`, boundEnd(q.decidedTo));
+  if (receivedDayAsked(q)) {
+    const column = listed ? "+received_on" : "received_on";
+    const range = [q.receivedDayFrom && `${column} >= ?`, q.receivedDayTo && `${column} < ?`].filter(Boolean).join(" AND ");
+    const days = [q.receivedDayFrom, q.receivedDayTo && boundEnd(q.receivedDayTo)].filter((d) => d !== null);
+    // Walked in another column's order, each entry is tested by its row id against the range's own, so no receipt is
+    // opened for its day (Dec 27 2026, live: November's by form 0.9 s, 10.8 s opened).
+    const byRowid = !listed && !!shape?.sortWalk && shape.within !== "received_on";
+    add(byRowid ? `+rowid IN (SELECT rowid FROM uscis_search WHERE ${range})` : range, ...days);
+  }
+  if (q.movedFrom) add(`${day("moved_on")} >= ?`, q.movedFrom);
+  if (q.movedTo) add(`${day("moved_on")} < ?`, boundEnd(q.movedTo));
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
     args.push(...q.sources.map((s) => `,${s},`));
@@ -885,6 +899,25 @@ const SORT_COLUMNS: Record<SortKey, SortColumn> = {
   moved: { expr: "moved_on", missing: "moved_on IS NULL", present: "moved_on IS NOT NULL", tables: RECEIPT_TABLES },
 };
 
+/** A range on the day USCIS received a case. */
+const receivedDayAsked = (q: SearchQuery): boolean => q.receivedDayFrom !== null || q.receivedDayTo !== null;
+
+/** Whether the search has a range on the date it's listed by, which every match then has. */
+function sortInRange(q: SearchQuery, sort: Sort): boolean {
+  switch (sortKeyOf(sort)) {
+    case "filed":
+      return !!(q.filedFrom || q.filedTo || q.receivedFrom || q.receivedTo);
+    case "decided":
+      return !!(q.decidedFrom || q.decidedTo);
+    case "received":
+      return receivedDayAsked(q);
+    case "moved":
+      return !!(q.movedFrom || q.movedTo);
+    default:
+      return false;
+  }
+}
+
 /** Whether `table` has the column `sort` orders by. */
 export const sortedHere = (sort: Sort, table: IndexTable): boolean => SORT_COLUMNS[sortKeyOf(sort)].tables.includes(table);
 
@@ -919,12 +952,9 @@ export function sortRefusal(sort: Sort, tables: readonly IndexTable[]): string |
  */
 function orderOf(sort: Sort, q: SearchQuery, table: IndexTable): string {
   const desc = sort.endsWith("-desc");
-  if (table !== "uscis_search") {
-    if (sort === "filed-asc" && (q.filedFrom || q.filedTo)) return "filed_on ASC, case_number ASC";
-    if (sort === "decided-asc" && (q.decidedFrom || q.decidedTo)) return "decided_on ASC, case_number ASC";
-    if (sort in DATE_ORDER) return DATE_ORDER[sort as keyof typeof DATE_ORDER];
-  }
   const col = SORT_COLUMNS[sortKeyOf(sort)];
+  if (!desc && col.tables.includes(table) && sortInRange(q, sort)) return `${col.expr} ASC, case_number ASC`;
+  if (table !== "uscis_search" && sort in DATE_ORDER) return DATE_ORDER[sort as keyof typeof DATE_ORDER];
   if (!col.tables.includes(table)) return desc ? "case_number DESC" : "case_number ASC";
   if (desc) return `${col.expr} DESC, case_number DESC`;
   return `${col.missing ? `${col.missing}, ` : ""}${col.expr} ASC, case_number ASC`;
@@ -974,7 +1004,7 @@ export function planList(
       ? whereOf(q, table, undefined, { datesFirst: false, broadWords, byAttribute })
       : where;
   const refused = [...where.refused];
-  if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
+  if (undecidedSort(q)) refused.push(WAITING_UNDECIDED);
   const kinds = planByKind(q, table, sort) ?? (built && !built.has(`${table}_sort_days`) ? null : planByDecisions(q, table, sort));
   if (kinds) return { ...kinds, ...countOf(q, table, where, counting), refused };
   const moved = movedOf(q, table);
@@ -1099,8 +1129,18 @@ function planByDecisions(q: SearchQuery, table: IndexTable, sort: Sort): { sql: 
 
 const WAITING_UNDECIDED = "Cases still waiting aren't decided yet, so they're listed by filing date instead";
 
-/** The order a list is read in: a decision's order for cases still waiting reads as their filing order instead. */
-export const listedSort = (q: SearchQuery): Sort => (onlyWaiting(q) && NEEDS_DECISION.includes(q.sort) ? "filed-desc" : q.sort);
+/** A decision's order asked of cases still waiting. */
+const undecidedSort = (q: SearchQuery): boolean => onlyWaiting(q) && NEEDS_DECISION.includes(q.sort);
+
+/**
+ * The order a list is read in: a decision's order for cases still waiting reads as their filing order instead. With a
+ * range of received days, filing order is the received day's: a receipt's filing date is only its month.
+ */
+export function listedSort(q: SearchQuery): Sort {
+  const sort = undecidedSort(q) ? "filed-desc" : q.sort;
+  if (!receivedDayAsked(q)) return sort;
+  return sort === "filed-desc" ? "received-desc" : sort === "filed-asc" ? "received-asc" : sort;
+}
 
 /**
  * Whether a list is read by its sort's own column (planSorted, and engine.ts decides by the count whether to walk it):
@@ -1215,10 +1255,11 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   // Walked with a short range beside it: each entry is tested by its row id against the range's cases, found through
   // the date's own index (Dec 23 2026, live: a month's LCAs by wage opened case after case from the highest wage down).
   const byRowid = walk ? rangeRowids(q, table, built) : null;
-  const where = byRowid ? throughRowids(q, table, byRowid, sorted) : whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : fetching, sorted);
+  const within = walk && table === "uscis_search" && sortInRange(q, sort);
+  const where = byRowid ? throughRowids(q, table, byRowid, sorted) : whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true, ...(within ? { within: col.expr } : {}) } : fetching, sorted);
   const counting = walk ? whereOf(q, table, undefined, fetching, sorted) : where;
   const refused = [...where.refused];
-  if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
+  if (undecidedSort(q)) refused.push(WAITING_UNDECIDED);
   const moved = movedOf(q, table);
   const page: Arg[] = [q.per, (q.page - 1) * q.per];
   const dir = sort.endsWith("-desc") ? "DESC" : "ASC";
@@ -1232,9 +1273,9 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
     // The range's index is named: a sort's own index could otherwise be walked whole for its order.
     sql = `SELECT *${moved.column} FROM ${range ? throughDate(table, range) : table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
     args = [...moved.args, ...where.args, ...page];
-  } else if (!has || !col.present || !col.missing) {
-    // A column every case has (the case number), or one this table lacks: one walk in case-number order.
-    const clause = keyOrder ? andWhere(where.clause, keyOrder) : where.clause;
+  } else if (within || !has || !col.present || !col.missing) {
+    // A column every match has (a range on it, or the case number), or one this table lacks: one walk.
+    const clause = keyOrder && !within ? andWhere(where.clause, keyOrder) : where.clause;
     sql = `SELECT *${moved.column} FROM ${table} ${clause} ORDER BY ${inOrder} LIMIT ? OFFSET ?`;
     args = [...moved.args, ...where.args, ...page];
   } else {

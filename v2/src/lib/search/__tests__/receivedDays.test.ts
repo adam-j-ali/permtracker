@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { searchCases, type Reader } from "../engine";
-import { sortsFor } from "../plan";
+import { planList, sortsFor } from "../plan";
 import { EMPTY_QUERY, parseSearch } from "../query";
 import { RECEIVED_DAYS_ON } from "../receivedDays";
 import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "./fixture";
@@ -24,6 +24,30 @@ describe("the day USCIS received a case", () => {
     const oldest = await searchCases({ ...q, sort: "received-asc" }, read);
     expect(oldest.rows.slice(0, 2).map((r) => r.case_number)).toEqual(["IOE0000000002", "IOE0000000001"]);
     expect(oldest.total).toBe(RECEIPT_ROWS.length);
+  });
+
+  it("reads a range through the day's own index, the form tested on what it holds, in the day's order", () => {
+    const q = { ...EMPTY_QUERY, programs: ["uscis" as const], forms: ["I-130"], receivedDayFrom: "2026-03-01", receivedDayTo: "2026-04-30" };
+    for (const walk of [false, true]) {
+      const plan = planList(q, "uscis_search", false, false, false, walk);
+      for (const [sql, args] of [[plan.countSql, plan.countArgs], [plan.sql, plan.args]] as const) {
+        const steps = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(args as never[])).map((r) => String(r.detail));
+        expect(steps).toHaveLength(1);
+        expect(steps[0]).toMatch(/uscis_search_received \(received_on>\? AND received_on<\?\)/);
+      }
+    }
+  });
+
+  it("keeps the same receipts in another column's order, walked or fetched", () => {
+    const q = { ...EMPTY_QUERY, programs: ["uscis" as const], receivedDayFrom: "2026-01-01", receivedDayTo: "2026-12-31" };
+    for (const sort of ["status-asc", "form-asc", "moved-desc", "decided-desc", "received-asc", "filed-desc"] as const) {
+      const [fetched, walked] = [false, true].map((walk) => {
+        const plan = planList({ ...q, sort }, "uscis_search", false, false, false, walk);
+        return db.prepare(plan.sql).all(...(plan.args as never[])).map((r) => r.case_number);
+      });
+      expect(fetched!.length).toBeGreaterThan(1);
+      expect(walked).toEqual(fetched);
+    }
   });
 
   it("isn't read from an address or offered until the server's column is there", () => {

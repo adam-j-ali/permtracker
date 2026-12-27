@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { hereBeside } from "../stepBesideRoad";
+import { MARKS, type StepPeersPayload } from "../stepPeers";
 
 const TODAY = "2026-12-26";
 const months = [{ month: "2026-07", counted: 15000, share: 0.02, low: 0.01, high: 0.03, open: 0.98 }];
@@ -16,6 +17,14 @@ describe("the step a case is at, compared", () => {
 
   it("follows a naturalization to its interview", () => {
     expect(at({ caseBasis: "n400", n400FilingDate: "2026-07-10", n400BiometricsDate: "2026-08-05" })).toMatchObject({ title: "Interview", posted: { days: 169, month: { counted: 15000 } } });
+  });
+
+  it("counts recruitment until the PERM is filed, its own steps over or not", () => {
+    const peers: StepPeersPayload = { today: TODAY, steps: {}, dol: null, premium: null, recruitment: { "2024-09": [6000, MARKS.map((m) => m + 70), [15, 1, 2]] } };
+    const days = { pwdDeterminationDate: "2026-08-03", pwdExpirationDate: "2027-06-30", jobOrderStartDate: "2026-09-07", jobOrderEndDate: "2026-10-08", sundayAdFirstDate: "2026-09-13", sundayAdSecondDate: "2026-09-20", noticeOfFilingStartDate: "2026-09-08", noticeOfFilingEndDate: "2026-09-22" };
+    const h = (c: Record<string, unknown>) => hereBeside({ ...days, ...c }, TODAY, { peers, corpus: null, figures });
+    expect(h({})).toMatchObject({ title: "Recruitment", beside: { when: "now", you: { days: 110 } } });
+    expect(h({ eta9089FilingDate: "2026-12-01" })?.title).not.toBe("Recruitment");
   });
 
   it("says nothing of a road that's over, denied, or not begun", () => {

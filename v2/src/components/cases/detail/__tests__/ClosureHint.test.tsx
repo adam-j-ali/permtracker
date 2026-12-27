@@ -43,6 +43,12 @@ describe("ClosureHint", () => {
     expect(screen.getByRole("button", { name: "Turn on auto-close" })).toBeInTheDocument();
   });
 
+  it("offers a person's own case no auto-close, which their Settings couldn't turn off again", () => {
+    render(<ClosureHint own caseId={CASE_ID} reason={REASON} />);
+    expect(screen.getByRole("button", { name: "Close case" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn on auto-close" })).toBeNull();
+  });
+
   it("closes the case in one click", async () => {
     mutations["deadlineEnforcement:closeExpiredCase"]!.mockResolvedValue({ closureReason: "pwd_expired" });
     render(<ClosureHint caseId={CASE_ID} reason={REASON} />);
@@ -76,5 +82,11 @@ describe("caseClosureHint", () => {
     expect(caseClosureHint({ ...expired, isSample: true }, { autoDeadlineEnforcementEnabled: false })).toBeNull();
     expect(caseClosureHint({ ...expired, caseStatus: "closed" }, { autoDeadlineEnforcementEnabled: false })).toBeNull();
     expect(caseClosureHint({ ...expired, pwdExpirationDate: day(30) }, { autoDeadlineEnforcementEnabled: false })).toBeNull();
+  });
+
+  it("tells a person whose own case it is what to check and who to ask, with no form's name in it", () => {
+    const said = caseClosureHint(expired, { autoDeadlineEnforcementEnabled: false }, true)!;
+    expect(said).toMatch(/^By the days on your case, the wage determination ended on .+ and no PERM was filed in time\./);
+    expect(said).not.toMatch(/PWD|ETA 9089/);
   });
 });

@@ -54,6 +54,11 @@ export interface HomeNumber {
 /** A fact about the person that dates the steps ahead, asked for right where it's missed (NextSteps). */
 export type HomeFact = "ebCategory" | "familyCategory" | "countryOfBirth";
 
+const FACT_WORDS: Record<HomeFact, string> = { ebCategory: "green card category", familyCategory: "family category", countryOfBirth: "country of birth" };
+
+/** What a step says in place of a date while the case lacks the facts that would date it. */
+export const dependsOn = (facts: readonly HomeFact[]): string => `Depends on your ${facts.map((f) => FACT_WORDS[f]).join(" and ")}`;
+
 /** A step ahead, with the window it should come in, when one can be given. */
 export interface HomeNextStep {
   /** The road's own step (convex/lib/road/caseRoadView.ts), for its picture. */

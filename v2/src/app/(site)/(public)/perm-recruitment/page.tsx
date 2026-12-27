@@ -26,6 +26,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { roadAuthHref } from "@/lib/carriedCase";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
@@ -170,6 +171,13 @@ export default async function PermRecruitmentPage() {
                 how long PERM takes in 2026
               </Link>
               .
+            </p>{" "}
+            <p className="mt-4 max-w-3xl text-base leading-relaxed">
+              Is it your own green card?{" "}
+              <Link href={roadAuthHref("/signup", null)} className="link font-bold">
+                Put your employer&apos;s recruitment days on your case
+              </Link>{" "}
+              and see the first and last day your PERM can be filed.
             </p>
           </section>
 

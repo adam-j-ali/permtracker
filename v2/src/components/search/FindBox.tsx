@@ -13,7 +13,8 @@
  * or the search of the words), then this visitor's recent searches that hold the words, then employers, law firms and
  * jobs whose names hold them (the name lookup the palette asks, src/lib/search/nameLookup.ts), and "did you mean" when
  * none do. A line that asks a question the site answers says that question back, as the row Enter takes
- * (src/lib/search/questions.ts, loaded once the box is in use). The words go nowhere else until Search is pressed. The list is an ARIA combobox: the arrows move through it,
+ * (src/lib/search/questions.ts, loaded once the box is in use), and one that is a consulate or a country says so
+ * (src/lib/consular/postNamed.ts, loaded with it). The words go nowhere else until Search is pressed. The list is an ARIA combobox: the arrows move through it,
  * Enter opens the row they're on, Escape closes it, and focus stays in the box. With nothing typed, the box offers
  * the recent searches themselves (RecentSearchesField), kept only in this browser.
  */
@@ -24,6 +25,7 @@ import {
   CircleNotchIcon,
   ClockCounterClockwiseIcon,
   FileTextIcon,
+  GlobeIcon,
   MagnifyingGlassIcon,
   QuestionIcon,
 } from "@phosphor-icons/react";
@@ -134,7 +136,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const listed = record ? 0 : (batchOf(typed)?.length ?? 0);
   // A receipt being typed (three letters, then its digits) is never sent to the name lookup, even its first digits.
   const receiptish = !record && (looksLikeReceipt(typed) || RECEIPT_START.test(typed));
-  // The questions' list stays out of the page's own scripts: it loads when the box is first used.
+  // The questions' and the consulates' lists stay out of the page's own scripts: they load when the box is first used.
   const [questions, setQuestions] = React.useState<typeof import("@/lib/search/questions") | null>(null);
   React.useEffect(() => {
     if (!focused || questions) return;
@@ -145,6 +147,15 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       cancelled = true;
     };
   }, [focused, questions]);
+  const [consular, setConsular] = React.useState<typeof import("@/lib/consular/postNamed") | null>(null);
+  React.useEffect(() => {
+    if (!focused || consular) return;
+    let cancelled = false;
+    import("@/lib/consular/postNamed").then((m) => { if (!cancelled) setConsular(m); }, () => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [focused, consular]);
   const asked = !record && !listed && typed.length >= 4 ? (questions?.questionFor(typed) ?? null) : null;
   const asQuestion = asked !== null && questions!.readsAsQuestion(typed);
   // A whole day the site has a page for ("Jul 16 2026", "7/16/2026").
@@ -152,6 +163,12 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const dayValue = dayRead?.kind === "date" ? dayRead.value : null;
   const dayHref = dayRead?.kind === "date" ? dayRead.href : null;
   const filedOn = dayValue && dayHref ? dayValue : null;
+
+  // The whole line is a consulate's city or a country: the route opens its page.
+  const consulates = React.useMemo(() => {
+    const named = record || listed || asQuestion || filedOn ? null : consular?.postsNamed(typed);
+    return named?.whole ? named : null;
+  }, [record, listed, asQuestion, filedOn, consular, typed]);
 
   // The words a name can be (none in a question): the times, programs and outcomes taken out, any state left in, as the route reads them.
   const read = record || listed || asQuestion ? null : understand(typed, { states: false });
@@ -211,6 +228,9 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       if (filedOn >= FILINGS_FROM) {
         out.push({ id: "pwd-day", group: "", label: `A wage request filed ${said}`, note: "That day's requests", href: `${dayHref}?kind=pwd`, icon: FileTextIcon });
       }
+    } else if (consulates) {
+      const many = consulates.posts.length;
+      out.push({ id: "action", group: "", label: consular!.postsLabel(consulates), note: many === 1 ? "Its page" : `All ${many}`, icon: GlobeIcon, action: true });
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
     }
@@ -254,7 +274,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${filings(s.cases)}`, href: s.href });
     }
     return out;
-  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, courtPages, asking, guess.suggestions, shown, filedOn, dayHref]);
+  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, courtPages, asking, guess.suggestions, shown, filedOn, dayHref, consular, consulates]);
 
   const open = focused && !dismissed && options.length > 0;
   const send = () => {

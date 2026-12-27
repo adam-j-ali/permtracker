@@ -58,7 +58,7 @@ import {
   type TimelineInput,
 } from "@/lib/communityTimeline";
 import { cn } from "@/lib/utils";
-import { CONSULATE_COUNTRY } from "@/lib/consular/consulateCountries";
+import { POST_COUNTRY, postCountry } from "@/lib/consular/postCountries";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
@@ -192,8 +192,8 @@ const has = (form: TimelineInput, f: Field): boolean => {
 };
 
 /** Every consulate that issues immigrant visas, by city with its country, in the order a reader looks one up. */
-const CONSULATES = Object.entries(CONSULATE_COUNTRY)
-  .map(([id, country]) => ({ id, name: postNameFromSlug(id), country }))
+const CONSULATES = Object.keys(POST_COUNTRY)
+  .map((id) => ({ id, name: postNameFromSlug(id), country: postCountry(id) }))
   .map(({ id, name, country }) => ({ id, label: country === name ? name : `${name}, ${country}` }))
   .sort((a, b) => a.label.localeCompare(b.label));
 const CONSULATE_HELP = `The interview letter names it. Your dates count in that consulate's figures. If your timeline is in the public lists, its row names the consulate only once at least ${CONSULATE_NAMED_AT} listed timelines name it.`;

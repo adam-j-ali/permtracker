@@ -1,164 +1,35 @@
+import record from "../../../scripts/data/consular_posts.json";
+
 /**
- * The country each immigrant visa post sits in, keyed by the post's slug (`postSlug` of State's
- * name for it), so the consulate picker can find "Mumbai" from "India".
+ * Every consulate that issues immigrant visas, by its page's address (/consular-posts/<address>), with its country, and
+ * State's other spelling of a post, for everything on the site that names one. The list is
+ * `scripts/data/consular_posts.json`, which scripts/lib_posts.py reads too.
  *
- * State's IV Scheduling Status Tool and its issuance tables name a post by its city alone, and
- * nothing this site reads prints the country beside it, so this list is kept by hand. Its keys are
- * the 142 posts the tool listed on its Oct 7 2026 update (`postCountries.test.ts` holds it to that
- * file); a post the tool adds later still shows, it just isn't found by its country until it's
- * added here. A second name for a country (Burma, Myanmar) goes after a comma: the picker searches
- * every word, and the first name is the one shown.
+ * State's tables name a post by its city alone and nothing this site reads prints the country beside it, so the
+ * countries are kept by hand: the 142 posts State's IV Scheduling Status Tool listed on its Oct 7 2026 update
+ * (`postCountries.test.ts` holds the list to that file) and the two only its issuance tables name, Lisbon and Mexico
+ * City. A post the tool adds later still shows; it just isn't found by its country until it's added. A second name for a
+ * country (Burma, Myanmar) goes after a comma: a picker searches every word, and the first name is the one shown.
  *
  * Checked Nov 4 2026 against State's own directory (www.usembassy.gov, each country's page, read in a
- * browser because the site refuses scripts): 138 of the 142 posts are named on their country's page,
+ * browser because the site refuses scripts): 138 of the tool's 142 posts are named on their country's page,
  * four of them under State's spelling of the country (Kyrgyz Republic, Republic of Congo, Trinidad &
  * Tobago, Bosnia & Herzegovina). Almaty, Guayaquil and Sydney aren't named on their country's page, and
  * Taiwan has none (its post is the American Institute in Taiwan).
  */
-export const POST_COUNTRY: Readonly<Record<string, string>> = {
-  abidjan: "Côte d'Ivoire, Ivory Coast",
-  "abu-dhabi": "United Arab Emirates, UAE",
-  accra: "Ghana",
-  "addis-ababa": "Ethiopia",
-  algiers: "Algeria",
-  almaty: "Kazakhstan",
-  amman: "Jordan",
-  amsterdam: "Netherlands, Holland",
-  ankara: "Turkey, Türkiye",
-  antananarivo: "Madagascar",
-  ashgabat: "Turkmenistan",
-  asmara: "Eritrea",
-  asuncion: "Paraguay",
-  athens: "Greece",
-  auckland: "New Zealand",
-  baghdad: "Iraq",
-  bangkok: "Thailand",
-  beirut: "Lebanon",
-  belgrade: "Serbia",
-  belmopan: "Belize",
-  bern: "Switzerland",
-  bishkek: "Kyrgyzstan, Kyrgyz Republic",
-  bogota: "Colombia",
-  bratislava: "Slovakia",
-  brazzaville: "Republic of the Congo",
-  bridgetown: "Barbados",
-  brussels: "Belgium",
-  bucharest: "Romania",
-  budapest: "Hungary",
-  "buenos-aires": "Argentina",
-  bujumbura: "Burundi",
-  cairo: "Egypt",
-  casablanca: "Morocco",
-  chisinau: "Moldova",
-  "ciudad-juarez": "Mexico",
-  colombo: "Sri Lanka",
-  cotonou: "Benin",
-  dakar: "Senegal",
-  "dar-es-salaam": "Tanzania",
-  dhaka: "Bangladesh",
-  djibouti: "Djibouti",
-  doha: "Qatar",
-  dublin: "Ireland",
-  dushanbe: "Tajikistan",
-  frankfurt: "Germany",
-  freetown: "Sierra Leone",
-  georgetown: "Guyana",
-  guangzhou: "China",
-  "guatemala-city": "Guatemala",
-  guayaquil: "Ecuador",
-  hamilton: "Bermuda",
-  hanoi: "Vietnam",
-  harare: "Zimbabwe",
-  havana: "Cuba",
-  helsinki: "Finland",
-  "ho-chi-minh-city": "Vietnam",
-  "hong-kong": "Hong Kong, China",
-  islamabad: "Pakistan",
-  jakarta: "Indonesia",
-  jerusalem: "Israel",
-  johannesburg: "South Africa",
-  kabul: "Afghanistan",
-  kampala: "Uganda",
-  kathmandu: "Nepal",
-  khartoum: "Sudan",
-  kigali: "Rwanda",
-  kingston: "Jamaica",
-  kinshasa: "Democratic Republic of the Congo, DRC",
-  "kuala-lumpur": "Malaysia",
-  kuwait: "Kuwait",
-  kyiv: "Ukraine",
-  "la-paz": "Bolivia",
-  lagos: "Nigeria",
-  libreville: "Gabon",
-  lilongwe: "Malawi",
-  lima: "Peru",
-  ljubljana: "Slovenia",
-  lome: "Togo",
-  london: "United Kingdom, UK, Britain, England",
-  luanda: "Angola",
-  lusaka: "Zambia",
-  madrid: "Spain",
-  managua: "Nicaragua",
-  manama: "Bahrain",
-  manila: "Philippines",
-  monrovia: "Liberia",
-  montevideo: "Uruguay",
-  montreal: "Canada",
-  moscow: "Russia",
-  mumbai: "India",
-  muscat: "Oman",
-  naha: "Japan",
-  nairobi: "Kenya",
-  naples: "Italy",
-  nassau: "Bahamas",
-  "new-delhi": "India",
-  niamey: "Niger",
-  nicosia: "Cyprus",
-  ouagadougou: "Burkina Faso",
-  "panama-city": "Panama",
-  paris: "France",
-  "phnom-penh": "Cambodia",
-  "port-au-prince": "Haiti",
-  "port-moresby": "Papua New Guinea",
-  "port-of-spain": "Trinidad and Tobago",
-  prague: "Czech Republic, Czechia",
-  praia: "Cabo Verde, Cape Verde",
-  pristina: "Kosovo",
-  rangoon: "Burma, Myanmar",
-  reykjavik: "Iceland",
-  riga: "Latvia",
-  "rio-de-janeiro": "Brazil",
-  riyadh: "Saudi Arabia",
-  "san-jose": "Costa Rica",
-  "san-salvador": "El Salvador",
-  santiago: "Chile",
-  "santo-domingo": "Dominican Republic",
-  sarajevo: "Bosnia and Herzegovina",
-  seoul: "South Korea, Korea",
-  singapore: "Singapore",
-  skopje: "North Macedonia",
-  sofia: "Bulgaria",
-  stockholm: "Sweden",
-  suva: "Fiji",
-  sydney: "Australia",
-  taipei: "Taiwan",
-  tallinn: "Estonia",
-  tashkent: "Uzbekistan",
-  tbilisi: "Georgia",
-  tegucigalpa: "Honduras",
-  tirana: "Albania",
-  tokyo: "Japan",
-  tunis: "Tunisia",
-  ulaanbataar: "Mongolia",
-  vancouver: "Canada",
-  vienna: "Austria",
-  vientiane: "Laos",
-  vilnius: "Lithuania",
-  warsaw: "Poland",
-  yaounde: "Cameroon",
-  yerevan: "Armenia",
-  zagreb: "Croatia",
-};
+export const POST_COUNTRY: Readonly<Record<string, string>> = record.countries;
+
+const addressOf = (name: string) => name.replaceAll(" ", "-");
+
+/** State's other spelling of a post, as an address no page has, to the page's own: "kuwait" to "kuwait-city". */
+export const OTHER_SPELLINGS: ReadonlyMap<string, string> = new Map(
+  Object.entries(record.stateSpellings)
+    .map(([said, key]) => [addressOf(said), addressOf(key)] as const)
+    .filter(([said]) => !(said in POST_COUNTRY)),
+);
+
+/** The address of a post's page, whichever way the post is spelled. */
+export const postPage = (slug: string): string => OTHER_SPELLINGS.get(slug) ?? slug;
 
 /** The country a post sits in, as shown: the first name in its entry. Null for a post not listed. */
 export function postCountry(slug: string): string | null {

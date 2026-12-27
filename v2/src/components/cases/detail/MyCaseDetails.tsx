@@ -91,7 +91,7 @@ import { tileId, type MyCaseField } from "@/lib/myCase/fields";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { i140PremiumCounts } from "@/lib/perm";
-import { guidePageOf } from "@/lib/recruitment/guide";
+import { guidePageOf, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
 import { greenCardPathOf } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
@@ -122,7 +122,7 @@ import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { WagesBeside } from "./WagesBeside";
 import { JobLevelCard } from "./JobLevelCard";
-import { RECRUITMENT_GUIDE, RecruitmentGuide } from "./recruitmentGuide/RecruitmentGuide";
+import { RecruitmentGuide } from "./recruitmentGuide/RecruitmentGuide";
 import { RecruitmentRows, RecruitmentStepAnswer } from "./recruitmentGuide/RecruitmentRows";
 import { useGuideAddress } from "./recruitmentGuide/useGuideAddress";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
@@ -900,6 +900,7 @@ function RoadStep({
         ) : null}{" "}
         {trend ? <TrendChip trend={trend} className="mr-5 mt-3" /> : null}{" "}
         {road?.usual ? <StepUsualLine figure={`Usually ${road.usual.figure}`} source={road.usual.source} className={cn(leg && "mt-3")} /> : null}{" "}
+        {road?.waitsOn ? <StepUsualLine figure={road.waitsOn} source={null} /> : null}{" "}
         {road?.beside?.c.when === "ahead" ? <StepUsualLine figure={aheadWords(road.beside.c, road.beside.lead)} source={besideWords(road.beside.c)} /> : null}{" "}
         {!opened && coming.length > 0 ? <Facts caseId={caseId} of={step.title} fields={coming} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-4" /> : null}{" "}
         {lineCard && caseData ? (

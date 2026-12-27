@@ -255,6 +255,7 @@ export function getPWDDateConstraints(values: Partial<CaseFormData>) {
         ? `Must be after filing (${formatDateForDisplay(pwdFilingDate)}). Triggers expiration calculation.`
         : "Enter filing date first. Triggers auto-calculation of expiration.",
     },
+    pwdExpirationDate: { min: pwdDeterminationDate ? addDaysToDateStr(pwdDeterminationDate, 1) : undefined },
   };
 }
 
@@ -829,7 +830,7 @@ export function getGreenCardDateConstraints(values: Partial<CaseFormData>): Reco
   out.i130InterviewDate = filed ? { min: filed } : {};
   out.visaRefusalDate = { max: day };
   // And what was decided later (laterDecisions.ts).
-  for (const field of LATER_DECISION_FIELDS) out[field] = { min: laterDecisionFrom(field, values) ?? undefined, max: day };
+  for (const field of LATER_DECISION_FIELDS) out[field] = { min: laterDecisionFrom(field, values) ?? undefined, max: day, happened: true };
   return out;
 }
 

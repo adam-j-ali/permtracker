@@ -528,7 +528,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // After recruitment, the 30 days before filing read "Waiting period" with the days left, counted from the reader's day.
   const shownStatus = shownProgress(caseData, readerToday());
   // With auto-close off, an open case whose wage determination expired says it can be closed (ClosureHint).
-  const closableReason = caseClosureHint(caseData, userProfile);
+  const closableReason = caseClosureHint(caseData, userProfile, mine);
   const permNumber = permNumberOf(caseData);
 
   return (
@@ -736,7 +736,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         </div>
       </header>
 
-      {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
+      {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} own={mine} /> : null}
       {!isClosed && !isSample ? <AppointmentCalendarAsk caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} profile={userProfile} /> : null}
       {!isClosed && !isSample && permNumber && caseData.eta9089FilingDate ? (
         <FilingDayOffer caseId={caseId} caseNumber={permNumber} saved={caseData.eta9089FilingDate} />

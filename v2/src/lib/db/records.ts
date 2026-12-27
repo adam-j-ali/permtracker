@@ -1,5 +1,6 @@
 import "server-only";
 
+import { postSlug } from "@convex/lib/consularReport";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
 import { isWithheldQuery, nocase, parseWithheldEnv } from "@/lib/privacy/withheld";
@@ -106,7 +107,7 @@ const ROW_PAGES: Record<RowPage, (v: RecordRow["values"]) => string | null> = {
   "uscis-office": (v) => (typeof v.code === "string" ? officeHref(v.code) : null),
   // The office a reported case names, else its consulate.
   "reported-place": (v) =>
-    OFFICE_HREF.get(String(v.office ?? "")) ?? (typeof v.consulate === "string" && v.consulate ? `/consular-posts/${v.consulate.toLowerCase().replace(/ /g, "-")}` : null),
+    OFFICE_HREF.get(String(v.office ?? "")) ?? (typeof v.consulate === "string" && v.consulate ? `/consular-posts/${postSlug(v.consulate)}` : null),
 };
 
 /** Each row's page: its own slug, a ranking's where it has one, a printed spelling's through the nightly map. */

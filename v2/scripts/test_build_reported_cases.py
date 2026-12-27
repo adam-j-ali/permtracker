@@ -251,7 +251,7 @@ def main() -> int:
           "it's in no column and changes no stored case")
     made_of = lambda cs: rs.all_summaries(b.public_cases(cs), b.dt.date(2026, 11, 20), reports=[], quiet=b.quiet_cases(cs))  # noqa: E731
     with_, without = made_of(picked), made_of(left)
-    check({s["id"]: s["n"] for s in with_["post:mumbai"]["steps"]} == {"nvc-complete": 0, "ds260-complete": 0, "nvc-interview": 5, "nvc-interview-eb": 5, "consular-visa": 5, "hold-visa": 5},
+    check({s["id"]: s["n"] for s in with_["post:mumbai"]["steps"]} == {"nvc-complete": 0, "nvc-letter": 0, "fees-complete": 0, "ds260-complete": 0, "nvc-interview": 5, "nvc-interview-eb": 5, "consular-visa": 5, "hold-visa": 5},
           f"five people's cases are that consulate's figures, its 221(g)s too: {with_.get('post:mumbai')}")
     check(not any(k.startswith("post:") for k in made_of(picked[:4])), "and four are none")
     check(with_[rs.SINCE_PAUSE_KEY]["posts"] == [] and with_["all"]["waiting"] == without["all"]["waiting"]
@@ -281,7 +281,7 @@ def main() -> int:
     got = on_side(issued)
     check((got.get("hold-visa"), got.get("hold-documents-visa"), got.get("visa-passport")) == (31, 22, 3), f"each wait is timed: {got}")
     check(not {"hold-visa", "hold-documents-visa", "visa-passport"} & set(on_side(issued[:4])), "and none is named under five cases")
-    nvc_days = {"nvcReceivedOn": "2026-02-01", "ds260SubmittedOn": "2026-03-01"}
+    nvc_days = {"nvcReceivedOn": "2026-02-01", "nvcWelcomeLetterOn": "2026-02-05", "nvcFeesPaidOn": "2026-02-20", "ds260SubmittedOn": "2026-03-01"}
     opened = b.timeline_record({**abroad, **nvc_days})
     check((opened["nvc_case"], opened["ds260_submitted"]) == ("2026-02-01", "2026-03-01"), "and the days its case opened and the DS-260 went in")
     check(b.timeline_record({**tl, **nvc_days}).get("nvc_case") is None, "never for a case finishing in the United States")
@@ -289,8 +289,8 @@ def main() -> int:
                                                  "i140FiledOn": None, "i140ApprovedOn": None, "permFiledOn": None, "permCertifiedOn": None,
                                                  "interviewOn": f"2026-08-1{i}"} for i in range(5)]})
     waits = {s["id"]: s for s in rs.summarize([c["figures"] for c in nvc_cases], b.dt.date(2026, 11, 20))["steps"]}
-    check((waits["nvc-complete"]["allTime"], waits["ds260-complete"]["allTime"]) == (5, 5),
-          f"both of the National Visa Center's waits are timed: {waits['nvc-complete']}, {waits['ds260-complete']}")
+    nvc_waits = {k: waits[k]["allTime"] for k in ("nvc-complete", "nvc-letter", "fees-complete", "ds260-complete")}
+    check(set(nvc_waits.values()) == {5}, f"each of the National Visa Center's waits is timed: {nvc_waits}")
     check(b.timeline_record({**tl, "nvcDocumentarilyCompleteOn": "2026-04-15"}).get("nvc_complete") is None,
           "an adjustment's is never read")
     # Five people, no two sharing a day, so the merge keeps them five.
@@ -340,6 +340,11 @@ def main() -> int:
     check(only485.get("i140_rfe") is None and only485["i485_rfe_issued"] == "2026-09-01"
           and only485.get("i485_rfe_answered") is None, "an RFE only on the I-485 says nothing about the I-140")
     check(b.build_cases({"timelines": [more]})[1]["left_out"] == 0, "the merge reads every new field")
+
+    # Stored under State's other spelling, a sheet's row and a report count at the consulate's own page.
+    at, _ = b.build_cases({"sheets": [sheet_row(post="kuwait")]})
+    check([c["post"] for c in at] == ["kuwait-city"], f"a sheet row stored as kuwait: {[c['post'] for c in at]}")
+    check(b.report_row({"post": "ulaanbataar"})["post"] == "ulaanbaatar", "a report stored as ulaanbataar")
 
     # Every consulate report, every kind of visa, as the reports' own figures read it (the merge takes only the
     # employment ones, through `consular`).
