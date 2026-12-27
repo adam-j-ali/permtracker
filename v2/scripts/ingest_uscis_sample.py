@@ -505,18 +505,19 @@ class _Rows:
 
 def merge_diff(prev_items, new_items, part: str = "all"):
     """diff_cases over two streams in receipt order: ("put", row) for a new or changed case, ("delete", receipt) for one
-    gone, ("move", event) for a changed status, in receipt order. `part` "moves" gives only what moves a case (a new
-    case, one gone, a changed status with its row), "rest" only the cases whose status held; "all" gives both."""
+    gone, ("move", event) for a changed status, in receipt order. `part` "moves" gives only the cases gone and those
+    whose status changed, "new" only the cases seen for the first time, "rest" only those whose status held; "all"
+    gives every one."""
     prev_items, new_items = iter(prev_items), iter(new_items)
     p, n = next(prev_items, None), next(new_items, None)
-    moves, rest = part in ("all", "moves"), part in ("all", "rest")
+    moves, fresh, rest = (part in ("all", kind) for kind in ("moves", "new", "rest"))
     while p is not None or n is not None:
         if n is None or (p is not None and p[0] < n[0]):
             if moves:
                 yield "delete", p[0]
             p = next(prev_items, None)
         elif p is None or n[0] < p[0]:
-            if moves:
+            if fresh:
                 yield "put", n[1]
             n = next(new_items, None)
         else:
@@ -565,8 +566,8 @@ def case_lines(src: str | HeldFile):
 def rebase_cases(base_path: str | None, new_path: str | HeldFile, upto: str, moved: set | None = None,
                  out_path: str | None = None) -> int:
     """The next load's file after a stop at `upto`: the new file's cases before it, the old file's from it on (it may be
-    written in part; an upsert and an event written twice change nothing), except the cases the first pass wrote
-    (`moved`: new, gone or a changed status), which are the new file's wherever they fall (a gone one is left out). Both
+    written in part; an upsert and an event written twice change nothing), except the cases the first passes wrote
+    (`moved`: a changed status, gone or new), which are the new file's wherever they fall (a gone one is left out). Both
     files are in receipt order, and both were checked whole before the load wrote anything, so their lines are copied as
     they are. Written to `out_path` (compressed when it ends .gz; the base file itself when none), and a base file of
     another name then goes. The number of cases it holds."""
@@ -1413,13 +1414,19 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
         drawn: list = [None]
         moved: set = set()
         stopped = None
+
+        def write(part: str, last_drawn: list | None, written: set | None = None) -> str | None:
+            """One part of the changes, inside the load's budget; None when all of it was written, else why it stopped."""
+            stmts = Drained(merge_statements(changes(part), counts, last_drawn, written))
+            why = run_guarded(db, stmts, started, per_request=500, budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
+            return None if stmts.done else why
+
         if prev is not None:
-            # What moves a case first (a new case, one gone, a changed status: tens of thousands a night), then the day's
-            # moves by block, which the block alerts read, and only then the cases whose checked day alone moved (Dec 7
-            # 2026: the day's moves waited for a whole load, none finished from Dec 1, and the block alerts sent nothing).
-            first = Drained(merge_statements(changes("moves"), counts, None, moved))
-            stopped = run_guarded(db, first, started, per_request=500, budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
-            stopped = None if first.done else stopped
+            # The changed and gone cases first (tens of thousands a night), then the day's moves by block, which the
+            # block alerts read, then the cases seen for the first time, and only then those whose checked day alone
+            # moved (Dec 7 2026: the day's moves waited for a whole load, none finished from Dec 1, and the block alerts
+            # sent nothing; Dec 27 2026: new cases counted as moves, and the changed ones waited behind two million).
+            stopped = write("moves", None, moved)
             if not stopped:
                 try:
                     from lib_days import today_et
@@ -1428,10 +1435,10 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
                 except Exception as exc:  # noqa: BLE001 - the cases go on; the run ends red, naming why
                     day_failed = True
                     day_note = f"; the day's moves by block failed: {type(exc).__name__}: {str(exc)[:120]}"
+        if not stopped and prev is not None:
+            stopped = write("new", None, moved)
         if not stopped:
-            rest = Drained(merge_statements(changes("rest" if prev is not None else "all"), counts, drawn))
-            stopped = run_guarded(db, rest, started, per_request=500, budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
-            stopped = None if rest.done else stopped
+            stopped = write("rest" if prev is not None else "all", drawn)
         if stopped:
             # The figures go in (every page reads them); the table resumes the next night from where this one stopped.
             store_figures(db, folder, figures, new, made)
@@ -2485,6 +2492,7 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
     # What's counted from the file itself, never from the table, is stored before the table's writes, so a night the
     # writes run out of time, or are killed, still has it (Dec 25 2026: a killed run left every one of these a day old).
     if not got.get("stored"):
+        write_doc(db, "uscis_sample_steps", figs)
         write_doc(db, "uscis_sample_next", nxt)
         write_doc(db, "uscis_sample_premium", got["premium"])
         write_doc(db, "uscis_sample_rfe", got["rfe"])
@@ -2540,7 +2548,6 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
                    started_at=started)
         print(note)
         return 0
-    write_doc(db, "uscis_sample_steps", figs)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
     spare = os.path.join(folder, LOADED, COUNTED_HISTORY + ".gz")
     if path == spare:
