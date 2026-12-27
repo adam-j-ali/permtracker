@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { stageFill } from "@/components/data/ExpectedSign";
 import { cn } from "@/lib/utils";
-import { likelyLabel, PAST_SHARE, waitedWords, windowDays, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
+import { likelyLabel, PAST_SHARE, spanLabel, waitedWords, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { daysBetween } from "@/lib/time";
 import { expectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
@@ -29,7 +29,6 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const over = pic.where === "past";
   // With no likeliest day the shaded span is named itself.
   const mid = (pic.from + pic.to) / 2;
-  const [from, to] = windowDays(w);
   // The bar's ends, each only when the line above hasn't just printed that day.
   const said = pic.likely !== null ? [w.likely] : [w.from, w.to];
   const started = w.started && w.started === pic.first;
@@ -81,7 +80,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
               className="block font-mono text-foreground @[21rem]:absolute @[21rem]:left-(--mid) @[21rem]:top-0 @[21rem]:-translate-x-(--mid) @[21rem]:whitespace-nowrap"
               style={{ "--mid": `${mid}%` } as CSSProperties}
             >
-              {w.to < today ? "Was likely" : "Likely"} {from} to {to}
+              {spanLabel(w, today)}
             </span>
           )}
         </div>

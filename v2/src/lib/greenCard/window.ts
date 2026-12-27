@@ -90,6 +90,12 @@ export function windowDays(w: Pick<StepWindow, "from" | "to">): [string, string]
   return [first ?? w.from, shortDate(w.to) ?? w.to];
 }
 
+/** The window under its own shade: "Likely Mar 2 to Apr 20, 2027", or one day said once. */
+export function spanLabel(w: Pick<StepWindow, "from" | "to">, today: string): string {
+  const [from, to] = windowDays(w);
+  return `${w.to < today ? "Was likely" : "Likely"} ${w.from === w.to ? `around ${to}` : `${from} to ${to}`}`;
+}
+
 /** The likeliest day's label under its tick: once the day has come and gone, it says so. */
 export function likelyLabel(likely: string, today: string): string {
   return `${likely < today ? "Was likeliest" : "Likely"} ${shortDate(likely) ?? likely}`;
@@ -100,12 +106,13 @@ export function windowWords(w: StepWindow, pic: WindowPicture, today: string): s
   const day = (d: string) => shortDate(d) ?? d;
   const started = w.started ? `Started ${day(w.started)}. ` : "";
   const over = pic.where === "past";
-  const likely = w.likely ? `, most likely around ${day(w.likely)}` : "";
+  const oneDay = w.from === w.to;
+  const likely = w.likely && !oneDay ? `, most likely around ${day(w.likely)}` : "";
   const where =
     pic.where === "before"
-      ? `Today, ${day(today)}, is ${daysBetween(today, w.from).toLocaleString("en-US")} days before the window opens.`
+      ? `Today, ${day(today)}, is ${daysBetween(today, w.from).toLocaleString("en-US")} days before ${oneDay ? "it" : "the window opens"}.`
       : pic.where === "inside"
-        ? `Today, ${day(today)}, is inside the window.`
-        : `Today, ${day(today)}, is ${daysBetween(w.to, today).toLocaleString("en-US")} days past the window's end.`;
-  return `${started}${over ? "Was likely" : "Likely"} between ${day(w.from)} and ${day(w.to)}${likely}. ${where}`;
+        ? `Today, ${day(today)}, is ${oneDay ? "that day" : "inside the window"}.`
+        : `Today, ${day(today)}, is ${daysBetween(w.to, today).toLocaleString("en-US")} days past ${oneDay ? "it" : "the window's end"}.`;
+  return `${started}${over ? "Was likely" : "Likely"} ${oneDay ? `around ${day(w.to)}` : `between ${day(w.from)} and ${day(w.to)}`}${likely}. ${where}`;
 }
