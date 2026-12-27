@@ -89,7 +89,7 @@ const PERMIT_OF_STATUS = ["eadFilingDate", "eadApprovalDate", "eadReceivedDate"]
 
 /**
  * The fields each kind of case sends, by the cases table's own names. An asylum case's interview and decision go to the
- * asylum totals alone (caseFigures.exportAsylumCases); only its work permit and an I-730 for a relative are timed with everyone's.
+ * asylum totals alone (caseFigures.ts countedAsylumCases); only its work permit and an I-730 for a relative are timed with everyone's.
  */
 export const COUNTED_FIELDS = {
   employment: [...PERM, ...WAGE_REVIEWS, ...H1B, ...I140, ...PERMITS, ...I485, ...CONSULATE],
@@ -97,7 +97,7 @@ export const COUNTED_FIELDS = {
   asylum: [...PERMIT_OF_STATUS, "i730FilingDate", "i730ApprovalDate", "i730DenialDate"],
   tps: ["i821FilingDate", "i821BiometricsDate", "i821ApprovalDate", "i821DenialDate", ...PERMIT_OF_STATUS],
   daca: ["dacaRequestType", "i821dFilingDate", "i821dBiometricsDate", "i821dApprovalDate", "i821dDenialDate"],
-  n400: ["n400FilingDate", "n400InterviewDate", "n400ApprovalDate", "n400DenialDate", "n400OathDate"],
+  n400: ["n400FilingDate", "n400BiometricsDate", "n400InterviewDate", "n400ApprovalDate", "n400DenialDate", "n400OathDate"],
   o1: ["o1FilingDate", "o1Premium", "o1ApprovalDate", "o1DenialDate"],
   opt: ["optCategory", "premiumStartDate", "optFilingDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate"],
   i751: ["i751FilingDate", "i751BiometricsDate", "i751InterviewDate", "i751ApprovalDate", "i751DenialDate"],

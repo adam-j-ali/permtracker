@@ -379,6 +379,13 @@ def _status_permit(f: dict, kind: str) -> dict:
             f"ead_{kind}_card": f.get("eadReceivedDate")}
 
 
+def _status_form(f: dict, form: str, fields: str) -> dict:
+    """A TPS or DACA application's own days: filed, fingerprints, its latest request for evidence, and how it ended."""
+    return {f"{fields}_filed": f.get(f"{fields}FilingDate"), f"{fields}_biometrics": f.get(f"{fields}BiometricsDate"),
+            f"{fields}_rfe": _latest(f.get("requests") or [], form).get("issued"),
+            f"{fields}_approved": f.get(f"{fields}ApprovalDate"), f"{fields}_denied": f.get(f"{fields}DenialDate")}
+
+
 def _road_facts(f: dict) -> dict:
     """An employment or a family case's facts after its petition: the I-485 at an office, or the consulate."""
     card_ok, card_no = f.get("i485ApprovalDate"), f.get("i485DenialDate")
@@ -467,10 +474,8 @@ FACTS_OF = {
     "family": _family_facts,
     # The interview and the decision go to the asylum totals alone, in a list of their own.
     "asylum": lambda f: {**_status_permit(f, "asylum"), "i730_filed": f.get("i730FilingDate"), "i730_approved": f.get("i730ApprovalDate")},
-    "tps": lambda f: {"i821_filed": f.get("i821FilingDate"), "i821_biometrics": f.get("i821BiometricsDate"),
-                      "i821_approved": f.get("i821ApprovalDate"), **_status_permit(f, "tps")},
-    "daca": lambda f: {"i821d_filed": f.get("i821dFilingDate"), "i821d_biometrics": f.get("i821dBiometricsDate"),
-                       "i821d_approved": f.get("i821dApprovalDate"),
+    "tps": lambda f: {**_status_form(f, "I-821", "i821"), **_status_permit(f, "tps")},
+    "daca": lambda f: {**_status_form(f, "I-821D", "i821d"),
                        "i821d_round": {"initial": "first", "renewal": "renewal"}.get(f.get("dacaRequestType") or "")},
     "n400": lambda f: {"n400_filed": f.get("n400FilingDate"), "n400_biometrics": f.get("n400BiometricsDate"),
                        "n400_interview": f.get("n400InterviewDate"), "n400_approved": f.get("n400ApprovalDate"),

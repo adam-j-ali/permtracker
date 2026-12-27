@@ -169,6 +169,22 @@ describe("whose cases count", () => {
     ]);
   });
 
+  it("a TPS or DACA denial and request, and a citizenship case's fingerprints, only from an account that agreed", async () => {
+    vi.stubEnv("EARLIER_DATES_OPEN", "on");
+    const request = (form: string) => ({ rfeEntries: [{ id: "1", form, title: "Identity", description: "words", receivedDate: "2025-04-01", responseDueDate: "2025-06-01", createdAt: 1 }] });
+    const cases = [
+      { caseBasis: "tps", tpsCountry: "VE", i821DenialDate: "2025-09-01", ...request("I-821") },
+      { caseBasis: "daca", i821dDenialDate: "2025-09-02", ...request("I-821D") },
+      { caseBasis: "n400", n400BiometricsDate: "2025-03-01" },
+    ];
+    const got = await (await world({ me: { ...NEW, cases }, older: { cases } })).read();
+    expect(got.cases.map((c) => c.facts)).toEqual([
+      { basis: "tps", i821DenialDate: "2025-09-01", requests: [{ form: "I-821", issued: "2025-04-01" }] },
+      { basis: "daca", i821dDenialDate: "2025-09-02", requests: [{ form: "I-821D", issued: "2025-04-01" }] },
+      { basis: "n400", n400BiometricsDate: "2025-03-01" },
+    ]);
+  });
+
   it("an asylum case only in the asylum totals, as day counts, and never what a judge decided", async () => {
     const asylum = {
       caseBasis: "asylum", i589FilingDate: "2025-01-01", asylumInterviewDate: "2025-01-31", asylumDecisionDate: "2025-02-10", asylumOffice: "newark",

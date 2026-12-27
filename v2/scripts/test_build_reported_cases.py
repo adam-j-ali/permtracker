@@ -668,6 +668,24 @@ def main() -> int:
     joined, _ = b.build_cases({"app": [kept], "after_card": [status("tps", 0)]})
     counted = [c["figures"] for c in joined if not c["adds_nothing"]]
     check(len(counted) == 1 and (counted[0]["i821_rfe"], counted[0]["tps_country"]) == ("2026-03-01", "SV"), f"so is a TPS case: {len(counted)}")
+    # A saved TPS or DACA case's request and denial, and a citizenship case's biometrics, each in the figure its label names.
+    saved = {  # the kind: each figure, its days, and what a saved case sends for it
+        "tps": {"i821-rfe": (59, lambda d: {"requests": [{"form": "I-821", "issued": f"2026-03-{d}"}, {"form": "I-765", "issued": f"2026-02-{d}"}]}),
+                "i821-denied": (243, lambda d: {"i821DenialDate": f"2026-09-{d}"})},
+        "daca": {"i821d-rfe": (59, lambda d: {"requests": [{"form": "I-821D", "issued": f"2026-03-{d}"}]}),
+                 "i821d-denied": (243, lambda d: {"i821dDenialDate": f"2026-09-{d}"})},
+        "n400": {"n400-bio": (31, lambda d: {"n400BiometricsDate": f"2026-02-{d}"})},
+    }
+    filed_as = {"tps": "i821FilingDate", "daca": "i821dFilingDate", "n400": "n400FilingDate"}
+    for kind, sent in saved.items():
+        for step, (days, facts) in sent.items():
+            for n in (4, 5):
+                rows = [{"id": f"{step}{i}", "updatedAt": 1766700000000,
+                         "facts": {"basis": kind, filed_as[kind]: f"2026-01-{i + 1:02d}", **facts(f"{i + 1:02d}")}} for i in range(n)]
+                cases, _ = b.build_cases({"sheets": plain, "app": rows})
+                got = json.loads(b.summary_rows(cases, today, None, None, None, None)["all"])["side"]
+                changed = {f["id"]: f["median"] for f in got if f not in json.loads(before["all"])["side"]}
+                check(changed == ({step: days} if n == 5 else {}), f"{n} saved {kind} cases move {step} alone, once there are five: {changed}")
     # Whichever group the case it came from is in, and a reader's own time frame reads the same cases.
     held = [{"id": f"p{i}", "category": "Family", "i751_filed": f"2025-01-{i + 1:02d}", "i751_approved": f"2026-09-{i + 1:02d}"} for i in range(5)]
     fig = next(f for f in rs.summarize(held, today)["side"] if f["id"] == "i751")
