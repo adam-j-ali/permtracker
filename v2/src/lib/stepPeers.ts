@@ -6,7 +6,7 @@
  * The people are the closest match that has enough of them (PEER_FLOOR, held where they're counted): the same field
  * office and category, then the office, the category, and everyone, with a country that has its own visa bulletin line
  * first for someone in that line. DOL's two steps read every case DOL decided, and recruitment reads the days those
- * cases' own forms give for it (scripts/build_recruitment.py); USCIS's read the listed timelines
+ * cases' own forms give for it, by worksite state (scripts/build_recruitment.py); USCIS's read the listed timelines
  * (scripts/lib_step_peers.py) and, for the 15-day premium I-140, our count of premium approvals. The browser does the
  * matching, so no date, category or country leaves the page.
  */
@@ -15,9 +15,8 @@ import { formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { bulletinCountryOf, chargeabilityOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { businessDaysLeft, i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
-import { getFirstRecruitmentStepForPwd } from "@convex/lib/perm/dates/pwdValidity";
 import { filingShut } from "@convex/lib/perm/recruitment/filingShut";
-import { recruitmentDaysOf } from "@convex/lib/perm/recruitment/standing";
+import { recruitmentBegan } from "@convex/lib/road/recruitmentDays";
 import { daysBetween } from "@convex/lib/time";
 
 import type { AppCaseCorpus } from "./db/appCaseCorpus";
@@ -25,8 +24,9 @@ import { REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleM
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
-import { monthBeside, otherYearWords } from "./recruitmentMonths";
+import type { StepWindow } from "./greenCard/window";
 import { officeByCode } from "./uscisOffices";
+import { stateInWords } from "./usStateNames";
 
 /** The shares each group's days are kept at, in hundredths: scripts/lib_step_peers.py MARKS. */
 export const MARKS = [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90] as const;
@@ -42,13 +42,22 @@ export interface DolWaits {
   now: { m: string; bars: readonly number[] } | null;
 }
 
+/** The days from the first recruitment step to filing (scripts/build_recruitment.py waits_doc), for the newest months DOL has nearly finished deciding. */
+export interface RecruitmentWaits {
+  /** The first and last month recruiting began, "YYYY-MM". */
+  from: string;
+  to: string;
+  /** By worksite state's two letters, each with enough cases, and "" for the whole country. */
+  groups: Readonly<Record<string, { cell: PeerCell; certified: number; denied: number }>>;
+}
+
 export interface StepPeersPayload {
   /** The day the timelines were counted. */
   today: string | null;
   steps: Readonly<Record<string, Readonly<Record<string, Cells>>>>;
   dol: { perm: DolWaits; pwd: DolWaits } | null;
-  /** The days from the first recruitment step to filing, by the month recruiting began, each once DOL has nearly finished deciding it. An answer kept from before this had none. */
-  recruitment?: Cells;
+  /** Null until a build has written it. An answer kept from before this had none. */
+  recruitment?: RecruitmentWaits | null;
   /** The 15-business-day premium I-140's newest weeks, in business days. */
   premium: { cell: PeerCell; from: string; to: string } | null;
 }
@@ -67,6 +76,7 @@ export type PeerCase = EstimateCaseDates & {
   consularPost?: string | null;
   nvcDocumentarilyCompleteDate?: string | null;
   consularInterviewDate?: string | null;
+  jobOrderState?: string | null;
 };
 
 export type StepWhen = "done" | "now" | "ahead";
@@ -82,8 +92,13 @@ export interface StepComparison {
   unit: "day" | "business day";
   /** What the days are counted between, where that isn't the step's own first and last day. */
   counted: string | null;
-  /** What the days run from and to, in a sentence, where that isn't a filing and its decision. */
-  span: { since: string; until: string } | null;
+  /**
+   * The person's days on one bar with these people's middle half (WindowBar), where somebody picks the day the step
+   * ends (the employer files the PERM): nothing is quick, slow or late there. Null for every other step.
+   */
+  bar: (StepWindow & { started: string }) | null;
+  /** How the same cases ended, where the group says. */
+  outcome?: string;
   /** Days a tenth, a quarter, half, three quarters and nine tenths of them took or fewer. */
   p10: number;
   p25: number;
@@ -113,7 +128,6 @@ interface Track {
   to: string | null;
   unit: "day" | "business day";
   counted?: string;
-  span?: StepComparison["span"];
   people: { from: "dol"; doc: "perm" | "pwd" } | { from: "recruitment" } | { from: "reports"; id: string; by: "office" | "post" | null; said: string } | { from: "sample" };
 }
 
@@ -131,13 +145,11 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
     case "pwd":
       return { from: isDay(c.pwdFilingDate), to: isDay(c.pwdDeterminationDate), unit: "day", people: { from: "dol", doc: "pwd" } };
     case "recruitment":
-      // DOL's form lists the recruitment steps' days and not the notice's, so the first day is counted without the notice.
       return {
-        from: isDay(getFirstRecruitmentStepForPwd(recruitmentDaysOf(c as Readonly<Record<string, unknown>>))),
+        from: isDay(recruitmentBegan(c)),
         to: isDay(c.eta9089FilingDate),
         unit: "day",
         counted: "Counted from the first recruitment step to the day the PERM was filed.",
-        span: { since: "the first recruitment step", until: "filing" },
         people: { from: "recruitment" },
       };
     case "perm":
@@ -272,7 +284,7 @@ export function standingIn(cell: PeerCell, days: number): NonNullable<StepCompar
   };
 }
 
-function compared(cell: PeerCell, group: Pick<StepComparison, "when" | "who" | "time" | "source" | "unit" | "counted" | "span">, days: number | null, bars: readonly number[] | undefined): StepComparison {
+function compared(cell: PeerCell, group: Pick<StepComparison, "when" | "who" | "time" | "source" | "unit" | "counted">, days: number | null, bars: readonly number[] | undefined): StepComparison {
   const [width, ...counts] = bars ?? [];
   return {
     ...group,
@@ -283,6 +295,7 @@ function compared(cell: PeerCell, group: Pick<StepComparison, "when" | "who" | "
     p75: at(cell, 75),
     p90: at(cell, 90),
     bars: group.when === "now" && days !== null && width ? peerHistogram({ width, top: width * (counts.length - 1), counts }, days) : null,
+    bar: null,
     you: days === null ? null : standingIn(cell, days),
   };
 }
@@ -296,7 +309,6 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   if (!peers || !track) return null;
   const { from, unit, people } = track;
   const counted = track.counted ?? null;
-  const span = track.span ?? null;
   const to = when === "done" ? track.to : when === "now" ? today : null;
   if (when !== "ahead" && (!from || !to || to < from || to > today)) return null;
   // Its last day is already in (an interview held, the visa still to come): those people's wait is over for this case.
@@ -308,20 +320,32 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   if (people.from === "recruitment") {
     // No PERM can be filed on these days, so nobody who filed is this case's comparison: the road says what it needs.
     if (when !== "done" && filingShut(c, today)) return null;
-    const began = (from ?? today).slice(0, 7);
-    const months = peers.recruitment ?? {};
-    const month = monthBeside(began, Object.keys(months));
-    const cell = month ? months[month] : undefined;
-    if (!month || !sound(cell)) return null;
-    const said = [counted, from ? otherYearWords(began, month) : null].filter(Boolean).join(" ");
-    return compared(cell, { when, source: "dol", unit, span, counted: said, who: "every PERM DOL decided whose recruitment began", time: `in ${monthYear(month)}` }, days, cell[2]);
+    const waits = peers.recruitment;
+    const code = (c.jobOrderState ?? "").trim().toUpperCase();
+    const near = code ? waits?.groups[code] : undefined;
+    const group = near ?? waits?.groups[""];
+    if (!waits || !group || !sound(group.cell)) return null;
+    const which = near ? "The state is the worksite's, as DOL's filed form gives it." : code ? `Too few cases in ${stateInWords(code)} to count on their own, so this is the whole country.` : "No state is saved for this job, so this is the whole country.";
+    const decided = group.certified + group.denied;
+    const others: StepComparison = {
+      ...compared(
+        group.cell,
+        { when, source: "dol", unit, counted: `${counted} ${which}`, who: `PERMs ${near ? `for jobs in ${stateInWords(code)}` : "across the country"} whose recruitment began`, time: `from ${monthYear(waits.from)} to ${monthYear(waits.to)}` },
+        days,
+        undefined,
+      ),
+      ...(decided > 0 ? { outcome: `DOL certified ${formatShareOf(group.certified, decided)} of the ones it decided.` } : {}),
+    };
+    if (!from) return others;
+    const on = (n: number) => addDaysToISO(from, n);
+    return { ...others, bar: { step: "recruitment", started: from, startedAs: "First step", from: on(others.p25), likely: on(others.median), to: on(others.p75), othersDid: "filed", ...(when === "done" ? { markedAs: "Filed" } : {}) } };
   }
 
   if (people.from === "dol") {
     const doc = peers.dol?.[people.doc];
     if (!doc) return null;
     const [thing, act] = people.doc === "perm" ? ["PERM", "decided"] : ["PERM wage request", "answered"];
-    const said = { when, source: "dol" as const, unit, counted, span };
+    const said = { when, source: "dol" as const, unit, counted };
     // Everyone who filed the same month, once nearly all of them have an answer: the line they stood in together.
     const same = when === "done" ? doc.filed[from!.slice(0, 7)] : undefined;
     if (sound(same)) return compared(same, { ...said, who: `everyone whose ${thing} was filed`, time: `in ${monthYear(from!.slice(0, 7))}` }, days, undefined);
@@ -337,7 +361,7 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
     const p = peers.premium;
     // The count holds the newest weeks alone, so it speaks for a petition decided lately, pending or ahead.
     if (!p || !sound(p.cell) || (end && daysBetween(end, p.to) > 183)) return null;
-    return compared(p.cell, { when, source: "sample", unit, counted, span, who: "premium I-140s approved", time: `from ${longDate(p.from)} to ${longDate(p.to)}` }, days, undefined);
+    return compared(p.cell, { when, source: "sample", unit, counted, who: "premium I-140s approved", time: `from ${longDate(p.from)} to ${longDate(p.to)}` }, days, undefined);
   }
 
   const cells = peers.steps[people.id];
@@ -346,7 +370,7 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   for (const g of groupsOf({ ...track, people }, c)) {
     for (const w of windows) {
       const cell = cells[g.key]?.[w];
-      if (sound(cell) && mayStandFor(step, cell, g, c, figures)) return compared(cell, { when, source: "reports", unit, counted, span, who: g.who, time: windowWords(w) }, days, cell[2]);
+      if (sound(cell) && mayStandFor(step, cell, g, c, figures)) return compared(cell, { when, source: "reports", unit, counted, who: g.who, time: windowWords(w) }, days, cell[2]);
     }
   }
   return null;
@@ -399,9 +423,23 @@ export function paceNow(c: StepComparison, month: MonthStanding | null): "long" 
   return c.you && c.you.days < c.median ? "within" : "usual";
 }
 
+/** What half of them did by when, for a step nobody is quick or late at. */
+const halfWords = (c: StepComparison): string => `Half ${c.bar!.othersDid} within ${plural(c.median, c.unit)}`;
+
+/** Each side's own words for the day it's on, beside `halfWords`. */
+const ON_DAY: Record<"own" | "firm", Record<"now" | "done", string>> = {
+  own: { now: "You're on day", done: "Yours was filed on day" },
+  firm: { now: "This case is on day", done: "This case was filed on day" },
+};
+
+/** The bar's sentence: "Half filed within 120 days of the first step. You're on day 64." */
+export const barWords = (c: StepComparison, side: "own" | "firm"): string | null =>
+  c.bar && c.you && c.when !== "ahead" ? `${halfWords(c)} of the first step. ${ON_DAY[side][c.when]} ${formatInt(c.you.days)}.` : null;
+
 /** The comparison's answer in a few words: "Faster than most", "About as long as most". */
 export function paceWords(c: StepComparison, month: MonthStanding | null = null): string {
   if (!c.you) return aheadWords(c);
+  if (c.bar) return halfWords(c);
   if (c.when === "now") return { long: "Longer than most so far", together: "Most are still waiting, like you", within: "Still within the usual wait", usual: "About as long as most" }[paceNow(c, month)];
   return c.you.pace === "quick" ? "Faster than most" : c.you.pace === "slow" ? "Slower than most" : "About as long as most";
 }
@@ -416,10 +454,9 @@ export function paceDetail(c: StepComparison, month: MonthStanding | null = null
   if (c.when === "now") {
     if (month && month.share >= 0.75 && c.you.pace !== "slow") return `${shareWords(month)} of the ${month.who} have an answer.`;
     const done = c.source === "dol" ? "Of the cases already decided" : "Of the people already done";
-    const before = c.span ? ` before ${c.span.until}` : "";
-    if (tenths?.side === "longer") return `${done}, ${tenths.of10} in 10 waited longer${before} than you have so far.`;
-    if (tenths) return `${done}, ${tenths.of10} in 10 took less time than this${before}.`;
-    return `${done}, half took ${plural(c.median, c.unit)} or less${before}.`;
+    if (tenths?.side === "longer") return `${done}, ${tenths.of10} in 10 waited longer than you have so far.`;
+    if (tenths) return `${done}, ${tenths.of10} in 10 took less time than this.`;
+    return `${done}, half took ${plural(c.median, c.unit)} or less.`;
   }
   const by = gap === 0 ? "The same as the typical wait" : `${plural(Math.abs(gap), c.unit)} ${gap < 0 ? "faster" : "slower"} than the typical wait`;
   if (!tenths) return `${by}.`;
@@ -432,9 +469,9 @@ export function besideWords(c: StepComparison): string {
   return c.you ? `Compared with ${who}.` : `From ${who}.`;
 }
 
-/** The finished steps together: the person's days, and the typical days for the same steps. Null under two of them. */
+/** The finished steps together: the person's days, and the typical days for the same steps, those the government decides. Null under two of them. */
 export function finishedTogether(list: readonly (StepComparison | null)[]): { steps: number; days: number; typical: number } | null {
-  const done = list.filter((c): c is StepComparison & { you: NonNullable<StepComparison["you"]> } => c?.when === "done" && !!c.you && c.unit === "day");
+  const done = list.filter((c): c is StepComparison & { you: NonNullable<StepComparison["you"]> } => c?.when === "done" && !!c.you && !c.bar && c.unit === "day");
   return done.length < 2 ? null : { steps: done.length, days: done.reduce((n, c) => n + c.you.days, 0), typical: done.reduce((n, c) => n + c.median, 0) };
 }
 

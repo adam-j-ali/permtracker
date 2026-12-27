@@ -39,7 +39,7 @@ import {
 import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
 import { i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
-import { permFilingDays } from "@convex/lib/road/recruitmentDays";
+import { permFilingDays, recruitmentBegan } from "@convex/lib/road/recruitmentDays";
 import { dolFiledDays, type DolWaitCase } from "@/lib/dolWait";
 import { casePlaceHref } from "@/lib/placeInLine";
 import { PLAN_CATEGORIES, type PlanAnswer, type PlanCategory, type PlanCountry, type PlanQuery } from "@/lib/planQuery";
@@ -236,6 +236,7 @@ function runPlan(
       today,
       reached: reachedToday ?? reachedOf(now, known),
       filing: permFilingDays(main) ?? undefined,
+      recruitingFrom: recruitmentBegan(main) ?? undefined,
     },
     { ...plan.figures, permByQueue: dating.perm, pwdByQueue: dating.pwd },
   );
@@ -428,7 +429,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
       // the step a case stands at.
       nowLine = `Most cases are past this step by ${monthYear(d.window.high.slice(0, 7)) ?? d.window.high}.`;
-      nowWindow = { step: nowId, started, from: d.window.low, to: d.window.high, likely: null };
+      nowWindow = { step: nowId, started, startedAs: START_WORD[nowId], from: d.window.low, to: d.window.high, likely: null };
       run = runPlan(main, nowId, input.plan, dol, perDay, today, end);
       fromToday = true;
     } else if (w && END_WORD[nowId]) {

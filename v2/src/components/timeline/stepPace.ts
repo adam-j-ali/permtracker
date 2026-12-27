@@ -9,6 +9,8 @@ import { postedPace, type PostedComparison } from "@/lib/stepPosted";
 /** How a finished step's days compared, in two or three words: with other people's, else with USCIS's posted time. */
 export function donePace(beside: StepComparison | null, posted: PostedComparison | null): SummaryStep["pace"] {
   const you = beside?.you;
+  // The employer picks the day a PERM is filed, so recruitment is neither quick nor slow.
+  if (beside?.bar) return null;
   if (you) {
     if (you.pace === "usual") return { text: "Like most", tone: "level" };
     const quick = you.pace === "quick";

@@ -5,7 +5,7 @@
  */
 import { eta9089Filed, type FiledInput } from "../perm/filed";
 import { secondAdInJournal } from "../perm/recruitment/journalAd";
-import { methodFirstDay } from "../perm/dates/pwdValidity";
+import { getFirstRecruitmentStepForPwd, methodFirstDay } from "../perm/dates/pwdValidity";
 import { OWN_CASE_DEADLINE_LABELS } from "../perm/deadlines/ownCaseWords";
 import { recruitmentDaysOf, recruitmentStanding } from "../perm/recruitment/standing";
 import { recruitmentStep, stepInSentence } from "../perm/recruitment/steps";
@@ -23,6 +23,9 @@ export const RECRUITMENT_DAY_LABELS = {
 export function recruitmentDayLabel(field: keyof typeof RECRUITMENT_DAY_LABELS, c: Parameters<typeof secondAdInJournal>[0]): string {
   return field === "sundayAdSecondDate" && secondAdInJournal(c) ? "Journal ad" : RECRUITMENT_DAY_LABELS[field];
 }
+
+/** The day recruitment began, as DOL's form counts it: it lists every step's days except the notice's. */
+export const recruitmentBegan = (c: object): string | null => getFirstRecruitmentStepForPwd(recruitmentDaysOf(c as Record<string, unknown>)) ?? null;
 
 const standingOf = (c: object) => recruitmentStanding(recruitmentDaysOf(c as Record<string, unknown>));
 

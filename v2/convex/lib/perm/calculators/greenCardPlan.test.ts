@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { addDaysToISO } from '../../dateValidation';
 import { FILING_WINDOW_WAIT_DAYS, JOB_ORDER_MIN_DAYS } from '../constants';
 import {
   buildPlan,
@@ -64,6 +65,13 @@ describe('buildPlan', () => {
       expect(usual.low < soonest && usual.high > closes).toBe(true);
       expect(filed({ soonest, closes })).toMatchObject({ low: soonest, high: closes });
       expect(filed({ closes })).toMatchObject({ low: usual.low, high: closes });
+    });
+
+    it('counts them from the first step the case holds, which can be months after the wage determination', () => {
+      const from = (recruitingFrom?: string) => step(buildPlan({ ...recruiting, recruitingFrom }, FIGURES), 'recruitment').end!;
+      const { low, mid, high } = FIGURES.spans.recruitment;
+      expect(from('2026-10-12')).toEqual({ low: addDaysToISO('2026-10-12', Math.max(low, 60)), mid: addDaysToISO('2026-10-12', mid), high: addDaysToISO('2026-10-12', high) });
+      expect(from()).toEqual(usual);
     });
 
     it('holds nothing to a last day already gone', () => {

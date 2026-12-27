@@ -3,16 +3,19 @@ import Link from "next/link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { FinePrint } from "@/components/data/FinePrint";
 import { RingChart } from "@/components/data/RingChart";
+import { WindowBar } from "@/components/data/WindowBar";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { SourceKind } from "@/lib/sourceKind";
-import { aheadWords, besideWords, inUnits, paceDetail, paceNow, paceWords, shareWords, type MonthStanding, type StepComparison } from "@/lib/stepPeers";
+import { aheadWords, barWords, besideWords, inUnits, paceDetail, paceNow, paceWords, shareWords, type MonthStanding, type StepComparison } from "@/lib/stepPeers";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthsText } from "@/lib/greenCard/stepUsual";
 import { windowDays } from "@/lib/greenCard/window";
 import { postedPace, type PostedComparison } from "@/lib/stepPosted";
 import { cn } from "@/lib/utils";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 import { shortDate } from "@convex/lib/months";
 
 const KIND: Record<StepComparison["source"], SourceKind> = { dol: "official", reports: "community", sample: "measured" };
@@ -20,6 +23,7 @@ const day = (iso: string) => shortDate(iso) ?? iso;
 
 /** Which way the person's days run against everyone's, and whether that's good: fewer days is. */
 export function paceTrend(c: StepComparison, month: MonthStanding | null = null): FigureTrend {
+  if (c.bar) return { text: paceWords(c), dir: "level", tone: "info" };
   const slow = c.when === "now" ? paceNow(c, month) === "long" : c.you?.pace === "slow";
   const quick = c.you?.pace === "quick" && c.when === "done";
   return { text: paceWords(c, month), dir: quick ? "down" : slow ? "up" : "level", tone: quick ? "good" : slow ? "bad" : "info" };
@@ -53,6 +57,30 @@ function MonthRing({ month }: { month: MonthStanding }) {
   );
 }
 
+/** What DOL's file can't show of recruitment (scripts/build_recruitment.py, recruitment_months). */
+const DECIDED_ONLY =
+  "DOL's file lists a case once it's decided, so this counts cases that were filed and decided. Later months are left out, because only their fastest cases are decided so far.";
+
+/**
+ * The person's day on one bar with the days half of the others took, for a step whose last day somebody picks
+ * (StepComparison.bar): the answer in one sentence, then the bar, then who they are, and how it's counted folded under.
+ */
+function DaysBeside({ c, side }: { c: StepComparison & { bar: NonNullable<StepComparison["bar"]>; you: NonNullable<StepComparison["you"]> }; side: "own" | "firm" }) {
+  return (
+    <>
+      <p className="font-heading text-lg font-bold leading-snug">{barWords(c, side)}</p>{" "}
+      <WindowBar w={c.bar} today={addDaysToISO(c.bar.started, c.you.days)} className="mt-3 max-w-3xl" />{" "}
+      <p className="mt-3 text-sm leading-snug text-soft">
+        <KeepWhole>{[besideWords(c), c.outcome].filter(Boolean).join(" ")}</KeepWhole>
+      </p>{" "}
+      <FinePrint summary="How this is worked out" className="mt-2">
+        <p><KeepWhole>{c.counted ?? ""}</KeepWhole></p>{" "}
+        <p>{DECIDED_ONLY}</p>
+      </FinePrint>
+    </>
+  );
+}
+
 /**
  * One step beside the people in the same step (src/lib/stepPeers.ts), under its own line. A finished step says whether
  * it was fast, with the person's days over the typical ones; the step they're at shows everyone's days with their own
@@ -64,6 +92,7 @@ export function StepBeside({
   dates = null,
   lead = null,
   also = null,
+  side = "own",
   className,
 }: {
   c: StepComparison;
@@ -75,8 +104,18 @@ export function StepBeside({
   lead?: string | null;
   /** One more line: what premium processing would change. */
   also?: string | null;
+  /** Whose page it's on: the person's own, or the firm's. */
+  side?: "own" | "firm";
   className?: string;
 }): ReactNode {
+  const { bar, you } = c;
+  if (bar && you) {
+    return (
+      <div data-source-kind={KIND[c.source]} data-beside={c.when} className={className}>
+        <DaysBeside c={{ ...c, bar, you }} side={side} />
+      </div>
+    );
+  }
   const top = Math.max(c.p90, c.you?.days ?? 0);
   const typical: BarRow = { key: "typical", label: "Typical", value: c.median, text: inUnits(c.median, c), tone: "blue" };
   const bars: BarRow[] = c.you
@@ -117,7 +156,7 @@ export function StepBeside({
           {c.bars && c.you ? (
             <div className="mt-5">
               <p className="font-semibold leading-snug">{`How many days it took ${c.source === "dol" ? "everyone else" : "other people"}`}</p>{" "}
-              <PeerHistogramChart h={c.bars} days={c.you.days} step={null} of={c.source === "dol" ? "cases" : "people"} since={c.span?.since} answered />
+              <PeerHistogramChart h={c.bars} days={c.you.days} step={null} of={c.source === "dol" ? "cases" : "people"} answered />
             </div>
           ) : null}{" "}
           {c.bars ? against : null}

@@ -303,6 +303,8 @@ export interface PlanInput {
   reached?: Milestone;
   /** The soonest and last day the PERM can be filed, by the case's own recruitment: its filing is never dated outside them. */
   filing?: { soonest?: string; closes?: string };
+  /** The day the case's own first recruitment step began, which the days employers took are counted from. */
+  recruitingFrom?: string;
 }
 
 export type StepState = 'done' | 'now' | 'ahead';
@@ -592,10 +594,10 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
     }
     return true;
   };
-  const chain = (stage: PlanStage, span: Span | null, why: string) => {
+  const chain = (stage: PlanStage, span: Span | null, why: string, began?: string) => {
     const s = stageInfo(stage);
     if (MILESTONE_ORDER.indexOf(s.to) <= startIdx) return;
-    const from = at[s.from];
+    const from = began ? fixed(began) : at[s.from];
     if (known[s.to]) at[s.to] = fixed(known[s.to]!);
     else if (from && span) at[s.to] = shift(from, orderedSpan(span));
     basis[stage] = knownSet.has(s.to) ? 'Your date' : settle(s.to) ? DONE_UNDATED : why;
@@ -612,7 +614,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
   } else {
     chain('pwd', figures.spans.pwd, "DOL's wait now, from the filing days it decided last");
   }
-  chain('recruitment', recruitmentSpan, 'The time employers took, first recruitment step to filing');
+  chain('recruitment', recruitmentSpan, 'The time employers took, first recruitment step to filing', input.recruitingFrom);
   if (input.filing && at.permFiled && !known.permFiled) at.permFiled = insideFilingDays(at.permFiled, input.filing, today);
 
   // The PERM: a case already filed is dated from the cases still ahead of it, when known.

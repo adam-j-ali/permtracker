@@ -72,3 +72,6 @@ export const US_STATE_NAMES: Record<string, string> = {
 export function stateName(code: string): string {
   return US_STATE_NAMES[code.toUpperCase()] ?? code;
 }
+
+/** A state's name inside a sentence: "jobs in the District of Columbia". */
+export const stateInWords = (code: string): string => (code.toUpperCase() === "DC" ? "the District of Columbia" : stateName(code));

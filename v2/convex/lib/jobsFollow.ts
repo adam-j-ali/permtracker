@@ -15,7 +15,7 @@
  * Pure apart from the switch, so the page's form and the emails read the same words.
  */
 import type { FollowScope } from "../../src/lib/employerCaseMoves";
-import { US_STATE_NAMES } from "../../src/lib/usStateNames";
+import { stateInWords, US_STATE_NAMES } from "../../src/lib/usStateNames";
 import { formatInt } from "./format";
 import { titleMatches } from "./jobMatch";
 import { MS_PER_DAY, dayNumber, easternDay } from "./time";
@@ -54,10 +54,8 @@ export function jobStateOf(picked: string): string | null {
   return US_STATE_NAMES[code] ? code : null;
 }
 
-const stateIn = (code: string): string => (code === "DC" ? "the District of Columbia" : US_STATE_NAMES[code] ?? code);
-
 /** " matching “nurse” in Texas", or "" when the follow is of every job: for the person who picked them. */
-export const filterWords = (f: JobFilter): string => `${f.title ? ` matching “${f.title}”` : ""}${f.state ? ` in ${stateIn(f.state)}` : ""}`;
+export const filterWords = (f: JobFilter): string => `${f.title ? ` matching “${f.title}”` : ""}${f.state ? ` in ${stateInWords(f.state)}` : ""}`;
 
 /** What was picked, as an email that can reach a stranger says it: the state is from our list, and the typed words aren't repeated. */
 export interface UnreadFilter {
@@ -66,7 +64,7 @@ export interface UnreadFilter {
 }
 export const TITLE_PICKED = "the job title you picked";
 export const filterUnread = (f: UnreadFilter): string =>
-  `${f.state ? ` in ${stateIn(f.state)}` : ""}${f.titled ? ` with ${TITLE_PICKED}` : ""}`;
+  `${f.state ? ` in ${stateInWords(f.state)}` : ""}${f.titled ? ` with ${TITLE_PICKED}` : ""}`;
 
 export const howOften = (scope: FollowScope): string => (scope === "each" ? "once a day" : "once a week");
 
@@ -93,7 +91,7 @@ export const jobsAsked = (name: string, f: UnreadFilter): string =>
   `You asked for an email when ${name} posts new jobs${f.state ? "" : ABROAD_OUT}${filterUnread(f)}.`;
 
 /** The parts of that sentence the reader picked, in its order. */
-export const jobsPicked = (name: string, f: UnreadFilter): string[] => [name, ...(f.state ? [stateIn(f.state)] : []), ...(f.titled ? [TITLE_PICKED] : [])];
+export const jobsPicked = (name: string, f: UnreadFilter): string[] => [name, ...(f.state ? [stateInWords(f.state)] : []), ...(f.titled ? [TITLE_PICKED] : [])];
 
 /** What a confirm click turned on, inside its page's sentence: "Acme matching “nurse” in Texas, once a week at most". */
 export const jobsAt = (name: string, scope: FollowScope, f: JobFilter): string => `${name}${filterWords(f)}, ${howOften(scope)} at most`;
