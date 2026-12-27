@@ -74,7 +74,7 @@ export function estimateRfiCase(input: {
     return {
       kind: 'refused',
       reason: 'start-unknown',
-      detail: 'This RFI began before our daily record of DOL did, so the day it began, which the date counts from, is unknown.',
+      detail: "This request for information began before our record of DOL's case status did, so the day it began, which the date counts from, is unknown.",
     };
   }
   const start = dayNumber(enteredOn);
@@ -91,8 +91,8 @@ export function estimateRfiCase(input: {
       daysInRfi: today - start,
       detail:
         from === 'record'
-          ? `This RFI has run ${today - start} days, ${usual}. A case still at RFI by now usually has an extension or a second request, and neither can be dated.`
-          : `The RFI on this case came ${today - start} days ago, ${usual}. Once the day it was answered is saved, the case has a likely day again.`,
+          ? `This request for information has been open ${today - start} days, ${usual}. A case still waiting on one by now usually has an extension or a second request, and neither can be dated.`
+          : `The request for information on this case came ${today - start} days ago, ${usual}. Once the day it was answered is saved, the case has a likely day again.`,
     };
   }
   const [early, late] = boundRange(Math.max(day, today), start + (lv.p25 ?? lv.p50) + (af.p25 ?? 0), lateEnd, today);

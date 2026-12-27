@@ -254,10 +254,10 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         modelLabel: "Request for information",
         basis:
           (from === "record"
-            ? `Our check saw DOL issue a request for information on this case on ${began}. `
+            ? `By our check of DOL's case status, DOL asked for information on this case on ${began}. `
             : `The request for information saved on this case came on ${began}, and it has no answer saved yet. `) +
-          `Of the ${clock.watched.toLocaleString("en-US")} RFIs we've followed from their first day, nearly all moved on day ${clock.leaveDays.p50} of our record ` +
-          `(the 30-day response window, plus the day the check takes to see each move), most went back to analyst review, ` +
+          `Of the ${clock.watched.toLocaleString("en-US")} requests we've followed from their first day, nearly all moved on by day ${clock.leaveDays.p50} ` +
+          `(the employer has 30 days to answer, and DOL's status shows the move a day later), most went back to analyst review, ` +
           `and DOL decided those a median ${clock.afterLeaveDays.p50} days later.`,
         source: "PERM Tracker, from DOL's status for every pending PERM case",
         stage: null,
