@@ -1799,7 +1799,7 @@ html > body[data-scroll-locked] {
 }
 
 /* A component in an article that draws itself with the site's own parts (the rule card in
-   `RuleStatus`) takes `prose-reset`: these article rules are UNLAYERED, so they beat every
+   `RuleStatus`, a sign-up box) takes `prose-reset`: these article rules are UNLAYERED, so they beat every
    Tailwind class inside it, and the card's paragraphs and step list came out with article
    margins, list numbers and an indent. `revert-layer` hands each property back to the layered
    cascade, the component's own classes. Scoped to the class, not to every `not-prose`, because
@@ -1808,6 +1808,13 @@ html > body[data-scroll-locked] {
   margin: revert-layer;
   padding: revert-layer;
   list-style: revert-layer;
+}
+.prose-article .prose-reset :where(h2, h3, h4) {
+  margin: revert-layer;
+  padding: revert-layer;
+  border: revert-layer;
+  font-size: revert-layer;
+  line-height: revert-layer;
 }
 
 /* Links. --primary-text, NEVER --primary: this rule is UNLAYERED, so it beats

@@ -12,7 +12,7 @@ const PAGE_WINDOW = 86_400;
  * An email the day USCIS posts a new count of pending I-485s, on the place in line page and in the inventory guide.
  * Nothing until the Convex setting I485_FOLLOW_OPEN is on.
  */
-export async function I485CountFollow({ className = "not-prose my-6" }: { className?: string }) {
+export async function I485CountFollow({ className = "not-prose prose-reset my-6" }: { className?: string }) {
   const open = await queryStatic(api.policyAlerts.i485Open, {}, PAGE_WINDOW).catch(softFail("i485.followOpen", false));
   if (!open) return null;
   return (

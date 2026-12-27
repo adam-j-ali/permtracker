@@ -145,12 +145,11 @@ export const sendConfirmation = internalAction({
   handler: async (ctx, args) => {
     try {
       const confirmUrl = actionUrl("/policy-alert/confirm", await makeUnsubscribeToken(args.email, unsubscribeSecret(), "policy-confirm"));
-      const { subject, when, picks, title, preview } = confirmWords(args.groups);
+      const { subject, when, picks, promise, ...own } = confirmWords(args.groups);
       const asked = `You asked PERM Tracker to email you when ${when}.`;
-      const promise = "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.";
       const html = await renderOrTextOnly(ctx, "policyAlerts.sendConfirmation.render", async () => {
         const { FollowConfirm } = await import("../src/emails/FollowConfirm");
-        return FollowConfirm({ kind: "policy", asked, picks, promise, confirmUrl, title, preview });
+        return FollowConfirm({ kind: "policy", asked, picks, promise, confirmUrl, ...own });
       });
       const result = await sendOrQueue(ctx, "policy-confirmation", getResend(), {
         from: FROM_EMAIL,

@@ -105,16 +105,37 @@ const NEW_COUNT = "a new count of pending I-485s";
 export const confirmQuestion = (groups: readonly string[]): string =>
   `Get an email when ${countsAlone(groups) ? `USCIS posts ${NEW_COUNT}` : "a policy change is recorded"}?`;
 
+interface ConfirmWords {
+  subject: string;
+  /** What sets off an email, inside a sentence, and the parts of it the reader chose. */
+  when: string;
+  picks: string[];
+  /** How often, at most. */
+  promise: string;
+  /** In place of the policy confirmation's own title, line and preview. */
+  title?: string;
+  line?: string;
+  preview?: string;
+}
+
 /** The confirmation's words for what's followed: a new count is never called a policy change. */
-export function confirmWords(groups: readonly string[]): { subject: string; when: string; picks: string[]; title?: string; preview?: string } {
+export function confirmWords(groups: readonly string[]): ConfirmWords {
   if (!countsAlone(groups)) {
-    return { subject: "Confirm your policy change alerts", when: `a policy change is recorded: ${groupWords(groups)}`, picks: groupNames(groups) };
+    return {
+      subject: "Confirm your policy change alerts",
+      when: `a policy change is recorded: ${groupWords(groups)}`,
+      picks: groupNames(groups),
+      promise: "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.",
+    };
   }
+  const title = "Confirm your I-485 count alert";
   return {
-    subject: "Confirm your I-485 count alert",
+    subject: title,
     when: `USCIS posts ${NEW_COUNT}`,
     picks: [NEW_COUNT],
-    title: "Confirm your I-485 count alert",
+    promise: "One email for each new count, until you stop. Every email has a link to stop it.",
+    title,
+    line: "One email for each new count.",
     preview: `Confirm and we'll email you when USCIS posts ${NEW_COUNT}.`,
   };
 }

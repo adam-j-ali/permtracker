@@ -17,8 +17,9 @@ export interface FollowConfirmProps {
   /** Other follows the same click confirms, named. */
   also?: readonly string[];
   confirmUrl: string;
-  /** The title and preview in place of the kind's own, for a follow its words don't fit. */
+  /** In place of the kind's own, for a follow its words don't fit. */
   title?: string;
+  line?: string;
   preview?: string;
 }
 
@@ -43,8 +44,8 @@ const KINDS: Record<FollowConfirmProps["kind"], { title: string; line: string; p
   },
 };
 
-export function FollowConfirm({ kind, asked, picks, promise, also = [], confirmUrl, title = KINDS[kind].title, preview = KINDS[kind].preview }: FollowConfirmProps) {
-  const { line, picture } = KINDS[kind];
+export function FollowConfirm({ kind, asked, picks, promise, also = [], confirmUrl, ...own }: FollowConfirmProps) {
+  const { title, line, picture, preview } = { ...KINDS[kind], ...own };
   return (
     <ConfirmEmail
       previewText={preview}
