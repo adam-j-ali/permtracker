@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { addMonths, endOfMonth, format } from "date-fns";
 import { describe, expect, it } from "vitest";
 
 import { caseDates, openingWindow, timelineStart } from "@/lib/timeline/fitWindow";
@@ -36,5 +36,23 @@ describe("the every-case chart's window", () => {
     expect(openingWindow(now, 12, ["2026-09-01"], false)).toEqual({ months: 12, start: null });
     // Picked on the page: the person's range.
     expect(openingWindow(now, 12, ["2025-03-10"], true)).toEqual({ months: 12, start: null });
+  });
+
+  it("keeps today on the chart when a date sits years ahead or a decade behind", () => {
+    const now = new Date("2026-12-21T12:00:00");
+    const onIt = (dates: string[]) => {
+      const { months, start } = openingWindow(now, 12, dates, false);
+      expect(start).not.toBeNull();
+      expect(start! <= now && now <= endOfMonth(addMonths(start!, months - 1))).toBe(true);
+      return { months, start: ym(start!) };
+    };
+    // A wage request from 2013 beside a passport that ends in 2031: three years back, eleven months ahead.
+    expect(onIt(["2013-09-03", "2026-03-02", "2031-07-15"])).toEqual({ months: 48, start: "2023-12" });
+    // Only the far date is too far: the window still starts at the first date.
+    expect(onIt(["2025-02-10", "2031-07-15"])).toEqual({ months: 48, start: "2025-02" });
+    // Everything still ahead: the window starts this month.
+    expect(onIt(["2028-01-10"])).toEqual({ months: 24, start: "2026-12" });
+    // Nothing ahead: the last 48 months.
+    expect(onIt(["2013-09-03", "2026-03-02"])).toEqual({ months: 48, start: "2023-01" });
   });
 });

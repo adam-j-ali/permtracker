@@ -38,8 +38,10 @@ export const RANGE_MONTHS = [3, 6, 12, 24, 36, 48] as const;
 
 /**
  * The chart's window when it opens: the saved range centered on today while every case's dates already sit inside it;
- * otherwise the smallest offered range that holds them all and today, from the earliest date's month (the last 48
- * months when even that can't). A range the person picks on the page is theirs, and wins (`picked`).
+ * otherwise the smallest offered range that holds them all and today, from the earliest date's month. When even 48
+ * months can't, today stays on it with up to a year ahead and the rest behind: a passport that ends years from now had
+ * opened the chart in 2027, past every date the cases hold. A range the person picks on the page is theirs, and wins
+ * (`picked`).
  */
 export function openingWindow(
   now: Date,
@@ -52,10 +54,14 @@ export function openingWindow(
   const centered = startOfMonth(subMonths(now, Math.floor(saved / 2)));
   const end = endOfMonth(addMonths(centered, saved - 1));
   if (days.every((d) => d >= centered && d <= end)) return { months: saved, start: null };
-  const first = startOfMonth(days.reduce((a, b) => (a < b ? a : b)));
-  const lastDay = days.reduce((a, b) => (a > b ? a : b));
-  const last = startOfMonth(lastDay > now ? lastDay : now);
+  const thisMonth = startOfMonth(now);
+  const earliest = startOfMonth(days.reduce((a, b) => (a < b ? a : b)));
+  const latest = startOfMonth(days.reduce((a, b) => (a > b ? a : b)));
+  const first = earliest < thisMonth ? earliest : thisMonth;
+  const last = latest > thisMonth ? latest : thisMonth;
   const span = differenceInCalendarMonths(last, first) + 1;
-  const months = RANGE_MONTHS.find((m) => m >= span) ?? 48;
-  return { months: Math.max(months, saved), start: span <= 48 ? first : subMonths(last, 47) };
+  if (span <= 48) return { months: Math.max(RANGE_MONTHS.find((m) => m >= span) ?? 48, saved), start: first };
+  const ahead = Math.min(11, differenceInCalendarMonths(last, thisMonth));
+  const from = subMonths(thisMonth, 47 - ahead);
+  return { months: 48, start: from > first ? from : first };
 }
