@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { CaseEstimate, pastTrack } from "../CaseEstimate";
+import type { CaseEstimate as Estimate } from "@/lib/caseEstimate";
+import { CaseEstimate, CaseEstimatePanel, pastTrack } from "../CaseEstimate";
 
 /**
  * The refusal panel must not describe one case's wait as a population average.
@@ -160,5 +161,17 @@ describe("what the check on past estimates covers", () => {
     expect(pastTrack("2027-01-10", track)).toBe(false);
     expect(pastTrack("2027-01-11", track)).toBe(true);
     expect(pastTrack("2027-06-01", track)).toBe(true);
+  });
+
+  it("is quoted only under a date from the method it tested", () => {
+    const dated = (modelId: "decision-pace" | "stragglers" | "rfi-clock"): Estimate => ({
+      kind: "date", modelId, estimatedDate: "2027-01-05", modelDate: "2027-01-05", earliestDate: null, latestDate: null,
+      totalDays: 260, modelLabel: "", basis: "", source: "", stage: null, caveats: [],
+    });
+    const quoted = (modelId: Parameters<typeof dated>[0]) =>
+      render(<CaseEstimatePanel est={dated(modelId)} track={{ ...track, within7Share: 0.83, decided: 10_047 }} />).container.textContent!.includes("83%");
+    expect(quoted("decision-pace")).toBe(true);
+    expect(quoted("stragglers")).toBe(false);
+    expect(quoted("rfi-clock")).toBe(false);
   });
 });

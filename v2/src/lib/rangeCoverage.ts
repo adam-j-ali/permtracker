@@ -4,7 +4,8 @@
  * the rules; the reader is src/lib/db/rangeCoverage.ts.
  */
 
-import { SERVED_MIN_JUDGED, type MeasuredBucket, type RangeCoverage } from "@/lib/perm";
+import { formatInt, formatShareOf } from "@/lib/format";
+import { SERVED_MIN_JUDGED, type MeasuredBucket, type PassedRange, type RangeCoverage } from "@/lib/perm";
 
 /*
  * NO FALLBACK ON AGE (owner, Oct 8 2026). The newest measurement is always
@@ -41,6 +42,27 @@ function bucketsOf(raw: unknown): MeasuredBucket[] {
   return out;
 }
 
+function passedOf(raw: Partial<Record<keyof PassedRange, Num>> | null | undefined): PassedRange | null {
+  const { lastDay, share, cases, judged, heldShare } = raw ?? {};
+  if (!isNum(lastDay) || !isNum(share) || !isNum(cases) || !isNum(judged)) return null;
+  if (lastDay < 1 || share <= 0 || share > 1 || cases < 1) return null;
+  return { lastDay, share, cases, judged, heldShare: isNum(heldShare) ? heldShare : null };
+}
+
+/** How long cases DOL's queue had passed went on to take, in a sentence. */
+export function passedRangeText(p: PassedRange): string {
+  return `Of ${formatInt(p.cases)} cases still in review after DOL passed their month, ${formatShareOf(p.share, 1)} were decided in the next ${p.lastDay} days.`;
+}
+
+/** The same, with how it held on cases it wasn't drawn from once there are enough of them. */
+export function passedRangeCaveat(p: PassedRange): string {
+  const held =
+    p.heldShare !== null && p.judged >= SERVED_MIN_JUDGED
+      ? ` Tested on ${formatInt(p.judged)} cases the range wasn't drawn from, ${formatShareOf(p.heldShare, 1)} were decided inside it.`
+      : "";
+  return passedRangeText(p) + held;
+}
+
 export function parseRangeCoverage(json: string): RangeCoverage | null {
   try {
     const d = JSON.parse(json) as {
@@ -49,6 +71,7 @@ export function parseRangeCoverage(json: string): RangeCoverage | null {
       rangeCoverage?: { judged?: number; insideShare?: number | null } | null;
       rangeModel?: { buckets?: unknown; judgeDays?: number } | null;
       servedRange?: { judged?: number; insideShare?: number | null; stuckShare?: number | null } | null;
+      passedRange?: Partial<Record<keyof PassedRange, Num>> | null;
     };
     const judged = d.rangeCoverage?.judged ?? 0;
     const inside = d.rangeCoverage?.insideShare;
@@ -70,6 +93,8 @@ export function parseRangeCoverage(json: string): RangeCoverage | null {
           ? { judged: s.judged, insideShare: s.insideShare, stuckShare: s.stuckShare }
           : null;
     }
+    const passed = passedOf(d.passedRange);
+    if (passed) out.passed = passed;
     return out;
   } catch {
     return null;

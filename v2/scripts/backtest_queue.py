@@ -32,7 +32,9 @@ DOL's published average. `passed` re-measures that rule weekly against the two
 it replaced or could: DOL's average (filed + its average days) and the cases
 ahead at the pace. A case still waiting at END counts as late by at least END
 minus its date; a case that left the line another way (an RFI, a hold, a
-withdrawal) is not on this clock and is left out.
+withdrawal) is not on this clock and is left out. `passedRange` follows the
+same cases from each weekly start day to the day 8 in 10 of them were decided,
+the last day the site prints, and tests it on start days it wasn't drawn from.
 
 Read-only unless `--write`, which stores the summary in
 `perm_docs['estimator_backtest']` for /estimate-scorecard.
@@ -638,6 +640,7 @@ def origin_run(db: Database, rec: Record, t0: date, end: date, prior_model: list
         "fixedRange": served_coverage(fixed, current, decided, how, end),
         "measuredRange": served_coverage(measured, current, decided, how, end) if prior_model else None,
         "_samples": range_samples(current, decided, how, t0, end),
+        "_passed": passed_group(cases, decided, how, ahead, frontier_at(db, t0)[0], end),
     }
 
 
@@ -651,7 +654,8 @@ def origin_run(db: Database, rec: Record, t0: date, end: date, prior_model: list
 # the 30 days is the attorney's two weeks until the record measures its own.
 RFI = "RFI ISSUED"
 ATTORNEY_SLOW_DAYS = 14
-RFI_MIN_ELIGIBLE = 50
+# Fewer than this followed that long, and a share of them says nothing.
+MIN_FOLLOWED = 50
 
 
 def rfi_followups(db: Database) -> tuple[list[dict], date | None]:
@@ -685,17 +689,68 @@ def rfi_followups(db: Database) -> tuple[list[dict], date | None]:
     return out, date.fromisoformat(c.WATCHED_FROM)
 
 
+def ended_by(pairs: list[tuple[date, date | None]], asof: date, d: int) -> tuple[int, int]:
+    """Of the starts watched at least d days by `asof`: how many had ended by day d, and how many there are."""
+    followed = [(s, e) for s, e in pairs if (asof - s).days >= d]
+    return sum(1 for s, e in followed if e is not None and e <= asof and (e - s).days <= d), len(followed)
+
+
 def survival_pct(pairs: list[tuple[date, date | None]], asof: date, p: int) -> int | None:
     """The first day d by which p% of the starts watched at least d days had ended,
     counting only what was known by `asof`."""
     for d in range(0, 120):
-        elig = [(s, e) for s, e in pairs if (asof - s).days >= d]
-        if len(elig) < RFI_MIN_ELIGIBLE:
+        ended, followed = ended_by(pairs, asof, d)
+        if followed < MIN_FOLLOWED:
             return None
-        ended = sum(1 for s, e in elig if e is not None and e <= asof and (e - s).days <= d)
-        if ended * 100 >= p * len(elig):
+        if ended * 100 >= p * followed:
             return d
     return None
+
+
+# ---- the last day of a case DOL's queue has passed (Dec 27 2026) -----------------
+# Its date is the rate DOL is deciding that group at. The rate also gave its last day, "eight in ten within 20 days",
+# and that held 62% of 15,332 (start days Sep 28 to Nov 23 2026): it treats every case alike, and the ones left behind
+# are slower. So the last day is measured by following them, from each weekly start day to their decisions. A case that
+# goes to an RFI or a hold on the way stays in the count, since it was given the date too; a withdrawal is left out.
+PASSED_PCT = 80
+# PERM_PASSED_AHEAD in convex/lib/expectedStage.ts; test_backtest_queue.py holds them equal.
+PASSED_AHEAD = 2_000
+
+
+def passed_group(cases: list[dict], decided: dict[str, date], how: dict[str, str], ahead: dict[str, float],
+                 frontier: str | None, end: date) -> dict[str, date | None]:
+    """The cases in line that DOL's queue had passed, each with the day DOL decided it, or None while it waits."""
+    if not frontier:
+        return {}
+    return {x["cn"]: decided[x["cn"]] if x["cn"] in decided and decided[x["cn"]] <= end else None
+            for x in cases if x["cn"] in ahead and x["m"] < frontier and ahead[x["cn"]] <= PASSED_AHEAD
+            and not withdrew(x["cn"], decided, how, end)}
+
+
+def passed_last_day(groups: list[tuple[date, dict[str, date | None]]], asof: date) -> tuple[int, float] | None:
+    """(the day by which PASSED_PCT of the followed cases were decided, their share), or the widest day the site prints
+    with the share decided by then when that day is further out."""
+    pairs = [(t, d) for t, g in groups for d in g.values()]
+    last = min(survival_pct(pairs, asof, PASSED_PCT) or MAX_BAND_DAYS, MAX_BAND_DAYS)
+    ended, followed = ended_by(pairs, asof, last)
+    return (last, round(ended / followed, 3)) if followed >= MIN_FOLLOWED else None
+
+
+def passed_range(groups: list[tuple[date, dict[str, date | None]]], end: date) -> dict | None:
+    """The last day the site prints, and how the same measure held on start days it wasn't drawn from, each judged once
+    its own last day has come."""
+    now = passed_last_day(groups, end)
+    if not now:
+        return None
+    judged = held = 0
+    for i, (t, g) in enumerate(groups):
+        then = passed_last_day(groups[:i], t)
+        if then and (end - t).days >= then[0]:
+            judged += len(g)
+            held += sum(1 for d in g.values() if d is not None and (d - t).days <= then[0])
+    return {"lastDay": now[0], "share": now[1],
+            "cases": len({cn for t, g in groups if (end - t).days >= now[0] for cn in g}),
+            "judged": judged, "heldShare": round(held / judged, 3) if judged else None}
 
 
 def rfi_clock(follow: list[dict], asof: date) -> dict | None:
@@ -826,7 +881,8 @@ def main() -> int:
             "judgeDays": RANGE_JUDGE_DAYS,
             "startDays": [x["t0"] for x in runs],
         }
-        result["origins"] = [{k: v for k, v in x.items() if k != "_samples"} for x in runs]
+        result["origins"] = [{k: v for k, v in x.items() if not k.startswith("_")} for x in runs]
+        result["passedRange"] = passed_range([(date.fromisoformat(x["t0"]), x["_passed"]) for x in runs], end)
         tested = [x for x in runs if x.get("measuredRange") and x["measuredRange"]["judged"]]
         if tested:
             # The pooled out-of-sample figure the page quotes for the range it prints.

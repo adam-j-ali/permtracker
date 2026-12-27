@@ -64,7 +64,7 @@ export function CaseEstimatePanel({
   track = null,
 }: {
   est: Estimate;
-  /** Shown under a dated estimate only: the scorecard's own figure, dated, linked to how it's checked. */
+  /** Shown only under a date from the method it tested, DOL's pace: the scorecard's own figure, dated, linked to how it's checked. */
   track?: EstimateTrack | null;
   /**
    * The answer card above already names the date in large type, so the
@@ -168,7 +168,7 @@ export function CaseEstimatePanel({
                 : est.modelId === "rfi-clock"
                   ? "Going by how RFIs have gone, between "
                 : est.modelId === "stragglers"
-                  ? "DOL has already passed this filing month. At its recent rate for cases like that, half are decided by the date above, and eight in ten between "
+                  ? "DOL has already passed this filing month. Going by how long cases like that have taken since, between "
                   : "Between "}
             <b>{fmtDate(est.earliestDate)}</b> and <b>{fmtDate(est.latestDate)}</b>.{" "}
           </>
@@ -184,7 +184,7 @@ export function CaseEstimatePanel({
       {est.stage ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(est.stage.note)}</p>
       ) : null}{" "}
-      {track ? (
+      {track && est.modelId === "decision-pace" ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           {`How these dates have done: in a test on ${track.decided.toLocaleString("en-US")} cases DOL decided between ${fmtDate(track.from)} and ${fmtDate(track.to)}, ${formatShareOf(track.within7Share, 1)} were decided within a week of the date this method gave them.`}{" "}
           {pastTrack(est.estimatedDate, track) ? "This date is further ahead than any of those, so that check can't say how close it will be. " : null}

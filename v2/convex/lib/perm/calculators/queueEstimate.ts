@@ -156,6 +156,19 @@ export interface MeasuredBucket extends MeasuredRangeRow {
   stuckShare: number | null;
 }
 
+/** How long the cases DOL's queue had passed took to be decided, followed from weekly start days (backtest_queue.py). */
+export interface PassedRange {
+  /** The day by which 8 in 10 of them were decided, counted from the start day; never past the widest range. */
+  lastDay: number;
+  /** Share decided by then, 0 to 1. */
+  share: number;
+  /** Cases followed at least that long. */
+  cases: number;
+  /** Cases on start days the last day wasn't drawn from, and the share of them decided by it. */
+  judged: number;
+  heldShare: number | null;
+}
+
 /** The backtest's measurement of the printed range, as the caveat quotes it. */
 export interface RangeCoverage {
   /** Share of judged cases decided inside the pace rule's range, 0 to 1. */
@@ -172,6 +185,8 @@ export interface RangeCoverage {
   served?: { judged: number; insideShare: number; stuckShare: number } | null;
   /** A date is judged once it is this many days old. */
   judgeDays?: number;
+  /** For a case DOL's queue has passed; absent until it's been measured. */
+  passed?: PassedRange;
 }
 
 /** Below this many cases, the out-of-sample test is too thin to quote. */

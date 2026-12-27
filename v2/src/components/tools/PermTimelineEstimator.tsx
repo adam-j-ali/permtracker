@@ -33,6 +33,7 @@ import {
 import { holidayLine } from "@/lib/caseEstimate";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import type { Pace } from "@/lib/dolPace";
+import { passedRangeText } from "@/lib/rangeCoverage";
 import type { StragglerRates } from "@/lib/stragglerRates";
 import { formatMonth } from "@/lib/dolFormat";
 import { DateInput } from "@/components/forms/DateInput";
@@ -753,12 +754,11 @@ export function PermTimelineEstimator({
               <ExpectedSign w={null} stage="late" today={today} className="mt-3" />{" "}
               {passedMonth && passedMonth.pending > 0 && typeof passedMonth.analystReview === "number" ? (
                 <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                  {`Of the ${passedMonth.pending.toLocaleString("en-US")} cases filed this month still waiting, ${passedMonth.analystReview.toLocaleString("en-US")} ${passedMonth.analystReview === 1 ? "is" : "are"} still in normal review`}
-                  {stragglers
-                    ? `, and DOL is finishing those about ${Math.round(stragglers.dailyRate * 100)}% a day: half within ${stragglers.medianDays} days, eight in ten within ${stragglers.p80Days}.`
-                    : "."}{" "}
+                  {`Of the ${passedMonth.pending.toLocaleString("en-US")} cases filed this month still waiting, ${passedMonth.analystReview.toLocaleString("en-US")} ${passedMonth.analystReview === 1 ? "is" : "are"} still in normal review. `}
                   The rest are at an audit, an RFI or a hold, which the filing month can&apos;t date. Your case
                   number says which yours is, with an estimate for it.
+                  {stragglers ? ` DOL is finishing the ones in review about ${Math.round(stragglers.dailyRate * 100)}% a day.` : null}
+                  {rangeCoverage?.passed ? ` ${passedRangeText(rangeCoverage.passed)}` : null}
                 </p>
               ) : (
                 <p className="mt-3 text-base leading-relaxed text-muted-foreground">

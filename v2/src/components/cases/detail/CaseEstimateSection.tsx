@@ -112,7 +112,7 @@ function rangeCaption(est: Extract<CaseEstimate, { kind: "date" }>): string {
     case "rfi-clock":
       return "going by how RFIs have gone";
     case "stragglers":
-      return "8 in 10 cases behind the queue";
+      return "going by cases DOL had passed";
     default:
       return "";
   }

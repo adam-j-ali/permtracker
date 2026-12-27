@@ -33,6 +33,7 @@ import {
   placeCaseInCohort,
 } from "@/lib/queueForecast";
 import { PERM_PASSED_AHEAD } from "@convex/lib/expectedStage";
+import { passedRangeCaveat } from "@/lib/rangeCoverage";
 import type { StragglerRates } from "@/lib/stragglerRates";
 import type { EstimatorData } from "@/lib/db/estimate";
 
@@ -317,6 +318,9 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
   // 32, and 62% were decided by the rate's date. Once the average's own day is
   // behind it, most of what's left of the month is at a hold, an RFI or an
   // appeal (9% decided by the rate's date), so it gets no date.
+  //
+  // THE LAST DAY IS MEASURED, never read off the rate (Dec 27 2026): the rate treats every case alike, and its own
+  // "eight in ten within 20 days" held 62% of 15,332. Unmeasured, or short of the date itself, no range is printed.
   const s = input.stragglers;
   const passed = est.position === "overdue" && (input.casesAhead ?? 0) <= PERM_PASSED_AHEAD;
   const inReview = canon === "ANALYST REVIEW";
@@ -325,16 +329,18 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
     const at = (n: number) => format(addDays(today, n), "yyyy-MM-dd");
     const passedBy =
       est.monthsBehindFrontier !== null ? Math.abs(est.monthsBehindFrontier) : null;
-    const stillInLine = boundISO(at(s.medianDays), at(1), at(s.p80Days), input.today);
+    const measured = input.rangeCoverage?.passed;
+    const range = measured && measured.lastDay >= s.medianDays ? measured : null;
+    const [earliestDate, latestDate] = range ? boundISO(at(s.medianDays), at(1), at(range.lastDay), input.today) : [null, null];
     return {
       kind: "date",
       modelId: "stragglers",
       estimatedDate: at(s.medianDays),
       modelDate: at(s.medianDays),
-      earliestDate: stillInLine[0],
-      latestDate: stillInLine[1],
+      earliestDate,
+      latestDate,
       // Near words were tested on cases known to be in review.
-      ...(inReview ? { opens: stillInLine[0] } : {}),
+      ...(inReview ? { opens: at(1) } : {}),
       passed,
       totalDays: differenceInCalendarDays(addDays(today, s.medianDays), parseISO(input.filingDate)),
       modelLabel: "Behind DOL's queue",
@@ -342,10 +348,11 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         `DOL's queue ${passedBy ? `passed this filing month ${passedBy} month${passedBy === 1 ? "" : "s"} ago` : "has passed this filing month"}` +
         `${inReview ? ", and this case is still in analyst review" : ". This date is for a case still in analyst review"}. Over the last ${s.windowDays} days DOL decided ` +
         `${s.decided.toLocaleString("en-US")} of the ${s.pool.toLocaleString("en-US")} cases in the same spot, ` +
-        `about ${Math.round(s.dailyRate * 100)}% a day: half within ${s.medianDays} days, eight in ten within ${s.p80Days}.`,
+        `about ${Math.round(s.dailyRate * 100)}% a day. The date is when that pace would reach half of them.`,
       source: "PERM Tracker, from DOL's status for every pending PERM case",
       stage: null,
       caveats: [
+        ...(range ? [passedRangeCaveat(range)] : []),
         inReview
           ? "A case can still leave the line for an audit, a request for information or a hold, and a rate can't see that coming. If the status above changes, this estimate does too."
           : "Without DOL's status for this case, we can't tell whether it's at an audit, a request for information or a hold. Any of them takes longer.",

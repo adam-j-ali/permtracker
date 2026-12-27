@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { expectedStage, PERM_PASSED_AHEAD, permExpected } from "@convex/lib/expectedStage";
 
+import type { RangeCoverage } from "@/lib/perm";
 import { buildCaseEstimate, holidayLine } from "../caseEstimate";
 import type { EstimatorData } from "../db/estimate";
+import { passedRangeCaveat } from "../rangeCoverage";
 import { daysBetween } from "../time";
 
 /**
@@ -86,8 +88,9 @@ describe("buildCaseEstimate", () => {
       expect(width(e)).toBe(60);
       expect(e.earliestDate! <= e.estimatedDate && e.estimatedDate <= e.latestDate!).toBe(true);
     }
-    const stragglers = { dailyRate: 0.01, medianDays: 45, p80Days: 160, windowDays: 28, decided: 300, pool: 1000 };
-    expect(width(at("2025-07-20", "ANALYST REVIEW", { stragglers }))).toBe(60);
+    const stragglers = { dailyRate: 0.01, medianDays: 45, windowDays: 28, decided: 300, pool: 1000 };
+    const rangeCoverage = { passed: { lastDay: 160, share: 0.8, cases: 500, judged: 0, heldShare: null } };
+    expect(width(at("2025-07-20", "ANALYST REVIEW", { stragglers, rangeCoverage }))).toBe(60);
   });
 
   it("gives an analyst-review case the cohort estimate at the median, unshifted", () => {
@@ -188,8 +191,10 @@ describe("a filing month the frontier has already passed", () => {
 describe("a case still in line behind DOL's queue, with the straggler rate", () => {
   const STRAGGLERS = {
     asOf: TODAY, frontierMonth: "2025-09", windowDays: 14, pending: 1242, pool: 4408,
-    decided: 2952, dailyRate: 0.088, medianDays: 8, p80Days: 18,
+    decided: 2952, dailyRate: 0.088, medianDays: 8,
   };
+  const PASSED = { lastDay: 46, share: 0.805, cases: 9012, judged: 3630, heldShare: 0.653 };
+  const COVERAGE = { insideShare: 0.3, judged: 8000, within7Share: 0.8, through: TODAY, passed: PASSED };
 
   it("dates it from how fast DOL is deciding that group, not from the filing month", () => {
     const e = buildCaseEstimate({
@@ -198,16 +203,32 @@ describe("a case still in line behind DOL's queue, with the straggler rate", () 
       isFinal: false,
       estimator: ESTIMATOR,
       stragglers: STRAGGLERS,
+      rangeCoverage: COVERAGE,
       today: TODAY,
     });
     if (e?.kind !== "date") throw new Error("expected a dated estimate");
     expect(e.modelId).toBe("stragglers");
     expect(e.estimatedDate).toBe("2026-09-05"); // today + the median, 8 days
     expect(e.earliestDate).toBe("2026-08-29");
-    expect(e.latestDate).toBe("2026-09-15"); // today + eight in ten, 18 days
+    expect(e.latestDate).toBe("2026-10-13"); // today + the measured last day, 46 days
     expect(e.basis).toContain("2,952 of the 4,408");
     expect(expectedStage(permExpected(e), TODAY)).toBe("late"); // DOL's queue has passed it
     expect(e.estimatedDate > TODAY).toBe(true);
+  });
+
+  it("prints no range, and claims no share, until the last day is measured or when it falls short of the date", () => {
+    const at = (rangeCoverage: RangeCoverage | null) => {
+      const e = buildCaseEstimate({ filingDate: "2024-11-05", status: "ANALYST REVIEW", isFinal: false, estimator: ESTIMATOR, stragglers: STRAGGLERS, rangeCoverage, today: TODAY });
+      if (e?.kind !== "date") throw new Error("expected a dated estimate");
+      return e;
+    };
+    const { passed, ...unmeasured } = COVERAGE;
+    for (const e of [at(null), at(unmeasured), at({ ...COVERAGE, passed: { ...passed, lastDay: STRAGGLERS.medianDays - 1 } })]) {
+      expect([e.estimatedDate, e.earliestDate, e.latestDate]).toEqual(["2026-09-05", null, null]);
+      expect(e.caveats).toHaveLength(1);
+      expect(expectedStage(permExpected(e), TODAY)).toBe("late");
+    }
+    expect(at(COVERAGE).caveats[0]).toBe(passedRangeCaveat(PASSED));
   });
 
   it("prefers the rate to DOL's published average, even while that average still names a future day", () => {

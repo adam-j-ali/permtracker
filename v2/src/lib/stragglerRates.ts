@@ -23,7 +23,6 @@ export interface StragglerRates {
   decided: number;
   dailyRate: number;
   medianDays: number;
-  p80Days: number;
 }
 
 /** Older than this, the measurement is not today's. The sweep runs nightly. */
@@ -44,7 +43,6 @@ export function parseStragglerRates(json: string, today: string): StragglerRates
     typeof d.frontierMonth !== "string" ||
     typeof d.dailyRate !== "number" ||
     typeof d.medianDays !== "number" ||
-    typeof d.p80Days !== "number" ||
     typeof d.decided !== "number"
   ) {
     return null;
@@ -52,7 +50,7 @@ export function parseStragglerRates(json: string, today: string): StragglerRates
   const age = daysBetween(d.asOf, today);
   if (!Number.isFinite(age) || age > MAX_AGE_DAYS || age < 0) return null;
   if (d.decided < MIN_DECIDED || !(d.dailyRate > 0 && d.dailyRate < 1)) return null;
-  if (!(d.medianDays >= 1 && d.p80Days >= d.medianDays)) return null;
+  if (!(d.medianDays >= 1)) return null;
   return {
     asOf: d.asOf,
     frontierMonth: d.frontierMonth,
@@ -62,6 +60,5 @@ export function parseStragglerRates(json: string, today: string): StragglerRates
     decided: d.decided,
     dailyRate: d.dailyRate,
     medianDays: d.medianDays,
-    p80Days: d.p80Days,
   };
 }

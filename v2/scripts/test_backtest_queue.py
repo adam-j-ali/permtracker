@@ -8,7 +8,8 @@ from datetime import datetime, timedelta
 from lib_sqlite_shim import SqliteTurso
 import ingest_case_status_direct as core
 from backtest_queue import (rfi_followups, ET, HORIZON_BUCKETS, MAX_BAND_DAYS, ATTORNEY_SLOW_DAYS, bound_range, rfi_clock, rfi_dates, survival_pct, RANGE_MIN_DECIDED, RANGE_ORIGINS_KEPT, Record, band, coverage,
-                            days_in_month, is_final_status, near_set, passed_section, predict, printed, range_model,
+                            days_in_month, is_final_status, near_set, PASSED_AHEAD, passed_group, passed_last_day,
+                            passed_range, passed_section, predict, printed, range_model,
                             range_samples, rival_c, score, score_floor, served_coverage, served_range,
                             straggler_rate)
 
@@ -236,6 +237,35 @@ for i in range(300):
                    "decided": dec, "decidedTo": "CERTIFIED" if dec else None})
 check(survival_pct([(start, start + timedelta(days=5))] * 60, asof, 50) == 5, "the day half the watched starts had ended")
 check(survival_pct([(start, None)] * 10, asof, 50) is None, "too few watched: no reading")
+
+# ---- the last day of a case DOL's queue has passed ------------------------------
+import re
+ts = (pathlib.Path(__file__).resolve().parent.parent / "convex/lib/expectedStage.ts").read_text()
+check(int(re.search(r"PERM_PASSED_AHEAD = ([\d_]+)", ts).group(1)) == PASSED_AHEAD, "the site's own count of cases ahead")
+s0 = date(2026, 9, 14)
+line = [{"cn": cn, "fd": "2025-11-04", "m": m, "st0": st} for cn, m, st in
+        (("in", "2025-11", "ANALYST REVIEW"), ("front", "2025-12", "ANALYST REVIEW"), ("rfi", "2025-11", "RFI ISSUED"),
+         ("far", "2025-11", "ANALYST REVIEW"), ("gone", "2025-11", "ANALYST REVIEW"), ("after", "2025-11", "ANALYST REVIEW"))]
+grp = passed_group(line, {"in": s0 + timedelta(days=3), "gone": s0, "after": s0 + timedelta(days=60)}, {"gone": "WITHDRAWN"},
+                   {"in": 5, "front": 5, "far": PASSED_AHEAD + 1, "gone": 5, "after": 5}, "2025-12", s0 + timedelta(days=50))
+check(grp == {"in": s0 + timedelta(days=3), "after": None},
+      "followed: in line, passed and near the front; a withdrawal is out, a decision after END hasn't come")
+check(passed_group(line, {}, {}, {"in": 5}, None, s0) == {}, "no month from DOL, nobody has been passed")
+def week(t, *days):
+    return (t, {f"{t}-{i}": t + timedelta(days=d) if d is not None else None for i, d in enumerate(days)})
+# 100 followed 70 days: 60 decided by day 5, 25 more by day 40, 15 still waiting. 8 in 10 is day 40.
+one = week(s0, *([5] * 60 + [40] * 25 + [None] * 15))
+check(passed_last_day([one], s0 + timedelta(days=70)) == (40, 0.85), "the day 8 in 10 of the followed cases were decided")
+check(passed_last_day([one], s0 + timedelta(days=30)) is None, "nobody followed that far yet: no last day")
+slow = week(s0, *([5] * 60 + [None] * 40))
+check(passed_last_day([slow], s0 + timedelta(days=70)) == (MAX_BAND_DAYS, 0.6), "never past the widest range, with its own share")
+two = week(s0 + timedelta(days=49), *([10] * 50 + [45] * 50))
+pr = passed_range([one, two], s0 + timedelta(days=91))
+check(pr["judged"] == 100 and pr["heldShare"] == 0.5, "the second week is judged by the day the first week gave it: 40")
+# Day 40 is 135 of 200 over both; the second week has been followed 42 days, so from day 43 the first speaks alone.
+check((pr["lastDay"], pr["share"]) == (43, 0.85), "today's day counts each week only as far as it's been followed")
+check(pr["cases"] == 100, "only the cases followed that far are counted")
+check(passed_range([week(s0, *([5] * 60 + [None] * 40))], s0 + timedelta(days=30)) is None, "too short a record prints none")
 clk = rfi_clock(follow, asof)
 check(clk and clk["leaveDays"]["p50"] == 31, "cases leave RFI on day 31 of our record")
 check(clk and clk["afterLeaveDays"]["p50"] in (4, 5), "decided a few days after leaving")

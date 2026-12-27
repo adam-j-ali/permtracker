@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
+import { passedRangeText } from "@/lib/rangeCoverage";
 import { PermTimelineEstimator } from "../PermTimelineEstimator";
 
 /**
@@ -16,7 +17,11 @@ import { PermTimelineEstimator } from "../PermTimelineEstimator";
 const FRONTIER = { analystQueueMonth: "2025-09", officialAvgDays: 372, asOf: "2026-08-20" };
 const STRAGGLERS = {
   asOf: "2026-08-18", frontierMonth: "2025-09", windowDays: 14, pending: 863, pool: 2960,
-  decided: 1944, dailyRate: 0.081, medianDays: 9, p80Days: 20,
+  decided: 1944, dailyRate: 0.081, medianDays: 9,
+};
+const COVERAGE = {
+  insideShare: 0.3, judged: 8000, within7Share: 0.8, through: "2026-08-17",
+  passed: { lastDay: 46, share: 0.805, cases: 9012, judged: 3630, heldShare: 0.653 },
 };
 const MONTHS = [
   { filingMonth: "2025-08", total: 9000, pending: 1041, decided: 7959, decidedPct: 88, analystReview: 527 },
@@ -42,13 +47,13 @@ function renderPassed(extra: Record<string, unknown> = {}) {
 
 describe("a filing month DOL's queue has passed", () => {
   it("gives no filing-month date, and states the split and the measured rate", () => {
-    renderPassed({ stragglers: STRAGGLERS });
+    renderPassed({ stragglers: STRAGGLERS, rangeCoverage: COVERAGE });
     expect(screen.queryByText(/^Around /)).toBeNull();
     expect(screen.queryByText(/Likely decision window/)).toBeNull();
     expect(screen.queryByText(/How this was worked out/)).toBeNull();
     const line = screen.getByText(/cases filed this month still waiting/);
-    expect(line.textContent).toContain("Of the 1,041 cases filed this month still waiting, 527 are still in normal review");
-    expect(line.textContent).toContain("about 8% a day: half within 9 days, eight in ten within 20");
+    expect(line.textContent).toContain("Of the 1,041 cases filed this month still waiting, 527 are still in normal review. The rest");
+    expect(line.textContent).toContain(`about 8% a day. ${passedRangeText(COVERAGE.passed)}`);
     expect(screen.getByRole("link", { name: /Check your case number/ })).toBeTruthy();
   });
 

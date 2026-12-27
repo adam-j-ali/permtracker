@@ -488,6 +488,7 @@ export {
   type RangeNote,
   type EstimateNote,
   type ModelFacts,
+  type PassedRange,
   type RangeCoverage,
   type MeasuredBucket,
   type QueueEstimate,
