@@ -693,7 +693,10 @@ export function generateClosureTitle(violation: DeadlineViolation): string {
 // ============================================================================
 
 /** The title of the notice that a case can be closed. */
-export const CLOSURE_HINT_TITLE = "This case can be closed";
+export const CLOSURE_HINT_TITLES = {
+  firm: "This case can be closed",
+  own: "The wage determination on this case has ended",
+} as const;
 
 /**
  * Whether to tell a person their open case can be closed: auto-close is their own setting, off unless they turn it on
@@ -717,7 +720,20 @@ export function closureHintKey(violation: DeadlineViolation, caseData: CaseDataF
   return `${violation.type}:${caseData.pwdExpirationDate ?? ""}`;
 }
 
-/** The notice's words: why the case can be closed, and the two ways to act. */
-export function closureHintMessage(violation: DeadlineViolation): string {
-  return `${violation.reason} The case can be closed. Close it from its page, or turn on auto-close in Settings and cases like it close on their own.`;
+/**
+ * Why the case can be closed. On a person's own case it says who to ask: their employer and its law firm file, and a
+ * day may only be missing from the case.
+ */
+export function closureReason(violation: DeadlineViolation, caseData: Pick<CaseDataForEnforcement, "pwdExpirationDate">, own: boolean): string {
+  if (!own) return violation.reason;
+  const missed = violation.type === "eta9089_expired" ? "no I-140 was filed while the PERM was valid" : "no PERM was filed in time";
+  const ended = caseData.pwdExpirationDate ? ` on ${day(caseData.pwdExpirationDate)}` : "";
+  return `By the days on your case, the wage determination ended${ended} and ${missed}. If a day is missing or wrong, change it. If they're right, your employer needs a new wage determination, so ask your law firm.`;
+}
+
+/** The notice's words: the reason above, and what can be done about it. */
+export function closureHintMessage(reason: string, own: boolean): string {
+  return own
+    ? `${reason} If the case is over, you can close it from its page.`
+    : `${reason} The case can be closed. Close it from its page, or turn on auto-close in Settings and cases like it close on their own.`;
 }

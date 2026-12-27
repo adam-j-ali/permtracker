@@ -20,6 +20,7 @@ import { handleOperationError } from "@/lib/errors";
 import { analytics } from "@/lib/analytics";
 import {
   closureHint,
+  closureReason,
   mapCaseToEnforcementData,
   type CaseDataForEnforcement,
 } from "@convex/lib/deadlineEnforcementHelpers";
@@ -31,6 +32,7 @@ import {
 export function caseClosureHint(
   caseData: CaseDataForEnforcement & { isSample?: boolean },
   profile: { autoDeadlineEnforcementEnabled?: boolean; timezone?: string } | null | undefined,
+  own = false,
 ): string | null {
   if (!profile || caseData.isSample === true) return null;
   const violation = closureHint(
@@ -39,10 +41,11 @@ export function caseClosureHint(
     undefined,
     profile.timezone || undefined,
   );
-  return violation ? violation.reason : null;
+  return violation ? closureReason(violation, caseData, own) : null;
 }
 
-export function ClosureHint({ caseId, reason }: { caseId: Id<"cases">; reason: string }) {
+/** `own` is the person's own case: they can close it, and their Settings holds no auto-close to turn off again. */
+export function ClosureHint({ caseId, reason, own = false }: { caseId: Id<"cases">; reason: string; own?: boolean }) {
   const closeCase = useMutation(api.deadlineEnforcement.closeExpiredCase);
   const updateProfile = useMutation(api.users.updateUserProfile);
   const enforce = useMutation(api.deadlineEnforcement.checkAndEnforceDeadlines);
@@ -81,17 +84,19 @@ export function ClosureHint({ caseId, reason }: { caseId: Id<"cases">; reason: s
 
   return (
     <section aria-label="This case can be closed">
-      <CaveatBox title="The wage determination has expired">
+      <CaveatBox title={own ? "The wage determination has ended" : "The wage determination has expired"}>
         <p>
-          {reason} You can close this case now, or turn on auto-close so cases like it close on their own.
+          {reason} {own ? "If this case is over, you can close it." : "You can close this case now, or turn on auto-close so cases like it close on their own."}
         </p>{" "}
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" className="min-h-11" onClick={handleClose} disabled={busy !== null}>
+          <Button type="button" variant={own ? "outline" : "default"} className="min-h-11" onClick={handleClose} disabled={busy !== null}>
             {busy === "close" ? "Closing…" : "Close case"}
           </Button>{" "}
-          <Button type="button" variant="outline" className="min-h-11" onClick={handleAutoClose} disabled={busy !== null}>
-            {busy === "auto" ? "Turning on…" : "Turn on auto-close"}
-          </Button>
+          {own ? null : (
+            <Button type="button" variant="outline" className="min-h-11" onClick={handleAutoClose} disabled={busy !== null}>
+              {busy === "auto" ? "Turning on…" : "Turn on auto-close"}
+            </Button>
+          )}
         </div>
       </CaveatBox>
     </section>

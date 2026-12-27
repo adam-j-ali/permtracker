@@ -16,20 +16,21 @@ import type { Id } from "../_generated/dataModel";
 import { getTodayInTimezone } from "../lib/perm/deadlines/timezones";
 import { addDays, formatISO } from "../../test-utils/dashboard-fixtures";
 import { buildDefaultProfile } from "../lib/userDefaults";
-import { closureHint, mapCaseToEnforcementData } from "../lib/deadlineEnforcementHelpers";
+import { MANAGING_ROLE, OWN_CASE_ROLE } from "../lib/audience";
+import { CLOSURE_HINT_TITLES, closureHint, mapCaseToEnforcementData } from "../lib/deadlineEnforcementHelpers";
 
 type T = ReturnType<typeof createTestContext>;
 
 const day = (n: number) => formatISO(addDays(new Date(getTodayInTimezone("America/New_York") + "T00:00:00Z"), n));
 
-async function account(t: T, name: string, autoClose: boolean) {
+async function account(t: T, name: string, autoClose: boolean, jobTitle: string = MANAGING_ROLE) {
   const authT = await createAuthenticatedContext(t, name);
   const userId = authT.userId as Id<"users">;
   const email = `${name.toLowerCase().replace(/\s/g, ".")}@example.com`;
   await t.run(async (ctx) => {
     await ctx.db.patch(userId, { email });
     await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email, emailVerified: email });
-    await ctx.db.insert("userProfiles", { ...buildDefaultProfile(userId), autoDeadlineEnforcementEnabled: autoClose });
+    await ctx.db.insert("userProfiles", { ...buildDefaultProfile(userId), autoDeadlineEnforcementEnabled: autoClose, jobTitle });
   });
   return { authT, userId };
 }
@@ -52,7 +53,7 @@ const hintsOf = (t: T, userId: Id<"users">) =>
         .query("notifications")
         .withIndex("by_user_and_unread", (q) => q.eq("userId", userId).eq("isRead", false))
         .collect()
-    ).filter((n) => n.title === "This case can be closed"),
+    ).filter((n) => n.title === CLOSURE_HINT_TITLES.firm),
   );
 
 const emailsQueued = (t: T) =>
@@ -128,6 +129,18 @@ describe("the closure hint", () => {
     });
     await runHintPass(t);
     expect(await hintsOf(t, userId)).toHaveLength(0);
+  });
+
+  it("tells someone waiting on their own case in their own words, and names no setting their side doesn't have", async () => {
+    const t = createTestContext();
+    const { authT, userId } = await account(t, "Waiting Person", false, OWN_CASE_ROLE);
+    await authT.mutation(api.cases.create, expired());
+    await finishScheduledFunctions(t);
+    await runHintPass(t);
+    const told = await t.run(async (ctx) => (await ctx.db.query("notifications").withIndex("by_user_and_unread", (q) => q.eq("userId", userId).eq("isRead", false)).collect()).filter((n) => n.title.endsWith(CLOSURE_HINT_TITLES.own)));
+    expect(told).toHaveLength(1);
+    expect(told[0]!.message).toMatch(/^By the days on your case/);
+    expect(told[0]!.message).not.toMatch(/auto-close|PWD|ETA 9089/);
   });
 
   it("leaves no notice when auto-close is on (the morning run closes the case), nor for the sample case", async () => {
