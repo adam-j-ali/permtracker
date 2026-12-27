@@ -1744,14 +1744,20 @@ def _enough_people(rows: list[dict]) -> bool:
     return len(people) >= ASYLUM_RULES["minPeople"] and all(len(people - own) >= ASYLUM_RULES["minOutside"] for own in held_by.values())
 
 
+def _rounded(count: int) -> int:
+    """A count as it's stored and printed, "this many or more": down to a multiple of `countsTo`, so one report added or
+    taken back under an edge changes no number anywhere."""
+    return count - count % ASYLUM_RULES["countsTo"]
+
+
 def _marks(rows: list[dict], inputs: tuple[str, ...]) -> list[str]:
     """The mark of each fact these rows give a figure made from `inputs` (asylumFactMarks in convex/caseFigures.ts)."""
     return sorted({m for r in rows for i in inputs for m in r["factMarks"][i]})
 
 
 def _asylum_wait(rows: list[dict], wait: str, *at: str) -> dict | None:
-    """The median in whole weeks over one wait a person, how many people that is and the marks it `held`, or None where it
-    may not show. Every row of theirs is held, the one counted or not, so that which one was counted is never seen. `at`
+    """The median in whole weeks over one wait a person, how many people or more that is and the marks it `held`, or None where
+    it may not show. Every row of theirs is held, the one counted or not, so that which one was counted is never seen. `at`
     names what else the figure reads of a row (its office). A row with no mark for something used counts for nothing: a
     figure holding it couldn't be taken down once it left."""
     used = (wait, *at)
@@ -1759,7 +1765,7 @@ def _asylum_wait(rows: list[dict], wait: str, *at: str) -> dict | None:
     people = _asylum_people(took)
     if not people:
         return None
-    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in _one_each(took)) / 7), "people": people, "held": _marks(took, used)}
+    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in _one_each(took)) / 7), "people": _rounded(people), "held": _marks(took, used)}
 
 
 def _one_each(rows: list[dict]) -> list[dict]:
@@ -1772,7 +1778,7 @@ def _one_each(rows: list[dict]) -> list[dict]:
 
 
 def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[dict | None, int]:
-    """How the cases ended, one decision a person, and how many the last published version held. A new version is published only
+    """How the cases ended, one decision a person, and the rounded total the last published version gave. A new version is published only
     once the count has moved far enough from that one, up or down, so one report shared or removed never shows as one
     changed number. Until then the published counts stay, or stay away once a decision they held has left (`_still_held`)."""
     ended = [r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES and "outcome" in r["factMarks"]]
@@ -1781,9 +1787,10 @@ def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[di
     total, last = len(decided), int(stored.get("lastDecisions") or 0)
     if total < ASYLUM_RULES["minDecisions"] or not _asylum_people(decided):
         return None, last
-    if last and abs(total - last) < ASYLUM_RULES["minDecisionsMoved"]:
+    told = _rounded(total)
+    if last and abs(told - last) < ASYLUM_RULES["minDecisionsMoved"]:
         return stored.get("outcomes"), last
-    return {"asOf": today.isoformat(), **count, "held": _marks(ended, ("outcome",))}, total
+    return {"asOf": today.isoformat(), **{o: _rounded(n) for o, n in count.items()}, "total": told, "held": _marks(ended, ("outcome",))}, told
 
 
 def _still_held(published: dict, here: set[str]) -> dict:

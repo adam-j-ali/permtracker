@@ -52,7 +52,7 @@ def decided(granted: int, referred: int, denied: int) -> list[dict]:
 
 print("the numbers, as approved")
 check({k: v for k, v in rs.ASYLUM_RULES.items() if k != "_"} ==
-      {"minPeople": 5, "minOutside": 4, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7},
+      {"minPeople": 5, "minOutside": 4, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7, "countsTo": 5},
       "5 people, 4 of them outside any one account, 20 decisions, 5 decisions up or down, 7 days")
 
 print("the waits")
@@ -87,7 +87,7 @@ for n in (5, 30):
     short = rs.asylum_view(firm + kept(people(outside - 1, 101), 2), DAY, None) if outside > 1 else alone
     check(short["all"] == [], "nor one person short of enough outside it")
     enough = rs.asylum_view(firm + [c for i in range(outside) for c in kept(people(1, 101 + i), 2 + i)], DAY, None)
-    check(enough["all"][0]["people"] == n + outside and len(enough["offices"]) == 1, "with enough people outside it, every one of its cases counts")
+    check(enough["all"][0]["people"] == (n + outside) // 5 * 5 and len(enough["offices"]) == 1, "with enough people outside it, every one of its cases counts")
 check(shown(rs.asylum_view(kept(people(4), 1) + kept(people(1, 101), 2), DAY, None)) == {"all": [], "offices": [], "outcomes": None}, "4 cases of one account and 1 stranger's show nothing")
 shared_out = [{**c, "heldBy": [1, 2 + i]} for i, c in enumerate(people(5))]
 check(rs.asylum_view(shared_out, DAY, None)["all"] == [], "nor when each of its clients keeps the case too")
@@ -104,7 +104,7 @@ check(rs.asylum_view([{**c, "heldBy": [c["person"]]} for c in people(5)], DAY, N
 print("once a week")
 check(rs.asylum_view(people(9), DAY + WEEK - dt.timedelta(days=1), five) == five, "six days on, nothing moves whatever came in")
 later = rs.asylum_view(people(9), DAY + WEEK, five)
-check(later["builtOn"] == (DAY + WEEK).isoformat() and later["all"][0]["people"] == 9, "on the seventh day it's worked out again")
+check(later["builtOn"] == (DAY + WEEK).isoformat() and later["all"][0]["people"] == 5 and later["all"][0]["held"] != five["all"][0]["held"], "on the seventh day it's worked out again")
 nine = rs.asylum_view(people(9), DAY, None)
 gone = rs.asylum_view(people(8), DAY + WEEK, nine)
 check(gone == rs.asylum_view(people(8), DAY + WEEK, None) and shown(gone)["all"] != shown(nine)["all"], "a removed timeline is in no wait's median or count by then")
@@ -117,7 +117,7 @@ NONE = {"all": [], "offices": [], "outcomes": None}
 whole = [row(i, "miami" if i <= 5 else "newark", ("granted", "referred", "denied")[i % 3], filedToInterview=700 + i, filedToDecision=800 + i) for i in range(1, 21)]
 only_interview = row(21, filedToInterview=900)
 full = rs.asylum_view([*whole, only_interview], DAY, None)
-check([w["people"] for w in full["all"]] == [21, 20] and len(full["offices"]) == 2 and full["outcomes"] is not None, "the version published holds every kind of figure")
+check([w["people"] for w in full["all"]] == [20, 20] and len(full["offices"]) == 2 and full["outcomes"] is not None, "the version published holds every kind of figure")
 check(shown(rs.asylum_view([only_interview, *whole], NEXT_DAY, full)) == shown(full), "all of it stays while everything it held is here")
 left = rs.asylum_view(whole, NEXT_DAY, full)
 check([w["id"] for w in left["all"]] == ["filedToDecision"], "a case that told one wait takes down that wait and no other")
@@ -172,18 +172,41 @@ def guessing(person) -> list:
 
 check(guessing(1) == guessing(99) and len(guessing(1)) == 5, f"a guess matched to a person takes down what one matched to nobody does: {guessing(1)}")
 
+print("rounded down to fives")
+
+
+def alike(n: int) -> list[dict]:
+    return [row(i, filedToInterview=700, filedToDecision=800, outcome="granted") for i in range(n)]
+
+
+def numbers(x) -> list[int]:
+    """Every count a stored version holds: all its numbers but the weeks."""
+    if isinstance(x, dict):
+        return [n for k, v in x.items() if k not in ("weeks", "held") for n in numbers(v)]
+    if isinstance(x, list):
+        return [n for v in x for n in numbers(v)]
+    return [x] if isinstance(x, int) else []
+
+
+ten, eleven = (rs.asylum_view(alike(n), DAY, None) for n in (21, 22))
+check(shown(ten) == shown(eleven) and ten["lastDecisions"] == eleven["lastDecisions"], "one report more under an edge changes nothing that's published")
+check(numbers(eleven) and all(n % 5 == 0 for n in numbers(eleven)), f"and no exact count is stored: {sorted(set(numbers(eleven)))}")
+odd = rs.asylum_view(decided(12, 7, 4), DAY, None)
+check((odd["outcomes"]["granted"], odd["outcomes"]["referred"], odd["outcomes"]["denied"], odd["outcomes"]["total"], odd["lastDecisions"]) == (10, 5, 0, 20, 20)
+      and odd["all"][0]["people"] == 20, "12, 7 and 4 of 23 are stored as 10, 5, 0 of 20")
+
 print("how cases ended")
 check(rs.asylum_view(decided(10, 5, 4), DAY, None)["outcomes"] is None, "19 decisions show nothing")
 first = rs.asylum_view(decided(10, 6, 4), DAY, None)
-check(shown(first)["outcomes"] == {"asOf": DAY.isoformat(), "granted": 10, "referred": 6, "denied": 4}, "20 show as counts")
+check(shown(first)["outcomes"] == {"asOf": DAY.isoformat(), "granted": 10, "referred": 5, "denied": 0, "total": 20}, "20 show as counts, each rounded down to fives")
 check(not any("outcome" in json.dumps(o) for o in first["offices"]), "never by office")
 second = rs.asylum_view(decided(14, 6, 4), DAY + WEEK, first)
 check(second["outcomes"] == first["outcomes"] and second["builtOn"] != first["builtOn"], "4 more a week later leave the published counts as they were")
 third = rs.asylum_view(decided(14, 7, 4), DAY + 2 * WEEK, second)
-check(third["outcomes"]["granted"] == 14 and third["outcomes"]["referred"] == 7, "5 more, counted from the version published, make a new one")
-many = rs.asylum_view(decided(20, 6, 4), DAY, None)
-check(rs.asylum_view(decided(16, 6, 4), DAY + WEEK, many)["outcomes"] is None, "4 removed keep the counts away past the week, since new ones would show those 4")
-check(rs.asylum_view(decided(15, 6, 4), DAY + WEEK, many)["outcomes"]["granted"] == 15, "5 removed make a new version without them")
+check((third["outcomes"]["total"], third["outcomes"]["granted"], third["outcomes"]["referred"]) == (25, 10, 5), "a total over the next five makes a new one")
+many = rs.asylum_view(decided(24, 6, 4), DAY, None)
+check(rs.asylum_view(decided(20, 6, 4), DAY + WEEK, many)["outcomes"] is None, "removals inside the total's five keep the counts away past the week")
+check(rs.asylum_view(decided(19, 6, 4), DAY + WEEK, many)["outcomes"]["granted"] == 15, "under it, a new version goes without them")
 under = rs.asylum_view(decided(9, 6, 4), DAY + WEEK, first)
 check(under["outcomes"] is None, "removals under 20 take the counts away")
 back = rs.asylum_view(decided(11, 6, 4), DAY + 2 * WEEK, under)
@@ -193,7 +216,7 @@ three = [told_by(f"another-{o}", row(0, office=None, outcome=o, filedToDecision=
 check(rs.asylum_view(decided(10, 6, 3) + three, DAY, None)["outcomes"] is None, "one person's four decisions are one of the 20, so 19 people still show nothing")
 fullest = [told_by("the fullest", row(0, office=None, outcome="denied", filedToInterview=500, filedToDecision=900)), *three]
 one_each = rs.asylum_view(decided(10, 6, 4) + fullest, DAY, None)["outcomes"]
-check((one_each["granted"], one_each["referred"], one_each["denied"]) == (9, 6, 5), "and it's the one that tells most")
+check((one_each["granted"], one_each["referred"], one_each["denied"]) == (5, 5, 5), "and it's the one that tells most")
 check({"the fullest:outcome", *(f"another-{o}:outcome" for o in rs.ASYLUM_OUTCOMES)} <= set(one_each["held"]),
       "and every telling of theirs is held, so taking any back takes the counts down, counted or not")
 

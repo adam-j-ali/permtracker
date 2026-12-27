@@ -145,7 +145,7 @@ check(waits(ap.joined([], FIVE)) == [("filedToInterview", 5)], "five people's po
 check(waits(ap.joined([], FIVE[:4])) == [], "four don't")
 mixed = ap.joined([site(i) for i in range(4)], [told(i) for i in range(4)] + [told(i, "telegram") for i in range(5, 9)])
 check(len(mixed) == 12 and waits(mixed) == [], "four from each of three places don't: they could be the same four people")
-check(waits(ap.joined([site(i) for i in range(5)], [told(9)])) == [("filedToInterview", 6)], "once one place is enough alone, the rest join it")
+check(waits(ap.joined([site(i) for i in range(5)], [told(9)])) == [("filedToInterview", 5)], "once one place is enough alone, the rest join it")
 same_days = [told(i) for i in range(5)] + [{**told(i, "telegram"), "office": None} for i in range(5)]
 check(len({r["person"] for r in ap.joined([], same_days)}) == 5, "a case posted in two places is one person's")
 row = ap.joined([], [told(0)])[0]

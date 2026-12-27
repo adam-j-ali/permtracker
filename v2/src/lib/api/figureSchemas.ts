@@ -790,7 +790,7 @@ export const UscisAsylumSchema = z
                 id: asylumStepId,
                 label: z.string().describe("The step in words."),
                 medianWeeks: count("The middle wait in whole weeks, over everyone reported with both days."),
-                people: count("How many people it's over: five or more."),
+                people: count("How many people or more it's over, rounded down to fives."),
               })
               .describe("One step."),
           )
@@ -809,10 +809,10 @@ export const UscisAsylumSchema = z
         outcomes: z
           .looseObject({
             asOf: day("The day these were counted"),
-            decisions: count("Decisions reported: 20 or more."),
-            granted: count("Granted."),
-            referredToJudge: count("Sent to an immigration judge."),
-            denied: count("Denied."),
+            decisions: count("Decisions reported, rounded down to fives: that many or more, 20 at least."),
+            granted: count("Granted: that many or more, rounded down to fives, so 0 is fewer than five."),
+            referredToJudge: count("Sent to an immigration judge, rounded the same way."),
+            denied: count("Denied, rounded the same way."),
           })
           .nullable()
           .describe("How the reported cases ended, at every office together. Only the cases people reported, so never a grant rate. Null under 20 decisions."),

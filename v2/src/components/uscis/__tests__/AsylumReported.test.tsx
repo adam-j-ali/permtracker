@@ -11,14 +11,14 @@ vi.mock("@/components/community/ShareTimeline", () => ({ ShareTimeline: ({ road 
 const FIGURES: AsylumFigures = {
   builtOn: "2027-01-04",
   all: [
-    { id: "filedToFingerprints", label: "Filing to fingerprints", weeks: 5, people: 31 },
-    { id: "filedToInterview", label: "Filing to interview", weeks: 103, people: 24 },
+    { id: "filedToFingerprints", label: "Filing to fingerprints", weeks: 5, people: 30 },
+    { id: "filedToInterview", label: "Filing to interview", weeks: 103, people: 20 },
   ],
   offices: [
     { id: "newark", name: "Newark, NJ", waits: { filedToFingerprints: 4, filedToInterview: 98 } },
     { id: "miami", name: "Miami, FL", waits: { filedToFingerprints: 6 } },
   ],
-  outcomes: { asOf: "2027-01-04", granted: 10, referred: 9, denied: 2, total: 21 },
+  outcomes: { asOf: "2027-01-04", granted: 10, referred: 5, denied: 0, total: 20 },
 };
 const text = () => document.body.textContent ?? "";
 
@@ -33,8 +33,8 @@ describe("AsylumReported", () => {
 
   it("gives everyone's waits with their count, and an office's with none", () => {
     render(<AsylumReported figures={FIGURES} />);
-    expect(text()).toContain("Among the 24 people whose reports give both days, half had their asylum interview within 103 weeks");
-    expect(text()).toContain("about 24 months, 24 people");
+    expect(text()).toContain("Among the 20 or more people whose reports give both days, half had their asylum interview within 103 weeks");
+    expect(text()).toContain("about 24 months, 20 or more people");
     expect(text()).toContain("over every report since the first one");
     const newark = screen.getByRole("row", { name: /Newark/ });
     expect(within(newark).getAllByRole("cell").map((c) => c.textContent?.trim())).toEqual(["4", "98"]);
@@ -44,9 +44,9 @@ describe("AsylumReported", () => {
 
   it("counts how cases ended, a case sent to a judge apart from a denial, and never as a rate", () => {
     render(<AsylumReported figures={FIGURES} />);
-    expect(text()).toContain("21 decisions at all asylum offices together");
-    expect(screen.getByText("Sent to an immigration judge").nextElementSibling?.textContent).toBe("9");
-    expect(screen.getByText("Denied").nextElementSibling?.textContent).toBe("2");
+    expect(text()).toContain("20 or more decisions at all asylum offices together");
+    expect(screen.getByText("Sent to an immigration judge").nextElementSibling?.textContent).toBe("5 or more");
+    expect(screen.getByText("Denied").nextElementSibling?.textContent).toBe("Fewer than 5");
     expect(text()).not.toMatch(/%|grant rate|chance|odds/i);
   });
 

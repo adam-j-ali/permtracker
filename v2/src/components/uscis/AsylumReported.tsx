@@ -2,8 +2,9 @@ import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { ASYLUM_FIGURE_RULES, ASYLUM_WAIT_LABELS, type AsylumFigures } from "@/lib/asylumFigures";
+import { ASYLUM_FIGURE_RULES, ASYLUM_WAIT_LABELS, orMore, type AsylumFigures } from "@/lib/asylumFigures";
 import { formatInt } from "@/lib/format";
+import { upperFirst } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { ASYLUM_REPORTED_ID, AsylumWaitBars, BarRow, interviewSentence } from "./AsylumWaits";
@@ -103,11 +104,11 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
         <>
           <h3 className="mt-8 font-heading text-lg font-bold">How the reported cases ended</h3>{" "}
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-            {`${formatInt(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are only the cases people reported, so they don't say how often asylum is granted.`}
+            {`${orMore(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are only the cases people reported, so they don't say how often asylum is granted.`}
           </p>{" "}
           <dl className="mt-4 max-w-2xl space-y-3">
             {OUTCOMES.map((o) => (
-              <BarRow key={o.id} name={o.label} figure={formatInt(outcomes[o.id])} width={(outcomes[o.id] / Math.max(1, most)) * 100} fill={o.fill} />
+              <BarRow key={o.id} name={o.label} figure={upperFirst(orMore(outcomes[o.id]))} width={(outcomes[o.id] / Math.max(1, most)) * 100} fill={o.fill} />
             ))}
           </dl>
         </>
