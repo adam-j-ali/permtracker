@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import type { ReactNode } from "react";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -8,8 +9,8 @@ import { cn } from "@/lib/utils";
 export interface PictureStop {
   picture: BoldPictureName;
   words: string;
-  /** One short line under the words: who does it, what has to hold. */
-  note?: string;
+  /** One short line under the words: who does it, what has to hold, or a live figure. */
+  note?: ReactNode;
 }
 
 /** How a list of stops stands, by how many there are. `line` joins the pictures down a column, `arrow` across a row. */
@@ -50,9 +51,12 @@ const SHAPES = {
 const PHONE_CHARACTERS = 45;
 const NOTE_LINES = 4;
 
+/** A note a caller built has no length to read here, so it counts as a long one. */
+const lengthOf = (note: ReactNode) => (typeof note === "string" ? note.length : note ? PHONE_CHARACTERS * NOTE_LINES : 0);
+
 function shapeOf(stops: readonly PictureStop[]) {
   if (stops.length > 4) return SHAPES.down;
-  const longest = Math.max(0, ...stops.map((s) => s.note?.length ?? 0));
+  const longest = Math.max(0, ...stops.map((s) => lengthOf(s.note)));
   return stops.length <= 3 && longest * stops.length <= PHONE_CHARACTERS * NOTE_LINES ? SHAPES.row : SHAPES.fold;
 }
 
