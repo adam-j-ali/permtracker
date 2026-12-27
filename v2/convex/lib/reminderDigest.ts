@@ -18,11 +18,12 @@
 import type { Id } from "../_generated/dataModel";
 import {
   getDeadlineUrgency,
-  formatDeadlineType,
+  deadlineRowName,
   type DigestDeadline,
 } from "./digestHelpers";
 import { deadlineReminderNote } from "./notificationHelpers";
 import { givenNameOf } from "./caseLabel";
+import { ownCaseReminder } from "./perm/deadlines/ownCaseWords";
 
 /** One deadline row in a user's daily digest. */
 export interface DeadlineDigestItem {
@@ -37,6 +38,9 @@ export interface DeadlineDigestItem {
   urgency: DigestDeadline["urgency"];
   /** The one plain line some kinds carry (an I-94's end, a visa stamp's): deadlineReminderNote. */
   note?: string;
+  /** To the person waiting on the case, what the subject says and who does the step (perm/deadlines/ownCaseWords.ts). */
+  title?: string;
+  close?: string;
 }
 
 /** A single user's consolidated daily digest. */
@@ -71,23 +75,27 @@ export interface DigestReminderInput {
   journalAd?: boolean;
   /** A passport's or an I-94's earlier reminder, which says what to do now (perm/deadlines/personalDocDeadlines.ts). */
   early?: boolean;
+  /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
+  ownWords?: boolean;
   deadlineDate: string;
   daysUntil: number;
 }
 
 /** Map a triggered reminder to a display row (formats type, derives urgency). */
 export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem {
-  const note = deadlineReminderNote(r.deadlineType, r.early);
+  const own = r.ownWords ? ownCaseReminder(r.deadlineType, r.daysUntil, r.journalAd) : null;
+  const note = own?.note ?? deadlineReminderNote(r.deadlineType, r.early);
   return {
     caseId: r.caseId,
     employerName: r.employerName,
     beneficiaryIdentifier: r.beneficiaryIdentifier,
     ...givenNameOf(r),
-    deadlineType: formatDeadlineType(r.deadlineType, r.requestForm, r.journalAd, r.requestNotice),
+    deadlineType: deadlineRowName(r),
     deadlineDate: r.deadlineDate,
     daysUntil: r.daysUntil,
     urgency: getDeadlineUrgency(r.daysUntil),
     ...(note ? { note } : {}),
+    ...(own ? { title: own.title, close: own.close } : {}),
   };
 }
 

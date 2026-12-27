@@ -407,6 +407,9 @@ const digestDeadlineValidator = v.object({
   ),
   // The one plain line an I-94's or a visa stamp's reminder carries (notificationHelpers.ts deadlineReminderNote).
   note: v.optional(v.string()),
+  // To the person waiting on the case, what the subject says and who does the step (perm/deadlines/ownCaseWords.ts).
+  title: v.optional(v.string()),
+  close: v.optional(v.string()),
 });
 
 /**

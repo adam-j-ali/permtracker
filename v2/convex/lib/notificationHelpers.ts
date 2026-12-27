@@ -28,6 +28,7 @@ import type { DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines"
 import { EARLY_REMINDER_NOTES, PERSONAL_DOC_DEADLINE_NOTES, hasEarlyReminder, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
+import { ownCaseReminder, ownCaseReminderDay } from "./perm/deadlines/ownCaseWords";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, isOptDeadlineType, type OptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { ASYLUM_INTERVIEW_LABEL, asylumReminderChoice } from "./asylumInterview";
@@ -124,6 +125,8 @@ export interface NotificationContext {
   journalAd?: boolean;
   /** A passport's or an I-94's earlier reminder (perm/deadlines/personalDocDeadlines.ts earlyReminderDue). */
   early?: boolean;
+  /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
+  ownWords?: boolean;
   /** Days until deadline (negative = overdue) */
   daysUntilDeadline?: number;
   /** New case status (for status_change) */
@@ -407,6 +410,13 @@ export function buildUserNotificationPrefs(
 // MAIN FUNCTIONS
 // ============================================================================
 
+/** The waiting person's own reminder for this day (perm/deadlines/ownCaseWords.ts), or null where the usual words go. */
+function ownReminderOf({ ownWords, deadlineType, daysUntilDeadline: daysUntil, journalAd }: NotificationContext) {
+  if (!ownWords || daysUntil === undefined) return null;
+  const own = ownCaseReminder(deadlineType, daysUntil, journalAd);
+  return own && { ...own, daysUntil };
+}
+
 /**
  * Generate a notification title based on type and context.
  *
@@ -425,6 +435,8 @@ export function generateNotificationTitle(
   type: NotificationType,
   context: NotificationContext
 ): string {
+  const own = ownReminderOf(context);
+  if (own) return own.title;
   switch (type) {
     case "deadline_reminder": {
       if (context.daysUntilDeadline === undefined) {
@@ -500,6 +512,9 @@ export function generateNotificationMessage(
         }
       )
     : undefined;
+
+  const own = ownReminderOf(context);
+  if (own && formattedDate) return `For ${caseLabel}, ${ownCaseReminderDay(context.deadlineType, own.daysUntil, formattedDate)}. ${own.note} ${own.close}`;
 
   switch (type) {
     case "deadline_reminder": {

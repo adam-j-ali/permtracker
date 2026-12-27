@@ -14,7 +14,7 @@ export { Facts, Greeting, ItemList, LineLink, MainButton, NextStep, Para, PartTi
 export { BAR_FILL, BarList } from "./BarList";
 export type { BarRow } from "./BarList";
 
-export { BigDate, DeadlineList, DeadlineRows, distance, URGENCY_TINT } from "./DeadlineList";
+export { BigDate, CloseLines, DeadlineList, DeadlineRows, distance, URGENCY_TINT } from "./DeadlineList";
 export type { DeadlineListItem } from "./DeadlineList";
 
 export { FigureTiles } from "./FigureTiles";
