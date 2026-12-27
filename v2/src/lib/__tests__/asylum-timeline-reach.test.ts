@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 /** The fields only a shared timeline has (a saved case names its own office and decision alike), the list the server is sent, and what the totals are read with. */
 const NAMES =
-  /\b(i589FiledOn|asylumBiometricsOn|asylumInterviewOn|asylumDecidedOn|ASYLUM_DATES|ASYLUM_FIELDS|asylumTotalsRows|exportAsylum|getAsylumFigures|parseAsylumFigures|ASYLUM_FIGURES_KEY|AsylumReported|AsylumWaitBars|asylum_view|ASYLUM_TOTALS)\b/;
+  /\b(i589FiledOn|asylumBiometricsOn|asylumInterviewOn|asylumDecidedOn|ASYLUM_DATES|ASYLUM_FIELDS|asylumTotalsRows|exportAsylum|getAsylumFigures|parseAsylumFigures|ASYLUM_FIGURES_KEY|AsylumReported|AsylumWaitBars|useAsylumFigures|asylum_view|ASYLUM_TOTALS)\b/;
 const MAY = {
   "convex/schema.ts": "stores them",
   "convex/lib/asylumTimeline.ts": "names them",
@@ -26,6 +26,9 @@ const MAY = {
   "src/components/uscis/AsylumReported.tsx": "draws the totals",
   "src/components/uscis/AsylumWaits.tsx": "draws their waits",
   "src/app/(site)/(public)/uscis-processing-times/[form]/page.tsx": "the page they're on",
+  "src/app/api/step-estimates/route.ts": "hands the totals to a saved case's page",
+  "src/hooks/useAsylumFigures.ts": "reads them there",
+  "src/components/cases/detail/AsylumStepWaits.tsx": "draws them under a saved case's asylum step",
   "src/components/community/TimelineQuestions.tsx": "asks for them",
   "src/lib/asylumTimelinePrefill.ts": "copies the ones a person ticks on their own case into the form",
 } as const;
