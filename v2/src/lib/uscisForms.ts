@@ -82,6 +82,8 @@ const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole gr
 const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
 // The forms a marriage to a citizen runs through: the three roads, their forms in order and their fees.
 const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: K-1, spouse visa or green card in the US" };
+// The form a sponsored spouse fills in for the I-130.
+const I130A = { href: "/guides/form-i-130a", label: "Form I-130A: what your spouse fills in, and who signs it" };
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
@@ -296,7 +298,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "other", label: "Every other relative", inSentence: "I-130s for every other relative", titles: ["Petition for Alien Relative (All Other Relative)"] },
       { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
-    links: [MARRIAGE, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, HUB],
+    links: [MARRIAGE, I130A, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, HUB],
     terms: "i-130 i130 family petition relative spouse parent processing time backlog pending waiting how many",
   },
   {

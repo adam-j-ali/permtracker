@@ -392,6 +392,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How long does an I-130 take?](https://permtracker.app/uscis-processing-times/i-130)
 - [Does it matter if I'm an IR or F2A?](https://permtracker.app/uscis-processing-times/i-130#ir-or-f2a)
 - [Marrying a US citizen: which visa or form, and how long?](https://permtracker.app/guides/marrying-a-us-citizen)
+- [What is Form I-130A, and who signs it?](https://permtracker.app/guides/form-i-130a)
 - [By what day do we have to marry on a K-1?](https://permtracker.app/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1)
 - [How many I-751s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-751#over-a-year)
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)

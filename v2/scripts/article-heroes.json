@@ -2244,5 +2244,17 @@
     "drawing": "court",
     "credit": "Drawing: PERM Tracker",
     "alt": "A courthouse with four columns, one of them green"
+  },
+  "guides/form-i-130a": {
+    "photo": {
+      "file": "form-i-130a.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_couple_is_exchanging_wedding_rings.jpg",
+    "alt": "One person putting a wedding ring on another person's finger"
   }
 }

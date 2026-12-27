@@ -36,6 +36,8 @@ export interface FormResult {
 
 const uscis = (form: string): ResultLink => ({ href: `https://www.uscis.gov/${form.toLowerCase()}`, label: `USCIS's ${form} page` });
 const PERM_LINK: ResultLink = { href: "/how-perm-works", label: "How PERM works" };
+/** The form a sponsored spouse fills in for either I-130. */
+const I130A: ResultLink = { href: "/guides/form-i-130a", label: "Form I-130A, if it's for your spouse" };
 const BULLETIN: ResultLink = { href: "/visa-bulletin", label: "Is a visa number available for your date" };
 const CONSULATE: ResultLink = { href: "/consular-posts", label: "Visa interviews at each consulate" };
 const NVC: ResultLink = { href: "/nvc-processing-times", label: "National Visa Center processing times" };
@@ -265,11 +267,11 @@ export const RESULTS: readonly FormResult[] = [
   {
     id: "r-i130-citizen", forms: ["I-130"], title: "File Form I-130", what: "The petition that shows your relationship to the relative.", who: "You, the US citizen.",
     notes: ["A citizen can petition for a spouse, children married or not, parents, and brothers and sisters. You must be 21 or older for a parent, brother or sister."],
-    source: [uscis("I-130")],
+    links: [I130A], source: [uscis("I-130")],
   },
   {
     id: "r-i130-lpr", forms: ["I-130"], title: "File Form I-130", what: "The petition that shows your relationship to the relative.", who: "You, the green card holder.",
-    notes: ["A green card holder can petition only for a spouse and unmarried children."], source: [uscis("I-130")],
+    notes: ["A green card holder can petition only for a spouse and unmarried children."], links: [I130A], source: [uscis("I-130")],
   },
   {
     id: "r-i129f", forms: ["I-129F"], title: "File Form I-129F", what: "The petition to bring a fiance(e) to the US to marry you.", who: "You, the US citizen.",
