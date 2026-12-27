@@ -19,7 +19,7 @@ export interface Cover {
   full: string;
 }
 
-const TABLES = ["case_search", "lca_search", "uscis_search"] as const;
+const TABLES = ["case_search", "lca_search", "uscis_receipts"] as const;
 /** A month counts as held in full from a tenth of the program's median month. */
 const FULL_SHARE = 0.1;
 

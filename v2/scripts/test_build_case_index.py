@@ -13,6 +13,8 @@ from __future__ import annotations
 import contextlib
 import datetime as dt
 import io
+import json
+import os
 import time
 import pathlib
 import sys
@@ -21,10 +23,14 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import build_case_index as bci  # noqa: E402
+import lib_packed_receipts as packed  # noqa: E402
 from lib_sqlite_shim import SplitSqlite  # noqa: E402
 from lib_status_groups import GROUPS  # noqa: E402
 
 FAILURES: list[str] = []
+SCHEMA = pathlib.Path(__file__).resolve().parent / "fixtures" / "receipts_schema.json"
+SCHEMA_ABOUT = ("How the USCIS receipts are kept, for the site's search tests (src/lib/search/__tests__/fixture.ts). Made from "
+                "scripts/build_case_index.py receipts_schema; rewrite with WRITE_RECEIPTS_SCHEMA=1 python3 scripts/test_build_case_index.py.")
 ET = ZoneInfo("America/New_York")
 
 
@@ -193,7 +199,7 @@ def check_first_build() -> SplitSqlite:
     plain_written = len(plain) + len(rows(db.search.conn, "lca_search"))
     code_u, _ = run(db, "--family", "uscis")
     main_rows, lca_rows = rows(db.search.conn, "case_search"), rows(db.search.conn, "lca_search")
-    receipts = rows(db.search.conn, "uscis_search")
+    receipts = rows(db.search.conn, "uscis_receipts")
     check("a first build exits clean, the sample built by name", (code, code_u), (0, 0))
     progs = sorted({k[0] for k in main_rows})
     check("the main index holds every DOL program but the LCAs, and no receipt", progs,
@@ -201,7 +207,7 @@ def check_first_build() -> SplitSqlite:
     check("the sample's receipts are in their own table", sorted(receipts),
           [("uscis", "IOE0000000021"), ("uscis", "TST0000000001"), ("uscis", "TST0000000002")])
     check("whose columns are a receipt's, with no place for an employer, a job, a worksite or a wage",
-          sorted(next(iter(receipts.values()))), sorted(bci.RECEIPT_COLUMNS))
+          sorted(next(iter(receipts.values()))), sorted({*bci.RECEIPT_COLUMNS, *packed.PACKED_COLUMNS}))
     check("the LCAs' index is in the LCA database", sorted(lca_rows), [("lca", "I-07135-0000011"),
                                                                        ("lca", "I-200-25100-000010")])
     check("no LCA row in the main index", any(k[0] == "lca" for k in main_rows), False)
@@ -253,15 +259,14 @@ def check_second_build_writes_nothing(db) -> None:
     check("a second run over the same sources writes nothing (integers come back as strings)",
           (code, last_run(db)), (0, ("ok", 0)))
     check("and leaves every row as it was", rows(db.search.conn, "case_search"), before)
-    receipts = rows(db.search.conn, "uscis_search")
+    receipts = rows(db.search.conn, "uscis_receipts")
     code, out = run(db, "--family", "uscis")
-    check("nor does the receipts' second run", (code, last_run(db), rows(db.search.conn, "uscis_search")),
+    check("nor does the receipts' second run", (code, last_run(db), rows(db.search.conn, "uscis_receipts")),
           (0, ("ok", 0), receipts))
 
 
 def check_receipt_days() -> None:
-    """The day USCIS received a case joins the receipts' table only once its column is there, and only from USCIS's own
-    "Case Was Received"."""
+    """The day USCIS received a case is read only from USCIS's own "Case Was Received"."""
     db = seeded()
     m, ix = db.main.conn, db.search.conn
     m.executemany("INSERT INTO uscis_sample_history (receipt, first_seen, status, usc_on) VALUES (?, ?, ?, ?)", [
@@ -272,19 +277,37 @@ def check_receipt_days() -> None:
         ("TST0000000002", "2026-11-02", "Response To USCIS' Request For Evidence Was Received", "2026-10-20")])
     m.commit()
     run(db, "--family", "uscis")
-    check("no column, no received day: the build is as it was", "received_on" in next(iter(rows(ix, "uscis_search").values())), False)
-    run(db, "--receipt-days")
-    names = lambda: {r[1] for r in ix.execute("PRAGMA index_list(uscis_search)")}  # noqa: E731
-    run(db, "--receipt-days")
-    check("the index waits for the days", "uscis_search_received" in names(), False)
-    run(db, "--family", "uscis")
-    got = {k[1]: r["received_on"] for k, r in rows(ix, "uscis_search").items()}
+    got = {k[1]: r["received_on"] for k, r in rows(ix, "uscis_receipts").items()}
     check("only the filing's own words give the day, never a move to an office, an answer received or a day still to come",
           (got["TST0000000001"], got["TST0000000002"]), ("2026-04-09", None))
-    run(db, "--receipt-days")
-    check("then the index is built", "uscis_search_received" in names(), True)
     run(db, "--family", "uscis")
     check("and a second run writes nothing", last_run(db), ("ok", 0))
+
+
+def check_packed_receipts() -> None:
+    """A receipt kept as small numbers reads back as it was written (lib_packed_receipts.py), whatever it holds."""
+    ends = ("AAA0000000000", "NAA0000000000", "IOE0000000021", "WAC5590000001", "ZZZ9999999999")
+    check("a receipt and its number are each other's, in the receipts' own order, in six bytes",
+          ([packed.receipt_text(packed.receipt_number(r)) for r in ends], sorted(ends, key=packed.receipt_number),
+           max(abs(packed.receipt_number(r)) for r in ends) < 2**47), (list(ends), sorted(ends), True))
+    check("the start of one is the first number that starts with it", [packed.receipt_text(packed.receipt_number(s)) for s in ("", "EAC", "EAC559")],
+          ["AAA0000000000", "EAC0000000000", "EAC5590000000"])
+    words = packed.Words()
+    words.seed("form", ["I-485", "I-130", "N-400"])
+    for word in (f"I-{n}" for n in range(200, 260)):
+        words.add("form", word)
+    for word in ("Zeta", "alpha", "ALPHA", "Beta"):
+        words.add("status", word)
+    for name in ("form", "status"):
+        held = words.ids[name]
+        check(f"a word's number keeps the words' order, however late it came ({name})",
+              (sorted(held, key=held.get), len(set(held.values()))), (sorted(held, key=packed.in_order), len(held)))
+    check("one that finds no whole number left between two takes a half", any(isinstance(n, float) for n in words.ids["form"].values()), True)
+    schema = bci.receipts_schema()
+    if os.environ.get("WRITE_RECEIPTS_SCHEMA"):
+        SCHEMA.write_text(json.dumps({"about": SCHEMA_ABOUT, **schema}, indent=2) + "\n")
+    check("the site's tests make the receipts as this builder does (WRITE_RECEIPTS_SCHEMA=1 rewrites their copy)",
+          {k: v for k, v in json.loads(SCHEMA.read_text()).items() if k != "about"}, schema)
 
 
 def check_report_places() -> None:
@@ -443,11 +466,10 @@ def check_words_and_indexes() -> None:
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
     check("and the same on the LCAs' half", lca_idx, 28)
-    receipt_idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'uscis_search' "
-                                            "AND name NOT LIKE 'sqlite_%'")}
-    check("and the receipts' six on theirs", receipt_idx, {f"uscis_search_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
+    receipt_idx = {r[0] for r in ix.execute(f"SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = '{packed.PACKED}'")}
+    check("and the receipts' seven on theirs", receipt_idx, {f"uscis_receipts_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
     check("with their counts and daily counts, and no words table (a receipt has none)",
-          [bci.table_exists(db, t) for t in ("uscis_search_counts", "uscis_search_daily", "uscis_search_text")],
+          [bci.table_exists(db, t) for t in ("uscis_receipts_counts", "uscis_receipts_daily", "uscis_receipts_text")],
           [True, True, False])
     # A sort walks its own index in order: no sort of the matches, the program and status tested from the index alone.
     for sql, index in (
@@ -457,17 +479,16 @@ def check_words_and_indexes() -> None:
          "DESC, case_number DESC LIMIT 25", "case_search_sort_employer"),
         ("SELECT * FROM case_search WHERE +program IN ('perm') AND decided_on IS NOT NULL AND filed_on IS NOT NULL ORDER "
          "BY julianday(decided_on) - julianday(filed_on) ASC, case_number ASC LIMIT 25", "case_search_sort_days"),
-        ("SELECT * FROM uscis_search WHERE +form = 'I-485' AND moved_on IS NOT NULL ORDER BY moved_on DESC, case_number "
-         "DESC LIMIT 25", "uscis_search_moved"),
-        ("SELECT * FROM uscis_search WHERE status IS NOT NULL ORDER BY status COLLATE NOCASE ASC, case_number ASC "
-         "LIMIT 25", "uscis_search_status"),
+        ("SELECT * FROM uscis_receipts WHERE +form_id = 5 AND moved IS NOT NULL ORDER BY moved DESC, number DESC LIMIT 25",
+         "uscis_receipts_moved"),
+        ("SELECT * FROM uscis_receipts WHERE status_id IS NOT NULL ORDER BY status_id ASC, number ASC LIMIT 25",
+         "uscis_receipts_status"),
     ):
         plan = " ".join(str(r[-1]) for r in ix.execute("EXPLAIN QUERY PLAN " + sql))
         check(f"a sort walks {index}, sorting nothing", (index in plan, "TEMP B-TREE" in plan), (True, False))
     plan = " ".join(str(r[-1]) for r in ix.execute(
-        "EXPLAIN QUERY PLAN SELECT * FROM uscis_search WHERE program = 'uscis' AND case_number >= 'EAC' "
-        "AND case_number < 'EAC~' ORDER BY case_number LIMIT 25"))
-    check("a center's receipts are a range of the primary key", "sqlite_autoindex_uscis_search" in plan, True)
+        "EXPLAIN QUERY PLAN SELECT * FROM uscis_receipts WHERE number >= 1 AND number < 2 ORDER BY number LIMIT 25"))
+    check("a center's receipts are a range of the primary key", "USING PRIMARY KEY (number>? AND number<?)" in plan, True)
     hit = ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
                     "WHERE case_search_text MATCH 'zeta' ORDER BY 1").fetchall()
     check("the words table is filled from the rows already there",
@@ -499,7 +520,7 @@ def check_words_and_indexes() -> None:
     m.commit()
     run(db, "--cases", "TST0000000009")
     check("a receipt written after the triggers exist goes to its own table, never the words table",
-          (("uscis", "TST0000000009") in rows(ix, "uscis_search"), ("uscis", "TST0000000009") in rows(ix, "case_search"),
+          (("uscis", "TST0000000009") in rows(ix, "uscis_receipts"), ("uscis", "TST0000000009") in rows(ix, "case_search"),
            ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, False, with_words))
     m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'TST0000000002'")
     m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
@@ -601,7 +622,7 @@ def check_counts_table() -> None:
     code, _ = run(db, "--indexes")
     check("--indexes counts each half, an older counts table replaced", (code, counted(ix, "case_search"), counted(ix, "lca_search")),
           (0, truth(ix, "case_search"), truth(ix, "lca_search")))
-    check("and the receipts by status group, form and received month", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
+    check("and the receipts by status group, form and received month", counted(ix, "uscis_receipts"), truth(ix, "uscis_receipts"))
 
     # Dec 27 2026: each case's own few fields by its row id, which a search of words is counted and ordered from.
     codes = bci.SEARCH_CODES
@@ -622,7 +643,7 @@ def check_counts_table() -> None:
                          "WHERE receipt = 'IOE0000000021'")
     db.main.conn.commit()
     run(db, "--cases", "IOE0000000021")
-    check("a receipt that moved keeps them exact", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
+    check("a receipt that moved keeps them exact", counted(ix, "uscis_receipts"), truth(ix, "uscis_receipts"))
     m = db.main.conn
     m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
               "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
@@ -814,6 +835,7 @@ def main() -> int:
     check_cases_mode(db)
     check_changed_since()
     check_receipt_days()
+    check_packed_receipts()
     check_report_places()
     check_slices_change_nothing()
     check_dry_run()

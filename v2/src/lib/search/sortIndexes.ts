@@ -13,7 +13,7 @@ import type { SearchQuery } from "./query";
 export type IndexNames = Partial<Record<IndexTable, ReadonlySet<string>>>;
 
 /** The receipts' indexes: until every one is built, the receipts aren't searched. */
-export const RECEIPT_INDEXES: readonly string[] = doc.receipts.map((s) => `uscis_search_${s.name}`);
+export const RECEIPT_INDEXES: readonly string[] = doc.receipts.map((s) => `uscis_receipts_${s.name}`);
 
 /** Whether the receipts' table and every index it's read through are built. */
 export const receiptsBuilt = (names: ReadonlySet<string> | undefined): boolean =>
@@ -37,11 +37,9 @@ function leadOf(columns: string): string {
  */
 export function sortIndexOf(q: SearchQuery, table: IndexTable): string | null {
   const sort = listedSort(q);
-  const expr = sortExpression(sortedHere(sort, table) ? sort : "case-asc");
-  // The receipts' status column is declared COLLATE NOCASE, so its index is written without the collation.
-  const asWritten = [expr, expr.replace(" COLLATE NOCASE", "")];
-  const shapes = table === "uscis_search" ? [...doc.receipts, ...doc.receipt_days] : doc.dol;
-  const found = shapes.find((s) => asWritten.includes(leadOf(s.columns)));
+  const expr = sortExpression(sortedHere(sort, table) ? sort : "case-asc", table);
+  const shapes = table === "uscis_receipts" ? doc.receipts : doc.dol;
+  const found = shapes.find((s) => leadOf(s.columns) === expr);
   return found ? `${table}_${found.name}` : null;
 }
 

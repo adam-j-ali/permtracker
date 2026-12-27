@@ -94,7 +94,7 @@ const countRead: Reader = (sql, args, table, options = {}) =>
 const SOURCE_NAMES: Record<IndexTable, string> = {
   case_search: "DOL's case records",
   lca_search: "LCA records",
-  uscis_search: "USCIS receipt records",
+  uscis_receipts: "USCIS receipt records",
 };
 
 /** A read that fails keeps its own error, marked with the source it was for. */
@@ -111,7 +111,7 @@ const SLOW_READ_S = 10;
 const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
 /** A search that reads the receipts is kept out of search engines; any other answers as before. */
 const robotsFor = (query: Parameters<typeof tablesFor>[0]): Record<string, string> =>
-  tablesFor(query).includes("uscis_search") ? { "X-Robots-Tag": "noindex" } : {};
+  tablesFor(query).includes("uscis_receipts") ? { "X-Robots-Tag": "noindex" } : {};
 
 /** The receipts before their table and its indexes are built: said in words, as a list of records is, never "nothing". */
 const receiptsBeingAdded = () =>
@@ -319,7 +319,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     // Before any read: a search of the receipts while their indexes aren't built would scan millions of rows.
     const tables = tablesFor(query);
     const built = await builtFor(tables);
-    if (tables.includes("uscis_search") && !receiptsBuilt(built?.uscis_search)) return receiptsBeingAdded();
+    if (tables.includes("uscis_receipts") && !receiptsBuilt(built?.uscis_receipts)) return receiptsBeingAdded();
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
@@ -414,7 +414,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
     // The receipts' counts arrive with their indexes (build_case_index.py --indexes), a moment after the indexes the
     // check above reads: said the same way.
-    if (err instanceof Error && /no such table: uscis_search(?:_counts|_daily)?\b/.test(err.message)) return receiptsBeingAdded();
+    if (err instanceof Error && /no such table: uscis_receipts(?:_counts|_daily)?\b/.test(err.message)) return receiptsBeingAdded();
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
     const source = (err as { source?: string } | null)?.source;

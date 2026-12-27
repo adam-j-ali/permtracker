@@ -21,7 +21,7 @@ beforeAll(() => {
   whole = new DatabaseSync(":memory:");
   makeIndex(main, [
     { table: "case_search", rows: ROWS },
-    { table: "uscis_search", rows: RECEIPT_ROWS },
+    { table: "uscis_receipts", rows: RECEIPT_ROWS },
   ]);
   makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
   // The reference: every case in one table, so SQL alone gives the order the merge must match.

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import doc from "../../../../scripts/data/search_sort_indexes.json";
 import { compareRows, searchCases, SORT_FETCH_MAX, SORT_WALK_FROM, type Reader, type SearchRow } from "../engine";
 import { bySortIndex, planList, sortedHere, sortExpression, sortKeyOf, type IndexTable } from "../plan";
+import { PACKED_RECEIPTS } from "../receipts";
 import { EMPTY_QUERY, keepSortFitting, parseSearch, searchToParams, SORTS, type SearchQuery, type Sort } from "../query";
 import { sortIndexOf } from "../sortIndexes";
 import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "./fixture";
@@ -23,11 +24,11 @@ beforeAll(() => {
   lca = new DatabaseSync(":memory:");
   makeIndex(main, [
     { table: "case_search", rows: ROWS },
-    { table: "uscis_search", rows: RECEIPT_ROWS },
+    { table: "uscis_receipts", rows: RECEIPT_ROWS },
   ]);
   makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
   makeSortIndexes(main, "case_search");
-  makeSortIndexes(main, "uscis_search");
+  makeSortIndexes(main, "uscis_receipts");
   makeSortIndexes(lca, "lca_search");
 });
 
@@ -43,7 +44,7 @@ const rowsOf = (table: IndexTable, plan: { sql: string; args: (string | number)[
 const ids = (rows: { case_number: string }[]) => rows.map((r) => r.case_number);
 const short = (n: string) => n.slice(-2);
 /** The tables each sort is read from here: DOL's main table for DOL's sorts and the receipts' for every sort. */
-const TABLES: IndexTable[] = ["case_search", "uscis_search"];
+const TABLES: IndexTable[] = ["case_search", "uscis_receipts"];
 /** A walk is only ever planned for a sort its own column reads (DOL's dates keep their own walks). */
 const walked = (table: IndexTable, sort: Sort) => bySortIndex(q({ sort }), table);
 
@@ -51,10 +52,10 @@ describe("the index each sort walks", () => {
   it("is one the builder makes, its first column the sort's own expression", () => {
     // DOL's filing and decision dates walk their own indexes (walk_filed, walk_decided), made before these.
     for (const sort of SORTS) {
-      for (const [table, shapes] of [["case_search", doc.dol], ["uscis_search", [...doc.receipts, ...doc.receipt_days]]] as const) {
+      for (const [table, shapes] of [["case_search", doc.dol], ["uscis_receipts", doc.receipts]] as const) {
         if (!sortedHere(sort, table) || !walked(table, sort) || sortKeyOf(sort) === "case") continue;
-        const first = (cols: string) => cols.replace(/^\((.*)\), case_number.*$/, "$1").replace(/, case_number.*$/, "");
-        const has = shapes.some((s) => first(s.columns) === sortExpression(sort) || (table === "uscis_search" && first(s.columns) === sortExpression(sort).replace(" COLLATE NOCASE", "")));
+        const first = (cols: string) => cols.replace(/^\((.*)\), case_number.*$/, "$1").replace(/, (?:case_)?number.*$/, "");
+        const has = shapes.some((s) => first(s.columns) === sortExpression(sort, table));
         expect(has, `${table} ${sort}`).toBe(true);
       }
     }
@@ -64,13 +65,13 @@ describe("the index each sort walks", () => {
 describe("the index a walk needs built (sortIndexes.ts)", () => {
   it("is named for every sort a walk reads, as the builder names it, and none for a receipt's number", () => {
     for (const sort of SORTS) {
-      for (const table of ["case_search", "lca_search", "uscis_search"] as const) {
+      for (const table of ["case_search", "lca_search", "uscis_receipts"] as const) {
         if (!walked(table, sort)) continue;
         const index = sortIndexOf(q({ sort }), table);
-        const byNumber = table === "uscis_search" && (sortKeyOf(sort) === "case" || !sortedHere(sort, table));
+        const byNumber = table === "uscis_receipts" && (sortKeyOf(sort) === "case" || !sortedHere(sort, table));
         expect(index === null, `${table} ${sort}`).toBe(byNumber);
         if (index) {
-          const made = (dbOf(table).prepare(`PRAGMA index_list(${table})`).all() as { name: string }[]).map((r) => r.name);
+          const made = (dbOf(table).prepare(`PRAGMA index_list(${table === "uscis_receipts" ? PACKED_RECEIPTS : table})`).all() as { name: string }[]).map((r) => r.name);
           expect(made, `${table} ${sort}`).toContain(index);
         }
       }
@@ -114,7 +115,7 @@ describe("every sort, both ways, in each table", () => {
   });
 
   it("sorts a receipt by its form, USCIS's words, the day it last moved and its number", () => {
-    const got = (sort: Sort) => ids(rowsOf("uscis_search", planList(q({ programs: ["uscis"], sort }), "uscis_search")));
+    const got = (sort: Sort) => ids(rowsOf("uscis_receipts", planList(q({ programs: ["uscis"], sort }), "uscis_receipts")));
     expect(got("form-asc")).toEqual(["EAC5512300003", "EAC5590000001", "EAC5590100002", "IOE0000000002", "IOE0000000003", "IOE0000000001", "LIN5590000007"]);
     expect(got("moved-desc")).toEqual(["IOE0000000002", "IOE0000000003", "EAC5590000001", "EAC5512300003", "LIN5590000007", "IOE0000000001", "EAC5590100002"]);
     expect(got("case-asc")).toEqual([...got("case-asc")].sort());
@@ -157,11 +158,11 @@ describe("the plan a walk reads", () => {
   });
 
   it("walks a receipt's own index for each of its sorts, and its number through the primary key", () => {
-    const names: Partial<Record<string, string>> = { form: "form", status: "status", filed: "filed", decided: "decided", moved: "moved" };
+    const names: Partial<Record<string, string>> = { form: "form", status: "status", filed: "filed", decided: "decided", received: "received", moved: "moved" };
     for (const sort of SORTS) {
-      const plan = planList(q({ programs: ["uscis"], forms: ["I-485"], sort }), "uscis_search", false, false, false, true);
+      const plan = planList(q({ programs: ["uscis"], forms: ["I-485"], sort }), "uscis_receipts", false, false, false, true);
       const name = names[sortKeyOf(sort)];
-      expect(shown(main, plan), sort).toMatch(name ? new RegExp(`uscis_search_${name}\\b`) : /PRIMARY KEY|sqlite_autoindex_uscis_search/);
+      expect(shown(main, plan), sort).toMatch(name ? new RegExp(`uscis_receipts_${name}\\b`) : /^SCAN p\b/);
     }
   });
 
@@ -231,13 +232,13 @@ describe("DOL's cases and receipts in one list", () => {
     for (const sort of SORTS) {
       const reference = [
         ...rowsOf("case_search", planList(q({ programs: ["perm", "uscis"], sort, per: 100 }), "case_search")),
-        ...rowsOf("uscis_search", planList(q({ programs: ["perm", "uscis"], sort, per: 100 }), "uscis_search")),
+        ...rowsOf("uscis_receipts", planList(q({ programs: ["perm", "uscis"], sort, per: 100 }), "uscis_receipts")),
       ].sort((a, b) => compareRows(sort, a, b));
       for (const page of [1, 2, 3, 6]) {
         const got = await searchCases(q({ programs: ["perm", "uscis"], sort, page, per: 2 }), split);
         expect(ids(got.rows), `${sort} page ${page}`).toEqual(ids(reference).slice((page - 1) * 2, page * 2));
         expect(got.total).toBe(13);
-        expect(got.tables).toEqual(["case_search", "uscis_search"]);
+        expect(got.tables).toEqual(["case_search", "uscis_receipts"]);
       }
     }
   });

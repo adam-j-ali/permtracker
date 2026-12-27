@@ -138,7 +138,7 @@ const textOf = (v: unknown): string | null => (typeof v === "string" ? v : null)
 export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
   const desc = sort.endsWith("-desc");
   const key = (r: SearchRow): string | number | null => {
-    if (!sortedHere(sort, r.program === "uscis" ? "uscis_search" : r.program === "lca" ? "lca_search" : "case_search")) return null;
+    if (!sortedHere(sort, r.program === "uscis" ? "uscis_receipts" : r.program === "lca" ? "lca_search" : "case_search")) return null;
     switch (sortKeyOf(sort)) {
       case "filed":
         return textOf(r.filed_on);
@@ -281,7 +281,7 @@ export const SORT_FETCH_MAX = 20_000;
 
 /** Whether every filter is one the sort's index holds beside the sort (scripts/build_case_index.py SORT_INDEXES). */
 function walkTestsFromIndex(q: SearchQuery, table: IndexTable): boolean {
-  if (table !== "uscis_search") return countsOnly(q);
+  if (table !== "uscis_receipts") return countsOnly(q);
   const covered: SearchQuery = { ...q, groups: [], forms: [], centers: [], blocks: [], programs: [] };
   return countsOnly(covered);
 }
@@ -359,7 +359,7 @@ async function unheld(q: SearchQuery, read: Reader): Promise<string[]> {
   if (!q.numbers?.length || idOf(q.text)) return [];
   const held = new Set<string>();
   await Promise.all(
-    (["case_search", "lca_search", "uscis_search"] as const).map(async (table) => {
+    (["case_search", "lca_search", "uscis_receipts"] as const).map(async (table) => {
       const plan = planListed(q, table);
       if (plan) for (const r of await read(plan.sql, plan.args, table)) held.add(String(r.case_number));
     }),

@@ -4,7 +4,7 @@
 Owns: reading each source table in bounded slices, merging each case (scripts/lib_case_index.py), and writing only
 what changed to `case_search` on the main database and `lca_search` on the LCA database, with the contract's
 indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md, "The index contract"), and the
-USCIS sample's receipts to `uscis_search` (RECEIPT_TABLE, Dec 9 2026). All three live in the index's own file.
+USCIS sample's receipts to `uscis_receipts` (lib_packed_receipts.py). All three live in the index's own file.
 
     python3 scripts/build_case_index.py                      # every family but the receipts, as a diff
     python3 scripts/build_case_index.py --family uscis       # the receipts alone (their own nightly run)
@@ -44,14 +44,16 @@ import re
 import sys
 import time
 from collections import Counter, defaultdict
+from collections.abc import Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_case_index import (  # noqa: E402
-    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, RECEIVED_DAY, REPORT_PLACES, first_final_day, index_norm, merge_dol,
-    plausible_days, receipt_row, received_day, report_row, seasonal_program,
+    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, REPORT_PLACES, first_final_day, index_norm, merge_dol, plausible_days,
+    receipt_row, report_row, seasonal_program,
 )
 from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
+import lib_packed_receipts as packed  # noqa: E402
 from lib_status_groups import is_known_dol_word  # noqa: E402
 
 SCRIPT = "build_case_index.py"
@@ -59,12 +61,11 @@ MAIN_TABLE = "case_search"
 LCA_TABLE = "lca_search"
 # THE USCIS SAMPLE'S RECEIPTS HAVE A TABLE OF THEIR OWN (Dec 9 2026), in the index's file beside the other two
 # (lib_db.SEARCH_TABLE_RE routes it there). A receipt has a form, a block, a received month and the day its status
-# last moved where a DOL case has an employer, a job, a worksite and a wage. Its 12.5 million rows in case_search would
-# have been 79% of that table, in every one of its indexes that holds every row (the date walks, the program and status
-# ones) and in front of every DOL walk; here they're narrow rows with six indexes of their own (RECEIPT_COLUMNS,
-# receipt_index_ddl). The site lists them (src/lib/search/plan.ts) under the Privacy Policy's "Our sample of USCIS
-# cases", which names this search.
-RECEIPT_TABLE = "uscis_search"
+# last moved where a DOL case has an employer, a job, a worksite and a wage, and in case_search the receipts would have
+# been most of every index and in front of every DOL walk. The site lists them (src/lib/search/plan.ts) under the Privacy
+# Policy's "Our sample of USCIS cases", which names this search. Read as RECEIPT_TABLE, kept as small numbers in
+# lib_packed_receipts.PACKED (Dec 27 2026).
+RECEIPT_TABLE = packed.RECEIPTS
 # Each sort's own index (Dec 9 2026), one list read by this builder and by the search's tests.
 SORT_INDEXES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "search_sort_indexes.json").read_text())
 # The numbers the slim tables hold for a program and a status group, one list read here and by the search's planner.
@@ -77,29 +78,51 @@ ROWS_PER_STMT = 400        # 27 bound values a row: 10,800 a statement, under SQ
 STMTS_PER_REQUEST = 4      # one transaction a request (run_stmts one_commit): 1,600 rows
 DELETE_CHUNK = 500
 KEEP_SHARE = 0.5
+FIRST_WORDS = {name: words for name, words in json.loads(
+    (pathlib.Path(__file__).resolve().parent / "data" / "receipt_words.json").read_text()).items() if name != "about"}
 WRITE_PAUSE_S = 0.1        # between write requests, so the site's reads get the database too
 
 INT_COLUMNS = {"is_final", "decided_seen", "updated_at"}
 REAL_COLUMNS = {"wage", "wage_yearly"}
 
 
-def table_ddl(table: str, columns: tuple[str, ...] = COLUMNS, nocase: tuple[str, ...] = ()) -> str:
+def table_ddl(table: str) -> str:
     cols = ",\n  ".join(f"{c} {'INTEGER' if c in INT_COLUMNS else 'REAL' if c in REAL_COLUMNS else 'TEXT'}"
-                        + (" COLLATE NOCASE" if c in nocase else "")
                         + (" NOT NULL" if c in ("program", "case_number", "status_group", "is_final") else "")
-                        for c in columns)
+                        for c in COLUMNS)
     return f"CREATE TABLE IF NOT EXISTS {table} (\n  {cols},\n  PRIMARY KEY (program, case_number))"
 
 
-def receipt_table_ddl() -> str:
-    """The receipts' table: USCIS's own words compare without case, so a status typed in any capitals finds them."""
-    return table_ddl(RECEIPT_TABLE, RECEIPT_COLUMNS, nocase=("status",))
+def stored_in(table: str) -> str:
+    """The table that holds `table`'s rows: its own, but for the receipts, which are read through a view."""
+    return packed.PACKED if table == RECEIPT_TABLE else table
+
+
+def column_of(table: str, column: str, row: str) -> str:
+    """One of a case's columns as SQL, read from a row of stored_in(table) (`row`: its name, or a trigger's new or old)."""
+    return packed.unpacked(column, row) if table == RECEIPT_TABLE else f"{row}.{column}"
+
+
+def sources_of(table: str, columns: tuple[str, ...]) -> list[str]:
+    """The stored columns those columns are read from: a write that changes none of them changes none of those."""
+    if table != RECEIPT_TABLE:
+        return list(columns)
+    return [packed.PACKED_FROM[c] for c in columns if c in packed.PACKED_FROM]
 
 
 def sort_index_ddl(table: str, kind: str) -> list[str]:
     """Each sort's own index (scripts/data/search_sort_indexes.json): `kind` is "dol" or "receipts"."""
-    return [f"CREATE INDEX IF NOT EXISTS {table}_{s['name']} ON {table} ({s['columns']})"
+    return [f"CREATE INDEX IF NOT EXISTS {table}_{s['name']} ON {stored_in(table)} ({s['columns']})"
             + (f" WHERE {s['where']}" if s["where"] else "") for s in SORT_INDEXES[kind]]
+
+
+def receipts_schema() -> dict[str, list[str]]:
+    """Everything the receipts are read through, as scripts/fixtures/receipts_schema.json gives it to the site's tests."""
+    return {
+        "tables": [*packed.schema_ddl(), counts_table_ddl(RECEIPT_TABLE), *counts_ddl(RECEIPT_TABLE),
+                   daily_table_ddl(RECEIPT_TABLE), *daily_ddl(RECEIPT_TABLE)],
+        "indexes": receipt_index_ddl(),
+    }
 
 
 def receipt_index_ddl() -> list[str]:
@@ -323,16 +346,13 @@ def families() -> dict[str, Family]:
                    key="receipt"),
             Source("events", "uscis_sample_events", "on_day, from_grp, to_grp, from_status, to_status", key="receipt",
                    drives=False),
+            Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False,
+                   only="+status LIKE 'Case Was Received%'"),
         ), columns=RECEIPT_COLUMNS),
         "report": Family("report", MAIN_TABLE, ("report",), (
             Source("report", "reported_cases", "*", key="case_id"),
         ), target_prefix="report:"),
     }
-
-
-def with_added_columns(db, fam: Family) -> Family:
-    """The family with the columns its table has been given since: a receipt's received day, a report's places."""
-    return with_report_places(db, with_received_day(db, fam))
 
 
 def with_report_places(db, fam: Family) -> Family:
@@ -354,35 +374,6 @@ def add_report_places(db, log=print) -> None:
 
 def table_columns(db, table: str) -> set[str]:
     return {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({table})")}
-
-
-def with_received_day(db, fam: Family) -> Family:
-    """The receipts' family with the day USCIS received each case, once their table holds the column (`--receipt-days`
-    adds it); without it, the family as it was, so a build before then reads and writes what it always did."""
-    if fam.name != "uscis" or RECEIVED_DAY not in table_columns(db, fam.target):
-        return fam
-    return dataclasses.replace(fam, columns=(*fam.columns, RECEIVED_DAY), sources=(
-        *fam.sources, Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False,
-                             only="+status LIKE 'Case Was Received%'")))
-
-
-def add_receipt_days(db, log=print) -> None:
-    """The received day's column and its index on the receipts' table: the column is added empty (no row is rewritten),
-    the next `--family uscis` run fills it, and a later `--receipt-days` run builds the index once the days are in."""
-    if RECEIVED_DAY not in table_columns(db, RECEIPT_TABLE):
-        run_stmts(db, [stmt(f"ALTER TABLE {RECEIPT_TABLE} ADD COLUMN {RECEIVED_DAY} TEXT")], per_request=1, one_commit=True)
-        log(f"  {RECEIVED_DAY} added, empty: run --family uscis to fill it, then --receipt-days again for its index")
-        return
-    # One row is enough to know the fill ran: a count reads all 28 million (Dec 25 2026: about 3 minutes).
-    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-    if not query_rows(db, f"SELECT 1 FROM {RECEIPT_TABLE} WHERE {RECEIVED_DAY} IS NOT NULL LIMIT 1"):
-        log(f"  {RECEIVED_DAY} holds no day yet, so its index isn't built: run --family uscis first")
-        return
-    # With the planner's statistics for it, as build_index does.
-    for s in (*sort_index_ddl(RECEIPT_TABLE, "receipt_days"), f"ANALYZE {RECEIPT_TABLE}_received"):
-        t = time.time()
-        db.execute(s)
-        log(f"  {time.time() - t:7.2f} s  {s[:110]}")
 
 
 FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
@@ -414,7 +405,7 @@ def family_of(number: str) -> str:
 # Reading
 # ---------------------------------------------------------------------------
 
-def next_bound(db, table: str, key: str, lo: str, hi: str | None = None, extra: str = "",
+def next_bound(db, table: str, key: str, lo: str | int, hi: str | None = None, extra: str = "",
                args: tuple = ()) -> str | None:
     """The SLICE_ROWS-th key in [lo, hi), read off the primary key, or None when fewer are left."""
     upper = f" AND {key} < ?" if hi is not None else ""
@@ -429,6 +420,15 @@ def source_bound(db, src: Source, lo: str) -> str | None:
     return next_bound(db, src.table, src.key, span[0], span[1]) if span else None
 
 
+def stored_bound(db, fam: Family, program: str, lo: str) -> str | None:
+    """The same for one program's stored rows."""
+    if fam.target == RECEIPT_TABLE:
+        number = next_bound(db, packed.PACKED, "number", packed.receipt_number(lo))
+        return packed.receipt_text(int(number)) if number else None
+    key = next_bound(db, fam.target, "case_number", fam.target_prefix + lo, extra="program = ? AND ", args=(program,))
+    return key[len(fam.target_prefix):] if key else None
+
+
 def table_exists(db, name: str) -> bool:
     """Whether a table exists, asked of the database a statement naming it goes to (an LCA name asks the LCA one)."""
     return bool(query_rows(db, f"PRAGMA table_info({name})"))
@@ -441,9 +441,7 @@ def slices(db, fam: Family, with_target: bool = True, start: str = "", stop: str
     lo = start
     while True:
         bounds = [source_bound(db, s, lo) for s in fam.sources if s.drives]
-        for p in fam.programs if with_target else ():
-            b = next_bound(db, fam.target, "case_number", fam.target_prefix + lo, extra="program = ? AND ", args=(p,))
-            bounds.append(b[len(fam.target_prefix):] if b else None)
+        bounds += [stored_bound(db, fam, p, lo) for p in fam.programs if with_target]
         hi = min((b for b in bounds if b is not None), default=None)
         if stop is not None and (hi is None or hi >= stop):
             yield lo, stop
@@ -477,26 +475,32 @@ def read_keys(db, src: Source, keys: list[str]) -> list[dict]:
     return out
 
 
-def read_stored(db, fam: Family, lo: str | None = None, hi: str | None = None,
+def stored_key(fam: Family) -> tuple[str, Callable[[str], str | int]]:
+    """The column a family's stored rows are found by, and how one of its case numbers is written there."""
+    if fam.target == RECEIPT_TABLE:
+        return "number", packed.receipt_number
+    return "case_number", lambda key: fam.target_prefix + key
+
+
+def read_stored(db, fam: Family, lo: str = "", hi: str | None = None,
                 keys: list[str] | None = None) -> dict[tuple[str, str], dict]:
     """What the index holds for a family's slice, or for the given case numbers."""
-    cols = ", ".join(fam.columns)
+    column, written = stored_key(fam)
+    if keys is None:
+        asked = [(f"{column} >= ?" + (f" AND {column} < ?" if hi is not None else ""),
+                  [written(k) for k in (lo, hi) if k is not None])]
+    else:
+        chunks = (keys[i:i + DELETE_CHUNK] for i in range(0, len(keys), DELETE_CHUNK))
+        asked = [(f"{column} IN ({','.join('?' * len(chunk))})", [written(k) for k in chunk]) for chunk in chunks]
+    # The receipts' view holds one program, a constant there: naming it would test every row for nothing.
+    programs = [(None, [])] if fam.target == RECEIPT_TABLE else [("program = ?", [p]) for p in fam.programs]
     out: dict[tuple[str, str], dict] = {}
-    for p in fam.programs:
-        if keys is not None:
-            rows: list[dict] = []
-            for i in range(0, len(keys), DELETE_CHUNK):
-                chunk = [fam.target_prefix + k for k in keys[i:i + DELETE_CHUNK]]
-                # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-                rows += query_dicts(db, f"SELECT {cols} FROM {fam.target} WHERE program = ? AND case_number IN "
-                                        f"({','.join('?' * len(chunk))})", [p, *chunk])
-        else:
-            cond = "case_number >= ?" + (" AND case_number < ?" if hi is not None else "")
-            args = [p, fam.target_prefix + (lo or "")] + ([fam.target_prefix + hi] if hi is not None else [])
+    for program, named in programs:
+        for cond, args in asked:
             # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-            rows = query_dicts(db, f"SELECT {cols} FROM {fam.target} WHERE program = ? AND {cond}", args)
-        for r in rows:
-            out[(str(r["program"]), str(r["case_number"]))] = r
+            for r in query_dicts(db, f"SELECT {', '.join(fam.columns)} FROM {fam.target} WHERE "
+                                     f"{' AND '.join(c for c in (program, cond) if c)}", [*named, *args]):
+                out[(str(r["program"]), str(r["case_number"]))] = r
     return out
 
 
@@ -541,9 +545,7 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
         if fam.name == "report":
             row = report_row(one["report"])
         elif fam.name == "uscis":
-            row = receipt_row(key, one.get("sample"), got.get("events", []))
-            if row is not None and RECEIVED_DAY in fam.columns:
-                row[RECEIVED_DAY] = received_day(got.get("received", []))
+            row = receipt_row(key, one.get("sample"), got.get("events", []), got.get("received", []))
         else:
             program = seasonal_program(key) if fam.name == "seasonal" else fam.programs[0]
             if program is None:
@@ -568,7 +570,7 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
 # Writing
 # ---------------------------------------------------------------------------
 
-def upsert_stmts(table: str, rows: list[dict], columns: tuple[str, ...] = COLUMNS):
+def upsert_stmts(table: str, rows: list[dict], columns: tuple[str, ...]):
     cols = list(columns)
     mark = "(" + ",".join("?" * len(cols)) + ")"
     sets = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in ("program", "case_number"))
@@ -579,7 +581,10 @@ def upsert_stmts(table: str, rows: list[dict], columns: tuple[str, ...] = COLUMN
                    f"ON CONFLICT(program, case_number) DO UPDATE SET {sets}", [r[c] for r in chunk for c in cols])
 
 
-def delete_stmts(table: str, keys: list[tuple[str, str]]):
+def delete_stmts(fam: Family, keys: list[tuple[str, str]]):
+    if fam.target == RECEIPT_TABLE:
+        yield from packed.delete_stmts([n for _, n in keys], DELETE_CHUNK)
+        return
     by_program: dict[str, list[str]] = defaultdict(list)
     for p, n in keys:
         by_program[p].append(n)
@@ -587,7 +592,7 @@ def delete_stmts(table: str, keys: list[tuple[str, str]]):
         for i in range(0, len(numbers), DELETE_CHUNK):
             chunk = numbers[i:i + DELETE_CHUNK]
             # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-            yield stmt(f"DELETE FROM {table} WHERE program = ? AND case_number IN ({','.join('?' * len(chunk))})",
+            yield stmt(f"DELETE FROM {fam.target} WHERE program = ? AND case_number IN ({','.join('?' * len(chunk))})",
                        [p, *chunk])
 
 
@@ -620,11 +625,22 @@ def diff(built: list[dict], stored: dict[tuple[str, str], dict], now_ms: int,
     return changed, gone
 
 
-def write(db, table: str, rows: list[dict], tally: Tally, pause: float, columns: tuple[str, ...] = COLUMNS) -> None:
+def receipt_words(db) -> packed.Words:
+    """The numbers the receipts' words have, a new table's first ones given (scripts/data/receipt_words.json)."""
+    words = packed.Words.read(db)
+    first = [s for name, listed in FIRST_WORDS.items() if not words.ids[name] for s in words.seed(name, listed)]
+    if first:
+        run_stmts(db, first, per_request=len(first), one_commit=True)
+    return words
+
+
+def write(db, fam: Family, rows: list[dict], tally: Tally, pause: float) -> None:
     if not rows:
         return
     t = time.time()
-    run_stmts(db, upsert_stmts(table, rows, columns), per_request=STMTS_PER_REQUEST, one_commit=True)
+    stmts = (packed.upsert_stmts(rows, receipt_words(db), ROWS_PER_STMT) if fam.target == RECEIPT_TABLE
+             else upsert_stmts(fam.target, rows, fam.columns))
+    run_stmts(db, stmts, per_request=STMTS_PER_REQUEST, one_commit=True)
     tally.written += len(rows)
     tally.write_s += time.time() - t
     if pause:
@@ -638,7 +654,8 @@ def write(db, table: str, rows: list[dict], tally: Tally, pause: float, columns:
 def ensure_tables(db) -> None:
     db.execute(table_ddl(MAIN_TABLE))
     db.execute(table_ddl(LCA_TABLE))
-    db.execute(receipt_table_ddl())
+    for sql in packed.schema_ddl():
+        db.execute(sql)
     for table in (MAIN_TABLE, LCA_TABLE):
         for sql in moves_ddl(table):
             db.execute(sql)
@@ -729,16 +746,16 @@ def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: 
         tally.stored += len(stored)
         gone_all += gone
         if not dry_run:
-            write(db, fam.target, changed, tally, pause, fam.columns)
+            write(db, fam, changed, tally, pause)
         else:
             tally.written += len(changed)
         if tally.slices % 50 == 0:
             log(f"  {fam.name}: {tally.slices} slices, {tally.built:,} built, {tally.written:,} to write, at {hi}")
-    finish_deletes(db, fam.target, gone_all, tally, dry_run=dry_run, force=force)
+    finish_deletes(db, fam, gone_all, tally, dry_run=dry_run, force=force)
     return tally
 
 
-def finish_deletes(db, table: str, gone: list[tuple], tally: Tally, *, dry_run: bool, force: bool) -> None:
+def finish_deletes(db, fam: Family, gone: list[tuple], tally: Tally, *, dry_run: bool, force: bool) -> None:
     """Delete the rows no source holds, unless that's more than KEEP_SHARE of what the family held."""
     if not gone:
         return
@@ -747,7 +764,7 @@ def finish_deletes(db, table: str, gone: list[tuple], tally: Tally, *, dry_run: 
         return
     if not dry_run:
         t = time.time()
-        run_stmts(db, delete_stmts(table, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
+        run_stmts(db, delete_stmts(fam, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
         tally.write_s += time.time() - t
     tally.deleted = len(gone)
 
@@ -762,7 +779,7 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
             by_family[family_of(n)].append(n if n.startswith("report:") else n.upper())
     out: dict[str, Tally] = {}
     for name, keys in sorted(by_family.items()):
-        fam = with_added_columns(db, fams[name])
+        fam = with_report_places(db, fams[name])
         tally = Tally()
         src_keys = [k[len(fam.target_prefix):] if fam.target_prefix and k.startswith(fam.target_prefix) else k
                     for k in keys]
@@ -779,9 +796,9 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
         if dry_run:
             tally.written, tally.deleted = len(changed), len(gone)
         else:
-            write(db, fam.target, changed, tally, 0, fam.columns)
+            write(db, fam, changed, tally, 0)
             if gone:
-                run_stmts(db, delete_stmts(fam.target, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
+                run_stmts(db, delete_stmts(fam, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
                 tally.deleted = len(gone)
         out[name] = tally
     return out
@@ -799,9 +816,9 @@ COUNTED_BY: dict[str, tuple[str, ...]] = {
 COUNT_TRIGGERS = ("cnt_ai", "cnt_ad", "cnt_au")
 
 
-def tally_values(by: tuple[str, ...], row: str) -> str:
+def tally_values(table: str, by: tuple[str, ...], row: str) -> str:
     """A row's own value of each column a tally counts by; one it doesn't have counts as '', since a key can't match a null."""
-    return ", ".join(f"COALESCE({row}.{c}, '')" for c in by)
+    return ", ".join(f"COALESCE({column_of(table, c, row)}, '')" for c in by)
 
 
 def counts_ddl(table: str) -> list[str]:
@@ -810,16 +827,30 @@ def counts_ddl(table: str) -> list[str]:
     disagree with the list beside it. Writes are UPSERTs, so an update fires the update trigger."""
     by = COUNTED_BY[table]
     key = ", ".join(by)
-    up = (f"INSERT INTO {table}_counts ({key}, n) VALUES ({tally_values(by, 'new')}, 1) "
+    up = (f"INSERT INTO {table}_counts ({key}, n) VALUES ({tally_values(table, by, 'new')}, 1) "
           f"ON CONFLICT({key}) DO UPDATE SET n = n + 1")
-    down = f"UPDATE {table}_counts SET n = n - 1 WHERE ({key}) = ({tally_values(by, 'old')})"
-    moved = " OR ".join(f"old.{c} IS NOT new.{c}" for c in by)
-    on_insert, on_delete, on_update = (f"{table}_{t}" for t in COUNT_TRIGGERS)
+    down = f"UPDATE {table}_counts SET n = n - 1 WHERE ({key}) = ({tally_values(table, by, 'old')})"
+    return tally_triggers(table, COUNT_TRIGGERS, by, up, down)
+
+
+def tally_triggers(table: str, names: tuple[str, ...], read: tuple[str, ...], up: str, down: str) -> list[str]:
+    """A tally's three triggers: a case counted in when it's written, out when it goes, and both when a write changes one
+    of the columns it's counted by (`read`)."""
+    on_insert, on_delete, on_update = (f"{table}_{t}" for t in names)
+    rows, stored = stored_in(table), sources_of(table, read)
+    moved = " OR ".join(f"old.{c} IS NOT new.{c}" for c in stored)
     return [
-        f"CREATE TRIGGER IF NOT EXISTS {on_insert} AFTER INSERT ON {table} BEGIN {up}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {on_delete} AFTER DELETE ON {table} BEGIN {down}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {on_update} AFTER UPDATE OF {key} ON {table} WHEN {moved} BEGIN {down}; {up}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_insert} AFTER INSERT ON {rows} BEGIN {up}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_delete} AFTER DELETE ON {rows} BEGIN {down}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_update} AFTER UPDATE OF {', '.join(stored)} ON {rows} "
+        f"WHEN {moved} BEGIN {down}; {up}; END",
     ]
+
+
+def counts_table_ddl(table: str) -> str:
+    by = COUNTED_BY[table]
+    return (f"CREATE TABLE {table}_counts ({', '.join(f'{c} TEXT NOT NULL' for c in by)}, n INTEGER NOT NULL, "
+            f"PRIMARY KEY ({', '.join(by)}))")
 
 
 def build_counts(db, table: str, log=print) -> None:
@@ -832,10 +863,9 @@ def build_counts(db, table: str, log=print) -> None:
     t = time.time()
     run_stmts(db, [*(stmt(f"DROP TRIGGER IF EXISTS {table}_{name}") for name in COUNT_TRIGGERS),
                    stmt(f"DROP TABLE IF EXISTS {table}_counts"),
-                   stmt(f"CREATE TABLE {table}_counts ({', '.join(f'{c} TEXT NOT NULL' for c in by)}, "
-                        f"n INTEGER NOT NULL, PRIMARY KEY ({', '.join(by)}))"),
-                   stmt(f"INSERT INTO {table}_counts ({', '.join(by)}, n) SELECT {tally_values(by, table)}, COUNT(*) "
-                        f"FROM {table} GROUP BY {', '.join(str(i + 1) for i in range(len(by)))}"),
+                   stmt(counts_table_ddl(table)),
+                   stmt(f"INSERT INTO {table}_counts ({', '.join(by)}, n) SELECT {tally_values(table, by, stored_in(table))}, COUNT(*) "
+                        f"FROM {stored_in(table)} GROUP BY {', '.join(str(i + 1) for i in range(len(by)))}"),
                    *(stmt(s) for s in counts_ddl(table))], per_request=20, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
 
@@ -930,22 +960,22 @@ def daily_ddl(table: str) -> list[str]:
     key = f"lens, day, {', '.join(by)}"
 
     def up(lens: str, col: str) -> str:
-        return (f"INSERT INTO {table}_daily ({key}, n) SELECT '{lens}', new.{col}, {tally_values(by, 'new')}, 1 "
-                f"WHERE new.{col} IS NOT NULL ON CONFLICT({key}) DO UPDATE SET n = n + 1")
+        day = column_of(table, col, "new")
+        return (f"INSERT INTO {table}_daily ({key}, n) SELECT '{lens}', {day}, {tally_values(table, by, 'new')}, 1 "
+                f"WHERE {day} IS NOT NULL ON CONFLICT({key}) DO UPDATE SET n = n + 1")
 
     def down(lens: str, col: str) -> str:
-        return (f"UPDATE {table}_daily SET n = n - 1 WHERE lens = '{lens}' AND day = old.{col} "
-                f"AND ({', '.join(by)}) = ({tally_values(by, 'old')})")
+        return (f"UPDATE {table}_daily SET n = n - 1 WHERE lens = '{lens}' AND day = {column_of(table, col, 'old')} "
+                f"AND ({', '.join(by)}) = ({tally_values(table, by, 'old')})")
     ups = "; ".join(up(lens, col) for lens, col in DAILY_LENSES)
     downs = "; ".join(down(lens, col) for lens, col in DAILY_LENSES)
-    read = (*by, *(col for _, col in DAILY_LENSES))
-    on_insert, on_delete, on_update = (f"{table}_{t}" for t in DAILY_TRIGGERS)
-    return [
-        f"CREATE TRIGGER IF NOT EXISTS {on_insert} AFTER INSERT ON {table} BEGIN {ups}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {on_delete} AFTER DELETE ON {table} BEGIN {downs}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {on_update} AFTER UPDATE OF {', '.join(read)} ON {table} "
-        f"WHEN {' OR '.join(f'old.{c} IS NOT new.{c}' for c in read)} BEGIN {downs}; {ups}; END",
-    ]
+    return tally_triggers(table, DAILY_TRIGGERS, (*by, *(col for _, col in DAILY_LENSES)), ups, downs)
+
+
+def daily_table_ddl(table: str) -> str:
+    by = daily_by(table)
+    return (f"CREATE TABLE {table}_daily (lens TEXT NOT NULL, day TEXT NOT NULL, {', '.join(f'{c} TEXT NOT NULL' for c in by)}, "
+            f"n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, {', '.join(c for c in by if c != 'program')})) WITHOUT ROWID")
 
 
 def build_daily(db, table: str, log=print) -> None:
@@ -955,15 +985,15 @@ def build_daily(db, table: str, log=print) -> None:
     if set(by) <= table_columns(db, f"{table}_daily"):
         return
     t = time.time()
-    key = f"program, lens, day, {', '.join(c for c in by if c != 'program')}"
-    fills = [stmt(f"INSERT INTO {table}_daily (lens, day, {', '.join(by)}, n) SELECT '{lens}', {col}, "
-                  f"{tally_values(by, table)}, COUNT(*) FROM {table} WHERE {col} IS NOT NULL "
+    rows = stored_in(table)
+    days = [(lens, column_of(table, col, rows)) for lens, col in DAILY_LENSES]
+    fills = [stmt(f"INSERT INTO {table}_daily (lens, day, {', '.join(by)}, n) SELECT '{lens}', {day}, "
+                  f"{tally_values(table, by, rows)}, COUNT(*) FROM {rows} WHERE {day} IS NOT NULL "
                   f"GROUP BY {', '.join(str(i + 2) for i in range(len(by) + 1))}")
-             for lens, col in DAILY_LENSES]
+             for lens, day in days]
     run_stmts(db, [*(stmt(f"DROP TRIGGER IF EXISTS {table}_{name}") for name in DAILY_TRIGGERS),
                    stmt(f"DROP TABLE IF EXISTS {table}_daily"),
-                   stmt(f"CREATE TABLE {table}_daily (lens TEXT NOT NULL, day TEXT NOT NULL, "
-                        f"{', '.join(f'{c} TEXT NOT NULL' for c in by)}, n INTEGER NOT NULL, PRIMARY KEY ({key})) WITHOUT ROWID"),
+                   stmt(daily_table_ddl(table)),
                    *fills, *(stmt(s) for s in daily_ddl(table))], per_request=20, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_daily made, filled and connected")
 
@@ -1017,8 +1047,8 @@ def build_indexes(db, log=print) -> None:
     build_counts(db, RECEIPT_TABLE, log)
     build_daily(db, RECEIPT_TABLE, log)
     t = time.time()
-    db.execute(f"ANALYZE {RECEIPT_TABLE}")
-    log(f"  {time.time() - t:7.2f} s  ANALYZE {RECEIPT_TABLE}")
+    db.execute(f"ANALYZE {packed.PACKED}")
+    log(f"  {time.time() - t:7.2f} s  ANALYZE {packed.PACKED}")
 
 
 # Where DOL's live record writes each move, a first sighting included, per family (changed_at in milliseconds). A
@@ -1090,8 +1120,6 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
     ap.add_argument("--index", metavar="NAME", help="build one of those indexes alone, by its full name")
-    ap.add_argument("--receipt-days", action="store_true",
-                    help="add the day USCIS received each case to the receipts' table, then (once filled) its index")
     ap.add_argument("--report-places", action="store_true",
                     help="add where a report is handled (office, center, consulate) and its premium to the main table")
     ap.add_argument("--force", action="store_true", help="delete even when more than half a family would go")
@@ -1121,10 +1149,6 @@ def main(argv: list[str] | None = None, db=None) -> int:
     unknown: Counter = Counter()
     if not args.dry_run:
         ensure_tables(db)
-    if args.receipt_days:
-        add_receipt_days(db)
-        record_run(db, f"{SCRIPT} --receipt-days", status="ok", rows_written=0, note="the receipts' received day", started_at=started)
-        return 0
     if args.report_places:
         add_report_places(db)
         record_run(db, f"{SCRIPT} --report-places", status="ok", rows_written=0, note="the reports' places", started_at=started)
@@ -1178,7 +1202,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
             tallies = {}
             for name in wanted:
                 t = time.time()
-                tallies[name] = run_family(db, with_added_columns(db, fams[name]), dry_run=args.dry_run, force=args.force,
+                tallies[name] = run_family(db, with_report_places(db, fams[name]), dry_run=args.dry_run, force=args.force,
                                            watched_from_ms=WATCHED_FROM_MS, pause=args.pause, unknown=unknown,
                                            start=args.start, stop=args.stop)
                 tl = tallies[name]

@@ -21,7 +21,7 @@ beforeAll(() => {
   lca = new DatabaseSync(":memory:");
   makeIndex(main, [
     { table: "case_search", rows: ROWS },
-    { table: "uscis_search", rows: RECEIPT_ROWS },
+    { table: "uscis_receipts", rows: RECEIPT_ROWS },
   ]);
   makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
 });
@@ -46,19 +46,19 @@ describe("which tables a search reads", () => {
   });
 
   it("reads the receipts when picked, beside the DOL programs picked with them", () => {
-    expect(tablesFor(q({ programs: ["uscis"] }))).toEqual(["uscis_search"]);
-    expect(tablesFor(q({ programs: ["perm", "lca", "uscis"] }))).toEqual(["case_search", "lca_search", "uscis_search"]);
+    expect(tablesFor(q({ programs: ["uscis"] }))).toEqual(["uscis_receipts"]);
+    expect(tablesFor(q({ programs: ["perm", "lca", "uscis"] }))).toEqual(["case_search", "lca_search", "uscis_receipts"]);
   });
 
   it("reads the receipts alone for a filter only a receipt has, whatever else is asked", () => {
     for (const over of [{ forms: ["I-485"] }, { centers: ["EAC"] }, { blocks: ["IOE00000"] }, { receivedFrom: "2026-03" }, { movedTo: "2026-11-30" }]) {
-      expect(tablesFor(q(over)), JSON.stringify(over)).toEqual(["uscis_search"]);
+      expect(tablesFor(q(over)), JSON.stringify(over)).toEqual(["uscis_receipts"]);
     }
   });
 
   it("reads the table each listed number is in, receipts included", () => {
-    expect(tablesFor(q({ numbers: ["IOE0000000002", "G-100-26045-000001"] }))).toEqual(["case_search", "uscis_search"]);
-    expect(tablesFor(q({ numbers: ["EAC5590000001"] }))).toEqual(["uscis_search"]);
+    expect(tablesFor(q({ numbers: ["IOE0000000002", "G-100-26045-000001"] }))).toEqual(["case_search", "uscis_receipts"]);
+    expect(tablesFor(q({ numbers: ["EAC5590000001"] }))).toEqual(["uscis_receipts"]);
   });
 });
 
@@ -244,7 +244,7 @@ describe("a receipt's filters in the address", () => {
   });
 
   it("keeps the opening search's lists of receipts by planList's count, never a words count", () => {
-    expect(planList(q({ programs: ["uscis"], groups: ["approved"] }), "uscis_search").countSql).toMatch(/uscis_search_counts/);
-    expect(planList(q({ programs: ["uscis"], centers: ["EAC"] }), "uscis_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM uscis_search /);
+    expect(planList(q({ programs: ["uscis"], groups: ["approved"] }), "uscis_receipts").countSql).toMatch(/uscis_receipts_counts/);
+    expect(planList(q({ programs: ["uscis"], centers: ["EAC"] }), "uscis_receipts").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM uscis_receipts /);
   });
 });

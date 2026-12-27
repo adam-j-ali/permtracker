@@ -23,7 +23,7 @@ makeIndex(db, [
       report(3, { post: "Mumbai" }),
     ],
   },
-  { table: "uscis_search", rows: RECEIPT_ROWS },
+  { table: "uscis_receipts", rows: RECEIPT_ROWS },
   { table: "lca_search", rows: LCA_ROWS },
 ]);
 const read: Reader = async (sql, args) => db.prepare(sql).all(...(args as never[])) as never;

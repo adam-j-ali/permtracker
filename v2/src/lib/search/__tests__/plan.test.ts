@@ -17,7 +17,7 @@ beforeAll(() => {
   db = new DatabaseSync(":memory:");
   makeIndex(db, [
     { table: "case_search", rows: ROWS },
-    { table: "uscis_search", rows: RECEIPT_ROWS },
+    { table: "uscis_receipts", rows: RECEIPT_ROWS },
   ]);
 });
 
@@ -110,7 +110,7 @@ describe("planList", () => {
     expect(run(q({ text: "G-100-26045-000001" })).numbers).toEqual(["01"]);
     expect(planList(q({ text: " ioe0000000001 " }), "case_search").direct).toEqual({ caseNumber: "IOE0000000001", kind: "receipt" });
     // The receipt is in the receipts' table (Dec 9 2026); DOL's has no such case.
-    const receipt = planList(q({ text: "ioe0000000001" }), "uscis_search");
+    const receipt = planList(q({ text: "ioe0000000001" }), "uscis_receipts");
     expect((db.prepare(receipt.sql).all(...receipt.args) as { case_number: string }[]).map((r) => r.case_number)).toEqual(["IOE0000000001"]);
     expect(run(q({ text: "ioe0000000001" })).numbers).toEqual([]);
   });

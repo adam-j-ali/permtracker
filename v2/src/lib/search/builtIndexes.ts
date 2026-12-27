@@ -3,6 +3,7 @@ import "server-only";
 import { tableColumns, tableIndexes } from "@/lib/db/tableColumns";
 
 import type { IndexTable } from "./plan";
+import { PACKED_RECEIPTS } from "./receipts";
 import { slimOf } from "./slim";
 import type { IndexNames } from "./sortIndexes";
 
@@ -16,7 +17,7 @@ export async function builtFor(tables: readonly IndexTable[]): Promise<IndexName
   const parts = await Promise.all(
     tables.map(async (table) => {
       const columnsOf = async (name: string) => [...(await tableColumns(name))].map((c) => `${name}.${c}`);
-      const [indexes, slim, ...counted] = await Promise.all([tableIndexes(table), tableColumns(slimOf(table)), columnsOf(`${table}_counts`), columnsOf(`${table}_daily`)]);
+      const [indexes, slim, ...counted] = await Promise.all([tableIndexes(table === "uscis_receipts" ? PACKED_RECEIPTS : table), tableColumns(slimOf(table)), columnsOf(`${table}_counts`), columnsOf(`${table}_daily`)]);
       return [table, new Set([...indexes, ...(slim.size ? [slimOf(table)] : []), ...counted.flat()])] as const;
     }),
   );
