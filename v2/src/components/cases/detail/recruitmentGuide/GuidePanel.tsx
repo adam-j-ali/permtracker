@@ -8,6 +8,7 @@ import { PWD_REVIEW_FIELDS, SUPERVISED_FIELDS } from "@convex/lib/dolReviewSteps
 import { shortDate } from "@convex/lib/months";
 import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
 import { caseRecruitmentSteps, RECRUITMENT_STEPS, type RecruitmentStep } from "@convex/lib/perm/recruitment/steps";
+import { CarriedDatesLine } from "@/components/cases/CarriedDatesLine";
 import { DraftOffer } from "@/components/forms/DraftOffer";
 import { ErrorSummary } from "@/components/forms/ErrorSummary";
 import { askForAValue } from "@/components/forms/notYetAValue";
@@ -31,6 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ProgressStrip } from "@/components/ui/progress-strip";
 import { UnsavedChangesDialog } from "@/components/ui/unsaved-changes-dialog";
+import { useCarriedDates } from "@/hooks/useCarriedDates";
 import { useDolReviewStepsOpen } from "@/hooks/useDolReviewStepsOpen";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { useOwnJobDescriptionOpen } from "@/hooks/useOwnJobDescriptionOpen";
@@ -41,7 +43,7 @@ import { tileId } from "@/lib/myCase/fields";
 import { PERM_AUDIT_DAYS, PERM_DENIAL_DAYS } from "@/lib/myCase/permDays";
 import { PERM_SUBJECTS, permRows, type PermFacts, type PermSubject } from "@/lib/myCase/permRows";
 import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
-import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePage, guidePageOf, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
+import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePage, guidePageOf, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { easternDay } from "@/lib/time";
 
 import { NoticeCalendar } from "../recruitment/NoticeCalendar";
@@ -340,6 +342,7 @@ export function GuidePanel({
     leavesOnSave: false,
   });
   const { fields, problems, draft, unsaved, save } = state;
+  const { dates: carried } = useCarriedDates();
 
   useEffect(() => {
     onUnsaved(unsaved.isDirty);
@@ -450,6 +453,7 @@ export function GuidePanel({
                     </Button>
                   </div>
                 ) : null}{" "}
+                {carried && (page.key === WAGE_PAGE || page.part) ? <CarriedDatesLine dates={carried} className="mt-5 border-2 border-border bg-tint p-3 text-base" /> : null}{" "}
                 <fieldset disabled={save.isSubmitting} className="mt-6 min-w-0">
                   <legend className="sr-only">{page.title}</legend>
                   <PageBody page={page} onOpen={onOpen} />
