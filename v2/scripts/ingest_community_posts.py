@@ -113,9 +113,12 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
     # A step a reader kept with an empty date ("") says nothing: the merge refused the whole post over it ("perm_audit
     # must be YYYY-MM-DD or YYYY-MM, got ''", Dec 20 2026).
     fields = {k: v for k, v in fields.items() if v != ""}
-    rec = {"source": source, "key": post_key(source, chat, row["id"]), "as_of": posted.isoformat(), **fields}
+    rec = {"source": source, "key": post_key(source, chat, row["id"]), "as_of": posted.isoformat()}
     if row.get("sender"):
         rec["person"] = str(row["sender"])
+    if post_dates.about_asylum(row.get("text") or ""):
+        return rec  # no green card case's days: `load` leaves a record that says nothing out
+    rec.update(fields)
     if spec.get("post"):
         # A consulate's own chat (an embassy's WhatsApp group) names its post: the slug the consulate pages use.
         rec["post"] = spec["post"]
@@ -334,8 +337,10 @@ def ensure_table(db) -> None:
 
 
 def load(db, records: list[dict], force: bool = False) -> int:
-    """Replace each source's rows with these, refusing a source that lost more than half its stored rows."""
+    """Replace each source's rows with these, refusing a source that lost more than half its stored rows. A record that
+    says nothing of a case is left out; how many were stored."""
     from lib_db import query_rows, stmt
+    records = [r for r in records if any(r.get(f) is not None for f in rc.FIELDS)]
     stamp = int(time.time() * 1000)
     for source in sorted({r["source"] for r in records}):
         mine = [r for r in records if r["source"] == source]
