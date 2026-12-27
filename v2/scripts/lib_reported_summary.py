@@ -1750,13 +1750,16 @@ def _marks(rows: list[dict], inputs: tuple[str, ...]) -> list[str]:
 
 
 def _asylum_wait(rows: list[dict], wait: str, *at: str) -> dict | None:
-    """The median in whole weeks, how many people it's over and the marks it `held`, or None where it may not show. `at`
+    """The median in whole weeks over one wait a person, how many people that is and the marks it `held`, or None where it
+    may not show. Every row of theirs is held, the one counted or not, so that which one was counted is never seen. `at`
     names what else the figure reads of a row (its office). A row with no mark for something used counts for nothing: a
     figure holding it couldn't be taken down once it left."""
     used = (wait, *at)
     took = [r for r in rows if isinstance(r.get(wait), int) and all(i in r["factMarks"] for i in used)]
     people = _asylum_people(took)
-    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in took) / 7), "people": people, "held": _marks(took, used)} if people else None
+    if not people:
+        return None
+    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in _one_each(took)) / 7), "people": people, "held": _marks(took, used)}
 
 
 def _one_each(rows: list[dict]) -> list[dict]:
@@ -1802,21 +1805,14 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
     published = _still_held(stored, {m for r in rows for marks in r["factMarks"].values() for m in marks}) if stored else None
     if published and today < dt.date.fromisoformat(published["builtOn"]) + dt.timedelta(days=ASYLUM_RULES["rebuildDays"]):
         return published
-    # The same case shared twice from one connection is one case, told by both.
-    told: dict[str, dict] = {}
-    for r in rows:
-        same = told.setdefault(json.dumps({k: v for k, v in r.items() if k != "factMarks"}, sort_keys=True), {**r, "factMarks": {}})
-        for used, marks in r["factMarks"].items():
-            same["factMarks"][used] = [*same["factMarks"].get(used, []), *marks]
-    once = list(told.values())
-    everyone = [got for w in ASYLUM_WAITS if (got := _asylum_wait(once, w))]
+    everyone = [got for w in ASYLUM_WAITS if (got := _asylum_wait(rows, w))]
     offices = []
-    for office in sorted({r["office"] for r in once if r.get("office")}):
-        here = [r for r in once if r.get("office") == office]
+    for office in sorted({r["office"] for r in rows if r.get("office")}):
+        here = [r for r in rows if r.get("office") == office]
         waits = [{k: v for k, v in got.items() if k != "people"} for w in ASYLUM_WAITS if (got := _asylum_wait(here, w, "office"))]
         if waits:
             offices.append({"id": office, "waits": waits})
-    outcomes, last = _asylum_outcomes(once, today, published or {})
+    outcomes, last = _asylum_outcomes(rows, today, published or {})
     return {"builtOn": today.isoformat(), "all": everyone, "offices": offices, "outcomes": outcomes, "lastDecisions": last}
 
 

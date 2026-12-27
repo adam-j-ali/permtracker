@@ -65,6 +65,12 @@ check(rs.asylum_view(three_each, DAY, None)["all"] == [], "6 timelines from 2 co
 check(rs.asylum_view(people(4) + people(1, 9, office="miami"), DAY, None)["offices"] == [], "no office shows on another's people")
 check(len(rs.asylum_view(people(4) + people(1, 9, office="miami"), DAY, None)["all"]) == 1, "while everyone together does")
 
+print("one wait a person")
+again = [told_by(f"again-{k}", row(1, filedToInterview=3000 + k)) for k in range(3)]
+counted = rs.asylum_view([*people(5), *again], DAY, None)["all"][0]
+check((counted["people"], counted["weeks"]) == (5, 103), f"a person's four tellings are one value in the median: {counted['weeks']} weeks over {counted['people']}")
+check(all(f"again-{k}:filedToInterview" in counted["held"] for k in range(3)), "and all four are held, so taking any back takes the figure down")
+
 print("one account alone")
 outside = rs.ASYLUM_RULES["minOutside"]
 
