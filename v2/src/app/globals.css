@@ -369,6 +369,9 @@
    carries its own offset. */
 html {
   scroll-padding-top: calc(var(--site-header-h) + 1.5rem);
+  /* And clear of a bar docked at the foot (usePublishBottomBar): tabbing through the case form stopped on fields the
+     save bar hid whole. */
+  scroll-padding-bottom: calc(var(--bottom-bar-h, 0px) + 1rem);
 }
 
 /* A page with the sticky "On this page" bar (.chapter-ground, 60px under the header) leaves room for that bar too:
