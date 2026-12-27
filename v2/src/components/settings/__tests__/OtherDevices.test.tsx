@@ -6,6 +6,7 @@ const server = vi.hoisted(() => ({
   read: { status: "success", data: null } as { status: string; data?: { devices: boolean; extension: boolean } | null },
   signOut: vi.fn(),
   failed: vi.fn(),
+  here: vi.fn(),
 }));
 vi.mock("convex/react", () => ({
   useQuery_experimental: () => server.read,
@@ -13,6 +14,7 @@ vi.mock("convex/react", () => ({
 }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContext: () => ({ isSigningOut: false }) }));
 vi.mock("@/lib/errors", () => ({ handleOperationError: server.failed }));
+vi.mock("@/lib/pushSubscription", () => ({ pushAddressHere: server.here }));
 
 import OtherDevices from "../OtherDevices";
 
@@ -23,6 +25,7 @@ describe("signing out the other devices, in Settings", () => {
   beforeEach(() => {
     server.signOut.mockReset().mockResolvedValue(null);
     server.failed.mockReset();
+    server.here.mockReset().mockResolvedValue(null);
   });
 
   it("draws nothing until the server has answered", () => {
@@ -45,6 +48,22 @@ describe("signing out the other devices, in Settings", () => {
     rerender(<OtherDevices />);
     expect(button()).toBeNull();
     expect(says()).toBe("Your other devices are signed out. This one stays signed in.");
+  });
+
+  it("says which browser it was pressed in, so that one keeps the account's notifications", async () => {
+    server.read = { status: "success", data: { devices: true, extension: false } };
+    server.here.mockResolvedValue("https://fcm.googleapis.com/fcm/send/here");
+    server.signOut.mockResolvedValue(false);
+    const { unmount } = render(<OtherDevices />);
+    fireEvent.click(button()!);
+    await waitFor(() => expect(server.signOut).toHaveBeenCalledExactlyOnceWith({ here: "https://fcm.googleapis.com/fcm/send/here" }));
+    unmount();
+    server.here.mockResolvedValue(null);
+    server.signOut.mockResolvedValue(true);
+    render(<OtherDevices />);
+    fireEvent.click(button()!);
+    await waitFor(() => expect(says()).toBe("Your other devices are signed out, and your account's notifications no longer go to them. This one stays signed in."));
+    expect(server.signOut).toHaveBeenLastCalledWith({ here: null });
   });
 
   it("names the extension only to someone who uses it, and offers nothing when this is the only one", () => {

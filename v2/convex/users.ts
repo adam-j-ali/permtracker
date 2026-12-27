@@ -22,6 +22,7 @@ import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
 import { ACCOUNT_DELETION_DAYS } from "../src/lib/auth/session";
+import { stopPush } from "./lib/pushAddress";
 import { isPushServiceUrl } from "./lib/pushHosts";
 import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
@@ -1321,8 +1322,9 @@ export const legacyPasswordAttempt = internalMutation({
 
 /**
  * What a finished password reset does beyond the library's own part. The library ends the site's other sessions; this
- * ends the Chrome extension's too. And it gives the account back its sign-in attempts: without that, someone who reset
- * after ten wrong tries was still refused with the new password on their other devices.
+ * ends the Chrome extension's too, and the account's notifications, whichever browser they went to. And it gives the
+ * account back its sign-in attempts: without that, someone who reset after ten wrong tries was still refused with the new
+ * password on their other devices.
  */
 export const afterPasswordReset = internalMutation({
   args: { email: v.string(), keep: v.id("authSessions") },
@@ -1334,6 +1336,7 @@ export const afterPasswordReset = internalMutation({
       .unique();
     if (!account) return null;
     await endSessions(ctx, account.userId, keep);
+    await stopPush(ctx, account.userId);
     const limit = await ctx.db
       .query("authRateLimits")
       .withIndex("identifier", (q) => q.eq("identifier", account._id))

@@ -68,6 +68,7 @@ const ISOLATED_UNIT_FILES = [
   // The assistant restoring a case, its bulletin alert and a client's link, Convex mocked (Dec 24 2026).
   "src/lib/ai/__tests__/undoActions.test.ts",
   "src/hooks/__tests__/useCaseDeletedToast.test.tsx",
+  "src/hooks/__tests__/useLeave.test.tsx",
   "src/hooks/__tests__/useNotificationActions.test.ts",
   // The sign-in library as patched, Convex mocked under it (Dec 24 2026).
   "src/lib/auth/__tests__/renewal-errors-keep-the-session.test.ts",

@@ -431,6 +431,7 @@ import type * as lib_premiumReminder from "../lib/premiumReminder.js";
 import type * as lib_productUpdates from "../lib/productUpdates.js";
 import type * as lib_provenNow from "../lib/provenNow.js";
 import type * as lib_publicMirror from "../lib/publicMirror.js";
+import type * as lib_pushAddress from "../lib/pushAddress.js";
 import type * as lib_pushDelivery from "../lib/pushDelivery.js";
 import type * as lib_pushHosts from "../lib/pushHosts.js";
 import type * as lib_questions from "../lib/questions.js";
@@ -1060,6 +1061,7 @@ declare const fullApi: ApiFromModules<{
   "lib/productUpdates": typeof lib_productUpdates;
   "lib/provenNow": typeof lib_provenNow;
   "lib/publicMirror": typeof lib_publicMirror;
+  "lib/pushAddress": typeof lib_pushAddress;
   "lib/pushDelivery": typeof lib_pushDelivery;
   "lib/pushHosts": typeof lib_pushHosts;
   "lib/questions": typeof lib_questions;

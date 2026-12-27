@@ -10,14 +10,18 @@ import { browserStore, type KeyValueStore } from "@/lib/caseWatchMemory";
 
 /** What this tab did: ran out of time, was asked to, or closed the account now or in the days people can change their mind. */
 export type SignOutWhy = "idle" | "chosen" | "deleted" | "deletion";
-/** What the sign-in page was told, in `?out=`: those, or that another tab signed out, or that the session was over. */
-export type SignedOutReason = SignOutWhy | "elsewhere" | "ended";
+/**
+ * What the sign-in page was told, in `?out=`: those, or that the account's notifications stopped in this browser too, or
+ * that another tab signed out, or that the session was over.
+ */
+export type SignedOutReason = SignOutWhy | "quiet" | "elsewhere" | "ended";
 
 export const OUT_PARAM = "out";
 
 const TEXT: Record<SignedOutReason, string> = {
   idle: `You were signed out after ${IDLE_SIGN_OUT_MINUTES} minutes without activity. Sign in to pick up where you left off.`,
   chosen: "You're signed out.",
+  quiet: "You're signed out here, notifications included. Email alerts go on as before.",
   elsewhere: "You signed out in another tab. Sign in to come back to this page.",
   ended: "Your session ended. Sign in to go back to your page.",
   deletion: `Your account will be deleted in ${ACCOUNT_DELETION_DAYS} days. To keep it, sign in and cancel in Settings.`,
