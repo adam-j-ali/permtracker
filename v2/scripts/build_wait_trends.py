@@ -357,13 +357,17 @@ def step_waits(db: Database) -> dict | None:
     perm_through = query_rows(db, "SELECT MAX(decision_date) FROM perm_cases")[0][0]
     pwd_decided = pwd_decided_sql(db)
     pwd_f, pwd_d = defaultdict(list), defaultdict(list)
+    pwd_through = ""
     for cond, args in day_slices(db, "pwd_cases", "received_date"):
-        spread(query_rows(db, f"""
+        found = query_rows(db, f"""
             SELECT substr(received_date, 1, 7), substr({pwd_decided}, 1, 7),
-                   CAST(julianday(substr({pwd_decided}, 1, 10)) - julianday(substr(received_date, 1, 10)) AS INTEGER), COUNT(*)
+                   CAST(julianday(substr({pwd_decided}, 1, 10)) - julianday(substr(received_date, 1, 10)) AS INTEGER), COUNT(*),
+                   MAX(substr({pwd_decided}, 1, 10))
               FROM pwd_cases WHERE {cond} AND {PWD_COUNTED_SQL} AND {pwd_decided} IS NOT NULL
-             GROUP BY 1, 2, 3""", args), pwd_f, pwd_d)
-    pwd_through = query_rows(db, f"SELECT MAX({pwd_decided}) FROM pwd_cases WHERE upper(visa_class) = 'PERM'")[0][0]
+             GROUP BY 1, 2, 3""", args)
+        spread([r[:4] for r in found], pwd_f, pwd_d)
+        # The file's last decision, from the same slices: asked of the whole table it takes ten seconds.
+        pwd_through = max([pwd_through, *(str(r[4]) for r in found)])
     if not perm_f or not pwd_f or not perm_through or not pwd_through:
         return None
     # The days after DOL's files end are our own sweep's, dated by the day DOL worked.
