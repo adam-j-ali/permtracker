@@ -4,6 +4,9 @@ import { CheckCircleIcon, CircleNotchIcon, InfoIcon, WarningIcon, XCircleIcon } 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
+/** Above a bar docked to the foot of the page (usePublishBottomBar), so a toast never covers its buttons. */
+const aboveBottomBar = (gap: string) => ({ bottom: `calc(var(--bottom-bar-h, 0px) + ${gap})` });
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
@@ -12,6 +15,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       visibleToasts={3}
+      offset={aboveBottomBar("24px")}
+      mobileOffset={aboveBottomBar("16px")}
       icons={{
         success: <CheckCircleIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

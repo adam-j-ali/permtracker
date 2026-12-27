@@ -54,6 +54,10 @@ export interface UseFormSubmissionProps {
   setLegacyErrors: (errors: Record<string, string>, by?: "form" | "server") => void;
   setWarnings: (warnings: Record<string, string>) => void;
   setShowErrorSummary: (show: boolean) => void;
+  /** After what's wrong is on the form: a page brings it into view. */
+  onRefused: () => void;
+  /** Said once an edit is saved. */
+  savedMessage?: string;
   clearAllErrors: () => void;
   /** Called when save fails due to auth/permission error — clears dirty state so user can navigate away */
   onAuthError?: () => void;
@@ -89,6 +93,8 @@ export function useFormSubmission({
   setLegacyErrors,
   setWarnings,
   setShowErrorSummary,
+  onRefused,
+  savedMessage = "Case updated",
   clearAllErrors,
   onAuthError,
 }: UseFormSubmissionProps): UseFormSubmissionResult {
@@ -141,7 +147,7 @@ export function useFormSubmission({
           fields,
         });
 
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        onRefused();
         return;
       }
 
@@ -174,7 +180,7 @@ export function useFormSubmission({
           await updateMutation({ id: caseId, ...payload });
 
           analytics.capture("case_updated", { case_id: caseId });
-          toast.success("Case updated");
+          toast.success(savedMessage);
           const told = replacedSentence(replaced);
           if (told) toast.info(told, { duration: 10000 });
           try {
@@ -222,7 +228,7 @@ export function useFormSubmission({
             .map((e) => e.message)
             .join("; ");
           toast.error(`Check the form. ${errorSummary}`, { duration: 5000 });
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          onRefused();
         } else {
           // Non-validation errors (network, permission, generic) - clear error state
           // so the user can retry immediately
@@ -264,6 +270,8 @@ export function useFormSubmission({
       setLegacyErrors,
       setWarnings,
       setShowErrorSummary,
+      onRefused,
+      savedMessage,
       clearAllErrors,
       onAuthError,
     ]

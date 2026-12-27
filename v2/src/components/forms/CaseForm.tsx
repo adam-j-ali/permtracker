@@ -55,14 +55,11 @@ import {
 } from "@/lib/perm";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
-import { useCallback, useEffect, useRef, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
-import { useForm, FormProvider } from "react-hook-form";
-import { zod4Resolver } from "@/lib/forms/zod4-resolver";
 import { api } from "@convex/_generated/api";
-import { TrashIcon as Trash2, WarningIcon as AlertTriangle, XCircleIcon } from "@phosphor-icons/react/ssr";
-import { toast } from "@/lib/toast";
+import { TrashIcon as Trash2, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
 import type { Id } from "@convex/_generated/dataModel";
 import { ASYLUM_COURT_FIELDS } from "@convex/lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS } from "@convex/lib/caseOutcomes";
@@ -99,31 +96,18 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { WorkVisaSection } from "./sections/WorkVisaSection";
 import { NotesJournal } from "./NotesJournal";
 import { CollapsibleSection } from "./CollapsibleSection";
-import { FormSectionProvider } from "./useCaseFormSection";
-import { RequestArraysProvider } from "./CaseFormContext";
-import { useFormCalculations } from "@/hooks/useFormCalculations";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { useDateFieldValidation } from "@/hooks/useDateFieldValidation";
-import { useFormErrors } from "@/hooks/useFormErrors";
-import { useFormSubmission } from "@/hooks/useFormSubmission";
 import { useSectionState, type SectionName } from "@/hooks/useSectionState";
-import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useDolReviewStepsOpen } from "@/hooks/useDolReviewStepsOpen";
 import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { DraftOffer } from "./DraftOffer";
-import { useCaseDraft } from "./useCaseDraft";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
-import {
-  caseFormSchema,
-  validateStatusSelection,
-  type CaseFormData,
-  type NoteEntry,
-  getFieldLabel,
-} from "@/lib/forms/case-form-schema";
-import { getAllDateConstraints } from "@/lib/forms/date-constraints";
-import { initializeFormData, mapFieldToInputName } from "./case-form.helpers";
+import { CaseFormStateProvider, useCaseFormState, type CaseFormInitialData } from "./useCaseFormState";
+import type { FormFieldChangeHandler } from "./useCaseFormSection";
+import { ErrorSummary } from "./ErrorSummary";
+import type { CaseFormData, NoteEntry } from "@/lib/forms/case-form-schema";
+import { focusField } from "@/lib/forms/focusField";
 import { JobDescriptionField } from "@/components/job-description";
 import { usePublishBottomBar } from "@/hooks/usePublishBottomBar";
 import { handleOperationError } from "@/lib/errors";
@@ -137,29 +121,6 @@ export { DEFAULT_FORM_DATA, initializeFormData, errorsToFieldMap } from "./case-
 // ============================================================================
 // TYPES
 // ============================================================================
-
-/**
- * Loose type for initial data that accepts plain strings for date fields.
- * Convex returns plain strings, not branded ISODateString types.
- * The form initialization handles the conversion.
- */
-type LooseDateFields<T> = {
-  [K in keyof T]: T[K] extends string & { readonly [key: symbol]: true }
-    ? string | T[K]
-    : T[K] extends (infer U)[]
-      ? U extends { date: string & { readonly [key: symbol]: true } }
-        ? Array<Omit<U, 'date'> & { date: string }>
-        : T[K]
-      : T[K];
-};
-
-/**
- * Loose input type for initialData that accepts Convex case documents.
- * Convex returns plain strings for dates and includes extra fields (_id, _creationTime, etc.).
- * The initializeFormData function extracts only the relevant form fields.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type CaseFormInitialData = Partial<LooseDateFields<CaseFormData>> & Record<string, any>;
 
 export interface CaseFormProps {
   mode: "add" | "edit";
@@ -235,139 +196,15 @@ const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i13
 /** The green card section's fields, so an error on one opens it. */
 const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "nvcCaseNumber", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, "eadDenialDate", "apDenialDate"]);
 
+const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
 export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initialField, initialSection }: CaseFormProps) {
   const router = useRouter();
-  const { isSigningOut } = useAuthContext();
-  const [startJson, setStartJson] = useState<string | null>(null);
-  const [trackDirty, setTrackDirty] = useState(false);
-
-  // ============================================================================
-  // REACT HOOK FORM SETUP
-  // ============================================================================
-
-  const defaultValues = useMemo(
-    () => initializeFormData(mode, initialData),
-    [mode, initialData]
-  );
-  // What the form opened with. The page keeps reading the case, so `defaultValues` follows a change made elsewhere;
-  // the boxes don't, and a save compares them with this (changedCasePayload).
-  const [opened] = useState(defaultValues);
-
-  const form = useForm<CaseFormData>({
-    resolver: zod4Resolver(caseFormSchema as unknown as Parameters<typeof zod4Resolver<CaseFormData>>[0]),
-    defaultValues,
-    mode: "onBlur",
-    reValidateMode: "onChange",
-  });
-
-  const { setValue, getValues, watch, formState: { errors: rhfErrors, isSubmitting: rhfIsSubmitting }, clearErrors: rhfClearErrors } = form;
-  const formData = watch();
-
-  // ============================================================================
-  // DATE FIELD VALIDATION
-  // ============================================================================
-
-  const {
-    validateField,
-    fieldStates,
-    fieldErrors: dateFieldErrors,
-    allFieldDisabledStates,
-    revalidateAllFields,
-    setServerErrors: setDateServerErrors,
-  } = useDateFieldValidation(formData);
-
-  const dateConstraints = getAllDateConstraints(formData);
-
-  // Revalidate when constraints change
-  const prevConstraintsRef = useRef<string>("");
-  useEffect(() => {
-    const constraintsKey = JSON.stringify(dateConstraints);
-    if (prevConstraintsRef.current && prevConstraintsRef.current !== constraintsKey) {
-      revalidateAllFields();
-    }
-    prevConstraintsRef.current = constraintsKey;
-  }, [dateConstraints, revalidateAllFields]);
-
-  // ============================================================================
-  // UNIFIED ERROR MANAGEMENT
-  // ============================================================================
-
-  const {
-    mergedErrors,
-    errorCount: mergedErrorCount,
-    warnings,
-    warningCount,
-    showErrorSummary,
-    setShowErrorSummary,
-    setLegacyErrors,
-    setWarnings,
-    clearFieldError,
-    clearAllErrors,
-    clearProfessionalErrors,
-  } = useFormErrors(rhfErrors, dateFieldErrors, formData);
-
-  // ============================================================================
-  // AUTO-CALCULATION
-  // ============================================================================
-
-  const setFormData = useCallback(
-    (data: CaseFormData) => {
-      const current = getValues();
-      for (const key of Object.keys(data) as (keyof CaseFormData)[]) {
-        if (data[key] !== current[key]) {
-          setValue(key, data[key] as CaseFormData[typeof key], { shouldDirty: true, shouldValidate: false });
-        }
-      }
-    },
-    [getValues, setValue]
-  );
-
-  const {
-    autoCalculatedFields,
-    triggerCalculation,
-    suggestedProgressStatus,
-    suggestedCaseStatus,
-    isProgressStatusOverridden,
-    markProgressStatusOverridden,
-    clearProgressStatusOverride,
-    isCaseStatusOverridden,
-    markCaseStatusOverridden,
-    clearCaseStatusOverride,
-  } = useFormCalculations(formData, setFormData, initialData?.progressStatusOverride);
-
-  // ============================================================================
-  // UNSAVED CHANGES
-  // ============================================================================
-
-  // Track the real submission state from useFormSubmission (synced via effect below).
-  // rhfIsSubmitting alone is insufficient — the form bypasses RHF's handleSubmit.
-  const [formSubmitting, setFormSubmitting] = useState(false);
-  const { isDirty, setDirty, shouldShowDialog, requestNavigation, confirmNavigation, cancelNavigation, markNavigating } = useUnsavedChanges({ isSubmitting: rhfIsSubmitting || formSubmitting, disabled: isSigningOut });
-
-  // Start dirty tracking after form state stabilizes (field registration, auto-calc, etc.)
-  useEffect(() => {
-    const timer = setTimeout(() => setTrackDirty(true), 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!trackDirty) return;
-    const currentJson = JSON.stringify(formData);
-    if (startJson === null) {
-      setStartJson(currentJson);
-      return;
-    }
-    setDirty(currentJson !== startJson);
-  }, [formData, setDirty, trackDirty, startJson]);
-
-  // The unsaved values kept in this tab, for the idle sign-out or a reload (convex/lib/caseDrafts.ts).
-  const draft = useCaseDraft({ caseId, base: startJson, json: JSON.stringify(formData), isDirty, paused: rhfIsSubmitting || formSubmitting || isSigningOut });
-  const takeDraft = () => {
-    if (!draft.offer) return;
-    draft.touch();
-    setFormData({ ...getValues(), ...(JSON.parse(draft.offer.form) as CaseFormData) });
-    draft.settle();
-  };
+  const state = useCaseFormState({ mode, caseId, initialData, onSuccess, onRefused: toTop });
+  const { form, fields, problems, draft, unsaved, save } = state;
+  const { setValue, getValues, clearErrors: rhfClearErrors } = form;
+  const { formData, errors: mergedErrors, warnings, onChange: handleChange } = fields;
+  const clearAllErrors = problems.clear;
 
   // Track cancel navigation loading state
   const [isCancelNavigating, setIsCancelNavigating] = useState(false);
@@ -463,108 +300,6 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     lastRoad.current = road;
   }, [road, openSection, closeSection]);
 
-  // ============================================================================
-  // AUTO STATUS
-  // ============================================================================
-
-  const isAutoStatusEnabled = !isProgressStatusOverridden && !isCaseStatusOverridden;
-
-  useEffect(() => {
-    if (suggestedProgressStatus && isAutoStatusEnabled) {
-      setValue("progressStatus", suggestedProgressStatus, { shouldDirty: true });
-    }
-  }, [suggestedProgressStatus, isAutoStatusEnabled, setValue]);
-
-  useEffect(() => {
-    if (suggestedCaseStatus && isAutoStatusEnabled) {
-      setValue("caseStatus", suggestedCaseStatus, { shouldDirty: true });
-    }
-  }, [suggestedCaseStatus, isAutoStatusEnabled, setValue]);
-
-  const handleAutoStatusToggle = useCallback(
-    (enabled: boolean) => {
-      if (enabled) {
-        clearProgressStatusOverride();
-        clearCaseStatusOverride();
-        setValue("progressStatusOverride", false, { shouldDirty: true });
-        if (suggestedCaseStatus) setValue("caseStatus", suggestedCaseStatus, { shouldDirty: true });
-        if (suggestedProgressStatus) setValue("progressStatus", suggestedProgressStatus, { shouldDirty: true });
-        toast.info("The status now follows the dates you enter.");
-      } else {
-        markProgressStatusOverridden();
-        markCaseStatusOverridden();
-        setValue("progressStatusOverride", true, { shouldDirty: true });
-        toast.info("You set the status yourself now.");
-      }
-    },
-    [clearProgressStatusOverride, clearCaseStatusOverride, markProgressStatusOverridden, markCaseStatusOverridden, suggestedCaseStatus, suggestedProgressStatus, setValue]
-  );
-
-  const handleProgressStatusChange = useCallback(
-    (value: string) => {
-      const newProgressStatus = value as CaseFormData["progressStatus"];
-      const validation = validateStatusSelection(formData.caseStatus, newProgressStatus, formData);
-      if (!validation.valid && validation.warning) {
-        toast.warning(validation.warning, { duration: 5000, description: "You can still proceed, but the data may be incomplete." });
-      }
-      markProgressStatusOverridden();
-      markCaseStatusOverridden();
-      setValue("progressStatus", newProgressStatus, { shouldDirty: true });
-      setValue("progressStatusOverride", true, { shouldDirty: true });
-    },
-    [formData, markProgressStatusOverridden, markCaseStatusOverridden, setValue]
-  );
-
-  const handleCaseStatusChange = useCallback(
-    (value: string) => {
-      const newCaseStatus = value as CaseFormData["caseStatus"];
-      const validation = validateStatusSelection(newCaseStatus, formData.progressStatus, formData);
-      if (!validation.valid && validation.warning) {
-        toast.warning(validation.warning, { duration: 5000, description: "You can still proceed, but the data may be incomplete." });
-      }
-      markCaseStatusOverridden();
-      markProgressStatusOverridden();
-      setValue("caseStatus", newCaseStatus, { shouldDirty: true });
-      setValue("progressStatusOverride", true, { shouldDirty: true });
-    },
-    [formData, setValue, markCaseStatusOverridden, markProgressStatusOverridden]
-  );
-
-  // ============================================================================
-  // FIELD HANDLERS
-  // ============================================================================
-
-  const handleChange = useCallback(
-    (field: string, value: CaseFormData[keyof CaseFormData]) => {
-      setValue(field as keyof CaseFormData, value as CaseFormData[keyof CaseFormData], { shouldDirty: true });
-      clearFieldError(field);
-      rhfClearErrors(field as keyof CaseFormData);
-      if (field === "isProfessionalOccupation" && value === false) {
-        clearProfessionalErrors();
-      }
-    },
-    [setValue, rhfClearErrors, clearFieldError, clearProfessionalErrors]
-  );
-
-  const handleDateChange = useCallback(
-    (field: string, value: string) => {
-      handleChange(field, value || undefined);
-      const clearedFields = triggerCalculation(field as keyof CaseFormData, value);
-      for (const cleared of clearedFields) {
-        toast.info(cleared.reason, { duration: 4000 });
-      }
-      // Validation happens on blur (handleFieldBlur) to prevent error flash while typing
-    },
-    [handleChange, triggerCalculation]
-  );
-
-  const handleFieldBlur = useCallback(
-    (field: string, value: string | undefined) => {
-      validateField(field, value);
-    },
-    [validateField]
-  );
-
   const handleNotesChange = useCallback(
     (notes: NoteEntry[]) => setValue("notes", notes, { shouldDirty: true }),
     [setValue]
@@ -593,35 +328,6 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       setValue("jobDescriptionTemplateId", id, { shouldDirty: true });
     },
     [setValue]
-  );
-
-  // ============================================================================
-  // SUBMISSION
-  // ============================================================================
-
-  const { isSubmitting, handleSubmit: submitHandler } = useFormSubmission({
-    mode,
-    caseId,
-    opened,
-    latest: defaultValues,
-    onSuccess,
-    markNavigating,
-    setDateServerErrors,
-    setLegacyErrors,
-    setWarnings,
-    setShowErrorSummary,
-    clearAllErrors,
-    onAuthError: () => setDirty(false),
-  });
-
-  // Sync real submission state to unsaved changes hook (declared above useUnsavedChanges)
-  useEffect(() => {
-    setFormSubmitting(isSubmitting);
-  }, [isSubmitting]);
-
-  const handleSubmit = useCallback(
-    (event: React.FormEvent) => submitHandler(event, getValues),
-    [submitHandler, getValues]
   );
 
   // ============================================================================
@@ -665,7 +371,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       });
       setIsDeleting(false);
     }
-  }, [caseId, removeMutation, router, sayDeleted]);
+  }, [caseId, removeMutation, router, sayDeleted, setDeleteDialogOpen]);
 
   // ============================================================================
   // SCROLL TO FIELD
@@ -721,17 +427,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
   const scrollToField = useCallback(
     (fieldName: string) => {
-      const inputName = mapFieldToInputName(fieldName);
       const section = getFieldSection(fieldName);
-
       const doScroll = () => {
-        const element = document.querySelector(`[name="${CSS.escape(inputName)}"]`);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "center" });
-          if (element instanceof HTMLElement) setTimeout(() => element.focus(), 300);
-        } else if (process.env.NODE_ENV === "development") {
-          console.warn(`[CaseForm] scrollToField: element [name="${inputName}"] not found`);
-        }
+        if (!focusField(fieldName) && process.env.NODE_ENV === "development") console.warn(`[CaseForm] scrollToField: no box for "${fieldName}"`);
       };
 
       if (section && sectionStates[section] && !sectionStates[section].isOpen) {
@@ -782,39 +480,18 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // ============================================================================
 
   return (
-    <FormProvider {...form}>
-      {/* The RFI and RFE arrays, one field array each for the whole form: the I-140's and the I-485's RFE lists share it */}
-      <RequestArraysProvider>
-      <FormSectionProvider
-        mode={mode}
-        formData={formData}
-        errors={mergedErrors}
-        warnings={warnings}
-        autoCalculatedFields={autoCalculatedFields}
-        dateConstraints={dateConstraints}
-        validationStates={fieldStates}
-        fieldDisabledStates={allFieldDisabledStates}
-        onChange={handleChange}
-        onDateChange={handleDateChange}
-        onBlur={handleFieldBlur}
-        isAutoStatusEnabled={isAutoStatusEnabled}
-        onAutoStatusToggle={handleAutoStatusToggle}
-        onCaseStatusChange={handleCaseStatusChange}
-        onProgressStatusChange={handleProgressStatusChange}
-        suggestedCaseStatus={suggestedCaseStatus}
-        suggestedProgressStatus={suggestedProgressStatus}
-      >
-      <form onSubmit={handleSubmit} onFocusCapture={(e) => noteSection(e.target)} onClickCapture={(e) => { draft.touch(); noteSection(e.target); }} onKeyDownCapture={draft.touch} className="space-y-8 pb-24" data-scroll-target="form-section">
-        {draft.offer ? <DraftOffer at={draft.offer.at} onTake={takeDraft} onDiscard={draft.drop} /> : null}
+    <CaseFormStateProvider state={state}>
+      <form onSubmit={save.submit} onFocusCapture={(e) => noteSection(e.target)} onClickCapture={(e) => { draft.touch(); noteSection(e.target); }} onKeyDownCapture={draft.touch} className="space-y-8 pb-24" data-scroll-target="form-section">
+        {draft.offer ? <DraftOffer at={draft.offer.at} onTake={draft.take} onDiscard={draft.drop} /> : null}
 
         {/* Error Summary */}
-        {showErrorSummary && mergedErrorCount > 0 && (
-          <ErrorSummary errors={mergedErrors} errorCount={mergedErrorCount} rfeEntries={formData.rfeEntries} onDismiss={() => setShowErrorSummary(false)} onFieldClick={scrollToField} />
+        {problems.shown && problems.count > 0 && (
+          <ErrorSummary errors={mergedErrors} errorCount={problems.count} rfeEntries={formData.rfeEntries} onDismiss={() => problems.show(false)} onFieldClick={scrollToField} />
         )}
 
         {/* Warning Summary */}
-        {warningCount > 0 && !showErrorSummary && (
-          <WarningSummary warnings={warnings} warningCount={warningCount} />
+        {problems.warningCount > 0 && !problems.shown && (
+          <WarningSummary warnings={warnings} warningCount={problems.warningCount} />
         )}
 
         {/* The case's own road, filled as the form is (an H-1B or H-2 case has its own steps below) */}
@@ -940,55 +617,22 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         </CollapsibleSection>
 
         {/* Sticky Footer */}
-        <StickyFooter where={where} mode={mode} caseId={caseId} isDirty={isDirty} isSubmitting={isSubmitting || rhfIsSubmitting} isDeleting={isDeleting} isCancelNavigating={isCancelNavigating} onCancel={() => requestNavigation(handleCancelWithLoading)} onDeleteClick={() => setDeleteDialogOpen(true)} />
+        <StickyFooter where={where} mode={mode} caseId={caseId} isDirty={unsaved.isDirty} isSubmitting={save.isSubmitting} isDeleting={isDeleting} isCancelNavigating={isCancelNavigating} onCancel={() => unsaved.leave(handleCancelWithLoading)} onDeleteClick={() => setDeleteDialogOpen(true)} />
 
         {/* Dialogs */}
-        <UnsavedChangesDialog open={shouldShowDialog} onStay={cancelNavigation} onLeave={() => { draft.drop(); confirmNavigation(); }} />
+        <UnsavedChangesDialog open={unsaved.asking} onStay={unsaved.cancel} onLeave={() => { draft.drop(); unsaved.confirm(); }} />
 
         {mode === "edit" && caseId && (
           <DeleteCaseDialog open={deleteDialogOpen} isDeleting={isDeleting} caseName={formData.positionTitle ? `${caseTitle(formData)} - ${formData.positionTitle}` : caseTitle(formData)} onCancel={() => setDeleteDialogOpen(false)} onConfirm={handleDeleteConfirm} />
         )}
       </form>
-      </FormSectionProvider>
-      </RequestArraysProvider>
-    </FormProvider>
+    </CaseFormStateProvider>
   );
 }
 
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
-
-function ErrorSummary({ errors, errorCount, rfeEntries, onDismiss, onFieldClick }: { errors: Record<string, string>; errorCount: number; rfeEntries: CaseFormData["rfeEntries"]; onDismiss: () => void; onFieldClick: (field: string) => void }) {
-  return (
-    <div className="border border-destructive p-4" role="alert">
-      <div className="flex items-start gap-3">
-        <XCircleIcon className="size-6 text-destructive shrink-0 mt-0.5" />
-        <div className="flex-1">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading font-bold text-destructive-text">{errorCount} {errorCount > 1 ? "errors" : "error"} to fix</h2>
-            <button type="button" onClick={onDismiss} className="min-h-11 px-2 text-sm text-muted-foreground hover:text-foreground">Dismiss</button>
-          </div>
-          <p className="mb-3 text-sm text-muted-foreground">Fix these before saving:</p>
-          <ul className="space-y-1">
-            {Object.entries(errors).map(([field, message]) => {
-              // An RFE's date names its form, the I-140's or the I-485's (rfeForms.ts)
-              const label = getFieldLabel(field, { rfeEntries });
-              return (
-                <li key={field} className="flex items-center gap-2">
-                  <span aria-hidden="true" className="text-destructive font-bold shrink-0">-</span>
-                  <button type="button" onClick={() => onFieldClick(field)} className="min-h-11 py-1 text-left text-sm underline underline-offset-2 hover:text-destructive-text md:pointer-fine:min-h-0 flex-1">
-                    <span className="font-semibold">{keepWhole(label)}:</span> {keepWhole(message)}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function WarningSummary({ warnings, warningCount }: { warnings: Record<string, string>; warningCount: number }) {
   return (
@@ -1008,7 +652,7 @@ function WarningSummary({ warnings, warningCount }: { warnings: Record<string, s
   );
 }
 
-function SettingsToggles({ formData, onChange }: { formData: CaseFormData; onChange: (field: string, value: boolean) => void }) {
+function SettingsToggles({ formData, onChange }: { formData: CaseFormData; onChange: FormFieldChangeHandler }) {
   return (
     <div className="pt-4 border-t-2 border-border space-y-4">
       <SettingsToggle id="calendarSync" label="Calendar sync" description="Sync deadlines to your Google Calendar" checked={formData.calendarSyncEnabled} onChange={(checked) => onChange("calendarSyncEnabled", checked)} />

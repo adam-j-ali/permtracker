@@ -690,6 +690,7 @@ describe("the shared case in the client's account", () => {
     const before = await t.run((ctx) => ctx.db.get(caseId));
     expect(await client.query(api.cases.get, { id: caseId })).toBeNull();
     await expect(client.mutation(api.cases.update, { id: caseId, employerName: "Changed" })).rejects.toThrow();
+    await expect(client.mutation(api.cases.update, { id: caseId, jobOrderStartDate: "2026-08-03" })).rejects.toThrow();
     await expect(client.mutation(api.cases.toggleFavorite, { id: caseId })).rejects.toThrow();
     await expect(client.mutation(api.cases.remove, { id: caseId })).rejects.toThrow();
     const r = await client.mutation(api.reminderRecipients.invite, { caseId, email: "x@clients.example" });

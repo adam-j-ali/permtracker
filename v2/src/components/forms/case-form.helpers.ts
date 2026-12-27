@@ -348,10 +348,10 @@ export function extractRfeEntryErrors(
  * @returns Name attribute used in the DOM element
  */
 export function mapFieldToInputName(fieldName: string): string {
-  // Handle recruitment method sub-entry paths: additionalRecruitmentMethods.0.subEntries.1.date → sub-entry-date-1
+  // Handle recruitment method sub-entry paths: additionalRecruitmentMethods.0.subEntries.1.date → sub-entry-date-0-1
   const subEntryMatch = fieldName.match(/^additionalRecruitmentMethods\.(\d+)\.subEntries\.(\d+)\.(\w+)$/);
   if (subEntryMatch) {
-    return `sub-entry-${subEntryMatch[3]}-${subEntryMatch[2]}`;
+    return `sub-entry-${subEntryMatch[3]}-${subEntryMatch[1]}-${subEntryMatch[2]}`;
   }
 
   // Handle recruitment method paths: additionalRecruitmentMethods.0.date → method-date-0

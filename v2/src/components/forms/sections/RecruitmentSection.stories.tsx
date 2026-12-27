@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { InCaseForm } from '../../../../test-utils/form-section';
 import { RecruitmentSection } from './RecruitmentSection';
 import { addDays } from 'date-fns';
 
@@ -20,7 +21,12 @@ function getNextSunday(date: Date): Date {
 
 const meta = {
   title: 'Forms/Sections/RecruitmentSection',
-  component: RecruitmentSection,
+  component: InCaseForm,
+  render: (args) => (
+    <InCaseForm {...args}>
+      <RecruitmentSection />
+    </InCaseForm>
+  ),
   parameters: {
     layout: 'padded',
     docs: {
@@ -35,7 +41,7 @@ Recruitment form section with Professional Occupation toggle.
 - Recruitment deadline indicator
 - Professional Occupation toggle with 3 additional methods requirement
 - Duplicate method prevention across dropdowns
-- Motion reveal animation for professional section
+- Additional methods shown once the job is a professional one
 
 **Professional Occupation (20 CFR 656.17(e)):**
 - Checkbox toggles additional requirements
@@ -65,7 +71,7 @@ Recruitment form section with Professional Occupation toggle.
     onChange: { action: 'onChange' },
     onDateChange: { action: 'onDateChange' },
   },
-} satisfies Meta<typeof RecruitmentSection>;
+} satisfies Meta<typeof InCaseForm>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

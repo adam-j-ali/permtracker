@@ -6,12 +6,20 @@
 import { act, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../../../test-utils/render-utils";
+import { InCaseForm, type InCaseFormProps } from "../../../../../test-utils/form-section";
 import { RecruitmentSection } from "../RecruitmentSection";
 import { useDateFieldValidation } from "@/hooks/useDateFieldValidation";
 import { caseFormSchema, type CaseFormData } from "@/lib/forms/case-form-schema";
 import { generateRecruitmentResultsText } from "@/lib/recruitment/resultsGenerator";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { JOURNAL_AD_RULE } from "@/lib/perm";
+
+/** The recruitment part of the case form, holding these values. */
+const Section = (props: InCaseFormProps) => (
+  <InCaseForm {...props}>
+    <RecruitmentSection />
+  </InCaseForm>
+);
 
 const SUNDAY = "2024-01-14";
 const WEDNESDAY = "2024-01-17";
@@ -54,19 +62,19 @@ describe("the question on the form", () => {
   const box = () => screen.queryByRole("checkbox", { name: /professional journal ad in place of the second Sunday ad/i });
 
   it("isn't asked of a case that isn't a professional occupation", () => {
-    renderWithProviders(<RecruitmentSection values={{ sundayAdFirstDate: SUNDAY }} onChange={vi.fn()} />);
+    renderWithProviders(<Section values={{ sundayAdFirstDate: SUNDAY }} onChange={vi.fn()} />);
     expect(box()).toBeNull();
   });
   it("starts unticked, says when it's allowed, and records the answer", async () => {
     const onChange = vi.fn();
-    const { user } = renderWithProviders(<RecruitmentSection values={{ isProfessionalOccupation: true, sundayAdFirstDate: SUNDAY }} onChange={onChange} />);
+    const { user } = renderWithProviders(<Section values={{ isProfessionalOccupation: true, sundayAdFirstDate: SUNDAY }} onChange={onChange} />);
     expect(box()).not.toBeChecked();
     expect(box()).toHaveAccessibleDescription(JOURNAL_AD_RULE);
     await user.click(box()!);
     expect(onChange).toHaveBeenCalledWith("sundayAdSecondInJournal", true);
   });
   it("names the date for what it is once ticked, with no Sunday shortcuts", () => {
-    renderWithProviders(<RecruitmentSection values={{ isProfessionalOccupation: true, sundayAdSecondInJournal: true, sundayAdFirstDate: SUNDAY }} onChange={vi.fn()} />);
+    renderWithProviders(<Section values={{ isProfessionalOccupation: true, sundayAdSecondInJournal: true, sundayAdFirstDate: SUNDAY }} onChange={vi.fn()} />);
     expect(screen.getByLabelText(/^Professional journal ad/)).toBeInTheDocument();
     expect(screen.queryByText("Quick select:")).toBeNull();
     expect(screen.getByLabelText(/^Journal/)).toBeInTheDocument();

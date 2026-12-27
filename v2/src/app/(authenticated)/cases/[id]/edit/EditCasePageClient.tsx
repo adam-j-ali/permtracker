@@ -7,7 +7,8 @@ import { dropDraft, draftKey } from "@/lib/forms/caseDraft";
 import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { CaseForm, type CaseFormInitialData } from "@/components/forms/CaseForm";
+import { CaseForm } from "@/components/forms/CaseForm";
+import { storedCaseValues } from "@/components/forms/useCaseFormState";
 import { CaseFormSkeleton } from "@/components/forms/CaseFormSkeleton";
 import { BreadcrumbSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,15 +135,6 @@ export function EditCasePageClient() {
     return <NotFoundState />;
   }
 
-  // Convert Convex case data to form data (handle BigInt conversion)
-  // Cast via unknown since Convex documents include extra fields (_id, _creationTime, documents)
-  // that aren’t in CaseFormData. The initializeFormData helper extracts only relevant fields.
-  const formData = {
-    ...caseData,
-    recruitmentApplicantsCount: Number(caseData.recruitmentApplicantsCount || 0),
-    pwdWageAmount: caseData.pwdWageAmount !== undefined ? Number(caseData.pwdWageAmount) : undefined,
-  } as unknown as CaseFormInitialData;
-
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <AppBreadcrumb
@@ -163,7 +155,7 @@ export function EditCasePageClient() {
       <CaseForm
         mode="edit"
         caseId={caseId as Id<"cases">}
-        initialData={formData}
+        initialData={storedCaseValues(caseData)}
         onSuccess={handleFormSuccess}
         onCancel={handleCancel}
         initialField={initialField}

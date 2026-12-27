@@ -37,6 +37,13 @@ describe("useCaseDraft", () => {
     rerender(props);
     expect(kept()).toBeNull();
   });
+  it("keeps a single change, known as one only a render after it's typed", () => {
+    const { result, rerender } = renderHook((p) => useCaseDraft(p), { initialProps: props });
+    act(() => result.current.touch());
+    rerender({ ...props, json: typed });
+    rerender({ ...props, json: typed, isDirty: true });
+    expect(JSON.parse(kept()!)).toMatchObject({ form: typed });
+  });
   it("doesn't put a saved case's draft back when the save ends", () => {
     const { result, rerender } = renderHook((p) => useCaseDraft(p), { initialProps: props });
     act(() => result.current.touch());

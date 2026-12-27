@@ -46,6 +46,7 @@ import {
   FILING_WINDOW_CLOSE_DAYS,
   NOTICE_MIN_BUSINESS_DAYS,
   JOB_ORDER_MIN_DAYS,
+  SUNDAY_ADS_MIN_GAP_DAYS,
   calculateJobOrderEnd,
   subtractBusinessDays,
   calculateI140FilingDeadline,
@@ -151,8 +152,8 @@ export function getRecruitmentFieldDeadline(
       pwd: 'must be posted 30 days + 30-day quiet period before PWD expires',
     },
     sundayAdFirstDate: {
-      recruitment: 'second ad needed 7+ days later before recruitment deadline',
-      pwd: 'second ad needed 7+ days later + 30-day quiet period before PWD expires',
+      recruitment: `second ad needed ${SUNDAY_ADS_MIN_GAP_DAYS}+ days later before recruitment deadline`,
+      pwd: `second ad needed ${SUNDAY_ADS_MIN_GAP_DAYS}+ days later + ${FILING_WINDOW_WAIT_DAYS}-day quiet period before PWD expires`,
     },
     sundayAdSecondDate: {
       recruitment: 'recruitment deadline',
@@ -328,10 +329,10 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
         ? buildConstraintHint(`Any day after ${pwdDisplay}`, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
         : "The day the journal came out. Any day of the week.",
     } : {
-      min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, 7) : minAfterPwd,
+      min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS) : minAfterPwd,
       max: deadlines.sundaySecond.maxDate,
       hint: sundayAdFirstDate
-        ? buildConstraintHint(`After ${formatDateForDisplay(sundayAdFirstDate)} + 7 days (Sunday)`, deadlines.sundaySecond, `Must be a Sunday, at least 7 days after ${formatDateForDisplay(sundayAdFirstDate)}`)
+        ? buildConstraintHint(`After ${formatDateForDisplay(sundayAdFirstDate)} + ${SUNDAY_ADS_MIN_GAP_DAYS} days (Sunday)`, deadlines.sundaySecond, `Must be a Sunday, at least ${SUNDAY_ADS_MIN_GAP_DAYS} days after ${formatDateForDisplay(sundayAdFirstDate)}`)
         : "Enter first Sunday ad date first. Must be 1+ week apart.",
     },
     jobOrderStartDate: {

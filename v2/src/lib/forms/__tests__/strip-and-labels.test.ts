@@ -327,8 +327,8 @@ describe('mapFieldToInputName', () => {
   });
 
   it('maps sub-entry date paths', () => {
-    expect(mapFieldToInputName('additionalRecruitmentMethods.0.subEntries.0.date')).toBe('sub-entry-date-0');
-    expect(mapFieldToInputName('additionalRecruitmentMethods.1.subEntries.2.date')).toBe('sub-entry-date-2');
+    expect(mapFieldToInputName('additionalRecruitmentMethods.0.subEntries.0.date')).toBe('sub-entry-date-0-0');
+    expect(mapFieldToInputName('additionalRecruitmentMethods.1.subEntries.2.date')).toBe('sub-entry-date-1-2');
   });
 
   it('maps RFI/RFE paths unchanged', () => {

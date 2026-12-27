@@ -99,8 +99,8 @@ import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
-import type { MyCaseField } from "@/lib/myCase/fields";
-import { END, myCaseRoad, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
+import { tileId, type MyCaseField } from "@/lib/myCase/fields";
+import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS, i140PremiumCounts } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
@@ -136,6 +136,8 @@ import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { WagesBeside } from "./WagesBeside";
 import { JobLevelCard } from "./JobLevelCard";
+import { RecruitmentGuide } from "./recruitmentGuide/RecruitmentGuide";
+import { RecruitmentRows, RecruitmentStepAnswer } from "./recruitmentGuide/RecruitmentRows";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
@@ -408,14 +410,12 @@ export function FieldInput({
   );
 }
 
-/** A field opened in place: its input, Save, Cancel and, when set, Remove. */
-const tileId = (field: string) => `my-case-${field}`;
-
 /** Back to the tile a field was opened from, once its editor is gone. */
 function refocus(field: string) {
   requestAnimationFrame(() => document.getElementById(tileId(field))?.focus());
 }
 
+/** A field opened in place: its input, Save, Cancel and, when set, Remove. */
 export function FieldEditor({ caseId, f, onDone: close, inRow = false }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void; /** Inside a list that already has its box. */ inRow?: boolean }) {
   const onDone = () => {
     close();
@@ -645,6 +645,7 @@ export function MyCaseDetails({
               />
             ))}
           </ol>
+          {road.steps.some((s) => s.key === "recruitment") ? <RecruitmentGuide caseId={caseId} caseData={caseData} /> : null}
         </section>{" "}
         <YourTimeline caseData={roadData as CaseWithDates} today={today} />{" "}
         {/* What the road reads from the person: after the road itself, which is what they came for. */}
@@ -993,6 +994,8 @@ function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }
  * home and the Monday email count its days).
  */
 const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
+  // The employer's own steps: no agency moves them.
+  recruitment: null,
   tpsFiled: null,
   tpsBiometrics: "We'll email you when USCIS moves your I-821.",
   tpsWorkPermit: "We'll email you when USCIS moves your work permit.",
@@ -1310,9 +1313,11 @@ function RoadStep({
             </Link>
           </LineHere>
         ) : null}{" "}
+        {/* Its answer shows whether its rows are open or not, once it has begun or it's where the case is. */}
+        {step.key === "recruitment" && caseData && (step.state !== "ahead" || stepStarted(step)) ? <RecruitmentStepAnswer caseData={caseData} className="mt-2" /> : null}{" "}
         {shown || expanded ? (
           <div id={panelId}>
-            {tiles}{" "}
+            {step.key === "recruitment" && caseData ? <RecruitmentRows caseData={caseData} /> : tiles}{" "}
             {rfeForm && caseData ? <StepRfe caseId={caseId} caseData={caseData} form={rfeForm} /> : null}
           </div>
         ) : null}{" "}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { LATER_DECISION_LABELS, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { NO_GREEN_CARD_BASES } from "@convex/lib/perm/greenCard";
@@ -9,13 +9,14 @@ describe("a person's own case as their road", () => {
     const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", caseNumber: "G-100-26059-671463", pwdDeterminationDate: "2026-01-21", eta9089FilingDate: "2026-04-14" });
     expect(r.steps.map((s) => [s.key, s.state])).toEqual([
       ["pwd", "done"],
+      ["recruitment", "done"],
       ["perm", "now"],
       ["petition", "ahead"],
       ["line", "ahead"],
       ["undecided", "ahead"],
       ["card", "ahead"],
     ]);
-    const perm = r.steps[1]!;
+    const perm = r.steps.find((s) => s.key === "perm")!;
     expect(perm.numbers[0]).toMatchObject({ field: "caseNumber", value: "G-100-26059-671463" });
     expect(perm.dates.map((d) => d.field)).toEqual(["eta9089FilingDate", "eta9089CertificationDate"]);
     // Everything that can be known today is in: nothing to ask while DOL decides.
@@ -24,7 +25,7 @@ describe("a person's own case as their road", () => {
 
   it("asks the step the person is on for its number, then its filing day", () => {
     const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
-    expect(myCaseRoad(base).ask).toMatchObject({ field: "caseNumber", question: "What's your PERM case number?" });
+    expect(myCaseRoad(base).ask).toMatchObject({ field: "caseNumber", question: "If your PERM is filed, what's its case number?" });
     expect(myCaseRoad({ ...base, caseNumber: "G-100-26059-671463" }).ask).toMatchObject({
       field: "eta9089FilingDate",
       question: "When was your PERM filed?",
@@ -60,7 +61,7 @@ describe("a person's own case as their road", () => {
     const before = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089CertificationDate: "2026-02-01", i140ApprovalDate: "2026-06-01" });
     expect(before.ask?.field).toBe("greenCardPath");
     const after = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089CertificationDate: "2026-02-01", i140ApprovalDate: "2026-06-01", greenCardPath: "consular" });
-    expect(after.steps.map((s) => s.key)).toEqual(["pwd", "perm", "petition", "line", "consulate", "card"]);
+    expect(after.steps.map((s) => s.key)).toEqual(["pwd", "recruitment", "perm", "petition", "line", "consulate", "card"]);
     // Approved and waiting on the bulletin: the person is in line, and the consulate comes after it.
     expect(after.steps.find((s) => s.key === "line")?.state).toBe("now");
     const started = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", i140ApprovalDate: "2026-06-01", greenCardPath: "consular", nvcReceivedDate: "2027-01-05" });
@@ -309,6 +310,7 @@ describe("a spouse's case that keeps only its own I-485", () => {
     const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "adjustment", i485FilingDate: "2026-05-12" });
     expect(r.steps.map((s) => [s.key, s.state])).toEqual([
       ["pwd", "done"],
+      ["recruitment", "done"],
       ["perm", "done"],
       ["petition", "done"],
       // The bulletin wasn't read: the line is under way beside the I-485, never ticked unread.
@@ -324,6 +326,8 @@ describe("a spouse's case that keeps only its own I-485", () => {
   });
 });
 
+const permOf = (r: ReturnType<typeof myCaseRoad>) => r.steps.find((s) => s.key === "perm")!;
+
 describe("a denial on the person's own road", () => {
   const base = { caseBasis: "employment", ebCategory: "EB-3", countryOfBirth: "MX", caseNumber: "G-100-25200-000002", pwdDeterminationDate: "2025-03-10", eta9089FilingDate: "2025-07-19" };
 
@@ -333,19 +337,20 @@ describe("a denial on the person's own road", () => {
     // Assert
     expect(r.steps.map((s) => [s.key, s.state])).toEqual([
       ["pwd", "done"],
+      ["recruitment", "done"],
       ["perm", "stopped"],
       ["petition", "ahead"],
       ["line", "ahead"],
       ["undecided", "ahead"],
       ["card", "ahead"],
     ]);
-    expect(r.steps[1]!.dates.find((d) => d.field === "eta9089DenialDate")).toMatchObject({ label: "Denied", value: "2026-11-30" });
+    expect(permOf(r).dates.find((d) => d.field === "eta9089DenialDate")).toMatchObject({ label: "Denied", value: "2026-11-30" });
   });
 
   it("keeps a PERM under reconsideration where the person is, and never shows a denial field the case doesn't hold", () => {
     const r = myCaseRoad({ ...base, eta9089DenialDate: "2026-11-30", eta9089ReconsiderationDate: "2026-12-05" });
-    expect(r.steps[1]!.state).toBe("now");
-    expect(myCaseRoad(base).steps[1]!.dates.map((d) => d.field)).toEqual(["eta9089FilingDate", "eta9089CertificationDate"]);
+    expect(permOf(r).state).toBe("now");
+    expect(permOf(myCaseRoad(base)).dates.map((d) => d.field)).toEqual(["eta9089FilingDate", "eta9089CertificationDate"]);
   });
 
   it("stops at a denied I-140 unless it was approved after all", () => {
@@ -451,5 +456,40 @@ describe("the kind of special immigrant petition", () => {
 
   it("shows while the case holds one, whatever the switch", () => {
     expect([shows(eb4, false), shows(eb4, true), shows({ ...eb4, petitionKind: "eb4-religious" }, false)]).toEqual([false, true, true]);
+  });
+});
+
+describe("recruitment on a person's own road", () => {
+  const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2025-01-10", pwdDeterminationDate: "2025-07-01" };
+  const everyDay = {
+    jobOrderStartDate: "2025-08-04",
+    jobOrderEndDate: "2025-09-05",
+    sundayAdFirstDate: "2025-08-10",
+    sundayAdSecondDate: "2025-08-17",
+    noticeOfFilingStartDate: "2025-08-04",
+    noticeOfFilingEndDate: "2025-08-18",
+  };
+  const stateOf = (c: Record<string, unknown>) => myCaseRoad(c).steps.find((s) => s.key === "recruitment")?.state;
+
+  it("is where the person is once the wage is determined, and done once the PERM is filed, with no day of it asked for", () => {
+    expect(stateOf(base)).toBe("now");
+    const filed = myCaseRoad({ ...base, eta9089FilingDate: "2025-12-01", caseNumber: "G-100-25335-671463" });
+    expect(filed.steps.find((s) => s.key === "recruitment")?.state).toBe("done");
+    expect(filed.ask).toBeNull();
+    expect(filed.filled).toBe(filed.total);
+  });
+
+  it("isn't on a road with no PERM", () => {
+    expect(stateOf({ caseBasis: "family", familyCategory: "F2A" })).toBeUndefined();
+    expect(stateOf({ ownRoad: true, i140FilingDate: "2026-01-05" })).toBeUndefined();
+  });
+
+  it("asks nothing about a PERM the days say can't be filed yet, and asks again once it can", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-08-20T16:00:00Z"));
+    expect(myCaseRoad({ ...base, ...everyDay }).ask).toBeNull();
+    vi.setSystemTime(new Date("2025-11-03T16:00:00Z"));
+    expect(myCaseRoad({ ...base, ...everyDay }).ask).toMatchObject({ field: "caseNumber" });
+    vi.useRealTimers();
   });
 });

@@ -6,32 +6,41 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PlusIcon, TrashIcon as Trash2 } from "@phosphor-icons/react";
 import type { SubEntry } from "@/lib/shared/types";
+import { mapFieldToInputName } from "@/components/forms/case-form.helpers";
+import { AIRING_DESCRIPTION_MAX } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { CharLimit } from "@/components/ui/char-limit";
+
+/** The most airings one method holds. */
+const MAX_AIRINGS = 10;
 
 interface SubEntriesManagerProps {
   entries: SubEntry[];
   onChange: (entries: SubEntry[]) => void;
   dateConstraint?: DateConstraint;
-  maxEntries?: number; // default 10
-  methodLabel: string; // e.g., "Radio Ad" for display
-  required?: boolean; // show required indicator on date fields
-  errors?: Record<string, string>; // validation errors keyed by field path
-  methodIndex?: number; // parent method index for error path lookup
+  /** Said once, above the days. */
+  hint?: string;
+  /** "Radio ad", as the picker names it. */
+  methodLabel: string;
+  required?: boolean;
+  /** What's wrong, by field path. */
+  errors: Record<string, string>;
+  /** Which of the case's methods this is: its boxes' names and its errors' paths. */
+  methodIndex: number;
 }
 
 export function SubEntriesManager({
   entries,
   onChange,
   dateConstraint,
-  maxEntries = 10,
+  hint,
   methodLabel,
   required,
   errors,
   methodIndex,
 }: SubEntriesManagerProps) {
   const addEntry = () => {
-    if (entries.length < maxEntries) {
+    if (entries.length < MAX_AIRINGS) {
       onChange([...entries, { date: '', description: '' }]);
     }
   };
@@ -52,30 +61,26 @@ export function SubEntriesManager({
         </span>
       </div>
 
-      {dateConstraint?.hint && (
-        <p className="text-sm text-muted-foreground">
-          {dateConstraint.hint}
-        </p>
-      )}
+      {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
 
       {entries.map((entry, index) => {
-        const dateErrorKey = methodIndex !== undefined
-          ? `additionalRecruitmentMethods.${methodIndex}.subEntries.${index}.date`
-          : undefined;
-        const dateError = dateErrorKey ? errors?.[dateErrorKey] : undefined;
+        const dateField = `additionalRecruitmentMethods.${methodIndex}.subEntries.${index}.date`;
+        const dateError = errors[dateField];
+        const dateName = mapFieldToInputName(dateField);
+        const descriptionName = mapFieldToInputName(`additionalRecruitmentMethods.${methodIndex}.subEntries.${index}.description`);
 
         return (
         <div key={index} className="flex items-start gap-2">
-          <div className="flex-1 grid [&>*]:min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
+          <div className="flex-1 grid [&>*]:min-w-0 grid-cols-1 gap-2 @2xl:grid-cols-2">
             <FormField
               label={`Date ${index + 1}`}
-              name={`sub-entry-date-${index}`}
+              name={dateName}
               required={required}
               error={dateError}
             >
               <DateInput
-                id={`sub-entry-date-${index}`}
-                name={`sub-entry-date-${index}`}
+                id={dateName}
+                name={dateName}
                 value={entry.date || ''}
                 onChange={(e) => updateEntry(index, 'date', e.target.value)}
                 minDate={dateConstraint?.min}
@@ -85,12 +90,12 @@ export function SubEntriesManager({
             </FormField>
             <FormField
               label={`Description ${index + 1}`}
-              name={`sub-entry-desc-${index}`}
+              name={descriptionName}
               hint="e.g., station name, time slot"
             >
-              <CharLimit max={500}>
+              <CharLimit max={AIRING_DESCRIPTION_MAX}>
                 <Input
-                  id={`sub-entry-desc-${index}`}
+                  id={descriptionName}
                   value={entry.description || ''}
                   onChange={(e) => updateEntry(index, 'description', e.target.value)}
                   placeholder="e.g., WABC morning show"
@@ -102,10 +107,10 @@ export function SubEntriesManager({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => removeEntry(index)}
               aria-label={`Remove entry ${index + 1}`}
-              className="h-8 w-8 p-0 mt-6 text-destructive hover:text-destructive-text"
+              className="mt-6 text-destructive hover:text-destructive-text"
             >
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -114,7 +119,7 @@ export function SubEntriesManager({
         );
       })}
 
-      {entries.length < maxEntries && (
+      {entries.length < MAX_AIRINGS && (
         <Button
           type="button"
           variant="outline"
@@ -126,9 +131,9 @@ export function SubEntriesManager({
           Add entry
         </Button>
       )}
-      {entries.length >= maxEntries && (
+      {entries.length >= MAX_AIRINGS && (
         <p className="text-sm text-muted-foreground" role="status">
-          {maxEntries} entries is the most one method holds. Remove one to add another.
+          {MAX_AIRINGS} entries is the most one method holds. Remove one to add another.
         </p>
       )}
     </div>

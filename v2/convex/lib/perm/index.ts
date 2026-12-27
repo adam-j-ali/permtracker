@@ -163,6 +163,8 @@ export {
   PWD_RECRUITMENT_BUFFER_DAYS,
   // Recruitment duration constants
   JOB_ORDER_MIN_DAYS,
+  SUNDAY_ADS_MIN_GAP_DAYS,
+  SECOND_AD_QUICK_PICK_DAYS,
   NOTICE_MIN_BUSINESS_DAYS,
   // I-140 constants
   I140_FILING_DAYS,
@@ -697,6 +699,16 @@ export {
   hasRecruitmentStep,
   type RecruitmentCheckInput,
 } from './recruitment/isRecruitmentComplete';
+
+export {
+  recruitmentDaysOf,
+  recruitmentStanding,
+  type MissingRecruitmentDay,
+  type RecruitmentDays,
+  type RecruitmentPart,
+  type RecruitmentPartKey,
+  type RecruitmentStanding,
+} from './recruitment/standing';
 
 export { secondAdInJournal, JOURNAL_AD_RULE, type SecondAdChoice } from './recruitment/journalAd';
 
