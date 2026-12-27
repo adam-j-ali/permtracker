@@ -330,7 +330,7 @@ FAMILY_WORDS = re.compile(r"\b(?:marriage|fianc[eé]e?)\b", re.I)
 EMPLOYMENT_CASE = re.compile(r"\b(?:eb[- ]?[123]\w*|niw|perm|i-?140|employment[- ]based|labou?r cert\w*)\b", re.I)
 # An asylum case, and any word of a green card's road. Beside one of those, "asylum" may only be the status someone held.
 ASYLUM_CASE = re.compile(r"\basylum\b|\bi?[- ]?589\b", re.I)
-GREEN_CARD_ROAD = re.compile(r"\b(?:(?:i[- ]?)?485j?|aos|gc|green\s*cards?|adjust\w*|eb[- ]?[1-5]\w*|pwd|pd|priority\s+date|nvc|ds-?260|"
+GREEN_CARD_ROAD = re.compile(r"\b(?:(?:i[- ]?)?485j?|aos|gc|green[\s-]*cards?|adjust\w*|eb[- ]?[1-5]\w*|pwd|pd|priority\s+date|nvc|ds-?260|"
                              r"h-?1b|nbc)\b", re.I)
 # Another form's step: a bare "approved" or "filed" beside one is that form's, never the I-140's or the I-485's.
 OTHER_PETITION_FORM = re.compile(r"\bi[- ]?(?:130|129f?|360|526e?|539|751|765|131|601a?)\b|\bsupplement-j\b", re.I)

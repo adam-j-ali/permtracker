@@ -19,7 +19,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { groupByStage } from "@/components/queue/stages";
-import { currentMonthEastern, formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { findFront } from "@/lib/liveQueue";
 import { findVolumeAnomalies } from "@/lib/queueAhead";
 import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
@@ -50,7 +50,7 @@ import { permLineNote } from "@/lib/permLine";
 import { softFail } from "@/lib/softRead";
 import { answerLine, NextMonthStart } from "@/components/queue/NextMonthStart";
 import { getNextStart } from "@/lib/db/monthStarts";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { PackedMonthBars, PackedQueueDayPicker } from "@/components/board/perm/PackedBoard";
@@ -436,7 +436,7 @@ export async function PermBoard({
             "Email me when DOL reaches my month",
             working ? `DOL is working ${formatMonth(working) ?? working}` : null,
             <section id="month-alert" className="mt-8 scroll-mt-24">
-              <QueueAlertForm source="perm-queue" newestMonth={currentMonthEastern()} frontierMonth={line?.month ?? undefined} />
+              <QueueAlert source="perm-queue" />
             </section>,
           )}{" "}
 

@@ -17,6 +17,7 @@ import { ExplainerFilm } from "@/components/home/ExplainerFilm";
 import { FILM_ATTORNEYS, FILM_WAITING } from "@/lib/constants/films";
 import ScreenshotFigure from "@/components/content/ScreenshotFigure";
 import VideoFigure from "@/components/content/VideoFigure";
+import { ChecklistGroup } from "@/components/content/ChecklistGroup";
 import PrintableChecklist from "@/components/content/PrintableChecklist";
 import { EbLinesNow } from "@/components/content/EbLinesNow";
 import { EstimateChecksNow } from "@/components/content/EstimateChecksNow";
@@ -249,6 +250,7 @@ export const mdxComponents: MDXComponents = {
   ScreenshotFigure,
   VideoFigure,
   PrintableChecklist,
+  ChecklistGroup,
   // DOL's queue month and average, dated, so no article types a figure that ages.
   DolNow,
   LastPermFiling,
@@ -417,12 +419,12 @@ export const mdxComponents: MDXComponents = {
     </ol>
   ),
   // A link that is the whole item stands alone on its line, so on a phone it gets the 44px tap floor: by padding, since a
-  // flex box lays the words around a kept-whole name ("I-140") side by side.
+  // flex box lays the words around a kept-whole name ("I-140") side by side. 11px holds it on a source list's 14px line too.
   li: ({ children, ...props }) => (
     <li
       className={
         isValidElement<{ href?: string }>(children) && children.props.href
-          ? "leading-relaxed text-soft max-sm:[&>a]:block max-sm:[&>a]:py-[9px]"
+          ? "leading-relaxed text-soft max-sm:[&>a]:block max-sm:[&>a]:py-[11px]"
           : "leading-relaxed text-soft"
       }
       {...props}

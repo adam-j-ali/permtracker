@@ -9,13 +9,12 @@ import { PermTimelineEstimator } from "@/components/tools/PermTimelineEstimator"
 import { getDailyDecisions, getQueueAhead } from "@/lib/db/publicData";
 import { businessDayPace } from "@/lib/dolPace";
 import { daysBetween } from "@/lib/time";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { currentMonthEastern } from "@/lib/dolFormat";
 import { getDecisionPace } from "@/lib/db/decisionPace";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { getEstimatorData } from "@/lib/db/estimate";
@@ -172,7 +171,7 @@ export default async function PermTimelineCalculatorPage() {
       {/* The one thing here that genuinely needs an email, offered after the
           answer rather than in front of it. */}
       <section id="queue-alert" className="mt-10">
-        <QueueAlertForm source="perm-timeline-calculator" newestMonth={currentMonthEastern()} />
+        <QueueAlert source="perm-timeline-calculator" />
       </section>
 
       <StepBothSources gate here="/tools/perm-timeline-calculator" groups={["perm"]} />{" "}

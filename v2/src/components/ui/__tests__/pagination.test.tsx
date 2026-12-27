@@ -53,10 +53,9 @@ describe("Pagination", () => {
     expect((screen.getByRole("button", { name: "Next page" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("draws no controls for a single page", () => {
-    render(<Pagination page={1} pageCount={1} onPage={() => {}} total={9} noun="posts" />);
-    expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.getByText("All 9 posts")).toBeTruthy();
+  it("draws nothing for a list that fits on one page", () => {
+    const { container } = render(<Pagination page={1} pageCount={1} onPage={() => {}} total={9} noun="posts" />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

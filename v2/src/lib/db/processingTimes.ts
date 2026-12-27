@@ -11,6 +11,8 @@
  */
 import "server-only";
 
+import { cache } from "react";
+
 import { one, rows } from "./client";
 
 // Re-exported from the parser so there is exactly one declaration of these
@@ -74,13 +76,13 @@ export function hydrate(r: { json: string; fetched_at: number }): ProcessingTime
   } as ProcessingTimesSnapshot;
 }
 
-/** The newest snapshot, or null if the ingest has never run. */
-export async function getProcessingTimes(): Promise<ProcessingTimesSnapshot | null> {
+/** The newest snapshot, or null if the ingest has never run. One read a render, however many parts of a page ask. */
+export const getProcessingTimes = cache(async (): Promise<ProcessingTimesSnapshot | null> => {
   const r = await one<{ json: string; fetched_at: number }>(
     "SELECT json, fetched_at FROM processing_times ORDER BY perm_as_of DESC LIMIT 1",
   );
   return r ? hydrate(r) : null;
-}
+});
 
 /** The snapshot DOL had published by a day (its own as-of date on or before it), or null before the first. */
 export async function getProcessingTimesOn(day: string): Promise<ProcessingTimesSnapshot | null> {

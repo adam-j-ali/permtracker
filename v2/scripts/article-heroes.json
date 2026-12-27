@@ -2292,5 +2292,10 @@
     "credit": "Photo: YellowstoneNPS / Wikimedia Commons, Public domain",
     "source": "https://commons.wikimedia.org/wiki/File:2025_Naturalization_Ceremony-_Oath_of_Citizenship_(54813641790).jpg",
     "alt": "New citizens standing in a row on the grass at Yellowstone, right hands raised for the oath"
+  },
+  "changelog/pick-your-month-see-where-it-stands": {
+    "drawing": "email",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A letter coming out of a blue envelope, with a bell beside it"
   }
 }

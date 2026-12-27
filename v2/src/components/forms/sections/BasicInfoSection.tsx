@@ -256,7 +256,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 onChange={handleInputChange}
                 aria-invalid={!!errors?.beneficiaryIdentifier}
                 data-private
-                placeholder="Initials or unique ID (optional)"
+                placeholder="Initials or unique ID"
               />
             </CharLimit>
           </FormField>

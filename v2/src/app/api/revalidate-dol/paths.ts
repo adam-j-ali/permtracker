@@ -59,6 +59,8 @@ export const DOL_PAGES = [
   "/tools/green-card-timeline",
   "/how-perm-works",
   "/tools/perm-timeline-calculator",
+  // The month alerts answer with where each queue is.
+  "/perm-case-alerts",
   // The catalogue page reads the snapshot ITSELF: it prints federal figures
   // inline from one read, so it is on this list.
   "/badges",

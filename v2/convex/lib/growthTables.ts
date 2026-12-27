@@ -17,6 +17,8 @@ export const visitsValidator = v.object({
     search: v.optional(v.number()),
     other: v.optional(v.number()),
   }),
+  /** By alert kind; absent on a day read before the forms were. */
+  forms: v.optional(v.record(v.string(), v.object({ seen: v.number(), started: v.number(), sent: v.number() }))),
 });
 
 /** One row per Eastern day: counts only, nothing about who. */

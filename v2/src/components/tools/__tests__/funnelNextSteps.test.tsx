@@ -170,7 +170,7 @@ describe("the calculator's answer", () => {
 describe("the queue alert on a month's page", () => {
   it("starts on that month", () => {
     vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://test.convex.cloud");
-    render(<QueueAlertForm source="queue-month-page" newestMonth="2026-10" defaultMonth="2026-02" />);
+    render(<QueueAlertForm source="queue-month-page" newestMonth="2026-10" defaultMonth="2026-02" at={{}} />);
     const select = document.querySelector("select") as HTMLSelectElement;
     expect(select.value).toBe("2026-02");
     vi.unstubAllEnvs();

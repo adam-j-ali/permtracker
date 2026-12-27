@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
+// Reads the queue on the server, which a client render can't wait for.
+vi.mock("@/components/queue/QueueAlert", () => ({ QueueAlert: () => null }));
 vi.mock("@/lib/db/uscisQuarterly", () => ({ getEbAwaitingVisa: async () => null, getI140ClassCountry: async () => null, getEbAwaitingHistory: async () => ({ asOfs: [], keys: [], counts: [] }) }));
 
 /** Every JSON-LD block a rendered page carries, parsed, in page order. */

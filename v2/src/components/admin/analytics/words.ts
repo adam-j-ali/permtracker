@@ -37,6 +37,12 @@ export const VISIT_FROM: Record<VisitFrom, string> = {
   other: "Other sites",
 };
 
+/** "12 of every 100", or "for every 100" when this step is bigger than the one it follows. */
+export function perHundred(n: number, of: number): string {
+  const share = Math.round((n / of) * 100);
+  return `${share === 0 && n > 0 ? "under 1" : formatInt(share)} ${n > of ? "for" : "of"} every 100`;
+}
+
 export type Direction = "up" | "down" | "same" | "none";
 
 /** "4 more than yesterday by this time", and which way that points. */

@@ -2,7 +2,7 @@
 title: "How the visa bulletin works"
 description: "Priority dates, final action versus dates for filing, retrogression, and what C and U mean. Per-country limits in plain terms, and what it can't say."
 date: "2026-09-03"
-updated: "2026-10-21"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/how-the-visa-bulletin-works.webp"
 imageAlt: "The first page of the State Department's Visa Bulletin for October 2026"
@@ -15,25 +15,31 @@ seoDescription: "Priority dates, final action versus dates for filing, retrogres
 published: true
 ---
 
-Once a month the State Department publishes a table of dates that decides whether an employment green card can move forward. That table is the visa bulletin. For a lot of people waiting, it ends up mattering more than anything the Department of Labor does, and it's the part of the process nobody explains to them.
+Once a month the State Department publishes a table of dates that decides whether an employment green card can move forward. That table is the visa bulletin. For a lot of people waiting, it matters more than anything the Department of Labor does.
 
-Here's what's in it, how to read your own position against it, and what it can't tell you. To check your own priority date, use PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position). It shows how the cutoff has moved month by month, backward steps included.
+Here's what's in it, how to read your own position against it, and what it can't tell you. To check your own priority date, use PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position).
 
 ## Why there's a queue at all
 
-Congress caps how many employment-based green cards get issued each year. It also caps how many of them can go to people born in any single country. That's no more than seven percent of the year's total, and the share is the same whether the country has a billion people or a hundred thousand.
+More people are sponsored each year than the law gives green cards to.
 
-Two things follow from that. Where more people from one country are sponsored than the share allows, a queue forms and keeps growing. And your **country of birth** is what puts you in a queue. Your citizenship, your passport and where you live now don't count.
+<StopsFigure
+  stops={[
+    { picture: "card", words: "A cap each year", note: "Congress limits how many employment green cards are issued" },
+    { picture: "globe", words: "A cap per country", note: "No more than 7% of the year's total for people born in any one country, whatever its size" },
+    { picture: "queue", words: "So a line forms", note: "Where more people are sponsored than the share allows, the line grows" }
+  ]}
+/>
 
-When a category has no queue, everyone in it can proceed. When it has one, the State Department publishes a cutoff date each month and the queue is served in date order.
+Your **country of birth** is what puts you in a line. Your citizenship, your passport and where you live now don't count.
+
+When a category has no line, everyone in it can go ahead. When it has one, the State Department publishes a cutoff date each month, and people are served in date order.
 
 ## What a priority date is
 
-Your priority date is your place in that line.
+Your priority date is your place in that line. For a case that needed a labor certification (a PERM), it's the date DOL received the application. Where none was needed, it's the date USCIS received the I-140.
 
-For a case that needed a labor certification, it's the date DOL received the PERM application. Where no labor certification was required, it's the date USCIS received the I-140.
-
-It's fixed. It doesn't move as time passes, and it usually stays with you if you change employers or categories. Everything the bulletin says about you is a comparison between that one date and the cutoff for your category and country of birth.
+It doesn't move as time passes, and it usually stays with you if you change employers or categories. You're always comparing that one date with the cutoff for your category and country of birth.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/how-the-visa-bulletin-works-final-action-chart.webp"
@@ -45,33 +51,40 @@ It's fixed. It doesn't move as time passes, and it usually stays with you if you
   step={1}
 />
 
-If you don't know yours, the [case status lookup](/perm-case-status) takes a DOL case number and returns the record, including the filing date. You don't need an account.
+If you don't know yours, the [case status lookup](/perm-case-status) takes a DOL case number and returns the filing date, with no account.
 
 ## Final action dates and dates for filing
 
 The bulletin publishes two charts each month, and they answer different questions.
 
-| | Final action dates | Dates for filing |
-|---|---|---|
-| Answers | can this be approved now | can the application be submitted now |
-| Always in force | yes | no |
-| Usually sits | further back | further ahead |
+<SideBySide
+  sides={[
+    { name: "Final action dates", picture: "stamp" },
+    { name: "Dates for filing", picture: "folder" }
+  ]}
+  rows={[
+    { what: "The question it answers", cells: ["Can my green card be approved now?", "Can I send in the application now?"] },
+    { what: "When it counts", cells: ["Every month", "Only in the months USCIS says so"] },
+    { what: "Where it usually sits", cells: ["Further back", "Further ahead"] }
+  ]}
+/>
 
-Final action dates govern approval. Dates for filing govern whether the adjustment of status application can go in, and only in the months USCIS says it's honouring that chart. USCIS announces that separately, month by month, and its answer for employment-based cases can differ from its answer for family-sponsored ones in the very same bulletin.
+USCIS says month by month which chart it takes, and its answer for employment cases can differ from its answer for family ones.
 
-The distinction is worth being clear about, because being current on dates for filing feels like progress and isn't the same thing. It gets the application accepted. Approval still waits on the final action date. And a current date helps only once the PERM is certified and the I-140 is filed: [your priority date is current but your PERM isn't approved yet](/guides/priority-date-current-perm-pending) covers what can be filed then.
+Being current on dates for filing gets the application accepted. Approval still waits for the final action date. And a current date helps only once the PERM is certified and the I-140 is filed: [your priority date is current but your PERM isn't approved yet](/guides/priority-date-current-perm-pending) covers what can be filed then.
 
 ## What C and U mean, and why they're opposites
 
-Two entries in the table aren't dates.
+Two entries in the table aren't dates, and they mean the reverse of each other.
 
-**C** means current. The category was open to every priority date that month, however recent. There was no cutoff to be behind.
-
-**U** means unavailable. No visa numbers were being issued in that category at all, so nobody qualified, however early their date.
-
-<Callout type="warning" title="One letter each, and they mean the reverse of each other">
-C is the best state a category can be in. U is the worst. A category usually goes U when the year's numbers have run out, and it typically reopens at the start of the next fiscal year in October. Reading them as similar because they're both single letters is a common mistake.
-</Callout>
+<SideBySide
+  sides={[{ name: "C", sub: "Current" }, { name: "U", sub: "Unavailable" }]}
+  rows={[
+    { what: "Who can go ahead", cells: [{ text: "Everyone, however recent their date", tint: "good" }, { text: "Nobody, however early their date", tint: "bad" }] },
+    { what: "Why", cells: ["There's no line in that category", "The year's numbers have usually run out"] },
+    { what: "What tends to come next", cells: ["A cutoff can appear if demand grows", "It typically reopens in October, when the fiscal year starts"] }
+  ]}
+/>
 
 <ScreenshotFigure
   src="/images/content/figures/guides/how-the-visa-bulletin-works-line-page.webp"
@@ -89,17 +102,22 @@ A cutoff goes back when demand turns out heavier than the State Department expec
 
 <BulletinFigure />
 
-A cutoff is the State Department's judgement about how much demand it can let through, so it can't work as a countdown.
-
-A priority date that was current one month can stop being current the next. Nobody did anything wrong, and there's nothing to appeal. It happens often enough that a single month's number tells you very little on its own, which is why [Your place in the green card line](/tools/i485-queue-position#bulletin) shows every bulletin it holds, back to June 2005, rather than just the latest figure.
+So a priority date that was current one month can stop being current the next. Nobody did anything wrong, and there's nothing to appeal. One month's cutoff tells you little on its own, which is why [Your place in the green card line](/tools/i485-queue-position#bulletin) shows every bulletin back to June 2005.
 
 ## A cutoff moving forward isn't the same as the wait getting shorter
 
-This is the part that costs people the most, and the bulletin's own presentation does nothing to help.
+This is the part that catches people out. Calendar time passes while a cutoff advances, so it has to move about a month every month just to keep up.
 
-Calendar time passes while a cutoff advances. So a cutoff has to move about thirty days every month just for the queue to stay exactly as long as it was. Anything slower and the line is getting longer, even though the number on the page went up and looks like good news.
+<Fork
+  ask="How far did the cutoff move this month?"
+  ways={[
+    { when: "Less than a month", then: "The line got longer", note: "Even though the date went up", tint: "bad", picture: "queue" },
+    { when: "About a month", then: "It stayed as long", tint: "flat", picture: "wait" },
+    { when: "More than a month", then: "The line got shorter", tint: "good", picture: "date" }
+  ]}
+/>
 
-Across the bulletins held here, many employment-based queues moved slower than that, India's EB-2 and EB-3 among them. The priority date page measures each queue's pace against that one-month-per-month line for exactly this reason. It withholds a pace for any category that's currently shut, because a pace measured up to the month a queue stopped would describe a queue that no longer exists.
+Across the bulletins held here, many employment lines moved slower than that, India's EB-2 and EB-3 among them. The priority date page measures each line's pace this way, and gives none for a category that's shut.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/how-the-visa-bulletin-works-october-did.webp"
@@ -113,11 +131,17 @@ Across the bulletins held here, many employment-based queues moved slower than t
 
 ## What this can't tell you
 
-- The bulletin can't say when your green card will be approved. A cutoff marks a position in line. It carries no schedule, and nothing in the bulletin is a date for you.
-- The number of people ahead of you is out of reach. The State Department sees the demand data it sets cutoffs from. It isn't published month by month, so nobody outside can count your place in the line. Any precise number you're given for your place is an estimate wearing a suit.
-- Next month's bulletin can't be read from this one. Movement isn't a trend you can extend. Pace figures describe what already happened, and retrogression is the reason they can't be projected forward.
-- A bulletin published this morning may not be here yet. On publication day it can trail State's site by up to a day. The page names the newest bulletin it holds, and State's own copy is one click away.
-- Your case's progress at DOL or USCIS isn't in the bulletin. Those are different agencies with separate queues. For that, look the case number up directly.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "card", words: "When you'll be approved", note: "A cutoff marks a place in line. It carries no schedule" },
+    { picture: "month", words: "Next month's cutoff", note: "Past movement can't be extended forward, because cutoffs also go back" },
+    { picture: "queue", words: "Exactly who's ahead of you", note: "State sees that demand and doesn't publish it month by month. Any count is an estimate" },
+    { picture: "folder", words: "How your own case is doing", note: "DOL and USCIS are separate agencies. Look the case number up for that" }
+  ]}
+/>
+
+On the day a bulletin comes out, our page can trail State's site by up to a day. It names the newest bulletin it holds.
 
 ## Related
 

@@ -70,6 +70,7 @@ import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
+import { frontierFor } from "./lib/dolQueueMonth";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { type DolQueue, queueLabel, wageQueue } from "./lib/mailKinds";
 import { formatAsOf, formatMonth, monthsMoved } from "../src/lib/dolFormat";
@@ -120,9 +121,6 @@ const notifyBatchLimit = () => scaled(40);
  */
 const NEUTRAL_REPLY = "Check your inbox to confirm.";
 
-/** The DOL row whose priority date IS the answer to "have they reached me yet". */
-const ANALYST_REVIEW = /analyst review/i;
-
 const roleValidator = v.union(
   v.literal("attorney"),
   v.literal("applicant"),
@@ -139,32 +137,6 @@ const roleValidator = v.union(
  * the field has no value and rewriting them would churn rows for nothing.
  */
 const queueValidator = dolQueueValidator;
-
-/** The frontier month for one queue, from a stored DOL snapshot. */
-export function frontierFor(
-  queue: DolQueue,
-  snapshot: {
-    permQueues: { queue: string; priorityDate: string | null }[];
-    pwdQueues: {
-      program: string;
-      oewsReceiptDate: string | null;
-      nonOewsReceiptDate: string | null;
-    }[];
-  },
-): string | null {
-  const wage = wageQueue(queue);
-  if (!wage) {
-    return (
-      snapshot.permQueues.find((q) => ANALYST_REVIEW.test(q.queue))
-        ?.priorityDate ?? null
-    );
-  }
-  const pwd = snapshot.pwdQueues.find(
-    (q) => q.program.toUpperCase() === wage.program,
-  );
-  if (!pwd) return null;
-  return wage.survey === "oews" ? pwd.oewsReceiptDate : pwd.nonOewsReceiptDate;
-}
 
 /** Accepts "YYYY-MM" within a sane window around the PERM programme's life. */
 export function isPlausibleFilingMonth(month: string): boolean {
@@ -862,9 +834,7 @@ export const notifyQueueReached = internalAction({
               (
                 await ctx.runQuery(api.dolProcessingTimes.getHistory, { limit: 60 })
               ).map((s) => ({
-                frontier:
-                  s.permQueues.find((q) => ANALYST_REVIEW.test(q.queue))
-                    ?.priorityDate ?? null,
+                frontier: frontierFor("perm", s),
                 asOf: s.permAsOf,
               })),
             ),

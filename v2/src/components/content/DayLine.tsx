@@ -54,19 +54,20 @@ export function DayLine({ start, spans, open = false, title, note }: { /** The e
             const width = share(s.to) - share(from(i));
             const runsOn = open && i === spans.length - 1;
             return (
-              <span
-                key={s.when}
-                className={cn(
-                  "relative grid h-full place-items-center border-foreground font-heading text-base font-bold",
-                  s.tint === "flat" ? "text-foreground" : "text-black",
-                  CASE_STATUS_MARK[s.tint],
-                  i > 0 && "border-l-2",
-                )}
-                style={{ width: `${width}%` }}
-              >
-                {width >= NUMBER_ROOM ? i + 1 : null}
-                {runsOn && width >= ARROW_ROOM ? <ArrowRightIcon weight="bold" className="absolute right-1.5 size-5" /> : null}
-              </span>
+              <Fragment key={s.when}>
+                <span
+                  className={cn(
+                    "relative grid h-full place-items-center border-foreground font-heading text-base font-bold",
+                    s.tint === "flat" ? "text-foreground" : "text-black",
+                    CASE_STATUS_MARK[s.tint],
+                    i > 0 && "border-l-2",
+                  )}
+                  style={{ width: `${width}%` }}
+                >
+                  {width >= NUMBER_ROOM ? i + 1 : null}
+                  {runsOn && width >= ARROW_ROOM ? <ArrowRightIcon weight="bold" className="absolute right-1.5 size-5" /> : null}
+                </span>{" "}
+              </Fragment>
             );
           })}
         </div>

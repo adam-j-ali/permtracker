@@ -57,8 +57,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { formFollow } from "@/lib/monthFollow";
 import { api } from "@convex/_generated/api";
-import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
 import { queryStatic } from "@/lib/convexStatic";
 import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkList";
 import { WholeBlockCards, type WholeBlockRow } from "@/components/uscis/WholeBlockCards";
@@ -167,7 +167,7 @@ export default async function UscisReceiptBlocksPage() {
   });
   // The same forms for someone with no receipt number: the months each can be followed for, by the same rule.
   const monthFollows = monthAlertsOpen && monthsDoc
-    ? reachedForms.flatMap((r) => (isMonthForm(r.form) ? [{ form: r.form, name: r.name, months: followableMonths(monthsDoc, r.form) }] : []))
+    ? reachedForms.flatMap((r) => formFollow(monthsDoc, r.form, r.name) ?? [])
     : [];
   // How long half a month's cases took: the reached month's age at the sample's day, form by form.
   const waits = monthsDoc
@@ -261,7 +261,7 @@ export default async function UscisReceiptBlocksPage() {
                   ))}
                 </div>{" "}
                 <I130CategoryNote className="mt-3" />{" "}
-                {monthFollows.some((f) => f.months.length > 0) ? (
+                {monthFollows.length > 0 ? (
                   <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 border-2 border-border bg-card p-5" />
                 ) : null}{" "}
                 {i485Reached ? (

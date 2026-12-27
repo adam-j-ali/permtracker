@@ -87,6 +87,16 @@ export const CASE_STATUS_MARK: Record<CaseStatusTint, string> = {
   flat: "bg-muted",
 };
 
+/** A status's colour as a bar: the meaning its soft chip carries, a shade deeper. */
+export const CASE_STATUS_BAR: Record<CaseStatusTint, string> = {
+  wait: "bg-chart-yellow",
+  good: "bg-chart-green",
+  withdrawn: "bg-chart-purple",
+  bad: "bg-chart-red",
+  aside: "bg-chart-blue",
+  flat: "bg-chart-sage",
+};
+
 export const CASE_STATUS_FILL: Record<CaseStatusTint, string> = {
   wait: "bg-soft-wait",
   good: "bg-soft-good",

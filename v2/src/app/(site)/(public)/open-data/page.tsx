@@ -50,6 +50,7 @@ import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
+import { SectionFold } from "@/components/ui/section-fold";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -224,9 +225,7 @@ export default async function OpenDataPage() {
       </div>{" "}
 
       <section id="doi" aria-labelledby="doi-title" className="mt-12 scroll-mt-24">
-        <h2 id="doi-title" className={SECTION_TITLE}>
-          Cite a fixed copy
-        </h2>{" "}
+        <SectionFold headingId="doi-title" title="Cite a fixed copy" headingClass="" line="Five dated snapshots, each with a DOI.">
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Five snapshots from December 14, 2026, each kept on Zenodo with a DOI, so a paper or an article can cite the exact
           copy it used. Same licence as the files above.
@@ -250,6 +249,7 @@ export default async function OpenDataPage() {
             </li>
           ))}
         </ul>
+        </SectionFold>
       </section>{" "}
 
       <section id="figures" aria-labelledby="figures-title" className="mt-12 scroll-mt-24">

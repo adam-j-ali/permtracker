@@ -230,6 +230,7 @@ import type * as lib_dolCheck from "../lib/dolCheck.js";
 import type * as lib_dolFinal from "../lib/dolFinal.js";
 import type * as lib_dolPlace from "../lib/dolPlace.js";
 import type * as lib_dolProcessingTimes from "../lib/dolProcessingTimes.js";
+import type * as lib_dolQueueMonth from "../lib/dolQueueMonth.js";
 import type * as lib_dolQueueValidator from "../lib/dolQueueValidator.js";
 import type * as lib_dolReviewSteps from "../lib/dolReviewSteps.js";
 import type * as lib_email from "../lib/email.js";
@@ -876,6 +877,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dolFinal": typeof lib_dolFinal;
   "lib/dolPlace": typeof lib_dolPlace;
   "lib/dolProcessingTimes": typeof lib_dolProcessingTimes;
+  "lib/dolQueueMonth": typeof lib_dolQueueMonth;
   "lib/dolQueueValidator": typeof lib_dolQueueValidator;
   "lib/dolReviewSteps": typeof lib_dolReviewSteps;
   "lib/email": typeof lib_email;

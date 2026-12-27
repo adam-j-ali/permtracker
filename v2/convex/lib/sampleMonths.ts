@@ -80,12 +80,15 @@ export interface SampleReachedDoc {
   forms: Record<string, DecidedMonth[]>;
 }
 
+/** The fewest cases a filing month needs before its decided share is said or counts as reached. */
+export const MONTH_FLOOR = 30;
+
 /**
  * How far USCIS has got with a form, by receipt month: the newest month whose cases our sample checked are at least
  * half decided (at least `min` of them), and the month after it. Shares, never counts, so a month the walk happened
  * to check in full weighs no more than one it sampled. Null when no month is half decided.
  */
-export function decidedThrough(doc: SampleReachedDoc, form: string, min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
+export function decidedThrough(doc: SampleReachedDoc, form: string, min = MONTH_FLOOR): { reached: DecidedMonth; next: DecidedMonth | null } | null {
   const rows = [...(doc.forms[form] ?? [])].sort((a, b) => a.month.localeCompare(b.month));
   let at = -1;
   rows.forEach((r, i) => {
@@ -210,7 +213,7 @@ export function longWaits(doc: SampleMonthsDoc, form: string, months = 12): Long
  * decided range is Wilson's on the cases counted, as scripts/ingest_uscis_sample.py reached_by_month makes it, or the
  * share itself for a month counted in full.
  */
-export function monthReached(rows: readonly MonthProgress[], min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
+export function monthReached(rows: readonly MonthProgress[], min = MONTH_FLOOR): { reached: DecidedMonth; next: DecidedMonth | null } | null {
   const months: DecidedMonth[] = rows.map((r) => {
     const decided = 1 - r.open;
     const range = r.full ? null : wilsonInterval(decided * r.counted, r.counted);
@@ -236,6 +239,6 @@ export function monthReached(rows: readonly MonthProgress[], min = 30): { reache
  * month pages and the signed-in app's receipt card all read, so none can name another month (Dec 2 2026: the app read
  * a second record and said January 2026 for the I-131 where the page said December 2025).
  */
-export function formReached(doc: SampleMonthsDoc, form: string, min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
+export function formReached(doc: SampleMonthsDoc, form: string, min = MONTH_FLOOR): { reached: DecidedMonth; next: DecidedMonth | null } | null {
   return monthReached(monthProgress(doc, form, Number.POSITIVE_INFINITY), min);
 }

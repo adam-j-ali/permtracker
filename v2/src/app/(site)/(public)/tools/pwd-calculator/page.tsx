@@ -16,8 +16,8 @@ import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
-import { currentMonthEastern, formatAsOf, formatMonth } from "@/lib/dolFormat";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { withSocialCard } from "@/lib/socialCard";
@@ -171,9 +171,8 @@ export default async function PwdCalculatorPage() {
           queue position is asking to hear when DOL reaches your month. Same
           machinery as the PERM month alerts, pointed at the PWD frontiers. */}
       <section className="mt-12">
-        <QueueAlertForm
+        <QueueAlert
           source="pwd-calculator"
-          newestMonth={currentMonthEastern()}
           queue="pwd-oews"
           allowPwdChoice
         />

@@ -97,7 +97,7 @@ function PublicationName({
 }
 
 export function NewspaperField() {
-  return <PublicationName field="sundayAdNewspaper" label="Newspaper" hint="Publication name (optional)" placeholder="e.g., New York Times" />;
+  return <PublicationName field="sundayAdNewspaper" label="Newspaper" hint="Publication name" placeholder="e.g., New York Times" />;
 }
 
 /** A journal ad in place of the second Sunday ad: asked of a professional occupation, never assumed. */
@@ -123,7 +123,7 @@ export function JournalAdFields() {
           </p>
         </div>
       </div>
-      {secondAdInJournal(formData) ? <PublicationName field="sundayAdJournalName" label="Journal" hint="Journal name (optional)" /> : null}
+      {secondAdInJournal(formData) ? <PublicationName field="sundayAdJournalName" label="Journal" hint="Journal name" /> : null}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { CheckCircleIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
 import { AccountOffer } from "@/components/alerts/AccountOffer";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import type { CarriedNumber } from "@/lib/carriedCase";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { cn } from "@/lib/utils";
@@ -62,6 +64,38 @@ export function AlertNote({ limit, id, className, inAccount = false }: { limit?:
     <p id={id} className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
       {inAccount ? "" : "No account needed. "}You confirm by email first, and every email has a link that turns it off.{limit ? ` ${limit}` : ""}
     </p>
+  );
+}
+
+/** The last row of a form that asks one address: the box, the button beside it, and under them the note or what went wrong. */
+export function AlertSend({ id, email, onEmail, error, sending, cta, button }: {
+  id: string;
+  email: string;
+  onEmail: (value: string) => void;
+  /** What went wrong, in the form's own words; null shows the note. */
+  error: string | null;
+  sending: boolean;
+  /** The button's name in the click count. */
+  cta: string;
+  button: string;
+}) {
+  return (
+    <div className="mt-4">
+      <Label htmlFor={id}>Your email address</Label>{" "}
+      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+        <EmailField id={id} value={email} onChange={onEmail} describedBy={`${id}-note`} invalid={error !== null} className="sm:max-w-sm" />{" "}
+        <Button type="submit" size="lg" loading={sending} data-ph-capture-attribute-cta={cta} className="shrink-0">
+          {button}
+        </Button>
+      </div>{" "}
+      {error ? (
+        <p id={`${id}-note`} className="mt-3 text-sm font-semibold text-data-warn-ink" role="alert">
+          {error}
+        </p>
+      ) : (
+        <AlertNote id={`${id}-note`} className="mt-3" />
+      )}
+    </div>
   );
 }
 

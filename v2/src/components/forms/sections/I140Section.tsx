@@ -148,7 +148,7 @@ function buildI140FilingWindowData(
  */
 function receiptNumberHint(value: string | undefined): React.ReactNode {
   const read = describeTypedReceipt(value ?? "");
-  if (!read) return "USCIS receipt number (optional)";
+  if (!read) return "USCIS receipt number";
   return read.tone === "warn" ? <span className="text-data-warn-ink">{keepWhole(read.text)}</span> : keepWhole(read.text);
 }
 
@@ -323,7 +323,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
             label="Receipt date"
             name="i140ReceiptDate"
             error={errors?.i140ReceiptDate}
-            hint={receiptIsDisabled ? receiptDisabled.reason : (receiptHint || "Date USCIS receipt notice was received (optional)")}
+            hint={receiptIsDisabled ? receiptDisabled.reason : (receiptHint || "Date USCIS receipt notice was received")}
             validationState={validationStates?.i140ReceiptDate}
           >
             <DateInput
@@ -399,7 +399,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
             label="Denial date"
             name="i140DenialDate"
             error={errors?.i140DenialDate}
-            hint={denialIsDisabled ? denialDisabled.reason : (denialHint || `Date ${form} was denied (optional)`)}
+            hint={denialIsDisabled ? denialDisabled.reason : (denialHint || `Date ${form} was denied`)}
             validationState={validationStates?.i140DenialDate}
           >
             <DateInput
@@ -440,7 +440,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
 
           {/* A priority date kept from an earlier approved I-140 (8 CFR 204.5(e)): the case's own when it's earlier. */}
           <FormField
-            label="Priority date kept from an earlier I-140 (optional)"
+            label="Priority date kept from an earlier I-140"
             name="retainedPriorityDate"
             error={errors?.retainedPriorityDate}
             hint="Only if an earlier EB-1, EB-2 or EB-3 I-140 for this person was approved. When its date is earlier, it's this case's priority date."
@@ -472,7 +472,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
               value={(values.i140ServiceCenter || "") as ServiceCenter}
               onChange={(v) => onChange("i140ServiceCenter", v || undefined)}
             />{" "}
-            <p className="mt-1.5 text-sm text-muted-foreground">USCIS service center handling the case (optional)</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">USCIS service center handling the case</p>
             {errors?.i140ServiceCenter ? (
               <p className="mt-1 text-sm text-destructive" role="alert">
                 {errors.i140ServiceCenter}
@@ -512,7 +512,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
               (convex/lib/perm premiumClock). Shown once premium is ticked, or while a day is kept. */}
           {form === "I-140" && (values.i140PremiumProcessing || values.i140I907ReceivedDate) ? (
             <FormField
-              label="I-907 received (optional)"
+              label="I-907 received"
               name="i140I907ReceivedDate"
               error={errors?.i140I907ReceivedDate}
               hint="Only if premium processing was asked for after the I-140 was filed: the day USCIS received the I-907. The premium clock counts from it instead of the receipt date."

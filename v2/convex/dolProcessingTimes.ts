@@ -26,7 +26,8 @@ import { snapshotFromStored, hashSnapshot, analystReviewQueue } from "./lib/dolP
 import { query as mirrorQuery } from "./lib/publicMirror";
 import { createLogger } from "./lib/logging";
 import { DOL_QUEUES } from "./lib/mailKinds";
-import { frontierFor, scheduleQueueChannels } from "./queueAlerts";
+import { frontierFor } from "./lib/dolQueueMonth";
+import { scheduleQueueChannels } from "./queueAlerts";
 
 const log = createLogger("DolProcessingTimes");
 

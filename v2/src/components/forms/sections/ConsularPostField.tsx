@@ -30,7 +30,7 @@ export function ConsularPostField({
   const kept = value && !posts?.some((p) => p.slug === value) ? value : null;
   const hint = failed
     ? "The list of consulates couldn't be read just now. Try again in a minute."
-    : "Where the interview is, from the consulates State lists (optional)";
+    : "Where the interview is, from the consulates State lists";
 
   return (
     <FormField label={GREEN_CARD_FIELD_LABELS.consularPost} name="consularPost" error={error} hint={hint}>

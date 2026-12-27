@@ -26,9 +26,9 @@ describe("the processing times, the board's wait section", () => {
   });
 
   it("keeps a way to the board's one email box, and carries none of its own", () => {
-    expect(times.match(/<QueueAlertForm\b/g)).toBeNull();
+    expect(times.match(/<QueueAlert\b/g)).toBeNull();
     expect(times).toContain('href="#month-alert"');
-    expect(queue.match(/<QueueAlertForm\b/g)).toHaveLength(1);
+    expect(queue.match(/<QueueAlert\b/g)).toHaveLength(1);
   });
 
   it("answers which month DOL is on in its FAQ, filled from the day's reading", () => {
@@ -71,7 +71,7 @@ describe("the board has the email box", () => {
     expect(alert).toBeGreaterThan(figures);
     expect(months).toBeGreaterThan(alert);
     expect(next).toBeGreaterThan(alert);
-    expect(queue).toContain('<QueueAlertForm source="perm-queue" newestMonth={currentMonthEastern()} frontierMonth={line?.month ?? undefined} />');
+    expect(queue).toContain('<QueueAlert source="perm-queue" />');
   });
 });
 

@@ -34,7 +34,7 @@ import { getPwdSummary } from "@/lib/db/pwdCases";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt } from "@/lib/format";
-import { caseStatusTint, CASE_STATUS_FILL, type CaseStatusTint } from "@/lib/statusTone";
+import { caseStatusTint, CASE_STATUS_BAR, CASE_STATUS_FILL } from "@/lib/statusTone";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
@@ -90,23 +90,13 @@ function Count({ n }: { n: number | null }) {
   );
 }
 
-/** Each status's colour as a bar: the meaning its soft chip carries, a shade deeper. */
-const TINT_BAR: Record<CaseStatusTint, string> = {
-  wait: "bg-chart-yellow",
-  good: "bg-chart-green",
-  withdrawn: "bg-chart-purple",
-  bad: "bg-chart-red",
-  aside: "bg-chart-blue",
-  flat: "bg-chart-sage",
-};
-
 /** A bar along the row's foot, in the status's colour: this status against the busiest in its group. */
 function ShareBar({ n, max, status }: { n: number | null; max: number; status: string }) {
   if (!n || max <= 0) return null;
   return (
     <span
       aria-hidden="true"
-      className={cn("absolute bottom-0 left-0 h-1.5", TINT_BAR[caseStatusTint(status)])}
+      className={cn("absolute bottom-0 left-0 h-1.5", CASE_STATUS_BAR[caseStatusTint(status)])}
       style={{ width: `${Math.max(1.5, (n / max) * 100)}%` }}
     />
   );
