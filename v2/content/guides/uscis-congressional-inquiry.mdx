@@ -2,7 +2,7 @@
 title: "Congressional inquiry for a USCIS case: when and how to ask"
 description: "When a USCIS case is late enough to ask about, and how a congressional office asks for you. What the office needs, and the steps after it."
 date: "2026-11-09"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/uscis-congressional-inquiry.webp"
 imageAlt: "The U.S. Capitol's dome and columned west front, seen from below under a clear blue sky"
@@ -18,69 +18,136 @@ You can ask a congressional office about a USCIS case once it's outside USCIS's 
 
 Ask USCIS first through its online case inquiry. PERM Tracker's free [case inquiry date tool](/tools/uscis-case-inquiry) says whether you can ask now and drafts the note to the office.
 
-<Callout type="info" title="The short answer">
-Wait until your case is outside USCIS's normal processing time. Ask USCIS first through its online case inquiry. If that doesn't move it, ask your representative or one of your senators, and sign their privacy release. The CIS Ombudsman and, last of all, a lawyer come after that.
-</Callout>
+<StopsFigure
+  stops={[
+    { picture: "wait", words: "Wait until it's late", note: "Outside USCIS's normal processing time" },
+    { picture: "phone", words: "Ask USCIS", note: "Through its online case inquiry" },
+    { picture: "email", words: "Ask Congress", note: "Your representative or a senator, with a privacy release you sign" },
+    { picture: "find", words: "Ask the CIS Ombudsman", note: "An office that helps with stuck cases" },
+    { picture: "gavel", words: "Ask a lawyer", note: "Last of all, about a lawsuit" }
+  ]}
+/>
 
 ## When a case counts as late
 
-USCIS answers questions about a case only once it has waited longer than the time USCIS took to finish 93% of similar cases. Its processing-times page explains the arithmetic: "Case Inquiry Date = [time to complete 93% of adjudicated cases] – [today's date – receipt date]," and "If the calculation for the case inquiry date produces a negative number, you will be able to submit a question about your case" ([USCIS, More Information About Case Processing Times](https://egov.uscis.gov/processing-times/more-info)).
+USCIS answers questions about a case only once it has waited longer than the time USCIS took to finish 93% of similar cases.
 
-Its wording here is from the Internet Archive's capture dated Feb 1, 2025.
+<DayLine
+  start="The day USCIS received your case"
+  open
+  spans={[
+    { to: 80, tick: "80% done", when: "Up to the time USCIS prints", what: "By then it had finished 80% of similar cases.", tint: "aside" },
+    { to: 93, tick: "93% done", when: "Past the printed time", what: "Still inside normal processing, so USCIS won't answer yet.", tint: "wait" },
+    { to: 120, when: "Past the later point", what: "You can ask about it.", tint: "good" }
+  ]}
+/>
 
-That's a later point than the processing time USCIS prints, which is the time it took to finish 80% of cases. So a case can pass the printed time and still be inside normal processing. USCIS's page turns all of this into one date per form, category and office: the receipt date before which a case may ask.
+USCIS's page turns all of this into one date per form, category and office: the receipt date before which a case may ask.
 
-A family petition works the same way. USCIS posts the I-130's time by who files for whom ("U.S. citizen filing for a spouse, parent, or child under 21" and the other categories), so the date to ask depends on yours. On your own road in a free account, the I-130 step shows that date for your category, and the I-140 and I-485 steps show theirs.
+<FinePrint summary="USCIS's own arithmetic">
+
+Its processing-times page says "Case Inquiry Date = [time to complete 93% of adjudicated cases] – [today's date – receipt date]," and "If the calculation for the case inquiry date produces a negative number, you will be able to submit a question about your case" ([USCIS, More Information About Case Processing Times](https://egov.uscis.gov/processing-times/more-info)). That wording is from the Internet Archive's capture dated Feb 1, 2025.
+
+</FinePrint>
+
+A family petition works the same way. USCIS posts the I-130's time by who files for whom ("U.S. citizen filing for a spouse, parent, or child under 21" and the other categories), so the date to ask depends on yours.
+
+In a free account, your own road shows that date for your I-130 category, and for the I-140 and the I-485.
 
 Where USCIS posts no time for a form, its default applies: "you may submit an inquiry if your case has been pending more than six months" (USCIS's processing-times FAQ).
 
 ## Ask USCIS first
 
-Every later step expects you to have done this. USCIS's own page on a pending case says "We do not research the status of cases that are within the expected processing times" ([While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending)), and links its online [case inquiry](https://egov.uscis.gov/e-request/ccpt) for one taking longer than expected. You can also call the Contact Center at 800-375-5283.
+Every later step expects you to have done this. For a case taking longer than expected, use USCIS's online [case inquiry](https://egov.uscis.gov/e-request/ccpt), or call the Contact Center at <a href="tel:+18003755283" className="link whitespace-nowrap">800-375-5283</a>.
 
-USCIS's [Policy Manual](https://www.uscis.gov/policy-manual/volume-1-part-a-chapter-4) says the "goal for resolution of service requests is 15 business days from the date of creation." Keep the reference number its reply carries. The Ombudsman asks for it later.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "date", words: "15 business days", note: "USCIS's goal for an answer" },
+    { picture: "stamp", words: "Keep the number", note: "The Ombudsman asks for it later" },
+    { picture: "map", words: "Check your address", note: "A lost notice looks like a stuck case" }
+  ]}
+/>
 
-Check that USCIS has your current address, because a notice sent to an old one can look like a stuck case. USCIS's guidance of December 9, 2026 says it "does not recognize change-of-address notifications submitted to other agencies or departments, such as the U.S. Postal Service."
+The post office doesn't pass a move on. USCIS's guidance of December 9, 2026 says it "does not recognize change-of-address notifications submitted to other agencies or departments, such as the U.S. Postal Service."
 
 Anyone here who isn't a citizen must report a move to USCIS "within 10 days from the date of the change," with a few exceptions ([USCIS, Updated Guidance on Address Reporting Requirements](https://www.uscis.gov/newsroom/alerts/uscis-updated-guidance-on-address-reporting-requirements)).
+
+<FinePrint summary="What USCIS says about answering">
+
+- On a pending case: "We do not research the status of cases that are within the expected processing times" ([While My Case is Pending](https://www.uscis.gov/tools/while-my-case-is-pending)).
+- On how long an answer takes: the "goal for resolution of service requests is 15 business days from the date of creation" ([Policy Manual](https://www.uscis.gov/policy-manual/volume-1-part-a-chapter-4)).
+
+</FinePrint>
 
 ## How a congressional inquiry works
 
 Your representative's and your senators' offices have caseworkers who ask federal agencies about constituents' cases. They don't decide anything, and they can't make USCIS approve a case. They can get an answer when the usual channels haven't.
 
-<ComparisonTable
-  headers={["What the office needs", "Why"]}
-  rows={[
-    ["A privacy release you sign", "USCIS tells an office about a case only with \"a privacy release\" from the person the information is about (USCIS Policy Manual, vol. 1, pt. A, ch. 7)"],
-    ["Your receipt number, and your A-number if you have one", "USCIS's sample release asks for them, and for no Social Security number"],
-    ["The form, the date and place filed, and what's happened", "So the caseworker can say what's late and since when"],
-    ["That you live in the district or state", "Offices serve their own constituents"]
+<MarkedPaper
+  paper="What the office needs from you"
+  boxes={[
+    { name: "A privacy release", value: "Signed by you", mark: "Nobody else can sign it for you", wide: true },
+    { name: "Your numbers", value: "Your receipt number, and the A-number if you have one", wide: true },
+    { name: "The case", value: "The form, the date and place filed, and what's happened", wide: true },
+    { name: "Where you live", value: "In the district or the state", wide: true }
   ]}
 />
 
-The person the case is about signs the release. USCIS's guidance for congressional offices says a spouse, a relative or an attorney "cannot authorize the release of information on behalf of the individual." Many offices also say they won't ask while a case is still inside normal processing.
+USCIS tells an office about a case only with "a privacy release" from the person the information is about (USCIS Policy Manual, vol. 1, pt. A, ch. 7). A spouse, a relative or an attorney "cannot authorize the release of information on behalf of the individual." USCIS's sample release asks for no Social Security number.
 
-Find your representative by ZIP code at [house.gov](https://www.house.gov/representatives/find-your-representative), and your senators at [senate.gov](https://www.senate.gov/senators/senators-contact.htm). Each office's site has its own immigration casework form. Many House offices take the release online instead of on paper, through the House's Digital Privacy Release Form (digitalprf.house.gov), which you open from your representative's casework page.
+Many offices also say they won't ask while a case is still inside normal processing.
+
+Find your representative by ZIP code at [house.gov](https://www.house.gov/representatives/find-your-representative), and your senators at [senate.gov](https://www.senate.gov/senators/senators-contact.htm). Each office's site has its own immigration casework form.
+
+Many House offices take the release online instead of on paper, through the House's Digital Privacy Release Form (digitalprf.house.gov), which you open from your representative's casework page.
 
 ## After Congress: the Ombudsman, then a lawyer
 
-The CIS Ombudsman is an office inside the Department of Homeland Security that helps with stuck cases. Its [case assistance page](https://www.dhs.gov/case-assistance) sets the rule for a delay: "Before you request assistance from us, you must have contacted USCIS in the last 90 days and given the agency at least 60 days to try to resolve your problem." It also says it can't help "if it has been fewer than 45 calendar days since your congressional representative made an inquiry."
+The CIS Ombudsman is an office inside the Department of Homeland Security that helps with stuck cases.
+
+<DayLine
+  start="The day you ask USCIS"
+  open
+  spans={[
+    { to: 60, tick: "Day 60", when: "The first 60 days", what: "USCIS gets this long to try.", tint: "wait" },
+    { to: 90, tick: "Day 90", when: "Days 60 to 90", what: "The Ombudsman can take it up.", tint: "good" },
+    { to: 120, when: "After day 90", what: "Ask USCIS again first.", tint: "wait" }
+  ]}
+  note="If a congressional office asked for you, the Ombudsman also waits 45 calendar days after that."
+/>
+
+Its [case assistance page](https://www.dhs.gov/case-assistance) sets the rule for a delay: "Before you request assistance from us, you must have contacted USCIS in the last 90 days and given the agency at least 60 days to try to resolve your problem."
+
+It also says it can't help "if it has been fewer than 45 calendar days since your congressional representative made an inquiry."
 
 ### A mandamus lawsuit, the last step
 
-Mandamus is the last step.
+Mandamus is the last step: a lawsuit asking a federal judge to order USCIS to decide the case, under [28 U.S.C. § 1361](https://www.govinfo.gov/link/uscode/28/1361?type=usc&year=mostrecent&link-type=html).
 
-It's a lawsuit asking a federal judge to order USCIS to decide the case, under [28 U.S.C. § 1361](https://www.govinfo.gov/link/uscode/28/1361?type=usc&year=mostrecent&link-type=html). The Supreme Court has called it a remedy "only if he has exhausted all other avenues of relief" (*Heckler v. Ringer*, 466 U.S. 602, 616 (1984)). Whether a delay is long enough is a question for an immigration attorney.
+The Supreme Court has called it a remedy "only if he has exhausted all other avenues of relief" (*Heckler v. Ringer*, 466 U.S. 602, 616 (1984)). Whether a delay is long enough is a question for an immigration attorney.
 
 ### A demand letter first
 
-Before a lawsuit, many people send USCIS a demand letter asking for a decision by a set date, by email and by certified mail. USCIS's [Service of Process Notice](https://www.uscis.gov/laws-and-policy/uscis-service-of-process-notice) gives its Office of the Chief Counsel's addresses, though the page is written for court papers. It names one address for the whole agency, so you don't need to know which office has your case.
+Before a lawsuit, many people send USCIS a demand letter asking for a decision by a set date, by email and by certified mail.
 
-The United States attorney comes in once there's a lawsuit: the summons and complaint must reach that office, the Attorney General and the agency ([Rule 4(i)](https://www.law.cornell.edu/rules/frcp/rule_4)). A letter sent before a lawsuit isn't covered by that rule.
+<Fork
+  ask="Where does it go?"
+  ways={[
+    { when: "The demand letter", then: "USCIS's Office of the Chief Counsel", note: "One address for the whole agency, whichever office has your case", picture: "email" },
+    { when: "The lawsuit", then: "The agency, the Attorney General and the United States attorney", note: "The summons and complaint must reach all three", picture: "gavel" }
+  ]}
+/>
+
+USCIS's [Service of Process Notice](https://www.uscis.gov/laws-and-policy/uscis-service-of-process-notice) gives the Chief Counsel's addresses, though that page is written for court papers. [Rule 4(i)](https://www.law.cornell.edu/rules/frcp/rule_4) covers who gets the lawsuit's papers, and doesn't cover a letter sent before one.
+
+Someone filing without a lawyer can start with the federal courts' [civil pro se forms](https://www.uscourts.gov/forms-rules/forms/civil-pro-se-forms) and their own district court's page for people who represent themselves.
+
+<FinePrint summary="The other law these complaints cite">
 
 Mandamus complaints usually cite the Administrative Procedure Act too. It tells an agency to "proceed to conclude a matter presented to it" "within a reasonable time" ([5 U.S.C. § 555(b)](https://www.law.cornell.edu/uscode/text/5/555)), and lets a court "compel agency action unlawfully withheld or unreasonably delayed" ([5 U.S.C. § 706(1)](https://www.law.cornell.edu/uscode/text/5/706)).
 
-Someone filing without a lawyer can start with the federal courts' [civil pro se forms](https://www.uscourts.gov/forms-rules/forms/civil-pro-se-forms) and their own district court's page for people who represent themselves.
+</FinePrint>
 
 ## What this can't tell you
 

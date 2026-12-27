@@ -2,7 +2,7 @@
 title: "EB-1C vs L-1A: the manager's green card and the transfer visa"
 description: "L-1A moves an executive or manager to the US for a while. EB-1C is the green card for that kind of job. Who qualifies, how long, and how they connect."
 date: "2026-12-22"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/eb1c-vs-l1a.webp"
 imageAlt: "Travelers with suitcases in the international arrivals hall at Boston's Logan Airport, under a US Customs and Border Protection sign"
@@ -21,16 +21,19 @@ Both are for executives and managers who move from a company's office abroad to 
 
 L-1A brings you here for up to seven years. EB-1C, the "multinational executive or manager" category, lets you stay for good.
 
-<ComparisonTable
-  headers={["", "L-1A", "EB-1C"]}
+<SideBySide
+  sides={[
+    { name: "L-1A", sub: "The transfer visa", picture: "plane" },
+    { name: "EB-1C", sub: "The green card", picture: "card" }
+  ]}
   rows={[
-    ["What you get", "Temporary work status", "A green card, after the petition and a final step"],
-    ["Who files", "The employer, on Form I-129", "The US employer, on Form I-140"],
-    ["Year abroad", "One continuous year within the last three", "At least one year within three"],
-    ["US company", "Can be a new office", "Must have done business for at least one year"],
-    ["How long it lasts", "Up to seven years in total", "Permanent"],
-    ["PERM", "Not part of it", "Not needed"],
-    ["Premium processing", "15 business days", "45 business days"],
+    { what: "What you get", cells: ["Work status for a while", "A green card, after the petition and a final step"] },
+    { what: "How long it lasts", cells: [{ text: "Up to seven years", tint: "wait" }, { text: "For good", tint: "good" }] },
+    { what: "Who files", cells: ["The employer, on Form I-129", "The US employer, on Form I-140"] },
+    { what: "Your year abroad", cells: ["One continuous year within the last three", "At least one year within three"] },
+    { what: "The US company", cells: ["Can be a new office", "Must have done business for at least one year"] },
+    { what: "PERM", cells: ["Not part of it", "Not needed"] },
+    { what: "Premium processing", cells: ["15 business days", "45 business days"] }
   ]}
 />
 
@@ -40,68 +43,105 @@ For an EB-1C, the employer also has to show it can pay the offered wage. USCIS's
 
 It can, and it doesn't happen by itself. USCIS says an earlier L-1A approval can be relevant and [isn't binding](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4) on the I-140, so each petition stands on its own.
 
-**Can you do both at once?** Yes. A green card petition [can't be the reason to deny L-1 status](https://www.ecfr.gov/current/title-8/section-214.2), as long as you intend to leave when your authorized stay ends.
+<Fork
+  ask="Where are you now?"
+  ways={[
+    { when: "Here on L-1A", then: "Both can run at once", note: "A green card petition can't be the reason to deny L-1 status, as long as you intend to leave when your authorized stay ends", picture: "plane" },
+    { when: "Still abroad, with the company", then: "You don't need L-1A first", note: "The US employer can file the I-140 directly", picture: "globe" },
+    { when: "Here on L-1B, for specialized knowledge", then: "You might still qualify", note: "If your work abroad and the US job were managerial or executive", picture: "books" }
+  ]}
+/>
 
-**Do you need L-1A first?** No. If you still work abroad for the company, the US employer can [file the I-140](https://www.ecfr.gov/current/title-8/section-204.5) directly.
+The first two rules are in [8 CFR 214.2](https://www.ecfr.gov/current/title-8/section-214.2) and [8 CFR 204.5](https://www.ecfr.gov/current/title-8/section-204.5), and the third is in USCIS's [Policy Manual](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4). So are the two things that trip people up.
 
-**On L-1B, for specialized knowledge?** You [might still qualify](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4) if your work abroad and the US job were managerial or executive.
-
-<Callout type="warning" title="Two things that trip people up">
-**A new US office.** It can bring someone on L-1A, but it can't file EB-1C until it has done business for a year. Someone coming to open a new office [isn't eligible](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4) for the green card category.
-
-**Leaving the company.** If you left for more than two years after coming to the US, [USCIS says](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4) you'd need another year of qualifying work abroad.
-</Callout>
+<StopsFigure
+  loose
+  stops={[
+    { picture: "employer", words: "A new US office", note: "It can bring someone on L-1A, but it can't file EB-1C until it has done business for a year. Someone coming to open one isn't eligible for the green card category yet" },
+    { picture: "belongings", words: "Leaving the company", note: "If you left for more than two years after coming to the US, you'd need another year of qualifying work abroad" }
+  ]}
+/>
 
 ## Who qualifies
 
 Both need the US employer and the company abroad to be related, such as a parent, branch, subsidiary or affiliate. The rest differs in the details.
 
-| The rule | L-1A | EB-1C |
-|---|---|---|
-| The US company | It's doing business, or about to, here and in at least [one other country](https://www.uscis.gov/working-in-the-united-states/temporary-workers/l-1a-intracompany-transferee-executive-or-manager) for as long as you're here | It has [done business](https://www.ecfr.gov/current/title-8/section-204.5) for at least one year |
-| Your year abroad | [One continuous year](https://www.ecfr.gov/current/title-8/section-214.2), generally full-time, in the three before the petition | [At least one year](https://www.ecfr.gov/current/title-8/section-204.5) as a manager or executive. It [doesn't have to be continuous](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4). |
-| Time in the US | Short trips don't break the year, and don't count toward it | If you're already here with the same company or an affiliate, the three years are the ones before you entered |
+<SideBySide
+  sides={[
+    { name: "L-1A" },
+    { name: "EB-1C" }
+  ]}
+  rows={[
+    { what: "The US company", cells: ["It's doing business, or about to, here and in at least one other country for as long as you're here", "It has done business for at least one year"] },
+    { what: "Your year abroad", cells: ["One continuous year, generally full-time, in the three before the petition", "At least one year as a manager or executive. It doesn't have to be continuous"] },
+    { what: "Time in the US", cells: ["Short trips don't break the year, and don't count toward it", "If you're already here with the same company or an affiliate, the three years are the ones before you entered"] }
+  ]}
+/>
 
 "Doing business" means regularly and continuously providing goods or services. Just having an office or an agent there doesn't count.
+
+<FinePrint summary="Where each rule is written">
+
+- L-1A: USCIS's page on [the two countries](https://www.uscis.gov/working-in-the-united-states/temporary-workers/l-1a-intracompany-transferee-executive-or-manager), and [8 CFR 214.2](https://www.ecfr.gov/current/title-8/section-214.2) on the year abroad.
+- EB-1C: [8 CFR 204.5](https://www.ecfr.gov/current/title-8/section-204.5) on the company's year and yours, and the [Policy Manual](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4) on a year that isn't continuous.
+
+</FinePrint>
 
 ## The level of the job
 
 Both use the same two definitions, from [8 CFR 204.5(j)](https://www.ecfr.gov/current/title-8/section-204.5).
 
-- **A manager** runs an organization, department or function, with authority over day-to-day operations. They oversee other supervisors, professionals or managers, or manage an essential function.
-- **An executive** directs the organization or a major part of it, sets goals and policies, and gets only general supervision.
+<SideBySide
+  sides={[
+    { name: "A manager", picture: "phones" },
+    { name: "An executive", picture: "compass" }
+  ]}
+  rows={[
+    { what: "What they do", cells: ["Runs an organization, department or function, with authority over day-to-day operations", "Directs the organization or a major part of it, and sets goals and policies"] },
+    { what: "Who's under or over them", cells: ["Oversees other supervisors, professionals or managers, or manages an essential function", "Gets only general supervision"] }
+  ]}
+/>
 
-USCIS looks at [what you mainly do](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4), and neither a title nor headcount decides it. Two kinds of job usually fall short:
+USCIS looks at [what you mainly do](https://www.uscis.gov/policy-manual/volume-6-part-f-chapter-4), and neither a title nor headcount decides it. Two kinds of job usually fall short.
 
-- **A first-line supervisor,** [unless the people supervised are professionals](https://www.ecfr.gov/current/title-8/section-204.5).
-- **Someone who mostly does the work itself,** making the product or delivering the service.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "interview", words: "A first-line supervisor", note: "Unless the people supervised are professionals" },
+    { picture: "belongings", words: "Someone who mostly does the work itself", note: "Making the product or delivering the service" }
+  ]}
+/>
 
 ## The timeline
 
 L-1A runs out, and EB-1C has a line to wait in.
 
-| L-1A | How long |
-|---|---|
-| First stay, new office | [Up to one year](https://www.uscis.gov/working-in-the-united-states/temporary-workers/l-1a-intracompany-transferee-executive-or-manager) |
-| First stay, anyone else | Up to three years |
-| Each extension | Up to two years |
-| Everything together | [Seven years](https://www.ecfr.gov/current/title-8/section-214.2) (as of December 22, 2026). Time in H status in that kind of role [counts too](https://www.ecfr.gov/current/title-8/section-214.2). |
+<BarsFigure
+  label="How long L-1A lasts"
+  bars={[
+    { label: "First stay, at a new office", value: 1, text: "up to 1 year", tone: "blue" },
+    { label: "First stay, anyone else", value: 3, text: "up to 3 years", tone: "blue" },
+    { label: "Each extension", value: 2, text: "up to 2 years", tone: "blue" },
+    { label: "Everything together", value: 7, text: "7 years", tone: "orange" }
+  ]}
+  counted="As of December 22, 2026. Time in H status in that kind of role counts toward the seven."
+/>
 
-For EB-1C, the steps are:
+The stays are on [USCIS's L-1A page](https://www.uscis.gov/working-in-the-united-states/temporary-workers/l-1a-intracompany-transferee-executive-or-manager), and the seven years in [8 CFR 214.2](https://www.ecfr.gov/current/title-8/section-214.2). EB-1C goes in three steps.
 
-<StepByStep>
-<Step title="USCIS receives the I-140">
-With no labor certification, the day it receives a complete one is your [priority date](https://www.ecfr.gov/current/title-8/section-204.5).
-</Step>
-<Step title="A visa number becomes available">
-The green card waits until [there's one](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-and-priority-dates) for your category and country. The [visa bulletin](/visa-bulletin) shows the date each month.
-</Step>
-<Step title="You take the final step">
-That's [adjustment of status or consular processing](/guides/adjustment-or-consular-processing).
-</Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "USCIS receives the I-140", note: "That day is your priority date, with no labor certification" },
+    { picture: "queue", words: "A visa number comes up", note: "For your category and country" },
+    { picture: "card", words: "You take the final step", note: "Here, or at a consulate" }
+  ]}
+/>
 
-**Paying for premium?** USCIS [lists](https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing) 15 business days for an L-1A I-129 and 45 for an EB-1C I-140 (read December 22, 2026). That's the time to act, which can be a request for more evidence, and the clock then starts again. Regular waits are on our [I-129](/uscis-processing-times/i-129) and [I-140](/uscis-processing-times/i-140) pages.
+The petition has to be complete to set your [priority date](https://www.ecfr.gov/current/title-8/section-204.5). The green card waits until [there's a number](https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-and-priority-dates), and the [visa bulletin](/visa-bulletin) shows the date each month. The last step is [adjustment of status or consular processing](/guides/adjustment-or-consular-processing).
+
+Premium processing buys a faster answer. USCIS [lists](https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing) 15 business days for an L-1A I-129 and 45 for an EB-1C I-140 (read December 22, 2026). That's the time to act, which can be a request for more evidence, and the clock then starts again.
+
+Regular waits are on our [I-129](/uscis-processing-times/i-129) and [I-140](/uscis-processing-times/i-140) pages.
 
 ## What this can't tell you
 

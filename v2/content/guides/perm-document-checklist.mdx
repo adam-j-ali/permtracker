@@ -2,6 +2,7 @@
 title: "The PERM to green card document checklist, stage by stage"
 description: "Every document the employer and the worker will be asked for, from the wage request to the I-485, with the rule behind each and whether it's filed or kept."
 date: "2026-09-08"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-document-checklist.webp"
 imageAlt: "The first page of Appendix A to Form ETA-9089: the foreign worker's information and education"
@@ -17,20 +18,33 @@ published: true
 
 Most of a PERM's paperwork is never filed. It's kept, and produced if DOL asks. The I-140 and the I-485 are the opposite: everything goes in with the form.
 
-This checklist runs stage by stage. For each item, it says whether that item is filed, kept or both. PERM Tracker's free [green card timeline](/tools/green-card-timeline) dates each stage from today's DOL and USCIS figures and lists its government fees.
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "1. The wage request", note: "The employer files it. You send nothing" },
+    { picture: "safe", words: "2. Recruitment", note: "The employer keeps the proof" },
+    { picture: "stamp", words: "3. The PERM", note: "Filed without the proof, which is kept" },
+    { picture: "folder", words: "4. The I-140", note: "The employer files it with everything attached" },
+    { picture: "card", words: "5. The I-485", note: "Each of you files one, with everything attached" }
+  ]}
+/>
 
-<Callout type="info" title="Keep everything for five years">
-20 CFR 656.10(f) requires the employer to retain the PERM's supporting documentation for five years from the filing date. An audit, a supervised recruitment order, or an investigation can call for any of it.
-</Callout>
+The employer has to keep the PERM's papers for five years from the filing date (20 CFR 656.10(f)). An audit, a supervised recruitment order or an investigation can call for any of them.
+
+PERM Tracker's free [green card timeline](/tools/green-card-timeline) dates each stage from today's DOL and USCIS figures and lists its government fees.
 
 ## Stage 1: the prevailing wage request (ETA-9141)
 
 The employer files it, and the worker sends nothing.
 
-- The job title, duties, and minimum education and experience requirements as they'll appear on the PERM.
-- The worksite address, or every worksite if there are several.
-- Any special requirements (languages, licences, travel) and whether they're normal for the occupation.
-- The employer's own wage survey, if it wants one used instead of OEWS.
+<MarkedPaper
+  paper="What goes into Form ETA-9141"
+  boxes={[
+    { name: "The job", value: "Title, duties, and the least education and experience it needs", mark: "The same as on the PERM later", wide: true },
+    { name: "Where", value: "The worksite, or every worksite", wide: true },
+    { name: "Special requirements", value: "Languages, licenses, travel, and whether they're normal for the occupation", wide: true },
+    { name: "Only if the employer wants its own", value: "A wage survey, used instead of OEWS", wide: true }
+  ]}
+/>
 
 DOL sends back the determination, with its own validity window. [The validity calculator](/tools/pwd-validity) gives the date it expires.
 
@@ -38,17 +52,18 @@ DOL sends back the determination, with its own validity window. [The validity ca
 
 The employer runs the steps and keeps the proof. This is the audit file.
 
-<ComparisonTable
-  headers={["Item", "Rule", "Kept or filed"]}
-  rows={[
-    ["State workforce agency job order, 30 days", "20 CFR 656.17(e)", "Kept: the posting and its dates"],
-    ["Two Sunday newspaper advertisements", "20 CFR 656.17(e)", "Kept: tear sheets or the publisher's proof"],
-    ["Notice of filing at the worksite, 10 business days", "20 CFR 656.10(d)", "Kept: the notice with posting dates"],
-    ["Three additional steps for professional jobs", "20 CFR 656.17(e)(1)(ii)", "Kept: proof of each"],
-    ["Every résumé received and the reason each U.S. applicant wasn't hired", "20 CFR 656.10(f), 656.17(g)", "Kept"],
-    ["The recruitment report, signed", "20 CFR 656.17(g)", "Kept, and produced on audit"],
-    ["Layoff notification records, if there was a layoff inside six months", "20 CFR 656.17(k)", "Kept"]
+<MarkedPaper
+  paper="The audit file: kept, never filed with the PERM"
+  boxes={[
+    { name: "State job order, 30 days", value: "The posting and its dates", wide: true },
+    { name: "Two Sunday newspaper ads", value: "Tear sheets, or the publisher's proof", wide: true },
+    { name: "Notice of filing, 10 business days", value: "The notice, with its posting dates", wide: true },
+    { name: "Three more steps, for professional jobs", value: "Proof of each", wide: true },
+    { name: "U.S. applicants", value: "Every résumé, and why each one wasn't hired", wide: true },
+    { name: "The recruitment report", value: "Signed", mark: "Produced if DOL audits", wide: true },
+    { name: "A layoff inside six months", value: "The notification records", wide: true }
   ]}
+  note="In order: 20 CFR 656.17(e) for the first two; 656.10(d); 656.17(e)(1)(ii); 656.10(f) and 656.17(g); 656.17(g); 656.17(k)."
 />
 
 [The recruitment checklist](/guides/perm-recruitment-checklist) walks the steps in order, and [the deadline calculator](/tools/perm-deadline-calculator) fixes the dates.
@@ -57,40 +72,70 @@ The employer runs the steps and keeps the proof. This is the audit file.
 
 The employer files it through FLAG. The form asks for the worker's education and experience, and the worker supplies the proof to the attorney even though it isn't attached at filing.
 
-- Degrees and transcripts, with an evaluation if the degree is foreign.
-- Experience letters from previous employers, on letterhead, stating dates, title and duties. The experience that qualifies has to be with a different employer or in a substantially different job. [When experience gained with the employer counts](/guides/perm-experience-gained-with-employer) explains the 50 percent test.
-- Licences or certifications the job requires.
-- The employer's federal employer identification number and its number of employees.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "cap", words: "Degrees and transcripts", note: "With an evaluation if the degree is foreign" },
+    { picture: "email", words: "Experience letters", note: "From previous employers, on letterhead, with dates, title and duties" },
+    { picture: "certificate", words: "Licenses", note: "And any certification the job requires" },
+    { picture: "employer", words: "The employer's own details", note: "Its federal tax number and how many people it employs" }
+  ]}
+/>
+
+The experience that qualifies has to be with a different employer, or in a substantially different job. [When experience gained with the employer counts](/guides/perm-experience-gained-with-employer) explains the 50 percent test.
 
 ## Stage 4: the I-140
 
 The employer files it with USCIS, with everything attached.
 
-- The certified ETA-9089, original, signed by the worker and the employer.
-- Proof of the employer's ability to pay the offered wage from the priority date on: annual reports, federal tax returns or audited financial statements, under 8 CFR 204.5(g)(2). USCIS reads them for [net income or net current assets](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-4) at or above the wage, one or the other and never the two added. Payroll records if the worker is already employed at the wage. [What the employer has to show](/guides/ability-to-pay-for-an-i140) explains it.
-- The worker's degrees, evaluations and experience letters, matching the ETA-9089 line by line.
-- The filing fee and the asylum program fee, and the I-907 if premium processing is requested. [The fees calculator](/tools/green-card-fees) prices the set.
-- Form G-28 for the attorney.
+<MarkedPaper
+  paper="The I-140 envelope"
+  boxes={[
+    { name: "The certified PERM", value: "A print of the Final Determination", mark: "Signed by the worker and the employer", wide: true },
+    { name: "The employer can pay", value: "Annual reports, federal tax returns or audited financial statements", wide: true },
+    { name: "If the worker already earns that wage", value: "Payroll records", wide: true },
+    { name: "The worker qualifies", value: "Degrees, evaluations and experience letters, matching the ETA-9089 line by line", wide: true },
+    { name: "Fees", value: "The filing fee and the asylum program fee", wide: true },
+    { name: "Premium", value: "Form I-907, if it's wanted" },
+    { name: "Attorney", value: "Form G-28" }
+  ]}
+  note="8 CFR 204.5(g)(2) for the ability to pay."
+/>
+
+DOL sends the Final Determination when it certifies a PERM filed through FLAG, and USCIS [treats a signed print of it as the original](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-6).
+
+The employer has to show it could pay the offered wage from the priority date on. USCIS looks for [net income or net current assets](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-4) at or above the wage, one or the other and never the two added. [What the employer has to show](/guides/ability-to-pay-for-an-i140) explains it, and [the fees calculator](/tools/green-card-fees) prices the set.
 
 ## Stage 5: the I-485, when the priority date is current
 
 Each applicant files one, the principal and each family member alike.
 
-- Form I-485 with the fee, and two passport photos.
-- The I-140 approval notice, or proof it's pending if filing concurrently.
-- A job offer letter confirming the position is still open at the offered wage, or Supplement J.
-- Birth certificate, passport, current and past I-94s, every I-797 for the current status, and marriage certificate for a spouse.
-- Form I-693, the medical exam, sealed by the civil surgeon. [The I-693 guide](/guides/i693-medical-exam) covers its validity.
-- Form I-765 for a work permit and I-131 for advance parole, each with its own fee since April 2024.
-- Form I-944 is no longer required. The public charge questions are on the I-485 itself.
+<MarkedPaper
+  paper="The I-485 envelope, one for each person"
+  boxes={[
+    { name: "The form", value: "Form I-485, the fee and two passport photos", wide: true },
+    { name: "The petition", value: "The I-140 approval notice, or proof it's pending", wide: true },
+    { name: "The job is still open", value: "Supplement J, or a job offer letter", wide: true },
+    { name: "Who you are", value: "Birth certificate and passport, and a spouse's marriage certificate", wide: true },
+    { name: "Your status", value: "Current and past I-94s, and every I-797 for the status you hold", wide: true },
+    { name: "The medical exam", value: "Form I-693", mark: "Sealed by the civil surgeon", wide: true },
+    { name: "Work permit", value: "Form I-765" },
+    { name: "Travel", value: "Form I-131" }
+  ]}
+  note="The work permit and the travel paper are optional, and each has its own fee since April 2024."
+/>
+
+The job letter has to say the position is still open at the offered wage. [The I-693 guide](/guides/i693-medical-exam) covers how long the medical exam lasts.
+
+You don't need Form I-944 any more. The public charge questions are on the I-485 itself.
 
 ## What this checklist can't tell you
 
 It can't tell you what your case needs beyond the standard set, which form editions and fees are current, or whether an experience letter will satisfy USCIS.
 
-- What your specific case needs beyond the standard set. A request for evidence lists that, and the attorney reads it.
-- The current forms and fees. USCIS changes editions, so check the form's own page for the edition date before filing. [The fee schedule](/tools/green-card-fees) prints the edition it was read from.
-- Whether an experience letter will satisfy USCIS. The letter has to match the ETA-9089, and the attorney who wrote the PERM knows what it says.
+- A request for evidence lists anything more your own case needs, and the attorney reads it.
+- USCIS changes its form editions, so check the form's own page for the edition date before filing. [The fee schedule](/tools/green-card-fees) prints the edition it was read from.
+- An experience letter has to match the ETA-9089, and the attorney who wrote the PERM knows what it says.
 
 ## Related
 
