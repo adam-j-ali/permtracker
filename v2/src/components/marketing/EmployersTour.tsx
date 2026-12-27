@@ -81,7 +81,7 @@ export function EmployersTour({ afterCase }: { afterCase?: ReactNode }) {
           facts={[
             "An estimated decision date, from the pace DOL is deciding at now",
             "How many cases filed earlier are still ahead of it",
-            "Its own email alert, checked every five minutes on weekdays",
+            "Its own email alert, usually within minutes of a change on weekdays",
           ]}
         />{" "}
         <p className="mt-6">

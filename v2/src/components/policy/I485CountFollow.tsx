@@ -18,7 +18,7 @@ export async function I485CountFollow({ className = "not-prose prose-reset my-6"
   return (
     <PolicySignup title="Email me when the next count comes out" groups={[I485_COUNT_FOLLOW]} source="i485-count" cta="i485-count-follow" className={className}>
       <p className="mt-2 text-base">
-        <KeepWhole>USCIS posts its count of pending I-485s with no set day. We check every day, and write when there&apos;s a new one.</KeepWhole>
+        <KeepWhole>USCIS posts its count of pending I-485s with no set day. We&apos;ll write to you when there&apos;s a new one.</KeepWhole>
       </p>
     </PolicySignup>
   );

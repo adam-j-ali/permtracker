@@ -192,7 +192,7 @@ export default async function OpenDataPage() {
           caption="The newest bulletin's first EB-2 and EB-3 rows, as they appear in the file"
           summary={`Every cell of every bulletin we hold: employment and family, final action and dates for filing.${
             missingBulletins > 0
-              ? ` ${missingBulletins} months in that span are missing, where State's older pages don't parse or its index doesn't link them.`
+              ? ` ${missingBulletins} months in that span are missing, where State's older pages can't be read or its index doesn't link them.`
               : ""
           }`}
           stats={[

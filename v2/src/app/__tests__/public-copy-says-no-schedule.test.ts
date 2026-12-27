@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * every sentence a component, a page, a library or an email can print (strings and JSX text, never comments or
  * one-word identifiers), the articles and the API reference.
  */
-const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few) minutes\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b|\bsample\b[^.]{0,60}\bcase status page/i;
+const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few|five|ten|fifteen) minutes\b|\bcheck of every\b|\b(daily|weekly|hourly) (check|read)(s|ing|ings)?\b|\b(refreshed|updated|re-measured) (daily|every (day|night|morning))\b|\bwe (check|look for changes) (every|once|twice)\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b|\bsample\b[^.]{0,60}\bcase status page/i;
 
 /** Whole pages that may use those words, and why. */
 const EXCEPTIONS: Record<string, string> = {
@@ -107,6 +107,9 @@ describe("public copy never says how often or with what a source is read", () =>
     expect(caught("const a = <p>Read every 15 minutes by day.</p>;")).toBe(1);
     expect(caught("const a = `The sweep ran ${n} times a day`;")).toBe(1);
     expect(caught('const a = "A scraper of ours reads the page.";')).toBe(1);
+    expect(caught('const a = "From our check of every pending case.";')).toBe(1);
+    expect(caught('const a = "Our daily check saw it.";')).toBe(1);
+    expect(caught('const a = "We look for changes twice a day.";')).toBe(1);
     expect(scheduleWords("x.mdx", "DOL refuses scripts, so we copy it.")).toHaveLength(1);
     expect(caught('// the nightly sweep\nconst a = "sweep-observed";')).toBe(0);
     expect(caught('const a = "Updated today at 3:52 PM.";')).toBe(0);
