@@ -12,6 +12,7 @@ import { usePrivacyMask } from "@/components/security/PrivacyMask";
 import { PRIVACY_MASK_SHORTCUT, privacyMaskLabel } from "@/lib/privacyMask";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, PUBLIC_SITE_LINKS, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
@@ -197,7 +198,10 @@ export default function Header(): React.ReactElement {
 
   // Build nav links with conditional admin link
   // Someone waiting on their own green card reads the same pages under their own names.
-  const side = useOnboardingOptional()?.side ?? null;
+  const onboarding = useOnboardingOptional();
+  const side = onboarding?.side ?? null;
+  // Until the account's side is read, the names the two sides don't share are placeholders, so none changes under the reader.
+  const namesLoading = onboarding !== null && side === null;
   const baseLinks = side === "waiting" ? WAITING_NAV_LINKS : AUTHENTICATED_NAV_LINKS;
   const navLinks = isAdmin ? [...baseLinks, ADMIN_NAV_LINK] : baseLinks;
 
@@ -240,7 +244,14 @@ export default function Header(): React.ReactElement {
                     )}
                   >
                     {/* The same hover rule as the public header's links (SiteHeader's BarLink). */}
-                    <span className={isActive ? undefined : "hover-underline"}>{keepWhole(link.label)}</span>
+                    {namesLoading && !WAITING_NAV_LINKS.some((l) => l.label === link.label) ? (
+                      <>
+                        <Skeleton as="span" className="h-4 w-20" />
+                        <span className="sr-only">{link.label}</span>
+                      </>
+                    ) : (
+                      <span className={isActive ? undefined : "hover-underline"}>{keepWhole(link.label)}</span>
+                    )}
                   </NavLink>{" "}
                 </Fragment>
               );
