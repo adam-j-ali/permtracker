@@ -2,7 +2,7 @@
 title: "How accurate are PERM approval estimates?"
 description: "PERM estimators disagree by months on the same case. What an estimate can and can't know, and how close ours lands on real DOL decisions."
 date: "2026-09-07"
-updated: "2026-12-21"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/how-accurate-are-perm-estimates.webp"
 imageAlt: "An instructor holds up a stopwatch while recruits run laps on an indoor track"
@@ -15,81 +15,103 @@ featured: true
 published: true
 ---
 
-On one day in August 2026, six public PERM tools were asked the same question (how long a PERM takes) and answered between 335 and 503 days. DOL's own published average that day was 372. The spread is five months, far beyond rounding, on a wait that people plan their lives around.
+Near the front of DOL's line, an estimate can land within days. Ours were typically 5 days off on the 9,845 cases DOL decided from December 6 to 26, 2026. Further out there's more room to miss, and no tool can see an audit coming.
 
-This guide is what an estimate can know, what it can't, and what we measured when we checked our own. PERM Tracker's [processing times page](/perm-queue#wait) shows DOL's own published figures beside our own check of where DOL is deciding.
+Tools disagree far more than that. On one day in August 2026, six public PERM tools were asked how long a PERM takes.
+
+<BarsFigure
+  label="How long a PERM takes, by who you ask"
+  bars={[
+    { label: "The lowest tool", value: 335, text: "335 days" },
+    { label: "DOL's own average", value: 372, text: "372 days", tone: "green" },
+    { label: "The highest tool", value: 503, text: "503 days" }
+  ]}
+  counted="Six public PERM tools and DOL's published average, one day in August 2026."
+/>
+
+That's a spread of five months on a wait people plan their lives around. PERM Tracker's [processing times page](/perm-queue#wait) shows DOL's own published figures beside our own check of where DOL is deciding.
 
 ## What an estimate actually is
 
-Every PERM estimator does the same arithmetic underneath. DOL works cases roughly in filing order, so there's a filing month it's deciding now, and your case has a filing month. The estimate is the distance between the two, converted to days using how fast the queue has been moving.
+An estimate is a place in line turned into days. DOL works cases roughly in filing order, so what's ahead of your case, at the speed DOL is going, gives a date.
 
-Everything else a tool adds sits on top of that one subtraction: an employer's initial, a "confidence" label, a colour. DOL printed the month it was deciding until October 31, 2026. Since then it has to be found from DOL's own case statuses, which this site does every day.
-
-Ours counts instead of subtracting months: the cases in DOL's normal queue filed before yours, divided by the rate DOL has been deciding them, walked over the days DOL works. A weekend, a federal holiday or the slow days around Thanksgiving and the new year move a date the way they move DOL.
-
-Cases on hold, at a request for information or on appeal are out of line, so they aren't counted as ahead of you.
-
-That's also why estimates fail the same way. When DOL's queue slows, every tool built on the previous pace is late together. When DOL reorders work, as it did after the October 2025 shutdown, every tool is wrong in the same direction at once.
-
-## What we measured
-
-The site rebuilds DOL's line as it stood a few weeks earlier and works out the date it would have given each case then. It sets each one against the day DOL decided it.
-
-It does the same for every other kind of date it gives: a case DOL's line has already passed, a case at a request for information, a wage request, a priority date waiting on the visa bulletin, and H-2A, H-2B and CW-1 applications. The [estimate scorecard's table of every check](/estimate-scorecard#every-h) shows how each one has come out, read live.
-
-The [estimate scorecard](/estimate-scorecard) shows each check in full, with a fresh random sample of pending cases recorded every morning before DOL decides them. The first of these checks ran on September 13, 2026. Counting every pending case as ahead (the rule until September 26, 2026, which also counted cases on hold or at an RFI) missed by nine days. Counting only the line missed by three. That's why only the line counts now.
-
-Those figures are for dates within about a month. A date further out has more that can change before it arrives, and the daily sample will show by how much as it fills.
-
-The second number is the one every rival talks about and few publish: how much the employer's initial moves a decision. Across DOL's decided cases, a company starting with A has tended to be reached before one starting with Z. Its size is the question, so we measured it over 339,518 decided cases.
-
-<div className="scroll-box my-8 overflow-x-auto overscroll-x-none" role="region" aria-label="Chart: how much the employer's initial moves a decision" tabIndex={0}>
-<svg viewBox="0 0 760 250" className="w-full min-w-[640px] text-foreground" role="img" aria-labelledby="alphabet-chart-title">
-<title id="alphabet-chart-title">How much the employer's initial moves a PERM decision. Measured over 339,518 decided cases: from 11 days early for A to 16 days late for Z, a 27-day span. A rival estimator's claim: plus or minus 80 days, a 160-day span.</title>
-<line x1="60" y1="60" x2="700" y2="60" stroke="currentColor" strokeWidth="2" />
-<line x1="380" y1="52" x2="380" y2="200" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
-<text x="60" y="44" fontSize="13" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">-80 days</text>
-<text x="380" y="44" fontSize="13" textAnchor="middle" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">on time</text>
-<text x="700" y="44" fontSize="13" textAnchor="end" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">+80 days</text>
-<rect x="60" y="84" width="640" height="40" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="8 6" />
-<text x="380" y="110" fontSize="14" fontWeight="700" textAnchor="middle" fill="currentColor">a rival's claim: plus or minus 80 days</text>
-<rect x="334" y="150" width="109" height="40" fill="var(--primary)" stroke="currentColor" strokeWidth="3" />
-<text x="322" y="176" fontSize="14" fontWeight="700" textAnchor="end" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">A -11</text>
-<text x="455" y="176" fontSize="14" fontWeight="700" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">Z +16</text>
-<text x="388" y="176" fontSize="14" fontWeight="700" textAnchor="middle" fill="#000000">27 days</text>
-<text x="60" y="230" fontSize="13" fill="currentColor">Measured: the whole alphabet, A to Z, over 339,518 decided PERM cases. Same scale as the claim above it.</text>
-</svg>
-</div>
-
-Historically the effect was 27 days end to end: A about 11 days earlier than the average case in its month, Z about 16 days later. The published claim of plus or minus 80 days is the same effect inflated roughly six times.
-
-In 6 of the 30 filing months we could check, the order ran backwards. And at the front of the queue in September 2026 it didn't show at all: DOL decided about 80% of each letter's cases in the same fortnight. Adding it to our dates made them worse, so they don't use it.
-
-## What each estimator uses
-
-Any estimator can know DOL's queue position and how fast the queue has moved. None can know about an audit, an RFI or a hold before DOL issues it.
-
-<ComparisonTable
-  headers={["Input", "Can any tool know it?", "What we do with it"]}
-  rows={[
-    ["Where DOL's line is", "Yes, from DOL's own case statuses (DOL stopped printing the month on October 31, 2026)", "Found by this site's own check, and the anchor of every PERM date"],
-    ["How fast DOL decides", "Yes, from DOL's decisions", "Measured from DOL's decisions each day, walked over the days DOL works, and shown with a range"],
-    ["The employer's initial", "Yes, it's on the record", "Not used. At the front of the queue it made dates worse"],
-    ["An audit, an RFI, or a hold", "No, until DOL issues it", "Nothing in advance. Once one appears, the case is dated by its stage: an RFI from its own RFI day, a hold toward the slow end of its filing month's decisions"],
-    ["Which analyst gets the file", "No", "Nothing"],
+<StopsFigure
+  stops={[
+    { picture: "queue", words: "Count the cases ahead", note: "Filed before yours and still in DOL's normal line" },
+    { picture: "bars", words: "Divide by DOL's speed", note: "How many it has been deciding on a working day" },
+    { picture: "month", words: "Walk the calendar", note: "Past weekends, federal holidays and the slow days around Thanksgiving and the new year" }
   ]}
 />
 
-The two rows marked "No" are the ones that produce the big misses, and they're the same for every tool. An audit adds months and is invisible until DOL issues it. No estimator, including this one, can see it coming.
+That's how ours works. Many tools subtract instead: the month you filed, less the month DOL is deciding. DOL printed that month until October 31, 2026. Since then it has to be found from DOL's own case statuses, which this site does.
+
+Cases on hold, at a request for information (an RFI) or on appeal are out of line, so ours doesn't count them as ahead of you.
+
+It's also why estimates fail together. When DOL slows down, every tool built on the earlier pace is late at once. When DOL reorders its work, as it did after the October 2025 shutdown, every tool is wrong in the same direction.
+
+## What we measured
+
+We rebuild DOL's line as it stood a few weeks earlier, work out the date it would have given each case then, and set that against the day DOL decided it.
+
+<BarsFigure
+  label="How far off our dates typically were"
+  bars={[
+    { label: "A wage request", value: 0, text: "0 days", tone: "green", sub: "2,997 requests" },
+    { label: "A PERM after an RFI", value: 3, text: "3 days", tone: "green", sub: "3,512 cases, dated from the RFI" },
+    { label: "A PERM in DOL's normal line", value: 5, text: "5 days", tone: "green", sub: "9,845 cases, 81% within a week" },
+    { label: "A PERM the line has already passed", value: 7, text: "7 or more", tone: "yellow", sub: "1,573 cases, some still waiting" }
+  ]}
+  counted="From the estimate scorecard, December 27, 2026."
+/>
+
+The [estimate scorecard's table of every check](/estimate-scorecard#every-h) has them all, read live, with priority dates and H-2A, H-2B and CW-1 applications too.
+
+Those checks look back. The [scorecard](/estimate-scorecard) also writes down dates for a random sample of pending cases, before DOL decides them. By December 27, 2026, dates within a month had been typically 4 days off, and dates one to three months out, 5 days. Too few dates further out than three months have come due to say.
+
+Some of that sample were still waiting past their date. Counting those too, the typical miss was at least 6 days.
+
+Who counts as ahead matters. In the first check, on September 13, 2026, counting every pending case missed by nine days, and counting only the line missed by three. That's why cases on hold or at an RFI left the count on September 26.
+
+### Does the employer's initial matter?
+
+Hardly. Across DOL's decided cases, a company starting with A has tended to be reached before one starting with Z. Another tool publishes a claim of plus or minus 80 days, so we measured it over 339,518 decided cases.
+
+<BarsFigure
+  label="From A to Z, how far apart the decisions land"
+  bars={[
+    { label: "Another tool's claim", value: 160, text: "160 days", tone: "red" },
+    { label: "What DOL's decisions show", value: 27, text: "27 days", tone: "green", sub: "A about 11 days early, Z about 16 days late" }
+  ]}
+  counted="339,518 decided PERM cases, each against the average for its filing month."
+/>
+
+In 6 of the 30 filing months we could check, the order ran backwards. And at the front of the line in September 2026 it didn't show at all: DOL decided about 80% of each letter's cases in the same fortnight. Adding it made our dates worse, so they don't use it.
+
+## What each estimator uses
+
+Any estimator can know where DOL's line is and how fast it has moved. None can know about an audit, an RFI or a hold before DOL issues it.
+
+<SideBySide
+  sides={[{ name: "Can a tool know it?" }, { name: "What ours does" }]}
+  rows={[
+    { what: "Where DOL's line is", cells: [{ text: "Yes, from DOL's case statuses", tint: "good" }, "Every PERM date starts from it"] },
+    { what: "How fast DOL decides", cells: [{ text: "Yes, from its decisions", tint: "good" }, "Measured, and shown with a range"] },
+    { what: "The employer's initial", cells: [{ text: "Yes, it's on the record", tint: "good" }, "Left out"] },
+    { what: "An audit, an RFI or a hold", cells: [{ text: "Not until DOL issues it", tint: "wait" }, "Nothing in advance, then a date for that stage"] },
+    { what: "Which analyst gets the file", cells: [{ text: "No", tint: "bad" }, "Nothing"] }
+  ]}
+/>
+
+The last two rows produce the big misses, and they're the same for every tool. An audit adds months, and no estimator, including this one, can see it coming.
 
 ## How to read ours
 
-Start from the most likely date, read the cases-ahead line, and check where DOL's queue is right now.
+Start from the most likely date, read how many cases are ahead, and check where DOL is right now.
 
 <StepByStep>
 <Step number={1} title="Start from the most likely date">
 
-The estimate leads with the single date the strongest model gives, then the window under it. That window shows the uncertainty. The date is there as an anchor, so you have something to plan against.
+The single date comes first, so you have something to plan against. The range under it shows how unsure that date is.
 
 <ScreenshotFigure
   src="/images/content/shots/timeline-calculator.webp"
@@ -101,12 +123,12 @@ The estimate leads with the single date the strongest model gives, then the wind
 </Step>
 <Step number={2} title="Read the cases-ahead line">
 
-It says how many cases in DOL's normal queue were filed before yours and the pace DOL has been deciding them. If that count looks wrong for your month, the date will be too, and the line is there so you can check it.
+It says how many cases in DOL's normal line were filed before yours, and how fast DOL has been deciding them. If that count looks wrong for your month, the date will be too.
 
 </Step>
 <Step number={3} title="Check where DOL's queue is right now">
 
-The estimate is anchored to where DOL's line is. Since October 31, 2026 DOL no longer prints that month, so the [queue page](/perm-queue) finds it each day from DOL's own case statuses and shows every filing month's cases still waiting. If DOL's line hasn't moved in weeks, expect every estimate, ours included, to drift late.
+The [queue page](/perm-queue) finds DOL's place and shows every filing month's cases still waiting. If it hasn't moved in weeks, expect every estimate, ours included, to run late.
 
 <ScreenshotFigure
   src="/images/content/shots/queue-frontier.webp"
@@ -120,26 +142,28 @@ The estimate is anchored to where DOL's line is. Since October 31, 2026 DOL no l
 
 ## When we refuse to give a date
 
-We print no date for a case on appeal, for an RFI that's run past its window, or for a passed filing month when the rate DOL finishes those cases can't be read.
+We print no date when nothing honest can be said. It depends on where the case is.
 
-<Callout type="info" title="If DOL has already passed your filing month">
-The filing-month arithmetic has nothing left to say: its date has gone by. A case page then dates the case by the rate DOL has been finishing the cases its line left behind, which the check above holds to account. The processing time calculator, which knows only a month and not a case, gives no date. It says how that month's cases are splitting and the rate they're finishing at.
+<Fork
+  ask="Where is the case?"
+  ways={[
+    { when: "In DOL's normal line", then: "A date and a range", tint: "good" },
+    { when: "DOL has passed your filing month", then: "A date from how fast DOL finishes the ones left behind", note: "Only on a case's own page", tint: "flat" },
+    { when: "At an RFI", then: "A date counted from the RFI", note: "The 30 days the employer has to answer, then DOL's usual days", tint: "flat" },
+    { when: "On appeal, or an RFI long overdue", then: "No date", note: "The page shows how long cases like it have waited", tint: "aside" }
+  ]}
+/>
 
-A case still pending well behind the line is often in an audit, a request for information or a hold, and the case lookup shows the status DOL holds.
-</Callout>
+The processing time calculator knows only a month, so once DOL has passed it there's no date to give. It says how that month's cases are splitting and how fast they're finishing. If the finishing rate can't be read, no page gives a date.
 
-An appeal is a separate proceeding, so its page shows how long such cases have waited and gives no date. An RFI is dated from its own RFI day, through the 30 days the employer has to answer and the days DOL usually takes after.
-
-Once it has run past both, it usually has an extension or a second request, and neither can be dated. A blank is a true answer, and a confident wrong date isn't one.
+A case still pending well behind the line is often in an audit, an RFI or a hold, and the case lookup shows the status DOL holds. A blank is a true answer, and a confident wrong date isn't one.
 
 ## What this can't tell you
 
-This guide can't tell you your decision date or whether your case will be audited. It also can't speak to a case DOL hasn't received, or explain how another tool got its number.
-
-- Your decision date. Near the front of the queue our dates have typically landed within a few days. Further out there's more room to miss, and the [estimate scorecard](/estimate-scorecard) shows how much.
+- Your decision date. The [estimate scorecard](/estimate-scorecard) shows how far off dates like yours have been.
 - Whether your case will be audited. Nothing can, until DOL issues it.
 - Anything about a case DOL hasn't received. An estimate needs a filing month, which needs a filing.
-- How another tool got its number. Where a rival publishes a method, we describe it. Where it doesn't, we say so on the [methodology page](/methodology).
+- How another tool got its number. Where one publishes a method, we describe it on the [methodology page](/methodology), and where it doesn't, we say so.
 
 ## Related
 

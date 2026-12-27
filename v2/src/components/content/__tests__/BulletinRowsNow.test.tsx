@@ -8,12 +8,13 @@ import { cutoffLabel } from "@/lib/bulletinNext";
  * An article's bulletin rows come from the archive the bulletin pages read, so it never types a month's cutoffs the
  * next bulletin replaces; when the archive can't be read it says so and links the bulletin page, never an empty table.
  */
-const board = vi.hoisted(() => ({ value: null as unknown, fail: false }));
+const board = vi.hoisted(() => ({ value: null as unknown, family: null as unknown, fail: false }));
 vi.mock("@/lib/db/bulletin", () => ({
   getBulletinBoard: vi.fn(async () => {
     if (board.fail) throw new Error("db down");
     return board.value;
   }),
+  getFamilyBoard: vi.fn(async () => board.family),
 }));
 
 const { BulletinRowsNow } = await import("../BulletinRowsNow");
@@ -53,6 +54,26 @@ describe("BulletinRowsNow", () => {
     expect(within(world).getByText(cutoffLabel({ kind: "date", iso: "2022-04-01" }))).toBeInTheDocument();
     expect(within(within(table).getByRole("row", { name: /China/ })).getByText("Unavailable")).toBeInTheDocument();
     expect(within(table).getAllByRole("row")).toHaveLength(6);
+  });
+
+  it("reads a family line from the family charts, with both of its dates", async () => {
+    // Arrange
+    board.fail = false;
+    board.value = NOVEMBER;
+    board.family = {
+      lastMonth: "2026-11",
+      finalAction: [cell("F2A", "worldwide", { kind: "date", iso: "2026-10-22" })],
+      datesForFiling: [cell("F2A", "worldwide", { kind: "current" })],
+    };
+    // Act
+    await show({ categories: ["F2A"], charts: ["finalAction", "datesForFiling"] });
+    // Assert
+    const table = screen.getByRole("table", { name: "Final action dates and dates for filing in the November 2026 visa bulletin" });
+    const world = within(table).getByRole("row", { name: /All other countries/ });
+    expect(within(world).getAllByRole("cell").map((c) => c.textContent?.trim())).toEqual([
+      cutoffLabel({ kind: "date", iso: "2026-10-22" }),
+      cutoffLabel({ kind: "current" }),
+    ]);
   });
 
   it("says the dates can't be shown, and links the bulletin page, when the archive can't be read", async () => {
