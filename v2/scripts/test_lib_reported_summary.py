@@ -252,17 +252,24 @@ def main() -> int:
     # How many green cards came without an interview: only of the reports that say, from five people.
     met = lambda n=1, **k: [i485(200, 100, category="EB-2", interview=ago(120), **k)] * n  # noqa: E731
     waived = lambda n=1, **k: [i485(200, 100, category="EB-2", interview_how="waived", **k)] * n  # noqa: E731
-    check(rs.interview_share(met(3) + waived(1), []) is None, "four people who say are no figure")
-    check(rs.interview_share(met(3) + waived(2) + [i485(200, 100)] * 9, []) == {"answered": 5, "waived": 2},
+    share = lambda cases, quiet=(): rs.interview_share(cases, TODAY, list(quiet))  # noqa: E731
+    check(share(met(3) + waived(1)) is None, "four people who say are no figure")
+    check(share(met(3) + waived(2) + [i485(200, 100)] * 9) == {"answered": 5, "waived": 2},
           "five are, and a green card whose report doesn't say is in neither count")
     unsaid = [{**met()[0], "i485_decision": "denied"}, {**met()[0], "i485_decided": None}, {**met()[0], "interview_how": "waived"},
               {**met()[0], "interview": ago(90)}, {**met()[0], "interview": TODAY.isoformat()[:7]}]
-    check(rs.interview_share(met(5) + unsaid, []) == {"answered": 5, "waived": 0},
+    check(share(met(5) + unsaid) == {"answered": 5, "waived": 0},
           "nor is a denial, an open case, one that gives both answers, or an interview set for after the approval")
     told = [i485(200, 100, interview_how="held"), i485(200, 100, interview=ago(100)[:7])]
-    check(rs.interview_share(met(3) + told, []) == {"answered": 5, "waived": 0}, "held with no day is held, and so is one in the month of the approval")
-    check(rs.interview_share(met(4), waived(4)) is None, "four nobody listed never lift four to a figure")
-    check(rs.interview_share(met(5), met(9) + waived(6)) == {"answered": 15, "waived": 5}, "each answer nobody listed joins by fives")
+    check(share(met(3) + told) == {"answered": 5, "waived": 0}, "held with no day is held, and so is one in the month of the approval")
+    aged = lambda days: [i485(200, 0, interview_how="waived", i485_decided=ago(days))]  # noqa: E731
+    check(share(waived(4) + aged(364)) == {"answered": 5, "waived": 5} and share(waived(4) + aged(365) + aged(-1)) is None,
+          "one approved over a year ago isn't counted, nor one dated after today")
+    listed_only = [{**c, "sources": ["eb-interview-list"]} for c in met(6)]
+    check(share(waived(5) + listed_only) == {"answered": 5, "waived": 5}, "nor one known only from a list of people called to an interview")
+    check(share(waived(4) + [{**met()[0], "sources": ["eb-interview-list", "another"]}]) == {"answered": 5, "waived": 4}, "until another report tells it too")
+    check(share(met(4), waived(4)) is None, "four nobody listed never lift four to a figure")
+    check(share(met(5), met(9) + waived(6)) == {"answered": 15, "waived": 5}, "each answer nobody listed joins by fives")
     here = [{**c, "office": "TAM"} for c in met(7) + waived(4)]
     kin = [{**c, "category": "Family"} for c in here[:9]]
     s = rs.all_summaries(here + kin + waived(3), TODAY)

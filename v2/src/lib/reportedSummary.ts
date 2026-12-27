@@ -120,7 +120,7 @@ export interface I130Month {
   halfDays: number | null;
 }
 
-/** Of the approved I-485s whose report says how the interview went, how many came without one: from 5 people. */
+/** Of the I-485s approved in the last 12 months whose report says how the interview went, how many came without one: from 5 people. */
 export interface InterviewShare {
   answered: number;
   waived: number;

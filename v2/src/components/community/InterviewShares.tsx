@@ -10,15 +10,15 @@ export interface InterviewGroup {
   share: InterviewShare | null | undefined;
 }
 
-/** "Of the 788 employment-based green cards whose reports say how the interview went, 312 came without one." */
+/** "Of 788 reported employment-based green cards approved in the last 12 months, 312 came without an interview." */
 export function interviewShareLine(group: string, { answered, waived }: InterviewShare, at?: string): string {
   const without = waived === 0 ? "none" : waived === answered ? "every one" : formatInt(waived);
-  return `Of the ${formatInt(answered)} ${group} green cards ${at ? `at ${at} ` : ""}whose reports say how the interview went, ${without} came without one.`;
+  return `Of ${formatInt(answered)} reported ${group} green cards approved ${at ? `at ${at} ` : ""}in the last 12 months, ${without} came without an interview.`;
 }
 
 /**
- * How many green cards came without an interview, a sentence and its bar for each group, counted over every report that
- * says (scripts/lib_reported_summary.py interview_share). `at` names one field office. Draws nothing until a group has a figure.
+ * How many of the last year's green cards came without an interview, a sentence and its bar for each group, counted over the
+ * reports that say (scripts/lib_reported_summary.py interview_share). `at` names one field office. Draws nothing until a group has a figure.
  */
 export function InterviewShares({ groups, at, className }: { groups: readonly InterviewGroup[]; at?: string; className?: string }) {
   const known = groups.flatMap(({ group, share }) => (share ? [{ share, line: interviewShareLine(group, share, at) }] : []));
@@ -42,7 +42,7 @@ export function InterviewShares({ groups, at, className }: { groups: readonly In
         </Fragment>
       ))}{" "}
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        Self-reported. People may be likelier to post about a waived interview than about one that was held.
+        Only the reports that say how the interview went. People may be likelier to post about a waived interview than about one that was held.
       </p>
     </div>
   );

@@ -833,7 +833,7 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment", quie
             # Under the floor, a work permit from asylum, TPS or parole, an I-130's interview or a consulate's step after its own, isn't named at all, not even as "too few".
             "side": [f for s in SIDE_STEPS if (f := figure(s))["median"] is not None or s not in QUIET_SIDE],
             "waiting": waiting(own, today, hidden), "i140": i140_figures(own, today, hidden),
-            "interviews": interview_share(own, hidden),
+            "interviews": interview_share(own, today, hidden),
             **({"i130Months": i130_months(own, today, hidden)} if family else {})}
 
 
@@ -921,7 +921,7 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False, qu
     for code, (group, more, n) in joined(own(cases), own(quiet)).items():
         figure = lambda s: step_figure(group, s, today, more)  # noqa: E731,B023
         out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today),
-                     "interviews": interview_share(group, more)}
+                     "interviews": interview_share(group, today, more)}
         if not family:
             out[code]["i140Steps"] = [figure(s) for s in CENTER_STEPS]
     return out
@@ -1892,14 +1892,20 @@ def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
     return {"reported": sum(map(len, reported)), "decided": len(known) if enough else None, "approved": known.count("approved") if enough else None}
 
 
-def interview_share(cases: list[dict], quiet: list[dict]) -> dict | None:
-    """Of the approved I-485s whose report says how the interview went, how many USCIS approved without one: None until
-    FLOOR people say. `quiet` join each answer by fives, so neither count, nor the one less the other, singles one out."""
+# A sheet people join once they're called to an interview (scripts/data/community_sheets.json): none of its rows could be waived.
+INTERVIEWS_ONLY = frozenset({"eb-interview-list"})
+
+
+def interview_share(cases: list[dict], today: dt.date, quiet: list[dict]) -> dict | None:
+    """Of the I-485s approved in the last WIDE_DAYS whose report says how the interview went, how many USCIS approved without
+    one: None until FLOOR people say. `quiet` join each answer by fives, so neither count, nor the one less the other, singles
+    one out. Never drawn by year: most reports of the older approvals come from a survey that asked only for the interview's day."""
     def waived(c: dict) -> bool | None:
-        """Whether an approval came without an interview, or None when its report doesn't say or gives both answers. One set
-        for after the approval was never held."""
+        """Whether an approval came without an interview, or None when its report doesn't say, couldn't have said so, or gives
+        both answers. One set for after the approval was never held."""
         decided, met = c.get("i485_decided"), c.get("interview")
-        if not decided or not _approved(c, "i485_decided"):
+        approved_on = _when(decided)[0] if _approved(c, "i485_decided") else None
+        if not approved_on or not 0 <= (today - approved_on).days < WIDE_DAYS or INTERVIEWS_ONLY.issuperset(c.get("sources") or ("unknown",)):
             return None
         if met:
             size = min(len(met), len(decided))  # a month and a day compare as months
