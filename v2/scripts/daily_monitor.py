@@ -738,6 +738,8 @@ def speed_section(since: dt.datetime) -> dict:
 # act on one until its own failure line (three times its budget), so it waits in a green section instead of counting
 # as a thing to watch (Nov 16 2026: five of them made "to watch" every morning).
 SOURCE_WAIT = "the agency has not republished and our ingest is fine"
+# How check_ingest_health.py names a run that broke: "<script>: last run finished '<status>' - <its note>".
+RUN_BROKE = ": last run finished '"
 WAITING = "Waiting on the agency: "
 WATCHING = "Watching: "
 
@@ -757,7 +759,7 @@ def health_lines(out: str) -> list[str]:
                            "UNREADABLE")) or " BROKEN" in s[:40]:
             keep.append(s)
         # The run that broke, by name and with its own note: "RUNS BROKEN: 1" alone says nothing to act on.
-        elif ": last run finished '" in s:
+        elif RUN_BROKE in s:
             keep.append(s[:220])
         # The verdicts the other checks print: a stalled frontier, a missing,
         # empty or stale doc, a dry walk, a sweep that probed nothing. Without
@@ -775,7 +777,10 @@ def health_lines(out: str) -> list[str]:
 def health_verdict(returncode: int, lines: list[str]) -> tuple[str, str]:
     """The section's status and summary from the check's exit code and its kept lines."""
     if returncode != 0:
-        return "fail", "the health check failed"
+        broken = [l.split(RUN_BROKE)[0].strip() for l in lines if RUN_BROKE in l]
+        if broken:
+            return "fail", f"the newest run failed: {', '.join(broken)}"
+        return "fail", next((l for l in lines if not l.startswith((WATCHING, WAITING))), "the health check failed")
     watching = sum(1 for l in lines if l.startswith(WATCHING))
     waiting = sum(1 for l in lines if l.startswith(WAITING))
     if not waiting:
