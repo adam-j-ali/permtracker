@@ -152,6 +152,8 @@ export const config = {
     "/api/case-documents/:path*",
     // The public lookup boxes read the signed-in person's own numbers here, so the session is refreshed first.
     "/api/my-numbers",
+    // Settings reads where the account's own numbers stand here, with the signed-in session.
+    "/api/account-numbers",
     // An H-1B or H-2 case page reads its employer's record here with the signed-in session.
     "/api/case-employer",
     // The admin's sandbox session for USCIS's demo (src/lib/uscis/sandboxSession.ts): the button that starts it, and the

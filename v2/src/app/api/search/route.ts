@@ -7,7 +7,9 @@ import { PRESETS, type Preset } from "@/lib/search/compare";
 import { keptCounts, keptList } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
+import { readLcaPay } from "@/lib/db/lcaCases";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
+import type { LcaPay } from "@/lib/lcaPay";
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
@@ -29,6 +31,7 @@ import { HIDDEN, listsHolding, readRecords, recordsMissing } from "@/lib/db/reco
 import { letterIndexBuilt, withheldForBuiltIndexes } from "@/lib/search/withheldReady";
 import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
 import { SITE_URL } from "@/lib/constants/site";
+import { softFail } from "@/lib/softRead";
 
 /**
  * The master search's one route (U1, Dec 2026): every list, board and the API ask the case index through it.
@@ -321,10 +324,14 @@ export async function GET(request: Request): Promise<NextResponse> {
       const direct = idOf(query.text) ?? answer.direct;
       // How long each case has held its status, from DOL's live record. A decided PERM row already prints its day.
       const cases = answer.rows.map(caseOf);
-      const since = await statusSinceOf(cases.filter((c) => c.program !== "perm" || !c.decidedOn));
+      const [since, pay] = await Promise.all([
+        statusSinceOf(cases.filter((c) => c.program !== "perm" || !c.decidedOn)),
+        // A list can live without it: a failed read leaves the lines off its rows.
+        readLcaPay(cases.filter((c) => c.program === "lca").map((c) => c.caseNumber)).catch(softFail("api/search.lcaPay", new Map<string, LcaPay>())),
+      ]);
       return NextResponse.json(
         {
-          rows: cases.map((c) => ({ ...c, ...since.get(c.caseNumber) })),
+          rows: cases.map((c) => ({ ...c, ...since.get(c.caseNumber), ...(pay.has(c.caseNumber) ? { lca: pay.get(c.caseNumber) } : {}) })),
           updatedAt,
           total: answer.total,
           page: answer.page,

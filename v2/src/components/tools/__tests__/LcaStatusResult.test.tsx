@@ -95,7 +95,8 @@ describe("an LCA's page and the wage request it cites", () => {
       attorneyName: "Firm LLP", attorneySlug: "firm-llp", naics: "541511", h1bDependent: false, willfulViolator: false,
     };
     render((await LcaLookup({ caseNumber: "I-200-25340-123456" })) as ReactElement);
-    expect(screen.getByText(/Level II; the offer is 8% above it/)).toBeInTheDocument();
+    expect(screen.getByText("8% above the prevailing wage")).toBeInTheDocument();
+    expect(screen.getByText(/Level II of four/)).toBeInTheDocument();
     expect(screen.getByText("OFLC wage data, 7/1/2025 - 6/30/2026")).toBeInTheDocument();
     // The shared row had no city or firm, so this read's fill in.
     expect(screen.getByText("San Jose, Santa Clara County, CA")).toBeInTheDocument();

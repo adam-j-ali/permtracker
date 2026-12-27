@@ -39,7 +39,7 @@ const fieldValidator = v.union(...CASE_RECEIPT_FIELDS.map((f) => v.literal(f.fie
 const stateValidator = v.union(v.literal("off"), v.literal("on"), v.literal("pending"));
 type WatchState = "off" | "on" | "pending";
 
-const watchValidator = v.object({
+export const watchValidator = v.object({
   state: stateValidator,
   /** USCIS's status as the alert's checker last read it; null before its first check or for an unwatched receipt. */
   status: v.union(v.string(), v.null()),
@@ -100,7 +100,7 @@ const OFF = { state: "off" as const, status: null, group: null, checkedAt: null,
  * The account's watches by receipt, each with what the checker last read: the address's own rows (one address holds
  * MAX_RECEIPTS_ON_SAVED_CASES at most), so a firm's thousands of receipts cost no read each.
  */
-async function watchesByReceipt(ctx: QueryCtx, email: string | null): Promise<Map<string, ReceiptRow["watch"]>> {
+export async function watchesByReceipt(ctx: QueryCtx, email: string | null): Promise<Map<string, ReceiptRow["watch"]>> {
   const out = new Map<string, ReceiptRow["watch"]>();
   if (!email) return out;
   for (const row of await watchesFor(ctx, email)) {
@@ -131,6 +131,12 @@ function daysOf(c: Doc<"cases">, field: CaseReceiptField): ReceiptRow["days"] {
   return { filed: day(start.filed), received: day(start.receipt), approved: day(end.approved), denied: day(end.denied) };
 }
 
+/** The decision the case itself holds for a receipt, and its day; null while it holds none. */
+export function decidedOn(c: Doc<"cases">, field: CaseReceiptField): { grp: "approved" | "denied"; day: string } | null {
+  const { approved, denied } = daysOf(c, field);
+  return approved ? { grp: "approved", day: approved } : denied ? { grp: "denied", day: denied } : null;
+}
+
 async function rowsFor(ctx: QueryCtx, email: string | null, cases: readonly Doc<"cases">[]): Promise<ReceiptRow[]> {
   const watches = await watchesByReceipt(ctx, email);
   const out: ReceiptRow[] = [];
@@ -153,7 +159,7 @@ async function followedOnly(ctx: QueryCtx, email: string | null, onCases: readon
   return out;
 }
 
-async function ownCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
+export async function ownCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
   const c = await ctx.db.get(caseId);
   return c && c.userId === userId && c.deletedAt === undefined ? c : null;
 }

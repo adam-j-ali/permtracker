@@ -17,7 +17,7 @@ vi.mock("@/lib/alertChannels", () => ({
 const { UscisWatchForm } = await import("../UscisWatchForm");
 const { BlockFollowForm } = await import("@/components/uscis/BlockFollowForm");
 const { ReceiptPushAlert, BlockPushAlert } = await import("../UscisPushAlerts");
-const { STOP_PATHS, stopEveryBrowserAlert } = await import("../BrowserPushAlert");
+const { STOP_PATHS, stopEveryBrowserAlert } = await import("@/lib/browserAlerts");
 
 const R = "EAC3512345678";
 

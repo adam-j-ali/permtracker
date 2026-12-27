@@ -199,6 +199,7 @@ const HUB_ONLY_FORMS: readonly (readonly [string, string])[] = [
  * (an account page asks for sign-in first).
  */
 const FEATURES: readonly { href: string; name: string; keywords: string }[] = [
+  { href: "/settings?tab=numbers", name: "All your case and receipt numbers", keywords: "my case numbers receipts list alerts on off remove number saved numbers followed" },
   { href: "/settings?tab=calendar-sync", name: "Calendar sync", keywords: "google calendar sync deadlines to my calendar outlook apple ics calendar address feed" },
   { href: "/settings?tab=api-keys", name: "Webhooks and API keys", keywords: "webhook webhooks signed events sent to my server api key keys" },
   { href: "/settings?tab=support", name: "Export your data or delete your account", keywords: "export csv json download my data backup delete my account remove account deletion erase" },

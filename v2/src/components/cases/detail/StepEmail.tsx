@@ -9,7 +9,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { caseNumberAlert } from "@/lib/greenCard/caseMail";
+import { caseNumberAlert, emailsCaseUpdates } from "@/lib/greenCard/caseMail";
 import type { MyRoadStep } from "@/lib/myCase/road";
 
 /** The form a promise of an email names ("your I-821D", "your work permit"): its receipt is the one that must be watched. */
@@ -32,14 +32,14 @@ export function StepEmail({ caseId, caseData, step, line }: { caseId: Id<"cases"
   if (dol) {
     const number = step.key === "pwd" ? (caseData.pwdCaseNumber ?? caseData.caseNumber) : caseData.caseNumber;
     if (typeof number !== "string" || !number || !prefs || !profile) return null;
-    const mail = caseNumberAlert({ watchEnabled: caseData.watchEnabled !== false }, number, {
+    const mail = caseNumberAlert({ ...caseData, watchEnabled: caseData.watchEnabled !== false }, number, {
       follows: prefs.caseAlerts,
-      statusEmails: profile.emailNotificationsEnabled && profile.emailStatusUpdates,
+      statusEmails: emailsCaseUpdates(profile),
     });
     return (
       <Row mail={mail} line={mail === "off" ? "Emails about this case are off." : line}>
         {mail === "off" ? (
-          <Link href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center font-semibold">
+          <Link href="/settings?tab=numbers" className="link inline-flex min-h-11 items-center font-semibold">
             Your alert settings
           </Link>
         ) : null}

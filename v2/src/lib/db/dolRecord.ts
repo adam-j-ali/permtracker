@@ -3,12 +3,13 @@ import "server-only";
 import { easternDay } from "@convex/lib/time";
 import { lookupCase } from "@/lib/db/caseLookup";
 import { one } from "@/lib/db/client";
-import { lookupLcaCaseOutcome, lookupLcaDisclosed } from "@/lib/db/lcaCases";
+import { lookupLcaCaseOutcome, lookupLcaDisclosed, readLcaPay } from "@/lib/db/lcaCases";
 import { lookupPwdCaseOutcome, lookupPwdDetermination } from "@/lib/db/pwdCases";
 import { readPwdDetail } from "@/lib/db/pwdDetail";
 import { lookupSeasonalCaseOutcome, lookupSeasonalRecord } from "@/lib/db/seasonalCases";
 import { appealOf, wageRequestFileFacts, type DolCarried } from "@/lib/dolCarried";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
+import type { DolRecordAnswer } from "@/lib/dolRecordAnswer";
 import { flagFilingDay } from "@convex/lib/filingDay";
 import { isSeasonalApplication } from "@/lib/seasonalForms";
 import { softFail } from "@/lib/softRead";
@@ -18,11 +19,12 @@ import { softFail } from "@/lib/softRead";
  * public case page reads it. With no record yet, the day DOL's number itself carries stands in as the filing day and
  * `fromDol` is false. Never asks DOL live, and a failed read throws. Used by /api/my-road/record and the assistant.
  */
-export async function readDolRecord(caseNumber: string): Promise<{ record: DolCarried; fromDol: boolean }> {
+export async function readDolRecord(caseNumber: string): Promise<DolRecordAnswer> {
   const isLca = /^I-20[0-3]-\d{5}-\d+$/.test(caseNumber);
   const isSeasonal = isSeasonalApplication(caseNumber);
   const fromNumber = flagFilingDay(caseNumber, null, parseCaseNumber(caseNumber)?.filingDate);
   let record: DolCarried = { caseNumber };
+  let pay: DolRecordAnswer["pay"] = null;
   if (isSeasonal) {
     // An H-2A, H-2B or CW-1 application: DOL's live status, and its days from DOL's file. The live record's filing day
     // is DOL's own; a decision's day comes from the file alone, never from the day our checks first saw it.
@@ -40,7 +42,8 @@ export async function readDolRecord(caseNumber: string): Promise<{ record: DolCa
     }
   } else if (isLca) {
     // An LCA on the person's own H-1B: DOL's live record, and its decision day from DOL's file once it's there.
-    const [{ row }, filed] = await Promise.all([lookupLcaCaseOutcome(caseNumber, { discover: false }), lookupLcaDisclosed(caseNumber)]);
+    const [{ row }, filed, paid] = await Promise.all([lookupLcaCaseOutcome(caseNumber, { discover: false }), lookupLcaDisclosed(caseNumber), readLcaPay([caseNumber])]);
+    pay = paid.get(caseNumber) ?? null;
     if (row || filed) {
       const decided = filed?.decisionDate ?? null;
       record = {
@@ -99,5 +102,5 @@ export async function readDolRecord(caseNumber: string): Promise<{ record: DolCa
   }
   const fromDol = Object.keys(record).length > 1;
   if (!record.filed && fromNumber) record = { ...record, filed: fromNumber };
-  return { record, fromDol };
+  return { record, fromDol, pay };
 }

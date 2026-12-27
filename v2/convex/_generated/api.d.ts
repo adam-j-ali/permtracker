@@ -14,6 +14,7 @@ import type * as abuseBlocklist from "../abuseBlocklist.js";
 import type * as abuseDetection from "../abuseDetection.js";
 import type * as accountDeletion from "../accountDeletion.js";
 import type * as accountLock from "../accountLock.js";
+import type * as accountNumbers from "../accountNumbers.js";
 import type * as admin from "../admin.js";
 import type * as adminDelivery from "../adminDelivery.js";
 import type * as adminDevelopers from "../adminDevelopers.js";
@@ -656,6 +657,7 @@ declare const fullApi: ApiFromModules<{
   abuseDetection: typeof abuseDetection;
   accountDeletion: typeof accountDeletion;
   accountLock: typeof accountLock;
+  accountNumbers: typeof accountNumbers;
   admin: typeof admin;
   adminDelivery: typeof adminDelivery;
   adminDevelopers: typeof adminDevelopers;

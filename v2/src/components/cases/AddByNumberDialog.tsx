@@ -19,7 +19,8 @@ import { Label } from "@/components/ui/label";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { analytics } from "@/lib/analytics";
 import { MAX_NUMBERS, numbersIn } from "@/lib/cases/caseNumbersIn";
-import { dolCarriedFields, workVisaCaseFor, type DolCarried, type DolCarriedFields } from "@/lib/dolCarried";
+import { dolCarriedFields, workVisaCaseFor, type DolCarriedFields } from "@/lib/dolCarried";
+import { askDolRecord } from "@/lib/dolRecordAnswer";
 import { toast } from "@/lib/toast";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -58,16 +59,11 @@ export async function createPaced<T>(make: () => Promise<T>, wait = (ms: number)
 }
 
 async function readOne(number: string): Promise<Row> {
-  try {
-    const r = await fetch(`/api/my-road/record?case=${encodeURIComponent(number)}`);
-    if (!r.ok) return { number, state: "failed" };
-    const got = (await r.json()) as { record: DolCarried; fromDol: boolean };
-    const fields = dolCarriedFields(got.record);
-    if (!got.fromDol || !fields.employerName) return { number, state: "unlisted" };
-    return { number, state: "found", fields, outcome: got.record.outcome ?? null };
-  } catch {
-    return { number, state: "failed" };
-  }
+  const got = await askDolRecord(number);
+  if (!got) return { number, state: "failed" };
+  const fields = dolCarriedFields(got.record);
+  if (!got.fromDol || !fields.employerName) return { number, state: "unlisted" };
+  return { number, state: "found", fields, outcome: got.record.outcome ?? null };
 }
 
 /** What an add came to: how many cases went in, how many were refused, and the first one added. */

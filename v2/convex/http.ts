@@ -3728,19 +3728,9 @@ http.route({
     const cors = corsHeaders(req.headers.get("Origin"));
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ ok: false, message: "Malformed request." }, 400);
-    }
-    const endpoint = typeof body === "object" && body !== null ? (body as Record<string, unknown>).endpoint : null;
-    if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 1000) {
-      return json({ ok: false, message: "Malformed request." }, 400);
-    }
-    const endpointHash = await sha256Hex(endpoint);
-    const result = await ctx.runMutation(internal.casePushAlerts.stop, { endpointHash });
-    return json(result, 200);
+    const stop = await pushStopBody(req, "caseNumber");
+    if (!stop) return json({ ok: false, message: "Malformed request." }, 400);
+    return json(await ctx.runMutation(internal.casePushAlerts.stop, { endpointHash: stop.endpointHash, caseNumber: stop.one }), 200);
   }),
 });
 
@@ -3857,17 +3847,29 @@ async function pushSubscribeBody(req: Request, caps: Record<string, number>): Pr
   return { fields, subscription, endpointHash, ipHash };
 }
 
-async function pushStopHash(req: Request): Promise<string | null> {
+/** The longest case or receipt number a stop may name. */
+const STOP_NUMBER_MAX = 24;
+
+/**
+ * The browser a stop is for, and the one number it names in `field` when it stops only that. Null for a body that isn't
+ * one: a number that can't be read never turns into a stop of everything.
+ */
+async function pushStopBody(req: Request, field?: string): Promise<{ endpointHash: string; one?: string } | null> {
   let body: unknown;
   try {
     body = await req.json();
   } catch {
     return null;
   }
-  const endpoint = typeof body === "object" && body !== null ? (body as Record<string, unknown>).endpoint : null;
+  if (typeof body !== "object" || body === null) return null;
+  const { endpoint, ...rest } = body as Record<string, unknown>;
   if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 1000) return null;
-  return await sha256Hex(endpoint);
+  const one = field ? rest[field] : undefined;
+  if (one !== undefined && (typeof one !== "string" || one.length === 0 || one.length > STOP_NUMBER_MAX)) return null;
+  return { endpointHash: await sha256Hex(endpoint), one };
 }
+
+const pushStopHash = async (req: Request): Promise<string | null> => (await pushStopBody(req))?.endpointHash ?? null;
 
 for (const path of ["/uscis-alert/push", "/uscis-alert/push/stop", "/block-alert/push", "/block-alert/push/stop"]) {
   http.route({
@@ -3905,9 +3907,9 @@ http.route({
     const cors = corsHeaders(req.headers.get("Origin"));
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    const endpointHash = await pushStopHash(req);
-    if (!endpointHash) return json({ ok: false, message: "Malformed request." }, 400);
-    return json(await ctx.runMutation(internal.uscisPushAlerts.stop, { endpointHash }), 200);
+    const stop = await pushStopBody(req, "receipt");
+    if (!stop) return json({ ok: false, message: "Malformed request." }, 400);
+    return json(await ctx.runMutation(internal.uscisPushAlerts.stop, { endpointHash: stop.endpointHash, receipt: stop.one }), 200);
   }),
 });
 
