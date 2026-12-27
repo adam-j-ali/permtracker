@@ -42,6 +42,8 @@
     {"sql": "SELECT COALESCE(SUM(n), 0) AS n FROM case_search_counts WHERE program IN (?)", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "SELECT program AS value, SUM(n) AS n FROM lca_search_counts GROUP BY program", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "SELECT 1 FROM case_search_countsx", "home": "main", "joins": []},
+    {"sql": "SELECT g.id FROM case_search_text AS t CROSS JOIN case_search_slim AS g ON g.id = t.rowid WHERE t.case_search_text MATCH ?", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "UPDATE lca_search_slim SET program = 3 WHERE id = ?", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "SELECT * FROM case_search WHERE (program, case_number) IN (SELECT program, case_number FROM case_search_moves WHERE to_status IN (?) AND day >= ?)", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "INSERT OR IGNORE INTO lca_search_moves (program, case_number, changed_at, day, from_status, to_status) VALUES (?, ?, ?, ?, ?, ?)", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "SELECT 1 FROM case_search_movesx", "home": "main", "joins": []},

@@ -8,6 +8,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
+import codes from "../../../../scripts/data/search_codes.json";
 import doc from "../../../../scripts/data/search_sort_indexes.json";
 
 export const COLUMNS = `program TEXT, case_number TEXT, status TEXT, status_group TEXT, is_final INTEGER, filed_on TEXT,
@@ -92,13 +93,18 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
       db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm, employer_slug) SELECT rowid, employer, job_title, firm, employer_slug FROM ${table}`);
     }
   }
-  // Each table's cases counted by program and status group, as scripts/build_case_index.py's build_counts fills them.
+  // Each table's cases counted as scripts/build_case_index.py's build_counts fills them (COUNTED_BY).
   for (const t of ["case_search", "lca_search", "uscis_search"]) {
-    db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
-    db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
-    // And each case's own two by its row id (build_groups), which a search of words is counted from.
-    db.exec(`CREATE TABLE ${t}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL)`);
-    db.exec(`INSERT INTO ${t}_groups SELECT rowid, program, status_group FROM ${t}`);
+    const by = t === "uscis_search" ? ["program", "status_group", "form", "filed_on"] : ["program", "status_group", "visa_class"];
+    db.exec(`CREATE TABLE ${t}_counts (${by.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (${by.join(", ")}))`);
+    db.exec(`INSERT INTO ${t}_counts SELECT ${by.map((c) => `COALESCE(${c}, '')`).join(", ")}, COUNT(*) FROM ${t} GROUP BY ${by.map((_, i) => i + 1).join(", ")}`);
+    // And each DOL case's own few fields by its row id (build_slim), which a search of words is counted and ordered from.
+    if (t !== "uscis_search") {
+      const coded = (column: "program" | "status_group") =>
+        `CASE ${column} ${Object.entries(codes[column]).map(([word, n]) => `WHEN '${word}' THEN ${n}`).join(" ")} END`;
+      db.exec(`CREATE TABLE ${t}_slim (id INTEGER PRIMARY KEY, program INTEGER, status_group INTEGER, filed INTEGER, decided INTEGER, state TEXT, soc INTEGER, visa_class TEXT)`);
+      db.exec(`INSERT INTO ${t}_slim SELECT rowid, ${coded("program")}, ${coded("status_group")}, unixepoch(filed_on) / 86400, unixepoch(decided_on) / 86400, state, CAST(replace(soc_group, '-', '') AS INTEGER), visa_class FROM ${t}`);
+    }
     // The daily counts as build_daily fills them: by program, filing or decision day, and status group.
     db.exec(`CREATE TABLE ${t}_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID`);
     for (const [lens, col] of [["filed", "filed_on"], ["decided", "decided_on"]] as const) {

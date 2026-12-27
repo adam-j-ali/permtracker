@@ -17,6 +17,7 @@ import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { EMPTY_QUERY, PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
+import { cellsKept, SLIM_FIELDS, slimOf, slimTerms, wordCells } from "./slim";
 import { statusSpellings } from "./statusWords";
 import { expiryAsked } from "./wageExpiry";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
@@ -112,6 +113,8 @@ export interface ListPlan {
   args: Arg[];
   countSql: string;
   countArgs: Arg[];
+  /** The count answers every program and status group (planWordCells): countIn adds up the search's own. */
+  cells?: true;
   /** What couldn't be read or can't match, in words; the rest still searches. */
   refused: string[];
   /** Set when the words were a case number or a receipt: the page opens that case. */
@@ -271,17 +274,11 @@ export function planWordCount(
 }
 
 /**
- * The most cases a search's words may match in a table for its other chips to be counted (Dec 8 2026, live, LCAs by
- * status: 3,404 matches 3.1 s, 12,674 7.2 s, 18,290 8.5 s, 109,598 past 25 s; each match is a read into the 13 GB
- * index). Past it, the status, state, occupation and visa chips show no numbers.
+ * The most cases a search's words may match in a table for them to be read through the slim table (Dec 22 2026, live:
+ * 475,947 matches by program and status in 1.3 s). Past it a list walks the date index, the words count themselves,
+ * and the chips but the program's show no numbers.
  */
-export const FACET_WORDS_MAX = 10_000;
-
-/**
- * The same line for the status chips of a search of words alone, whose matches are counted without opening a case
- * (wordsByGroup; Dec 22 2026, live: 475,947 matches by program and status in 1.3 s). Past it, no numbers.
- */
-export const GROUP_WORDS_MAX = 1_000_000;
+export const SLIM_WORDS_MAX = 1_000_000;
 
 /**
  * A filing or decision window this short, with words, is read through its date index: the window's cases are walked
@@ -832,19 +829,58 @@ export function countsOnly(q: SearchQuery): boolean {
   );
 }
 
-/** The programs and status groups as a WHERE over the counts table, leaving out `omit`; `plus` marks each column. */
+/** Whether a table's built parts (builtIndexes.ts) hold one; with none given, every part is taken as built. */
+const isBuilt = (built: ReadonlySet<string> | undefined, part: string): boolean => !built || built.has(part);
+
+/** The field `<table>_counts` counts by beside the program and the status group (build_case_index.py COUNTED_BY). */
+const COUNTED_FIELD: Record<IndexTable, "visa_class" | "form"> = { case_search: "visa_class", lca_search: "visa_class", uscis_search: "form" };
+
+/**
+ * Whether `<table>_counts` holds every filter the search has: programs and status groups, and a DOL case's visa or a
+ * receipt's form and received months. The PERM wage requests are such a search, the most asked after a name (Dec 27
+ * 2026: 2,091 times in three and a half days, up to 1.8 s each through the index).
+ */
+function tallied(q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): boolean {
+  if (countsOnly(q)) return true;
+  const rest = table === "uscis_search" ? { ...q, forms: [], receivedFrom: null, receivedTo: null } : { ...q, visas: [] };
+  return countsOnly(rest) && isBuilt(built, `${table}_counts.${COUNTED_FIELD[table]}`);
+}
+
+/** A tallied search's filters as a WHERE over the counts table, leaving out `omit`; `plus` marks each column. */
 function countsWhere(q: SearchQuery, omit?: FacetField, plus: "" | "+" = ""): { clause: string; args: Arg[] } {
   const parts: string[] = [];
   const args: Arg[] = [];
-  if (q.programs.length && omit !== "program") {
-    parts.push(`${plus}program IN (${q.programs.map(() => "?").join(", ")})`);
-    args.push(...q.programs);
+  const anyOf = (field: FacetField, values: readonly string[]) => {
+    if (!values.length || omit === field) return;
+    parts.push(`${plus}${field} IN (${marks(values)})`);
+    args.push(...values);
+  };
+  anyOf("program", q.programs);
+  anyOf("status_group", q.groups);
+  anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
+  anyOf("form", q.forms);
+  if (q.receivedFrom) {
+    parts.push(`${plus}filed_on >= ?`);
+    args.push(monthStart(q.receivedFrom));
   }
-  if (q.groups.length && omit !== "status_group") {
-    parts.push(`${plus}status_group IN (${q.groups.map(() => "?").join(", ")})`);
-    args.push(...q.groups);
+  if (q.receivedTo) {
+    parts.push(`${plus}filed_on <= ?`);
+    args.push(monthStart(q.receivedTo));
   }
   return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args };
+}
+
+/** Whether the counts table answers a count by `field`: one it holds, beside filters it holds. */
+const talliedFor = (q: SearchQuery, field: FacetField, table: IndexTable, built?: ReadonlySet<string>): boolean =>
+  tallied(q, table, built) && (field !== COUNTED_FIELD[table] || isBuilt(built, `${table}_counts.${field}`));
+
+/** The counts table's cases by one of its fields, within every other filter. */
+function talliedBy(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
+  const counted = countsWhere(q, field);
+  return {
+    sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${andWhere(counted.clause, `${field} <> ''`)} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
+    args: counted.args,
+  };
 }
 
 const DAYS = "julianday(decided_on) - julianday(filed_on)";
@@ -1006,7 +1042,7 @@ export function planList(
   const refused = [...where.refused];
   if (undecidedSort(q)) refused.push(WAITING_UNDECIDED);
   const kinds = planByKind(q, table, sort) ?? (built && !built.has(`${table}_sort_days`) ? null : planByDecisions(q, table, sort));
-  if (kinds) return { ...kinds, ...countOf(q, table, where, counting), refused };
+  if (kinds) return { ...kinds, ...countOf(q, table, where, counting, null, built), refused };
   const moved = movedOf(q, table);
   // Oldest first, walked: the dated cases in their index's order, then the ones with no date (inTwoParts).
   const undated = datesFirst && orderOf(sort, q, table).includes(" IS NULL");
@@ -1018,7 +1054,7 @@ export function planList(
           args: [...moved.args, ...where.args, q.per, (q.page - 1) * q.per],
         }),
     // A first letter alone, newest first: the count reads the employer's index (the list walks the date's).
-    ...(letterWalk(q) ? letterCount(q, table) : countOf(q, table, where, counting)),
+    ...(letterWalk(q) ? letterCount(q, table) : countOf(q, table, where, counting, null, built)),
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };
@@ -1162,7 +1198,8 @@ function movedOf(q: SearchQuery, table: IndexTable): { column: string; args: Arg
 }
 
 /**
- * A list's count: the counts table for programs and statuses alone, the words table for words alone, else counted.
+ * A list's count: the counts table for the filters it holds, the words table for words alone, the slim table for words
+ * with the filters it holds, else counted.
  * `sorted`: the kind of name a list sorted by a name leaves out (whereOf). The two tables hold every case, so the
  * withheld ones are taken off them, found through their own columns' indexes.
  */
@@ -1172,8 +1209,9 @@ function countOf(
   where: Where,
   counting: Where,
   sorted: WithheldKind | null = null,
-): { countSql: string; countArgs: Arg[] } {
-  const counted = countsOnly(q) ? countsWhere(q) : null;
+  built?: ReadonlySet<string>,
+): Pick<ListPlan, "countSql" | "countArgs" | "cells"> {
+  const counted = tallied(q, table, built) ? countsWhere(q) : null;
   const withheld = table === "uscis_search" ? [] : withheldTests(q, withheldKinds(q, sorted));
   if (counted) {
     const sql = `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`;
@@ -1196,31 +1234,79 @@ function countOf(
     const ids = withheldRowids(withheld, table);
     return { countSql: `${sql} AND rowid NOT IN (${ids.sql})`, countArgs: [wordsAlone, ...ids.args] };
   }
-  const grouped = wordsByGroup(q, table, undefined, withheld);
-  if (grouped) return { countSql: `SELECT COUNT(*) AS n ${grouped.sql}`, countArgs: grouped.args };
+  if (wordsInSlim(q, table, built)) return planWordCells(q, table);
   return { countSql: `SELECT COUNT(*) AS n FROM ${table} ${counting.clause}`, countArgs: [...counting.args] };
 }
 
 /**
- * Whether a search is words with nothing but programs and status groups beside them, so its matches are counted
- * without opening a case (wordsByGroup).
+ * Whether a search is words with no other filter than the ones the slim table holds (slim.ts), which then counts it and
+ * orders it by date without opening a case.
  */
-export const wordsInGroups = (q: SearchQuery, table: IndexTable): boolean =>
-  table !== "uscis_search" && !!q.text && !idOf(q.text) && wordQuery(q.text) !== null && countsOnly({ ...q, text: null });
+export const wordsInSlim = (q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): boolean =>
+  table !== "uscis_search" && !!q.text && !idOf(q.text) && wordQuery(q.text) !== null && !q.letters.length && heldByWalk({ ...q, text: null }) && isBuilt(built, slimOf(table));
+
+/** The matches of such a search, each with its slim row `g`: the part of a statement after its SELECT list. */
+function slimMatches(q: SearchQuery, table: IndexTable, omit: readonly FacetField[] = []): Test {
+  const kept = slimTerms(q, omit);
+  const withheld = withheldTests(q, withheldKinds(q, null));
+  const hidden = withheld.length ? withheldRowids(withheld, table) : null;
+  const terms = [`t.${table}_text MATCH ?`, ...kept.terms, ...(hidden ? [`g.id NOT IN (${hidden.sql})`] : [])];
+  return {
+    sql: `FROM ${table}_text AS t CROSS JOIN ${slimOf(table)} AS g ON g.id = t.rowid WHERE ${terms.join(" AND ")}`,
+    args: [wordQuery(q.text!)!, ...kept.args, ...(hidden?.args ?? [])],
+  };
+}
 
 /**
- * The matches of such a search, each with its program and status group from `<table>_groups`, which the index's triggers
- * keep in step (scripts/build_case_index.py build_groups): the part of a statement after its SELECT list. Null for any
- * other search. Dec 22 2026, live: "software engineer" in PERM counted in 0.6 s here, 2.7 s and past the 20 s limit on
- * a busy server through the cases.
+ * Such a search counted by program and status group at once, whichever of them it filters by: one statement answers the
+ * list's total (countIn), the program chips and the status chips (facetIn), so the three requests a search page sends
+ * read it once between them (the reads marked `kept`, src/lib/search/answerCache.ts).
  */
-function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | undefined, withheld: readonly Test[]): Test | null {
-  if (!wordsInGroups(q, table)) return null;
-  const kept = countsWhere(q, omit);
-  const hidden = withheld.length ? withheldRowids(withheld, table) : null;
+function planWordCells(q: SearchQuery, table: IndexTable): { countSql: string; countArgs: Arg[]; cells: true } {
+  const { sql, args } = slimMatches(q, table, ["program", "status_group"]);
+  return { countSql: `SELECT g.program AS program, g.status_group AS status_group, COUNT(*) AS n ${sql} GROUP BY 1, 2`, countArgs: args, cells: true };
+}
+
+/** A count statement's answer as the number of cases the search matches. */
+export function countIn(plan: Pick<ListPlan, "cells">, q: SearchQuery, rows: readonly Record<string, unknown>[]): number {
+  return plan.cells ? cellsKept(wordCells(rows), q).reduce((sum, c) => sum + c.n, 0) : Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * Such a search's page in date order. The matches' dates come from the slim table, and only the cases on the page's own
+ * days are opened and put in their full order (pageOfPicked).
+ */
+export function planWordList(q: SearchQuery, table: IndexTable): ListPlan {
+  const sort = listedSort(q);
+  const refused = [...whereOf(q, table).refused, ...(undecidedSort(q) ? [WAITING_UNDECIDED] : [])];
+  const matches = slimMatches(q, table);
+  const picked = { sql: `SELECT g.id AS id, ${pageKey(sort, "g.")} AS k ${matches.sql}`, args: matches.args };
+  return { ...pageOfPicked(picked, sort, q, table), ...planWordCells(q, table), refused };
+}
+
+/** A slim row's date as a number a page is cut by, a missing one after every other in the sort's direction. */
+function pageKey(sort: Sort, row = ""): string {
+  const column = `${row}${sort.startsWith("filed") ? "filed" : "decided"}`;
+  return `COALESCE(${column}, ${sort.endsWith("-desc") ? -NO_DAY : NO_DAY})`;
+}
+/** Past every day number on either side. */
+const NO_DAY = 1_000_000;
+
+/**
+ * One page of the cases `picked` finds (each its row id and its date's number `k`), in a date's order. A day can hold
+ * many cases and the case number orders them, so the page is cut by its first and last day: the cases on those days
+ * and between are opened and sorted, and the ones before the page's own place among them are skipped.
+ */
+function pageOfPicked(picked: Test, sort: Sort, q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } {
+  const start = (q.page - 1) * q.per;
+  const desc = sort.endsWith("-desc");
+  const nth = `(SELECT k FROM picked ORDER BY k ${desc ? "DESC" : "ASC"} LIMIT 1 OFFSET ?)`;
+  const span = `SELECT ${nth} AS first, COALESCE(${nth}, (SELECT ${desc ? "MIN" : "MAX"}(k) FROM picked)) AS last`;
+  const between = desc ? "p.k BETWEEN span.last AND span.first" : "p.k BETWEEN span.first AND span.last";
+  const before = `(SELECT COUNT(*) FROM picked, span WHERE k ${desc ? ">" : "<"} first)`;
   return {
-    sql: `FROM ${table}_text AS t CROSS JOIN ${table}_groups AS g ON g.id = t.rowid ${andWhere(kept.clause, `t.${table}_text MATCH ?`)}${hidden ? ` AND g.id NOT IN (${hidden.sql})` : ""}`,
-    args: [...kept.args, wordQuery(q.text!)!, ...(hidden?.args ?? [])],
+    sql: `WITH picked AS MATERIALIZED (${picked.sql}), span AS MATERIALIZED (${span}) SELECT c.* FROM span CROSS JOIN picked AS p CROSS JOIN ${table} AS c ON c.rowid = p.id WHERE ${between} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ? - ${before}`,
+    args: [...picked.args, start, start + q.per - 1, q.per, start],
   };
 }
 
@@ -1284,7 +1370,7 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   return {
     sql,
     args,
-    ...countOf(q, table, where, counting, sorted),
+    ...countOf(q, table, where, counting, sorted, built),
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };
@@ -1365,31 +1451,44 @@ export const facetHere = (field: FacetField, table: IndexTable): boolean =>
   (table === "uscis_search" ? RECEIPT_FACETS : DOL_FACETS).includes(field);
 
 /** How many cases each value of `field` holds within every other filter, the field's own choice left out. */
-export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
+export function planFacets(
+  q: SearchQuery,
+  field: FacetField,
+  table: IndexTable,
+  /** The table's built parts, when known (builtIndexes.ts). */
+  built?: ReadonlySet<string>,
+  /** The words match over SLIM_WORDS_MAX cases here. */
+  broadWords = false,
+): { sql: string; args: Arg[]; cells?: true } {
   if (!(FACET_FIELDS as readonly string[]).includes(field)) throw new Error(`"${String(field)}" isn't a filter`);
   if (!facetHere(field, table)) return NO_VALUES;
-  if (table === "uscis_search") return planReceiptFacets(q, field);
+  if (table === "uscis_search") return planReceiptFacets(q, field, built);
   if (field === "changed_from" || field === "changed_to") return planMoveFacets(q, field, table);
   // A table that holds one program (the LCA table): its program chip is the search's own count, never a grouping of
   // every match (Dec 8 2026, live: a common word's chip joined millions of matches, over 25 s).
   const only = NUMBERED[table].length === 1 ? NUMBERED[table][0]! : null;
-  if (field === "program" && only && !countsOnly(q)) {
+  // Words with the filters the slim table holds: counted without opening a case. Common words alone, in a table of one
+  // program, count themselves (below).
+  const alone = broadWords && !!only && !q.groups.length && countsOnly({ ...q, text: null });
+  if (wordsInSlim(q, table, built) && !alone) {
+    if (field === "program" || field === "status_group") {
+      const { countSql, countArgs, cells } = planWordCells(q, table);
+      return { sql: countSql, args: countArgs, cells };
+    }
+    const held = SLIM_FIELDS[field];
+    if (held) {
+      const matches = slimMatches(q, table, [field]);
+      return {
+        sql: `SELECT ${held.value} AS value, COUNT(*) AS n ${matches.sql} AND ${held.column} IS NOT NULL GROUP BY ${held.column} ORDER BY n DESC, value LIMIT 60`,
+        args: matches.args,
+      };
+    }
+  }
+  if (field === "program" && only && !tallied(q, table, built)) {
     const counted = planList({ ...q, programs: [] }, table);
     return { sql: `SELECT ? AS value, n FROM (${counted.countSql}) WHERE n > 0`, args: [only, ...counted.countArgs] };
   }
-  if ((field === "program" || field === "status_group") && countsOnly(q)) {
-    const counted = countsWhere(q, field);
-    return {
-      sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${counted.clause} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
-      args: counted.args,
-    };
-  }
-  // Words with nothing but programs and statuses beside them: counted without opening a case (wordsByGroup).
-  const grouped =
-    field === "program" || field === "status_group" ? wordsByGroup(q, table, field, withheldTests(q, withheldKinds(q, null))) : null;
-  if (grouped) {
-    return { sql: `SELECT ${field} AS value, COUNT(*) AS n ${grouped.sql} GROUP BY ${field} ORDER BY n DESC, value LIMIT 60`, args: grouped.args };
-  }
+  if ((field === "program" || field === "status_group" || field === COUNTED_FIELD[table]) && talliedFor(q, field, table, built)) return talliedBy(q, field, table);
   // A state, occupation or visa left once this count leaves out its own field is the way in (Dec 2 2026: PERM's
   // status counts in California or Texas, 6.2 s through the program index, 3.1 s through the state's).
   const byAttribute =
@@ -1414,18 +1513,12 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
  * count; the status groups come from the counts table when nothing else narrows; a form, a center (the receipt's first
  * three letters) or USCIS's own words are grouped through the index that leads with them.
  */
-function planReceiptFacets(q: SearchQuery, field: FacetField): { sql: string; args: Arg[] } {
+function planReceiptFacets(q: SearchQuery, field: FacetField, built?: ReadonlySet<string>): { sql: string; args: Arg[] } {
   if (field === "program") {
-    const counted = planList({ ...q, programs: [] }, "uscis_search");
+    const counted = planList({ ...q, programs: [] }, "uscis_search", false, false, false, false, built);
     return { sql: `SELECT 'uscis' AS value, n FROM (${counted.countSql}) WHERE n > 0`, args: counted.countArgs };
   }
-  if (field === "status_group" && countsOnly(q)) {
-    const counted = countsWhere(q, field);
-    return {
-      sql: `SELECT status_group AS value, SUM(n) AS n FROM uscis_search_counts ${counted.clause} GROUP BY status_group HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
-      args: counted.args,
-    };
-  }
+  if ((field === "status_group" || field === "form") && talliedFor(q, field, "uscis_search", built)) return talliedBy(q, field, "uscis_search");
   // A center is the receipt's first three letters. USCIS's words group whatever their capitals (the column compares
   // without case) and are named in capitals, the way a picked status is held (query.ts).
   const group = field === "center" ? "substr(case_number, 1, 3)" : field;

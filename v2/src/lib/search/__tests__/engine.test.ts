@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chipCountsOf, compareOf, facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
-import { BROAD_WORDS, FACET_WORDS_MAX, GROUP_WORDS_MAX, planList, sortRefusal, tablesFor, type IndexTable } from "../plan";
+import { BROAD_WORDS, planList, SLIM_WORDS_MAX, sortRefusal, tablesFor, type IndexTable } from "../plan";
 import { DEFAULT_SORT, EMPTY_QUERY, SORTS, type SearchQuery } from "../query";
 import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
 
@@ -96,21 +96,22 @@ describe("searchCases across the two databases", () => {
   // Dec 2 2026, live: "amazon" matches 67,297 cases in all, so it read as broad and walked the dates. With PERM that
   // walk was right (42,902 match, 0.4 s); with H-2A, where none match, it read the whole index (55 s). A broad name
   // with any other filter is counted with that filter first (the list needs that count anyway): a few are fetched.
+  // Since Dec 27 2026 only words past SLIM_WORDS_MAX read this way: the slim table answers the rest.
+  const cells = (n: number) => [1, 2, 3, 4, 5, 6].map((program) => ({ program, status_group: 1, n }));
   const fake = (wordsMatch: number, filtered: number, seen: string[]): Reader => async (sql) => {
     seen.push(sql);
     if (/^SELECT COUNT\(\*\) AS n FROM case_search_text WHERE case_search_text MATCH \?$/.test(sql)) return [{ n: wordsMatch }];
     if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM case_search_text WHERE case_search_text MATCH \? LIMIT (\d+)\)$/.test(sql)) {
       return [{ n: Math.min(wordsMatch, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
     }
-    if (/^SELECT COUNT\(\*\) AS n FROM case_search(_text AS t)? /.test(sql)) return [{ n: filtered }];
-    return [];
+    return sql.endsWith("GROUP BY 1, 2") ? cells(filtered) : [];
   };
   const listSql = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM case_search"))!;
-  const counts = (seen: string[]) => seen.filter((s) => /^SELECT COUNT\(\*\) AS n FROM case_search(_text AS t)? /.test(s)).length;
+  const counts = (seen: string[]) => seen.filter((s) => s.endsWith("GROUP BY 1, 2")).length;
 
   it("reads the few through the other filter's index when a broad name and that filter leave few, counting once", async () => {
     const seen: string[] = [];
-    const got = await searchCases(q({ text: "acme", programs: ["h2a"] }), fake(5000, 7, seen));
+    const got = await searchCases(q({ text: "acme", programs: ["h2a"] }), fake(2 * SLIM_WORDS_MAX, 7, seen));
     expect(got.total).toBe(7);
     // The words test each case; the program's index leads (unmarked), so nothing walks the dates.
     expect(listSql(seen)).toMatch(/\+rowid IN \(SELECT rowid FROM case_search_text/);
@@ -121,7 +122,7 @@ describe("searchCases across the two databases", () => {
 
   it("walks the dates with the program marked when a broad name and its filters still leave many", async () => {
     const seen: string[] = [];
-    const got = await searchCases(q({ text: "acme", programs: ["perm"] }), fake(5000, 4000, seen));
+    const got = await searchCases(q({ text: "acme", programs: ["perm"] }), fake(2 * SLIM_WORDS_MAX, 4000, seen));
     expect(got.total).toBe(4000);
     expect(listSql(seen)).toMatch(/\+rowid IN \(SELECT rowid FROM case_search_text/);
     expect(listSql(seen)).toMatch(/\+program IN/);
@@ -134,8 +135,8 @@ describe("searchCases across the two databases", () => {
     const seen: string[] = [];
     const lcaFake: Reader = async (sql) => {
       seen.push(sql);
-      if (/^SELECT COUNT\(\*\) AS n FROM lca_search_text WHERE lca_search_text MATCH \?$/.test(sql)) return [{ n: 5000 }];
-      if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM lca_search_text WHERE lca_search_text MATCH \? LIMIT (\d+)\)$/.test(sql)) return [{ n: Math.min(5000, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
+      if (/^SELECT COUNT\(\*\) AS n FROM lca_search_text WHERE lca_search_text MATCH \?$/.test(sql)) return [{ n: 2 * SLIM_WORDS_MAX }];
+      if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM lca_search_text WHERE lca_search_text MATCH \? LIMIT (\d+)\)$/.test(sql)) return [{ n: Math.min(2 * SLIM_WORDS_MAX, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
       return [];
     };
     await searchCases(q({ text: "acme", programs: ["lca"] }), lcaFake);
@@ -360,26 +361,28 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
       const cap = Number(/LIMIT (\d+)/.exec(sql)![1]);
       return [{ n: Math.min(matches, cap) }];
     }
-    if (/AS value, COUNT\(\*\) AS n/.test(sql)) return [{ value: "approved", n: 3 }];
-    return [];
+    return APPROVED(sql);
   };
+  /** Three approved LCAs, by program and status group or by a chip's own values. */
+  const APPROVED = (sql: string) =>
+    sql.endsWith("GROUP BY 1, 2") ? [{ program: 3, status_group: 2, n: 3 }] : /AS value, COUNT\(\*\) AS n/.test(sql) ? [{ value: "CA", n: 3 }] : [];
 
-  it("leaves the state chips uncounted past FACET_WORDS_MAX and the status chips past GROUP_WORDS_MAX, without grouping them", async () => {
+  it("leaves the state and status chips uncounted past SLIM_WORDS_MAX, without grouping them", async () => {
     // Arrange
     const seen: string[] = [];
     // Act
-    const states = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "state", words(FACET_WORDS_MAX + 1, seen));
-    const statuses = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(GROUP_WORDS_MAX + 1, seen));
+    const states = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "state", words(SLIM_WORDS_MAX + 1, seen));
+    const statuses = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(SLIM_WORDS_MAX + 1, seen));
     // Assert
     expect([states, statuses]).toEqual([null, null]);
-    expect(seen.some((s) => /AS value, COUNT\(\*\)/.test(s))).toBe(false);
+    expect(seen.some((s) => /GROUP BY/.test(s))).toBe(false);
   });
 
   it("counts them as before for a word under the line, for the program chip, or with another filter that narrows", async () => {
     expect(await chipCountsOf(q({ text: "netflix", programs: ["lca"] }), "status_group", words(3404, []))).toEqual([{ value: "approved", n: 3 }]);
-    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
-    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "program", words(GROUP_WORDS_MAX + 1, []))).not.toBeNull();
-    expect(await chipCountsOf(q({ text: "software", programs: ["lca"], states: ["CA"] }), "status_group", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
+    expect(await chipCountsOf(q({ text: "netflix", programs: ["lca"] }), "state", words(SLIM_WORDS_MAX, []))).toEqual([{ value: "CA", n: 3 }]);
+    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "program", words(SLIM_WORDS_MAX + 1, []))).not.toBeNull();
+    expect(await chipCountsOf(q({ text: "software", programs: ["lca"], states: ["CA"] }), "status_group", words(SLIM_WORDS_MAX + 1, []))).not.toBeNull();
   });
 
   // Live, Dec 8 2026: a word's prefix ("software"*) builds its whole match list before the first row (FTS5 without a
@@ -392,15 +395,14 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
       const cap = Number(/LIMIT (\d+)/.exec(sql)![1]);
       return [{ n: Math.min(words.includes("*") ? prefix : exact, cap) }];
     }
-    if (/AS value, COUNT\(\*\) AS n/.test(sql)) return [{ value: "approved", n: 3 }];
-    return [];
+    return APPROVED(sql);
   };
 
   it("settles a broad word by its exact count, never reading the prefix count", async () => {
     // Arrange
     const args: string[] = [];
     // Act
-    const chips = await chipCountsOf(q({ text: "software engineer", programs: ["lca"] }), "state", exactFirst(400_000, 500_000, args));
+    const chips = await chipCountsOf(q({ text: "software engineer", programs: ["lca"] }), "state", exactFirst(SLIM_WORDS_MAX + 1, 2 * SLIM_WORDS_MAX, args));
     // Assert
     expect(chips).toBeNull();
     expect(args).toEqual(['"software" "engineer"']);
@@ -410,7 +412,7 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     // Arrange
     const args: string[] = [];
     // Act
-    const chips = await chipCountsOf(q({ text: "eng", programs: ["lca"] }), "state", exactFirst(12, FACET_WORDS_MAX + 1, args));
+    const chips = await chipCountsOf(q({ text: "eng", programs: ["lca"] }), "state", exactFirst(12, SLIM_WORDS_MAX + 1, args));
     // Assert
     expect(chips).toBeNull();
     expect(args).toEqual(['"eng"', '"eng"*']);
@@ -421,12 +423,12 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     expect(await chipCountsOf(q({ text: "netflix", programs: ["lca"] }), "status_group", exactFirst(3404, 3410, args))).toEqual([
       { value: "approved", n: 3 },
     ]);
-    expect(args).toEqual(['"netflix"', '"netflix"*']);
+    expect([...new Set(args)]).toEqual(['"netflix"', '"netflix"*']);
   });
 
   it("tells a broad word from a narrow one by counting at most one past the line", async () => {
     const seen: string[] = [];
-    await searchCases(q({ text: "software" }), words(500_000, seen));
+    await searchCases(q({ text: "software", statuses: ["CERTIFIED"] }), words(500_000, seen));
     const checks = seen.filter((s) => /LIMIT \d+\)$/.test(s));
     expect(checks.length).toBeGreaterThan(0);
     expect(checks.every((s) => s.endsWith(`LIMIT ${BROAD_WORDS + 1})`))).toBe(true);

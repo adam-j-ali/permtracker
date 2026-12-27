@@ -18,10 +18,9 @@ import {
   BROAD_ATTRS,
   BROAD_WORDS,
   bySortIndex,
+  countIn,
   countsOnly,
   facetHere,
-  FACET_WORDS_MAX,
-  GROUP_WORDS_MAX,
   idOf,
   listedSort,
   planAttributeCount,
@@ -31,24 +30,35 @@ import {
   planOtherDate,
   planSeries,
   planWordCount,
+  planWordList,
   RANGE_FETCH_MAX,
   rangeRowids,
   sortedHere,
   sortKeyOf,
+  SLIM_WORDS_MAX,
   sortRefusal,
   tablesFor,
+  wordsInSlim,
   type FacetField,
   type IndexTable,
   type Lens,
   type ListPlan,
 } from "./plan";
 import { DEFAULT_SORT, EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
+import { cellsKept, wordCells } from "./slim";
 import { sortWalkBuilt, type IndexNames } from "./sortIndexes";
 import { byExpiry } from "./wageExpiry";
 
 type Arg = string | number;
-/** `withinMs`: the longest this read may take, for one the search can answer without. */
-export type Reader = (sql: string, args: Arg[], table: IndexTable, withinMs?: number) => Promise<Record<string, unknown>[]>;
+/**
+ * How a read is asked for. `withinMs`: the longest it may take, for one the search can answer without. `kept`: a small
+ * count several requests of one search page ask for, so the reader may answer it from the last time (answerCache.ts).
+ */
+export interface ReadOptions {
+  withinMs?: number;
+  kept?: boolean;
+}
+export type Reader = (sql: string, args: Arg[], table: IndexTable, options?: ReadOptions) => Promise<Record<string, unknown>[]>;
 
 /** A row of the case index, as the search shows it. */
 export interface SearchRow {
@@ -180,7 +190,7 @@ async function wordsOver(q: SearchQuery, table: IndexTable, cap: number, read: R
   if (!exact) return false;
   const over = async (plan: { sql: string; args: Arg[] }) => {
     try {
-      return num((await read(plan.sql, plan.args, table, WORDS_COUNT_MS))[0]?.n ?? 0) > cap;
+      return num((await read(plan.sql, plan.args, table, { withinMs: WORDS_COUNT_MS, kept: true }))[0]?.n ?? 0) > cap;
     } catch (e) {
       const ran = ranPastDeadline(e);
       if (ran === null) throw e;
@@ -268,7 +278,7 @@ export async function listFor(
     // Counted first, through the filters' own indexes: the count says whether the matches are few enough to sort.
     const names = built?.[table];
     const fetched = planList(q, table, false, false, false, false, names);
-    const total = num((await read(fetched.countSql, fetched.countArgs, table))[0]?.n ?? 0);
+    const total = await readCount(fetched, q, table, read);
     // A short range's cases lie near each other in the file, so many more are fetched and sorted: a walk of a column
     // that few of them have reads it whole (Dec 25 2026, live: a month of LCAs too new for DOL to have published a wage).
     const fetchMax = walkTestsFromIndex(q, table) ? SORT_WALK_FROM : rangeRowids(q, table, names) ? RANGE_FETCH_MAX : SORT_FETCH_MAX;
@@ -283,23 +293,27 @@ export async function listFor(
     const n = num(got?.n ?? 0);
     if (other.fits(n, got?.own === null || got?.own === undefined ? null : num(got.own))) return { plan: other.plan, total: other.exact ? n : null };
   }
+  // Words with the filters the slim table holds, unless they match so many cases that walking the dates finds a page sooner.
+  if (wordsInSlim(q, table, built?.[table]) && !(await wordsOver(q, table, SLIM_WORDS_MAX, read))) return { plan: planWordList(q, table), total: null };
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
-  if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
-  const walked = planList(q, table, true, attrs);
-  const got = await read(walked.countSql, walked.countArgs, table);
-  const total = num(got[0]?.n ?? 0);
+  const parts = built?.[table];
+  if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs, words, false, parts), total: null };
+  const walked = planList(q, table, true, attrs, true, false, parts);
+  const total = await readCount(walked, q, table, read);
   // Few: the filter's own index leads and the words test each case it reads (Dec 2 2026, live: "amazon" with H-2A,
   // 0.12 s; fetched through the words' 67,297 matches, 21 s).
-  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false), total };
+  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false, false, parts), total };
+}
+
+/** How many cases a list's own search matches in `table`. */
+async function readCount(plan: ListPlan, q: SearchQuery, table: IndexTable, read: Reader): Promise<number> {
+  return countIn(plan, q, await read(plan.countSql, plan.countArgs, table, { kept: plan.cells }));
 }
 
 /** One list's rows and its count: the count already taken when it decided the plan. */
-async function readList(plan: ListPlan, total: number | null, table: IndexTable, read: Reader) {
-  const [rows, count] = await Promise.all([
-    read(plan.sql, plan.args, table),
-    total !== null ? Promise.resolve([{ n: total }]) : read(plan.countSql, plan.countArgs, table),
-  ]);
-  return { rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
+async function readList(plan: ListPlan, total: number | null, q: SearchQuery, table: IndexTable, read: Reader) {
+  const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), total ?? readCount(plan, q, table, read)]);
+  return { rows: rows as SearchRow[], total: count };
 }
 
 /** The most missing numbers one refusal names; the rest are counted. */
@@ -334,7 +348,7 @@ function unheldWords(missing: readonly string[], listed: number): string | null 
 /** One table's page of cases, with the plan that read it. */
 async function pageOf(q: SearchQuery, table: IndexTable, read: Reader, built?: IndexNames) {
   const { plan, total: decided } = await listFor(q, table, read, built);
-  return { plan, ...(await readList(plan, decided, table, read)) };
+  return { plan, ...(await readList(plan, decided, q, table, read)) };
 }
 
 /**
@@ -458,18 +472,15 @@ export async function seriesOf(asked: SearchQuery, grain: Grain, lens: Lens, rea
 
 /**
  * The search page's chip counts: facetsOf, except a field other than program over words alone that match more than
- * FACET_WORDS_MAX cases in a table (GROUP_WORDS_MAX for the statuses), which isn't counted (null: the chips show no numbers). Grouping those matches ran
+ * SLIM_WORDS_MAX cases in a table, which isn't counted (null: the chips show no numbers). Grouping those matches ran
  * past the 20 s limit (Dec 8 2026, live: 220 such chips in a day); the program chip, which gives the page its total,
  * is always counted.
  */
-export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[] | null> {
+export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Reader, built?: IndexNames): Promise<{ value: string; n: number }[] | null> {
   if (field !== "program" && q.text && countsOnly({ ...q, text: null })) {
-    for (const table of tablesFor(q)) {
-      const cap = field === "status_group" ? GROUP_WORDS_MAX : FACET_WORDS_MAX;
-      if (await wordsOver(q, table, cap, read)) return null;
-    }
+    for (const table of tablesFor(q)) if (await wordsOver(q, table, SLIM_WORDS_MAX, read)) return null;
   }
-  return facetsOf(q, field, read);
+  return facetsOf(q, field, read, built);
 }
 
 /**
@@ -480,9 +491,9 @@ export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Read
 export const CHIP_COUNT_BUDGET_MS = 6000;
 
 /** chipCountsOf, with a count past its budget answered as uncounted (null); any other failure still throws. */
-export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[] | null> {
+export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: Reader, built?: IndexNames): Promise<{ value: string; n: number }[] | null> {
   try {
-    return await chipCountsOf(q, field, read);
+    return await chipCountsOf(q, field, read, built);
   } catch (e) {
     if (ranPastDeadline(e) !== null) return null;
     throw e;
@@ -490,16 +501,18 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
 }
 
 /** How many cases each value of `field` holds, within every other filter, over every table the search reads. */
-export async function facetsOf(asked: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[]> {
+export async function facetsOf(asked: SearchQuery, field: FacetField, read: Reader, built?: IndexNames): Promise<{ value: string; n: number }[]> {
   const q = byExpiry(asked).query;
   const total = new Map<string, number>();
   // A table whose cases don't have the field (a receipt's worksite) is never asked.
   // Read side by side: the LCAs have a database of their own.
-  const countIn = (table: IndexTable) => {
-    const plan = planFacets(q, field, table);
-    return read(plan.sql, plan.args, table);
+  const countedIn = async (table: IndexTable) => {
+    const broad = wordsInSlim(q, table, built?.[table]) && (await wordsOver(q, table, SLIM_WORDS_MAX, read));
+    const plan = planFacets(q, field, table, built?.[table], broad);
+    const got = await read(plan.sql, plan.args, table, { kept: plan.cells });
+    return plan.cells ? cellsKept(wordCells(got), q, field).map((c) => ({ value: field === "program" ? c.program : c.status_group, n: c.n })) : got;
   };
-  for (const got of await Promise.all(tablesFor(q).filter((t) => facetHere(field, t)).map(countIn))) {
+  for (const got of await Promise.all(tablesFor(q).filter((t) => facetHere(field, t)).map(countedIn))) {
     for (const r of got) total.set(String(r.value), (total.get(String(r.value)) ?? 0) + num(r.n));
   }
   return [...total.entries()].map(([value, n]) => ({ value, n })).sort((a, b) => b.n - a.n || (a.value < b.value ? -1 : 1));
@@ -546,9 +559,9 @@ function within(q: SearchQuery, lens: Lens, p: Period): SearchQuery | null {
 }
 
 /** Each status's count, only the statuses the search asked for (a facet leaves its own filter out). */
-async function countsOf(q: SearchQuery, read: Reader): Promise<Record<StatusGroup, number>> {
+async function countsOf(q: SearchQuery, read: Reader, built?: IndexNames): Promise<Record<StatusGroup, number>> {
   const c = zeroCounts();
-  for (const { value, n } of await facetsOf(q, "status_group", read)) {
+  for (const { value, n } of await facetsOf(q, "status_group", read, built)) {
     if (value in c && (q.groups.length === 0 || q.groups.includes(value as StatusGroup))) c[value as StatusGroup] = n;
   }
   return c;
@@ -558,10 +571,10 @@ async function countsOf(q: SearchQuery, read: Reader): Promise<Record<StatusGrou
  * A cohort's counts as they stood on `asOf`: a case decided by then counts as its decision, every other case filed in
  * the period as waiting then, whatever happened to it since.
  */
-async function countsAsOf(q: SearchQuery, asOf: string, read: Reader): Promise<Record<StatusGroup, number>> {
-  const all = await countsOf({ ...q, groups: [] }, read);
+async function countsAsOf(q: SearchQuery, asOf: string, read: Reader, built?: IndexNames): Promise<Record<StatusGroup, number>> {
+  const all = await countsOf({ ...q, groups: [] }, read, built);
   const total = Object.values(all).reduce((s, n) => s + n, 0);
-  const decided = await countsOf({ ...q, groups: [], decidedTo: earlier(q.decidedTo, asOf) }, read);
+  const decided = await countsOf({ ...q, groups: [], decidedTo: earlier(q.decidedTo, asOf) }, read, built);
   const c = zeroCounts();
   for (const g of STATUS_GROUPS) if (g !== "waiting") c[g] = decided[g];
   c.waiting = total - STATUS_GROUPS.reduce((s, g) => s + (g === "waiting" ? 0 : c[g]), 0);
@@ -574,13 +587,13 @@ async function countsAsOf(q: SearchQuery, asOf: string, read: Reader): Promise<R
  * status within every other filter, and the change between them, in total and by status. A cohort compares filing
  * periods at the same age, so it always reads by the filing date. Throws when the focus hasn't started.
  */
-export async function compareOf(q: SearchQuery, ask: CompareAsk, read: Reader, today: string): Promise<CompareAnswer> {
+export async function compareOf(q: SearchQuery, ask: CompareAsk, read: Reader, today: string, built?: IndexNames): Promise<CompareAnswer> {
   const focus = periodOf(ask.focus ?? today, ask.grain);
   const c = comparisonFor(ask.preset, focus, today);
   const lens: Lens = ask.preset === "cohort" ? "filed" : ask.lens;
   const side = async (period: Period, asOf?: string): Promise<CompareSide> => {
     const narrowed = within({ ...q, page: 1 }, lens, period);
-    const counts = narrowed ? await (asOf ? countsAsOf(narrowed, asOf, read) : countsOf(narrowed, read)) : zeroCounts();
+    const counts = narrowed ? await (asOf ? countsAsOf(narrowed, asOf, read, built) : countsOf(narrowed, read, built)) : zeroCounts();
     return {
       period,
       label: periodLabel(period),

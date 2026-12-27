@@ -303,7 +303,7 @@ describe("GET /api/search", () => {
         expect(r.headers.get("cache-control"), qs).toBe("no-store");
         expect(((await r.json()) as { error: string }).error, qs).toMatch(/^USCIS receipts are being added to search/);
         const read = vi.mocked(rows).mock.calls.map(([sql]) => String(sql));
-        expect(read.filter((sql) => /uscis_search/.test(sql) && !sql.startsWith("PRAGMA index_list")), qs).toEqual([]);
+        expect(read.filter((sql) => /uscis_search/.test(sql) && !sql.startsWith("PRAGMA ")), qs).toEqual([]);
       }
       const dol = await GET(get("programs=perm&groups=approved&filed_from=2026-04"));
       expect(dol.status).toBe(200);

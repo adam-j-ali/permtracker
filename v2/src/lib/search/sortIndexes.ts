@@ -9,7 +9,7 @@ import doc from "../../../scripts/data/search_sort_indexes.json";
 import { listedSort, sortedHere, sortExpression, type IndexTable } from "./plan";
 import type { SearchQuery } from "./query";
 
-/** Each table's built index names, as PRAGMA index_list reads them. A table left out is taken as built. */
+/** Each table's built parts by name (builtIndexes.ts). A table left out is taken as built. */
 export type IndexNames = Partial<Record<IndexTable, ReadonlySet<string>>>;
 
 /** The receipts' indexes: until every one is built, the receipts aren't searched. */

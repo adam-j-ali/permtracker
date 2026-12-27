@@ -1,0 +1,5 @@
+{
+  "about": "The whole numbers the case index's slim tables hold in place of words (scripts/build_case_index.py slim_values writes them, src/lib/search/slim.ts reads them). A number is never reused or changed: a new program or status group takes the next one.",
+  "program": { "perm": 1, "pwd": 2, "lca": 3, "h2a": 4, "h2b": 5, "cw1": 6, "report": 7 },
+  "status_group": { "waiting": 1, "approved": 2, "denied": 3, "withdrawn": 4, "closed": 5, "other": 6 }
+}

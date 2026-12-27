@@ -245,6 +245,6 @@ describe("a receipt's filters in the address", () => {
 
   it("keeps the opening search's lists of receipts by planList's count, never a words count", () => {
     expect(planList(q({ programs: ["uscis"], groups: ["approved"] }), "uscis_search").countSql).toMatch(/uscis_search_counts/);
-    expect(planList(q({ programs: ["uscis"], forms: ["I-485"] }), "uscis_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM uscis_search /);
+    expect(planList(q({ programs: ["uscis"], centers: ["EAC"] }), "uscis_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM uscis_search /);
   });
 });

@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listFor, WORDS_COUNT_MS } from "../engine";
+import { listFor, WORDS_COUNT_MS, type ReadOptions } from "../engine";
 import { BROAD_ATTRS, BROAD_WORDS, planAttributeCount, planList, planOtherDate, RANGE_FETCH_MAX } from "../plan";
 import { EMPTY_QUERY, type SearchQuery } from "../query";
 import { makeIndex, makeSortIndexes, type Row } from "./fixture";
@@ -177,7 +177,7 @@ describe("one occupation's cases with one decision, newest filing first", () => 
 
 describe("the check for a common word", () => {
   const search = q({ text: "software", sort: "filed-desc" });
-  const failing = (message: string) => async (sql: string, args: readonly unknown[], _table: string, withinMs?: number) => {
+  const failing = (message: string) => async (sql: string, args: readonly unknown[], _table: string, { withinMs }: ReadOptions = {}) => {
     if (withinMs) {
       expect(withinMs).toBe(WORDS_COUNT_MS);
       throw new Error(message);

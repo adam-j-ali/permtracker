@@ -982,6 +982,30 @@
    "by": "scripts/build_case_index.py",
    "fresh": "check:check_case_index_fresh"
   },
+  "search:case_search_counts": {
+   "kind": "derived",
+   "rule": "a few thousand rows, one per program, status and visa class, kept by triggers on the table it counts",
+   "by": "scripts/build_case_index.py",
+   "fresh": "check:check_case_index_fresh"
+  },
+  "search:case_search_slim": {
+   "kind": "derived",
+   "rule": "one small row per case, kept by triggers on the table it's made from",
+   "by": "scripts/build_case_index.py",
+   "fresh": "check:check_case_index_fresh"
+  },
+  "search:lca_search_counts": {
+   "kind": "derived",
+   "rule": "a few thousand rows, one per program, status and visa class, kept by triggers on the table it counts",
+   "by": "scripts/build_case_index.py",
+   "fresh": "check:check_case_index_fresh"
+  },
+  "search:lca_search_slim": {
+   "kind": "derived",
+   "rule": "one small row per case, kept by triggers on the table it's made from",
+   "by": "scripts/build_case_index.py",
+   "fresh": "check:check_case_index_fresh"
+  },
   "search:uscis_search": {
    "kind": "derived",
    "rule": "rebuilt from the receipt sample's tables each night, writing only what changed",
@@ -990,7 +1014,7 @@
   },
   "search:uscis_search_counts": {
    "kind": "derived",
-   "rule": "one row per program and status, kept by triggers on the table it counts",
+   "rule": "one row per status, form and received day, kept by triggers on the table it counts",
    "by": "scripts/build_case_index.py",
    "fresh": "run:build_case_index.py --family uscis:3"
   }

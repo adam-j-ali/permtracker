@@ -22,6 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import build_case_index as bci  # noqa: E402
 from lib_sqlite_shim import SplitSqlite  # noqa: E402
+from lib_status_groups import GROUPS  # noqa: E402
 
 FAILURES: list[str] = []
 ET = ZoneInfo("America/New_York")
@@ -579,36 +580,48 @@ def check_words_and_indexes() -> None:
 
 
 def check_counts_table() -> None:
-    """Dec 2 2026: the opening search counted every one of 13 million rows (8 s on the Mac). Each half of the index keeps
-    its cases counted by program and status group, exact after every write, so the search reads a few rows instead."""
+    """Dec 2 2026: the opening search counted every one of 13 million rows (8 s on the Mac). Each table keeps its cases
+    counted (COUNTED_BY), exact after every write, so the search reads a few rows instead."""
     def counted(ix, table: str) -> dict:
-        return {(r[0], r[1]): r[2] for r in ix.execute(f"SELECT program, status_group, n FROM {table}_counts WHERE n > 0")}
+        key = ", ".join(bci.COUNTED_BY[table])
+        return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, n FROM {table}_counts WHERE n > 0")}
 
     def truth(ix, table: str) -> dict:
-        return {(r[0], r[1]): r[2] for r in ix.execute(f"SELECT program, status_group, COUNT(*) FROM {table} "
-                                                       "GROUP BY program, status_group")}
+        key = ", ".join(f"COALESCE({c}, '')" for c in bci.COUNTED_BY[table])
+        return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, COUNT(*) FROM {table} GROUP BY {key}")}
     db = seeded()
     run(db)
     run(db, "--family", "uscis")
-    code, _ = run(db, "--indexes")
     ix = db.search.conn
-    check("--indexes counts each half by program and status", (code, counted(ix, "case_search"),
-                                                                counted(ix, "lca_search")),
+    # A counts table as builds before Dec 27 2026 made it: by program and status group alone, with its triggers' names.
+    with ix:
+        ix.execute("CREATE TABLE case_search_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, "
+                   "PRIMARY KEY (program, status_group))")
+        ix.execute("CREATE TRIGGER case_search_cnt_ad AFTER DELETE ON case_search BEGIN UPDATE case_search_counts SET n = 0; END")
+    code, _ = run(db, "--indexes")
+    check("--indexes counts each half, an older counts table replaced", (code, counted(ix, "case_search"), counted(ix, "lca_search")),
           (0, truth(ix, "case_search"), truth(ix, "lca_search")))
-    check("and the receipts by their status group", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
+    check("and the receipts by status group, form and received month", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
 
-    # Dec 22 2026: each case's program and status by its row id, which a search of words is counted from.
-    def grouped(table: str) -> tuple[list, list]:
-        return (ix.execute(f"SELECT id, program, status_group FROM {table}_groups ORDER BY id").fetchall(),
-                ix.execute(f"SELECT rowid, program, status_group FROM {table} ORDER BY rowid").fetchall())
-    check("and holds each case's program and status by its row id", [a == b and len(a) > 0 for a, b in map(grouped, (
-        "case_search", "lca_search"))], [True, True])
+    # Dec 27 2026: each case's own few fields by its row id, which a search of words is counted and ordered from.
+    codes = bci.SEARCH_CODES
+
+    def slim(table: str) -> tuple[list, list]:
+        held = ix.execute(f"SELECT * FROM {table}_slim ORDER BY id").fetchall()
+        rows = ix.execute(f"SELECT rowid, program, status_group, filed_on, decided_on, state, soc_group, visa_class FROM {table} "
+                          "ORDER BY rowid").fetchall()
+        day = lambda d: None if d is None else (dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days  # noqa: E731
+        return ([tuple(r) for r in held],
+                [(i, codes["program"][p], codes["status_group"][g], day(f), day(d), st, None if soc is None else int(soc.replace("-", "")), v)
+                 for i, p, g, f, d, st, soc, v in rows])
+    for table in ("case_search", "lca_search"):
+        held, rows = slim(table)
+        check(f"and holds each case's own few fields by its row id ({table})", (len(held) > 0, held), (True, rows))
     db.main.conn.execute("UPDATE uscis_sample_cases SET grp = 'approved', status = 'Case Was Approved' "
                          "WHERE receipt = 'IOE0000000021'")
     db.main.conn.commit()
     run(db, "--cases", "IOE0000000021")
-    check("a receipt that moved keeps them exact", (counted(ix, "uscis_search"), counted(ix, "uscis_search")[
-        ("uscis", "approved")]), (truth(ix, "uscis_search"), 2))
+    check("a receipt that moved keeps them exact", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
     m = db.main.conn
     m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
               "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
@@ -618,9 +631,23 @@ def check_counts_table() -> None:
     run(db, "--cases", "G-100-26001-000002,H-400-25300-000007")
     check("a status that moved and a case that went keep the counts exact",
           counted(ix, "case_search"), truth(ix, "case_search"))
-    check("and each case's own program and status", *grouped("case_search"))
+    check("and each case's own few fields", *slim("case_search"))
+    with ix:
+        ix.execute("UPDATE case_search SET visa_class = 'L-1', soc_group = '11-1021' WHERE case_number = 'G-100-26001-000004'")
+    check("a visa and an occupation DOL's file corrected keep both exact",
+          (counted(ix, "case_search"), slim("case_search")[0]), (truth(ix, "case_search"), slim("case_search")[1]))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
+
+
+def check_search_codes() -> None:
+    """Every program and status group a case can have has a number of its own in the slim table: one without would be
+    counted nowhere (scripts/data/search_codes.json)."""
+    codes = bci.SEARCH_CODES
+    programs = {p for fam in bci.families().values() for p in fam.programs if p != "uscis"}
+    check("every program has a code", programs - set(codes["program"]), set())
+    check("every status group has a code", set(GROUPS) - set(codes["status_group"]), set())
+    check("no code is used twice", [len(set(c.values())) == len(c) for c in codes.values()], [True, True])
 
 
 def check_words_hold_the_employer_page() -> None:
@@ -789,6 +816,7 @@ def main() -> int:
     check_shrink_guard()
     check_words_and_indexes()
     check_counts_table()
+    check_search_codes()
     check_moves_table()
     check_daily_table()
     check_words_hold_the_employer_page()

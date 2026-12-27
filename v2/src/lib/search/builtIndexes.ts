@@ -1,18 +1,23 @@
 import "server-only";
 
-import { tableIndexes } from "@/lib/db/tableColumns";
+import { tableColumns, tableIndexes } from "@/lib/db/tableColumns";
 
-import { bySortIndex, planOtherDate, type IndexTable } from "./plan";
-import type { SearchQuery } from "./query";
+import type { IndexTable } from "./plan";
+import { slimOf } from "./slim";
 import type { IndexNames } from "./sortIndexes";
 
 /**
- * Each table's built index names (PRAGMA index_list, held ten minutes), read only when the search needs an index a
- * later build makes (the receipts' own, or a sort's own) or names one (a range on the other date, planOtherDate). Every reader of the case index passes it to searchCases, so a
- * sort whose index isn't built keeps the default order instead of sorting every match.
+ * What each table has of the parts a later build makes (scripts/build_case_index.py --indexes), by name: its indexes,
+ * its slim table, and what its counts table counts by ("case_search_counts.visa_class"). Each PRAGMA is held ten
+ * minutes. Every reader of the case index passes it to the search, so a list or a count whose part isn't built yet is
+ * read another way, never sorted or counted through a part that isn't there.
  */
-export async function builtFor(query: SearchQuery, tables: readonly IndexTable[]): Promise<IndexNames | undefined> {
-  if (!tables.some((t) => bySortIndex(query, t) || planOtherDate(query, t) !== null)) return undefined;
-  const names = await Promise.all(tables.map((t) => tableIndexes(t)));
-  return Object.fromEntries(tables.map((t, i) => [t, names[i]!]));
+export async function builtFor(tables: readonly IndexTable[]): Promise<IndexNames> {
+  const parts = await Promise.all(
+    tables.map(async (table) => {
+      const [indexes, slim, counted] = await Promise.all([tableIndexes(table), tableColumns(slimOf(table)), tableColumns(`${table}_counts`)]);
+      return [table, new Set([...indexes, ...(slim.size ? [slimOf(table)] : []), ...[...counted].map((c) => `${table}_counts.${c}`)])] as const;
+    }),
+  );
+  return Object.fromEntries(parts);
 }

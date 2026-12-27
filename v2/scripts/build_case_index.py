@@ -67,6 +67,9 @@ LCA_TABLE = "lca_search"
 RECEIPT_TABLE = "uscis_search"
 # Each sort's own index (Dec 9 2026), one list read by this builder and by the search's tests.
 SORT_INDEXES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "search_sort_indexes.json").read_text())
+# The numbers the slim tables hold for a program and a status group, one list read here and by the search's planner.
+SEARCH_CODES = {k: v for k, v in json.loads(
+    (pathlib.Path(__file__).resolve().parent / "data" / "search_codes.json").read_text()).items() if k != "about"}
 # Rows a slice reads at most from any one table: about half a second at the slower rate measured on the live
 # database (lib_db.SLICE_ROWS, 2,500).
 SLICE_ROWS = 2000
@@ -784,62 +787,111 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
     return out
 
 
+# What each table's cases are counted by, beside the count itself. Program and status group answer the opening search;
+# the visa class answers the PERM wage requests, the most asked question after a name (Dec 27 2026: 2,091 times in three
+# and a half days, up to 1.8 s each); a receipt's form and received month answer the receipts' filters. A few thousand
+# rows each, so any sum over them is a few milliseconds.
+COUNTED_BY: dict[str, tuple[str, ...]] = {
+    MAIN_TABLE: ("program", "status_group", "visa_class"),
+    LCA_TABLE: ("program", "status_group", "visa_class"),
+    RECEIPT_TABLE: ("program", "status_group", "form", "filed_on"),
+}
+COUNT_TRIGGERS = ("cnt_ai", "cnt_ad", "cnt_au")
+
+
+def counted_values(table: str, row: str) -> str:
+    """A row's own value of each COUNTED_BY column; one it doesn't have counts as '', since a key can't match a null."""
+    return ", ".join(f"COALESCE({row}.{c}, '')" for c in COUNTED_BY[table])
+
+
 def counts_ddl(table: str) -> list[str]:
-    """The table's cases counted by program and status group, kept exact by three triggers (Dec 2 2026: the opening
-    search counted all 13 million rows, 8 s on the Mac). Writes are UPSERTs, so an update fires the update trigger."""
-    up = (f"INSERT INTO {table}_counts (program, status_group, n) VALUES (new.program, new.status_group, 1) "
-          "ON CONFLICT(program, status_group) DO UPDATE SET n = n + 1")
-    down = f"UPDATE {table}_counts SET n = n - 1 WHERE program = old.program AND status_group = old.status_group"
+    """The table's cases counted by COUNTED_BY, kept exact by three triggers (Dec 2 2026: the opening search counted
+    all 13 million rows, 8 s on the Mac). Each count changes in the same commit as the case it counts, so it can't
+    disagree with the list beside it. Writes are UPSERTs, so an update fires the update trigger."""
+    by = COUNTED_BY[table]
+    key = ", ".join(by)
+    up = (f"INSERT INTO {table}_counts ({key}, n) VALUES ({counted_values(table, 'new')}, 1) "
+          f"ON CONFLICT({key}) DO UPDATE SET n = n + 1")
+    down = f"UPDATE {table}_counts SET n = n - 1 WHERE ({key}) = ({counted_values(table, 'old')})"
+    moved = " OR ".join(f"old.{c} IS NOT new.{c}" for c in by)
+    on_insert, on_delete, on_update = (f"{table}_{t}" for t in COUNT_TRIGGERS)
     return [
-        f"CREATE TRIGGER IF NOT EXISTS {table}_cnt_ai AFTER INSERT ON {table} BEGIN {up}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_cnt_ad AFTER DELETE ON {table} BEGIN {down}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_cnt_au AFTER UPDATE OF program, status_group ON {table} "
-        f"WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group BEGIN {down}; {up}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_insert} AFTER INSERT ON {table} BEGIN {up}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_delete} AFTER DELETE ON {table} BEGIN {down}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_update} AFTER UPDATE OF {key} ON {table} WHEN {moved} BEGIN {down}; {up}; END",
     ]
 
 
 def build_counts(db, table: str, log=print) -> None:
     """Make, fill and connect the counts table in one transaction, so no write lands between the count and its
-    triggers. A table that already has them is left alone."""
-    if table_exists(db, f"{table}_counts"):
+    triggers. One that already counts by COUNTED_BY is left alone; one that counts by fewer columns is replaced in the
+    same transaction, so a search reads the old one until the new one is whole."""
+    by = COUNTED_BY[table]
+    if set(by) <= table_columns(db, f"{table}_counts"):
         return
     t = time.time()
-    run_stmts(db, [stmt(f"CREATE TABLE {table}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, "
-                        "n INTEGER NOT NULL, PRIMARY KEY (program, status_group))"),
-                   stmt(f"INSERT INTO {table}_counts (program, status_group, n) SELECT program, status_group, COUNT(*) "
-                        f"FROM {table} GROUP BY program, status_group"),
-                   *(stmt(s) for s in counts_ddl(table))], per_request=10, one_commit=True)
+    run_stmts(db, [*(stmt(f"DROP TRIGGER IF EXISTS {table}_{name}") for name in COUNT_TRIGGERS),
+                   stmt(f"DROP TABLE IF EXISTS {table}_counts"),
+                   stmt(f"CREATE TABLE {table}_counts ({', '.join(f'{c} TEXT NOT NULL' for c in by)}, "
+                        f"n INTEGER NOT NULL, PRIMARY KEY ({', '.join(by)}))"),
+                   stmt(f"INSERT INTO {table}_counts ({', '.join(by)}, n) SELECT {counted_values(table, table)}, COUNT(*) "
+                        f"FROM {table} GROUP BY {', '.join(str(i + 1) for i in range(len(by)))}"),
+                   *(stmt(s) for s in counts_ddl(table))], per_request=20, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
 
 
-def groups_ddl(table: str) -> list[str]:
-    """Each case's program and status group by its row id, kept in step by three triggers (Dec 22 2026)."""
+def slim_values(row: str) -> dict[str, str]:
+    """Each slim column and what fills it from a case's row (`row`: its table's name, or a trigger's new): the program
+    and status group as SEARCH_CODES' numbers, each date as its day number, the occupation's digits as one number."""
+    def coded(column: str) -> str:
+        return f"CASE {row}.{column} " + " ".join(f"WHEN '{w}' THEN {n}" for w, n in SEARCH_CODES[column].items()) + " END"
+    return {
+        "program": coded("program"),
+        "status_group": coded("status_group"),
+        "filed": f"unixepoch({row}.filed_on) / 86400",
+        "decided": f"unixepoch({row}.decided_on) / 86400",
+        "state": f"{row}.state",
+        "soc": f"CAST(replace({row}.soc_group, '-', '') AS INTEGER)",
+        "visa_class": f"{row}.visa_class",
+    }
+
+
+# The case columns the slim table is made from: a write that changes none of them leaves it alone.
+SLIM_SOURCES = ("program", "status_group", "filed_on", "decided_on", "state", "soc_group", "visa_class")
+
+
+def slim_ddl(table: str) -> list[str]:
+    """The three triggers that keep the slim table in step with every write."""
+    new = slim_values("new")
     # A plain UPDATE: the index writes UPSERTs, whose own conflict rule overrides an OR REPLACE inside a trigger.
-    put = f"INSERT INTO {table}_groups (id, program, status_group) VALUES (new.rowid, new.program, new.status_group)"
-    move = f"UPDATE {table}_groups SET program = new.program, status_group = new.status_group WHERE id = new.rowid"
-    take = f"DELETE FROM {table}_groups WHERE id = old.rowid"
+    put = f"INSERT INTO {table}_slim (id, {', '.join(new)}) VALUES (new.rowid, {', '.join(new.values())})"
+    move = f"UPDATE {table}_slim SET {', '.join(f'{c} = {v}' for c, v in new.items())} WHERE id = new.rowid"
+    take = f"DELETE FROM {table}_slim WHERE id = old.rowid"
+    changed = " OR ".join(f"old.{c} IS NOT new.{c}" for c in SLIM_SOURCES)
     return [
-        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_ai AFTER INSERT ON {table} BEGIN {put}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_ad AFTER DELETE ON {table} BEGIN {take}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_au AFTER UPDATE OF program, status_group ON {table} "
-        f"WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group BEGIN {move}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_slim_ai AFTER INSERT ON {table} BEGIN {put}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_slim_ad AFTER DELETE ON {table} BEGIN {take}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_slim_au AFTER UPDATE OF {', '.join(SLIM_SOURCES)} ON {table} "
+        f"WHEN {changed} BEGIN {move}; END",
     ]
 
 
-def build_groups(db, table: str, log=print) -> None:
-    """Make, fill and connect the narrow table a search of words is counted from, in one transaction, so no write lands
-    between the fill and its triggers; a table that already has it is left alone. A word's matches are row ids, and
-    their program and status were read from the cases themselves, one place in a 13 GB table each (Dec 22 2026, live:
-    "software engineer" in PERM counted in 2.7 s with the server quiet and past the 20 s limit beside a build; its
-    status chips the same; from here 0.6 s and 1.2 s, in about 80 MB)."""
-    if table_exists(db, f"{table}_groups"):
+def build_slim(db, table: str, log=print) -> None:
+    """Make, fill and connect the slim table (Dec 27 2026): what a search of words filters, counts and orders by, held
+    by row id in about 30 bytes a case, where the case itself is about 270. A word's matches are row ids, so reading
+    their program, status and dates from the cases opened one place in a 13 GB table for each (a year of "software" in
+    PERM: 7.5 s for the page and 12.1 s for its count, 0.35 and 0.5 s from here). In one transaction, so no write lands
+    between the fill and its triggers; a table that already has it is left alone."""
+    if table_exists(db, f"{table}_slim"):
         return
     t = time.time()
-    run_stmts(db, [stmt(f"CREATE TABLE {table}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL)"),
-                   stmt(f"INSERT INTO {table}_groups (id, program, status_group) SELECT rowid, program, status_group "
+    values = slim_values(table)
+    columns = ", ".join(f"{c} {'TEXT' if c in SLIM_SOURCES and c not in SEARCH_CODES else 'INTEGER'}" for c in values)
+    run_stmts(db, [stmt(f"CREATE TABLE {table}_slim (id INTEGER PRIMARY KEY, {columns})"),
+                   stmt(f"INSERT INTO {table}_slim (id, {', '.join(values)}) SELECT rowid, {', '.join(values.values())} "
                         f"FROM {table} ORDER BY rowid"),
-                   *(stmt(s) for s in groups_ddl(table))], per_request=10, one_commit=True)
-    log(f"  {time.time() - t:7.2f} s  {table}_groups made, filled and connected")
+                   *(stmt(s) for s in slim_ddl(table))], per_request=10, one_commit=True)
+    log(f"  {time.time() - t:7.2f} s  {table}_slim made, filled and connected")
 
 
 # Indexes a later one replaced (Dec 2 2026): dropped once their replacements exist.
@@ -925,7 +977,7 @@ def build_indexes(db, log=print) -> None:
             fill_text(db, table, log)
         build_counts(db, table, log)
         build_daily(db, table, log)
-        build_groups(db, table, log)
+        build_slim(db, table, log)
         # The planner's statistics for this table (a sample of each index where the connection sets analysis_limit,
         # as lib_local_db.open_search_file does): its plans were measured with them (Dec 2 2026).
         t = time.time()
