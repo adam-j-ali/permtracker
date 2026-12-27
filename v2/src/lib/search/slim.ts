@@ -3,10 +3,11 @@
  * row id, in about 30 bytes where the case itself is about 270 (scripts/build_case_index.py build_slim, kept in step by
  * triggers).
  *
- * WHY. The words table answers a search of words with row ids. To count them, or to put them in date order, each one
- * was opened in a 13 GB table: a year of "software" in PERM took 7.5 s for the page and 12.1 s for its count on the
- * Mac, and from Dec 24 to 27 typed words were 57% of the time search spent. From here the same page takes 0.35 s and
- * its count 0.5 s, and only the page's own cases are opened.
+ * WHY. The words table answers a search of words with row ids, and an index answers an employer, a firm or a date range
+ * the same way. To test the other filters, count the matches or put them in date order, each one was opened in a 13 GB
+ * table: a year of "software" in PERM took 7.5 s for the page and 12.1 s for its count on the Mac, and one employer's
+ * LCAs by status 6 s from a cold disk. From here the page takes 0.35 s, its count 0.5 s and the employer 1.4 s, and only
+ * the page's own cases are opened.
  *
  * OWNS: the slim table's columns and codes on the site's side, and the filters it answers. What a search reads through
  * it is plan.ts's.
@@ -57,12 +58,12 @@ export function cellsKept(cells: readonly WordCell[], q: SearchQuery, omit?: Fac
   );
 }
 
-/** The slim table's filters for a search, as terms on `g`; `omit` leaves out a chip's own, or programs and groups both. */
-export function slimTerms(q: SearchQuery, omit: readonly FacetField[] = []): { terms: string[]; args: (string | number)[] } {
+/** The slim table's filters for a search, as terms on `g`. */
+export function slimTerms(q: SearchQuery): { terms: string[]; args: (string | number)[] } {
   const terms: string[] = [];
   const args: (string | number)[] = [];
-  const anyOf = (field: FacetField, column: string, values: readonly (string | number)[]) => {
-    if (!values.length || omit.includes(field)) return;
+  const anyOf = (column: string, values: readonly (string | number)[]) => {
+    if (!values.length) return;
     terms.push(`g.${column} IN (${values.map(() => "?").join(", ")})`);
     args.push(...values);
   };
@@ -72,11 +73,11 @@ export function slimTerms(q: SearchQuery, omit: readonly FacetField[] = []): { t
     args.push(dayNumber(day));
   };
   // A program none of DOL's cases has (the receipts') has no code: 0 matches nothing.
-  anyOf("program", "program", q.programs.map((p) => (codes.program as Record<string, number>)[p] ?? 0));
-  anyOf("status_group", "status_group", q.groups.map((g) => codes.status_group[g]));
-  anyOf("state", "state", q.states);
-  anyOf("soc_group", "soc", q.socs.map((s) => Number(s.replace("-", ""))));
-  anyOf("visa_class", "visa_class", q.visas.map((v) => v.toUpperCase()));
+  anyOf("program", q.programs.map((p) => (codes.program as Record<string, number>)[p] ?? 0));
+  anyOf("status_group", q.groups.map((g) => codes.status_group[g]));
+  anyOf("state", q.states);
+  anyOf("soc", q.socs.map((s) => Number(s.replace("-", ""))));
+  anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
   bound("filed", ">=", q.filedFrom);
   bound("filed", "<=", q.filedTo);
   bound("decided", ">=", q.decidedFrom);

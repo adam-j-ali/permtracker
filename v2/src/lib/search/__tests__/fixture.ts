@@ -105,10 +105,11 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
       db.exec(`CREATE TABLE ${t}_slim (id INTEGER PRIMARY KEY, program INTEGER, status_group INTEGER, filed INTEGER, decided INTEGER, state TEXT, soc INTEGER, visa_class TEXT)`);
       db.exec(`INSERT INTO ${t}_slim SELECT rowid, ${coded("program")}, ${coded("status_group")}, unixepoch(filed_on) / 86400, unixepoch(decided_on) / 86400, state, CAST(replace(soc_group, '-', '') AS INTEGER), visa_class FROM ${t}`);
     }
-    // The daily counts as build_daily fills them: by program, filing or decision day, and status group.
-    db.exec(`CREATE TABLE ${t}_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID`);
+    // The daily counts as build_daily fills them: by filing or decision day, and daily_by's columns.
+    const daily = t === "uscis_search" ? ["program", "status_group"] : ["program", "status_group", "visa_class"];
+    db.exec(`CREATE TABLE ${t}_daily (lens TEXT NOT NULL, day TEXT NOT NULL, ${daily.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, ${daily.slice(1).join(", ")})) WITHOUT ROWID`);
     for (const [lens, col] of [["filed", "filed_on"], ["decided", "decided_on"]] as const) {
-      db.exec(`INSERT INTO ${t}_daily SELECT program, '${lens}', ${col}, status_group, COUNT(*) FROM ${t} WHERE ${col} IS NOT NULL GROUP BY program, ${col}, status_group`);
+      db.exec(`INSERT INTO ${t}_daily SELECT '${lens}', ${col}, ${daily.map((c) => `COALESCE(${c}, '')`).join(", ")}, COUNT(*) FROM ${t} WHERE ${col} IS NOT NULL GROUP BY ${[2, ...daily.map((_, k) => k + 3)].join(", ")}`);
     }
     // The moves table as moves_ddl makes it, with the moves of the cases this half holds.
     db.exec(`CREATE TABLE ${t}_moves (program TEXT NOT NULL, case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, day TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, PRIMARY KEY (program, case_number, changed_at)) WITHOUT ROWID`);

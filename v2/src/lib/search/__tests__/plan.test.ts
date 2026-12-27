@@ -529,7 +529,7 @@ describe("planFacets", () => {
       }
     }
     // Any other filter counts the rows themselves.
-    expect(planList(q({ programs: ["perm"], filedFrom: "2026-04-01" }), "case_search").countSql).toMatch(/COUNT\(\*\) AS n FROM case_search WHERE/);
+    expect(planList(q({ programs: ["perm"], states: ["CA"] }), "case_search").countSql).toMatch(/COUNT\(\*\) AS n FROM case_search WHERE/);
     expect(planFacets(q({}), "state", "case_search").sql).not.toMatch(/_counts/);
   });
 
@@ -616,12 +616,12 @@ describe("programs and a date range with no status (Dec 8 2026)", () => {
     expect(planList(q({ ...ranged, sort: "wage-desc" }), "case_search").sql).toMatch(/INDEXED BY case_search_walk_filed .*\+program/);
   });
 
-  it("counts a range of a year or less along the dates, a longer one through the program", () => {
+  it("counts a range from the daily counts, and beside a first letter along the dates for a year or less", () => {
+    const long = q({ ...ranged, filedFrom: "2021-01-01" });
+    for (const asked of [ranged, long]) expect(planList(asked, "case_search").countSql).toMatch(/FROM case_search_daily/);
     // Live: a month 0.04 s walked against 0.69 s by the program; five years 0.82 against 0.61.
-    expect(planList(ranged, "case_search").countSql).toMatch(/\+program IN/);
-    const long = planList(q({ ...ranged, filedFrom: "2021-01-01" }), "case_search");
-    expect(long.sql).toMatch(/\+program IN/);
-    expect(long.countSql).not.toMatch(/\+program/);
+    expect(planList(q({ ...ranged, letters: ["G"] }), "case_search").countSql).toMatch(/\+program IN/);
+    expect(planList(q({ ...long, letters: ["G"] }), "case_search").countSql).not.toMatch(/\+program/);
     const n = (p: { countSql: string; countArgs: unknown[] }) => (db.prepare(p.countSql).get(...(p.countArgs as never[])) as { n: number }).n;
     expect(n(planList(ranged, "case_search"))).toBe(run(ranged).total);
   });

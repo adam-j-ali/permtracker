@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listFor } from "../engine";
-import { planFacets, planList, planOtherDate, RANGE_FETCH_MAX } from "../plan";
+import { countIn, planFacets, planList, planOtherDate, RANGE_FETCH_MAX, SLIM_MATCHES_MAX } from "../plan";
 import { EMPTY_QUERY, type SearchQuery, type Sort } from "../query";
 import { makeIndex, makeSortIndexes, type Row } from "./fixture";
 
@@ -75,7 +75,7 @@ describe("a filing range listed in the order of decisions", () => {
           const { plan, total } = await listFor(q, "case_search", read);
           const got = (await read(plan.sql, plan.args)).map((r) => r.case_number);
           expect(got, JSON.stringify([list, page])).toEqual(all.slice((page - 1) * 25, page * 25));
-          const n = total ?? Number((await read(plan.countSql, plan.countArgs))[0]!.n);
+          const n = total ?? countIn(plan, q, await read(plan.countSql, plan.countArgs));
           expect(n, JSON.stringify(list)).toBe(all.length);
         }
       }
@@ -88,7 +88,7 @@ describe("a filing range listed in the order of decisions", () => {
     expect(asked).toHaveLength(1);
     expect(asked[0]).toContain("case_search_daily");
     expect(total).not.toBeNull();
-    expect(pathOf(plan.sql, plan.args)).toMatch(/SEARCH case_search USING INDEX case_search_walk_filed \(filed_on>\? AND filed_on<\?\)/);
+    expect(pathOf(plan.sql, plan.args)).toMatch(/SEARCH case_search USING COVERING INDEX case_search_walk_filed \(filed_on>\? AND filed_on<\?\)/);
   });
 
   it("counts a withheld employer's cases the same through the daily counts as through the walk", async () => {
@@ -97,7 +97,7 @@ describe("a filing range listed in the order of decisions", () => {
       const q = { ...EMPTY_QUERY, ...list, sort: "decided-desc" as const, withheld: held };
       const { plan, total } = await listFor(q, "case_search", read);
       const walked = planList(q, "case_search");
-      const count = async (p: typeof plan) => Number((await read(p.countSql, p.countArgs))[0]!.n);
+      const count = async (p: typeof plan) => countIn(p, q, await read(p.countSql, p.countArgs));
       const n = total ?? (await count(plan));
       expect(n, JSON.stringify(list)).toBe(await count(walked));
       // A first letter leaves the withheld name's rows out; without one they stay, masked, and are counted.
@@ -108,12 +108,12 @@ describe("a filing range listed in the order of decisions", () => {
 
   it("answers the same without the date's index, naming none that isn't built", async () => {
     const bare = { case_search: new Set(["case_search_sort_employer"]) };
-    for (const sort of ["decided-desc", "employer-asc"] as const) {
+    for (const [sort, part] of [["decided-desc", "case_search_slim"], ["employer-asc", "INDEXED BY"]] as const) {
       const q = { ...EMPTY_QUERY, ...LISTS[0], sort, per: 100 };
       const kept = await listFor(q, "case_search", read);
       const soft = await listFor(q, "case_search", read, bare);
-      expect(kept.plan.sql).toContain("INDEXED BY");
-      expect(soft.plan.sql + soft.plan.countSql).not.toContain("INDEXED BY");
+      expect(kept.plan.sql).toContain(part);
+      expect(soft.plan.sql + soft.plan.countSql).not.toMatch(/INDEXED BY|_slim/);
       expect(await read(soft.plan.sql, soft.plan.args)).toEqual(await read(kept.plan.sql, kept.plan.args));
       expect(Number((await read(soft.plan.countSql, soft.plan.countArgs))[0]!.n)).toBe(kept.total);
     }
@@ -124,7 +124,8 @@ describe("a filing range listed in the order of decisions", () => {
     const other = planOtherDate(q, "case_search")!;
     expect(other.fits(500, null)).toBe(true);
     expect(other.fits(500, 200)).toBe(false);
-    expect(other.fits(RANGE_FETCH_MAX + 1, null)).toBe(false);
+    expect(other.fits(SLIM_MATCHES_MAX + 1, null)).toBe(false);
+    expect(planOtherDate(q, "case_search", new Set([other.index]))!.fits(RANGE_FETCH_MAX + 1, null)).toBe(false);
     expect(planOtherDate({ ...q, sort: "filed-desc" }, "case_search")).toBeNull();
     expect(planOtherDate({ ...q, employers: ["acme"] }, "case_search")).toBeNull();
     expect(planOtherDate({ ...q, filedFrom: null, filedTo: null }, "case_search")).toBeNull();
@@ -134,20 +135,19 @@ describe("a filing range listed in the order of decisions", () => {
 describe("a filing range in the order of names, and its chips", () => {
   const q = { ...EMPTY_QUERY, programs: ["perm" as const], ...DAY, sort: "employer-asc" as const, per: 25 };
 
-  it("reads and counts the range through its date", async () => {
+  it("reads the range through its date, and counts it from the daily counts", async () => {
     asked.length = 0;
     const { plan, total } = await listFor(q, "case_search", read);
     const all = whole(q, "employer COLLATE NOCASE ASC, case_number ASC");
     expect(total).toBe(all.length);
     expect((await read(plan.sql, plan.args)).map((r) => r.case_number)).toEqual(all.slice(0, 25));
     expect(pathOf(plan.sql, plan.args)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
-    expect(pathOf(plan.countSql, plan.countArgs)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
+    expect(plan.countSql).toContain("case_search_daily");
   });
 
-  it("counts the status and program chips through it too", () => {
-    for (const field of ["status_group", "program", "state"] as const) {
-      const f = planFacets(q, field, "case_search");
-      expect(pathOf(f.sql, f.args), field).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
-    }
+  it("counts the status and program chips there too, and the worksites through the date", () => {
+    for (const field of ["status_group", "program"] as const) expect(planFacets(q, field, "case_search").sql).toContain("case_search_daily");
+    const f = planFacets(q, "state", "case_search");
+    expect(pathOf(f.sql, f.args)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
   });
 });

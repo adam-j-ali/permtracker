@@ -159,7 +159,7 @@ const fromIndex = (r: SearchRow): FoundCase => ({
  */
 async function byFilingDates(program: FilingProgram, from: string, to: string): Promise<{ cases: FoundCase[]; matched: number }> {
   const query: SearchQuery = { ...EMPTY_QUERY, programs: INDEX_PROGRAMS[program], filedFrom: from, filedTo: to, per: FOUND_MAX };
-  const got = await searchCases(query, readIndex);
+  const got = await searchCases(query, readIndex, await builtFor(tablesFor(query)));
   return { cases: got.rows.map(fromIndex), matched: got.total };
 }
 

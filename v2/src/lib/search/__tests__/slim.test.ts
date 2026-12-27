@@ -3,37 +3,40 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import codes from "../../../../scripts/data/search_codes.json";
 import { chipCountsOf, searchCases, type Reader } from "../engine";
-import { countIn, planFacets, planList, planWordList, wordsInSlim, type FacetField } from "../plan";
+import { BROAD_ATTRS, planFacets, planList, slimLed, type FacetField, type SlimLead } from "../plan";
 import { EMPTY_QUERY, PROGRAMS, STATUS_GROUPS, type SearchQuery, type Sort } from "../query";
 import { makeIndex, type Row } from "./fixture";
 
 /**
- * The slim and counts tables (Dec 27 2026) against the cases themselves: whatever the words, filters, order and page,
- * reading through them gives the rows and the counts that reading every case gives. `NOTHING_BUILT` is the planner's
- * own way of reading the cases, before either table is there.
+ * The slim, counts and daily tables (Dec 27 2026) against the cases themselves: whatever finds the cases, and whatever
+ * the other filters, order and page, reading through them gives the rows and the counts that reading every case gives.
  */
 
-const NOTHING_BUILT: ReadonlySet<string> = new Set();
-const CASES = 400;
+/** The planner's own way of reading the cases, before any of the three is there. */
+const NOTHING_BUILT = { case_search: new Set<string>(), lca_search: new Set<string>() };
+/** Enough that a common visa and occupation match over BROAD_ATTRS, which is when the slim table is read whole. */
+const CASES = 3000;
 let db: DatabaseSync;
 
 /** Cases that share days (a page ends inside one), some with no filing or decision day, worksite, occupation or visa. */
 const rowsOf = (): Row[] =>
   Array.from({ length: CASES }, (_, i) => {
     const group = STATUS_GROUPS[i % 5]!;
-    const day = (n: number) => `2026-0${1 + (n % 3)}-${String(1 + (n % 9)).padStart(2, "0")}`;
+    const day = (n: number) => `202${4 + (n % 3)}-0${1 + (n % 4)}-${String(1 + (n % 9)).padStart(2, "0")}`;
     return {
-      program: (["perm", "pwd", "h2a", "cw1"] as const)[i % 4]!,
+      program: i % 17 === 0 ? "report" : (["perm", "pwd", "h2a", "cw1"] as const)[i % 4]!,
       case_number: `G-100-26${String(i % 90).padStart(3, "0")}-${String(900_000 - i * 37).padStart(6, "0")}`,
       status_group: group,
       filed_on: i % 23 === 0 ? null : day(i),
       decided_on: group === "waiting" ? null : day(i + 4),
       employer: i % 2 ? "Acme Corp" : "Beta LLC",
       employer_slug: i % 2 ? "acme-corp" : "beta-llc",
+      firm: i % 3 ? "Fragrant LLP" : null,
+      firm_slug: i % 3 ? "fragrant-llp" : null,
       job_title: i % 3 ? "Software Engineer" : "Farm Worker",
       state: i % 7 === 0 ? null : (["CA", "TX", "NOT IN USA"] as const)[i % 3]!,
       soc_group: i % 11 === 0 ? null : (["15-1252", "45-2092", "11-1021"] as const)[i % 3]!,
-      visa_class: i % 5 === 0 ? null : (["PERM", "H-1B"] as const)[i % 2]!,
+      visa_class: i % 13 === 0 ? null : (["PERM", "H-1B"] as const)[i % 2]!,
       sources: "live",
     };
   });
@@ -45,21 +48,48 @@ beforeAll(() => {
 afterAll(() => db.close());
 
 const q = (over: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, per: 25, ...over });
-const read = (plan: { sql: string; args: unknown[] }) => db.prepare(plan.sql).all(...(plan.args as string[])) as Record<string, unknown>[];
-const total = (plan: ReturnType<typeof planList>, asked: SearchQuery) => countIn(plan, asked, read({ sql: plan.countSql, args: plan.countArgs }));
+const read = (sql: string, args: readonly unknown[]) => db.prepare(sql).all(...(args as string[])) as Record<string, unknown>[];
+const reader: Reader = async (sql, args) => read(sql, args);
+const statements = async (ask: (r: Reader) => Promise<unknown>) => {
+  const seen: { sql: string; args: readonly unknown[]; kept: boolean }[] = [];
+  await ask(async (sql, args, _table, options) => (seen.push({ sql, args, kept: !!options?.kept }), read(sql, args)));
+  return seen;
+};
+
+/** A search's answer without `_part`, the column one plan orders its rows by and no page reads. */
+const answer = async (asked: SearchQuery, built?: typeof NOTHING_BUILT) => {
+  const got = await searchCases(asked, reader, built);
+  return { ...got, rows: got.rows.map((r) => ({ ...r, _part: undefined })) };
+};
 
 const WITHHELD = { employer: { slugs: ["beta-llc"], names: [] }, attorney: { slugs: [], names: [] } } as unknown as SearchQuery["withheld"];
-const FILTERS: Partial<SearchQuery>[] = [
-  {},
-  { programs: ["perm"] },
-  { programs: ["perm", "cw1"], groups: ["approved", "waiting"] },
-  { filedFrom: "2026-01-03", filedTo: "2026-02-05" },
-  { decidedFrom: "2026-02-01", programs: ["pwd", "perm"] },
-  { states: ["CA", "NOT IN USA"], socs: ["15-1252"] },
-  { visas: ["h-1b"], groups: ["denied"] },
-  { withheld: WITHHELD },
+/** Each search, and where its cases come from (slimLed): null when an index or a counts table holds all it tests. */
+const SEARCHES: [Partial<SearchQuery>, SlimLead | null][] = [
+  [{ text: "acme" }, "words"],
+  [{ text: "nobody" }, "words"],
+  [{ text: "engineer", programs: ["perm", "cw1"], groups: ["approved", "waiting"] }, "words"],
+  [{ text: "beta worker", filedFrom: "2025-01-03", filedTo: "2026-02-05" }, "words"],
+  [{ text: "engineer", states: ["CA", "NOT IN USA"], socs: ["15-1252"], withheld: WITHHELD }, "words"],
+  [{ text: "engineer", employers: ["acme-corp"], visas: ["h-1b"] }, "words"],
+  [{ employers: ["acme-corp"], programs: ["pwd"] }, "names"],
+  [{ employers: ["acme-corp", "beta-llc"], socs: ["45-2092"], decidedFrom: "2025-02-01" }, "names"],
+  [{ firms: ["fragrant-llp"], groups: ["denied", "approved"], states: ["TX"] }, "names"],
+  [{ employers: ["acme-corp"], firms: ["fragrant-llp"], filedTo: "2025-03-01" }, "names"],
+  [{ employers: ["acme-corp"], filedFrom: "2025-01-01" }, null],
+  [{ firms: ["fragrant-llp"], decidedTo: "2026-01-01" }, "names"],
+  [{ filedFrom: "2025-01-01", filedTo: "2025-12-31", decidedFrom: "2025-02-01", programs: ["perm"] }, "range"],
+  [{ filedFrom: "2024-01-01", decidedFrom: "2024-02-01", decidedTo: "2025-01-31", groups: ["approved"], visas: ["PERM"] }, "range"],
+  [{ filedFrom: "2024-01-01", decidedTo: "2026-03-01", programs: ["perm", "pwd"] }, "whole"],
+  [{ visas: ["PERM", "H-1B"], socs: ["15-1252", "45-2092", "11-1021"] }, "whole"],
+  [{ visas: ["PERM", "H-1B"], states: ["CA", "TX", "NOT IN USA"], filedFrom: "2024-01-02" }, "whole"],
+  [{ filedFrom: "2024-01-01", filedTo: "2026-02-28", programs: ["perm"], groups: ["approved"] }, null],
+  [{ filedTo: "2026-02-28", programs: ["pwd"], visas: ["PERM"] }, null],
+  [{ decidedFrom: "2025-02-01", visas: ["H-1B"] }, null],
+  [{ filedFrom: "2025-01-01", filedTo: "2025-02-28", socs: ["15-1252"] }, null],
+  [{ states: ["CA"], socs: ["15-1252"] }, null],
 ];
-const SORTS: Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc"];
+const SORTS: Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc", "employer-asc"];
+const CHIPS: FacetField[] = ["program", "status_group", "state", "soc_group", "visa_class"];
 
 describe("the slim table's numbers", () => {
   it("has one for every program DOL's cases have and every status group", () => {
@@ -68,75 +98,76 @@ describe("the slim table's numbers", () => {
   });
 });
 
-describe("a search of words read through the slim table", () => {
-  it("lists and counts the same cases, in the same order, as reading every case", () => {
-    for (const text of ["acme", "engineer", "beta worker", "nobody"]) {
-      for (const filters of FILTERS) {
-        for (const sort of SORTS) {
-          for (const page of [1, 2, 7, 90]) {
-            const asked = q({ text, sort, page, ...filters });
-            const slim = planWordList(asked, "case_search");
-            const whole = planList(asked, "case_search", false, false, false, false, NOTHING_BUILT);
-            const said = JSON.stringify({ text, filters, sort, page });
-            expect(whole.countSql, said).not.toMatch(/_slim/);
-            expect(read(slim), said).toEqual(read(whole));
-            expect(total(slim, asked), said).toBe(total(whole, asked));
-            expect(slim.refused, said).toEqual(whole.refused);
-          }
+describe("a search read through the slim, counts and daily tables", () => {
+  it("lists and counts the same cases, in the same order, as reading every case", async () => {
+    for (const [filters, lead] of SEARCHES) {
+      expect(slimLed(q(filters), "case_search"), JSON.stringify(filters)).toBe(lead);
+      expect(slimLed(q(filters), "case_search", NOTHING_BUILT.case_search)).toBeNull();
+      for (const sort of SORTS) {
+        for (const page of [1, 2, 7, 90]) {
+          const asked = q({ ...filters, sort, page });
+          expect(await answer(asked), JSON.stringify({ filters, sort, page })).toEqual(await answer(asked, NOTHING_BUILT));
         }
       }
     }
   });
 
   it("counts every chip as reading every case does", async () => {
-    const reader: Reader = async (sql, args) => read({ sql, args });
-    for (const filters of FILTERS) {
-      for (const field of ["program", "status_group", "state", "soc_group", "visa_class"] as FacetField[]) {
-        const asked = q({ text: "engineer", ...filters });
-        const chips = await chipCountsOf(asked, field, reader);
-        const whole = await chipCountsOf(asked, field, reader, { case_search: NOTHING_BUILT, lca_search: NOTHING_BUILT });
-        expect(planFacets(asked, field, "case_search").sql).toMatch(/_slim/);
-        expect(chips, JSON.stringify({ field, filters })).toEqual(whole);
+    for (const [filters] of SEARCHES) {
+      for (const field of CHIPS) {
+        expect(await chipCountsOf(q(filters), field, reader), JSON.stringify({ field, filters })).toEqual(await chipCountsOf(q(filters), field, reader, NOTHING_BUILT));
       }
     }
   });
 
-  it("opens only the page's own days, and leaves a filter it doesn't hold to the cases", async () => {
-    const opened: string[] = [];
-    const reader: Reader = async (sql, args) => (opened.push(sql), read({ sql, args }));
-    await searchCases(q({ text: "engineer", programs: ["perm"], filedFrom: "2026-01-01", filedTo: "2026-12-31" }), reader);
-    expect(opened.some((sql) => /FROM case_search WHERE/.test(sql))).toBe(false);
-    for (const other of [{ wageMin: 1 }, { employers: ["acme-corp"] }, { statuses: ["CERTIFIED"] }, { letters: ["A"] }, { sources: ["live"] }] as Partial<SearchQuery>[]) {
-      expect(wordsInSlim(q({ text: "engineer", ...other }), "case_search"), JSON.stringify(other)).toBe(false);
+  it("opens no case but the page's own", async () => {
+    // A read of the cases that neither cuts a page nor asks an index for row ids alone.
+    const opens = ({ sql }: { sql: string }) => /FROM case_search (?:INDEXED BY \w+ )?WHERE/.test(sql) && !/SELECT rowid AS id FROM case_search/.test(sql) && !/LIMIT/.test(sql);
+    for (const [filters] of SEARCHES.filter(([f, lead]) => lead !== null && !f.withheld)) {
+      const seen = await statements((r) => searchCases(q(filters), r));
+      expect(seen.filter(opens), JSON.stringify(filters)).toEqual([]);
     }
-    expect(wordsInSlim(q({ text: "engineer" }), "case_search", NOTHING_BUILT)).toBe(false);
   });
 
   it("answers a search page's list, program chips and status chips from one count", async () => {
-    const counts: string[] = [];
-    const reader: Reader = async (sql, args, _table, options) => (options?.kept && /GROUP BY 1, 2$/.test(sql) ? counts.push(JSON.stringify([sql, args])) : 0, read({ sql, args }));
     const asked = q({ text: "engineer", programs: ["perm"], groups: ["approved"] });
-    await searchCases(asked, reader);
-    await chipCountsOf(asked, "program", reader);
-    await chipCountsOf(asked, "status_group", reader);
-    // The LCAs' half is asked for the program chips alone, since the list and the statuses are PERM's.
-    expect(new Set(counts.filter((c) => c.includes("case_search_text"))).size).toBe(1);
+    const seen = await statements(async (r) => {
+      await searchCases(asked, r);
+      await chipCountsOf(asked, "program", r);
+      await chipCountsOf(asked, "status_group", r);
+    });
+    const counts = seen.filter((s) => s.sql.endsWith("GROUP BY 1, 2") && s.sql.includes("case_search_text"));
+    expect(counts.length).toBe(3);
+    expect(counts.every((s) => s.kept)).toBe(true);
+    expect(new Set(counts.map((s) => JSON.stringify([s.sql, s.args]))).size).toBe(1);
+  });
+
+  it("leaves a search with a filter it doesn't hold, and a rare attribute, to the cases' own indexes", async () => {
+    for (const other of [{ wageMin: 1 }, { statuses: ["CERTIFIED"] }, { letters: ["A"] }, { sources: ["live"] }, { numbers: ["G-100-26001-000001"] }] as Partial<SearchQuery>[]) {
+      expect(slimLed(q({ text: "engineer", ...other }), "case_search"), JSON.stringify(other)).toBeNull();
+      expect(slimLed(q({ employers: ["acme-corp"], programs: ["perm"], ...other }), "case_search"), JSON.stringify(other)).toBeNull();
+    }
+    const rare = q({ visas: ["PERM"], socs: ["11-1021"] });
+    const held = read("SELECT COUNT(*) AS n FROM case_search WHERE visa_class = 'PERM' AND soc_group = '11-1021'", []);
+    expect(Number(held[0]!.n)).toBeLessThan(BROAD_ATTRS);
+    const seen = await statements((r) => searchCases(rare, r));
+    expect(seen.some((s) => s.sql.includes("case_search_slim"))).toBe(false);
   });
 });
 
-describe("a search the counts table holds", () => {
-  it("counts a visa's cases, and its chips, as reading every case does", () => {
-    for (const filters of [{ visas: ["PERM"] }, { visas: ["PERM", "H-1B"], programs: ["pwd"] }, { visas: ["H-1B"], groups: ["approved"] }] as Partial<SearchQuery>[]) {
-      const asked = q(filters);
-      const plan = planList(asked, "case_search");
-      const whole = planList(asked, "case_search", false, false, false, false, NOTHING_BUILT);
-      expect(plan.countSql).toMatch(/case_search_counts/);
-      expect(whole.countSql).not.toMatch(/case_search_counts/);
-      expect(total(plan, asked)).toBe(total(whole, asked));
+describe("a search a counts table holds", () => {
+  it("counts a visa's cases, a range's and their chips from it", () => {
+    const table = (filters: Partial<SearchQuery>) => (filters.filedFrom || filters.filedTo ? /FROM case_search_daily/ : /FROM case_search_counts/);
+    for (const filters of [
+      { visas: ["PERM"] },
+      { visas: ["PERM", "H-1B"], programs: ["pwd"] },
+      { filedFrom: "2024-02-01", programs: ["perm"] },
+      { filedFrom: "2024-02-01", filedTo: "2026-01-31", programs: ["pwd"], visas: ["PERM"], groups: ["approved"] },
+    ] as Partial<SearchQuery>[]) {
+      expect(planList(q(filters), "case_search").countSql).toMatch(table(filters));
+      if (filters.visas) expect(planList(q(filters), "case_search", false, false, false, false, NOTHING_BUILT.case_search).countSql).not.toMatch(/_daily|_counts/);
       for (const field of ["program", "status_group", "visa_class"] as FacetField[]) {
-        const chips = planFacets(asked, field, "case_search");
-        expect(chips.sql).toMatch(/case_search_counts/);
-        expect(read(chips)).toEqual(read(planFacets(asked, field, "case_search", NOTHING_BUILT)));
+        expect(planFacets(q(filters), field, "case_search").sql).toMatch(table(filters));
       }
     }
   });

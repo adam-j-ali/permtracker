@@ -799,9 +799,9 @@ COUNTED_BY: dict[str, tuple[str, ...]] = {
 COUNT_TRIGGERS = ("cnt_ai", "cnt_ad", "cnt_au")
 
 
-def counted_values(table: str, row: str) -> str:
-    """A row's own value of each COUNTED_BY column; one it doesn't have counts as '', since a key can't match a null."""
-    return ", ".join(f"COALESCE({row}.{c}, '')" for c in COUNTED_BY[table])
+def tally_values(by: tuple[str, ...], row: str) -> str:
+    """A row's own value of each column a tally counts by; one it doesn't have counts as '', since a key can't match a null."""
+    return ", ".join(f"COALESCE({row}.{c}, '')" for c in by)
 
 
 def counts_ddl(table: str) -> list[str]:
@@ -810,9 +810,9 @@ def counts_ddl(table: str) -> list[str]:
     disagree with the list beside it. Writes are UPSERTs, so an update fires the update trigger."""
     by = COUNTED_BY[table]
     key = ", ".join(by)
-    up = (f"INSERT INTO {table}_counts ({key}, n) VALUES ({counted_values(table, 'new')}, 1) "
+    up = (f"INSERT INTO {table}_counts ({key}, n) VALUES ({tally_values(by, 'new')}, 1) "
           f"ON CONFLICT({key}) DO UPDATE SET n = n + 1")
-    down = f"UPDATE {table}_counts SET n = n - 1 WHERE ({key}) = ({counted_values(table, 'old')})"
+    down = f"UPDATE {table}_counts SET n = n - 1 WHERE ({key}) = ({tally_values(by, 'old')})"
     moved = " OR ".join(f"old.{c} IS NOT new.{c}" for c in by)
     on_insert, on_delete, on_update = (f"{table}_{t}" for t in COUNT_TRIGGERS)
     return [
@@ -834,7 +834,7 @@ def build_counts(db, table: str, log=print) -> None:
                    stmt(f"DROP TABLE IF EXISTS {table}_counts"),
                    stmt(f"CREATE TABLE {table}_counts ({', '.join(f'{c} TEXT NOT NULL' for c in by)}, "
                         f"n INTEGER NOT NULL, PRIMARY KEY ({', '.join(by)}))"),
-                   stmt(f"INSERT INTO {table}_counts ({', '.join(by)}, n) SELECT {counted_values(table, table)}, COUNT(*) "
+                   stmt(f"INSERT INTO {table}_counts ({', '.join(by)}, n) SELECT {tally_values(by, table)}, COUNT(*) "
                         f"FROM {table} GROUP BY {', '.join(str(i + 1) for i in range(len(by)))}"),
                    *(stmt(s) for s in counts_ddl(table))], per_request=20, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
@@ -900,45 +900,58 @@ RETIRED_INDEXES = ("filed", "decided", "soc_prog_grp", "visa_prog_grp")
 
 # The two days a chart counts by: the filing day and the decision day.
 DAILY_LENSES = (("filed", "filed_on"), ("decided", "decided_on"))
+DAILY_TRIGGERS = ("day_ai", "day_ad", "day_au")
+
+
+def daily_by(table: str) -> tuple[str, ...]:
+    """What a day's cases are counted by: the program and status group, and a DOL case's visa class (Dec 27 2026: the
+    PERM wage requests of a range, up to 12.6 s through the cases)."""
+    return ("program", "status_group") if table == RECEIPT_TABLE else ("program", "status_group", "visa_class")
 
 
 def daily_ddl(table: str) -> list[str]:
-    """The table's cases counted by program, filing or decision day and status group, kept exact by three triggers
-    (Dec 2 2026: the step pages chart a program by day, week, month, quarter or year from these few thousand rows).
-    Each write is an UPSERT, so an update fires the update trigger."""
+    """The table's cases counted by filing or decision day and daily_by, kept exact by three triggers (Dec 2 2026: the
+    step pages chart a program by day, week, month, quarter or year from these few thousand rows). Each write is an
+    UPSERT, so an update fires the update trigger."""
+    by = daily_by(table)
+    key = f"lens, day, {', '.join(by)}"
+
     def up(lens: str, col: str) -> str:
-        return (f"INSERT INTO {table}_daily (program, lens, day, status_group, n) SELECT new.program, '{lens}', new.{col}, "
-                f"new.status_group, 1 WHERE new.{col} IS NOT NULL "
-                "ON CONFLICT(program, lens, day, status_group) DO UPDATE SET n = n + 1")
+        return (f"INSERT INTO {table}_daily ({key}, n) SELECT '{lens}', new.{col}, {tally_values(by, 'new')}, 1 "
+                f"WHERE new.{col} IS NOT NULL ON CONFLICT({key}) DO UPDATE SET n = n + 1")
 
     def down(lens: str, col: str) -> str:
-        return (f"UPDATE {table}_daily SET n = n - 1 WHERE program = old.program AND lens = '{lens}' AND day = old.{col} "
-                "AND status_group = old.status_group")
+        return (f"UPDATE {table}_daily SET n = n - 1 WHERE lens = '{lens}' AND day = old.{col} "
+                f"AND ({', '.join(by)}) = ({tally_values(by, 'old')})")
     ups = "; ".join(up(lens, col) for lens, col in DAILY_LENSES)
     downs = "; ".join(down(lens, col) for lens, col in DAILY_LENSES)
+    read = (*by, *(col for _, col in DAILY_LENSES))
+    on_insert, on_delete, on_update = (f"{table}_{t}" for t in DAILY_TRIGGERS)
     return [
-        f"CREATE TRIGGER IF NOT EXISTS {table}_day_ai AFTER INSERT ON {table} BEGIN {ups}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_day_ad AFTER DELETE ON {table} BEGIN {downs}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_day_au AFTER UPDATE OF program, status_group, filed_on, decided_on ON {table} "
-        "WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group "
-        "OR old.filed_on IS NOT new.filed_on OR old.decided_on IS NOT new.decided_on "
-        f"BEGIN {downs}; {ups}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_insert} AFTER INSERT ON {table} BEGIN {ups}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_delete} AFTER DELETE ON {table} BEGIN {downs}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {on_update} AFTER UPDATE OF {', '.join(read)} ON {table} "
+        f"WHEN {' OR '.join(f'old.{c} IS NOT new.{c}' for c in read)} BEGIN {downs}; {ups}; END",
     ]
 
 
 def build_daily(db, table: str, log=print) -> None:
-    """Make, fill and connect the daily table in one transaction, so no write lands between the count and its
-    triggers. A table that already has it is left alone."""
-    if table_exists(db, f"{table}_daily"):
+    """Make, fill and connect the daily table, as build_counts does its own: in one transaction, a table that counts by
+    fewer columns replaced in it, one that already counts by daily_by left alone."""
+    by = daily_by(table)
+    if set(by) <= table_columns(db, f"{table}_daily"):
         return
     t = time.time()
-    fills = [stmt(f"INSERT INTO {table}_daily (program, lens, day, status_group, n) SELECT program, '{lens}', {col}, "
-                  f"status_group, COUNT(*) FROM {table} WHERE {col} IS NOT NULL GROUP BY program, {col}, status_group")
+    key = f"program, lens, day, {', '.join(c for c in by if c != 'program')}"
+    fills = [stmt(f"INSERT INTO {table}_daily (lens, day, {', '.join(by)}, n) SELECT '{lens}', {col}, "
+                  f"{tally_values(by, table)}, COUNT(*) FROM {table} WHERE {col} IS NOT NULL "
+                  f"GROUP BY {', '.join(str(i + 2) for i in range(len(by) + 1))}")
              for lens, col in DAILY_LENSES]
-    run_stmts(db, [stmt(f"CREATE TABLE {table}_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, "
-                        "status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) "
-                        "WITHOUT ROWID"),
-                   *fills, *(stmt(s) for s in daily_ddl(table))], per_request=10, one_commit=True)
+    run_stmts(db, [*(stmt(f"DROP TRIGGER IF EXISTS {table}_{name}") for name in DAILY_TRIGGERS),
+                   stmt(f"DROP TABLE IF EXISTS {table}_daily"),
+                   stmt(f"CREATE TABLE {table}_daily (lens TEXT NOT NULL, day TEXT NOT NULL, "
+                        f"{', '.join(f'{c} TEXT NOT NULL' for c in by)}, n INTEGER NOT NULL, PRIMARY KEY ({key})) WITHOUT ROWID"),
+                   *fills, *(stmt(s) for s in daily_ddl(table))], per_request=20, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_daily made, filled and connected")
 
 

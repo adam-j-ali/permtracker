@@ -684,21 +684,23 @@ def check_daily_table() -> None:
     """Dec 2 2026: the step pages' charts count cases by day, filed or decided, by program and status. Each half keeps
     those counts in its daily table, exact after every write, so a chart of a program reads a few thousand rows."""
     def daily(ix, table: str) -> dict:
-        return {tuple(r[:4]): r[4] for r in ix.execute(
-            f"SELECT program, lens, day, status_group, n FROM {table}_daily WHERE n > 0")}
+        key = f"lens, day, {', '.join(bci.daily_by(table))}"
+        return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, n FROM {table}_daily WHERE n > 0")}
 
     def truth(ix, table: str) -> dict:
-        out = {}
-        for lens, col in (("filed", "filed_on"), ("decided", "decided_on")):
-            for p, d, g, n in ix.execute(f"SELECT program, {col}, status_group, COUNT(*) FROM {table} "
-                                         f"WHERE {col} IS NOT NULL GROUP BY 1, 2, 3"):
-                out[(p, lens, d, g)] = n
-        return out
+        by = ", ".join(f"COALESCE({c}, '')" for c in bci.daily_by(table))
+        return {(lens, *r[:-1]): r[-1] for lens, col in bci.DAILY_LENSES for r in ix.execute(
+            f"SELECT {col}, {by}, COUNT(*) FROM {table} WHERE {col} IS NOT NULL GROUP BY {col}, {by}")}
     db = seeded()
     run(db)
-    code, _ = run(db, "--indexes")
     ix = db.search.conn
-    check("--indexes counts each half by program, day and status, filed and decided",
+    # A daily table as builds before Dec 27 2026 made it, without the visa class.
+    with ix:
+        ix.execute("CREATE TABLE case_search_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT "
+                   "NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID")
+        ix.execute("CREATE TRIGGER case_search_day_ad AFTER DELETE ON case_search BEGIN UPDATE case_search_daily SET n = 0; END")
+    code, _ = run(db, "--indexes")
+    check("--indexes counts each half by day, program, status and visa, filed and decided, an older table replaced",
           (code, daily(ix, "case_search"), daily(ix, "lca_search")), (0, truth(ix, "case_search"), truth(ix, "lca_search")))
     check("and the counts aren't empty", len(daily(ix, "case_search")) > 3, True)
     m = db.main.conn
@@ -711,8 +713,8 @@ def check_daily_table() -> None:
     check("a decision, a status that moved and a case that went keep them exact", daily(ix, "case_search"),
           truth(ix, "case_search"))
     with ix:
-        ix.execute("UPDATE case_search SET filed_on = '2026-02-02' WHERE case_number = 'G-100-26001-000004'")
-    check("a filing day corrected keeps them exact", daily(ix, "case_search"), truth(ix, "case_search"))
+        ix.execute("UPDATE case_search SET filed_on = '2026-02-02', visa_class = 'L-1' WHERE case_number = 'G-100-26001-000004'")
+    check("a filing day and a visa corrected keep them exact", daily(ix, "case_search"), truth(ix, "case_search"))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, daily(ix, "case_search")), (0, truth(ix, "case_search")))
 

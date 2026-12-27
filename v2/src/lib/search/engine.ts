@@ -23,6 +23,9 @@ import {
   facetHere,
   idOf,
   listedSort,
+  attributesOf,
+  countedInSlim,
+  onlyProgram,
   planAttributeCount,
   planFacets,
   planList,
@@ -30,15 +33,18 @@ import {
   planOtherDate,
   planSeries,
   planWordCount,
-  planWordList,
+  planSlimFacets,
+  planSlimList,
   RANGE_FETCH_MAX,
   rangeRowids,
   sortedHere,
   sortKeyOf,
-  SLIM_WORDS_MAX,
+  SLIM_MATCHES_MAX,
+  slimLed,
+  socWithVisa,
+  type SlimLead,
   sortRefusal,
   tablesFor,
-  wordsInSlim,
   type FacetField,
   type IndexTable,
   type Lens,
@@ -212,8 +218,16 @@ function broadWordsIn(q: SearchQuery, table: IndexTable, read: Reader): Promise<
 async function broadAttrsIn(q: SearchQuery, table: IndexTable, read: Reader): Promise<boolean> {
   const count = planAttributeCount(q, table);
   if (!count) return false;
-  const got = await read(count.sql, count.args, table);
+  const got = await read(count.sql, count.args, table, { kept: true });
   return num(got[0]?.n ?? 0) > BROAD_ATTRS;
+}
+
+/** How the slim table answers a search (plan.ts slimLed), read whole only for attributes that many cases have. */
+async function slimLead(q: SearchQuery, table: IndexTable, read: Reader, built?: IndexNames, field?: FacetField): Promise<SlimLead | null> {
+  const lead = slimLed(q, table, built?.[table], field);
+  if (lead !== "whole") return lead;
+  const attributes = attributesOf(q, field);
+  return planAttributeCount(attributes, table) && !(await broadAttrsIn(attributes, table, read)) ? null : lead;
 }
 
 /** Whether anything but the words narrows the search (paging and sort narrow nothing, nor do the courts' picks). */
@@ -274,10 +288,12 @@ export async function listFor(
   built?: IndexNames,
 ): Promise<{ plan: ListPlan; total: number | null }> {
   const q = forTable(asked, table);
+  const names = built?.[table];
+  const lead = await slimLead(q, table, read, built);
+  const counted = (plan: ListPlan): ListPlan => (lead ? countedInSlim(plan, q, table) : plan);
   if (bySortIndex(q, table)) {
     // Counted first, through the filters' own indexes: the count says whether the matches are few enough to sort.
-    const names = built?.[table];
-    const fetched = planList(q, table, false, false, false, false, names);
+    const fetched = counted(planList(q, table, false, false, false, false, names));
     const total = await readCount(fetched, q, table, read);
     // A short range's cases lie near each other in the file, so many more are fetched and sorted: a walk of a column
     // that few of them have reads it whole (Dec 25 2026, live: a month of LCAs too new for DOL to have published a wage).
@@ -287,22 +303,23 @@ export async function listFor(
     if (walk && names && !sortWalkBuilt(q, table, names)) throw new SortNotBuilt(SORT_NOT_BUILT);
     return { plan: walk ? planList(q, table, false, false, false, true, names) : fetched, total };
   }
-  const other = planOtherDate(q, table);
-  if (other && (built?.[table]?.has(other.index) ?? true)) {
+  const other = planOtherDate(q, table, names);
+  if (other && (names?.has(other.index) ?? true)) {
     const got = (await read(other.days.sql, other.days.args, table))[0];
     const n = num(got?.n ?? 0);
     if (other.fits(n, got?.own === null || got?.own === undefined ? null : num(got.own))) return { plan: other.plan, total: other.exact ? n : null };
   }
-  // Words with the filters the slim table holds, unless they match so many cases that walking the dates finds a page sooner.
-  if (wordsInSlim(q, table, built?.[table]) && !(await wordsOver(q, table, SLIM_WORDS_MAX, read))) return { plan: planWordList(q, table), total: null };
+  // An employer's or a firm's cases, an occupation's with a visa (rare ones lie far down the dates), or the words',
+  // unless they match so many that walking the dates finds a page sooner.
+  const slim = lead === "names" || (lead === "whole" && socWithVisa(q)) || (lead === "words" && !(await wordsOver(q, table, SLIM_MATCHES_MAX, read)));
+  if (slim) return { plan: planSlimList(q, table), total: null };
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
-  const parts = built?.[table];
-  if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs, words, false, parts), total: null };
-  const walked = planList(q, table, true, attrs, true, false, parts);
+  if (!words || !narrowedBeyondWords(q)) return { plan: counted(planList(q, table, words, attrs, words, false, names)), total: null };
+  const walked = counted(planList(q, table, true, attrs, true, false, names));
   const total = await readCount(walked, q, table, read);
   // Few: the filter's own index leads and the words test each case it reads (Dec 2 2026, live: "amazon" with H-2A,
   // 0.12 s; fetched through the words' 67,297 matches, 21 s).
-  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false, false, parts), total };
+  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false, false, names), total };
 }
 
 /** How many cases a list's own search matches in `table`. */
@@ -472,13 +489,13 @@ export async function seriesOf(asked: SearchQuery, grain: Grain, lens: Lens, rea
 
 /**
  * The search page's chip counts: facetsOf, except a field other than program over words alone that match more than
- * SLIM_WORDS_MAX cases in a table, which isn't counted (null: the chips show no numbers). Grouping those matches ran
+ * SLIM_MATCHES_MAX cases in a table, which isn't counted (null: the chips show no numbers). Grouping those matches ran
  * past the 20 s limit (Dec 8 2026, live: 220 such chips in a day); the program chip, which gives the page its total,
  * is always counted.
  */
 export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Reader, built?: IndexNames): Promise<{ value: string; n: number }[] | null> {
   if (field !== "program" && q.text && countsOnly({ ...q, text: null })) {
-    for (const table of tablesFor(q)) if (await wordsOver(q, table, SLIM_WORDS_MAX, read)) return null;
+    for (const table of tablesFor(q)) if (await wordsOver(q, table, SLIM_MATCHES_MAX, read)) return null;
   }
   return facetsOf(q, field, read, built);
 }
@@ -507,8 +524,10 @@ export async function facetsOf(asked: SearchQuery, field: FacetField, read: Read
   // A table whose cases don't have the field (a receipt's worksite) is never asked.
   // Read side by side: the LCAs have a database of their own.
   const countedIn = async (table: IndexTable) => {
-    const broad = wordsInSlim(q, table, built?.[table]) && (await wordsOver(q, table, SLIM_WORDS_MAX, read));
-    const plan = planFacets(q, field, table, built?.[table], broad);
+    const lead = await slimLead(q, table, read, built, field);
+    // Common words alone, in a table of one program, count themselves.
+    const alone = lead === "words" && onlyProgram(table) !== null && countsOnly({ ...q, text: null, programs: [] }) && !q.groups.length && (await wordsOver(q, table, SLIM_MATCHES_MAX, read));
+    const plan: { sql: string; args: (string | number)[]; cells?: true } = lead && !alone ? planSlimFacets(q, field, table) : planFacets(q, field, table, built?.[table]);
     const got = await read(plan.sql, plan.args, table, { kept: plan.cells });
     return plan.cells ? cellsKept(wordCells(got), q, field).map((c) => ({ value: field === "program" ? c.program : c.status_group, n: c.n })) : got;
   };
