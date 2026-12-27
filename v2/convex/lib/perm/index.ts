@@ -778,6 +778,8 @@ export {
   isFilingOpening,
   daysBetween,
   getTodayISO,
+  // What a weekend or holiday on the I-140's last day is worth
+  i140LastDayNote,
   // One input builder for every surface
   buildDeadlineInput,
   type LooseDeadlineCaseData,

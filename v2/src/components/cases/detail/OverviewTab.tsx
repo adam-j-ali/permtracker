@@ -209,6 +209,7 @@ export function OverviewTab({
                 </div>
               ) : null}
             </div>
+            {nextDeadline?.note ? <p className="border border-t-0 border-border bg-card px-5 py-3 text-base">{keepWhole(nextDeadline.note)}</p> : null}
             {isNextUpExpanded && canExpand ? (
               <div className="border border-t-0 border-border bg-card p-4">
                 <QuickEditFields
