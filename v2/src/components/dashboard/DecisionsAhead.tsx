@@ -15,7 +15,6 @@ import { useStepFiguresFor } from "@/hooks/useStepFigures";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { needsStepFigures, type RoadWindow } from "@/lib/caseRoadView";
 import { decisionsAhead, decisionsAnswer, decisionScale, type DecisionAhead, type DecisionScale } from "@/lib/cases/decisionsAhead";
-import { pastDol, waitsOnDol } from "@/lib/dolWait";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { readerToday } from "@/lib/readerToday";
@@ -127,7 +126,7 @@ function DecisionsList({ rows }: { rows: readonly WaitingCase[] }): ReactNode {
   const withVisa = useVisaCurrent(rows);
   const figuresOf = useStepFiguresFor(rows.filter((c) => needsStepFigures(c)));
   const list = decisionsAhead(rows.map((c) => withVisa(c)), corpus, figuresOf, today);
-  const unread = corpus === null && rows.some((c) => waitsOnDol({ ...c, pastDol: pastDol(c) }));
+  const unread = corpus === null && rows.some((c) => c.atDol);
   if (list.length === 0 && !unread) return null;
   const shown = all ? list : list.slice(0, SHOWN);
   const windows = shown.flatMap((d) => d.w ?? []);

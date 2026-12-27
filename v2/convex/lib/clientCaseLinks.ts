@@ -10,6 +10,7 @@ import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
 import { clientSuggestsOpen } from "./suggestedDates";
+import { pickFields } from "./pickFields";
 import { MS_PER_DAY } from "./time";
 import { namedRfeForm, requestNoticeOf, type RequestNotice, type RfeEntryForm } from "./perm/rfeForms";
 import { hasNoGreenCard, isAsylum, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails, type GreenCardFields } from "./perm/greenCard";
@@ -434,12 +435,7 @@ function recruitmentMethods(methods: Doc<"cases">["additionalRecruitmentMethods"
  * asylum is never named to anyone else).
  */
 export function clientCaseView(c: Doc<"cases">): ClientCaseView {
-  const out: Record<string, unknown> = {};
-  for (const field of CLIENT_CASE_FIELDS) {
-    const value = c[field];
-    // An absent field stays absent: undefined isn't a value Convex sends.
-    if (value !== undefined) out[field] = value;
-  }
+  const out: Record<string, unknown> = pickFields(c, CLIENT_CASE_FIELDS);
   out.rfiEntries = requestEntries(c.rfiEntries);
   out.rfeEntries = requestEntries(c.rfeEntries);
   out.additionalRecruitmentMethods = recruitmentMethods(c.additionalRecruitmentMethods);

@@ -1,5 +1,6 @@
 import { expect, test, describe } from "vitest";
 import { api } from "./_generated/api";
+import { WAITING_CASE_FIELDS } from "./lib/waitingCase";
 import { createTestContext, createAuthenticatedContext, setupSchedulerTests, finishScheduledFunctions, advanceTime, resetRateLimit } from "../test-utils/convex";
 import { fixtures, daysFromNow, daysAgo } from "../test-utils/dashboard-fixtures";
 
@@ -591,8 +592,23 @@ describe("dashboard.getWaitingCases", () => {
 
     const rows = await auth.query(api.dashboard.getWaitingCases, {});
     expect(rows.map((r) => r.employerName)).toEqual(["Waiting LLC"]);
-    expect(rows[0]).not.toHaveProperty("employerFein");
-    expect(rows[0]).not.toHaveProperty("notes");
+    expect(Object.keys(rows[0]!).filter((k) => !(WAITING_CASE_FIELDS as readonly string[]).includes(k)).sort()).toEqual(["_id", "atDol", "rfeEntries", "steps"]);
+  });
+
+  test("gives a spouse's I-485 the main case's category and priority date, and nothing else of that case", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    const add = (employerName: string) => auth.mutation(api.cases.create, { ...fixtures.pwd.pwdWorking(), employerName });
+    const [main, spouse] = [await add("Main LLC"), await add("Spouse LLC")];
+    await finishScheduledFunctions(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(main, { ebCategory: "EB-2", eta9089FilingDate: "2024-02-05", i140ReceiptNumber: "LIN3512345678" });
+      await ctx.db.patch(spouse, { derivative: true, householdOf: main, householdRole: "spouse", i485FilingDate: daysAgo(40) });
+    });
+    const rows = await auth.query(api.dashboard.getWaitingCases, {});
+    const row = rows.find((r) => r._id === spouse);
+    expect(row).toMatchObject({ ebCategory: "EB-2", mainPriorityDate: "2024-02-05", atDol: false });
+    expect(JSON.stringify(row)).not.toMatch(/Main LLC|LIN35|householdOf/);
   });
 
   test("leaves out a closed case, the sample and a duplicate, which wait on nothing", async () => {

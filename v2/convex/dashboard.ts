@@ -26,8 +26,7 @@ import {
 import { easternDay } from "./lib/time";
 import { lastStepOf } from "./lib/lastStep";
 import { readWithMainFacts } from "./lib/derivativeRead";
-import { needsStepFigures } from "../src/lib/caseRoadView";
-import { pastDol, waitsOnDol } from "../src/lib/dolWait";
+import { waitingCaseRow, waitsOnDecision } from "./lib/waitingCase";
 import { loggers } from "./lib/logging";
 import { hasRecruitmentStep } from "./lib/perm/recruitment/isRecruitmentComplete";
 
@@ -129,7 +128,7 @@ export const getDeadlines = query({
 /**
  * The cases waiting on a decision the app can date: a wage request or a PERM at DOL, a petition, an I-485 or a road's own
  * request at USCIS. The dashboard dates each in the browser by the case page's own rule (src/lib/cases/decisionsAhead.ts),
- * so this sends the case's facts and no day of its own. The sample and a duplicate wait on nothing.
+ * so this sends what that rule reads (WAITING_CASE_FIELDS) and no day of its own. The sample and a duplicate wait on nothing.
  */
 export const getWaitingCases = query({
   args: {},
@@ -137,11 +136,7 @@ export const getWaitingCases = query({
     const userId = await getCurrentUserIdOrNull(ctx);
     if (userId === null) return [];
     const active = (await readUserCases(ctx, userId)).cases.filter((c) => c.caseStatus !== "closed" && !c.isSample && !c.duplicateOf);
-    const waiting = active.filter((c) => waitsOnDol({ ...c, pastDol: pastDol(c) }) || needsStepFigures(c));
-    return (await readWithMainFacts(ctx, waiting)).map(({ employerFein: _fein, notes: _notes, ...c }) => {
-      const ownTitle = unnamedRowName(c, active);
-      return { ...c, ...(ownTitle ? { ownTitle } : {}) };
-    });
+    return (await readWithMainFacts(ctx, active.filter(waitsOnDecision))).map((c) => waitingCaseRow(c, active));
   },
 });
 

@@ -6,10 +6,13 @@
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
-import { caseRoadView, roadEstimateWindow, type RoadWindow } from "@/lib/caseRoadView";
+import { roadEstimateWindow, type RoadViewStep, type RoadWindow } from "@/lib/caseRoadView";
 import { stepEnd, windowBrief } from "@/lib/greenCard/answer";
 import { daysBetween } from "@convex/lib/time";
 import { MONTH_ABBR, monthTick, shiftMonth, shortDate } from "@convex/lib/months";
+
+/** A case as dashboard.getWaitingCases sends it (convex/lib/waitingCase.ts), as far as its days go. */
+export type DatedCase = CaseStepCase & { atDol: boolean; steps: readonly Pick<RoadViewStep, "id" | "name" | "state">[] };
 
 export interface DecisionAhead<T> {
   c: T;
@@ -43,7 +46,7 @@ export function longWait(e: CaseStepResult): string | null {
 /** The day a decision is listed by: its likeliest, else the last of its likely days. */
 const listedBy = (w: RoadWindow | null): string => w?.likely ?? w?.to ?? "";
 
-export function decisionsAhead<T extends CaseStepCase & Record<string, unknown>>(
+export function decisionsAhead<T extends DatedCase>(
   rows: readonly T[],
   corpus: AppCaseCorpus | null,
   figuresOf: (c: T) => StepFiguresPayload | null,
@@ -51,18 +54,17 @@ export function decisionsAhead<T extends CaseStepCase & Record<string, unknown>>
 ): DecisionAhead<T>[] {
   const out: DecisionAhead<T>[] = [];
   for (const c of rows) {
-    const e = caseStepEstimate(caseStepInputOf(c, corpus, today));
-    const road = caseRoadView(c as never);
+    const e: CaseStepResult = c.atDol ? caseStepEstimate(caseStepInputOf(c, corpus, today)) : { step: null };
     if (e.step === "perm" && e.perm.estimate?.kind === "no-date") {
       const long = longWait(e);
       if (long) {
-        const name = road.find((s) => s.id === "perm")?.name ?? "PERM";
+        const name = c.steps.find((s) => s.id === "perm")?.name ?? "PERM";
         out.push({ c, agency: "DOL", what: stepEnd("perm", name), when: LONG, w: null, long });
       }
       continue;
     }
-    const w = roadEstimateWindow(e, figuresOf(c), c as never);
-    const step = w ? road.find((s) => s.id === w.step) : undefined;
+    const w = roadEstimateWindow(e, figuresOf(c), c as never, Object.fromEntries(c.steps.map((s) => [s.id, s.state])));
+    const step = w ? c.steps.find((s) => s.id === w.step) : undefined;
     if (!w || !step) continue;
     const over = w.to < today;
     // A window that has passed is said only while the case is still at that step, as the calendar says it.
