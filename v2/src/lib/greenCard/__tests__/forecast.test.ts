@@ -85,7 +85,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(h.next.map((s) => [s.label, s.window])).toEqual([
       ["Visa availability", "December 2028"],
       ["I-485 or consulate", "June to November 2029"],
-      ["The card", "June to November 2029"],
+      ["Green card", "June to November 2029"],
     ]);
     expect(h.next[0]!.note).toBe("The cutoff's measured pace");
     expect(h.next[1]!.note).toBe("USCIS's employment-based medians, the last four quarters");
@@ -143,7 +143,7 @@ describe("a window for the step the person is at and every step ahead", () => {
   });
 
   it("says the card follows the decision it comes after", () => {
-    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "The card", note: "When the I-485 is approved; the card follows by mail" });
+    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "Green card", note: "When the I-485 is approved; the card follows by mail" });
   });
 
   it("says so when the figures couldn't be read", () => {
@@ -187,7 +187,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
     expect(h.nowLine).toBe("By USCIS's posted time (as of Nov 20, 2026), a decision is likely any day now, and by Apr 1, 2027.");
     // Started on Dec 1, read on Dec 9: said by its end, never as a window still ahead.
-    expect(h.next[0]).toMatchObject({ label: "The card", window: "by April 2027" });
+    expect(h.next[0]).toMatchObject({ label: "Green card", window: "by April 2027" });
   });
 
   it("dates a consular case's interview from its consulate's scheduling", () => {
@@ -408,6 +408,19 @@ describe("each number against the usual for its form and step", () => {
     expect(h.numbers.find((n) => n.kind === "receipt")!.compare).toBe(
       "191 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
     );
+  });
+
+  it("says an I-485 is past its usual time wherever the home's answer says it's taking longer than most", () => {
+    const reports = { n: 1309, median: 60, p25: 40, p75: 90, p90: 400, windowDays: 365 } as unknown as NonNullable<StepFiguresPayload["steps"]["i485"]>["community"];
+    const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
+    const h = home({
+      cases: [pending],
+      receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", "i485ReceiptNumber")],
+      stepFigures: { ...STEP_FIGURES, steps: { ...STEP_FIGURES.steps, i485: { ...STEP_FIGURES.steps.i485!, community: reports } } },
+    });
+    const row = h.numbers.find((n) => n.kind === "receipt")!;
+    expect(row.compare).toMatch(/^191 days in, past the 40 to 90 days it usually takes, from 1,309 people's reported cases/);
+    expect(row.brief).toEqual({ words: "191 days in, past the usual time", past: true });
   });
 
   it("puts an I-140's days beside USCIS's posted time for its kind", () => {

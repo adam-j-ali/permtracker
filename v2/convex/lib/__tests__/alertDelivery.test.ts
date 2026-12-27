@@ -15,40 +15,45 @@ describe("which alerts go at once", () => {
 
   it("sends a case's status change at once on either plan", () => {
     // Arrange, Act, Assert
-    expect(sendsAtOnce("case")).toBe(true);
+    expect(sendsAtOnce({ kind: "case" })).toBe(true);
     process.env.EMAIL_DAILY_LIMIT = "1600";
-    expect(sendsAtOnce("case")).toBe(true);
+    expect(sendsAtOnce({ kind: "case" })).toBe(true);
   });
 
   it("holds an employer's move for the day's one email on the free plan", () => {
     // Arrange: unset, and the free plan's own figure, both mean the free plan.
     // Act, Assert
-    expect(sendsAtOnce("employer")).toBe(false);
+    expect(sendsAtOnce({ kind: "employer" })).toBe(false);
     process.env.EMAIL_DAILY_LIMIT = "100";
-    expect(sendsAtOnce("employer")).toBe(false);
+    expect(sendsAtOnce({ kind: "employer" })).toBe(false);
   });
 
   it("sends an employer's move at once on a paid plan", () => {
     // Arrange
     process.env.EMAIL_DAILY_LIMIT = "1600";
     // Act, Assert
-    expect(sendsAtOnce("employer")).toBe(true);
+    expect(sendsAtOnce({ kind: "employer" })).toBe(true);
+  });
+
+  it("holds news of the same kind that says it waits", () => {
+    process.env.EMAIL_DAILY_LIMIT = "1600";
+    expect(sendsAtOnce({ kind: "employer", waits: true })).toBe(false);
   });
 
   it("sends the queue's month and the bulletin's move at once on a paid plan, and holds them on the free one", () => {
     // Arrange, Act, Assert: the free plan first, then the paid one.
-    expect(sendsAtOnce("queue")).toBe(false);
-    expect(sendsAtOnce("bulletin")).toBe(false);
+    expect(sendsAtOnce({ kind: "queue" })).toBe(false);
+    expect(sendsAtOnce({ kind: "bulletin" })).toBe(false);
     process.env.EMAIL_DAILY_LIMIT = "1600";
-    expect(sendsAtOnce("queue")).toBe(true);
-    expect(sendsAtOnce("bulletin")).toBe(true);
+    expect(sendsAtOnce({ kind: "queue" })).toBe(true);
+    expect(sendsAtOnce({ kind: "bulletin" })).toBe(true);
   });
 
   it("still gathers possible-PERM news on a paid plan", () => {
     // Arrange
     process.env.EMAIL_DAILY_LIMIT = "1600";
     // Act, Assert
-    expect(sendsAtOnce("match")).toBe(false);
+    expect(sendsAtOnce({ kind: "match" })).toBe(false);
   });
 });
 

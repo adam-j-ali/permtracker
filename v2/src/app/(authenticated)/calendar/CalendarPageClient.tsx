@@ -5,13 +5,12 @@ import { calendarCaseWords, liveCases, type AccountCase, type CalendarCaseWords 
 import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { CalendarIcon as CalendarIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
-import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
@@ -23,6 +22,7 @@ import type { CaseForSelection } from "@/components/timeline";
 import { PageHeading } from "../components/PageHeading";
 import { GoogleSyncLink } from "@/components/calendar/GoogleSyncLink";
 import { MyCalendar } from "@/components/calendar/MyCalendar";
+import { NextDue } from "@/components/calendar/NextDue";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
@@ -59,6 +59,13 @@ export function CalendarSkeleton() {
           controls, 80px in all (measured on production, Sep 30 2026). */}
       <div className="mb-4 bg-tint p-4 border-2 border-border">
         <Skeleton variant="block" className="h-11" />
+      </div>
+
+      {/* What's due next, above a computer's month. */}
+      <div className="mb-4 hidden grid-cols-3 gap-4 md:grid">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} variant="block" className="h-[108px]" />
+        ))}
       </div>
 
       {/* Phones get the list view, as the real calendar does. */}
@@ -108,7 +115,7 @@ export function CalendarSkeleton() {
             {Array.from({ length: 7 }).map((_, dayIndex) => (
               <div
                 key={dayIndex}
-                className="min-h-24 p-2 border-r border-border last:border-r-0"
+                className="min-h-[148px] p-2 border-r border-border last:border-r-0"
               >
                 <Skeleton variant="line" className="w-6 h-5 mb-2" />
                 {/* Random event placeholders */}
@@ -301,15 +308,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   // ad) sit on the calendar too but are not something still to meet.
   const openDeadlines = events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType)).length;
 
-  // Redirect to login if not authenticated (in useEffect to avoid setState during render)
-  // useQuery returns null when auth fails, undefined while loading
-  useEffect(() => {
-    if (calendarCases === null || preferences === null) {
-      pushWithProgress(router, loginHrefFor(currentPage()));
-    }
-  }, [calendarCases, preferences, router]);
-
-  // Don’t render while redirecting or checking auth
+  // Null once the session is over: SessionKeeper takes the page to sign-in and says why.
   if (calendarCases === null || preferences === null) {
     return null;
   }
@@ -405,6 +404,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         )
       ) : (
         <div className={refreshing ? "flex-1 opacity-60 transition-opacity" : "flex-1"} aria-busy={refreshing}>
+          <NextDue events={events} />
           <CalendarView events={events} defaultView="month" caseDataMap={caseDataMap} />
         </div>
       )}

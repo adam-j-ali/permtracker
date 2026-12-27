@@ -22,6 +22,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
 import { YourAccountBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
+import { SuggestADate } from "@/components/cases/shared/SuggestedDates";
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
 import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
 import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
@@ -349,6 +350,8 @@ function SharedCase({ shared }: { shared: Shared }) {
         </div>
         <InlineCaseTimeline caseData={c} />
       </div>
+
+      <SuggestADate linkId={shared.linkId} sharedBy={shared.sharedBy} />
 
       {numbers.length > 0 ? (
         <section className="detail-card" aria-labelledby="shared-numbers-h">

@@ -77,7 +77,7 @@ function consular(c: Facts, today: string, day: (iso: string) => string): StepWo
   if (c.nvcReceivedDate || c.nvcCaseNumber || c.nvcWelcomeLetterDate || c.nvcFeesPaidDate) {
     return say(`Next at the National Visa Center: ${c.nvcFeesPaidDate ? "" : "the fees, "}the DS-260 and the documents.`);
   }
-  return say("The approved petition goes to the National Visa Center. Its receipt day dates the next step.");
+  return say(c.nvcSentDate ? "The National Visa Center has the petition. Its welcome letter comes once it makes the case." : "The approved petition goes to the National Visa Center. The day USCIS sends it dates the next step.");
 }
 
 function k1Interview(c: Facts, today: string, day: (iso: string) => string): StepWords {

@@ -529,6 +529,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "When an asylum applicant may file Form I-765 (150 days on the clock, 8 CFR 208.7(a)(1)(i)) and when a card can be issued (180 days, 208.7(a)(1)(v)), counted from the filing date or the days USCIS's Case Status Online or the immigration court's line gives; what stops the clock at USCIS and in court; and when the annual asylum fee falls due.",
   },
   {
+    path: "/tools/annual-asylum-fee",
+    sitemap: 144,
+    card: "annual-asylum-fee",
+    llms: "data",
+    about:
+      "The annual asylum fee of H.R. 1 (8 U.S.C. 1808): what it costs and what it cost before, who owes it (the main applicant on a Form I-589 pending a year), the day it next falls due from the day the application was filed, how to pay USCIS online or the immigration courts through their payment portal, and what a court order has put on hold for people who missed it.",
+  },
+  {
     path: "/tools/unlawful-presence",
     sitemap: 142,
     card: "unlawful-presence",
@@ -904,7 +912,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 130,
     llms: "data",
     about:
-      "Premium processing on every USCIS form that has it, side by side: the business days USCIS gives itself to act (15 for a work visa petition on Form I-129 and most I-140s, 45 for an EB-1C or national interest waiver I-140, 30 for a student's I-539 or OPT I-765), the day the clock starts, the I-907 fee from USCIS's fee schedule, and when USCIS refunds it, with DHS's own count of refunds by form. A request for evidence stops the clock and a whole new period starts with the answer. A calculator counts the last day from a date.",
+      "Premium processing on every USCIS form that has it, side by side: the business days USCIS gives itself to act (15 for a work visa petition on Form I-129 and most I-140s, 45 for an EB-1C or national interest waiver I-140, 30 for a student's I-539 or OPT I-765), the day the clock starts, the I-907 fee from USCIS's fee schedule, and when USCIS refunds it, with DHS's own count of refunds by form. A request for evidence stops the clock and a whole new period starts with the answer. From the day USCIS receives a petition, a calculator gives the days most premium I-140s are approved (from our own receipt sample, refreshed daily) and the last day USCIS has, at an address that keeps the date (?received=YYYY-MM-DD).",
   },
   {
     path: "/eb-1-green-card",

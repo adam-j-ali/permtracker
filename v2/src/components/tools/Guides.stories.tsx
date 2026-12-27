@@ -28,7 +28,7 @@ export const JobChange: Story = { render: () => <JobChangeCheck /> };
 
 export const TheDataTour: Story = { render: () => <DataTour /> };
 
-export const TheCalculatorTour: Story = { render: () => <CalculatorTour /> };
+export const TheCalculatorTour: Story = { render: () => <CalculatorTour field={[{ href: "/lca-wages", name: "H-1B salaries", does: "What certified H-1B jobs pay, by occupation and state." }]} /> };
 
 export const CompareAnOffer: Story = {
   render: () => (

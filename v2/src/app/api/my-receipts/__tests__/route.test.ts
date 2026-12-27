@@ -55,9 +55,9 @@ describe("GET /api/my-receipts", () => {
     });
     getBlockMixAsOf.mockReset().mockResolvedValue("2026-11-29");
     getBlockMixes.mockReset().mockResolvedValue({
-      IOE00000: { "I-485": [{ grp: "approved", status: "", n: 40 }, { grp: "waiting", status: "Case Was Received", n: 20 }] },
+      IOE00000: { "I-485": [{ grp: "approved", status: "", n: 90 }, { grp: "waiting", status: "Case Was Received", n: 30 }] },
     });
-    getBlockFiguresFor.mockReset().mockResolvedValue({ IOE00000: { _walked_share: 1 } });
+    getBlockFiguresFor.mockReset().mockResolvedValue({ IOE00000: { _walked_share: 1, _received_from: "2026-10-20", _received_to: "2026-11-05" } });
     getSampleMonths.mockReset().mockResolvedValue(null);
     getBlockReceivedSpans.mockReset().mockResolvedValue({});
     getReceiptVisits.mockReset().mockResolvedValue({

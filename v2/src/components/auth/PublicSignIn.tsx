@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 
 import { googleDidNotFinish } from "@/lib/auth/googleAttempt";
+import { startIdleClock } from "@/lib/auth/idleClock";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { loadOwnNumbers, markSignedIn } from "@/lib/search/ownNumbers";
 
@@ -28,6 +29,7 @@ export function PublicSignIn() {
   useLayoutEffect(() => {
     // The sign-in pages read the attempt themselves, to say it didn't finish.
     if (AUTH_PAGES.has(pathname) || !googleDidNotFinish()) return;
+    startIdleClock(Date.now());
     markSignedIn();
     void loadOwnNumbers();
   }, [pathname]);

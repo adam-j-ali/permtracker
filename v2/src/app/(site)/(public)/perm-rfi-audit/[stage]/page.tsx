@@ -25,6 +25,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { IndexHeader, type IndexFigure } from "@/components/data/IndexHeader";
 import { PageBasics } from "@/components/data/PageBasics";
@@ -588,13 +589,14 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
 
         {entry ? (
           <PageSection id="what-it-means" title="What this status means">
-            <div className="grid max-w-3xl gap-3 text-base leading-relaxed">
-              <p>{keepWhole(entry.what)}</p>{" "}
-              {entry.next ? <p className="text-soft">{entry.next}</p> : null}{" "}
-              <p className="text-sm text-muted-foreground">
-                DOL&apos;s record prints it as <span className="font-mono font-bold text-foreground">{status}</span>.
-              </p>
-            </div>
+            <FactRows
+              className="max-w-3xl"
+              rows={[
+                { label: "Now", body: keepWhole(entry.what) },
+                ...(entry.next ? [{ label: "What comes next", body: entry.next }] : []),
+                { label: "DOL prints it as", body: <span className="font-mono font-bold text-foreground">{status}</span> },
+              ]}
+            />
           </PageSection>
         ) : null}
 

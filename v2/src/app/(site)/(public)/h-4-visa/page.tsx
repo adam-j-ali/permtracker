@@ -6,6 +6,7 @@ import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 import { RuleCard } from "@/components/policy/RulePipeline";
 import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { StepFigures } from "@/components/community/StepFigures";
+import { FactRows } from "@/components/data/FactRows";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -189,26 +190,40 @@ export default async function H4VisaPage() {
       ) : null}{" "}
 
       <PageSection id="difference" title="How it differs from the H-1B's own petition">
-        <div className="max-w-3xl space-y-3 text-base leading-relaxed">
-          <p>
-            <KeepWhole>
-              {"The employer files the H-1B worker's extension on Form I-129. A spouse or child files their own H-4 extension on Form I-539, unless the I-129 is for one worker and its form version provides for including them ("}
-            </KeepWhole>
-            <a href={EXTENSION_RULE_URL} {...outside} className="link">
-              8 CFR 214.1(c)
-            </a>
-            ).
-          </p>{" "}
-          <p>
-            <KeepWhole>
-              {"H-4 status alone doesn't allow work. A spouse may qualify for a work permit, on Form I-765, only if the H-1B worker has an approved I-140 or has H-1B status authorized under sections 106(a) and (b) of AC21 ("}
-            </KeepWhole>
-            <a href={H4_RULE_URL} {...outside} className="link">
-              8 CFR 214.2(h)(9)(iv)
-            </a>
-            ).
-          </p>
-        </div>
+        <FactRows
+          className="max-w-3xl"
+          rows={[
+            { label: "The H-1B worker", body: <KeepWhole>{"The employer files the extension, on Form I-129."}</KeepWhole> },
+            {
+              label: "A spouse or child",
+              body: (
+                <>
+                  <KeepWhole>
+                    {"They file their own H-4 extension, on Form I-539, unless the I-129 is for one worker and its form version provides for including them ("}
+                  </KeepWhole>
+                  <a href={EXTENSION_RULE_URL} {...outside} className="link">
+                    8 CFR 214.1(c)
+                  </a>
+                  ).
+                </>
+              ),
+            },
+            {
+              label: "Working",
+              body: (
+                <>
+                  <KeepWhole>
+                    {"H-4 status alone doesn't allow work. A spouse may qualify for a work permit, on Form I-765, only if the H-1B worker has an approved I-140 or has H-1B status authorized under sections 106(a) and (b) of AC21 ("}
+                  </KeepWhole>
+                  <a href={H4_RULE_URL} {...outside} className="link">
+                    8 CFR 214.2(h)(9)(iv)
+                  </a>
+                  ).
+                </>
+              ),
+            },
+          ]}
+        />
       </PageSection>{" "}
 
       <PageSection id="renewal" title="Is a renewal extended automatically?" lede="The answer depends on the day USCIS received the renewal. Check yours.">

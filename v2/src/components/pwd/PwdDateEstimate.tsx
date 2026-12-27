@@ -119,7 +119,11 @@ export function PwdDateEstimate({
         </p>
       ) : null}{" "}
       <p className="mt-4 text-sm text-muted-foreground">
-        It&apos;s an estimate from DOL&apos;s recent pace. It isn&apos;t a promise. Have the number? The lookup above checks the request itself.
+        It&apos;s an estimate from DOL&apos;s recent pace. It isn&apos;t a promise. Have the number?{" "}
+        <Link href="/perm-case-status" className="link">
+          Check the request itself
+        </Link>
+        .
       </p>
     </div>
   );

@@ -27,6 +27,13 @@ export interface RulerMark {
   tone?: "ink" | "warn" | "good";
 }
 
+/** A stretch of the ruler where the answer usually comes: "Most are approved" and its first and last day. */
+export interface RulerBand {
+  from: string;
+  to: string;
+  label: string;
+}
+
 const short = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -55,6 +62,7 @@ export function DateRuler({
   toLabel,
   today,
   marks = [],
+  band,
   emptyHint,
   leftWord = "left",
   inclusive = false,
@@ -68,6 +76,7 @@ export function DateRuler({
   toLabel: string;
   today?: string;
   marks?: RulerMark[];
+  band?: RulerBand | null;
   /** Said inside the hatched bar before any date is entered. */
   emptyHint: string;
   /** "left" for a deadline; another word where the end is not a deadline. */
@@ -88,6 +97,7 @@ export function DateRuler({
   const left = ready && !settled && today && startsIn === null ? daysBetween(today, to) : null;
   const inAll = formatInt(inclusive ? span + 1 : span);
   const shown = ready ? marks.filter((m) => m.at >= from && m.at <= to) : [];
+  const usual = ready && band && band.from >= from && band.to <= to ? band : null;
   const placeholder = <span aria-hidden="true" className="inline-block h-6 w-28 bg-foreground/10 align-middle" />;
 
   return (
@@ -112,6 +122,12 @@ export function DateRuler({
               className="absolute inset-y-0 right-0 bg-primary"
               style={{ width: `${settled ? 0 : todayPct === null ? 100 : 100 - todayPct}%` }}
             />
+            {usual ? (
+              <div
+                className="absolute inset-y-0 border-x-2 border-border bg-data-info"
+                style={{ left: `${pct(usual.from)}%`, width: `${Math.max(1, pct(usual.to) - pct(usual.from))}%` }}
+              />
+            ) : null}
             {shown.map((m) => (
               <span
                 key={`${m.at}-${m.label}`}
@@ -133,6 +149,13 @@ export function DateRuler({
             Today
           </span>
         </div>
+      ) : null}{" "}
+      {usual ? (
+        <p className="mt-2 text-sm">
+          <span aria-hidden="true" className="mr-1.5 inline-block size-3 border border-border bg-data-info align-middle" />
+          {keepWhole(usual.label)}{" "}
+          <span className="font-bold tabular-nums">{`${short(usual.from)} to ${short(usual.to)}`}</span>
+        </p>
       ) : null}{" "}
       {shown.length > 0 ? (
         <ul aria-label="Dates along the way" className="mt-2 flex flex-wrap gap-x-5 gap-y-1">

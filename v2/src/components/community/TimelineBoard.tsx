@@ -19,7 +19,7 @@ import {
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { StepFigures } from "@/components/community/StepFigures";
-import type { SideFigure } from "@/lib/reportedSummary";
+import type { ReportedSummary, SideFigure } from "@/lib/reportedSummary";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
 import { cn } from "@/lib/utils";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
@@ -59,7 +59,13 @@ const STOPS = [
   { id: "i140DeniedOn", short: "I-140 denied" },
   { id: "i485DeniedOn", short: "I-485 denied" },
   { id: "i130InterviewOn", short: "I-130 interview" },
-  // A case finishing abroad: what comes after its interview (the visa's own mark is the green card's).
+  { id: "interviewScheduledOn", short: "Interview scheduled" },
+  // A case finishing abroad: the National Visa Center's steps, then what comes after the interview (the visa's own mark is the green card's).
+  { id: "nvcReceivedOn", short: "NVC case created" },
+  { id: "nvcWelcomeLetterOn", short: "Welcome letter" },
+  { id: "nvcFeesPaidOn", short: "NVC fees paid" },
+  { id: "ds260SubmittedOn", short: "DS-260 submitted" },
+  { id: "nvcDocumentarilyCompleteOn", short: "Documentarily complete" },
   { id: "consularAdminProcessingOn", short: "On hold under 221(g)" },
   { id: "consularDocumentsSentOn", short: "Documents sent" },
   { id: "passportReturnedOn", short: "Passport back" },
@@ -94,6 +100,12 @@ const DOT: Record<string, string> = {
   i140DeniedOn: "bg-data-bad",
   i485DeniedOn: "bg-data-bad",
   i130InterviewOn: "bg-card",
+  interviewScheduledOn: "bg-chart-blue",
+  nvcReceivedOn: "bg-chart-yellow",
+  nvcWelcomeLetterOn: "bg-chart-blue",
+  nvcFeesPaidOn: "bg-chart-blue",
+  ds260SubmittedOn: "bg-chart-yellow",
+  nvcDocumentarilyCompleteOn: "bg-primary",
   consularAdminProcessingOn: "bg-chart-yellow",
   consularDocumentsSentOn: "bg-chart-blue",
   passportReturnedOn: "bg-chart-blue",
@@ -183,7 +195,7 @@ export function BesideTheCase({
         <p>
           <KeepWhole>
             {(all.some((s) => s.id.includes("rfe-")) ? "Each RFE counts on its own form, the I-140 or the I-485, from every source that reports one. " : "") +
-              (all.some((s) => CONSULATE_SIDE.has(s.id)) ? "These dates come only from the timelines people saved here. " : "") +
+              (all.some((s) => CONSULATE_SIDE.has(s.id) && s.id !== "consular-notice") ? "What comes after the interview is counted only from the timelines people saved here. " : "") +
               (all.some((s) => s.id.startsWith("h4-")) ? "The H-4 dates come only from the timelines people saved here. " : "") +
               "Each figure counts the last 6 months, or 12 when 6 hold too few."}
           </KeepWhole>
@@ -424,12 +436,34 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   );
 }
 
-/** "RFE on the I-140 day 120, answered day 160, approved after it". A row has no days while RFE_DAYS_OPEN is off, and a backend older than Dec 26 2026 sends none. */
-export function rfeText(e: { form: string; outcome: string | null; issuedDay?: number | null; answeredDay?: number | null }): string {
+/**
+ * How notices of intent to deny ended, from every source, under the requests for evidence and never among them. Counts, no
+ * share: the people who kept their case are likelier to say so.
+ */
+export function NoidLine({ r }: { r: ReportedSummary["noids"] }) {
+  if (!r) return null;
+  const n = (x: number) => x.toLocaleString("en-US");
+  return (
+    <div className="mt-6 max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
+      <p className="text-base font-semibold">A notice of intent to deny (NOID) is counted apart</p>{" "}
+      <p className="mt-1 text-base leading-relaxed">
+        <KeepWhole>
+          {`It means USCIS plans to deny the case unless your answer changes that. People have reported ${n(r.reported)} on an I-140 or an I-485.` +
+            (r.decided === null || r.approved === null
+              ? " Too few have a decision since to say how they end."
+              : ` Of the ${n(r.decided)} with a decision since, ${r.approved === r.decided ? "every one" : n(r.approved)} ${r.approved === 1 || r.approved === r.decided ? "was" : "were"} approved.`)}
+        </KeepWhole>
+      </p>
+    </div>
+  );
+}
+
+/** "RFE on the I-140 day 120, answered day 160, approved after it", or "Notice of intent to deny on the ..." where the person said so. A row has no days while RFE_DAYS_OPEN is off, and a backend older than Dec 26 2026 sends none. */
+export function rfeText(e: { notice?: string | null; form: string; outcome: string | null; issuedDay?: number | null; answeredDay?: number | null }): string {
   const day = (n: number | null | undefined) => (n === null || n === undefined ? "" : ` day ${n.toLocaleString("en-US")}`);
   const answered = day(e.answeredDay);
   const end = e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : "";
-  return `RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${day(e.issuedDay)}${answered ? `, answered${answered}` : ""}${end}`;
+  return `${e.notice === "noid" ? "Notice of intent to deny" : "RFE"} on the ${e.form === "i140" ? "I-140" : "I-485"}${day(e.issuedDay)}${answered ? `, answered${answered}` : ""}${end}`;
 }
 
 /**
@@ -616,7 +650,8 @@ export function RfeBars({ rfe }: { rfe: RfeSummary }) {
   }
   const most = Math.max(...rfe.byReason.map((r) => r.count), 1);
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr] [&>*]:min-w-0">
+    <div className={cn("grid grid-cols-1 gap-6 [&>*]:min-w-0", rfe.byReason.length > 0 ? "lg:grid-cols-[2fr_1fr]" : "max-w-md")}>
+      {rfe.byReason.length > 0 ? (
       <ChartTips label="RFEs reported, by reason">
       <ul className="grid grid-cols-1 gap-2">
         {rfe.byReason.map((r) => (
@@ -635,7 +670,8 @@ export function RfeBars({ rfe }: { rfe: RfeSummary }) {
           </Fragment>
         ))}
       </ul>
-      </ChartTips>{" "}
+      </ChartTips>
+      ) : null}{" "}
       <dl className="grid grid-cols-1 gap-2 self-start bg-soft-wait p-4 text-sm border-2 border-border">
         {rfe.byForm.map((f) => (
           <Fragment key={f.id}>

@@ -302,8 +302,8 @@ const STEPS: readonly {
 }[] = [
   { stage: "pwd", name: "Wage request", from: ["pwdFilingDate"], to: ["pwdDeterminationDate"], after: [], passed: eta9089Filed },
   { stage: "eta9089", name: "PERM", from: ["eta9089FilingDate"], to: ["eta9089CertificationDate", "eta9089DenialDate"], after: [], passed: i140Filed },
-  { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
-  { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
+  { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
+  { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcSentDate", "nvcReceivedDate"] },
   { stage: "i485", name: "I-485", from: ["i485FilingDate", "i485ReceiptDate"], to: ["i485ApprovalDate", "i485DenialDate"], after: ["cardProducedDate", "cardReceivedDate"] },
 ];
 

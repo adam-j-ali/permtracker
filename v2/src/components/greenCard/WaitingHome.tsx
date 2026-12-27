@@ -1,7 +1,6 @@
 "use client";
 
 import { familyRoads } from "@convex/lib/ownRoad";
-import { stationName } from "@/lib/greenCard/stationName";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
@@ -14,12 +13,11 @@ import { StepRows } from "./StepRows";
 import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
-import { JourneyMap, type JourneyLane } from "./JourneyMap";
+import { JourneyMap, RoadStations, type JourneyLane } from "./JourneyMap";
 import { LaneWhen } from "./LaneWhen";
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { CheckIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
@@ -33,8 +31,9 @@ import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CardPicture } from "@/components/ui/page-picture";
+import { stepPicture } from "@/lib/dayPictures";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { APP_PAGE_TITLE, CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
@@ -189,7 +188,7 @@ function familyLaneOf(c: CaseRow, today: string): JourneyLane {
  * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
  */
 function laneOf(c: CaseRow, today: string): JourneyLane {
-  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: stationName(s), state: s.state, started: s.started, ended: s.ended }));
+  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
   const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", steps, next: asylumNextStep(c as never, today) };
@@ -270,6 +269,7 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
   const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
+      {compact ? null : <CardPicture name={at >= 0 ? stepPicture(steps[at]!) : "passport"} />}{" "}
       {titled ? (
         <H id="your-h1b" className={inList ? CARD_TITLE : SECTION_TITLE}>
           <KeepWhole>Your H-1B</KeepWhole>
@@ -295,33 +295,16 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
           }))}
         />
       ) : (
-        <ol aria-label="Your H-1B, step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <li
-              key={s.key}
-              aria-current={i === at ? "step" : undefined}
-              className={cn("flex items-start gap-3 border-2 p-4", i === at ? "border-foreground bg-tint" : "border-border bg-card")}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
-                  s.done ? "bg-[var(--chart-green)] text-[#141414]" : i === at ? "bg-primary text-primary-foreground" : "bg-card",
-                )}
-              >
-                {s.done ? <CheckIcon weight="bold" className="size-4" /> : i + 1}
-              </span>{" "}
-              <span className="min-w-0">
-                <span className="block font-semibold">
-                  <KeepWhole>{s.name}</KeepWhole>
-                </span>{" "}
-                <span className="block text-sm text-muted-foreground">
-                  <KeepWhole>{s.note}</KeepWhole>
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">{at >= 0 ? `Step ${at + 1} of ${steps.length}` : `${steps.length} of ${steps.length} steps done`}</p>{" "}
+          <p className="mt-4 font-heading text-3xl font-bold leading-tight sm:text-4xl">
+            <KeepWhole>{at >= 0 ? steps[at]!.name : steps[steps.length - 1]!.name}</KeepWhole>
+          </p>{" "}
+          <p className="mt-2 text-base text-muted-foreground">
+            <KeepWhole>{(at >= 0 ? steps[at]! : steps[steps.length - 1]!).note}</KeepWhole>
+          </p>{" "}
+          <RoadStations steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.done ? "done" : s.now ? "now" : "ahead" }))} label="Your H-1B, step by step" className="mt-5" />
+        </>
       )}{" "}
       <LcaClosedNote status={text(c.liveStatus)} className="mt-5" />{" "}
       {h1bPetitionWindow(c as unknown as Record<string, unknown>, today)?.filter((line) => line !== saidAbove).map((line) => (

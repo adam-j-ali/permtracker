@@ -122,7 +122,7 @@ export function AsylumClockCalculator() {
   const reached = ok?.running && (neverStopped || ok.daysToCard > 0) ? clockDays(ok, today) : null;
   const applyOn = !reached ? null : reached.applyOn >= today && ok?.canApplyNow ? today : neverStopped || reached.applyOn > today ? reached.applyOn : null;
   const noDayYet = !DATE_RE.test(filed)
-    ? "Enter the day your application was filed"
+    ? "Enter your filing date"
     : error
       ? "Check the days above"
       : courtClock?.state === "missing"

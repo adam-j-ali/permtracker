@@ -3,9 +3,11 @@ import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { PlaceSteps } from "@/components/community/PlaceSteps";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PremiumSpeedLine } from "@/components/uscis/PremiumSpeed";
 import type { SampleCentersDoc } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
+import type { PremiumSpeedDoc } from "@/lib/premiumSpeed";
 import type { StepFigure } from "@/lib/reportedSummary";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
@@ -28,7 +30,7 @@ function Ask({ on, first, children }: { on: boolean; first: boolean; children: R
  * The I-140 at each service center, from two sources kept apart: what people reported (a row a kind of premium, never
  * one median over two) and our own checks of that center's paper receipt numbers.
  */
-export function ServiceCenters({ reports, checks, only }: { reports: CenterSummaries | null; checks: SampleCentersDoc | null; only?: string }) {
+export function ServiceCenters({ reports, checks, only, premium = null }: { reports: CenterSummaries | null; checks: SampleCentersDoc | null; only?: string; premium?: PremiumSpeedDoc | null }) {
   // `only` is one center under the sources' own code ("TSC" for Texas), on that center's page.
   const codes = (only ? [only] : Object.keys(NAMES)).filter((c) => reports?.centers[c] || checks?.centers[c]?.["I-140"]);
   if (codes.length === 0) return null;
@@ -45,6 +47,8 @@ export function ServiceCenters({ reports, checks, only }: { reports: CenterSumma
       <p className="max-w-3xl text-base leading-relaxed">
         {keepWhole(`USCIS no longer posts a time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
       </p>{" "}
+      {/* The 15-day kind's answer: the reports below time national interest waivers, whose premium clock is 45 days. */}
+      <PremiumSpeedLine doc={premium} bothCenters className="mt-3 max-w-3xl border-l-4 border-primary bg-tint px-4 py-3 text-base leading-relaxed" />{" "}
       {codes.map((code) => {
         const place = NAMES[code]!;
         const said = reports?.centers[code];

@@ -474,7 +474,7 @@ export async function DecisionsSection({ part = "board", afterChart }: {
   }
 
   return (
-    <section id="decisions" aria-labelledby="decisions-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+    <section id="decisions" aria-labelledby="decisions-h" className="part-plain mt-8 scroll-mt-24">
       <header className="max-w-2xl">
         <h2 id="decisions-h" className={BAND_TITLE}>
           PERM decisions over time

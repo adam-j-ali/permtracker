@@ -21,7 +21,7 @@
  * TELEGRAM_ACCOUNT_LINK) is off until the Privacy Policy describes the link; every way out works whatever it says.
  */
 import { v } from "convex/values";
-import { openIdentity } from "./lib/accountLock";
+import { openIdentity, signedInNow } from "./lib/accountLock";
 import { savedFactUseFor } from "./lib/savedFactUses";
 
 import { internal } from "./_generated/api";
@@ -111,6 +111,8 @@ export const state = query({
 const codeMade = v.object({ ok: v.literal(true), code: v.string(), url: v.string(), expiresAt: v.number() });
 const refused = v.object({ ok: v.literal(false), message: v.string() });
 
+const SIGN_IN = "Sign in to connect Telegram.";
+
 /** A one-time code for the signed-in account, shown once in Settings with the t.me link that carries it. */
 export const connect = action({
   args: {},
@@ -118,7 +120,7 @@ export const connect = action({
   handler: async (ctx): Promise<typeof codeMade.type | typeof refused.type> => {
     if (!linkOn()) return { ok: false, message: "Linking a Telegram chat isn't available yet." };
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to connect Telegram." };
+    if (!identity) return { ok: false, message: SIGN_IN };
     const token = telegramToken();
     const bot = token ? await botUsername(token) : null;
     if (!bot) return { ok: false, message: "Telegram isn't ready right now. Try again in a few minutes." };
@@ -139,6 +141,7 @@ export const saveCode = internalMutation({
   handler: async (ctx, a) => {
     if (!linkOn()) return { ok: false, message: "Linking a Telegram chat isn't available yet.", expiresAt: 0 };
     if (a.codeHash.length !== 64) return { ok: false, message: "Malformed request.", expiresAt: 0 };
+    if ((await signedInNow(ctx)) !== a.userId) return { ok: false, message: SIGN_IN, expiresAt: 0 };
     const user = await ctx.db.get(a.userId);
     if (!user || user.deletedAt) return { ok: false, message: "This account is being deleted, so it can't connect Telegram.", expiresAt: 0 };
     const limit = await checkAndRecordRateLimit(ctx, a.userId, "telegram-account-code", TELEGRAM_ACCOUNT_CODE_LIMIT);

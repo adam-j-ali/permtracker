@@ -110,8 +110,7 @@ export async function TitleIndexBody() {
         <BrowseIndexGrid base={SOC_TITLES_BASE} counts={counts} plural="titles" className="mt-4" />{" "}
         <p className="mt-6 max-w-3xl text-base text-muted-foreground">
           {keepWhole(pageMin ? `A title gets a page at ${formatInt(pageMin)} filings across DOL's PERM, wage request and H-1B files. ` : "")}
-          Seniority words and level marks don&apos;t make a new title: Sr. Software Engineer III is counted as Software
-          Engineer, so all its filings sit on one page. The{" "}
+          Seniority doesn&apos;t make a new title: Sr. Software Engineer III is counted as Software Engineer. The{" "}
           <Link href={SOC_TITLES_BASE} className="link">
             SOC code finder
           </Link>{" "}

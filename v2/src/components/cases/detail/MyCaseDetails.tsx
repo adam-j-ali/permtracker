@@ -48,6 +48,7 @@ import { CardMailNote, CardTracking } from "./CardMailNote";
 import { StepWordsNote } from "./StepWordsNote";
 import { PetitionKindTime } from "./PetitionKindTime";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
+import { PermReviewsAsk } from "./PermReviewsAsk";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { VisaStatusCard } from "./VisaStatusCard";
@@ -139,6 +140,7 @@ import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
 import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
+import { AsylumTimelineShare } from "@/components/cases/detail/AsylumTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
@@ -671,6 +673,7 @@ export function MyCaseDetails({
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
       {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own caseId={caseId} />}{" "}
+      {caseData.isSample === true ? null : <AsylumTimelineShare caseData={caseData} />}{" "}
       {after}
     </>
   );
@@ -1613,10 +1616,12 @@ function StepFacts({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
           status={dolStepStatus(caseData)}
           since={denial === "at-balca" ? valueIn(caseData, "eta9089BalcaRequestDate") : denial === "reconsidering" ? valueIn(caseData, "eta9089ReconsiderationDate") : null}
           today={easternDay()}
-        />
+        />{" "}
+        <PermReviewsAsk caseData={caseData} className="mt-3" />
       </div>
     );
   }
+  if (step.key === "perm" && caseData) return <PermReviewsAsk caseData={caseData} className="mt-3" />;
   // An O-1 road's visa step, unless the status is changed inside the US: how long each consulate's interview wait is.
   if (step.key === "o1Visa" && step.state !== "done" && (valueOf("o1StatusPath") ?? "consular") === "consular") {
     return (

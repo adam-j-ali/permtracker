@@ -54,7 +54,7 @@ export function DigestSignupForm({ source = "alerts-page", className }: { source
   if (state.kind === "done") return <AlertDone message={state.message} queued={state.queued} email={email} className={className} />;
 
   return (
-    <form onSubmit={submit} className={cn("print:hidden", className)}>
+    <form method="post" onSubmit={submit} className={cn("print:hidden", className)}>
       <label htmlFor={inputId} className="block text-base font-semibold text-foreground">
         Your email
       </label>{" "}

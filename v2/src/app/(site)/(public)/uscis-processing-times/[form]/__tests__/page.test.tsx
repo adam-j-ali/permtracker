@@ -449,7 +449,7 @@ describe("what people reported, on the pages of the forms they report", () => {
   it("offers a way to add an I-751, an N-400 or an I-129F where nobody has reported one", async () => {
     const none = (id: string, label: string) => ({ ...step(id, label, "side", 5), median: null });
     getReportedSummary.mockResolvedValue({ ...SUMMARY, side: [none("i751", "I-751, filed to approved"), none("n400", "N-400, filed to the oath"), none("i129f", "I-129F, filed to approved")] });
-    for (const slug of ["i-751", "n-400"]) expect(await page(slug), slug).toContain("Add its days under Other papers");
+    for (const slug of ["i-751", "n-400"]) expect(await page(slug), slug).toContain("Add its days");
     expect(await page("i-129f")).toContain("Pick your consulate and add your I-129F's days with your report.");
   });
 
@@ -563,8 +563,8 @@ describe("the I-129 page, titled for the H-1B", () => {
     expect(c.querySelector("[data-answer]")!.textContent).toBe("USCIS posts 6 months for an H-1B change of status, 12 for an extension and 16 for a visa issued abroad. Posted October 19, 2026.");
     const card = c.querySelector("[data-h1b-answer]")!;
     expect([...card.querySelectorAll("li")].map((li) => li.textContent!.replace(/\s+/g, " ").trim())).toEqual([
-      "Change of status in the US 6 months",
-      expect.stringMatching(/^Extension of stay in the US 12 months .*4\.5 months slower than a year ago$/),
+      "Change of status 6 months",
+      expect.stringMatching(/^Extension of stay 12 months .*4\.5 months slower than a year ago$/),
       "Visa issued abroad 16 months",
     ]);
     expect(card.textContent).toContain("With premium processing 15 business days");

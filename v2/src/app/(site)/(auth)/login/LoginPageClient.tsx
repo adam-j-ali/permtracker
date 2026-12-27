@@ -2,10 +2,11 @@
 
 import { useAuthActions, useAuthToken } from "@convex-dev/auth/react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useMutation, useConvex } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
+import { CODE_PASSWORD_WRONG } from "@convex/lib/codeLink";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { NavLink } from "@/components/ui/nav-link";
 import { analyticsOffHere } from "@/lib/analytics";
 import { countNewAccount } from "@/lib/ga4Counts";
+import { readSignupSide } from "@/lib/onboarding/signupSide";
 import { toast } from "@/lib/toast";
 import { captureError, captureMessage } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
@@ -30,9 +32,11 @@ import {
   isBlockedResponseError,
   isMaskedServerError,
   blockedResponseMessage,
+  serverSentence,
 } from "@/lib/auth/auth-errors";
 import {
   trackLoginSucceeded,
+  trackSignupSucceeded,
   trackLoginFailed,
   trackAbuseEvent,
   authBreadcrumb,
@@ -40,10 +44,14 @@ import {
 import { authRateLimitText, REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
+import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
 import { SignedOutNote } from "@/components/auth/SignedOutNote";
+import { openIdleClock } from "@/lib/auth/idleClock";
 import { sessionOf, signedOutReason } from "@/lib/auth/signedOut";
 import { maySendOn, sendOn } from "@/lib/auth/sendOn";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
+import { askWaitingTab, type WaitingTab } from "@/lib/auth/codeTabs";
+import { takeEmailedCode } from "@/lib/auth/emailedCode";
 import { takeHandedEmail } from "@/lib/auth/handedEmail";
 import { loginHrefWithReturn } from "@/lib/auth/signInFrom";
 import { markSignedIn } from "@/lib/search/ownNumbers";
@@ -54,14 +62,19 @@ import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
+import { AnotherCode, anotherCodeSent } from "@/components/auth/AnotherCode";
+import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
+import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { askToKeep, dropOldAsk, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
 import { Checkbox } from "@/components/ui/checkbox";
 
 type LoginStep = "login" | "verification";
 
+/** How long a tab that asked for the code has to say so before the page asks for the address and the password. */
+const ASKER_ANSWERS_MS = 400;
+
 export function LoginPageClient() {
   const { signIn } = useAuthActions();
-  const convex = useConvex();
   const recordMyLogin = useMutation(api.users.recordMyLogin);
   const clearRateLimitMut = useMutation(api.authRateLimit.clearAuthRateLimit);
   const router = useRouter();
@@ -71,12 +84,55 @@ export function LoginPageClient() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
+  const sentCode = useRefusedCode(step === "verification");
+  const codeWentTo = useRef("");
+  // Opened by the button in a code's email (src/lib/auth/emailedCode.ts): the code is here. A tab of this browser that
+  // asked for it knows the address. Without one, the person gives the address and the password it signed up with: the
+  // code alone would prove a password someone else chose for their address (convex/auth.ts).
+  const [linkCode, setLinkCode] = useState<string | null>(null);
+  const [asker, setAsker] = useState<WaitingTab | "asking" | null>("asking");
+  useEffect(() => {
+    const code = takeEmailedCode("code");
+    if (!code) return;
+    setLinkCode(code);
+    setStep("verification");
+  }, []);
+  useEffect(() => {
+    if (linkCode === null) return;
+    const stop = askWaitingTab("code", (tab) => {
+      setAsker(tab);
+      setEmail(tab.email);
+    });
+    const nobody = setTimeout(() => {
+      stop();
+      setAsker((now) => (now === "asking" ? null : now));
+    }, ASKER_ANSWERS_MS);
+    return () => {
+      clearTimeout(nobody);
+      stop();
+    };
+  }, [linkCode]);
+  useWaitingForCode(step === "verification" && linkCode === null, "code", () => ({ email, page: "login", onward: afterSignIn("login") }));
+  const backToForm = useCodeStepHistory(
+    step === "verification",
+    () => setStep("login"),
+    () => {
+      if (linkCode === null) setEmail(codeWentTo.current);
+      setStep("verification");
+    },
+  );
+  const changeAddress = () => {
+    setPassword("");
+    sentCode.toEmailBox();
+    backToForm();
+  };
   // An autofilled email or password must enable the button: see useFormDomSync.
   const credentialsFormRef = useFormDomSync({ email: setEmail, password: setPassword });
   // Never ticked from last time: the next person here may be someone else.
   const [keep, setKeep] = useState(false);
   useEffect(() => dropOldAsk(), []);
   const [isLoading, setIsLoading] = useState(false);
+  const [asking, setAsking] = useState(false);
   const google = useGoogleSignIn("login");
   const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
   const [signedOutWhy] = useState(() => signedOutReason(searchParams.toString()));
@@ -133,6 +189,12 @@ export function LoginPageClient() {
     if (signedInElsewhere && maySendOn(sessionOf(token))) sendOn(afterSignIn("login"));
   }, [signedInElsewhere, token]);
 
+  // Signed in here: the 30 minutes start with this session, also when the page to come back to is a public one.
+  const signingIn = useRef(false);
+  useEffect(() => {
+    if (token && signingIn.current) openIdleClock(sessionOf(token), Date.now(), false);
+  }, [token]);
+
   const refusalReported = useRef(false);
   // Refusals in a row for one address on this visit (REFUSED_BEFORE_WAIT).
   const refusals = useRef({ email: "", count: 0 });
@@ -149,30 +211,15 @@ export function LoginPageClient() {
       return;
     }
 
-    setIsLoading(true);
+    await sendPassword(setIsLoading);
+  };
+
+  /** Signs in, or for an address nobody verified yet sends its code: the first from the form, another from its step. */
+  const sendPassword = async (setBusy: (busy: boolean) => void) => {
+    setBusy(true);
     const startedAt = Date.now();
 
     try {
-      // An account the admin locked is told so here, before its password is sent.
-      try {
-        const suspension = await convex.query(
-          api.abuseDetection.checkEmailSuspension,
-          { email },
-        );
-        if (suspension.suspended) {
-          trackAbuseEvent("suspended_login_blocked", {
-            reason: suspension.reason ?? "unknown",
-          });
-          toast.error(ACCOUNT_LOCKED_TEXT);
-          setIsLoading(false);
-          return;
-        }
-      } catch (suspensionError) {
-        // Fail open — availability trumps strict enforcement here; the
-        // per-email rate limit still protects from brute force.
-        console.warn("[Login] suspension check failed:", suspensionError);
-      }
-
       // No Cloudflare check here (owner, Oct 23 2026): sign-in never waited for one, so a box that could be
       // skipped only confused people. The password and the per-address and per-email limits on /api/auth
       // (src/lib/auth/authGate.ts) guard sign-in; sign-up and password reset still require the check.
@@ -181,7 +228,9 @@ export function LoginPageClient() {
       formData.set("email", email);
       formData.set("password", password);
       formData.set("flow", "signIn");
+      formData.set("codeKey", sentCode.newKey());
 
+      signingIn.current = true;
       const result = await signIn("password", formData);
       authBreadcrumb("login_signin_completed");
 
@@ -197,6 +246,9 @@ export function LoginPageClient() {
         pushWithProgress(router, afterSignIn("login"));
       } else {
         // Email not verified — provider re-sent a verification code
+        if (step === "verification") return anotherCodeSent();
+        codeWentTo.current = email;
+        setLinkCode(null);
         setStep("verification");
         trackLoginFailed("unverified_email");
         toast.info("Your email isn’t verified yet. We’ve sent a new verification code.");
@@ -217,6 +269,13 @@ export function LoginPageClient() {
       if (isAccountLockedError(message)) {
         trackLoginFailed("account_locked");
         toast.error(ACCOUNT_LOCKED_TEXT);
+        return;
+      }
+
+      // The password was right and its code email didn't leave.
+      const said = serverSentence(message);
+      if (said) {
+        toast.error(said);
         return;
       }
 
@@ -252,7 +311,7 @@ export function LoginPageClient() {
         );
       }
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
@@ -264,6 +323,7 @@ export function LoginPageClient() {
       askToKeep(keep);
       const formData = new FormData(e.currentTarget);
 
+      signingIn.current = true;
       await signIn("password", formData);
 
       toast.success("Email verified. Signing you in.");
@@ -271,8 +331,11 @@ export function LoginPageClient() {
       recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
       // The page to come back to may be a public one, which can't see the session.
       markSignedIn();
-      trackLoginSucceeded("email_password");
-      pushWithProgress(router, afterSignIn("login"));
+      // The tab that asked for this code says which page it was, and where it would have gone.
+      const tab = linkCode !== null && asker !== "asking" ? asker : null;
+      if (tab?.page === "signup") trackSignupSucceeded("email_password", readSignupSide() !== null);
+      else trackLoginSucceeded("email_password");
+      pushWithProgress(router, tab?.onward ?? afterSignIn("login"));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -282,12 +345,14 @@ export function LoginPageClient() {
         toast.error(blockedResponseMessage(message));
       } else if (isAccountLockedError(message)) {
         toast.error(ACCOUNT_LOCKED_TEXT);
+      } else if (message.includes(CODE_PASSWORD_WRONG)) {
+        toast.error(CODE_PASSWORD_WRONG);
       } else if (isExpiredError(message)) {
-        toast.error("Verification code expired. Go back and sign in again to get a new code.");
+        toast.error("That code has expired. Ask for another one.");
       } else if (isInvalidCodeError(message) || isMaskedServerError(message)) {
         // Convex masks Convex Auth's "Could not verify code" as a bare
         // "Server Error" in production, so a wrong or stale code lands here.
-        toast.error("That code didn’t work. Check it, or go back and sign in again for a new one.");
+        toast.error("That code didn’t work. Check it, or ask for another one.");
       } else if (isRateLimitError(message)) {
         toast.error(authRateLimitText(message));
       } else if (isNetworkError(message)) {
@@ -337,19 +402,69 @@ export function LoginPageClient() {
           </h1>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Your email hasn&apos;t been verified yet. We&apos;ve sent a 12-character
-            verification code to{" "}
-            <span className="font-semibold text-foreground">{email}</span>
-          </p>
+          {linkCode !== null ? (
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
+              Your code is filled in.{" "}
+              {asker === null ? (
+                "Enter the email and password you signed up with."
+              ) : asker !== "asking" ? (
+                <>
+                  Press Verify email to sign in as <span className="font-semibold text-foreground">{email}</span>.
+                </>
+              ) : null}
+            </p>
+          ) : sentCode.refused ? (
+            <RefusedCode address={email} onChangeAddress={changeAddress} />
+          ) : (
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
+              Your email hasn&apos;t been verified yet. We&apos;ve sent a 12-character
+              verification code to{" "}
+              <span className="font-semibold text-foreground">{email}</span>
+            </p>
+          )}
 
-          <form onSubmit={handleVerificationSubmit} className="space-y-5">
-            <input type="hidden" name="email" value={email} />
+          <form method="post" onSubmit={handleVerificationSubmit} className="space-y-5">
+            {linkCode !== null && asker === null ? (
+              <>
+                <AuthField
+                  id="linkEmail"
+                  name="email"
+                  label="Email"
+                  type="email"
+                  autoComplete="username"
+                  inputMode="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={setEmail}
+                  onBlur={() => setEmailTouched(true)}
+                  state={emailValidation.state}
+                  error={fieldMessage(emailValidation)}
+                  disabled={isLoading}
+                  autoFocus
+                  required
+                />
+                <div className="space-y-2">
+                  <Label htmlFor="linkPassword" className="text-sm font-bold">
+                    Password
+                  </Label>
+                  <PasswordInput id="linkPassword" name="password" autoComplete="current-password" required disabled={isLoading} />
+                  <NavLink
+                    href={resetHref}
+                    className="flex min-h-11 w-fit items-center text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+                    spinnerSize={12}
+                  >
+                    Forgot password?
+                  </NavLink>
+                </div>
+              </>
+            ) : (
+              <input type="hidden" name="email" value={email} />
+            )}
             <input type="hidden" name="flow" value="email-verification" />
 
             <div className="space-y-2">
               <Label htmlFor="code" className="text-sm font-bold">
-                Verification Code
+                Verification code
               </Label>
               <Input
                 id="code"
@@ -358,6 +473,9 @@ export function LoginPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
+                defaultValue={linkCode ?? undefined}
+                autoFocus={linkCode === null}
+                aria-describedby={sentCode.refused ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
                 className="mono text-lg text-center"
@@ -366,26 +484,29 @@ export function LoginPageClient() {
 
             <Button
               type="submit"
+              variant={sentCode.refused ? "outline" : "default"}
               className="w-full"
               loading={isLoading}
+              disabled={linkCode !== null && asker === "asking"}
               loadingText="Verifying..."
             >
               Verify email
             </Button>
           </form>
 
-          <div className="pt-4 text-center border-t-2 border-border">
-            <button
-              onClick={() => setStep("login")}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
-            >
-              <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
-              Back to sign in
-            </button>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Didn&apos;t get the code? Go back and sign in again to resend it.
-            </p>
-          </div>
+          {/* Another code takes the password, which a tab the email opened doesn't have: it's asked for on the form. */}
+          {!sentCode.refused && <AnotherCode onAsk={linkCode === null ? () => sendPassword(setAsking) : backToForm} asking={asking} />}
+          {!sentCode.refused && (
+            <div className="pt-4 text-center border-t-2 border-border">
+              <button
+                onClick={backToForm}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+              >
+                <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
+                Back to sign in
+              </button>
+            </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -407,7 +528,7 @@ export function LoginPageClient() {
           </p>
         )}
         {signedOutWhy && !lockedOut && <SignedOutNote reason={signedOutWhy} />}
-        <form ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"

@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { MutationCtx } from "../_generated/server";
-import { authCallbacks, passwordProvider } from "../auth";
+import { ADDRESS_HELD, authCallbacks, passwordProvider } from "../auth";
+import { AUTH_MAIL_NOT_SENT } from "../lib/authMailGate";
 import {
   PASS_REFUSED,
   PASS_TTL_MS,
@@ -19,7 +20,7 @@ import {
   needsCodePass,
   newPass,
 } from "../lib/turnstilePass";
-import { isSecurityCheckExpired } from "../../src/lib/auth/auth-errors";
+import { isSecurityCheckExpired, serverSentence } from "../../src/lib/auth/auth-errors";
 
 type Hook = typeof authCallbacks.createOrUpdateUser;
 type HookArgs = Parameters<Hook>[1];
@@ -173,6 +174,14 @@ it("the browser recognises the refusal", () => {
   expect(isSecurityCheckExpired(PASS_REFUSED)).toBe(true);
   expect(isSecurityCheckExpired(`[CONVEX A(auth:signIn)] Uncaught ConvexError: ${PASS_REFUSED}`)).toBe(true);
   expect(isSecurityCheckExpired("Invalid credentials")).toBe(false);
+});
+
+it("the browser finds the server's own sentence inside Convex's wrapping", () => {
+  const wrapped = (said: string) => `[CONVEX A(auth:signIn)] [Request ID: 1a2b3c] Server Error Uncaught ConvexError: ${said} Called by client`;
+  expect(serverSentence(wrapped(AUTH_MAIL_NOT_SENT))).toBe(AUTH_MAIL_NOT_SENT);
+  // It would tell whoever typed the address that an account used it.
+  expect(serverSentence(wrapped(ADDRESS_HELD))).toBeNull();
+  expect(serverSentence("[Request ID: 1a2b3c] Server Error")).toBeNull();
 });
 
 describe("a code sent without a password needs a pass", () => {

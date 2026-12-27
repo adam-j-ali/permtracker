@@ -1,4 +1,3 @@
-import { stationName } from "@/lib/greenCard/stationName";
 import { IMMEDIATE_RELATIVE_LINE } from "@/lib/greenCard/bulletinWhen";
 import { immediateRelative, roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
@@ -445,13 +444,13 @@ export function homeForecast(input: ForecastInput): Forecast {
     .map((s, i): HomeNextStep => {
       if (s.id === "card" && pendingI485 && nowId === "i485") {
         // A window already behind the reader is said once, by the step they're at, and never as a step still to come.
-        if (pendingI485.to < today) return { label: stationName(s), window: null, usual: stepUsual(s.id, fieldsOf(main), input) };
-        return { label: stationName(s), window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
+        if (pendingI485.to < today) return { label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input) };
+        return { label: s.name, window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
       const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
       const window = asWindow(d, today);
-      return { label: stationName(s), window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
+      return { label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
   return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), datesClash: run.kind === "none" ? (run.clash ?? null) : null };
@@ -840,7 +839,19 @@ export function receiptCompare(
             : null;
   if (!usual) return null;
   const own = ownDays(filed, decidedOnCase, ctx.today);
-  return own ? compared(own, usual) : null;
+  if (!own) return null;
+  return compared(own, (r.form === "I-485" && c && filedOnCase && i485WindowUsual(c, filedOnCase, ctx)) || usual);
+}
+
+/**
+ * A pending I-485's usual, from the window the home and its case page date it by: "Taking longer than most" at the top
+ * and "within the usual time" on its own row were two readings of one case (USCIS's posted time beside people's reports).
+ */
+function i485WindowUsual(c: HomeCaseInput, filed: string, { stepFigures, today }: CompareContext): UsualTime | null {
+  const w = stepFigures ? bestWindow("i485", stepFigures, c as EstimateCaseDates, today) : null;
+  // A window on the posted time is the posted sentence itself, which says it in months, as USCIS does.
+  if (!w || w.postedOn || w.from.length < 10 || w.to.length < 10) return null;
+  return { kind: "range", low: daysBetween(filed, w.from), high: daysBetween(filed, w.to), of: `it usually takes, from ${w.note}` };
 }
 
 /** The travel document: USCIS's quarterly medians over the last four quarters (the planner's own span), dated by quarter. */

@@ -18,7 +18,7 @@
  * Browser only (it reads localStorage and posts from the page), which is what the directive above says.
  */
 
-import type { TimelineInput, TimelineStatus } from "@/lib/communityTimeline";
+import { NVC_ROW_OPEN, tellsNvcRow, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
 import { isAfterCard, type AfterCardId } from "@convex/lib/afterCardTimeline";
 import { convexSiteUrl } from "@/lib/convexSite";
 
@@ -170,6 +170,8 @@ export async function saveTimeline(key: string, caseNumber: string | null, form:
       ...(caseNumber ? { caseNumber } : {}),
       ...form,
       ...(readerConsentAt !== undefined ? { readerConsentAt } : {}),
+      // This page says the National Visa Center's days join a listed row. A page from before it sends nothing.
+      ...(tellsNvcRow(form, NVC_ROW_OPEN) ? { nvcOnRow: true } : {}),
     });
     if (!r) return { ok: false, message: DROPPED };
     const ok = r.res.ok && r.body?.ok === true;

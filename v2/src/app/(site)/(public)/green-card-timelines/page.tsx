@@ -25,6 +25,7 @@ import {
   FamilyInterviewLine,
   InterviewLine,
   RecentApprovals,
+  NoidLine,
   RfeBars,
   BesideTheCase,
   ThirdFta0Line,
@@ -248,7 +249,7 @@ export default async function GreenCardTimelinesPage() {
   const waitingLead = summary?.waiting.open ? summary.waiting.byStage.filter((s) => !/received/i.test(s.label)).sort((a, b) => b.count - a.count)[0] : undefined;
   const waitingLine = waitingLead ? `${waitingLead.label}: ${formatInt(waitingLead.count)} of the ${formatInt(summary!.waiting.heard)} people heard from.` : "By step, category and country.";
   const rfeLead = board?.rfe.total ? board.rfe.byReason[0] : undefined;
-  const rfeLine = rfeLead ? `${formatInt(board!.rfe.total)} reported. The most common reason: ${rfeLead.label}.` : "What they asked about, and how they ended.";
+  const rfeLine = rfeLead ? `${formatInt(board!.rfe.total)} reported. The most common reason: ${rfeLead.label}.` : board?.rfe.total ? `${formatInt(board.rfe.total)} reported.` : "How they ended.";
   const besideLine = (side: readonly SideFigure[] | undefined) => {
     const first = side?.find((s) => s.median !== null);
     return first ? `${first.label}: half within ${formatInt(first.median!)} days.` : undefined;
@@ -380,9 +381,9 @@ export default async function GreenCardTimelinesPage() {
                   </PhonePart>
                 ) : null}{" "}
                 {besideLine(consulateSide) ? (
-                  <PhonePart title="After the consulate interview" line={besideLine(consulateSide)} row className="sm:mt-0">
+                  <PhonePart title="The consulate interview and after" line={besideLine(consulateSide)} row className="sm:mt-0">
                     <div className="max-sm:[&>div]:mt-4 max-sm:[&>div>h3]:sr-only">
-                      <BesideTheCase side={consulateSide} title="After the consulate interview" />
+                      <BesideTheCase side={consulateSide} title="The consulate interview and after" />
                     </div>
                   </PhonePart>
                 ) : null}{" "}
@@ -457,7 +458,7 @@ export default async function GreenCardTimelinesPage() {
                     side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
                     title="I-485 RFEs, family-based"
                   />{" "}
-                  <BesideTheCase side={family?.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="After the consulate interview, family-based" />{" "}
+                  <BesideTheCase side={family?.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="The consulate interview and after, family-based" />{" "}
                   {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
                 </div>
               </SectionFold>
@@ -577,12 +578,13 @@ export default async function GreenCardTimelinesPage() {
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
             <SectionFold headingId="rfe-h" title="Requests for evidence" line={rfeLine}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                What the RFEs on the timelines shared here asked about, and how they ended. It&apos;s self-reported, and people who got one
-                are likelier to say so than people who didn&apos;t. So read it as a list of reasons. It isn&apos;t a rate.
+                {rfeLead ? "What the RFEs on the timelines shared here asked about, and how they ended." : "How the RFEs on the timelines shared here ended."} It&apos;s
+                self-reported, and people who got one are likelier to say so than people who didn&apos;t. It isn&apos;t a rate.
               </p>
               <div className="mt-5">
                 <RfeBars rfe={board.rfe} />
-              </div>
+              </div>{" "}
+              <NoidLine r={summary?.noids} />
             </SectionFold>
           </section>
 

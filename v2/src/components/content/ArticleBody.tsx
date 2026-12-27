@@ -6,6 +6,8 @@
  */
 
 import Link from "next/link";
+
+import { PageUseful } from "@/components/data/PageUseful";
 import TableOfContents from "./TableOfContents";
 import ShareButtons from "./ShareButtons";
 
@@ -38,6 +40,8 @@ export default function ArticleBody({ title, url, children }: ArticleBodyProps) 
             </Link>
             .
           </p>{" "}
+
+          <PageUseful />{" "}
 
           {/* Share buttons */}
           <div className="mt-6">

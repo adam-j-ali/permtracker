@@ -34,6 +34,7 @@ import {
 } from "@/lib/exceptionNoise";
 import {
   carriesClientLinkKey,
+  carriesEmailedCode,
   isFieldFocusClick,
   isLinkedSearchMiss,
   isPrivatePageEvent,
@@ -328,9 +329,10 @@ const onLocalHost =
 // A recruitment record shared by link (src/app/share): its address is the link's key, so PostHog never starts on
 // one, not even for its flags request, which sends the page's address and passes no before_send. This file runs
 // once per full page load, and the page links out with plain links, so the next page starts PostHog afresh.
-// A client's invitation to a shared case carries its key after the `#` (and, through sign-in, in `next`): the same.
+// A client's invitation to a shared case carries its key after the `#` (and, through sign-in, in `next`): the same. So does a code its email's button brought.
 const onPrivatePage =
-  typeof window !== "undefined" && (isPrivatePath(window.location.pathname) || carriesClientLinkKey(window.location.href));
+  typeof window !== "undefined" &&
+  (isPrivatePath(window.location.pathname) || carriesClientLinkKey(window.location.href) || carriesEmailedCode(window.location.href));
 
 if (posthogKey && !onLocalHost && !onPrivatePage) {
   // Calls the app makes before PostHog is up are held, then replayed.

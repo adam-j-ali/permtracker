@@ -2189,5 +2189,20 @@
     "drawing": "practice",
     "credit": "Drawing: PERM Tracker",
     "alt": "An open briefcase holding case files"
+  },
+  "changelog/which-uscis-form-and-open-jobs": {
+    "drawing": "certificate",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A framed certificate with a green ribbon"
+  },
+  "changelog/share-your-i-751-or-n-400-dates": {
+    "drawing": "rings",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two wedding rings on a cushion"
+  },
+  "changelog/your-journey-on-one-page": {
+    "drawing": "podium",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A winners' podium with first place in green"
   }
 }

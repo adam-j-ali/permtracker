@@ -5,16 +5,24 @@
  * store mutation, so the library's account linking runs as it does in production; only the outgoing code email is
  * caught, and its code read here.
  */
+import { ConvexError } from "convex/values";
+import { Webhook } from "svix";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { authRateLimitText } from "../../src/lib/auth/rateLimitText";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { passwordProvider } from "../auth";
+import { BUDGETS } from "../lib/alertBudgets";
+import { AUTH_MAIL_REFUSED, CODES_ASKED_OFTEN } from "../lib/authMailGate";
+import { CODE_PASSWORD_WRONG } from "../lib/codeLink";
 import { subscriptionRows } from "../lib/mailKinds";
-import { hashPass, issuePass, newPass } from "../lib/turnstilePass";
+import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
+import { hashPass, issuePass, newPass, PASS_REFUSED } from "../lib/turnstilePass";
 
-const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0 }));
+type Tag = { name: string; value: string };
+const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], tags: [] as (Tag[] | undefined)[], n: 0, down: false }));
 
 // Each code the providers make is recorded, so a test can type it back as the person would.
 vi.mock("../lib/crypto", async (importOriginal) => {
@@ -34,8 +42,10 @@ vi.mock("../lib/crypto", async (importOriginal) => {
 vi.mock("resend", () => ({
   Resend: class {
     emails = {
-      send: async (m: { to: string[] }) => {
+      send: async (m: { to: string[]; tags?: Tag[] }) => {
+        if (mail.down) return { data: null, error: { name: "application_error", message: "down" }, headers: null };
         mail.to.push(...m.to);
+        mail.tags.push(m.tags);
         return { data: { id: "sent" }, error: null, headers: null };
       },
     };
@@ -79,8 +89,12 @@ async function signUp(t: T, email: string, password: string, name?: string) {
 }
 const verify = (t: T, email: string, code = lastCode()) => flow(t, { flow: "email-verification", email, code });
 const signIn = (t: T, email: string, password: string) => flow(t, { flow: "signIn", email, password });
+/** The code leaves after the answer, so each ask waits for it. */
 async function askReset(t: T, email: string) {
-  return flow(t, { flow: "reset", email, turnstilePass: await pass(t) });
+  const answer = await flow(t, { flow: "reset", email, turnstilePass: await pass(t) });
+  await new Promise((done) => setTimeout(done, 1));
+  await t.finishInProgressScheduledFunctions();
+  return answer;
 }
 const finishReset = (t: T, email: string, newPassword: string, code = lastCode()) =>
   flow(t, { flow: "reset-verification", email, code, newPassword });
@@ -157,6 +171,8 @@ afterAll(() => {
 beforeEach(() => {
   mail.codes.length = 0;
   mail.to.length = 0;
+  mail.tags.length = 0;
+  mail.down = false;
 });
 
 describe("Google first, then a password on the same address", () => {
@@ -319,10 +335,289 @@ describe("a password asked for on an account that has only Google", () => {
 
   it("a reset for an address with no account sends nothing and makes nothing", async () => {
     const t = createTestContext();
-    await expect(askReset(t, "nobody@example.com")).rejects.toThrow();
+    await askReset(t, "nobody@example.com");
     expect(mail.to).toHaveLength(0);
     expect(await users(t)).toHaveLength(0);
     expect(await t.run((ctx) => ctx.db.query("authAccounts").collect())).toHaveLength(0);
+  });
+});
+
+describe("what a stranger learns about an address", () => {
+  const FULL = "full@example.com", GOOGLE = "google@example.com", UNPROVEN = "unproven@example.com", NOBODY = "nobody@example.com";
+  async function everyKind() {
+    const t = createTestContext();
+    await signUp(t, FULL, PW);
+    await verify(t, FULL);
+    await google(t, "g-30", { email: GOOGLE, emailVerified: true });
+    await signUp(t, UNPROVEN, PW);
+    mail.to.length = 0;
+    return t;
+  }
+  const errors = (t: T) => t.run((ctx) => ctx.db.query("systemErrors").collect());
+
+  it("a reset answers every address the same, and only an account's address gets a code", async () => {
+    const t = await everyKind();
+    for (const email of [FULL, GOOGLE, UNPROVEN, NOBODY]) expect(await askReset(t, email), email).toBeNull();
+    expect(mail.to).toEqual([FULL, GOOGLE, UNPROVEN]);
+    expect(await errors(t)).toEqual([]);
+  });
+
+  it("a reset whose code couldn't leave answers as one for an address with no account, and we hear of it", async () => {
+    const t = await everyKind();
+    mail.down = true;
+    expect(await askReset(t, FULL)).toEqual(await askReset(t, NOBODY));
+    await t.finishInProgressScheduledFunctions();
+    expect((await errors(t)).map((e) => e.operation)).toEqual(["ResendPasswordReset.send"]);
+  });
+
+  it("a reset past the address's hourly codes, or the site's daily ones, answers the same too", async () => {
+    const t = await everyKind();
+    // Its sign-up's code was the hour's first of five, so the fifth ask here finds none left.
+    for (let i = 0; i < 5; i++) expect(await askReset(t, FULL)).toBeNull();
+    expect(mail.to.length).toBeLessThan(5);
+    for (let i = 0; i < 5; i++) expect(await askReset(t, NOBODY)).toBeNull();
+    expect(await errors(t)).toEqual([]);
+  });
+
+  it("asking for a sign-up's code again answers every address the same, and only an unproven one gets it", async () => {
+    const t = await everyKind();
+    for (const email of [FULL, GOOGLE, UNPROVEN, NOBODY]) {
+      expect(await flow(t, { flow: "email-verification", email, turnstilePass: await pass(t) }), email).toBeNull();
+    }
+    await new Promise((done) => setTimeout(done, 1));
+    await t.finishInProgressScheduledFunctions();
+    expect(mail.to).toEqual([UNPROVEN]);
+  });
+
+  it("a sign-up with an address an account left this week is refused in the words of one that has an account", async () => {
+    const t = await everyKind();
+    const { userId } = (await passwordAccount(t, FULL))!;
+    await t.run((ctx) => ctx.db.insert("emailMoves", { userId, from: "left@example.com", movedAt: Date.now(), undoUntil: Date.now() + 1e9 }));
+    const refusal = async (email: string) => {
+      const error = await signUp(t, email, PW2).then(() => null, (e: Error) => e);
+      // A ConvexError's words reach the browser; any other error's are masked in production.
+      return { said: error?.message.replaceAll(email, "<address>"), shown: error instanceof ConvexError };
+    };
+    expect(await refusal("left@example.com")).toEqual(await refusal(FULL));
+    expect((await refusal(FULL)).shown).toBe(false);
+  });
+
+  it("only the right password hears that an account is locked", async () => {
+    const t = await everyKind();
+    const { userId } = (await passwordAccount(t, FULL))!;
+    await t.run(async (ctx) => {
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
+      await ctx.db.patch(profile!._id, { suspendedAt: Date.now() });
+    });
+    const said = async (password: string) =>
+      t
+        .action(api.auth.signIn, { provider: "password", params: { flow: "signUp", email: FULL, password, turnstilePass: await pass(t) } })
+        .then(() => "", (e: Error) => e.message);
+    expect(await said(PW2)).toMatch(/already exists/);
+    expect(await said(PW)).toContain(ACCOUNT_LOCKED_TEXT);
+  });
+});
+
+describe("a code opened from its email, where nobody can tell who asked for it", () => {
+  it("proves the address only with the sign-up's own password, and a wrong one leaves the code unused", async () => {
+    const t = createTestContext();
+    await signUp(t, "owner@example.com", PW);
+    const code = mail.codes[mail.codes.length - 1]!;
+    const open = (password: string, email = "owner@example.com") => flow(t, { flow: "email-verification", email, code, password });
+    for (const refused of [open(PW2), open(""), open(PW, "nobody@example.com")]) {
+      await expect(refused).rejects.toThrow(CODE_PASSWORD_WRONG);
+    }
+    const proved = () => t.run(async (ctx) => (await ctx.db.query("authAccounts").collect()).map((a) => a.emailVerified ?? null));
+    expect(await proved()).toEqual([null]);
+    expect(await open(PW)).toMatchObject({ userId: expect.anything() });
+    expect(await proved()).toEqual(["owner@example.com"]);
+  });
+});
+
+describe("a code the address refused", () => {
+  const WEBHOOK_SECRET = Buffer.from("refused-code-test-secret-0123").toString("base64");
+  const KEY = "ab".repeat(32);
+  const lastTags = () => mail.tags[mail.tags.length - 1];
+  beforeEach(() => vi.stubEnv("RESEND_WEBHOOK_SECRET", WEBHOOK_SECRET));
+
+  /** Resend's signed word about the newest code, as its webhook sends it. */
+  async function resendSays(t: T, type: string, extra: object = {}) {
+    const raw = JSON.stringify({
+      type,
+      created_at: "2026-12-26T20:00:00.000Z",
+      data: {
+        email_id: "e1",
+        to: mail.to.slice(-1),
+        subject: "PERM Tracker: Your verification code",
+        tags: Object.fromEntries((lastTags() ?? []).map((tag) => [tag.name, tag.value])),
+        ...extra,
+      },
+    });
+    const at = new Date();
+    const res = await t.fetch("/resend-inbound", {
+      method: "POST",
+      headers: {
+        "svix-id": "msg_1",
+        "svix-timestamp": String(Math.floor(at.getTime() / 1000)),
+        "svix-signature": new Webhook(WEBHOOK_SECRET).sign("msg_1", at, raw),
+      },
+      body: raw,
+    });
+    expect(res.status).toBe(200);
+  }
+  const bounce = (type = "Permanent") => ({ bounce: { type, subType: "General", message: "mailbox unavailable" } });
+  const refused = (t: T, key = KEY) => t.query(api.refusedCodes.refused, { key });
+
+  it("is told to the browser that asked for it, by the key it made, and to nobody else", async () => {
+    const t = createTestContext();
+    await flow(t, { flow: "signUp", email: "typo@example.com", password: PW, turnstilePass: await pass(t), codeKey: KEY });
+    expect(mail.to).toEqual(["typo@example.com"]);
+    expect(JSON.stringify(lastTags())).not.toContain(KEY);
+    expect(await refused(t)).toBe(false);
+
+    await resendSays(t, "email.bounced", bounce());
+    await resendSays(t, "email.bounced", bounce());
+    expect(await refused(t)).toBe(true);
+    expect(await refused(t, "cd".repeat(32))).toBe(false);
+    expect(await refused(t, "typo@example.com")).toBe(false);
+    // Kept: that a code with this mark was refused. No address, no account.
+    const rows = await t.run((ctx) => ctx.db.query("refusedCodes").collect());
+    expect(rows).toEqual([{ _id: expect.anything(), _creationTime: expect.anything(), tag: lastTags()![0]!.value }]);
+
+    // Signing in later with that address sends another code, and hears about its own.
+    const again = "ef".repeat(32);
+    await flow(t, { flow: "signIn", email: "typo@example.com", password: PW, codeKey: again });
+    expect(await refused(t, again)).toBe(false);
+    await resendSays(t, "email.bounced", bounce());
+    expect(await refused(t, again)).toBe(true);
+  });
+
+  it("says nothing for a full inbox, a spam report, or an address our mail already stopped for", async () => {
+    const t = createTestContext();
+    await flow(t, { flow: "signUp", email: "full@example.com", password: PW, turnstilePass: await pass(t), codeKey: KEY });
+    await resendSays(t, "email.bounced", bounce("Transient"));
+    await resendSays(t, "email.bounced", { bounce: { type: "Permanent", subType: "OnAccountSuppressionList", message: "on the list" } });
+    await resendSays(t, "email.complained");
+    await resendSays(t, "email.suppressed", { suppressed: { type: "OnAccountSuppressionList", message: "on the list" } });
+    expect(await refused(t)).toBe(false);
+  });
+
+  // A reset is asked for with an address alone, so a refusal told there would say the address has an account.
+  it("is never told about a reset, or a code asked for with no password", async () => {
+    const t = createTestContext();
+    await signUp(t, "pat@example.com", PW);
+    for (const asked of ["reset", "email-verification"]) {
+      const sent = mail.to.length;
+      await flow(t, { flow: asked, email: "pat@example.com", turnstilePass: await pass(t), codeKey: KEY });
+      await new Promise((done) => setTimeout(done, 1));
+      await t.finishInProgressScheduledFunctions();
+      expect(mail.to).toHaveLength(sent + 1);
+      expect(lastTags()).toBeUndefined();
+      await resendSays(t, "email.bounced", bounce());
+    }
+    expect(await refused(t)).toBe(false);
+  });
+
+  it("signs up all the same with no key, or one that isn't a key", async () => {
+    const t = createTestContext();
+    for (const [i, codeKey] of [undefined, "", "short", "Z".repeat(64), "a".repeat(5000)].entries()) {
+      expect(await flow(t, { flow: "signUp", email: `n${i}@example.com`, password: PW, turnstilePass: await pass(t), codeKey })).toBeNull();
+      expect(lastTags()).toBeUndefined();
+    }
+  });
+});
+
+describe("a reset nobody else can block", () => {
+  const WRONG = "WRNG22222222";
+  const wrong = (t: T, email: string) => expect(finishReset(t, email, PW2, WRONG)).rejects.toThrow(/verify code/);
+  const left = (t: T, email: string) =>
+    t.run(async (ctx) => (await ctx.db.query("authRateLimits").withIndex("identifier", (q) => q.eq("identifier", email)).unique())?.attemptsLeft);
+
+  it("takes the right code however many wrong ones came first, and wrong ones still run out", async () => {
+    const t = createTestContext();
+    for (const email of ["nia@example.com", "sam@example.com"]) {
+      await signUp(t, email, PW);
+      await verify(t, email);
+    }
+    await askReset(t, "sam@example.com");
+    const sams = lastCode();
+    await askReset(t, "nia@example.com");
+    const nias = lastCode();
+    for (let i = 0; i < 15; i++) await wrong(t, "nia@example.com");
+    // Run out, and nothing but this address's own live code brings a try back.
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    await expect(finishReset(t, "nia@example.com", PW2, sams)).rejects.toThrow(/verify code/);
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    expect((await finishReset(t, "nia@example.com", PW2, nias))?.sessionId).toBeTruthy();
+    expect((await signIn(t, "nia@example.com", PW2))?.userId).toBeTruthy();
+    // Used, it brings nothing back.
+    for (let i = 0; i < 12; i++) await wrong(t, "nia@example.com");
+    await expect(finishReset(t, "nia@example.com", PW, nias)).rejects.toThrow(/verify code/);
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+  });
+
+  it("an old code, or a sign-up's, brings no try back", async () => {
+    const t = createTestContext();
+    await signUp(t, "nia@example.com", PW);
+    const signUps = lastCode();
+    for (let i = 0; i < 12; i++) await wrong(t, "nia@example.com");
+    await expect(finishReset(t, "nia@example.com", PW2, signUps)).rejects.toThrow(/verify code/);
+    expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    await askReset(t, "nia@example.com");
+    vi.useFakeTimers({ now: Date.now() + 601_000, toFake: ["Date"] });
+    try {
+      for (let i = 0; i < 3; i++) await wrong(t, "nia@example.com");
+      await expect(finishReset(t, "nia@example.com", PW2)).rejects.toThrow(/verify code/);
+      expect(await left(t, "nia@example.com")).toBeLessThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts a request once its security check passed, so a script without one uses up nobody's", async () => {
+    const t = createTestContext();
+    await signUp(t, "nia@example.com", PW);
+    await verify(t, "nia@example.com");
+    for (let i = 0; i < 12; i++) {
+      await expect(flow(t, { flow: "reset", email: "nia@example.com", turnstilePass: "0".repeat(64) })).rejects.toThrow(PASS_REFUSED);
+    }
+    mail.to.length = 0;
+    expect(await askReset(t, "nia@example.com")).toBeNull();
+    expect(mail.to).toEqual(["nia@example.com"]);
+  });
+
+  it("asks for no code at its last step: one sent without a code emails nothing and makes nothing", async () => {
+    const t = createTestContext();
+    await signUp(t, "pat@example.com", "a-long-password");
+    await verify(t, "pat@example.com");
+    const rows = () =>
+      t.run(async (ctx) => ({
+        users: (await ctx.db.query("users").collect()).length,
+        accounts: (await ctx.db.query("authAccounts").collect()).length,
+        codes: (await ctx.db.query("authVerificationCodes").collect()).length,
+      }));
+    const [sent, before] = [mail.to.length, await rows()];
+    for (const email of ["pat@example.com", "nobody@example.com"]) {
+      for (const code of [undefined, ""]) {
+        await expect(flow(t, { flow: "reset-verification", email, code, newPassword: "another-long-one" })).rejects.toThrow("Could not verify code");
+      }
+    }
+    expect(mail.to).toHaveLength(sent);
+    expect(await rows()).toEqual(before);
+    expect(await signIn(t, "pat@example.com", "a-long-password")).toMatchObject({ userId: expect.any(String) });
+  });
+
+  it("refuses the sixth request in an hour in the same words with an account and without one", async () => {
+    const t = createTestContext();
+    await signUp(t, "nia@example.com", PW);
+    await verify(t, "nia@example.com");
+    const said: string[] = [];
+    for (const email of ["nia@example.com", "nobody@example.com"]) {
+      for (let i = 0; i < 5; i++) expect(await askReset(t, email)).toBeNull();
+      said.push(await askReset(t, email).then(() => "", (e: ConvexError<string>) => e.data));
+    }
+    expect(said).toEqual([CODES_ASKED_OFTEN, CODES_ASKED_OFTEN]);
+    expect(authRateLimitText(`[Request ID: 1a2b3c] Server Error Uncaught ConvexError: ${CODES_ASKED_OFTEN} Called by client`)).toBe(CODES_ASKED_OFTEN);
   });
 });
 
@@ -403,6 +698,32 @@ describe("a code used again, late, or by another browser", () => {
     expect((await finishReset(t, "newest@example.com", PW2))?.userId).toBe(owner);
   });
 
+  it("a sixth code in an hour is refused, and the fifth still opens the account", async () => {
+    const t = createTestContext();
+    mail.to.length = 0;
+    await signUp(t, "pat@example.com", PW);
+    for (let i = 0; i < 4; i += 1) await signIn(t, "pat@example.com", PW);
+    const fifth = lastCode();
+    await expect(signIn(t, "pat@example.com", PW)).rejects.toThrow(AUTH_MAIL_REFUSED);
+    // One count for each email that left.
+    expect(mail.to).toHaveLength(5);
+    const counted = await t.run((ctx) => ctx.db.query("rateLimits").collect());
+    expect(counted.filter((r) => r.key === `${BUDGETS.authMail.key}:all`)).toHaveLength(5);
+    expect(await verify(t, "pat@example.com", fifth)).toMatchObject({ userId: expect.any(String), sessionId: expect.any(String) });
+  });
+
+  it("a reset past the hour's codes leaves the last reset code working", async () => {
+    const t = createTestContext();
+    await signUp(t, "pat@example.com", PW);
+    await verify(t, "pat@example.com");
+    mail.to.length = 0;
+    for (let i = 0; i < 4; i += 1) await askReset(t, "pat@example.com");
+    const last = lastCode();
+    await askReset(t, "pat@example.com");
+    expect(mail.to).toHaveLength(4);
+    expect(await finishReset(t, "pat@example.com", "another-long-pass-2", last)).toMatchObject({ sessionId: expect.any(String) });
+  });
+
   it("a code sent to one address opens no other account, at sign-up or at a reset", async () => {
     const t = createTestContext();
     expect(await signUp(t, "theirs@example.com", PW)).toBeNull();
@@ -422,15 +743,54 @@ describe("a code used again, late, or by another browser", () => {
     expect((await finishReset(t, "theirs@example.com", "their own new one", theirReset))?.userId).toBe(owner);
   });
 
-  it("a reset ends every session but the one that finished it", async () => {
+  it("a token opens nothing once its session ended, by a reset or a sign-out, and the session kept still does", async () => {
+    vi.stubEnv("ADMIN_EMAIL", "ends@example.com");
     const t = createTestContext();
     expect(await signUp(t, "ends@example.com", PW)).toBeNull();
-    await verify(t, "ends@example.com");
-    await signIn(t, "ends@example.com", PW);
+    const first = await verify(t, "ends@example.com");
+    // The second device: the library makes a password sign-in's session after the provider answers.
+    const { userId } = (await signIn(t, "ends@example.com", PW))!;
+    const other = (await t.mutation(internal.auth.store, {
+      args: { type: "signIn", userId, generateTokens: false },
+    })) as unknown as typeof first;
+    const as = (s: typeof first) => t.withIdentity({ subject: `${s!.userId}|${s!.sessionId}` });
+    const opens = async (s: typeof first) => ({
+      page: await as(s).query(api.auth.isAuthenticated, {}),
+      read: (await as(s).query(api.users.currentUser, {})) !== null,
+      write: await as(s).mutation(api.users.updateUserProfile, { fullName: "Pat" }).then(() => true, () => false),
+      key: (await as(s).action(api.apiKeys.create, { name: "k" })).ok,
+      // An admin action answers before it reads anything, so what it says tells whether it let the account in.
+      admin: await as(s).action(api.adminFigureScores.get, {}).then(() => true, (e: Error) => !/Unauthorized/.test(e.message)),
+    });
+    const all = { page: true, read: true, write: true, key: true, admin: true };
+    const none = { page: false, read: false, write: false, key: false, admin: false };
+    expect(await opens(other)).toEqual(all);
     await askReset(t, "ends@example.com");
+    const done = await finishReset(t, "ends@example.com", "a second password");
+    expect(await opens(first)).toEqual(none);
+    expect(await opens(other)).toEqual(none);
+    expect(await opens(done)).toEqual(all);
+    await as(done).action(api.auth.signOut, {});
+    expect(await opens(done)).toEqual(none);
+  });
+
+  it("a reset ends every session but the one that finished it, the Chrome extension's too", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "ends@example.com", PW)).toBeNull();
+    const userId = (await verify(t, "ends@example.com"))!.userId as Id<"users">;
+    await signIn(t, "ends@example.com", PW);
+    const extension = (user: Id<"users">, tokenHash: string) =>
+      t.run((ctx) => ctx.db.insert("extensionSessions", { userId: user, tokenHash, extensionId: "x", createdAt: Date.now(), expiresAt: Date.now() + 1e9 }));
+    await extension(userId, "a".repeat(64));
+    const someoneElse = await extension(await google(t, "g-9", { email: "else@example.com" }), "b".repeat(64));
+    await askReset(t, "ends@example.com");
+    // A wrong code ends nothing.
+    await expect(finishReset(t, "ends@example.com", "a second password", "WRONG")).rejects.toThrow();
+    expect(await t.run((ctx) => ctx.db.query("extensionSessions").collect())).toHaveLength(2);
     const done = await finishReset(t, "ends@example.com", "a second password");
     const left = await t.run((ctx) => ctx.db.query("authSessions").collect());
     expect(left.map((s) => s._id)).toEqual([done!.sessionId]);
+    expect((await t.run((ctx) => ctx.db.query("extensionSessions").collect())).map((s) => s._id)).toEqual([someoneElse]);
   });
 });
 

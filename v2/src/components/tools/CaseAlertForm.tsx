@@ -192,6 +192,7 @@ export function CaseAlertForm({
 
   return (
     <form
+      method="post"
       ref={observe}
       onFocusCapture={onFocusCapture}
       onSubmit={submit}

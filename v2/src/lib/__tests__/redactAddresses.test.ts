@@ -174,6 +174,17 @@ describe("redactAddresses", () => {
     expect(out).not.toContain("%40example.com");
   });
 
+  it("redacts what a sign-in, reset or settings box is named for, and keeps a code a page is about", () => {
+    for (const box of ["password", "newPassword", "confirmPassword", "currentPassword", "deleteNowPassword", "emailCode"]) {
+      const address = `/login?next=%2Fcases&${box}=made%20up-Words1!&source=menu`;
+      expect(run({ $current_url: address }).$current_url).toBe(`/login?next=%2Fcases&${box}=redacted&source=menu`);
+      expect(scrubPrivate({ message: `GET ${address} failed` }).message).toBe(`GET /login?next=%2Fcases&${box}=redacted&source=menu failed`);
+    }
+    // A USCIS account code, which that page opens on.
+    expect(run({ $current_url: "/uscis-account-reader?code=FTA1" }).$current_url).toBe("/uscis-account-reader?code=FTA1");
+    expect(run({ $pathname: "/reset-password" }).$pathname).toBe("/reset-password");
+  });
+
   it("rules out a long run of letters before an @ just as fast in a click's own text", () => {
     const started = performance.now();
     const out = redactIdentifiers(`${"a".repeat(200_000)} then someone@example.com`);

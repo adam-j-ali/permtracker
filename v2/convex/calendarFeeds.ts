@@ -12,7 +12,7 @@
  * that only reads, as an emailed link may be fetched by a mail scanner and a calendar app fetches on its own schedule.
  */
 import { v } from "convex/values";
-import { lockedByAdmin, openIdentity } from "./lib/accountLock";
+import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -87,40 +87,40 @@ export const listMine = query({
   },
 });
 
-export const ownsCase = internalQuery({
-  args: { userId: v.id("users"), caseId: v.id("cases") },
-  returns: v.boolean(),
-  handler: async (ctx, args) => (await ownedCase(ctx, args.userId, args.caseId)) !== null,
-});
+const SIGN_IN = "Sign in to make a calendar address.";
+const refused = v.object({ ok: v.literal(false), message: v.string() });
+type Refused = typeof refused.type;
 
 /** One address per case: a new one replaces the old, so the old stops working at once. */
 export const replace = internalMutation({
   args: { userId: v.id("users"), caseId: v.id("cases"), tokenHash: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
+  returns: v.union(v.object({ ok: v.literal(true) }), refused),
+  handler: async (ctx, args): Promise<{ ok: true } | Refused> => {
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN };
+    if (!(await ownedCase(ctx, args.userId, args.caseId))) return { ok: false, message: "That case isn't one of yours." };
     for await (const f of ctx.db.query("calendarFeeds").withIndex("by_case", (q) => q.eq("caseId", args.caseId))) {
       await ctx.db.delete("calendarFeeds", f._id);
     }
     await ctx.db.insert("calendarFeeds", { userId: args.userId, caseId: args.caseId, tokenHash: args.tokenHash, createdAt: Date.now() });
-    return null;
+    return { ok: true };
   },
 });
 
 /** Turn the address on, or make a new one. The answer is the only time the address is shown. */
 export const create = action({
   args: { caseId: v.id("cases") },
-  returns: v.union(v.object({ ok: v.literal(true), url: v.string() }), v.object({ ok: v.literal(false), message: v.string() })),
-  handler: async (ctx, args): Promise<{ ok: true; url: string } | { ok: false; message: string }> => {
+  returns: v.union(v.object({ ok: v.literal(true), url: v.string() }), refused),
+  handler: async (ctx, args): Promise<{ ok: true; url: string } | Refused> => {
     if (!CALENDAR_FEED_OPEN) return { ok: false, message: "Calendar addresses aren't available yet." };
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to make a calendar address." };
-    const userId = extractUserIdFromAction(identity.subject);
-    if (!(await ctx.runQuery(internal.calendarFeeds.ownsCase, { userId, caseId: args.caseId }))) {
-      return { ok: false, message: "That case isn't one of yours." };
-    }
+    if (!identity) return { ok: false, message: SIGN_IN };
     const token = randomBase62(FEED_TOKEN_LENGTH, (n) => crypto.getRandomValues(new Uint8Array(n)));
-    await ctx.runMutation(internal.calendarFeeds.replace, { userId, caseId: args.caseId, tokenHash: await hashApiKey(token) });
-    return { ok: true, url: feedUrl(token) };
+    const saved: { ok: true } | Refused = await ctx.runMutation(internal.calendarFeeds.replace, {
+      userId: extractUserIdFromAction(identity.subject),
+      caseId: args.caseId,
+      tokenHash: await hashApiKey(token),
+    });
+    return saved.ok ? { ok: true, url: feedUrl(token) } : saved;
   },
 });
 

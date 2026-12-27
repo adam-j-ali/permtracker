@@ -1,9 +1,9 @@
 import { query, mutation, action, internalMutation, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { openIdentity } from "./lib/accountLock";
-import { v } from "convex/values";
+import { endSessions, openIdentity, signedInNow } from "./lib/accountLock";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { getCurrentUserId, getCurrentUserIdOrNull, extractUserIdFromAction } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, extractUserIdFromAction } from "./lib/auth";
 import { encryptToken } from "./lib/crypto";
 import { logCreate, logUpdate } from "./lib/audit";
 import { validateInputLengths, INPUT_LIMITS } from "./lib/validation";
@@ -15,6 +15,9 @@ import { PUBLIC_FIGURES_VERSION } from "./lib/policyConsent";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
 import { isLegacyHash } from "./lib/passwordHash";
+import { checkAndRecordRateLimit, RATE_LIMITS } from "./lib/rateLimit";
+import { codeFlowV } from "./lib/turnstilePass";
+import { RESET_CODE_PROVIDER } from "./lib/authCodeTtl";
 import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
@@ -22,6 +25,7 @@ import { ACCOUNT_DELETION_DAYS } from "../src/lib/auth/session";
 import { isPushServiceUrl } from "./lib/pushHosts";
 import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
+import { refuseUnproven, type Asking } from "./lib/provenNow";
 import { joinsPractice, lookSoon } from "./lib/practiceNews";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
@@ -397,14 +401,52 @@ export const welcomeIfUnreported = internalMutation({
 });
 
 /**
- * A password reset asked for an address whose account signs in only with Google: the account gets a password account
- * with no password yet, so the reset's code goes out (convex/lib/accountLinks.ts). Run by the password provider's
- * reset flow, after its Turnstile pass is used up (convex/auth.ts).
+ * A code asked for with no password: a reset's, or a new sign-up's again. Run by the password provider once the security
+ * check's pass is used up (convex/auth.ts). The code leaves in its own function, so the answer is the same, and takes
+ * the same time, whether or not the address has an account, and whether or not the code could be sent.
+ *
+ * An account that signs in only with Google first gets a password account with no password yet, so a reset's code goes
+ * out and finishing the reset sets its first one (convex/lib/accountLinks.ts).
  */
-export const passwordForGoogleReset = internalMutation({
-  args: { email: v.string() },
+export const codeAsked = internalMutation({
+  args: { email: v.string(), flow: codeFlowV },
+  /** Whether it was taken: five an hour for an address, with an account or not. */
   returns: v.boolean(),
-  handler: async (ctx, { email }) => passwordForGoogleOnlyReset(ctx, email),
+  handler: async (ctx, { email, flow }) => {
+    if (!(await checkAndRecordRateLimit(ctx, email, "code_asked", RATE_LIMITS.PASSWORD_RESET)).allowed) return false;
+    if (flow === "reset") await passwordForGoogleOnlyReset(ctx, email);
+    const account = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .unique();
+    if (account && (flow === "reset" || !account.emailVerified)) await ctx.scheduler.runAfter(0, internal.auth.sendCode, { email, flow });
+    return true;
+  },
+});
+
+/**
+ * A reset's code is about to be checked. The library counts wrong codes against the address, and past ten an hour refuses
+ * every one unread, so anybody could shut a person out of their own reset by typing nonsense for them. The right code
+ * clears that count first and always works; wrong ones go on being counted. Guessing isn't made easier by it: a code is
+ * one of 30^12 and lives ten minutes.
+ */
+export const resetCodeComing = internalMutation({
+  args: { email: v.string(), codeHash: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { email, codeHash }) => {
+    const code = await ctx.db
+      .query("authVerificationCodes")
+      .withIndex("code", (q) => q.eq("code", codeHash))
+      .unique();
+    if (!code || code.provider !== RESET_CODE_PROVIDER || code.expirationTime < Date.now()) return null;
+    if ((await ctx.db.get(code.accountId))?.providerAccountId !== email) return null;
+    const wrongOnes = await ctx.db
+      .query("authRateLimits")
+      .withIndex("identifier", (q) => q.eq("identifier", email))
+      .unique();
+    if (wrongOnes) await ctx.db.delete(wrongOnes._id);
+    return null;
+  },
 });
 
 /**
@@ -575,6 +617,7 @@ export const updateUserProfile = mutation({
     emailDeadlineReminderVisaStatus: v.optional(v.boolean()),
     emailDeadlineReminderNvc: v.optional(v.boolean()),
     emailStatusUpdates: v.optional(v.boolean()),
+    emailClientDates: v.optional(v.boolean()),
     emailRfeAlerts: v.optional(v.boolean()),
     emailWeeklyDigest: v.optional(v.boolean()),
     // Global switch for the DOL live-status watch on saved cases (appCaseWatch.ts)
@@ -745,7 +788,7 @@ export const savePushSubscription = mutation({
     subscription: v.string(),
   },
   handler: async (ctx, { subscription }) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getUserIdForLastingAccess(ctx);
     await rateLimiter.limit(ctx, "pushSubscriptionSave", { key: userId, throws: true });
 
     // Get current profile
@@ -1120,6 +1163,8 @@ export const prepareImmediateDeletion = internalMutation({
     userId: v.id("users"),
   },
   handler: async (ctx, { userId }) => {
+    // Asked at the write: a password reset can end the session after the action looked.
+    if ((await signedInNow(ctx)) !== userId) throw new Error("Not authenticated");
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
@@ -1168,16 +1213,23 @@ export const prepareImmediateDeletion = internalMutation({
  * scheduled deletion. Sends a confirmation email, then permanently
  * deletes all user data.
  *
- * Precondition: User must have an active scheduled deletion (deletedAt set and in future).
+ * Precondition: User must have an active scheduled deletion (deletedAt set and in future), and prove it's them
+ * (convex/lib/provenNow.ts). A page from before the password was asked for sends none, and shows what's thrown.
  *
  * @returns Object with success status
  */
 export const immediateAccountDeletion = action({
-  args: {},
-  handler: async (ctx): Promise<{ success: boolean; message: string }> => {
+  args: { password: v.optional(v.string()) },
+  handler: async (ctx, { password }): Promise<{ success: boolean; message: string }> => {
     const identity = await openIdentity(ctx);
-    if (!identity) {
+    const me: Asking | null = identity && (await ctx.runQuery(internal.deleteNow.who, {}));
+    if (!identity || !me) {
       throw new Error("Not authenticated");
+    }
+    const unproven = await refuseUnproven(ctx, me, password);
+    if (unproven) {
+      const noBox = me.hasPassword && password === undefined;
+      throw new ConvexError(noBox ? "Reload this page, then enter your password to delete your account now." : unproven.message);
     }
     const userId = extractUserIdFromAction(identity.subject);
 
@@ -1268,18 +1320,20 @@ export const legacyPasswordAttempt = internalMutation({
 });
 
 /**
- * Gives an account back its sign-in attempts once an emailed code has set its new password. Without this, someone who
- * reset after ten wrong tries was still refused with the new password on their other devices.
+ * What a finished password reset does beyond the library's own part. The library ends the site's other sessions; this
+ * ends the Chrome extension's too. And it gives the account back its sign-in attempts: without that, someone who reset
+ * after ten wrong tries was still refused with the new password on their other devices.
  */
-export const clearPasswordAttempts = internalMutation({
-  args: { email: v.string() },
+export const afterPasswordReset = internalMutation({
+  args: { email: v.string(), keep: v.id("authSessions") },
   returns: v.null(),
-  handler: async (ctx, { email }) => {
+  handler: async (ctx, { email, keep }) => {
     const account = await ctx.db
       .query("authAccounts")
       .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
       .unique();
     if (!account) return null;
+    await endSessions(ctx, account.userId, keep);
     const limit = await ctx.db
       .query("authRateLimits")
       .withIndex("identifier", (q) => q.eq("identifier", account._id))

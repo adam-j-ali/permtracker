@@ -12,6 +12,7 @@ import { easternDay } from "@/lib/time";
 import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialStanding, getReadyToFileDate, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
+import { PermReviewsAsk } from "./PermReviewsAsk";
 import { RuleHint } from "./RuleHint";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
@@ -236,6 +237,7 @@ export function ETA9089Tab({
         since={denialStep === "at-balca" ? caseData.eta9089BalcaRequestDate : denialStep === "reconsidering" ? caseData.eta9089ReconsiderationDate : underSupervision ? caseData.supervisedNoticeDate : null}
         today={easternDay()}
       />{" "}
+      <PermReviewsAsk caseData={caseData} />{" "}
 
       {/* RFI Section */}
       <CardEditLink href={buildEditSectionUrl(caseData._id, "eta9089")} label="Edit the ETA 9089 requests for information">

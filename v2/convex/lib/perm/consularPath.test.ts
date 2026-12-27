@@ -25,6 +25,7 @@ const ruleIds = (r: { errors: readonly { ruleId: string }[] }) => r.errors.map((
 describe("the consular fields", () => {
   it("are the National Visa Center's steps, the interview and what follows it, in State's order", () => {
     expect(CONSULAR_DATE_FIELDS).toEqual([
+      "nvcSentDate",
       "nvcReceivedDate",
       "nvcWelcomeLetterDate",
       "nvcFeesPaidDate",
@@ -132,6 +133,7 @@ describe("validateGreenCard: the consular steps in State's order", () => {
     const sameDay = "2025-03-01";
     expect(
       validateGreenCard({
+        nvc_sent_date: sameDay,
         nvc_received_date: sameDay,
         nvc_welcome_letter_date: sameDay,
         nvc_fees_paid_date: sameDay,
@@ -147,6 +149,8 @@ describe("validateGreenCard: the consular steps in State's order", () => {
   });
 
   it.each([
+    ["V-GC-28", { nvc_sent_date: "2025-03-01", nvc_received_date: "2025-02-01" }],
+    ["V-GC-32", { i140_approval_date: "2025-03-01", nvc_sent_date: "2025-02-01" }],
     ["V-GC-09", { nvc_received_date: "2025-03-01", nvc_welcome_letter_date: "2025-02-01" }],
     ["V-GC-10", { nvc_welcome_letter_date: "2025-03-01", nvc_fees_paid_date: "2025-02-01" }],
     ["V-GC-11", { nvc_fees_paid_date: "2025-03-01", ds260_submitted_date: "2025-02-01" }],

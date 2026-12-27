@@ -35,6 +35,26 @@ describe("the premium processing clock", () => {
     expect(screen.getByText(/Monday, February 1, 2027/)).toBeTruthy();
   });
 
+  it("leads with the likely days for a 15-day I-140, and only that", () => {
+    render(<PremiumClock everyForm usual={[7, 13]} />);
+    fill("2026-12-28");
+    expect(screen.getByText(/January 7, 2027 to January 15, 2027/)).toBeTruthy();
+    expect(screen.getByText(/Wednesday, January 20, 2027/)).toBeTruthy();
+    for (const name of [/an I-129/, /student's I-765/, /EB-1C or NIW/]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(screen.queryByText(/approved then/)).toBeNull();
+    }
+  });
+
+  it("opens on the day and form in the address, and keeps both there", () => {
+    window.history.replaceState(null, "", "/premium-processing?received=2026-12-28&form=e13OrNiw&quarter=2026Q3#clock");
+    render(<PremiumClock everyForm inAddress usual={[7, 13]} />);
+    expect(screen.getByText(/March 4, 2027/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /most I-140s/ }));
+    expect(window.location.search + window.location.hash).toBe("?received=2026-12-28&quarter=2026Q3#clock");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("cites USCIS's page and says the count restarts after a request for evidence", () => {
     render(<PremiumClock />);
     expect(screen.getByText(/last reviewed November 10, 2026/)).toBeTruthy();

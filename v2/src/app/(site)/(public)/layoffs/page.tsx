@@ -18,6 +18,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { FactRows } from "@/components/data/FactRows";
 import { MoreText } from "@/components/data/MoreText";
 import { WARN_STATE_COUNT } from "@/lib/warnStates";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -163,18 +164,26 @@ export default async function LayoffsPage() {
 
       <section className="mt-10 max-w-3xl">
         <h2 className={SECTION_TITLE}>Laid off on a work visa: up to 60 days</h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"A person in H-1B, H-1B1, L-1, O-1, TN, E-1, E-2 or E-3 status can stay up to 60 days in a row after the " +
-              "job ends, or until their authorized stay ends if that's sooner. It covers their dependents too, and it " +
-              "can be used once in each authorized period. DHS can shorten it. The count starts after the job ends, " +
-              "so the day on a WARN notice isn't its first day."}
-          </KeepWhole>{" "}
-          <a href="https://www.ecfr.gov/current/title-8/section-214.1#p-214.1(l)(2)" className="link" target="_blank" rel="noopener">
-            Read the rule, 8 CFR 214.1(l)(2)
-          </a>
-          .
-        </p>{" "}
+        <FactRows
+          className="mt-4"
+          rows={[
+            { label: "Who", body: <KeepWhole>{"People in H-1B, H-1B1, L-1, O-1, TN, E-1, E-2 or E-3 status, and their dependents."}</KeepWhole> },
+            { label: "How long", body: "Up to 60 days in a row, or until the authorized stay ends if that's sooner. DHS can shorten it." },
+            { label: "When it starts", body: "After the job ends, so the day on a WARN notice isn't its first day." },
+            {
+              label: "How often",
+              body: (
+                <>
+                  Once in each authorized period.{" "}
+                  <a href="https://www.ecfr.gov/current/title-8/section-214.1#p-214.1(l)(2)" className="link" target="_blank" rel="noopener">
+                    Read the rule, 8 CFR 214.1(l)(2)
+                  </a>
+                  .
+                </>
+              ),
+            },
+          ]}
+        />{" "}
         <p className="mt-3">
           <Link href="/tools/job-change-check" className="link inline-flex min-h-11 items-center font-bold">
             See your last day and what a layoff does to your green card

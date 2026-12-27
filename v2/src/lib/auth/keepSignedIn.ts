@@ -71,5 +71,11 @@ export function keepsSession(session: string | null, now: number = Date.now(), s
   return write(mine ? { session } : null, store) && mine;
 }
 
+/** Whether a session was asked to stay on this device, for a page that holds no session of its own. */
+export function someoneKept(store: KeyValueStore | null = browserStore()): boolean {
+  const kept = read(store);
+  return kept !== null && "session" in kept;
+}
+
 /** The session is over, or may not be kept. */
 export const stopKeeping = (store: KeyValueStore | null = browserStore()): void => void write(null, store);

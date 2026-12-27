@@ -132,6 +132,7 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     apExpirationDate: pick("apExpirationDate"),
     apBiometricsDate: pick("apBiometricsDate"),
     apReceivedDate: pick("apReceivedDate"),
+    nvcSentDate: pick("nvcSentDate"),
     nvcReceivedDate: pick("nvcReceivedDate"),
     nvcWelcomeLetterDate: pick("nvcWelcomeLetterDate"),
     nvcFeesPaidDate: pick("nvcFeesPaidDate"),

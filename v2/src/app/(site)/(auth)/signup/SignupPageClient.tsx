@@ -45,6 +45,7 @@ import {
   isInvalidEmailError,
   nameRefusalText,
   SIGNUP_REFUSED_TEXT,
+  serverSentence,
 } from "@/lib/auth/auth-errors";
 import {
   trackTurnstileFail,
@@ -57,8 +58,12 @@ import {
 } from "@/lib/auth/auth-telemetry";
 import { charLimitMessage } from "@/components/ui/char-limit";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
+import { AnotherCode, anotherCodeSent } from "@/components/auth/AnotherCode";
+import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
+import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
+import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
 import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { SignupLine } from "@/components/auth/SignupPicture";
@@ -93,6 +98,7 @@ export function SignupPageClient() {
   // The server refused the sign-up in a way that may mean the address already has an account (signupRefusal).
   const [refused, setRefused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [asking, setAsking] = useState(false);
   const google = useGoogleSignIn("signup");
   const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
 
@@ -145,6 +151,19 @@ export function SignupPageClient() {
 
   // Verification step only needs the email
   const [verificationEmail, setVerificationEmail] = useState("");
+  const sentCode = useRefusedCode(step === "verification");
+  useWaitingForCode(step === "verification", "code", () => ({ email: verificationEmail, page: "signup", onward: afterSignIn("signup") }));
+  const backToForm = useCodeStepHistory(
+    step === "verification",
+    () => setStep("credentials"),
+    () => setStep("verification"),
+  );
+  const changeAddress = () => {
+    setPassword("");
+    setPasswordTouched(false);
+    sentCode.toEmailBox();
+    backToForm();
+  };
 
   // Derived validation state
   const emailValidation = validateEmailValue(email, emailTouched);
@@ -260,8 +279,8 @@ export function SignupPageClient() {
       // The server refuses a new password account without the one-time pass
       // the check just returned (convex/lib/turnstilePass.ts).
       if (turnstilePass) formData.set("turnstilePass", turnstilePass);
+      formData.set("codeKey", sentCode.newKey());
 
-      setVerificationEmail(email);
       const result = await signIn("password", formData);
       authBreadcrumb("signup_signin_completed");
 
@@ -275,6 +294,7 @@ export function SignupPageClient() {
         // The code is on its way. This step's widget goes with the step, so a token it holds is let go too: coming
         // back asks the check for a fresh one.
         setTurnstileToken(null);
+        setVerificationEmail(email);
         setStep("verification");
         toast.success("Verification code sent to your email");
       }
@@ -317,6 +337,11 @@ export function SignupPageClient() {
         toast.error("Network error. Please check your connection and try again.");
         return;
       }
+      const said = isAccountLockedError(message) ? ACCOUNT_LOCKED_TEXT : serverSentence(message);
+      if (said) {
+        toast.error(said);
+        return;
+      }
       // Checked after every answer above, which carry their own words. A masked server error and an existing
       // account look alike in production, and naming the second would tell a stranger the address has one, so
       // both get the same sentence, with the way in for someone who does have an account.
@@ -337,6 +362,45 @@ export function SignupPageClient() {
     }
   };
 
+  const goIn = () => {
+    toast.success("Account verified. Welcome to PERM Tracker.");
+    localStorage.setItem("perm_last_login_at", String(Date.now()));
+    recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
+    trackSignupSucceeded("email_password", side !== null);
+    pushWithProgress(router, afterSignIn("signup"));
+  };
+
+  /** The account is made, so its address and password send another code as signing in with them does. */
+  const askAgain = async () => {
+    setAsking(true);
+    try {
+      const formData = new FormData();
+      formData.set("email", verificationEmail);
+      formData.set("password", password);
+      formData.set("flow", "signIn");
+      formData.set("codeKey", sentCode.newKey());
+      const result = await signIn("password", formData);
+      // Verified meanwhile, on another device: that was the sign-in.
+      if (result.signingIn) goIn();
+      else anotherCodeSent();
+    } catch (error) {
+      if (handleStaleDeployment(error)) return;
+      const message = error instanceof Error ? error.message : String(error);
+      const said = serverSentence(message);
+      if (isBlockedResponseError(message)) toast.error(blockedResponseMessage(message));
+      else if (isAccountLockedError(message)) toast.error(ACCOUNT_LOCKED_TEXT);
+      else if (said) toast.error(said);
+      else if (isRateLimitError(message)) toast.error(authRateLimitText(message));
+      else if (isNetworkError(message)) toast.error("Network error. Please check your connection and try again.");
+      else {
+        captureError(error, { operation: "signUpAnotherCode" });
+        toast.error("We couldn’t send another code. Go back and sign up again.");
+      }
+    } finally {
+      setAsking(false);
+    }
+  };
+
   const handleVerificationSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
@@ -345,12 +409,7 @@ export function SignupPageClient() {
       const formData = new FormData(e.currentTarget);
 
       await signIn("password", formData);
-
-      toast.success("Account verified. Welcome to PERM Tracker.");
-      localStorage.setItem("perm_last_login_at", String(Date.now()));
-      recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
-      trackSignupSucceeded("email_password", side !== null);
-      pushWithProgress(router, afterSignIn("signup"));
+      goIn();
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -361,11 +420,11 @@ export function SignupPageClient() {
       } else if (isAccountLockedError(message)) {
         toast.error(ACCOUNT_LOCKED_TEXT);
       } else if (isExpiredError(message)) {
-        toast.error("Verification code expired. Go back and resubmit to get a new code.");
+        toast.error("That code has expired. Ask for another one.");
       } else if (isInvalidCodeError(message) || isMaskedServerError(message)) {
         // Convex masks Convex Auth's "Could not verify code" as a bare
         // "Server Error" in production, so a wrong or stale code lands here.
-        toast.error("That code didn’t work. Check it, or go back and resubmit for a new one.");
+        toast.error("That code didn’t work. Check it, or ask for another one.");
       } else if (isRateLimitError(message)) {
         toast.error(authRateLimitText(message));
       } else if (isNetworkError(message)) {
@@ -411,12 +470,16 @@ export function SignupPageClient() {
           </h1>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="text-base leading-relaxed text-muted-foreground">
-            We&apos;ve sent a 12-character verification code to{" "}
-            <span className="font-semibold text-foreground">{verificationEmail}</span>
-          </p>
+          {sentCode.refused ? (
+            <RefusedCode address={verificationEmail} onChangeAddress={changeAddress} />
+          ) : (
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
+              We&apos;ve sent a 12-character verification code to{" "}
+              <span className="font-semibold text-foreground">{verificationEmail}</span>
+            </p>
+          )}
 
-          <form onSubmit={handleVerificationSubmit} className="space-y-5">
+          <form method="post" onSubmit={handleVerificationSubmit} className="space-y-5">
             <input type="hidden" name="email" value={verificationEmail} />
             <input type="hidden" name="flow" value="email-verification" />
 
@@ -437,6 +500,8 @@ export function SignupPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
+                autoFocus
+                aria-describedby={sentCode.refused ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
                 className="mono text-lg text-center"
@@ -445,6 +510,7 @@ export function SignupPageClient() {
 
             <Button
               type="submit"
+              variant={sentCode.refused ? "outline" : "default"}
               className="w-full"
               loading={isLoading}
               loadingText="Verifying..."
@@ -453,15 +519,18 @@ export function SignupPageClient() {
             </Button>
           </form>
 
-          <div className="pt-4 text-center border-t-2 border-border">
-            <button
-              onClick={() => setStep("credentials")}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
-            >
-              <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
-              Back to signup
-            </button>
-          </div>
+          {!sentCode.refused && <AnotherCode onAsk={askAgain} asking={asking} />}
+          {!sentCode.refused && (
+            <div className="pt-4 text-center border-t-2 border-border">
+              <button
+                onClick={backToForm}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+              >
+                <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
+                Back to signup
+              </button>
+            </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -522,7 +591,7 @@ export function SignupPageClient() {
           </div>
         </div>
 
-        <form ref={credentialsFormRef} onSubmit={handleCredentialsSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={credentialsFormRef} onSubmit={handleCredentialsSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"

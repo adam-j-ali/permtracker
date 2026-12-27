@@ -34,8 +34,8 @@ const PETITIONERS: readonly { value: FeeInput["petitioner"]; label: string }[] =
  * under it, because a total that reads as the whole cost is worse than none.
  */
 
-/** One fill per fee line, in the order the schedule lists them. */
-const FEE_FILLS = ["bg-primary", "bg-foreground", "bg-stage-pwd", "bg-data-warn-ink", "bg-stage-recruitment", "bg-data-info"] as const;
+/** One fill per fee line, in the order the schedule lists them; no two neighbours are close. */
+const FEE_FILLS = ["bg-primary", "bg-data-warn", "bg-stage-pwd", "bg-stage-recruitment", "bg-stage-i485", "bg-stage-consular"] as const;
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const NUMBER = "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -119,7 +119,7 @@ export function GreenCardFeesCalculator() {
           ))}
         </div>
       </fieldset>{" "}
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+      <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2 [&>*]:min-w-0">
         {family ? (
           <Count
             id={petitionsId}
@@ -140,14 +140,14 @@ export function GreenCardFeesCalculator() {
           <p className="mt-1 text-sm text-muted-foreground"><KeepWhole>{"Sets the asylum program fee USCIS charges with every I-140, counted in full-time employees. A self-petitioner pays the 25-or-fewer amount."}</KeepWhole></p>
         </div>
         )}{" "}
-        <div className="flex flex-col justify-end gap-3">
+        <div className="flex flex-col gap-1 lg:pt-5">
           <label htmlFor={onlineId} className="flex min-h-11 items-center gap-3 text-base">
-            <input id={onlineId} type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="size-5 accent-primary" />{" "}
+            <input id={onlineId} type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="size-5 shrink-0 accent-primary" />{" "}
             {keepWhole(family ? (route === "aos" ? "Filed online where USCIS allows (I-130, I-485, I-131)" : `I-130 filed online (${usd(FEE_SCHEDULE.i130Online)} instead of ${usd(FEE_SCHEDULE.i130Paper)})`) : route === "aos" ? "Filed online where USCIS allows (I-140, I-485, I-131)" : `I-140 filed online (${usd(FEE_SCHEDULE.i140Online)} instead of ${usd(FEE_SCHEDULE.i140Paper)})`)}
           </label>{" "}
           {family ? null : (
           <label htmlFor={premiumId} className="flex min-h-11 items-center gap-3 text-base">
-            <input id={premiumId} type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="size-5 accent-primary" />{" "}
+            <input id={premiumId} type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="size-5 shrink-0 accent-primary" />{" "}
             {/* One flex item: as separate pieces the words and the figure stood in columns of their own. */}
             <span>{keepWhole(`Premium processing on the I-140 (${usd(FEE_SCHEDULE.i907I140)})`)}</span>
           </label>
@@ -161,7 +161,9 @@ export function GreenCardFeesCalculator() {
               </KeepWhole>
             </p>
           ) : null}
-        </div>{" "}
+        </div>
+      </div>{" "}
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
         <Count id={adultsId} label="Applicants 14 and over" value={adults} onChange={setAdults} note={family ? "The relative and anyone 14 or over immigrating with them." : "The principal and any spouse or older child immigrating."} />{" "}
         <Count id={childrenId} label="Children under 14" value={children} onChange={setChildren} />{" "}
         {route === "aos" ? (

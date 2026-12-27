@@ -1,16 +1,15 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/forms/FormField";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { markGoogleStarted } from "@/lib/auth/googleAttempt";
+import { takeEmailedCode } from "@/lib/auth/emailedCode";
 import { CODE_BOX_LENGTH } from "@/lib/auth/signup-validation";
 import { plainError } from "@/lib/caseWriteErrors";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
@@ -18,6 +17,7 @@ import { handleOperationError } from "@/lib/errors";
 import { captureError } from "@/lib/sentry";
 import { toast } from "@/lib/toast";
 import { api } from "@convex/_generated/api";
+import { GoogleAgain } from "./GoogleAgain";
 
 interface EmailFieldProps {
   email: string;
@@ -47,13 +47,25 @@ function Email({ email, googlePhoto }: EmailFieldProps) {
   const { isSigningOut } = useAuthContext();
   const mine = useQuery(api.emailMove.mine, isSigningOut ? "skip" : {});
   const [changing, setChanging] = useState(false);
+  // The button in the code's email brought the code (src/lib/auth/emailedCode.ts). The account knows the new address.
+  const [linked, setLinked] = useState<string | null>(null);
+  useEffect(() => {
+    const code = takeEmailedCode("email-code");
+    if (!code) return;
+    setLinked(code);
+    setChanging(true);
+  }, []);
+  const done = () => {
+    setLinked(null);
+    setChanging(false);
+  };
   return (
     <div className="space-y-3">
       <EmailBox email={email} googlePhoto={googlePhoto && !mine?.oldGoogle} hint={mine && !mine.open ? "Email can’t be changed" : undefined} />{" "}
       {mine?.oldGoogle && <OldGoogle hasPassword={mine.hasPassword} />}{" "}
       {mine?.open &&
         (changing ? (
-          <ChangeEmail hasPassword={mine.hasPassword} onDone={() => setChanging(false)} />
+          <ChangeEmail email={email} hasPassword={mine.hasPassword} linked={linked} onDone={done} />
         ) : (
           <Button type="button" variant="outline" onClick={() => setChanging(true)}>
             Change email
@@ -97,15 +109,14 @@ function OldGoogle({ hasPassword }: { hasPassword: boolean }) {
   );
 }
 
-/** Two steps: the new address with proof of who's asking, then the code sent to it. */
-function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: () => void }) {
+/** Two steps: the new address with proof of who's asking, then the code sent to it (`linked` when its email opened this). */
+function ChangeEmail({ email, hasPassword, linked, onDone }: { email: string; hasPassword: boolean; linked: string | null; onDone: () => void }) {
   const ask = useAction(api.emailMove.request);
   const confirm = useMutation(api.emailMove.confirm);
-  const { signIn } = useAuthActions();
   const [to, setTo] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [step, setStep] = useState<"ask" | "code">("ask");
+  const [code, setCode] = useState(linked ?? "");
+  const [step, setStep] = useState<"ask" | "code">(linked ? "code" : "ask");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ on: "email" | "password" | "code" | "signin"; message: string } | null>(null);
   const on = (field: string) => (problem?.on === field ? problem.message : undefined);
@@ -146,11 +157,6 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
       }
     });
   };
-  const google = () =>
-    void run(async () => {
-      markGoogleStarted();
-      await signIn("google", { redirectTo: "/settings" });
-    });
 
   const cancel = (
     <Button type="button" variant="outline" onClick={onDone} disabled={busy}>
@@ -159,14 +165,20 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
   );
   if (step === "code") {
     return (
-      <form onSubmit={change} className="space-y-4 border-2 border-border p-4">
-        <p className="text-sm" role="status">
-          We sent a code to{" "}
-          <span className="font-semibold break-words" data-private>
-            {to}
-          </span>
-          . It works for 10 minutes.
-        </p>{" "}
+      <form method="post" onSubmit={change} className="space-y-4 border-2 border-border p-4">
+        {to ? (
+          <p className="text-sm" role="status">
+            We sent a code to{" "}
+            <span className="font-semibold break-words" data-private>
+              {to}
+            </span>
+            . It works for 10 minutes.
+          </p>
+        ) : (
+          <p className="text-sm" role="status">
+            Your code is filled in. Press the button to move your account to the new address.
+          </p>
+        )}{" "}
         <FormField label="Code" name="emailCode" required error={on("code")}>
           <Input
             id="emailCode"
@@ -189,7 +201,7 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
     );
   }
   return (
-    <form onSubmit={sendCode} className="space-y-4 border-2 border-border p-4">
+    <form method="post" onSubmit={sendCode} className="space-y-4 border-2 border-border p-4">
       <p className="text-sm">Your cases, alerts and settings move with you. For 7 days, a link sent to your old address can undo the change.</p>{" "}
       <FormField label="New email" name="newEmail" required error={on("email")}>
         <Input id="newEmail" type="email" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="email" maxLength={254} autoFocus required data-private />
@@ -200,17 +212,9 @@ function ChangeEmail({ hasPassword, onDone }: { hasPassword: boolean; onDone: ()
         </FormField>
       )}{" "}
       {problem?.on === "signin" ? (
-        <div className="space-y-3">
-          <p className="text-sm" role="alert">
-            {problem.message}
-          </p>{" "}
-          <div className="flex flex-wrap gap-3">
-            <Button type="button" onClick={google} loading={busy} loadingText="Opening Google...">
-              Sign in with Google again
-            </Button>{" "}
-            {cancel}
-          </div>
-        </div>
+        <GoogleAgain message={problem.message} email={email} back="/settings">
+          {cancel}
+        </GoogleAgain>
       ) : (
         <div className="flex flex-wrap gap-3">
           <Button type="submit" loading={busy} loadingText="Sending...">

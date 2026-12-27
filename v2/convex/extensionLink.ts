@@ -13,7 +13,7 @@
  * (convex/emailPrefs.ts). Alerts go only to the account's own address.
  */
 import { ConvexError, v } from "convex/values";
-import { openIdentity } from "./lib/accountLock";
+import { openIdentity, signedInNow } from "./lib/accountLock";
 import { savedFactUseFor } from "./lib/savedFactUses";
 
 import { internal } from "./_generated/api";
@@ -83,6 +83,7 @@ const SIGNED_OUT: Result = { ok: false, message: "This browser is signed out. Si
 
 const made = v.object({ ok: v.literal(true), token: v.string(), redirect: v.string() });
 const refused = v.object({ ok: v.literal(false), message: v.string() });
+const SIGN_IN = "Sign in to connect the extension.";
 
 /** A session token for one extension, made for the signed-in person on /settings/extension. Shown once. */
 export const connect = action({
@@ -90,7 +91,7 @@ export const connect = action({
   returns: v.union(made, refused),
   handler: async (ctx, args): Promise<typeof made.type | typeof refused.type> => {
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to connect the extension." };
+    if (!identity) return { ok: false, message: SIGN_IN };
     const extensionId = args.extensionId.trim();
     if (!EXTENSION_ID_RE.test(extensionId) || !allowedExtensionIds(process.env.EXTENSION_IDS).includes(extensionId)) {
       return { ok: false, message: "This isn't the PERM Tracker extension, so it can't sign in here." };
@@ -110,6 +111,7 @@ export const insertSession = internalMutation({
   args: { userId: v.id("users"), tokenHash: v.string(), extensionId: v.string() },
   returns: result,
   handler: async (ctx, args): Promise<Result> => {
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN };
     const user = await ctx.db.get(args.userId);
     if (!user || user.deletedAt) return { ok: false, message: "This account is being deleted, so it can't sign in." };
     const now = Date.now();

@@ -17,7 +17,7 @@
  * up to PRUNE_PER_ISSUE expired ones. Minting a pass needs a token Cloudflare
  * accepts, so the table can't be filled without solving the check.
  */
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
 import { MS_PER_MINUTE } from "./time";
 
@@ -95,6 +95,9 @@ export async function requireSignupPass(
     throw new ConvexError(PASS_REFUSED);
   }
 }
+
+/** The two flows needsCodePass names. */
+export const codeFlowV = v.union(v.literal("reset"), v.literal("email-verification"));
 
 /**
  * True for the two Password flows that send a code with no password to check:

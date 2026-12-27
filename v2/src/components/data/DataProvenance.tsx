@@ -5,6 +5,7 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { CiteThis } from "@/components/data/CiteThis";
 import { FinePrint } from "@/components/data/FinePrint";
 import { OnetMark } from "@/components/data/OnetMark";
+import { PageUseful } from "@/components/data/PageUseful";
 import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { coverageFor, datasetLabel, inWeeklyDigest, isNewsFeed } from "@/lib/datasetCoverage";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ export async function DataProvenance({
   className,
   limits,
   download,
+  ask = true,
 }: {
   datasets: readonly string[];
   className?: string;
@@ -47,6 +49,8 @@ export async function DataProvenance({
   limits?: string;
   /** A file holding figures the page draws: an existing /open-data file or CSV. */
   download?: { href: string; label: string };
+  /** Whether it ends with "Did this page answer your question?": off for a part of a page that has its own block. */
+  ask?: boolean;
 }) {
   const all: Record<string, DatasetFreshness> = await getFreshness().catch(softFail<Record<string, DatasetFreshness>>("DataProvenance.getFreshness", {}));
   // A type-guard filter: .filter(Boolean) doesn't narrow away the
@@ -150,7 +154,8 @@ export async function DataProvenance({
             {keepWhole(download.label)}
           </a>
         ) : null}
-      </div>
+      </div>{" "}
+      {ask ? <PageUseful /> : null}
     </div>
   );
 }

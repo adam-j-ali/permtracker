@@ -12,6 +12,8 @@ import { ListBulletsIcon } from "@phosphor-icons/react";
 import { shortDate } from "@convex/lib/months";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CardPicture } from "@/components/ui/page-picture";
+import { stepPicture } from "@/lib/dayPictures";
 import { myCaseRoad } from "@/lib/myCase/road";
 import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
 import { readerToday } from "@/lib/readerToday";
@@ -49,6 +51,8 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   const cases = saved.map((c) => withVisa(c));
   const cards = useCaseCards(saved, today);
   const picking = useSelectToDelete();
+  // A spouse's and a child's cards sit side by side; one alone takes the row.
+  const families = cases.filter((c) => c.householdRole).length;
   // When each green card road's step is likely decided. A work visa case has no estimate.
   const [windows, onRead] = useWindowsByCase();
   const roads = cases.filter((c) => c.ownVisa !== true && !isOwnSeasonal(c));
@@ -107,7 +111,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
             }
             const family = !!c.householdRole;
             return (
-              <li key={c._id} className={family ? "relative" : "relative md:col-span-2"}>
+              <li key={c._id} className={family && families > 1 ? "relative" : "relative md:col-span-2"}>
                 <PickBox id={c._id} name={pickName(c)} />
                 {/* A road beside another case of the person's own (a second road, their H-1B) is headed by its kind
                     ("Your green card through a job"), never a bare "Your case" (src/lib/myCase/whose.ts). */}
@@ -279,15 +283,15 @@ function RoadCard({
   return (
     <article aria-labelledby={id} className={cn("flex flex-col", compact ? "object" : "object object-mine")}>
       <div className={compact ? "p-4" : "p-4 sm:p-6"}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          {/* A name the person gave the case is theirs: masked when the screen-sharing mask is on. */}
-          <H id={id} className={CARD_TITLE} data-private={ownName ? true : undefined}>
-            <KeepWhole>{whose}</KeepWhole>
-          </H>{" "}
-          <p className="text-sm text-muted-foreground">
-            <KeepWhole>{kind && ownName ? `${kind}, ${progress.toLowerCase()}` : progress}</KeepWhole>
-          </p>
-        </div>{" "}
+        {/* The step it's at, or the road's end once every step is done. */}
+        <CardPicture name={g.here ? stepPicture({ key: steps[g.here.index]!.id, name: g.here.name }) : "certificate"} />{" "}
+        {/* A name the person gave the case is theirs: masked when the screen-sharing mask is on. */}
+        <H id={id} className={CARD_TITLE} data-private={ownName ? true : undefined}>
+          <KeepWhole>{whose}</KeepWhole>
+        </H>{" "}
+        <p className="mt-1 text-sm text-muted-foreground">
+          <KeepWhole>{kind && ownName ? `${kind}, ${progress.toLowerCase()}` : progress}</KeepWhole>
+        </p>{" "}
         {/* Where it is, then when that should end: side by side where there's room. */}
         <div className="mt-4 flex flex-wrap gap-x-12 gap-y-5 [&>*]:min-w-0">
           <div className="flex-1 basis-full lg:basis-0">

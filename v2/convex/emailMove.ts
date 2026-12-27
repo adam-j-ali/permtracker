@@ -25,7 +25,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
-import { endSessions, lockedByAdmin } from "./lib/accountLock";
+import { endSessions, lockedByAdmin, signedInNow } from "./lib/accountLock";
 import { moveAddress } from "./lib/addressMove";
 import { getAdminEmail } from "./lib/admin";
 import { getCurrentUserIdOrNull, getUserByEmail, isEmailVerified } from "./lib/auth";
@@ -39,6 +39,7 @@ import { recordError } from "./lib/errorRecording";
 import { SITE_URL } from "./lib/links";
 import { maskedEmail } from "./lib/maskedEmail";
 import { heldForUndo } from "./lib/movedFrom";
+import { askingNow, hasPassword, passwordsOf, refuseUnproven, type Asking } from "./lib/provenNow";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { EASTERN_TIMEZONE, MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
@@ -49,8 +50,6 @@ export const emailChangeOpen = (): boolean => process.env.EMAIL_CHANGE_OPEN === 
 export const CODE_MS = 10 * MS_PER_MINUTE;
 export const WRONG_CODES_MAX = 5;
 export const UNDO_DAYS = 7;
-/** How new a sign-in has to be to stand in for a password. */
-const FRESH_SIGN_IN_MS = 10 * MS_PER_MINUTE;
 const ASKS_A_DAY = { limit: 5, windowMs: MS_PER_DAY };
 
 const secret = (): string => {
@@ -61,18 +60,11 @@ const secret = (): string => {
 const codeHash = (userId: string, code: string) => keyedHash(`email-move:${userId}:${codeAsSent(code)}`, secret());
 const undoPurpose = (id: string): `email-undo:${string}` => `email-undo:${id}`;
 
-const passwordsOf = (ctx: Pick<QueryCtx, "db">, userId: Id<"users">) =>
-  ctx.db
-    .query("authAccounts")
-    .withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", "password"))
-    .collect();
 const googlesOf = (ctx: Pick<QueryCtx, "db">, userId: Id<"users">) =>
   ctx.db
     .query("authAccounts")
     .withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", "google"))
     .collect();
-/** A password that signs in: set, and its address proved. */
-const works = (row: Doc<"authAccounts">) => Boolean(row.secret && row.emailVerified);
 
 /** The signed-in account when its email may change: open, not being deleted, its address proved, never the admin's. */
 async function movable(ctx: QueryCtx): Promise<(Doc<"users"> & { email: string }) | null> {
@@ -118,7 +110,7 @@ export const mine = query({
     if (!userId) return null;
     return {
       open: (await movable(ctx)) !== null,
-      hasPassword: (await passwordsOf(ctx, userId)).some(works),
+      hasPassword: await hasPassword(ctx, userId),
       oldGoogle: (await oldGoogles(ctx, userId)).length > 0,
     };
   },
@@ -140,14 +132,7 @@ export const who = internalQuery({
   returns: v.union(v.null(), v.object({ email: v.string(), hasPassword: v.boolean(), fresh: v.boolean() })),
   handler: async (ctx) => {
     const user = await movable(ctx);
-    if (!user) return null;
-    const sessionId = await getAuthSessionId(ctx);
-    const session = sessionId ? await ctx.db.get(sessionId) : null;
-    return {
-      email: user.email,
-      hasPassword: (await passwordsOf(ctx, user._id)).some(works),
-      fresh: session !== null && Date.now() - session._creationTime < FRESH_SIGN_IN_MS,
-    };
+    return user && (await askingNow(ctx, user));
   },
 });
 
@@ -157,7 +142,7 @@ export const keepCode = internalMutation({
   returns: v.union(v.literal("kept"), v.literal("taken"), v.literal("often"), v.literal("closed")),
   handler: async (ctx, { to, code }) => {
     const user = await movable(ctx);
-    if (!user) return "closed" as const;
+    if (!user || (await signedInNow(ctx)) !== user._id) return "closed" as const;
     if (!(await checkAndRecordRateLimit(ctx, user._id, "email_move", ASKS_A_DAY)).allowed) return "often" as const;
     await dropCodes(ctx, user._id);
     if (!(await isFree(ctx, to, user._id))) return "taken" as const;
@@ -193,19 +178,13 @@ export const request = action({
   args: { email: v.string(), password: v.optional(v.string()) },
   returns: v.union(v.object({ ok: v.literal(true) }), refusal),
   handler: async (ctx, args): Promise<{ ok: true } | ReturnType<typeof no>> => {
-    const me: { email: string; hasPassword: boolean; fresh: boolean } | null = await ctx.runQuery(internal.emailMove.who, {});
+    const me: Asking | null = await ctx.runQuery(internal.emailMove.who, {});
     if (!me) return no(CLOSED);
     const to = accountAddress(args.email);
     if (!isPlausibleEmail(to)) return no("Enter a valid email address.");
     if (to === me.email) return no("That's already your email.");
-    if (me.hasPassword) {
-      if (!args.password) return no("Enter your password.", "password");
-      const answer: "right" | "wrong" | "often" = await ctx.runAction(internal.auth.checkPassword, { email: me.email, password: args.password });
-      if (answer === "often") return no("Too many wrong passwords. Wait an hour and try again.", "password");
-      if (answer === "wrong") return no("That isn't your password.", "password");
-    } else if (!me.fresh) {
-      return no("Sign in with Google again first, so we know it's you.", "signin");
-    }
+    const unproven = await refuseUnproven(ctx, me, args.password);
+    if (unproven) return no(unproven.message, unproven.why);
 
     const code = generateSecureOTP();
     const kept: "kept" | "taken" | "often" | "closed" = await ctx.runMutation(internal.emailMove.keepCode, { to, code });
@@ -240,7 +219,7 @@ export const confirm = mutation({
   handler: async (ctx, { code }) => {
     const refuse = (message: string, again: boolean) => ({ ok: false as const, message, again });
     const user = await movable(ctx);
-    if (!user) return refuse(CLOSED, false);
+    if (!user || (await signedInNow(ctx)) !== user._id) return refuse(CLOSED, false);
     const row = await ctx.db.query("emailMoveCodes").withIndex("by_userId", (q) => q.eq("userId", user._id)).first();
     if (!row || row.expiresAt <= Date.now()) return refuse("That code has run out. Ask for a new one.", false);
     if ((await codeHash(user._id, code)) !== row.codeHash) {
@@ -432,7 +411,7 @@ export const stopOldGoogle = mutation({
   returns: v.boolean(),
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId || !(await passwordsOf(ctx, userId)).some(works)) return false;
+    if (!userId || !(await hasPassword(ctx, userId))) return false;
     const old = await oldGoogles(ctx, userId);
     for (const g of old) await dropSignIn(ctx, g._id);
     if (old.length > 0) await endSessions(ctx, userId, await getAuthSessionId(ctx));

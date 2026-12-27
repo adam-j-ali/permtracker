@@ -10,6 +10,7 @@ import { accountFirm } from "./lib/accountFirm";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { slotsForPreference } from "./lib/calendarTypes";
+import { countsFacts } from "./lib/countedFacts";
 import { allowsUse, asksUse, namedIn, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, USCIS_APPOINTMENTS, type SavedFactUse } from "./lib/savedFactUses";
 import { readUserCases } from "./lib/userCases";
 
@@ -31,7 +32,10 @@ export const mine = query({
     if (!user || user.deletedAt) return [];
     // The firm's name is a choice only for an account that holds a firm's page.
     const firm = savedFactUseOpen("firmName") && (await accountFirm(ctx, user)) !== null;
-    return SAVED_FACT_USES.filter((use) => savedFactUseOpen(use) && (use !== "firmName" || firm)).map((use) => ({ use, on: allowsUse(user, use), ask: asksUse(user, use) }));
+    // Days for the public figures are a choice only for an account whose cases count in them: a no to those stands.
+    const profile = savedFactUseOpen("permReviews") ? await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", user._id)).unique() : null;
+    const offered = { firmName: firm, permReviews: countsFacts({ user, profile }) } as Partial<Record<SavedFactUse, boolean>>;
+    return SAVED_FACT_USES.filter((use) => savedFactUseOpen(use) && offered[use] !== false).map((use) => ({ use, on: allowsUse(user, use), ask: asksUse(user, use) }));
   },
 });
 

@@ -6,9 +6,11 @@ import {
   NVC_DATES,
   OFFICE_STOPS,
   RECENT_STEPS,
+  tellsNvcRow,
   TIMELINE_TEXT_FIELDS,
   timelineTextFields,
   toBoardRow,
+  toOfficeRow,
   validateTimeline,
   waitingStage,
   type TimelineInput,
@@ -37,7 +39,7 @@ const rec = (over: Partial<TimelineRecord>): TimelineRecord => ({ public: true, 
 
 describe("the National Visa Center's steps, with the switch off", () => {
   it("leave the field list the HTTP layer narrows and an edit reads back exactly as it was", () => {
-    expect(timelineTextFields(false, false, false, false, [], false, false)).toBe(TIMELINE_TEXT_FIELDS);
+    expect(timelineTextFields(false, false, false, false, [], false, false, false, false)).toBe(TIMELINE_TEXT_FIELDS);
     for (const f of NVC_DATES) expect(TIMELINE_TEXT_FIELDS).not.toContain(f.id);
   });
 
@@ -71,10 +73,10 @@ describe("the National Visa Center's steps, with the switch off", () => {
 });
 
 describe("the National Visa Center's steps, with the switch on", () => {
-  it("are the case form's own steps, in State's order, by the names the case form gives them", () => {
-    expect(NVC_DATES.map((f) => f.caseField)).toEqual(CONSULAR_DATE_FIELDS.slice(0, NVC_DATES.length));
+  it("are the case form's own steps after USCIS sends the case, in State's order, by the names the case form gives them", () => {
+    expect(NVC_DATES.map((f) => f.caseField)).toEqual(CONSULAR_DATE_FIELDS.slice(1, NVC_DATES.length + 1));
     for (const f of NVC_DATES) expect(f.label).toBe(GREEN_CARD_FIELD_LABELS[f.caseField]);
-    expect(timelineTextFields(true, false, false, false, [], false, false)).toEqual([...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)]);
+    expect(timelineTextFields(true, false, false, false, [], false, false, false, false)).toEqual([...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)]);
   });
 
   it("are kept on a consular timeline, employment or family", () => {
@@ -122,7 +124,7 @@ describe("the National Visa Center's steps, with the switch on", () => {
     expect(checkTimeline({ ...CONSULAR, ...sameDay, interviewOn: "2025-03-01" }, TODAY, true).ok).toBe(true);
   });
 
-  it("count in no board, office, case or weekly figure: only in the consular ones, which the server works out", () => {
+  it("count in no office, case or weekly figure, and join no row that wasn't told", () => {
     const ids = NVC_DATES.map((f) => f.id) as string[];
     for (const list of [DATE_FIELDS.map((f) => f.id), CASE_STOPS.map((s) => s.id), OFFICE_STOPS, RECENT_STEPS.map((s) => s.id)]) {
       expect((list as readonly string[]).filter((id) => ids.includes(id))).toEqual([]);
@@ -130,5 +132,21 @@ describe("the National Visa Center's steps, with the switch on", () => {
     const row = rec({ route: "consular", i140ApprovedOn: "2025-01-10", ...STEPS });
     expect(toBoardRow(row)).toEqual(toBoardRow(rec({ route: "consular", i140ApprovedOn: "2025-01-10" })));
     expect(waitingStage(row)).toBe("approved");
+  });
+
+  it("are on a listed row only where its save was told so, abroad, and as every other step is: once no date can be read back", () => {
+    const told = rec({ route: "consular", i140ApprovedOn: "2025-01-10", ...STEPS, nvcOnRow: true });
+    const days = (r: TimelineRecord, today = TODAY, open = true) =>
+      toBoardRow(r, false, false, today, undefined, undefined, open).stops.filter((s) => NVC_DATES.some((f) => f.id === s.id)).map((s) => s.fromStart);
+    expect(days(told)).toEqual([22, 24, 31, 50, 95]);
+    // The row says January 2025, so a step 95 days on waits until 95 days after January 31: May 6.
+    expect([days(told, "2025-05-05"), days(told, "2025-05-06")]).toEqual([[22, 24, 31, 50], [22, 24, 31, 50, 95]]);
+    expect([days(told, TODAY, false), days({ ...told, nvcOnRow: undefined }), days({ ...told, route: undefined })]).toEqual([[], [], []]);
+    expect(toOfficeRow({ ...told, i485FiledOn: "2025-01-10" }).figures).toEqual([]);
+  });
+
+  it("are told to the row by a form that has one of them, abroad, while the switch is on", () => {
+    expect(tellsNvcRow({ ...CONSULAR, ...STEPS }, true)).toBe(true);
+    for (const [f, open] of [[{ ...CONSULAR, ...STEPS }, false], [CONSULAR, true], [{ ...CONSULAR, ds260SubmittedOn: null }, true], [{ ...STEPS, route: "adjustment" }, true]] as const) expect(tellsNvcRow(f, open)).toBe(false);
   });
 });

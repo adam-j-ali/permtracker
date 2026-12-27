@@ -2,11 +2,13 @@
 
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction } from "convex/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authPageHref } from "@/lib/auth/returnTo";
+import { askWaitingTab } from "@/lib/auth/codeTabs";
+import { takeEmailedCode } from "@/lib/auth/emailedCode";
+import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +19,7 @@ import { captureError } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
 import { api } from "@convex/_generated/api";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+import { AfterReset } from "@/components/auth/AfterReset";
 import { AuthField } from "@/components/auth/AuthField";
 import { AuthTurnstile } from "@/components/auth/AuthTurnstile";
 import {
@@ -47,6 +50,9 @@ import {
   authBreadcrumb,
 } from "@/lib/auth/auth-telemetry";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
+import { AnotherCode } from "@/components/auth/AnotherCode";
+import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
+import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
@@ -81,6 +87,7 @@ export function ResetPasswordPageClient() {
   // Back from the email with a code in hand, on a page that doesn't know the address: the code step asks for it too, so
   // nobody asks again (a new request voids the code they already have).
   const [codeFirst, setCodeFirst] = useState(false);
+  const [finished, setFinished] = useState(false);
   const loginHref = useAuthPageHref("/login");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -101,6 +108,26 @@ export function ResetPasswordPageClient() {
   const emailFormRef = useFormDomSync({ email: setEmail });
   const resetFormRef = useFormDomSync({ resetEmail: setEmail, code: setCode, newPassword: setNewPassword, confirmPassword: setConfirmPassword });
   const [confirmTouched, setConfirmTouched] = useState(false);
+
+  // Opened by the button in the code's email (src/lib/auth/emailedCode.ts): the code is here, and the address comes from
+  // the tab that asked for it, or from the person.
+  const [codeFilled, setCodeFilled] = useState(false);
+  useEffect(() => {
+    const linked = takeEmailedCode("reset-code");
+    if (!linked) return;
+    setCode(linked);
+    setCodeFilled(true);
+    setCodeFirst(true);
+    setStep("reset");
+  }, []);
+  useEffect(() => {
+    if (codeFilled) return askWaitingTab("reset-code", (tab) => setEmail((now) => now || tab.email));
+  }, [codeFilled]);
+  useWaitingForCode(step === "reset" && !codeFirst && !finished, "reset-code", () => ({
+    email,
+    page: "reset",
+    onward: afterSignIn("login"),
+  }));
 
   const emailValidation = validateEmailValue(email, emailTouched);
   const newPasswordValidation = validatePasswordValue(newPassword, newPasswordTouched);
@@ -124,6 +151,27 @@ export function ResetPasswordPageClient() {
     return null;
   }, [codeFirst, email, code, newPasswordValidation.state, confirmValidation.state]);
 
+
+  const codeAsked = () => {
+    trackPasswordResetRequested();
+    setTurnstileToken(null); // its widget goes with this step
+    codeWentTo.current = email;
+    setCodeFirst(false);
+    setStep("reset");
+    toast.success("If an account exists with this email, a reset code is on its way.");
+  };
+  /** Back through sign-in, which sends a signed-in visitor on to the page they first asked for. */
+  const onward = () => pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
+  const codeWentTo = useRef("");
+  const backToEmail = useCodeStepHistory(
+    step === "reset",
+    // The reset is done and its last screen is up: Back leaves the page, as from any other.
+    () => (finished ? window.history.back() : setStep("email")),
+    () => {
+      if (!codeFirst) setEmail(codeWentTo.current);
+      setStep("reset");
+    },
+  );
 
   const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -172,10 +220,7 @@ export function ResetPasswordPageClient() {
       if (turnstilePass) formData.set("turnstilePass", turnstilePass);
 
       await signIn("password", formData);
-      trackPasswordResetRequested();
-      setTurnstileToken(null); // its widget goes with this step
-      setStep("reset");
-      toast.success("If an account exists with this email, we’ve sent a reset code.");
+      codeAsked();
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -196,13 +241,9 @@ export function ResetPasswordPageClient() {
         captureError(error, { operation: "resetPasswordRequest" });
         toast.error("Network error. Please check your connection and try again.");
       } else {
-        // Expected: InvalidAccountId (no password account), Convex's generic
-        // "Server Error" mask. Don’t capture to Sentry. Always show the same
-        // success message to avoid leaking email existence.
-        trackPasswordResetRequested();
-        setTurnstileToken(null); // its widget goes with this step
-        setStep("reset");
-        toast.success("If an account exists with this email, we’ve sent a reset code.");
+        // The server answers every address the same (users.codeAsked). An answer that differs anyway reads the same
+        // here, so the page never says whether an address has an account; the code step says what to do with no code.
+        codeAsked();
       }
     } finally {
       setIsLoading(false);
@@ -234,13 +275,12 @@ export function ResetPasswordPageClient() {
       const result = await signIn("password", formData);
       trackPasswordResetCompleted();
       // The code proved the address, so finishing a reset signs this browser in and signs every other one out.
-      toast.success(
-        result?.signingIn
-          ? "Your password is changed, and you're signed in."
-          : "Your password is changed. Sign in with the new one.",
-      );
-      // Back through sign-in, which sends a signed-in visitor on to the page they first asked for.
-      pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
+      if (result?.signingIn) {
+        setFinished(true);
+        return;
+      }
+      toast.success("Your password is changed. Sign in with the new one.");
+      onward();
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -272,6 +312,7 @@ export function ResetPasswordPageClient() {
     }
   };
 
+  if (finished) return <AfterReset onward={onward} />;
   if (step === "reset") {
     return (
       <Card >
@@ -283,17 +324,20 @@ export function ResetPasswordPageClient() {
         <CardContent className="space-y-6">
           {codeFirst ? (
             <p className="text-base leading-relaxed text-muted-foreground">
-              Enter the email you asked with, the code from our email, and a new password.
+              {codeFilled
+                ? "Your code is filled in. It needs the email address it was sent to, and a new password."
+                : "Enter the email you asked with, the code from our email, and a new password."}
             </p>
           ) : (
-            <p className="text-base leading-relaxed text-muted-foreground">
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
               Enter the code sent to{" "}
               <span className="font-semibold text-foreground">{email}</span> and
               choose a new password.
             </p>
           )}
 
-          <form ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
+          {/* Its own key: without one React keeps the first step's email box here, and autoFocus never runs. */}
+          <form key="code" method="post" ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
             {codeFirst ? (
               <AuthField
                 id="resetEmail"
@@ -307,12 +351,13 @@ export function ResetPasswordPageClient() {
                 state={emailValidation.state}
                 error={fieldMessage(emailValidation)}
                 disabled={isLoading}
+                autoFocus
                 required
               />
             ) : null}
             <div className="space-y-2">
               <Label htmlFor="code" className="text-sm font-bold">
-                Reset Code
+                Reset code
               </Label>
               <Input
                 id="code"
@@ -321,6 +366,8 @@ export function ResetPasswordPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
+                autoFocus={!codeFirst}
+                aria-describedby={codeFirst ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
                 value={code}
@@ -371,12 +418,11 @@ export function ResetPasswordPageClient() {
             </Button>
           </form>
 
+          <AnotherCode onAsk={backToEmail} />
+
           <div className="pt-4 text-center border-t-2 border-border">
             <button
-              onClick={() => {
-                setCodeFirst(false);
-                setStep("email");
-              }}
+              onClick={backToEmail}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
             >
               <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
@@ -401,7 +447,7 @@ export function ResetPasswordPageClient() {
           password.
         </p>
 
-        <form ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
+        <form method="post" ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"
             label="Email"

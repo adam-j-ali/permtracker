@@ -87,12 +87,13 @@ export const SWEEP_PAGES = [
 ] as const;
 
 /**
- * Pages the sweep's figures reach that search engines don't index: the embeds other sites carry, the sign-up page
- * (where DOL is, by our check), the site's summary for AI assistants, and every badge's canonical address (one read
+ * Pages the sweep's figures reach that search engines don't index: the embeds other sites carry, the sign-in and sign-up
+ * pages (where DOL is, by our check), the site's summary for AI assistants, and every badge's canonical address (one read
  * draws them all; see revalidate-dol/paths.ts on the variants). Expired with the rest, but kept out of the answer's
  * `paths`, which go to IndexNow and to Cloudflare's purge by page.
  */
 export const SWEEP_UNLISTED = [
+  "/login",
   "/signup",
   "/llms.txt",
   "/embed/estimate-checks",

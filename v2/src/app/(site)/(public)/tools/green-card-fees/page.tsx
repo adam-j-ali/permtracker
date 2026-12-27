@@ -40,6 +40,8 @@ const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", curren
 
 /** One adult, a regular employer, on paper: the I-140, its asylum program fee and the I-485, nothing optional. */
 const ONE_ADULT = calculateGreenCardFees({ petitioner: "regular", adults: 1 }).total;
+/** The same person with a work permit and a travel permit too: what the calculator opens on. */
+const ONE_ADULT_PERMITS = calculateGreenCardFees({ petitioner: "regular", adults: 1, workPermits: 1, travelDocuments: 1 }).total;
 
 const FAQS = [
   {
@@ -90,27 +92,23 @@ export default function GreenCardFeesPage() {
         {/* The most asked single figure first, from the same schedule the calculator adds up. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed">
           <strong>
-            For one adult, the main USCIS fees on paper come to {usd(ONE_ADULT)}, and your employer must pay the{" "}
-            <KeepWhole>PERM</KeepWhole> costs.
+            <KeepWhole>
+              {`One adult's I-140 and I-485 cost ${usd(ONE_ADULT)} on paper, or ${usd(ONE_ADULT_PERMITS)} with a work permit and a travel ` +
+                "permit. Your employer must pay the PERM costs."}
+            </KeepWhole>
           </strong>
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed">
-          The <KeepWhole>I-485</KeepWhole> fee is {usd(FEE_SCHEDULE.i485Adult)}{" "}
-          for an adult filing on paper and {usd(FEE_SCHEDULE.i485AdultOnline)} online. For a child under 14 filing with a parent
-          it&apos;s {usd(FEE_SCHEDULE.i485ChildWithParent)} on paper and {usd(FEE_SCHEDULE.i485ChildWithParentOnline)} online.
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Below is what the government charges for a green card through a job or a relative, line by line. USCIS&apos;s fees are from its own schedule
-          (Form <KeepWhole>G-1055</KeepWhole>), edition {FEE_SCHEDULE.edition}.
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          The attorney, the recruitment and the medical exam aren&apos;t in it, and the page says so.
         </p>
       </header>
       {/* The calculator is the answer; it opens with a choice, which the first-screen check counts by this mark. */}
       <section data-embed="green-card-fees" className="mt-10" data-answer="">
         <GreenCardFeesCalculator />
       </section>
+      <p className="mt-6 max-w-2xl text-base leading-relaxed">
+        The <KeepWhole>I-485</KeepWhole> alone is {usd(FEE_SCHEDULE.i485Adult)}{" "}
+        for an adult filing on paper and {usd(FEE_SCHEDULE.i485AdultOnline)} online. For a child under 14 filing with a parent
+        it&apos;s {usd(FEE_SCHEDULE.i485ChildWithParent)} on paper and {usd(FEE_SCHEDULE.i485ChildWithParentOnline)} online. These are USCIS&apos;s
+        own fees (Form <KeepWhole>G-1055</KeepWhole>, edition {FEE_SCHEDULE.edition}), without the attorney, the recruitment or the medical exam.
+      </p>
       <section id="who-pays" className="mt-12" aria-labelledby="who-pays-h">
         <h2 id="who-pays-h" className={SECTION_TITLE}>
           Who pays: you or your employer?

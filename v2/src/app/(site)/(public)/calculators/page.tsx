@@ -7,10 +7,8 @@
  */
 
 import type { Metadata } from "next";
-import { FinePrint } from "@/components/data/FinePrint";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
-import { ArrowRightIcon, ChartBarIcon, CurrencyDollarIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -18,8 +16,8 @@ import { PageBasics } from "@/components/data/PageBasics";
 import { CalculatorTour } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
 import { CALCULATOR_PAGES, pageName } from "@/lib/siteMap";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 // Its calculators run from the wage request to citizenship, the H-1B and OPT, so the title and H1 name more than PERM.
@@ -60,41 +58,26 @@ export const dynamic = "force-static";
 const EXPLORERS = [
   {
     href: "/perm-wages#explore",
-    icon: CurrencyDollarIcon,
-    kind: "Distribution",
-    blurb:
-      "What certified PERM jobs pay, as a ladder of percentiles.",
+    does: "What certified PERM jobs pay, from the lowest to the highest.",
   },
   {
     // A data page, listed here because it answers the same question as the explorer above it. It isn't one of
     // the site map's calculators, so it isn't counted as one.
     href: "/lca-wages",
-    icon: CurrencyDollarIcon,
-    kind: "Data page",
-    blurb:
-      "The wage attested on certified H-1B LCAs, by occupation and worksite state, annualised from the unit each filing quoted.",
+    does: "What certified H-1B jobs pay, by occupation and state.",
   },
   {
     href: "/tools/compare-my-offer",
-    icon: CurrencyDollarIcon,
-    kind: "Percentile",
-    blurb:
-      "Where your offer sits among certified H-1B LCAs and PERM offers for the same job and state. The number stays in your browser.",
+    does: "Where your offer sits among certified H-1B LCAs and PERM offers for the same job and state. The number stays in your browser.",
   },
   {
     // A lookup, not a calculator: which codes employers filed a job title under.
     href: "/soc-codes",
-    icon: MagnifyingGlassIcon,
-    kind: "Lookup",
-    blurb:
-      "The SOC codes employers filed a job title under in DOL's PERM, wage request and LCA files, with each code's share.",
+    does: "The codes employers filed a job title under, with each code's share.",
   },
   {
     href: "/tools/i140-trends",
-    icon: ChartBarIcon,
-    kind: "Series",
-    blurb:
-      "Petitions received, approved, denied and left pending by category, quarter by quarter.",
+    does: "Petitions received, approved, denied and pending, by category and quarter.",
   },
 ].map((e) => ({ ...e, name: pageName(e.href) ?? e.href }));
 const EXPLORER_HREFS = new Set(EXPLORERS.map((e) => e.href));
@@ -144,7 +127,7 @@ export default function CalculatorsPage() {
       <section className="mt-8" data-answer="">
         <h2 className={SECTION_TITLE}>What do you want to know?</h2>{" "}
         <div className="mt-4">
-          <CalculatorTour />
+          <CalculatorTour field={FIELD_PAGES} />
         </div>{" "}
         {/* Three questions a calculator can't answer, each with the page that does. */}
         <p className="mt-6 text-base font-semibold">Looking for something else?</p>{" "}
@@ -157,75 +140,6 @@ export default function CalculatorsPage() {
             </li>
           ))}
         </ul>
-      </section>
-
-      {/* A different shape from the calculator list on purpose. These take no
-          input about you, so they get a row of plain records rather than
-          another card with a diagram of a mechanism they do not have. */}
-      <section className="mt-12">
-        <h2 className={SECTION_TITLE}>
-          Wages and approval rates in your field
-        </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          These ask nothing about your case. They tell you whether a wage or a
-          category is ordinary.
-        </p>
-        <div className="mt-6 divide-y divide-border border-border bg-card border">
-          {FIELD_PAGES.map((t) => {
-            const Icon = t.icon;
-            return (
-              <Link
-                key={t.href}
-                href={t.href}
-                className="group flex flex-wrap items-start gap-x-4 gap-y-2 p-6 transition-colors duration-150 hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset sm:p-8"
-              >
-                <Icon className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <span className="text-sm font-bold text-muted-foreground">
-                    {t.kind}
-                  </span>{" "}
-                  <h3 className="mt-1 font-heading text-xl font-bold leading-tight">
-                    <span className="u-title">{t.name}</span>
-                  </h3>{" "}
-                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-                    {keepWhole(t.blurb)}
-                  </p>
-                </div>
-                <ArrowRightIcon
-                  className="mt-1 h-5 w-5 shrink-0 transition-transform duration-150 motion-reduce:transition-none motion-safe:group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="mt-12 bg-tint p-6 sm:p-8 border-2 border-border">
-        <h2 className={CARD_TITLE}>
-          Why some of these refuse to give you a number
-        </h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          A queue estimate is a forecast. A deadline is arithmetic set by the
-          regulations, so those dates are exact.
-        </p>{" "}
-        <FinePrint summary="What you get when DOL hasn’t published enough" className="mt-3">
-          <p>
-            Where DOL publishes enough, you get a figure and its source. Where
-            it doesn’t, you get the count it does publish and what’s missing.
-          </p>
-        </FinePrint>{" "}
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Public estimators disagree with each other by months on the same
-          filing date.{" "}
-          <Link
-            href="/methodology"
-            className="link"
-          >
-            How we compute ours, and why they differ
-          </Link>
-          .
-        </p>
       </section>{" "}
       <PageBasics page="calculators" />
     </div>

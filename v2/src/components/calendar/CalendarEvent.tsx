@@ -4,7 +4,7 @@
  * CalendarEvent
  *
  * A deadline on the calendar as a quiet pill: the stage's colour on its left
- * edge and in a faint wash, how close it is in words on red when it's urgent
+ * edge and in a faint wash, what's due over whose it is, how close it is in words on red when it's urgent
  * ("Late", "Today", "3 days": never the colour alone), and a case summary on
  * hover (the app's own Radix tooltip). A click opens the case.
  */
@@ -125,12 +125,11 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
       </span>
     ) : null}{" "}
     <span className="event-title">
-      {title}
+      <span className="event-line">{title}</span>{" "}
       {employer ? (
-        <>
-          {": "}
-          <span data-private>{employer}</span>
-        </>
+        <span className="event-line font-normal" data-private>
+          {employer}
+        </span>
       ) : null}
     </span>
   </Link>

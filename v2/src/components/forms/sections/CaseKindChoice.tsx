@@ -38,9 +38,11 @@ export interface CaseKindChoiceProps {
   onPick: (kind: CaseType) => void;
   /** Whether a case may be a CW-1 case yet (convex/lib/cw1Cases.ts). */
   cw1Open?: boolean;
+  /** Another line beside this one already says when the choice was made. */
+  short?: boolean;
 }
 
-export function CaseKindChoice({ mode, kind, onPick, cw1Open = false }: CaseKindChoiceProps) {
+export function CaseKindChoice({ mode, kind, onPick, cw1Open = false, short = false }: CaseKindChoiceProps) {
   const headingId = React.useId();
 
   if (mode === "edit") {
@@ -50,7 +52,7 @@ export function CaseKindChoice({ mode, kind, onPick, cw1Open = false }: CaseKind
         <Icon aria-hidden="true" className="size-5 shrink-0" weight="bold" />
         <span>
           <span className="font-semibold">{keepWhole(`${CASE_TYPE_LABELS[kind]} case.`)}</span>{" "}
-          <span className="text-soft">Chosen when the case was made.</span>
+          {short ? null : <span className="text-soft">Chosen when the case was made.</span>}
         </span>
       </p>
     );

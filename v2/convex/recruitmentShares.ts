@@ -20,7 +20,7 @@
  * (lib/deletion.ts), as the Privacy Policy says.
  */
 import { ConvexError, v } from "convex/values";
-import { openIdentity } from "./lib/accountLock";
+import { openIdentity, signedInNow } from "./lib/accountLock";
 
 import { action, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -87,13 +87,15 @@ async function liveLink(ctx: QueryCtx | MutationCtx, token: string): Promise<Doc
 
 type Made = { ok: true; url: string; createdAt: number } | Failure;
 
+const SIGN_IN = "Sign in to share this record.";
+
 /** Make the case's link. The returned `url` is the only time the link exists outside its owner's hands. */
 export const create = action({
   args: { caseId: v.id("cases") },
   returns: v.union(v.object({ ok: v.literal(true), url: v.string(), createdAt: v.number() }), failure),
   handler: async (ctx, args): Promise<Made> => {
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to share this record." };
+    if (!identity) return { ok: false, message: SIGN_IN };
     const userId = extractUserIdFromAction(identity.subject);
     const token = newShareToken();
     const result: { ok: true; createdAt: number } | Failure = await ctx.runMutation(internal.recruitmentShares.insertLink, {
@@ -111,6 +113,7 @@ export const insertLink = internalMutation({
   returns: v.union(v.object({ ok: v.literal(true), createdAt: v.number() }), failure),
   handler: async (ctx, args): Promise<{ ok: true; createdAt: number } | Failure> => {
     if (!SHARE_TOKEN_HASH_RE.test(args.tokenHash)) throw new Error("malformed share link record");
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN };
     const user = await ctx.db.get("users", args.userId);
     if (!user || user.deletedAt !== undefined) return { ok: false, message: "This account is being deleted, so it can't share a record." };
     const caseDoc = await ctx.db.get("cases", args.caseId);

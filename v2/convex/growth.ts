@@ -9,10 +9,11 @@
  */
 import { v } from "convex/values";
 
+import scripted from "../scripts/data/scripted_visits.json";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, query, type MutationCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
-import { accountsOf, activeOf, alertsOf, byHour, easternDayBounds, joinWeeks, visitFrom } from "./lib/growth";
+import { accountsOf, activeOf, alertsOf, byHour, easternDayBounds, joinWeeks, VISIT_DOMAIN_SQL, visitFrom } from "./lib/growth";
 import type { AlertKind, Growth, GrowthDay, VisitFrom } from "./lib/growthShape";
 import { visitsValidator } from "./lib/growthTables";
 import { recordError } from "./lib/errorRecording";
@@ -172,10 +173,11 @@ export const countPeople = internalMutation({
 const POSTHOG_QUERY = (from: string) => `
   SELECT toString(toDate(toTimeZone(timestamp, 'America/New_York'))) AS day,
     if(event = '$pageview', 'view', if(properties.shape = 'receipt', 'receipt', 'case')) AS kind,
-    if(event = '$pageview', coalesce(properties.$referring_domain, '$direct'), '') AS domain,
+    if(event = '$pageview', ${VISIT_DOMAIN_SQL}, '') AS domain,
     sum(coalesce(toInt(properties.sampled_one_in), 1)) AS n
   FROM events
   WHERE event IN ('$pageview', 'case_lookup_submitted') AND coalesce(properties.shape, '') != 'empty'
+    AND NOT (event = '$pageview' AND ${scripted.sql})
     AND toDate(toTimeZone(timestamp, 'America/New_York')) >= toDate('${from}')
   GROUP BY day, kind, domain ORDER BY day, n DESC LIMIT 50000`;
 

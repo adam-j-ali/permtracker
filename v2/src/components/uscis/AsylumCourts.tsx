@@ -63,7 +63,7 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
           Every immigration court
         </Link>
       </p>
-      <DataProvenance datasets={["eoir-courts"]} />
+      <DataProvenance datasets={["eoir-courts"]} ask={false} />
     </PageSection>
   );
 }

@@ -14,6 +14,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { medianCoversWholeForm, medianLineFor, pickMedian } from "@/lib/uscisInquiry";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
+import { DelaySuitTimes } from "@/components/uscis/DelaySuitTimes";
 import { ImmigrationSuits } from "@/components/uscis/ImmigrationSuits";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -144,6 +145,7 @@ export default async function UscisCaseInquiryPage() {
           </p>
         )}
       </section>
+      <DelaySuitTimes />{" "}
       <ImmigrationSuits />{" "}
       <StepBothSources here="/tools/uscis-case-inquiry" groups={["i140", "i485"]} foldOnPhone foldOnWide />{" "}
       <section className="mt-12">

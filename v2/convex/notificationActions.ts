@@ -7,6 +7,7 @@
  *
  * INTERNAL ACTIONS (server-side only):
  * - sendStatusChangeEmail: Send status change email
+ * - sendSuggestedDatesEmail: Tell a firm its client suggested dates for a shared case
  * - sendAutoClosureEmail: Send auto-closure notification email
  * - sendAdminNotificationEmail: Send admin notification (non-throwing)
  *
@@ -33,6 +34,7 @@ import { recordError } from "./lib/errorRecording";
 
 const log = loggers.email;
 import { StatusChange } from "../src/emails/StatusChange";
+import { SuggestedDates, suggestedDatesSubject } from "../src/emails/SuggestedDates";
 import { AutoClosure } from "../src/emails/AutoClosure";
 import { WeeklyDigest } from "../src/emails/WeeklyDigest";
 import { DeadlineDigest } from "../src/emails/DeadlineDigest";
@@ -230,6 +232,25 @@ export const sendStatusChangeEmail = internalAction({
       notificationId: args.notificationId,
       logContext: "status change",
     });
+  },
+});
+
+/** A client's suggested dates, to the firm (convex/suggestedDates.ts, which says when there's nothing to send). */
+export const sendSuggestedDatesEmail = internalAction({
+  args: { linkId: v.id("clientCaseLinks") },
+  returns: v.null(),
+  handler: async (ctx, { linkId }): Promise<null> => {
+    const mail = await ctx.runQuery(internal.suggestedDates.emailFor, { linkId });
+    if (!mail) return null;
+    const { caseUrl } = buildEmailUrls(mail.caseId);
+    await sendNotificationEmail(ctx, {
+      to: mail.to,
+      subject: suggestedDatesSubject(mail.caseName, mail.dates.length),
+      html: await render(SuggestedDates({ caseName: mail.caseName, dates: mail.dates, caseUrl: caseUrl! })),
+      notificationId: mail.notificationId,
+      logContext: "suggested dates",
+    });
+    return null;
   },
 });
 

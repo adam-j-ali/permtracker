@@ -18,6 +18,7 @@ import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvide
 import { SettingsUnsavedChangesProvider } from "@/components/settings/SettingsUnsavedChangesContext";
 import DeadlineEnforcementToggle from "@/components/settings/DeadlineEnforcementToggle";
 import ProfileSection from "@/components/settings/ProfileSection";
+import OtherDevices from "@/components/settings/OtherDevices";
 import PrivacyMaskToggle from "@/components/settings/PrivacyMaskToggle";
 import NotificationPreferencesSection from "@/components/settings/NotificationPreferencesSection";
 import QuietHoursSection from "@/components/settings/QuietHoursSection";
@@ -108,6 +109,7 @@ export function SettingsPageClient() {
   const optRemindersOpen = useOptRemindersOpen();
   const visaStatusOpen = useQuery(api.visaStatus.isOpen, {}) ?? false;
   const nvcNoticeOpen = useQuery(api.nvcDayNotices.isOpen, {}) ?? false;
+  const clientDatesOpen = useQuery(api.suggestedDates.isOpen, {}) ?? false;
 
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const userEmail = user?.email ?? "";
@@ -140,7 +142,8 @@ export function SettingsPageClient() {
               userEmail={userEmail}
             />{" "}
             {/* The privacy mask for screen sharing: saved on the account, like the profile above. */}
-            <PrivacyMaskToggle />
+            <PrivacyMaskToggle />{" "}
+            <OtherDevices />
           </div>
         );
       case "notifications":
@@ -164,6 +167,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderVisaStatus: profile?.emailDeadlineReminderVisaStatus,
               emailDeadlineReminderNvc: profile?.emailDeadlineReminderNvc,
               emailStatusUpdates: profile?.emailStatusUpdates,
+              emailClientDates: profile?.emailClientDates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,
               pushNotificationsEnabled: profile?.pushNotificationsEnabled,
@@ -175,6 +179,7 @@ export function SettingsPageClient() {
             optRemindersOpen={optRemindersOpen}
             visaStatusOpen={visaStatusOpen}
             nvcNoticeOpen={nvcNoticeOpen}
+            clientDatesOpen={clientDatesOpen}
           />
         );
       case "quiet-hours":

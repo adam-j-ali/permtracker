@@ -83,8 +83,7 @@ export function trackAbuseEvent(
   kind:
     | "rate_limit_429"
     | "account_suspended"
-    | "ip_blocked"
-    | "suspended_login_blocked",
+    | "ip_blocked",
   props?: Record<string, string | number>,
 ): void {
   analytics.capture("abuse_event", { kind, ...props });

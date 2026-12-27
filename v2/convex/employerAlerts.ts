@@ -1312,6 +1312,8 @@ export const sweep = internalAction({
         const result = await deliverAlert(ctx, {
           email: sub.email,
           kind: "employer",
+          // An employer's own PERM moves go at once on the paid plan. What a firm, a court or its H-1B jobs add up to can wait.
+          waits: kind !== "employer",
           ref: `employer:${sub._id}`,
           subject: subject ?? followSubject(kind, sub.employerName, rows, h1bTotal(jobs.get(h1bOfFollow(sub.slug) ?? "") ?? [])),
           html,

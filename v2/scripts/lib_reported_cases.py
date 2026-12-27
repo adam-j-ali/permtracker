@@ -75,6 +75,10 @@ DATE_FIELDS = (
     # An asylee's relative petition, and the three reviews of a prevailing wage, each asked for and answered.
     "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered", "wage_director_asked",
     "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
+    # A PERM's audit answered and DOL's first decision after it, then a reconsideration and an appeal of a denial, each
+    # asked for and answered: from saved cases whose account agreed to these by name.
+    "perm_audit_answered", "perm_audit_decided", "perm_reconsideration_asked", "perm_reconsideration_answered",
+    "perm_appeal_asked", "perm_appeal_answered",
     # A work permit that rests on a pending asylum case, TPS or parole (its first card or a renewal in `<kind>_round`).
     *STATUS_DATES,
 )
@@ -87,7 +91,9 @@ PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "op
                "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
                "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
                "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered",
-               "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered", *STATUS_DATES)
+               "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
+               "perm_audit_answered", "perm_audit_decided", "perm_reconsideration_asked", "perm_reconsideration_answered",
+               "perm_appeal_asked", "perm_appeal_answered", *STATUS_DATES)
 I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
@@ -122,6 +128,13 @@ STEP_NOTES_OPEN = True
 PREMIUM_FIELDS = ("premium", "h1b_premium", "opt_premium", "stem_premium", "i539_premium", "o1_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
+# A day shared for one figure and nothing else, "YYYY-MM-DD": the day a timeline's author was told their interview was
+# scheduled (convex/lib/communityTimeline.ts INTERVIEW_SCHEDULED_OPEN), read only by how much notice people get. Never
+# compared, never stored with a case and on no list, unlike `interview_scheduled`, the same day from a public report.
+# The two after it: how a notice of intent to deny on the form ended, by its author's own word (NOID_ENDS), read only by
+# the count of those notices.
+FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end")
+NOID_ENDS = ("approved", "denied", "pending")
 
 DECISIONS = ("approved", "denied", "withdrawn", "pending")
 # A consulate's outcomes: a 221(g) is a hold for more documents, after which the visa is issued or refused.
@@ -200,7 +213,7 @@ def check_record(r: dict) -> None:
         raise ValueError(f"a record needs a source name: {r!r}")
     if not isinstance(r.get("key"), str) or not r["key"]:
         raise ValueError(f"a record needs its key in its source: {r!r}")
-    unknown = set(r) - set(FIELDS) - set(META_FIELDS)
+    unknown = set(r) - set(FIELDS) - set(FIGURE_FIELDS) - set(META_FIELDS)
     if unknown:
         raise ValueError(f"fields the merge doesn't know: {sorted(unknown)}")
     for f in DATE_FIELDS:
@@ -209,6 +222,14 @@ def check_record(r: dict) -> None:
             raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")
         if isinstance(v, str) and DAY_RE.match(v):
             dt.date.fromisoformat(v)  # a 31st of February raises
+    told = r.get("interview_told")
+    if told is not None and not (isinstance(told, str) and DAY_RE.match(told)):
+        raise ValueError(f"interview_told must be YYYY-MM-DD, got {told!r}")
+    if told:
+        dt.date.fromisoformat(told)
+    for f in ("i140_noid_end", "i485_noid_end"):
+        if r.get(f) is not None and r[f] not in NOID_ENDS:
+            raise ValueError(f"{f} must be one of {NOID_ENDS}, got {r[f]!r}")
     for f in DECISION_FIELDS:
         if r.get(f) is not None and r[f] not in outcomes_for(f):
             raise ValueError(f"{f} must be one of {outcomes_for(f)}, got {r[f]!r}")
@@ -391,12 +412,12 @@ def _better(f: str, cur, cur_m: dict | None, v, m: dict) -> bool:
 
 def _combine(members: list[dict], everyone: bool = False) -> dict:
     """The case's values: every field from its best member. A member that doesn't show adds nothing shown, except to
-    the anonymous figures (`everyone`), which count a private timeline as its form promises."""
+    the anonymous figures (`everyone`), which count a private timeline as its form promises and alone read FIGURE_FIELDS."""
     shown = members if everyone else [m for m in members if m.get("shows", True)]
     out: dict = {}
     by: dict[str, dict] = {}
     for m in sorted(shown, key=lambda m: (rank(m["source"]), m["key"])):
-        for f in FIELDS:
+        for f in (*FIELDS, *FIGURE_FIELDS) if everyone else FIELDS:
             v = m.get(f)
             if v is None:
                 continue

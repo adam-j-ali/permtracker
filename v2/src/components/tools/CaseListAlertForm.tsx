@@ -116,7 +116,7 @@ export function CaseListAlertForm({ source, className }: { source: string; class
   }
 
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={submit} className={cn("print:hidden", className)}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={submit} className={cn("print:hidden", className)}>
       {/* The box and what was read from it sit side by side, and on a phone the second comes straight under the
           first: the reader sees what was read before the button, never after it. */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8 [&>*]:min-w-0">

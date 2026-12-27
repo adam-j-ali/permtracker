@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkTimeline } from "./communityTimelineNvc";
-import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, RFE_DAYS_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
+import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, INTERVIEW_SCHEDULED_OPEN, RFE_DAYS_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
 
 const TODAY = "2026-12-24";
 const save = (input: TimelineInput, open = figureDates(true, true)) =>
@@ -9,9 +9,10 @@ const save = (input: TimelineInput, open = figureDates(true, true)) =>
 
 describe("a denial and an I-130's interview on a shared timeline", () => {
   it("each has its own switch, and is kept nowhere while it's off", () => {
-    expect([DENIED_DATES_OPEN, I130_INTERVIEW_OPEN]).toEqual([true, true]);
-    expect(figureDates(true, false, false).map((f) => f.id)).toEqual(["i140DeniedOn", "i485DeniedOn"]);
-    expect(figureDates(false, true, false).map((f) => f.id)).toEqual(["i130InterviewOn"]);
+    expect([DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_SCHEDULED_OPEN]).toEqual([true, true, true]);
+    expect(figureDates(true, false, false, false).map((f) => f.id)).toEqual(["i140DeniedOn", "i485DeniedOn"]);
+    expect(figureDates(false, true, false, false).map((f) => f.id)).toEqual(["i130InterviewOn"]);
+    expect(figureDates(false, false, false, true).map((f) => f.id)).toEqual(["interviewScheduledOn"]);
     for (const f of FIGURE_DATES) {
       expect(timelineTextFields(true, true, true, true, [])).not.toContain(f.id);
       expect(timelineTextFields()).toContain(f.id);
@@ -21,7 +22,7 @@ describe("a denial and an I-130's interview on a shared timeline", () => {
   });
 
   it("asks each road for its own", () => {
-    const ids = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(true, true, false)).map((f) => f.id);
+    const ids = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(true, true, false, false)).map((f) => f.id);
     expect(ids("adjustment", "employment")).toEqual(["i140DeniedOn", "i485DeniedOn"]);
     expect(ids("consular", "employment")).toEqual(["i140DeniedOn"]);
     expect(ids("adjustment", "family")).toEqual(["i485DeniedOn", "i130InterviewOn"]);
@@ -77,6 +78,40 @@ describe("a listed row with a denial or an I-130's interview", () => {
   });
 });
 
+describe("the day someone was told their interview was scheduled", () => {
+  const us = { category: "eb2", route: "adjustment", i485FiledOn: "2025-01-10", interviewScheduledOn: "2025-08-01", interviewOn: "2025-09-03" };
+  const abroad = { category: "eb3", route: "consular", i140FiledOn: "2025-01-10", interviewScheduledOn: "2025-08-01", interviewOn: "2025-09-03" };
+  const drawn = (r: object, today = TODAY, open = figureDates()) =>
+    toBoardRow({ public: true, updatedAt: 0, ...r } as unknown as TimelineRecord, false, false, today, open).stops.find((s) => s.id === "interviewScheduledOn")?.fromStart;
+
+  it("is kept on either road, with the interview still ahead too", () => {
+    for (const t of [us, abroad, { ...us, interviewOn: null }, { ...abroad, interviewOn: null }]) expect(save(t)).toMatchObject({ ok: true, value: { interviewScheduledOn: "2025-08-01" } });
+    expect(save({ ...us, interviewScheduledOn: us.interviewOn })).toMatchObject({ ok: true });
+  });
+
+  it("comes after the filing and before the interview", () => {
+    for (const t of [us, abroad]) {
+      expect(save({ ...t, interviewScheduledOn: "2025-01-09" })).toMatchObject({ code: "figure-date-order", field: "interviewScheduledOn" });
+      expect(save({ ...t, interviewScheduledOn: "2025-09-04" })).toMatchObject({ code: "figure-date-order", field: "interviewScheduledOn" });
+    }
+    expect(save({ category: "f2a", route: "consular", i130FiledOn: "2025-08-02", interviewScheduledOn: "2025-08-01" })).toMatchObject({ code: "figure-date-order" });
+  });
+
+  it("goes with a waived interview, whose box the form hides", () => {
+    const kept = save({ ...us, interview: "waived", interviewOn: null });
+    expect(kept.ok && kept.value.interviewScheduledOn).toBeUndefined();
+  });
+
+  it("is days on both lists, never a date, once the row's month can't give it away", () => {
+    // 203 days after January 31, 2025 is August 22.
+    expect([drawn(us), drawn(abroad), drawn(us, "2025-08-21"), drawn(us, "2025-08-22"), drawn(us, TODAY, [])]).toEqual([203, 203, undefined, 203, undefined]);
+    const rec = { public: true, updatedAt: 0, ...us } as unknown as TimelineRecord;
+    expect(toOfficeRow(rec, TODAY).figures).toEqual([{ id: "interviewScheduledOn", day: 203 }]);
+    expect(toOfficeRow(rec, "2025-08-21").figures).toEqual([]);
+    expect(JSON.stringify([toBoardRow(rec, true, true, TODAY), toOfficeRow(rec, TODAY)])).not.toMatch(/20\d\d-\d\d-\d\d/);
+  });
+});
+
 describe("the days that refine a step, on a listed row", () => {
   const rec = {
     public: true, updatedAt: 0, category: "f2a", route: "adjustment", premium: true, i140FiledOn: "2025-01-10", i485FiledOn: "2025-01-10",
@@ -111,10 +146,18 @@ describe("an RFE's days, on a listed row", () => {
   const rfes = (day: string, open = true) => toBoardRow(rec, false, false, day, undefined, open).rfes.map((e) => [e.form, e.issuedDay, e.answeredDay, e.outcome]);
 
   it("says no day on either list while the switch is off, and still the RFE and how it ended", () => {
-    expect(RFE_DAYS_OPEN).toBe(false);
-    expect(rfes(TODAY, RFE_DAYS_OPEN)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
-    expect(toBoardRow(rec, false, false, TODAY).rfe).toEqual({ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null });
-    expect(toOfficeRow(rec, TODAY).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(rfes(TODAY, false)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
+    expect(toBoardRow(rec, false, false, TODAY, undefined, false).rfe).toEqual({ form: "i140", outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(toOfficeRow(rec, TODAY, undefined, false).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+  });
+
+  it("never sends what the request asked for: that's only counted", () => {
+    expect(JSON.stringify([toBoardRow(rec, false, false, TODAY), toOfficeRow(rec, TODAY)])).not.toMatch(/reason|medical/);
+  });
+
+  it("follows its own switch when a list is read", () => {
+    expect(toBoardRow(rec, false, false, TODAY).rfes).toEqual(toBoardRow(rec, false, false, TODAY, undefined, RFE_DAYS_OPEN).rfes);
+    expect(toOfficeRow(rec, TODAY)).toEqual(toOfficeRow(rec, TODAY, undefined, RFE_DAYS_OPEN));
   });
 
   it("shows each as days on both lists once it's on, never a date", () => {
@@ -136,12 +179,12 @@ describe("an RFE's days, on a listed row", () => {
 
   it("keeps an RFE with no day, saying none", () => {
     const bare = { ...rec, rfeIssuedOn: undefined, rfeRespondedOn: undefined, moreRfes: undefined } as TimelineRecord;
-    expect(toBoardRow(bare, false, false, TODAY).rfes).toEqual([{ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null }]);
+    expect(toBoardRow(bare, false, false, TODAY).rfes).toEqual([{ form: "i140", outcome: "approved", issuedDay: null, answeredDay: null }]);
   });
 });
 
 describe("the consulate's steps after its interview", () => {
-  const open = figureDates(false, false, true);
+  const open = figureDates(false, false, true, false);
   const check = (input: TimelineInput) => checkTimeline(input, TODAY, true, undefined, undefined, open);
   const abroad = { category: "eb3", route: "consular", interviewOn: "2026-03-02" };
   const whole = {
@@ -158,7 +201,7 @@ describe("the consulate's steps after its interview", () => {
     expect(CONSULATE_STEPS_OPEN).toBe(true);
     expect(timelineTextFields()).toContain("holdReason");
     expect(timelineTextFields(true, true, true, true, [], true, false)).not.toContain("holdReason");
-    expect(timelineTextFields(true, true, true, true, open, true, false).slice(-5)).toEqual([...open.map((f) => f.id), "holdReason"]);
+    expect(timelineTextFields(true, true, true, true, open, true, false, false).slice(-5)).toEqual([...open.map((f) => f.id), "holdReason"]);
     expect(save({ ...abroad, holdReason: "admin" }, [])).toMatchObject({ code: "hold-reason-held" });
     expect(save({ ...abroad, holdReason: null }, [])).toMatchObject({ ok: true });
   });

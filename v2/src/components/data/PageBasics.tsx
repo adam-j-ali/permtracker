@@ -484,12 +484,13 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           Because sometimes the answer is &quot;too early to say&quot;.
           A filing month DOL has barely started can&apos;t support a median,
           and a nearly-finished one is dominated by audits with a different
-          clock. The tools withhold there instead of printing a confident
-          wrong number. The{" "}
+          clock. There you get the count DOL does publish and what&apos;s
+          missing, instead of a confident wrong number. Public estimators
+          can differ by months on the same filing date:{" "}
           <Link href="/methodology" className={link}>
-            methodology page
-          </Link>{" "}
-          documents every rule.
+            how we compute ours, and why they differ
+          </Link>
+          .
         </>
       ),
     },

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChatPanel } from '../ChatPanel';
 import type { DisplayMessage } from '@/hooks/useChatWithPersistence';
 
@@ -138,13 +138,38 @@ describe('ChatPanel as a dialog', () => {
     expect(screen.getByText('What do you want to know?')).toBeInTheDocument();
   });
 
-  it('offers questions for the account\'s side, and none before the person agrees to the chat', () => {
+  it('offers questions for the account\'s side, and asks the one that\'s tapped', () => {
     const onAsk = vi.fn();
-    const { rerender } = render(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} />);
+    render(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} />);
     fireEvent.click(screen.getByRole('button', { name: 'Which deadlines come next?' }));
     expect(onAsk).toHaveBeenCalledWith('Which deadlines come next?');
-    rerender(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} consent={{ onAccept: async () => undefined }} />);
-    expect(screen.queryByRole('button', { name: 'Which deadlines come next?' })).not.toBeInTheDocument();
-    expect(screen.getByText('What it can read')).toBeInTheDocument();
+  });
+
+  it('sends nothing before the person agrees: a tapped question waits, and goes only once the yes is saved', async () => {
+    // Arrange
+    const onAsk = vi.fn();
+    let save = () => {};
+    const onAccept = vi.fn(() => new Promise<void>((done) => (save = done)));
+    render(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} consent={{ onAccept }} />);
+    // Act, Assert: picked, not asked
+    fireEvent.click(screen.getByRole('button', { name: 'Which deadlines come next?' }));
+    expect(screen.getByRole('button', { name: 'Which deadlines come next?' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'I agree' }));
+    expect(onAccept).toHaveBeenCalledTimes(1);
+    expect(onAsk).not.toHaveBeenCalled();
+    save();
+    await waitFor(() => expect(onAsk).toHaveBeenCalledWith('Which deadlines come next?'));
+  });
+
+  it('asks nothing when the yes couldn\'t be saved', async () => {
+    // Arrange
+    const onAsk = vi.fn();
+    render(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} consent={{ onAccept: async () => Promise.reject(new Error('offline')) }} />);
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Which deadlines come next?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I agree' }));
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent("That didn't save. Try again.");
+    expect(onAsk).not.toHaveBeenCalled();
   });
 });

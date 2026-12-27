@@ -78,7 +78,7 @@ export function UserDeleteConfirmModal({ user, onClose }: UserDeleteConfirmModal
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleDelete} className="space-y-4">
+        <form method="post" onSubmit={handleDelete} className="space-y-4">
           <div className="border-2 border-destructive bg-destructive/10 p-4 space-y-2">
             <p className="font-bold text-sm">This will permanently delete:</p>
             <ul className="text-sm space-y-1 list-disc list-inside">

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { IDLE_CLOCK_KEY, IDLE_WARNING_MS, idleTimeLeft, noteActivity, onActivity, startIdleClock } from "@/lib/auth/idleClock";
+import { IDLE_CLOCK_KEY, IDLE_WARNING_MS, idleTimeLeft, noteActivity, onActivity, openIdleClock, startIdleClock } from "@/lib/auth/idleClock";
 
 /**
  * This tab's reading of the shared idle clock (src/lib/auth/idleClock.ts): the seconds left while the warning shows, or
@@ -14,7 +14,7 @@ import { IDLE_CLOCK_KEY, IDLE_WARNING_MS, idleTimeLeft, noteActivity, onActivity
  *
  * `kept` (src/lib/auth/keepSignedIn.ts): activity is still noted, and the time is never up.
  */
-export function useIdleClock({ enabled, kept = false, onOver }: { enabled: boolean; kept?: boolean; onOver: () => void }): { secondsLeft: number | null; stay: () => void } {
+export function useIdleClock({ enabled, session, kept = false, onOver }: { enabled: boolean; session: string | null; kept?: boolean; onOver: () => void }): { secondsLeft: number | null; stay: () => void } {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const over = useRef(onOver);
   useEffect(() => {
@@ -25,9 +25,8 @@ export function useIdleClock({ enabled, kept = false, onOver }: { enabled: boole
   useEffect(() => {
     if (!enabled) return;
     if (kept) {
-      const doing = () => startIdleClock(Date.now());
-      doing();
-      return onActivity(doing);
+      openIdleClock(session, Date.now(), false);
+      return onActivity(() => startIdleClock(Date.now()));
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let warned = false;
@@ -61,8 +60,8 @@ export function useIdleClock({ enabled, kept = false, onOver }: { enabled: boole
     window.addEventListener("focus", read);
     window.addEventListener("storage", elsewhere);
 
-    // Opening a page of the app is doing something.
-    startIdleClock(Date.now());
+    // Opening a page of the app is doing something, unless the time was up before it opened.
+    openIdleClock(session, Date.now());
     read();
 
     return () => {
@@ -74,7 +73,7 @@ export function useIdleClock({ enabled, kept = false, onOver }: { enabled: boole
       window.removeEventListener("storage", elsewhere);
       setSecondsLeft(null);
     };
-  }, [enabled, kept]);
+  }, [enabled, session, kept]);
 
   const stay = useCallback(() => {
     // Pressed in the last second or after it: the time was up first.

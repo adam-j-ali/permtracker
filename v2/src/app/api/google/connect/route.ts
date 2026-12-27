@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loginHrefFor } from "@/lib/auth/returnTo";
 import { captureError } from "@/lib/sentry";
+import { connectErrorPath } from "@/lib/google/connectErrors";
 import {
   convexAuthNextjsToken,
   isAuthenticatedNextjs,
@@ -81,34 +82,7 @@ export async function GET(request: NextRequest) {
     console.error("[Google OAuth] Connect error:", error);
     captureError(error);
 
-    // Determine specific error code based on error message
-    let errorCode = "oauth_init_failed";
-    let errorDetails = "";
-
-    if (error instanceof Error) {
-      if (error.message.includes("credentials not configured")) {
-        errorCode = "credentials_not_configured";
-        errorDetails = encodeURIComponent(
-          "Google Calendar OAuth credentials aren't set up. Contact support."
-        );
-      } else if (error.message.includes("GOOGLE_CALENDAR")) {
-        errorCode = "missing_env_vars";
-        errorDetails = encodeURIComponent(
-          "Server configuration error: Missing Google Calendar environment variables."
-        );
-      } else {
-        errorDetails = encodeURIComponent(error.message);
-      }
-    }
-
-    // Redirect back to settings with specific error
-    const errorUrl = new URL("/settings", request.url);
-    errorUrl.searchParams.set("tab", "calendar-sync");
-    errorUrl.searchParams.set("error", errorCode);
-    if (errorDetails) {
-      errorUrl.searchParams.set("error_details", errorDetails);
-    }
-
-    return NextResponse.redirect(errorUrl);
+    const notSetUp = error instanceof Error && /credentials not configured|GOOGLE_CALENDAR/.test(error.message);
+    return NextResponse.redirect(new URL(connectErrorPath(notSetUp ? "not_set_up" : "oauth_init_failed"), request.url));
   }
 }

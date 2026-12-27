@@ -112,7 +112,7 @@ export function UscisWatchForm({
   const typedWhole = normaliseReceipt(typedReceipt);
   const pushReceipt = receipt ?? (typedWhole && /^[A-Z]{3}\d{10}$/.test(typedWhole) ? typedWhole : null);
   return (
-    <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={submit} className={cn("print:hidden", className)}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={submit} className={cn("print:hidden", className)}>
       <p className="font-heading text-lg font-bold leading-snug text-foreground">
         Email me when USCIS changes {receipt ? "this case's" : "my case's"} status
       </p>{" "}

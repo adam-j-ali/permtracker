@@ -5,6 +5,7 @@ import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
 import { caseTitle } from "@convex/lib/caseLabel";
 
+import { PrintWeek } from "@/components/dashboard/PrintWeek";
 import { Fold } from "@/components/greenCard/LaneAnswer";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
@@ -12,6 +13,8 @@ import type { CaseName } from "@/lib/myCase/whose";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 
+/** The days ahead the printed sheet holds. */
+const WEEK_DAYS = 7;
 /** How many dates show before the rest wait behind their count. */
 const SHOWN = 3;
 /** A date this near, or late, is said before the figures (WaitingHome). */
@@ -57,7 +60,8 @@ export function YourDates({ dates, nameOf }: { dates: readonly DeadlineItem[]; n
         ) : null}{" "}
         <Link href="/calendar" className="link inline-flex min-h-11 items-center text-base font-semibold">
           Open your calendar
-        </Link>
+        </Link>{" "}
+        <PrintWeek items={dates.filter((d) => d.daysUntil <= WEEK_DAYS)} />
       </div>
     </section>
   );
@@ -77,9 +81,9 @@ function Rows({ dates, nameOf, className }: { dates: readonly DeadlineItem[]; na
               href={`/cases/${d.caseId}`}
               className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-tint focus-visible:-outline-offset-4 motion-reduce:transition-none sm:px-5 @xl:grid-cols-[9rem_minmax(0,1fr)_auto] @xl:gap-x-6"
             >
-              <span className={cn("font-heading text-lg font-bold", late && "text-destructive-text")}>{formatDeadlineDate(d.dueDate)}</span>{" "}
+              <span className={cn("font-heading text-lg font-bold @xl:col-start-1 @xl:row-start-1", late && "text-destructive-text")}>{formatDeadlineDate(d.dueDate)}</span>{" "}
               {/* On a phone how far it is sits beside the date, and what it is runs the width under both. */}
-              <span className="col-span-2 row-start-2 min-w-0 @xl:col-span-1 @xl:row-start-1">
+              <span className="col-span-2 row-start-2 min-w-0 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
                 <span className="block text-base font-semibold">
                   <KeepWhole>{d.label}</KeepWhole>
                 </span>{" "}
@@ -87,7 +91,7 @@ function Rows({ dates, nameOf, className }: { dates: readonly DeadlineItem[]; na
                   <KeepWhole>{title}</KeepWhole>
                 </span>
               </span>{" "}
-              <span className={cn("text-base @xl:col-start-3", late ? "font-semibold text-destructive-text" : "text-muted-foreground")}>{farWords(d.daysUntil)}</span>
+              <span className={cn("text-base @xl:col-start-3 @xl:row-start-1", late ? "font-semibold text-destructive-text" : "text-muted-foreground")}>{farWords(d.daysUntil)}</span>
             </Link>
           </li>
         );

@@ -638,6 +638,13 @@
   "picture": "wait"
  },
  {
+  "slug": "annual-asylum-fee",
+  "path": "/tools/annual-asylum-fee",
+  "title": "Annual asylum fee",
+  "label": "Who owes it, the day it falls due and how to pay it.",
+  "picture": "coins"
+ },
+ {
   "slug": "rfe-response-deadline",
   "path": "/tools/rfe-response-deadline",
   "title": "USCIS RFE response deadline",

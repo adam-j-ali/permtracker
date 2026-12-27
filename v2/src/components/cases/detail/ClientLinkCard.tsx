@@ -259,7 +259,7 @@ export function ClientLinkCard({ caseId, own = false, caseData }: { caseId: Id<"
             <UserPlusIcon aria-hidden="true" className="h-4 w-4" /> {rows.length > 0 ? "Invite someone else" : "Invite your client"}
           </Button>
         ) : (
-          <form onSubmit={(e) => void send(e)} noValidate className="space-y-3">
+          <form method="post" onSubmit={(e) => void send(e)} noValidate className="space-y-3">
             <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
               <Label htmlFor={`${id}-email`} className="text-base font-bold">
                 {words.label}

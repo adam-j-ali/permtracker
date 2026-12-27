@@ -25,7 +25,7 @@
  * by the account's random id and the key's public id, never by user.
  */
 import { ConvexError, v, type Infer } from "convex/values";
-import { lockedByAdmin, openIdentity } from "./lib/accountLock";
+import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 
 import {
   action,
@@ -175,6 +175,8 @@ export const mine = query({
 const made = v.object({ ok: v.literal(true), key: v.string(), keyId: v.string(), name: v.string(), sandbox: v.boolean() });
 type Made = { ok: true; key: string; keyId: string; name: string; sandbox: boolean } | { ok: false; message: string };
 
+const SIGN_IN = "Sign in to make a key.";
+
 /** Make a key. The returned `key` is the only time it exists outside its owner's hands. */
 export const create = action({
   args: {
@@ -187,7 +189,7 @@ export const create = action({
   returns: v.union(made, failure),
   handler: async (ctx, args): Promise<Made> => {
     const identity = await openIdentity(ctx);
-    if (!identity) return { ok: false, message: "Sign in to make a key." };
+    if (!identity) return { ok: false, message: SIGN_IN };
     const userId = extractUserIdFromAction(identity.subject);
     const name = args.name.trim().slice(0, NAME_MAX) || "My key";
     if (args.scopes && args.scopes.length > 20) return { ok: false, message: "That's more scopes than exist." };
@@ -239,6 +241,7 @@ export const insertKey = internalMutation({
   },
   returns: v.union(v.object({ ok: v.literal(true) }), failure),
   handler: async (ctx, args): Promise<{ ok: true } | { ok: false; message: string }> => {
+    if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN };
     const user = await ctx.db.get(args.userId);
     if (!user || user.deletedAt) return { ok: false, message: "This account is being deleted, so it can't make keys." };
     if (!(await isEmailVerified(ctx, args.userId))) {
