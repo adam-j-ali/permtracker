@@ -31,6 +31,8 @@ const SUBPART: Record<string, string> = {
   "656.40": "D",
   "656.41": "D",
   "655.5": "A",
+  // Read from the ancestry API on Dec 27 2026.
+  "655.121": "B",
   "655.715": "H",
   "1003.15": "C",
   "1003.18": "C",

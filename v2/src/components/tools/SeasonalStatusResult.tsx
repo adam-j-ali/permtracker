@@ -444,7 +444,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   const dolQueue = wageVisa && !done
     ? dolPwdQueue(await getProcessingTimes().catch(softFail("SeasonalStatusResult.getProcessingTimes", null)), wageVisa)
     : null;
-  // An H-2A job order DOL hasn't acted on: how long the approvals our check saw took.
+  // An H-2A job order nobody has acted on: how long until its application can be filed.
   const orderWait = /^JO-A-/i.test(row.caseNumber) && !done
     ? jobOrderView({ status: row.status, filed: filedDay, today: easternDay(), timing: await getJobOrderTiming() })
     : null;
