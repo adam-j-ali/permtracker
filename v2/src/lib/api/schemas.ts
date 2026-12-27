@@ -142,7 +142,7 @@ export const EstimateSchema = z
     estimatedMonth: z.string().optional().describe("The likeliest month (YYYY-MM), for the month kind."),
     earliest: day("The early end of the range").optional(),
     latest: day("The late end of the range").optional(),
-    howNear: z.string().nullable().optional().describe("How near the day is, for the date kind: Expected soon, Could come any day now, or Later than expected once DOL has passed the case. Null while the day is far off."),
+    howNear: z.string().nullable().optional().describe("How near the day is, for the date kind: Expected soon, Could come any day now, or Later than expected once the last likely day or DOL's line has passed the case. Null while the day is far off."),
     model: z.string().optional().describe("The model that produced the estimate, by name."),
     basis: z.string().optional().describe("How the estimate was worked out, in a sentence."),
     pendingCasesAhead: z.number().int().nullable().optional().describe("Pending PERM cases filed before this one, or for a wage request the PERM wage requests filed before it and still in process."),

@@ -77,7 +77,7 @@ export function stepAnswer(
   if (w.likely && w.likely > today) {
     // The estimate's line says these same days, so the range is all that's left to print.
     const note = w.from === w.to ? null : w.from > today ? `Between ${windowDays(w).join(" and ")}` : `By ${day(w.to)} at the latest`;
-    return { label: `${what}, likely around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
+    return { label: `${what}, ${w.passed ? "now " : ""}likely around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
   }
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
   // Once the likeliest day has come, the figure is all the estimate's sentence says.

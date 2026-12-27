@@ -309,6 +309,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
   // on every origin tested. scripts/backtest_queue.py re-measures it nightly
   // (its "passed" section).
   const s = input.stragglers;
+  const passed = est.position === "overdue" && (input.casesAhead ?? 0) <= PERM_PASSED_AHEAD;
   if (est.position === "overdue" && canon === "ANALYST REVIEW" && s) {
     const today = parseISO(input.today);
     const at = (n: number) => format(addDays(today, n), "yyyy-MM-dd");
@@ -323,7 +324,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
       earliestDate: stillInLine[0],
       latestDate: stillInLine[1],
       opens: stillInLine[0],
-      passed: (input.casesAhead ?? 0) <= PERM_PASSED_AHEAD,
+      passed,
       totalDays: differenceInCalendarDays(addDays(today, s.medianDays), parseISO(input.filingDate)),
       modelLabel: "Behind DOL's queue",
       basis:
@@ -411,6 +412,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
     earliestDate,
     latestDate,
     ...(model.id === "decision-pace" && ordinary ? { opens: earliestDate } : {}),
+    ...(passed && ordinary ? { passed } : {}),
     totalDays,
     ...(holidayDays > 0 ? { holidayDays } : {}),
     modelLabel: model.label,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectedStage, permExpected } from "@convex/lib/expectedStage";
+import { expectedStage, PERM_PASSED_AHEAD, permExpected } from "@convex/lib/expectedStage";
 
 import { buildCaseEstimate, holidayLine } from "../caseEstimate";
 import type { EstimatorData } from "../db/estimate";
@@ -226,6 +226,16 @@ describe("a case still in line behind DOL's queue, with the straggler rate", () 
     if (e?.kind !== "date") throw new Error("expected a dated estimate");
     expect(e.modelId).toBe("stragglers");
     expect(e.estimatedDate).toBe("2026-09-05");
+  });
+
+  it("calls a case with no DOL status late too, once DOL's queue has passed its day", () => {
+    const stage = (casesAhead: number) => {
+      const e = buildCaseEstimate({ filingDate: "2025-08-25", status: null, isFinal: false, estimator: ESTIMATOR, stragglers: STRAGGLERS, casesAhead, today: TODAY });
+      if (e?.kind !== "date") throw new Error("expected a dated estimate");
+      return expectedStage(permExpected(e), TODAY);
+    };
+    expect(stage(1006)).toBe("late");
+    expect(stage(PERM_PASSED_AHEAD + 1)).toBeNull();
   });
 
   it("keeps the refusal for a case out of line (an RFI, a hold): the rate is about the line", () => {

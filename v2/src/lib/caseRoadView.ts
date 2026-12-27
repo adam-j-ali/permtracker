@@ -388,6 +388,9 @@ export function roadWindowWords(w: RoadWindow, day: (iso: string) => string, tod
   return w.from <= today ? `Likely by ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
 }
 
+/** Why a wage request DOL's line has passed has no day to name. */
+export const PWD_PASSED_LINE = "DOL has decided most of the requests filed around the same day as this one.";
+
 /**
  * The line under the step a case is on, from the same estimate as the DOL decision card: when DOL likely decides the
  * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate. One that
@@ -403,7 +406,7 @@ export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string,
     return { perm: `Likely decided around ${day(estimatedDate)}${range}.` };
   }
   if (e.step === "pwd") {
-    if (e.pwd.passed) return { pwd: "DOL has decided most of the requests filed around the same day as this one." };
+    if (e.pwd.passed) return { pwd: PWD_PASSED_LINE };
     if (e.pwd.date < today) return { pwd: `A determination was likely by ${day(e.pwd.date)}.` };
     return { pwd: `Likely determined around ${day(e.pwd.date)}.` };
   }

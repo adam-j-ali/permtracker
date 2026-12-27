@@ -47,6 +47,8 @@ import { formatInt } from "@/lib/format";
 import { formatDay } from "@/lib/dolFormat";
 import { pwdExpected } from "@convex/lib/expectedStage";
 import { permFilingDay } from "@convex/lib/filingDay";
+import { daysBetween } from "@convex/lib/time";
+import { PWD_PASSED_LINE } from "@/lib/caseRoadView";
 import { PWD_STATUSES } from "@/lib/statusDictionary";
 import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -429,12 +431,12 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           </>
         }
         lead={
-          pending && !notPerm && passed && filed ? (
+          pending && !notPerm && passed && filedDay ? (
             <AnswerDate
               label="Wage determination"
-              date={`Waiting since ${filed}`}
+              date={`Waiting since ${formatDay(filedDay)}`}
               near={{ w: null, stage: "late", today }}
-              note="DOL has decided most of the requests filed around the same day as this one. One still waiting may have an RFI or another review."
+              note={`${formatInt(daysBetween(filedDay, today))} days so far. ${PWD_PASSED_LINE}`}
             />
           ) : pending && !notPerm && (dated || fallbackMonth) ? (
             <AnswerDate
