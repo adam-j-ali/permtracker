@@ -57,21 +57,23 @@ export const asylumOrderProblem = (t: Partial<Record<AsylumDateId, string>>) => 
 /** What is told of one asylum case. */
 export type AsylumFacts = Partial<Record<AsylumDateId, string>> & { asylumOutcome?: OfficeOutcome; asylumOffice?: string };
 
-/** A shared timeline, and the connection it came from. */
-export type SharedAsylum = AsylumFacts & { ipHash: string };
+/** A shared timeline, the connection it came from, and its mark (`asylumMark` in convex/caseFigures.ts). */
+export type SharedAsylum = AsylumFacts & { ipHash: string; mark: string };
 
 /**
  * One case as the totals count it. `person` is who it's about: a connection's timelines are one person's, and each saved case
  * is its own, because a firm's account holds many people's. `heldBy` is every account that keeps it, or the connection that
  * shared it: a figure all of whose people sit in one of them would show a firm's own clients (`minOutside` in
- * scripts/data/asylum_figure_rules.json).
+ * scripts/data/asylum_figure_rules.json). `marks` is one for each saved copy and shared timeline that tells of the case, so a
+ * published figure comes down once any of them is taken back.
  */
-export type AsylumSource = AsylumFacts & { person: string; heldBy: readonly string[] };
+export type AsylumSource = AsylumFacts & { person: string; heldBy: readonly string[]; marks: readonly string[] };
 
 /** One account's copy of a saved case, with its I-589's receipt number where it has one, read to match copies and dropped. */
 export type SavedAsylum = AsylumSource & { receipt?: string };
 
 const sameDays = (a: AsylumFacts, b: AsylumFacts) => ASYLUM_DATES.filter(({ id }) => a[id] && a[id] === b[id]).length;
+const either = (a: readonly string[], b: readonly string[]) => [...new Set([...a, ...b])];
 const nothingDiffers = (a: AsylumFacts, b: AsylumFacts) => ASYLUM_FIELDS.every((f) => !a[f] || !b[f] || a[f] === b[f]);
 
 /**
@@ -100,7 +102,10 @@ export function savedAsylumOnce(copies: readonly SavedAsylum[]): AsylumSource[] 
   for (const copy of [...copies].sort((a, b) => held(b) - held(a))) {
     const at = cases.findIndex((c) => oneCase(c, copy));
     if (at < 0) cases.push(copy);
-    else cases[at] = { ...cases[at]!, receipt: cases[at]!.receipt ?? copy.receipt, heldBy: [...new Set([...cases[at]!.heldBy, ...copy.heldBy])] };
+    else {
+      const kept = cases[at]!;
+      cases[at] = { ...kept, receipt: kept.receipt ?? copy.receipt, heldBy: either(kept.heldBy, copy.heldBy), marks: either(kept.marks, copy.marks) };
+    }
   }
   return cases.map(({ receipt: _receipt, ...c }) => c);
 }
@@ -126,18 +131,21 @@ export function asylumCasesOnce(shared: readonly SharedAsylum[], saved: readonly
   const filled = new Set<SharedAsylum>();
   const own = saved.map((c) => {
     const near = joined.find((p) => p.c === c && !filled.has(p.t))?.t;
-    if (!near) return c;
+    // Every timeline told of this case, one left out because the case already says it included: its owner may take it back.
+    const told = [...counted].filter((t) => t === near || caseOf.get(t.ipHash) === c).map((t) => t.mark);
+    const marks = either(c.marks, told);
+    if (!near) return { ...c, marks };
     filled.add(near);
     const row: Record<string, string> = {};
     for (const f of ASYLUM_FIELDS) {
       const v = c[f] || near[f];
       if (v) row[f] = v;
     }
-    return { ...row, person: c.person, heldBy: c.heldBy };
+    return { ...row, person: c.person, heldBy: c.heldBy, marks };
   });
-  const rest = shared.filter((t) => !counted.has(t)).map(({ ipHash, ...t }): AsylumSource => {
+  const rest = shared.filter((t) => !counted.has(t)).map(({ ipHash, mark, ...t }): AsylumSource => {
     const { person, heldBy } = caseOf.get(ipHash) ?? { person: ipHash, heldBy: [ipHash] };
-    return { ...t, person, heldBy };
+    return { ...t, person, heldBy, marks: [mark] };
   });
   return [...own, ...rest];
 }
@@ -152,7 +160,7 @@ export const ASYLUM_WAITS = [
 export type AsylumWaitId = (typeof ASYLUM_WAITS)[number]["id"];
 
 /** One case as the totals are worked out from it: how many days each step took, never a date. */
-export type AsylumTotalsRow = { person: number; heldBy: number[]; office?: string; outcome?: OfficeOutcome } & Partial<Record<AsylumWaitId, number>>;
+export type AsylumTotalsRow = { person: number; heldBy: number[]; marks: string[]; office?: string; outcome?: OfficeOutcome } & Partial<Record<AsylumWaitId, number>>;
 
 /** Numbers whatever it's handed 1, 2, 3, in the order it first sees each. */
 function numbered(): (key: string) => number {
@@ -166,12 +174,12 @@ function numbered(): (key: string) => number {
 /**
  * The asylum cases as the server's totals read them: day counts, the office and the decision, with no date, id or case.
  * `person` and `heldBy` are numbers that mean something in this list alone, so the totals can count people, and see whether
- * one account holds them all, without being handed anything about either. The rows are sorted by what they hold, so their
- * order says nothing.
+ * one account holds them all, without being handed anything about either. A mark says only whether what a published figure
+ * was made from is still here. The rows are sorted by what they hold, so their order says nothing.
  */
 export function asylumTotalsRows(cases: readonly AsylumSource[]): AsylumTotalsRow[] {
   const rows = cases.map((t) => {
-    const row: Omit<AsylumTotalsRow, "person" | "heldBy"> = {};
+    const row: Omit<AsylumTotalsRow, "person" | "heldBy" | "marks"> = {};
     if (t.asylumOffice) row.office = t.asylumOffice;
     if (t.asylumOutcome) row.outcome = t.asylumOutcome;
     for (const w of ASYLUM_WAITS) {
@@ -182,5 +190,5 @@ export function asylumTotalsRows(cases: readonly AsylumSource[]): AsylumTotalsRo
   });
   rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const [person, holder] = [numbered(), numbered()];
-  return rows.map(({ t, row }) => ({ person: person(t.person), heldBy: t.heldBy.map(holder), ...row }));
+  return rows.map(({ t, row }) => ({ person: person(t.person), heldBy: t.heldBy.map(holder), marks: [...t.marks], ...row }));
 }

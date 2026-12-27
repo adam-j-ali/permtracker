@@ -4,8 +4,8 @@
  * policy says never counts.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTestContext } from "../../test-utils/convex";
-import { api } from "../_generated/api";
+import { createTestContext, setupSchedulerTests } from "../../test-utils/convex";
+import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { ASYLUM_COUNTED_FIELDS, BALCA_ANSWER_COUNTED, COUNTED_FIELDS, NEVER_COUNTED, PERM_REVIEW_FIELDS, countedFacts } from "../lib/countedFacts";
 import { CASE_RECEIPT_FIELDS } from "../lib/caseReceipts";
@@ -193,7 +193,7 @@ describe("whose cases count", () => {
     const w = await world({ me: { ...NEW, cases: [asylum] }, older: { cases: [asylum] } });
     const got = await w.read();
     expect(got.cases.map((c) => c.facts)).toEqual([{ basis: "asylum", eadApprovalDate: "2025-08-01" }]);
-    expect(got.asylum).toEqual([{ person: 1, heldBy: [1], office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
+    expect(got.asylum).toEqual([{ person: 1, heldBy: [1], marks: [expect.any(String)], office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
     expect(JSON.stringify(got)).not.toContain("2026-06-06");
   });
 
@@ -239,6 +239,70 @@ describe("whose cases count", () => {
     const { asylum } = await w.read();
     expect(asylum).toHaveLength(2);
     expect(people(asylum)).toBe(1);
+  });
+
+  describe("a published asylum figure can see that a case it held has left, by its mark", () => {
+    setupSchedulerTests();
+    const KEY = "a".repeat(64);
+    /** Saves the timeline, or saves over it, and has it read and approved. */
+    async function share(t: ReturnType<typeof createTestContext>, asylumInterviewOn: string) {
+      const input = { category: "asylum", i589FiledOn: "2024-03-10", asylumInterviewOn };
+      expect(await t.mutation(internal.communityTimelines.save, { editKeyHash: KEY, ipHash: "b".repeat(64), input })).toMatchObject({ ok: true });
+      await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("communityTimelines").first())!._id, { status: "approved" }));
+    }
+
+    /** One person's saved case, another's, and a stranger's shared timeline: what each is marked by, and what's left after. */
+    async function three() {
+      const w = await world({ me: { ...NEW, cases: [claim(1)] }, other: { ...NEW, cases: [claim(5)] } });
+      await share(w.t, "2026-03-05");
+      const marks = async () => (await w.read()).asylum.map((r) => r.marks as string[]).flat().sort();
+      const before = await marks();
+      expect(new Set(before).size).toBe(3);
+      for (const m of before) expect(m).toMatch(/^[0-9a-f]{16}$/);
+      /** The marks gone since, once somebody did this; everybody else's stay. */
+      const gone = async () => {
+        const now = await marks();
+        return before.filter((m) => !now.includes(m));
+      };
+      const myCase = (await w.t.run((ctx) => ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", w.ids.me!)).first()))!._id;
+      return { ...w, gone, myCase };
+    }
+
+    it("when its owner switches counting off", async () => {
+      const w = await three();
+      await w.as("me").mutation(api.users.setCountCaseDates, { on: false });
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when the case is deleted", async () => {
+      const w = await three();
+      await w.as("me").mutation(api.cases.remove, { id: w.myCase });
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when the account is deleted, from the day it's asked for", async () => {
+      const w = await three();
+      await w.as("me").mutation(api.users.requestAccountDeletion, {});
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when a shared timeline is taken back", async () => {
+      const w = await three();
+      expect(await w.t.mutation(internal.communityTimelines.remove, { editKeyHash: KEY })).toMatchObject({ ok: true });
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("when a shared timeline is edited", async () => {
+      const w = await three();
+      await share(w.t, "2026-03-06");
+      expect(await w.gone()).toHaveLength(1);
+    });
+
+    it("and not when a saved case's day is corrected, which waits for the next version", async () => {
+      const w = await three();
+      await w.t.run((ctx) => ctx.db.patch(w.myCase, { asylumInterviewDate: "2025-02-20", asylumOffice: "newark" }));
+      expect(await w.gone()).toEqual([]);
+    });
   });
 
   it("a case a firm and its client both keep counts once, from the copy holding more of it", async () => {

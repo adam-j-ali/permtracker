@@ -44,6 +44,9 @@ describe("when an asylum figure may show", () => {
     });
     const counted = parse({ offices: [{ id: "newark", people: 6, waits: [{ id: "filedToInterview", weeks: 98, people: 6 }] }] });
     expect(JSON.stringify(counted?.offices)).not.toContain("people");
+    const held = ["0123456789abcdef"];
+    const marked = parse({ all: [wait({ held })], offices: [{ id: "newark", waits: [{ id: "filedToInterview", weeks: 98, held }] }], outcomes: { ...doc().outcomes, held } });
+    expect(marked).toEqual(parse());
   });
 
   it("drops a wait under 5 people, an office's with it, counts under 20 decisions, and a part that isn't whole weeks", () => {

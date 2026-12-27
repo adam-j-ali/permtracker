@@ -7,6 +7,7 @@ import { savedAsylumOnce, type AsylumSource, type SavedAsylum } from "./lib/asyl
 import { personKey } from "./lib/caseLabel";
 import { OFFICE_OUTCOMES } from "./lib/caseOutcomes";
 import { asylumReceiptOf, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
+import { ipHash } from "./lib/ipHash";
 import { countedFacts, countsFacts, countsPermReviews, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 
@@ -194,6 +195,16 @@ export const exportForMerge = internalQuery({
   },
 });
 
+/** Characters of a mark kept: 64 bits, so no two of any number of cases we could hold are alike by chance. */
+const MARK_LENGTH = 16;
+
+/**
+ * What stands for one telling of an asylum case in the totals, a saved case or a shared timeline: a keyed one-way hash, so the
+ * build can see that something a published figure held has gone (scripts/lib_reported_summary.py asylum_view) and learn
+ * nothing else about it.
+ */
+export const asylumMark = async (told: string): Promise<string> => (await ipHash("asylum-total", told)).slice(0, MARK_LENGTH);
+
 /**
  * The saved asylum cases of accounts whose facts count, for the asylum totals alone (communityTimelines.exportAsylum). A
  * judge's decision is never read: only the asylum office's own days, office and outcome. Each case is its own person, or the
@@ -225,6 +236,8 @@ export async function countedAsylumCases(ctx: QueryCtx): Promise<AsylumSource[]>
         asylumOffice: day(c.asylumOffice),
         person: `${p.userId}|${personKey(c.beneficiaryIdentifier) ?? c._id}`,
         heldBy: [p.userId],
+        // Its id alone: a day corrected on a saved case waits for the next version, and one no longer counted doesn't.
+        marks: [await asylumMark(c._id)],
         receipt: asylumReceiptOf(c) ?? undefined,
       });
     }
