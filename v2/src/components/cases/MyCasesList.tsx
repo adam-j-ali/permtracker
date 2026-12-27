@@ -210,7 +210,8 @@ function RoadCard({
       ),
     });
   }
-  if (g.comingUp) {
+  // A last day that's something to do by then is said once, as that.
+  if (g.comingUp && g.comingUp.date !== due?.due) {
     facts.push({
       key: "soon",
       term: "Coming up",

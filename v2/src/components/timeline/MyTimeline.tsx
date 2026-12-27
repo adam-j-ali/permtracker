@@ -209,7 +209,8 @@ function summaryStep({ step: s, leg, here, behind, beside, posted, usual, color 
     color,
     days: leg.days === null ? null : dayCount(leg.days),
     running: leg.open,
-    dates: from ? shortSpan(from, to, leg.open) : null,
+    // A day worked out for a step still ahead is no stretch of it: the note says what the next one is.
+    dates: from && s.state !== "ahead" ? shortSpan(from, to, leg.open) : null,
     note:
       s.state !== "ahead" ? null
       : behind ? "No date saved"

@@ -73,6 +73,8 @@ export interface RecruitmentStanding {
   finishBy: RecruitmentWindow | null;
   /** The first day the PERM can be filed, once every day is in. */
   opens?: string;
+  /** No sooner than this by the days in so far, a day still missing only ever moving it later; `opens` once all are in. */
+  soonest?: string;
   /** The last day it can be filed, known from the first step on. */
   closes?: string;
   /** The wage determination ends on that day, sooner than the first step alone would close it. */
@@ -142,7 +144,8 @@ export function recruitmentStanding(c: RecruitmentDays, today: string = easternD
   // The window closes by the first step alone, so its last day is known while the later steps still run.
   const filing = calculateFilingWindow({ firstRecruitmentDate: first, lastRecruitmentDate: first, pwdExpirationDate: pwdFilingLimitFromCase(c) });
   const closes = filing?.closes;
-  const opens = complete ? getReadyToFileDate(c) : undefined;
+  const soonest = getReadyToFileDate(c);
+  const opens = complete ? soonest : undefined;
 
   return {
     parts,
@@ -153,6 +156,7 @@ export function recruitmentStanding(c: RecruitmentDays, today: string = easternD
     beginBy: pwd.kind === "begin-by" ? pwd.date : undefined,
     finishBy: calculateRecruitmentWindowFromCase(c),
     opens,
+    soonest,
     closes,
     closesByWage: filing?.isPwdLimited ?? false,
     noDayToFile: !!opens && !!closes && opens > closes,

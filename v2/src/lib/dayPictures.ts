@@ -22,7 +22,7 @@ const RULES: readonly [RegExp, BoldPictureName][] = [
   [/priority date|visa bulletin|visa number|current\b/i, "month"],
   [/medical/i, "safe"],
   [/wage|\bPWD\b/i, "coins"],
-  [/recruit|job order|sunday|\bad\b|notice (?:posted|end|due)|draft ad/i, "news"],
+  [/recruit|job order|extra step|sunday|\bad\b|notice (?:of filing|posted|end|due)|draft ad/i, "news"],
   [/denied|refused|withdrawn|revoked/i, "stamp"],
   [/approved|certified|decided|decision|granted|determin|issued/i, "stamp"],
   [/I-130|I-129F|relative|spouse|child|I-730/i, "family"],

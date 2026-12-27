@@ -914,7 +914,7 @@ function RoadStep({
           </LineHere>
         ) : null}{" "}
         {/* Its answer shows whether its rows are open or not, once it has begun or it's where the case is. */}
-        {step.key === "recruitment" && caseData && (step.state !== "ahead" || stepStarted(step)) ? <RecruitmentStepAnswer caseData={caseData} className="mt-2" /> : null}{" "}
+        {step.key === "recruitment" && caseData && (step.state !== "ahead" || stepStarted(step)) ? <RecruitmentStepAnswer caseData={caseData} className="mt-4" /> : null}{" "}
         {opened ? (
           <div id={panelId} className="mt-5 first:mt-0">
             {step.key === "recruitment" && caseData ? <RecruitmentRows caseData={caseData} /> : tiles}{" "}

@@ -301,6 +301,8 @@ export interface PlanInput {
    * typed is done, never drawn as still waiting.
    */
   reached?: Milestone;
+  /** The soonest and last day the PERM can be filed, by the case's own recruitment: its filing is never dated outside them. */
+  filing?: { soonest?: string; closes?: string };
 }
 
 export type StepState = 'done' | 'now' | 'ahead';
@@ -516,6 +518,15 @@ function checkKnown(known: PlanInput['known']): string[] {
   return out;
 }
 
+/** The PERM's filing inside the days the case's own recruitment leaves for it; a last day already gone holds nothing. */
+function insideFilingDays(r: DayRange, { soonest, closes }: NonNullable<PlanInput['filing']>, today: string): DayRange {
+  const hold = (d: string) => {
+    const from = soonest && d < soonest ? soonest : d;
+    return closes && closes >= today ? earlier(from, closes) : from;
+  };
+  return { low: hold(r.low), mid: hold(r.mid), high: hold(r.high) };
+}
+
 /** An estimate never lands after a date the reader gave for a later milestone. */
 function holdUnderKnown(at: Record<Milestone, DayRange | null>, known: PlanInput['known']): void {
   let ceiling: string | null = null;
@@ -602,6 +613,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
     chain('pwd', figures.spans.pwd, "DOL's wait now, from the filing days it decided last");
   }
   chain('recruitment', recruitmentSpan, 'The time employers took, first recruitment step to filing');
+  if (input.filing && at.permFiled && !known.permFiled) at.permFiled = insideFilingDays(at.permFiled, input.filing, today);
 
   // The PERM: a case already filed is dated from the cases still ahead of it, when known.
   const pd = at.permFiled;
