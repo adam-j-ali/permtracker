@@ -22,3 +22,6 @@ export const AFTER_CARD_OFFICE_OPEN = true as boolean;
  * nowhere, as AFTER_CARD_TIMELINES_OPEN says above.
  */
 export const STATUS_TIMELINES_OPEN = true as boolean;
+
+/** How many people must give a country before its TPS wait shows (TPS_COUNTRY_FLOOR in scripts/lib_reported_summary.py). */
+export const TPS_COUNTRY_FLOOR = 20;

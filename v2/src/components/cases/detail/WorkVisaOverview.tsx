@@ -117,14 +117,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
           </div>
         )}{" "}
         {nextFollows ? <SavedFactAsk uses={["seasonalNext"]} className="mt-4" /> : null}{" "}
-        {ahead.length === 0 ? (
-          <p className="mt-3 text-soft">
-            {keepWhole("Nothing ahead yet. Add the case's dates and each filing window, end date and limit shows here.")}{" "}
-            <Link className="link" href={buildEditUrl(caseId, kind === "h1b" ? "lcaStartDate" : "h2DateOfNeed")}>
-              Add the dates
-            </Link>
-          </p>
-        ) : (
+        {ahead.length > 0 ? (
           <>
           <ol aria-label="The days ahead" className="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 border-t-2 border-border pt-5 sm:grid-cols-2 [&>*]:min-w-0">
             {ahead.map((d) => {
@@ -148,6 +141,13 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
           </ol>{" "}
           <p className="mt-5 text-base text-soft">{keepWhole("Each one is on your calendar, and a reminder email comes before it.")}</p>
           </>
+        ) : lines.some((l) => l.leg.start) ? null : (
+          <p className="mt-3 text-soft">
+            {keepWhole("Nothing ahead yet. Add the case's dates and each filing window, end date and limit shows here.")}{" "}
+            <Link className="link" href={buildEditUrl(caseId, kind === "h1b" ? "lcaStartDate" : "h2DateOfNeed")}>
+              Add the dates
+            </Link>
+          </p>
         )}
       </section>{" "}
       <FilingDeniedNote caseData={visaCase as Record<string, unknown>} />{" "}
