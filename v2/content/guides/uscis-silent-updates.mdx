@@ -2,7 +2,7 @@
 title: "USCIS silent updates: your account changed, your status didn't"
 description: "What a USCIS silent update is, what the codes FTA0, IAF and FJ are called in official code lists, and why no tracker can read them from a receipt number."
 date: "2026-10-17"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/uscis-silent-updates.webp"
 imageAlt: "A USCIS Application Support Center on Jamaica Avenue in Queens, New York, where applicants give fingerprints and photos"
@@ -19,64 +19,91 @@ A silent update is a change in your USCIS account's case data while your public 
 
 It tells you something happened, but not what, and it doesn't mean a decision is near. PERM Tracker's free [USCIS account reader](/uscis-account-reader) says what each code means, all in your own browser.
 
-FTA0 is one of the short codes people find beside a date in their account. An older USCIS manual lists the same letters as "database checks received", and like every code here it isn't a decision.
-
 <Callout type="info" title="The short answer">
-A silent update is a change in your own USCIS account's case data (a new date or a new code) while the status on USCIS's public page stays the same. USCIS says some of these changes are "internal or administrative updates that do not impact the outcome of a case." So a silent update tells you something happened. It doesn't tell you what, and it doesn't mean a decision is near.
+USCIS says some of these changes are "internal or administrative updates that do not impact the outcome of a case." FTA0 is one of the short codes people find beside a date in their account. An older USCIS manual lists the same letters as "database checks received", and like every code here it isn't a decision.
 </Callout>
 
 ## Where a case's status shows up
 
-A case's status shows up in three places: Case Status Online, your USCIS online account, and USCIS's Case Status API for approved apps ([who can use it](/guides/uscis-api)). Silent updates show up in your online account.
+Anyone with your receipt number can see your public status. Only you, signed in, can see where silent updates appear.
 
-<ComparisonTable
-  headers={["Where", "Who can see it", "What it shows", "Silent updates?"]}
+<SideBySide
+  sides={[
+    { name: "USCIS's public page", sub: "Case Status Online", picture: "globe" },
+    { name: "Your USCIS account", sub: "Signed in", picture: "phone" }
+  ]}
   rows={[
-    ["USCIS Case Status Online", "Anyone with the receipt number", "The current status and its paragraph", "No"],
-    ["Your USCIS online account", "You, signed in", "Your recent case updates, \"up to the last five actions on your case\"", "Yes. This is where people see them"],
-    ["USCIS's Case Status API, for apps", "Companies USCIS has approved, by receipt number", "The form, the status, a dated history of completed steps, and a modified date", "One date that moves, and none for receipts that start with IOE"]
+    { what: "Who can see it", cells: ["Anyone with the receipt number", "You"] },
+    { what: "What it shows", cells: ["The current status and its paragraph", "Your recent updates, \"up to the last five actions on your case\""] },
+    { what: "Silent updates?", cells: [{ text: "No", tint: "bad" }, { text: "Yes. This is where people see them", tint: "good" }] }
   ]}
 />
 
-The first two are USCIS's own tools: [Case Status Online](https://egov.uscis.gov/casestatus/landing.do) and [your online account](https://my.uscis.gov). USCIS's [page on checking your status](https://www.uscis.gov/tools/checking-your-case-status-online) says the account lets you "receive your most recent case updates including up to the last five actions on your case."
+The two are [Case Status Online](https://egov.uscis.gov/casestatus/landing.do) and [your online account](https://my.uscis.gov). USCIS's [page on checking your status](https://www.uscis.gov/tools/checking-your-case-status-online) describes what the account holds.
+
+There's a third place, USCIS's Case Status API, for companies USCIS has approved ([who can use it](/guides/uscis-api)). It returns the form, the status, a dated history of completed steps and one modified date.
 
 <UscisSampleNow form="I-485" />
 
 ## What USCIS says causes them
 
-USCIS's own description of its [Case Status API](https://developer.uscis.gov/api/case-status) says most plainly what moves behind a case. Its modified date "is updated when an event occurs related to a receiptNumber." Some of those events show up as a new status or a new history entry. Others don't: "Internal or administrative updates that do not impact the outcome of a case may also cause a modifiedDate update."
+An event on your file can move a date without changing your status, in USCIS's own description of its [Case Status API](https://developer.uscis.gov/api/case-status).
 
-That sentence is the best guide to a silent update. Something was done on the file. It may be a step toward a decision, or it may be a file moving between offices, a record being touched, or a routine check.
+<Fork
+  ask="Something is recorded on your case. What do you see?"
+  ways={[
+    { when: "A step USCIS shows", then: "A new status or a new history entry", note: "Everyone with the receipt number sees it", tint: "good", picture: "email" },
+    { when: "Internal or administrative work", then: "Only a date or a code moves", note: "The silent update. It may not affect the outcome at all", tint: "aside", picture: "folder" }
+  ]}
+  note="USCIS: the modified date &quot;is updated when an event occurs related to a receiptNumber,&quot; and &quot;Internal or administrative updates that do not impact the outcome of a case may also cause a modifiedDate update.&quot;"
+/>
+
+It may be a step toward a decision, or it may be a file moving between offices, a record being touched, or a routine check.
 
 ## FTA0, IAF, FJ, FTA1 and H008: what the codes are
 
-People who look at the case data their own signed-in account loads see short codes beside dates. To see yours laid out by date, paste them into PERM Tracker's [USCIS account reader](/uscis-account-reader), and [look up any code](/uscis-account-reader#codes) there, with where each meaning comes from. USCIS has never published a key to the codes in your account. Most codes, and three of the common ones, do appear in older official code lists, under plain names.
+USCIS has never published a key to the codes in your account. Three of the common ones do appear in older official code lists, under plain names.
 
-<ComparisonTable
-  headers={["Code", "What an official list calls it", "What filers report"]}
-  rows={[
-    ["FTA0", "\"DATABASE CHECKS RECEIVED\", in the action code table of USCIS's manual for its CLAIMS 3 case system (table dated September 16, 2008)", "It shows up after fingerprints, often twice, and again later in a case"],
-    ["FJ", "\"INTERVIEW SCHEDULED/NOTICE ORDERED\", in the same table", "It shows up when an interview notice goes out"],
-    ["IAF", "\"RECEIPT LETTER EMAILED\", in a federal data standard that carries the same table", "It shows up at the start of a case. The spelled-out names online are guesses"],
-    ["FTA1", "In neither list", "It shows up around interviews, evidence requests and long reviews. Filers disagree about it"],
-    ["H008", "In neither list", "It nearly always shows up with an approval. On July 22 and 23, 2026, filers reported it on cases that weren't approved"]
+<SideBySide
+  sides={[
+    { name: "An official list calls it" },
+    { name: "Filers report it" }
   ]}
+  rows={[
+    { what: "FTA0", cells: ["\"DATABASE CHECKS RECEIVED\"", "After fingerprints, often twice, and again later in a case"] },
+    { what: "FJ", cells: ["\"INTERVIEW SCHEDULED/\u200bNOTICE ORDERED\"", "When an interview notice goes out"] },
+    { what: "IAF", cells: ["\"RECEIPT LETTER EMAILED\"", "At the start of a case. The spelled-out names online are guesses"] },
+    { what: "FTA1", cells: [{ text: "In neither list", tint: "flat" }, "Around interviews, evidence requests and long reviews. Filers disagree about it"] },
+    { what: "H008", cells: [{ text: "In neither list", tint: "flat" }, "Nearly always with an approval. On July 22 and 23, 2026, also on cases that weren't approved"] }
+  ]}
+  note="FTA0 and FJ are in the action code table of USCIS's manual for its CLAIMS 3 case system, dated September 16, 2008. IAF is in a federal data standard that carries the same table."
 />
+
+To see yours laid out by date, paste them into the [USCIS account reader](/uscis-account-reader), and [look up any code](/uscis-account-reader#codes) there, with where each meaning comes from.
 
 The manual is [a scan USCIS released under the Freedom of Information Act](https://www.uscis.gov/sites/default/files/document/foia/CLAIMS_3_Database_User_Manual.pdf), and its code table is Attachment C. The data standard is [NIEM's list of benefit document statuses](https://niem.github.io/model/5.0/scr/BenefitDocumentStatusCategoryCodeSimpleType/), in that standard's section for screening data.
 
-One caution goes with every row. USCIS has never said the codes in your account are the ones in that old table. The letters match. A [DHS privacy filing](https://www.dhs.gov/sites/default/files/2024-07/24_0731_priv_pia-uscis-071a-myuscisaccountexperience-appendixb-update.pdf) says the CLAIMS 3 system updates your account at "each step in the case management process", and the steps it lists include automated background checks. The record stops there.
+**One caution goes with every row.** The letters match, but USCIS has never said the codes in your account are the ones in that old table. A [DHS privacy filing](https://www.dhs.gov/sites/default/files/2024-07/24_0731_priv_pia-uscis-071a-myuscisaccountexperience-appendixb-update.pdf) says the CLAIMS 3 system updates your account at "each step in the case management process", and the steps it lists include automated background checks. The record stops there.
 
 "Database checks received" also says very little. It doesn't say which check came back, what it found or why it ran.
 
 ### The third FTA0
 
-The best-known claim online is that a third FTA0 means an approval is a day away. Here's what stands behind it.
+The best-known claim online is that a third FTA0 means an approval is a day away. It rests on one filer's count.
 
-- The claim rests on one count. [One filer tallied 138 approved cases](https://www.reddit.com/r/USCIS/comments/1vov84z/) from early 2026. About half (70) were approved the day after a third FTA0. The count holds approved cases only, so it leaves out everyone who got a third FTA0 and kept waiting.
-- Many people did keep waiting. Filers report one month, two months and longer after a third, fourth or fifth FTA0.
-- A third FTA0 isn't a visa number being set aside. USCIS's [questions and answers on employment-based adjustment](https://www.uscis.gov/green-card/green-card-processes-and-procedures/fiscal-year-2023-employment-based-adjustment-of-status-faqs) say there's "no reservation or pre-allocation of a visa number" before an application is approved.
-- On August 13, 2026, filers saw an FTA0 land on many unrelated cases in one afternoon. That fits a batch of checks coming back. It doesn't fit an officer opening one file.
+<BarsFigure
+  label="138 approved cases one filer counted in early 2026"
+  max={138}
+  bars={[
+    { label: "Approved the day after a third FTA0", value: 70, text: "70", tone: "blue" },
+    { label: "Every other approval", value: 68, text: "68", tone: "yellow" }
+  ]}
+  counted="Approved cases only. Everyone who got a third FTA0 and kept waiting is missing from it."
+/>
+
+- **Many people did keep waiting.** Filers report one month, two months and longer after a third, fourth or fifth FTA0. Here's [the count itself](https://www.reddit.com/r/USCIS/comments/1vov84z/).
+- **It isn't a visa number being set aside.** USCIS's [questions and answers on employment-based adjustment](https://www.uscis.gov/green-card/green-card-processes-and-procedures/fiscal-year-2023-employment-based-adjustment-of-status-faqs) say there's "no reservation or pre-allocation of a visa number" before an application is approved.
+- **It can land on many cases at once.** On August 13, 2026, filers saw an FTA0 on many unrelated cases in one afternoon. That fits a batch of checks coming back. It doesn't fit an officer opening one file.
 
 No code is a decision. The decision is the status USCIS shows and the notice it mails. We checked [ten other things people believe about USCIS](/blog/uscis-myths-checked) against millions of cases.
 
@@ -88,11 +115,17 @@ There's no set number. Filers report waiting months after a third, fourth or fif
 
 A receipt number reaches only the public data, and the codes behind silent updates live in your USCIS account, behind a login that's yours alone.
 
-- A tracker that has your receipt number reaches only the public data: what Case Status Online shows, or what USCIS's API returns. Neither carries your account's codes.
-- The API's one signal is the modified date, and USCIS doesn't send it at all for receipts that start with IOE (cases filed online): the date is "Not supported where receiptNumber prefix = IOE."
-- The codes live behind your login, and your login is yours alone. USCIS's [account terms](https://myaccount.uscis.gov/legal-terms) bar account holders from sharing their password "with anyone else, or any entity or company, for their own use," from letting another person or company "log into, access, or use" their account, and from "Utilizing unauthorized third-party software within the USCIS online electronic immigration system."
+<Fork
+  ask="What does an app ask you for?"
+  ways={[
+    { when: "Your receipt number", then: "It can read your public status", note: "Never your account's codes. If it promises them, USCIS doesn't give it that", tint: "good", picture: "email" },
+    { when: "Your USCIS login", then: "It's asking you to break your account's terms", note: "They bar sharing your password or letting anyone else in", tint: "bad", picture: "safe" }
+  ]}
+/>
 
-So an app that promises silent-update codes from your receipt number alone is promising something USCIS doesn't give it. An app that asks for your USCIS login is asking you to break your account's terms.
+USCIS's [account terms](https://myaccount.uscis.gov/legal-terms) bar account holders from sharing their password "with anyone else, or any entity or company, for their own use," and from letting another person or company "log into, access, or use" their account. They also bar "Utilizing unauthorized third-party software within the USCIS online electronic immigration system."
+
+The API's one signal is the modified date. USCIS doesn't send it at all for receipts that start with IOE (cases filed online): the date is "Not supported where receiptNumber prefix = IOE."
 
 ## When you see one
 
@@ -100,29 +133,29 @@ Go by the status and the notices USCIS mails, which are the record, and by USCIS
 
 <StepByStep>
 <Step number={1} title="Read the status and the notices">
-The status on USCIS's page and the notices USCIS mails are the record. A new code beside an unchanged status is just that.
+A new code beside an unchanged status is just that.
 </Step>
 <Step number={2} title="Compare your wait with USCIS's posted time">
 USCIS posts processing times by form and office. The [guide to USCIS processing times](/guides/uscis-processing-times-median-vs-80-percent) explains what the posted figure measures.
 </Step>
 <Step number={3} title="Use USCIS's own channels if you're past it">
-If your case is outside the posted time, USCIS's case inquiry tools and the Contact Center at 1-800-375-5283 are the route. A silent update doesn't change that.
+That's USCIS's case inquiry tools and the Contact Center at 1-800-375-5283. A silent update doesn't change that.
 </Step>
 <Step number={4} title="Keep your login to yourself">
 No tracker, forum helper or app needs your USCIS password.
 </Step>
-<Step number={5} title="Compare with people at your office, and add your own dates">
-Each [USCIS office's page](/i485-by-field-office) lists the timelines people shared from it: the days from filing the I-485 to biometrics, the interview and the green card. They're self-reported. You can add yours there or on the [green card timelines](/green-card-timelines) page, with no account and no case number.
-
-The form also takes the updates your account showed: the day, the form it landed on, and the code, picked from the codes above or typed if yours isn't listed. Once five timelines report a code, the timelines page shows how many people saw it.
+<Step number={5} title="Compare with people at your office">
+Each [USCIS office's page](/i485-by-field-office) lists the timelines people shared from it: the days from filing the I-485 to biometrics, the interview and the green card. They're self-reported.
 </Step>
 </StepByStep>
 
+You can add your own dates there or on the [green card timelines](/green-card-timelines) page, with no account and no case number. The form also takes the updates your account showed: the day, the form it landed on, and the code. Once five timelines report a code, the timelines page shows how many people saw it.
+
 ## What this can't tell you
 
-- This page can't tell you what a code means for your case. Two older official lists name some of the codes. USCIS hasn't said what a code in your account means today.
-- It can't say whether a silent update means a decision is coming. USCIS says some don't affect the outcome at all.
-- It can't read anything through USCIS's API about a receipt that starts with IOE, because USCIS doesn't send the modified date for those.
+- **What a code means for your case.** Two older official lists name some of the codes. USCIS hasn't said what a code in your account means today.
+- **Whether a decision is coming.** USCIS says some updates don't affect the outcome at all.
+- **Anything through USCIS's API about a receipt that starts with IOE**, because USCIS doesn't send the modified date for those.
 
 PERM Tracker never signs in to USCIS and won't ever ask for your USCIS login. Its [account reader](/uscis-account-reader) reads only what you paste into it, in your own browser. It sends nothing unless you tick the box to save the updates to your timeline, and then never your name or receipt number. Nothing here is legal advice.
 

@@ -33,7 +33,7 @@ export function newestIsFullRead(t: CheckTimes): boolean {
 }
 
 /**
- * "checked 12:45 PM ET, Nov 20 (every waiting case read in full by 10:55 AM ET)", or "checked 10:55 AM ET, Nov 20"
+ * "checked 12:45 PM ET, Nov 20 (complete as of 10:55 AM ET)", or "checked 10:55 AM ET, Nov 20"
  * when the newest check was the complete read. The complete read's day is named only when it isn't the newest
  * check's day.
  */
@@ -41,5 +41,5 @@ export function checkedPhrase(t: CheckTimes): string {
   const head = `checked ${checkedLabel(t.newest)}`;
   if (t.full === null || newestIsFullRead(t)) return head;
   const fullAt = easternDay(t.full) === easternDay(t.newest) ? clockLabel(t.full) : checkedLabel(t.full);
-  return `${head} (every waiting case read in full by ${fullAt})`;
+  return `${head} (complete as of ${fullAt})`;
 }

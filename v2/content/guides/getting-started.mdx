@@ -2,7 +2,7 @@
 title: "Getting started with PERM Tracker"
 description: "Look up a PERM, PWD or LCA case with no account, or sign in to follow your own green card or manage a caseload. This guide covers all three."
 date: "2026-01-18"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/getting-started.webp"
 imageAlt: "The PERM Tracker dashboard: the deadlines due this week and this month across a firm's cases"
@@ -21,14 +21,18 @@ Here's how to add cases, read the dashboard, work a case and use recruitment, RF
 
 ## Who this is for
 
-PERM Tracker is free, and it has two halves. There are public pages for anyone waiting on a [PERM labor certification](https://flag.dol.gov/programs/perm), and an account with two sides: your own green card, step by step, or a case manager for the people filing cases:
+PERM Tracker is free, and it has two halves: public pages for anyone waiting on a [PERM labor certification](https://flag.dol.gov/programs/perm), and an account with two sides.
 
-- **The person waiting on a case**: look your own case number up at [PERM case status](/perm-case-status), get an email when DOL changes it, and read the same federal data everyone else is reading.
+<Fork
+  ask="What do you want to do?"
+  ways={[
+    { when: "Look up a case", then: "No account needed", note: "Type its number, read the federal record, and get an email when it changes", picture: "find" },
+    { when: "Follow your own green card", then: "An account, set to waiting", note: "Every step from the wage request to the card, on one page", picture: "card" },
+    { when: "Manage cases for others", then: "An account, set to managing", note: "For immigration attorneys, paralegals, HR teams and employers", picture: "practice" }
+  ]}
+/>
 
-  The same lookup and the same alerts take prevailing wage requests (P-) and H-1B labor condition applications (I-). You don't need an account or a sign-in. With a free account, your own green card home follows the case for you (below).
-- **Immigration attorneys** managing a caseload of PERM cases
-- **Paralegals** tracking deadlines and recruitment
-- **HR teams and employers** keeping track of their own cases
+The lookup is [PERM case status](/perm-case-status). It and its alerts also take prevailing wage requests (P-) and H-1B labor condition applications (I-). With a free account, your own green card home follows the case for you (below).
 
 Each case belongs to the account that adds it, so two people with two accounts don't see one list. A colleague can still get a case's deadline reminders by email: add their address under **Reminders for someone else** on the case's page.
 
@@ -36,15 +40,22 @@ It's free. It needs no credit card and has no trial period.
 
 ## Your green card
 
-If you're waiting on your own green card, pick "Waiting on my own case" when you [sign up](/signup), and the app opens on your green card home instead of a case manager. Setup asks what you're working toward first: a green card through a job, one on your own (NIW or EB-1A), one through family, asylum, an H-1B, TPS, DACA, U.S. citizenship, an O-1 or OPT.
+If you're waiting on your own green card, pick "Waiting on my own case" when you [sign up](/signup), and the app opens on your green card home instead of a case manager.
+
+Setup asks what you're working toward first: a green card through a job, one on your own (NIW or EB-1A), one through family, asylum, an H-1B, TPS, DACA, U.S. citizenship, an O-1 or OPT.
 
 Then put in any number you have: a DOL case number (G-100-...), a wage request, an LCA or a USCIS receipt number (IOE..., for example). The home then fills in from it:
 
-- **Where you are**: every step from the wage request to the card, with the one you're on marked and the likely month of each step still ahead.
-- **Your numbers**: the estimate for your PERM, how many cases are still ahead of yours, and your line in the visa bulletin.
-- **What's next**: the next step, and anything you can do now.
-- **People like you**: how many who filed in your month have their answer, from DOL's files and the timelines people share.
-- **Your alerts**: an email when DOL or USCIS changes your case, and when the bulletin moves your priority date, with Telegram and browser notifications if you'd rather.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "map", words: "Where you are", note: "Every step from the wage request to the card, yours marked, with the likely month of each one ahead" },
+    { picture: "bars", words: "Your numbers", note: "The estimate for your PERM, how many cases are ahead of yours, and your line in the visa bulletin" },
+    { picture: "signpost", words: "What's next", note: "The next step, and anything you can do now" },
+    { picture: "family", words: "People like you", note: "How many who filed in your month have their answer, from DOL's files and the timelines people share" },
+    { picture: "bell", words: "Your alerts", note: "An email when DOL or USCIS changes your case, or the bulletin moves your priority date. Telegram and browser notifications too, if you'd rather" }
+  ]}
+/>
 
 Your spouse and children can each have their own road in the same account. Everything below this point covers the case manager. If you'd rather not have an account at all, [check the case status](/perm-case-status) and [read the PERM data](/guides/reading-the-perm-data) instead.
 
@@ -64,12 +75,16 @@ Your spouse and children can each have their own road in the same account. Every
 
 ## The PERM process in 60 seconds
 
-Every PERM case follows four stages. PERM Tracker tracks them all:
+Every PERM case follows four stages, and PERM Tracker tracks them all.
 
-1. **PWD**: file a prevailing wage determination request with DOL. The determination sets the wage and has an expiration date.
-2. **Recruitment**: run the required recruitment: the job order, two Sunday ads, the notice of filing, and three more steps for a professional job.
-3. **ETA 9089**: file the PERM application once the 30-day quiet period after recruitment has passed, then wait for certification (or an RFI, an audit or a denial).
-4. **I-140**: file the immigrant petition within 180 days of certification. DOL prints the last day, certification plus 179, and the app uses it.
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "PWD", note: "Ask DOL for the prevailing wage determination. It sets the wage, and it expires" },
+    { picture: "news", words: "Recruitment", note: "The job order, two Sunday ads, the notice of filing, and three more steps for a professional job" },
+    { picture: "stamp", words: "ETA 9089", note: "File the PERM once the 30-day quiet period after recruitment has passed. Then DOL certifies it, asks for more, audits it or denies it" },
+    { picture: "certificate", words: "I-140", note: "File within 180 days of certification. DOL prints the last day, certification plus 179, and the app uses it" }
+  ]}
+/>
 
 Each stage has deadlines, and missing one can mean starting over. That's what PERM Tracker is for.
 
@@ -97,6 +112,8 @@ A new account also sees a short setup checklist, and a banner appears when auto-
 
 The **Cases** page shows every case as a card, or as rows in a list. Switch between them with the two buttons beside the heading.
 
+<FinePrint summary="Everything on the page: views, tabs, search, filters, sorting, bookmarks">
+
 - **Card view**: each card names the employer and the job, shows the stage on its tab, and leads with the next deadline and the days left. A small label under it says where the work stands (working on it, filed, RFI open). Open **Dates** on a card to see all its dates. It stays open until you close it.
 - **Active, Completed, Closed, All**: the tabs above the search.
 - **Search**: finds a case by employer, foreign worker ID, job, notes or any case number, and forgives a typo.
@@ -105,6 +122,8 @@ The **Cases** page shows every case as a card, or as rows in a list. Switch betw
 - **Bookmarks**: bookmark a case, then sort by bookmarks first to keep it at the top.
 - **Select**: pick several cases to export them (CSV or JSON), close them, reopen closed ones, sync them to Google Calendar or delete them.
 - **Import / export**, at the foot of the list: bring a caseload in from a spreadsheet saved as CSV or a JSON file, or export the cases the list shows. The [spreadsheet guide](/guides/perm-case-tracking-spreadsheet) has a template.
+
+</FinePrint>
 
 Press **⌘K** (Ctrl+K on Windows) anywhere in the app to search your own cases by name.
 
@@ -138,18 +157,22 @@ Click **Add case** on the dashboard or the cases page. The form has these parts:
   You don't have to fill everything in at once. Enter what you have, save, and come back later.
 </Callout>
 
-### How the sections work
+<FinePrint summary="How the sections work">
 
 - **A checkmark** shows when a section is complete, with a one-line summary (for example "Determined Jun 15, Expires Dec 31, $95,000 LII").
 - **The next section opens on its own** when you finish the one before it, such as entering the PWD determination date.
 - **Any section opens at any time**, even before its stage. A note says what usually comes first.
 - **Dates work themselves out**: the PWD expiration, the recruitment deadlines, the filing window and the I-140 deadline. These carry an "Auto" tag.
 
-### Checks as you type
+</FinePrint>
+
+<FinePrint summary="Checks as you type">
 
 - **Red asterisks (*)** mark required fields.
 - **Amber warnings** flag something worth a second look but don't stop you saving.
 - **Impossible dates** are refused, such as a certification before the filing.
+
+</FinePrint>
 
 ### Starting from the deadline calculator
 
@@ -175,13 +198,15 @@ Click a case anywhere in the app to open its own page. Everything about the case
   credit="The PERM Tracker app, drawn from a sample firm's cases"
 />
 
-### The top of the page
+<FinePrint summary="The top of the page: the name, the DOL number and the buttons">
 
 - **The case's name, stage and progress**, with a **Professional** label when the extra recruitment steps apply, and a bar across the four stages.
 - **The DOL case number**, once you've entered it, links to its live status on the public [case lookup](/perm-case-status).
 - **Buttons**: bookmark the case, turn its Google Calendar sync on or off, **Edit case**, **Show on timeline** or **Remove from timeline**, and a menu to close, reopen or delete it. Closing a case keeps it and everything on it.
 
-### The tabs
+</FinePrint>
+
+<FinePrint summary="What each of the six tabs holds">
 
 - **Overview**: **Next up**, the one thing to do next, where you can record the date it happened without opening the form.
 
@@ -191,6 +216,8 @@ Click a case anywhere in the app to open its own page. Everything about the case
 - **I-140**: the I-140 filing window, the filing and receipt, the category, premium processing, the service center, the outcome and any RFEs.
 - **Documents**: upload, preview and sort the case's files by kind.
 - **Notes**: the case's journal. Each note can be marked done once it's handled.
+
+</FinePrint>
 
 <ScreenshotFigure
   src="/images/for-attorneys/case-detail-light.webp"
@@ -203,7 +230,20 @@ Click a case anywhere in the app to open its own page. Everything about the case
 
 ## RFIs, RFEs and denials
 
-The app tracks a deadline for each: an RFI from DOL, an RFE from USCIS and a denied ETA 9089. DOL's two are filled in as 30 days for you, an RFI's takes the day printed on DOL's letter instead when you type it, and an RFE's due date comes from the notice.
+The app tracks a deadline for each: an RFI from DOL, an RFE from USCIS and a denied ETA 9089.
+
+<SideBySide
+  sides={[
+    { name: "RFI", sub: "Request for information" },
+    { name: "RFE", sub: "Request for evidence" },
+    { name: "Denial" }
+  ]}
+  rows={[
+    { what: "Who sends it", cells: ["DOL", "USCIS", "DOL"] },
+    { what: "About which form", cells: ["ETA 9089", "I-140", "ETA 9089"] },
+    { what: "Who fills in the deadline", cells: ["The app: 30 days. Type over it if the letter prints another day", "You, from the notice", "The app: 30 days from the letter"] }
+  ]}
+/>
 
 ### An RFI from DOL
 
@@ -226,13 +266,11 @@ An RFE (request for evidence) comes while USCIS reviews the I-140.
 
 ### A denied ETA 9089
 
-Enter the date on DOL's denial letter in the ETA 9089 section, and the case shows the 30 days you have to ask for reconsideration by the Certifying Officer or review by BALCA. If you ask for reconsideration and it's upheld, enter the date of that notice and the case shows the 30 days to ask BALCA. The deadline reaches the dashboard, the calendar and your reminders like any other. A certification entered after a denial counts as a reversal.
+Enter the date on DOL's denial letter in the ETA 9089 section, and the case shows the 30 days you have to ask for reconsideration by the Certifying Officer or review by BALCA.
 
-| | RFI | RFE | Denial review |
-|---|---|---|---|
-| **Stage** | ETA 9089 | I-140 | ETA 9089 |
-| **From** | DOL | USCIS | DOL |
-| **Deadline** | 30 days filled in, or the day on DOL's letter | Entered by you from the notice | 30 days from the letter (worked out) |
+If you ask for reconsideration and it's upheld, enter the date of that notice and the case shows the 30 days to ask BALCA. The deadline reaches the dashboard, the calendar and your reminders like any other. A certification entered after a denial counts as a reversal.
+
+
 
 ## Professional occupations and additional recruitment
 
@@ -246,21 +284,21 @@ Switch on **Professional occupation** in the Recruitment section when the job ne
 
 Local or ethnic newspaper ad, radio ad, TV ad, job fair, campus placement office, trade or professional organization, private employment firm, employee referral program, the employer's website, a job website, and on-campus recruitment.
 
-### How each step is dated
+<FinePrint summary="How each step is dated">
 
 - **A start and end date**: a job website ad, the employer's website, a private employment firm.
 - **Several dated entries**: radio and TV ads, one for each time it ran.
 - **One date**: every other step.
 
-### Common mistakes
+</FinePrint>
+
+<FinePrint summary="Common mistakes">
 
 - **Two steps**: you need three. Recruitment isn't complete until three steps have dates.
 - **A step with no date** doesn't count.
 - **A step dated before the wage determination**, or after the last day the steps can run, is flagged.
 
-<Callout type="info" title="Three extra steps are required">
-  A professional job needs at least 3 additional recruitment steps, each with its dates. Two isn't enough.
-</Callout>
+</FinePrint>
 
 ## Calendar and timeline
 
@@ -316,7 +354,9 @@ Turn on browser notifications in the same tab and allow them when your browser a
 
 ### Auto-close
 
-**Settings > Auto-close** is off to start with. Turn it on and a case closes itself when a deadline that can't be met has passed: a PWD that expired before the ETA 9089 was filed (unless recruitment began while it was valid), or a filing window that closed. You get a notification and a banner on the dashboard, and the case stays readable.
+**Settings > Auto-close** is off to start with. Turn it on and a case closes itself when a deadline that can't be met has passed: a PWD that expired before the ETA 9089 was filed (unless recruitment began while it was valid), or a filing window that closed.
+
+You get a notification and a banner on the dashboard, and the case stays readable.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/getting-started-settings-notifications.webp"
@@ -341,11 +381,16 @@ The chat button in the corner opens an assistant that knows PERM and can read yo
 
 ### Three modes
 
-Choose at the top of the chat panel:
+Choose at the top of the chat panel.
 
-- **Read only**: answers questions and changes nothing.
-- **Ask first** (the default): proposes each change and waits for your yes.
-- **Auto**: makes changes straight away. Deleting still asks.
+<Fork
+  ask="How much may the assistant do?"
+  ways={[
+    { when: "Read only", then: "Answers questions and changes nothing", picture: "books" },
+    { when: "Ask first (the default)", then: "Proposes each change and waits for your yes", picture: "interview" },
+    { when: "Auto", then: "Makes changes straight away", note: "Deleting still asks", picture: "stamp" }
+  ]}
+/>
 
 <ScreenshotFigure
   src="/images/content/figures/guides/getting-started-assistant.webp"
@@ -360,19 +405,23 @@ Choose at the top of the chat panel:
 
 Enter dates as you get them, starting with the PWD determination. The common pitfalls are too few professional steps, an RFI date entered late, recruitment begun after the PWD expires and a forgotten notice of filing.
 
-### Good habits
+<FinePrint summary="Good habits">
 
 - **Enter dates as you get them**. You don't need the whole case at once.
 - **Start with the PWD determination**: the expiration and the recruitment deadlines hang on it.
 - **Let the app work out the quiet period**: the filing window opens 30 days after the last recruitment step, and closes 180 days after the first.
 - **The sample case** a new account starts with is marked **Sample**, sends you nothing, and can be deleted any time.
 
-### Pitfalls
+</FinePrint>
+
+<FinePrint summary="Pitfalls">
 
 - **Professional jobs need 3 additional steps**, each with its dates. Two or one isn't enough.
 - **An RFI usually gives 30 days**: enter the date it came straight away, and the due day if DOL's letter prints one.
 - **Recruitment has to begin before the PWD expires**: once it has begun inside the PWD's validity, the window closes 180 days from the first recruitment step even if the PWD expires first. Recruitment begun before the determination date has to be filed by the PWD expiration.
 - **Don't forget the notice of filing**: 10 business days of posting, and easy to overlook.
+
+</FinePrint>
 
 ### Getting help
 

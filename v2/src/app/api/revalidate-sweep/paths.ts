@@ -115,9 +115,7 @@ export const SWEEP_PARTS = [
   "AppealWaitingNow",
   "DolNow",
   "JourneyNow",
-  "OnHoldNow",
   "QueueFigure",
   "ReconsiderationNow",
   "RfiFigure",
-  "RfiJourneyNow",
 ] as const;

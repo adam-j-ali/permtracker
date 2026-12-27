@@ -340,7 +340,7 @@ export function myCaseRoad(
       key: "asylum",
       title: "Asylum (I-589)",
       numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(val("asylumOfficeOutcome") || (outcomes && val("asylumDecisionDate")) ? [one("asylumOfficeOutcome", "choice", CASE_OUTCOME_LABELS.asylumOfficeOutcome)] : []), ...(eadOnAsylum ? [eadReceipt] : []), ...(apOnAsylum ? [apReceipt] : []), ...relativeReceipt],
-      dates: [one("i589FilingDate", "date", "Filed"), ...(details || val("asylumBiometricsDate") ? [one("asylumBiometricsDate", "date", "Fingerprints")] : []), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : []), ...(apOnAsylum ? apDates : []), ...relativeDates],
+      dates: [one("i589FilingDate", "date", "Filed"), ...(details || val("asylumBiometricsDate") ? [one("asylumBiometricsDate", "date", "Fingerprints")] : []), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", val("asylumOfficeOutcome") === "referred" ? "Referred to a judge" : "Decided"), ...(eadOnAsylum ? eadDates : []), ...(apOnAsylum ? apDates : []), ...relativeDates],
       ...(eadOnAsylum || apOnAsylum || showRelative ? { folds: [...(eadOnAsylum ? [eadFold] : []), ...(apOnAsylum ? [apFold] : []), ...(showRelative ? [relativeFold] : [])] } : {}),
     });
   }

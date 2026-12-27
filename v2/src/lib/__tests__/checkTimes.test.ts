@@ -38,13 +38,13 @@ describe("checkedPhrase", () => {
   it("prints the newest check, with the complete read's time beside it the same day", () => {
     const t = checkTimes(at("12:45"), at("10:55"))!;
 
-    expect(checkedPhrase(t)).toBe("checked 12:45 PM ET, Nov 20 (every waiting case read in full by 10:55 AM ET)");
+    expect(checkedPhrase(t)).toBe("checked 12:45 PM ET, Nov 20 (complete as of 10:55 AM ET)");
   });
 
   it("names the complete read's day when it was an earlier day", () => {
     const t = checkTimes(at("07:15"), at("20:31", "2026-11-19"))!;
 
-    expect(checkedPhrase(t)).toBe("checked 7:15 AM ET, Nov 20 (every waiting case read in full by 8:31 PM ET, Nov 19)");
+    expect(checkedPhrase(t)).toBe("checked 7:15 AM ET, Nov 20 (complete as of 8:31 PM ET, Nov 19)");
   });
 
   it("prints one time when the newest check was the complete read, or when no complete read is recent", () => {

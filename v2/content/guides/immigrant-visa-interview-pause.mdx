@@ -2,7 +2,7 @@
 title: "Immigrant visa interview pause: what it means for you"
 description: "State paused immigrant visa interviews at most consulates in late August 2026. Who it reaches, what it means for a work green card, and where to watch."
 date: "2026-11-03"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/immigrant-visa-interview-pause.webp"
 imageAlt: "The US Embassy in London at Nine Elms, seen across the Thames from Pimlico"
@@ -17,51 +17,91 @@ published: true
 
 The pause means US consulates have postponed most immigrant visa interviews since about August 25, 2026, with no end date named.
 
-That matters if your green card ends with an interview abroad. State says consular officers are finishing new public charge training, and it has published no list of the posts that have restarted. PERM Tracker's [consulates page](/consular-posts) shows each post's scheduling month beside the immigrant visas it issued.
+That matters if your green card ends with an interview abroad. PERM Tracker's [consulates page](/consular-posts) shows each post's scheduling month beside the immigrant visas it issued.
 
-<Callout type="info" title="What it reaches, in one line">
-Every immigrant visa interview at a consulate: family, employment, diversity and special immigrants. It doesn't reach an I-485 filed inside the US, which USCIS decides, and it isn't about visitor, student or work visas such as the H-1B.
-</Callout>
+<Fork
+  ask="Where does your green card end?"
+  ways={[
+    { when: "At a consulate abroad", then: "Most interviews are postponed", note: "Family, employment, diversity and special immigrants alike", tint: "bad", picture: "interview" },
+    { when: "Inside the US, on an I-485", then: "The pause doesn't reach it", note: "USCIS decides those", tint: "good", picture: "folder" }
+  ]}
+  note="It isn't about visitor, student or work visas such as the H-1B."
+/>
+
+State says consular officers are finishing new public charge training. Public charge is the test of whether someone is likely to depend on government support. State has published no list of the posts that have restarted.
 
 ## What happened, in order
 
 Most of this comes from what the State Department said under oath in *CLINIC v. Rubio*, a case in the Southern District of New York. State hasn't published a notice of the worldwide pause on its own site or in the Federal Register.
 
-<ComparisonTable
-  headers={["When", "What", "Where it's on record"]}
-  rows={[
-    ["Jan 21, 2026", "State stops issuing immigrant visas to nationals of 75 countries. Interviews go on, but nothing is issued", "State's update of Aug 28, 2026"],
-    ["May 21, 2026", "A USCIS memo calls adjustment inside the US a matter of \"discretion and administrative grace\"", "USCIS memo PM-602-0199"],
-    ["Jul 20, 2026", "DHS publishes a new public charge rule. It covers I-485s filed from September 18, 2026", "91 FR 45324"],
-    ["Aug 21, 2026", "The court strikes down the 75-country pause. State later counted over 43,000 refusals made under it", "The court's opinion and State's filing of Sep 8"],
-    ["About Aug 25, 2026", "State postpones immigrant visa interviews worldwide for public charge training, with an in-person part", "State's sworn filings of Aug 28, Sep 8 and Oct 5"],
-    ["Sep 1 to 21, 2026", "Four new training requirements and wider manager review of every immigrant visa, employment cases included", "State's filing of Sep 8"],
-    ["Oct 19, 2026", "The appeals court pauses one part of the ruling: the order to look again at old refusals. The 75-country policy stays struck down", "Second Circuit, No. 26-2573"],
-    ["Nov 23, 2026", "The plaintiffs ask the court to stop State's new immigrant visa procedures at every post, the IVAR review included", "The plaintiffs' motion, ECF 140 to 142"],
-    ["Dec 3, 2026", "State reports 6,106 of the 44,274 applications refused under the 75-country pause looked at again: 3,932 approved for issuance and 2,174 refused", "State's declaration of Dec 4, as the court's order of Dec 9 quotes it"],
-    ["Dec 9, 2026", "The court orders State to take all reasonable steps to decide those refused applications again by March 19, 2027, and to file weekly progress reports, the first on December 21", "The court's order, ECF 150"],
-    ["Dec 10, 2026", "The court sets a hearing for December 14 on a narrow request: that State not send two named plaintiffs' approved petitions back to USCIS without telling them why first", "The plaintiffs' motion and the court's order, ECF 155 to 158"],
-    ["Dec 14, 2026", "The court hears that request at noon and mostly denies it. That morning State told the court USCIS has put a hold on deciding one of the two plaintiffs' petitions. The court's one order: USCIS must tell the court and both sides at least 48 hours before revoking either plaintiff's petition, and no revocation counts without that notice", "The court's order, ECF 163; the government's letter, ECF 162; the briefs, ECF 160 and 161"],
-    ["Dec 17, 2026", "State asks the court to refuse the November 23 motion", "The government's brief, ECF 165"],
-    ["Dec 18, 2026", "State files the cables and messages behind the new procedures. The same day it asks the appeals court whether the December 9 order fits with that court's own order of October 19", "The record, ECF 166; the parties' letter, ECF 167"],
-    ["Dec 21, 2026", "State's first weekly report: 7,499 of the refused applications looked at again by December 20, with 4,821 approved for issuance and 2,678 refused", "State's status report, ECF 168"]
+<EventLine
+  kinds={[
+    { tint: "bad", means: "Stops visas or tightens a rule" },
+    { tint: "good", means: "Moves refused cases again" },
+    { tint: "aside", means: "Asked in court" }
+  ]}
+  events={[
+    { when: "January 21, 2026", what: "State stops issuing immigrant visas to nationals of 75 countries. Interviews go on, but nothing is issued.", source: "State's update of Aug 28, 2026", tint: "bad" },
+    { when: "May 21, 2026", what: "A USCIS memo calls adjustment inside the US a matter of \"discretion and administrative grace.\"", source: "USCIS memo PM-602-0199", tint: "bad" },
+    { when: "July 20, 2026", what: "DHS publishes a new public charge rule. It covers I-485s filed from September 18, 2026.", source: "91 FR 45324", tint: "bad" },
+    { when: "August 21, 2026", what: "The court strikes down the 75-country pause. State later counted over 43,000 refusals made under it.", source: "The court's opinion and State's filing of Sep 8", tint: "good" },
+    { when: "About August 25, 2026", what: "State postpones immigrant visa interviews worldwide for public charge training, with an in-person part.", source: "State's sworn filings of Aug 28, Sep 8 and Oct 5", tint: "bad" },
+    { when: "September 1 to 21, 2026", what: "Four new training requirements, and wider manager review of every immigrant visa, employment cases included.", source: "State's filing of Sep 8", tint: "bad" },
+    { when: "October 19, 2026", what: "The appeals court pauses the order to look again at old refusals. The 75-country policy stays struck down.", source: "Second Circuit, No. 26-2573", tint: "bad" },
+    { when: "November 23, 2026", what: "The plaintiffs ask the court to stop State's new immigrant visa procedures at every post.", source: "The plaintiffs' motion, ECF 140 to 142", tint: "aside" },
+    { when: "December 9, 2026", what: "The court orders State to take all reasonable steps to decide the refused applications again by March 19, 2027, and to report every week from December 21.", source: "The court's order, ECF 150", tint: "good" },
+    { when: "December 17, 2026", what: "State asks the court to refuse the November 23 motion.", source: "The government's brief, ECF 165", tint: "aside" },
+    { when: "December 21, 2026", what: "State's first weekly report counts 7,499 refused applications looked at again.", source: "State's status report, ECF 168", tint: "good" }
   ]}
 />
 
+<FinePrint summary="The court steps of December 10 to 18">
+
+- **December 10:** the court sets a hearing for December 14 on a narrow request: that State not send two named plaintiffs' approved petitions back to USCIS without telling them why first (ECF 155 to 158).
+- **December 14:** the court hears that request at noon and mostly denies it. That morning State told the court USCIS has put a hold on deciding one of the two plaintiffs' petitions (ECF 160 to 162).
+- **The court's one order that day:** USCIS must tell the court and both sides at least 48 hours before revoking either plaintiff's petition, and no revocation counts without that notice (ECF 163).
+- **December 18:** State files the cables and messages behind the new procedures (ECF 166). The same day it asks the appeals court whether the December 9 order fits with that court's own order of October 19 (ECF 167).
+
+</FinePrint>
+
 State's own words, from its filing of October 5, 2026: the Department "instructed all posts to complete a set of required trainings related to public charge visa ineligibility and inadmissibility, including an in-person training component, before processing and adjudicating immigrant visa applications" ([the declaration](https://storage.courtlistener.com/recap/gov.uscourts.nysd.657161/gov.uscourts.nysd.657161.114.1.pdf)).
 
-Cases refused under the 75-country pause are treated differently. State exempted their second look from the in-person training, so some posts hold those interviews while their first interviews stay paused. A lot of the "movement" people report is these second interviews.
+### The refused cases move first
+
+Cases refused under the 75-country pause are treated differently, because State exempted their second look from the in-person training.
+
+<BarsFigure
+  label="The 44,274 refused applications, by December 20, 2026"
+  max={44274}
+  bars={[
+    { label: "Not looked at again yet", value: 36775, text: "36,775", tone: "yellow" },
+    { label: "Approved for issuance", value: 4821, text: "4,821", tone: "green" },
+    { label: "Refused again", value: 2678, text: "2,678", tone: "red" }
+  ]}
+  counted="State's weekly report of December 21 (ECF 168), against the total in its declaration of December 4. On December 3 it had looked again at 6,106: 3,932 approved and 2,174 refused."
+/>
+
+So some posts hold those second interviews while their first interviews stay paused. A lot of the "movement" people report is these second interviews.
 
 ## The November 23 motion
 
-On November 23, 2026, the plaintiffs in *CLINIC v. Rubio* asked Judge Jeannette A. Vargas to stop a set of State Department instructions that they say bring back much of the struck-down pause under another name. The motion, a 44-page brief and a proposed order are on the court's docket (ECF 140 to 142). This is their account. State opposed it on December 17 (ECF 165).
+The plaintiffs in *CLINIC v. Rubio* asked Judge Jeannette A. Vargas to stop a set of State Department instructions. They say the instructions bring back much of the struck-down pause under another name.
 
-The procedures they describe, from their reading of State's cables:
+This is their account, from their reading of State's cables. State opposed it on December 17 (ECF 165).
 
-- Officers are told to use a public charge worksheet, and applicants fill in long questionnaires.
-- Some applicants were interviewed "as many as four times", the brief says.
-- A sufficient affidavit of support (Form I-864) counts as only a "threshold condition", so officers weigh the applicant's finances again.
-- IVAR, the Immigrant Visa Adjudication Review, is a central electronic review that runs after a manager has confirmed an applicant is eligible. The proposed order would stop it being used to hold back a visa, reopen a case or revoke a visa. State answers that a visa can be issued while the review runs. The [Visa Integrity Unit guide](/guides/visa-integrity-unit) says what it checks.
+<StopsFigure
+  loose
+  title="The procedures they describe"
+  stops={[
+    { picture: "folder", words: "A worksheet and long questionnaires", note: "Officers use the first, applicants fill in the second" },
+    { picture: "interview", words: "Repeat interviews", note: "Some applicants were interviewed \"as many as four times\"" },
+    { picture: "coins", words: "Finances weighed again", note: "A sufficient Form I-864 counts as only a \"threshold condition\"" },
+    { picture: "shield", words: "A central review, IVAR", note: "It runs after a manager has confirmed the applicant is eligible" }
+  ]}
+  note="From the plaintiffs' motion, 44-page brief and proposed order, ECF 140 to 142. Form I-864 is the affidavit of support."
+/>
+
+IVAR is the Immigrant Visa Adjudication Review. The proposed order would stop it being used to hold back a visa, reopen a case or revoke a visa. State answers that a visa can be issued while the review runs. The [Visa Integrity Unit guide](/guides/visa-integrity-unit) says what it checks.
 
 What they ask the court to order:
 
@@ -69,81 +109,106 @@ What they ask the court to order:
 - Status reports from State every Tuesday and Friday.
 - The named plaintiffs' cases decided within 30 days of each being "documentarily qualified", and other cases affected looked at again. The proposed order says nothing in it "requires a specific outcome".
 
-The court adopted the parties' schedule for it (ECF 145): a deadline of December 17 for State's opposition and a deadline of December 30 for the plaintiffs' reply, each at 5:00 PM Eastern. The court hasn't set a hearing on that motion. In the appeals court, the government's opening brief had a deadline of December 18, and no ruling on its request to pause the rest of the August ruling shows on the public docket.
+The court adopted the parties' schedule (ECF 145): a deadline of December 17 for State's opposition and a deadline of December 30 for the plaintiffs' reply, each at 5:00 PM Eastern. The court hasn't set a hearing on that motion.
+
+In the appeals court, the government's opening brief had a deadline of December 18. No ruling on its request to pause the rest of the August ruling shows on the public docket.
 
 ## Who goes through a consulate
 
-After an I-140 is approved and the priority date is current, an employment green card ends one of two ways:
+About one employment green card in three ends at a consulate, and nurses and other workers abroad are the most exposed.
 
-- **Adjustment inside the US** (Form I-485, decided by USCIS). About two employment green cards in three ended this way in FY2024. The consular pause doesn't touch it.
-- **Consular processing** (the National Visa Center collects the documents, then a consulate interviews). People outside the US, and some inside it who choose to, take this route. This is the one that's paused.
-
-How often each group went through a consulate, measured from State's FY2024 issuance tables against its Table V of visas used:
-
-<ComparisonTable
-  headers={["Group", "Share through a consulate, FY2024", "Main post"]}
-  rows={[
-    ["EB-3 other workers, every country", "74%", "Many"],
-    ["Philippines, every employment category (mostly nurses)", "87%", "Manila"],
-    ["Vietnam", "75%", "Ho Chi Minh City"],
-    ["South Korea", "46%", "Seoul"],
-    ["Mexico", "30%", "Ciudad Juárez"],
-    ["China, EB-2 and EB-3", "3% and 5%", "Guangzhou"],
-    ["India, EB-2 and EB-3", "3% and 15%", "Mumbai"],
-    ["Every EB-2 and EB-3 green card", "36%", ""]
+<BarsFigure
+  label="Employment green cards that went through a consulate, FY2024"
+  max={100}
+  bars={[
+    { label: "Philippines, mostly nurses", sub: "Manila", value: 87, text: "87%", tone: "blue" },
+    { label: "Vietnam", sub: "Ho Chi Minh City", value: 75, text: "75%", tone: "blue" },
+    { label: "EB-3 other workers, every country", sub: "Many posts", value: 74, text: "74%", tone: "blue" },
+    { label: "South Korea", sub: "Seoul", value: 46, text: "46%", tone: "blue" },
+    { label: "Every EB-2 and EB-3 green card", value: 36, text: "36%", tone: "yellow" },
+    { label: "Mexico", sub: "Ciudad Juárez", value: 30, text: "30%", tone: "blue" },
+    { label: "India, EB-3", sub: "Mumbai", value: 15, text: "15%", tone: "blue" },
+    { label: "China, EB-3", sub: "Guangzhou", value: 5, text: "5%", tone: "blue" },
+    { label: "India, EB-2", sub: "Mumbai", value: 3, text: "3%", tone: "blue" },
+    { label: "China, EB-2", sub: "Guangzhou", value: 3, text: "3%", tone: "blue" }
   ]}
+  counted="Under each name is its main post. From State's FY2024 issuance tables against its Table V of visas used. A country without a category covers every employment category."
 />
 
-So about one employment green card in three ends at a consulate. Indian and Chinese workers mostly adjust inside the US and are least exposed. Nurses and other workers abroad, through Manila above all, are the most exposed.
+After an I-140 is approved and the priority date is current, an employment green card ends one of two ways:
+
+- **Adjustment inside the US** (Form I-485, decided by USCIS). About two employment green cards in three ended this way in FY2024. Indian and Chinese workers mostly take it.
+- **Consular processing.** The National Visa Center (NVC) collects the documents, then a consulate interviews. People outside the US, and some inside it who choose to, take this route.
 
 A current priority date isn't an interview yet. The [visa bulletin](/visa-bulletin) still decides when your turn comes. The pause decides whether the consulate will see you when it does.
 
-You can switch to adjusting inside the US only if you're in the US in a status that allows it, and that's a question for your attorney. [Adjustment of status or consular processing](/guides/adjustment-or-consular-processing) sets the two roads' waits side by side.
+### Can you switch to adjusting inside the US?
 
-Two things weigh on it now. USCIS's memo of May 21 frames adjustment as "a matter of discretion and administrative grace not designed to supersede the regular consular processing of immigrant visas" ([the memo](https://www.uscis.gov/sites/default/files/document/memos/PM-602-0199-AdjustmentOfStatusAndDiscretion-20260521.pdf)). And DHS's public charge rule "applies to ... applications for adjustment of status postmarked or electronically submitted on or after September 18, 2026" ([the rule](https://www.federalregister.gov/documents/2026/07/20/2026-14539/public-charge-ground-of-inadmissibility)).
+Only if you're in the US in a status that allows it, and that's a question for your attorney. [Adjustment of status or consular processing](/guides/adjustment-or-consular-processing) sets the two roads' waits side by side.
+
+Two things weigh on it now:
+
+- **USCIS's memo of May 21** frames adjustment as "a matter of discretion and administrative grace not designed to supersede the regular consular processing of immigrant visas" ([the memo](https://www.uscis.gov/sites/default/files/document/memos/PM-602-0199-AdjustmentOfStatusAndDiscretion-20260521.pdf)).
+- **DHS's public charge rule** "applies to ... applications for adjustment of status postmarked or electronically submitted on or after September 18, 2026" ([the rule](https://www.federalregister.gov/documents/2026/07/20/2026-14539/public-charge-ground-of-inadmissibility)).
 
 ## Countries the travel proclamation lists
 
-A separate rule from the pause can also reach a consular case. A presidential proclamation restricts visas for nationals of the countries below. It applies to people outside the United States who didn't hold a valid visa on January 1, 2026, and it has its own exceptions, such as a dual national who travels on a passport from a country that isn't listed. It also restricts immigrant visas for people traveling on documents the Palestinian Authority issued or endorsed.
+A separate rule from the pause can also reach a consular case. A presidential proclamation restricts visas for nationals of the countries below.
+
+It applies to people outside the United States who didn't hold a valid visa on January 1, 2026. It has its own exceptions, such as a dual national who travels on a passport from a country that isn't listed. It also restricts immigrant visas for people traveling on documents the Palestinian Authority issued or endorsed.
 
 <TravelBanList />
 
 ## Where each consulate stands
 
-State publishes one table of its own for every post, the IV Scheduling Status Tool, updated about once a month. For each consulate and each kind of case it shows "the documentarily complete month and year for which NVC is scheduling most interviews in your classification". That's NVC's paperwork queue. It doesn't say whether the post is holding interviews.
+State's only table covers paperwork, so a post can read "caught up" there and hold no interviews.
 
-On State's update of October 7, 2026, 105 of 142 posts read October 2026 for employment cases. On paper they were caught up, while most of them held no interviews at all. A few posts carry real backlogs that'll outlast the pause:
+On State's update of October 7, 2026, 105 of 142 posts read October 2026 for employment cases. Most of them held no interviews at all. A few posts carry real backlogs that'll outlast the pause:
 
-<ComparisonTable
-  headers={["Consulate", "Employment cases NVC was scheduling", "Months back"]}
-  rows={[
-    ["Manila", "Completed by March 2023", "About 3½ years"],
-    ["Ciudad Juárez", "Completed by July 2023", "About 3 years"],
-    ["Guangzhou", "Completed by August 2023", "About 3 years"],
-    ["Seoul", "Completed by November 2023", "About 3 years"]
+<BarsFigure
+  label="How far back NVC was scheduling employment cases, October 2026"
+  bars={[
+    { label: "Manila", sub: "About 3½ years", value: 43, text: "March 2023", tone: "yellow" },
+    { label: "Ciudad Juárez", sub: "About 3 years", value: 39, text: "July 2023", tone: "yellow" },
+    { label: "Guangzhou", sub: "About 3 years", value: 38, text: "August 2023", tone: "yellow" },
+    { label: "Seoul", sub: "About 3 years", value: 35, text: "November 2023", tone: "yellow" }
   ]}
+  counted="The month beside each post is when the cases being scheduled had completed their documents. State's IV Scheduling Status Tool, update of October 7, 2026."
 />
 
-PERM Tracker keeps every update of that table, so [each consulate's page](/consular-posts) shows how its month moved and how many immigrant visas it issued each month.
+The table is the IV Scheduling Status Tool, updated about once a month. For each consulate and each kind of case it shows "the documentarily complete month and year for which NVC is scheduling most interviews in your classification".
 
-State hasn't said which posts have restarted, and it has published no list (checked December 22, 2026). The one dated report we keep is [Reuters's of September 8, 2026](https://www.usnews.com/news/world/articles/2026-09-08/exclusive-us-resumes-immigrant-visa-processing-for-hungary-poland-as-pause-remains-elsewhere), that processing resumed in Hungary and Poland. People waiting have since reported interviews again at more posts. State hasn't confirmed those reports. [Each consulate's page](/consular-posts) shows what we hold for it, with the embassy's own visa notices where we read them.
+PERM Tracker keeps every update, so [each consulate's page](/consular-posts) shows how its month moved and how many immigrant visas it issued each month.
 
-NVC itself has slowed. Its document review took 5 to 21 days through June 2026. It read 69 days on October 26.
+**State hasn't said which posts have restarted**, and it has published no list (checked December 22, 2026). The one dated report we keep is [Reuters's of September 8, 2026](https://www.usnews.com/news/world/articles/2026-09-08/exclusive-us-resumes-immigrant-visa-processing-for-hungary-poland-as-pause-remains-elsewhere), that processing resumed in Hungary and Poland.
+
+People waiting have since reported interviews again at more posts. State hasn't confirmed those reports. [Each consulate's page](/consular-posts) shows what we hold for it, with the embassy's own visa notices where we read them.
+
+**NVC itself has slowed.** Its document review took 5 to 21 days through June 2026. It read 69 days on October 26.
 
 ## The 75-country pause, in the numbers we hold
 
-The first pause, the one the court struck down, shows in State's own monthly tables. Employment visas issued to nationals of the 75 countries fell from 920 in February 2025 to 216 in February 2026, while visas for every other nationality rose. Employment cases were never exempt from it. PERM Tracker's [visas issued abroad](/visa-issuances) page draws the 75 countries month by month.
+The first pause, the one the court struck down, shows in State's own monthly tables.
 
-The worldwide pause can't be measured that way yet: State's newest monthly file is February 2026, months before it began.
+<BarsFigure
+  label="Employment visas issued to nationals of the 75 countries"
+  bars={[
+    { label: "February 2025, before the pause", value: 920, text: "920", tone: "blue" },
+    { label: "February 2026, during it", value: 216, text: "216", tone: "red" }
+  ]}
+  counted="Visas for every other nationality rose over the same time. Employment cases were never exempt from the pause."
+/>
+
+PERM Tracker's [visas issued abroad](/visa-issuances) page draws the 75 countries month by month. The worldwide pause can't be measured that way yet: State's newest monthly file is February 2026, months before it began.
 
 ## What this can't tell you
 
-- You can't yet know when your consulate restarts. No public record gives an order or an end date.
-- Only NVC's notice to you, or the consulate's, says whether your interview has been scheduled.
-- State's scheduling month is a paperwork queue, so it can't give an interview wait. It can read "caught up" at a post that's holding no interviews.
-- Whether a switch to adjustment is right for you depends on your status, your history and the two rules above. It's your attorney's call.
-- Nobody can say yet what the courts will do next. The district court hasn't ruled on the November 23 motion, and the appeals court hasn't ruled on the government's stay request in *CLINIC v. Rubio*. A separate case challenges the public charge rule.
-- The December 9 order sets a date for State to decide the refused applications again. It doesn't say how any one of them will be decided: the court left that to consular officers, and it declined to order that they be decided under the procedures used before the new training.
+- **When your consulate restarts.** No public record gives an order or an end date.
+- **Whether your interview has been scheduled.** Only NVC's notice to you, or the consulate's, says that.
+- **How long an interview wait is.** State's scheduling month is a paperwork queue.
+- **Whether a switch to adjustment is right for you.** It depends on your status, your history and the two rules above, and it's your attorney's call.
+- **What the courts will do next.** The district court hasn't ruled on the November 23 motion, and the appeals court hasn't ruled on the government's stay request in *CLINIC v. Rubio*. A separate case challenges the public charge rule.
+- **How any one refused application will be decided.** The December 9 order sets a date. The court left each decision to consular officers, and it declined to order that they use the procedures from before the new training.
 
 ## Where to watch
 

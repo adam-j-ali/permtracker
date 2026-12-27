@@ -2,7 +2,7 @@
 title: "PERM experience gained with the employer: when it counts"
 description: "When experience gained with the sponsoring employer can count in PERM: the 50 percent test, the infeasible-to-train route, the records, and examples."
 date: "2026-11-09"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-experience-gained-with-employer.webp"
 imageAlt: "An apprentice works among the curved steel vanes of a large air duct at NACA's Lewis Flight Propulsion Laboratory in 1955, while a second worker stands on the vanes above"
@@ -18,13 +18,23 @@ Experience gained with the sponsoring employer often doesn't count, because DOL 
 
 It counts in two narrow cases the employer has to prove with records. To start the comparison, type both job titles into PERM Tracker's free [job code finder](/soc-codes).
 
-<Callout type="info" title="The short answer, 20 C.F.R. § 656.17(i)(3)">
-If the worker already works for the employer, the employer can't require more training or experience than the worker had when hired. Experience gained here counts in two cases: when it came from a job that wasn't "substantially comparable" to the one offered, or when the employer shows it's "no longer feasible to train a worker to qualify for the position." A job is substantially comparable when it requires "the same job duties more than 50 percent of the time."
-</Callout>
+<Fork
+  ask="Where did the worker gain the experience?"
+  ways={[
+    { when: "Before being hired", then: "It counts", note: "With a letter from that employer", tint: "good", picture: "certificate" },
+    { when: "Here, in a different job", then: "It can count: route one", note: "If that job shares 50 percent of its time or less with the one offered", tint: "wait", picture: "signpost" },
+    { when: "Here, in the same kind of job", then: "It doesn't count, except by route two", note: "The employer shows it's no longer feasible to train someone", tint: "bad", picture: "employer" }
+  ]}
+  note="20 C.F.R. § 656.17(i)(3) and (i)(5)(ii)."
+/>
 
 ## The rule
 
-PERM is the labor certification from the U.S. Department of Labor (DOL) that most EB-2 and EB-3 green cards need first. Its requirements have to be the employer's "actual minimum requirements for the job opportunity," the least it would accept from anyone ([20 C.F.R. § 656.17(i)(1) (2025)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17)). When the worker is already on the payroll, paragraph (i)(3) tests that against the worker's own history:
+If the worker is already on the payroll, the employer can't ask for more training or experience than the worker had when hired.
+
+PERM is the labor certification from the U.S. Department of Labor (DOL) that most EB-2 and EB-3 green cards need first. Its requirements have to be the employer's "actual minimum requirements for the job opportunity," the least it would accept from anyone ([20 C.F.R. § 656.17(i)(1) (2025)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17)). Paragraph (i)(3) tests that against the worker's own history.
+
+<FinePrint summary="Read paragraph (i)(3) in full">
 
 > (3) If the alien beneficiary already is employed by the employer, in considering whether the job requirements represent the employer's actual minimums, DOL will review the training and experience possessed by the alien beneficiary at the time of hiring by the employer, including as a contract employee. The employer can not require domestic worker applicants to possess training and/or experience beyond what the alien possessed at the time of hire unless:
 >
@@ -32,80 +42,127 @@ PERM is the labor certification from the U.S. Department of Labor (DOL) that mos
 >
 > (ii) The employer can demonstrate that it is no longer feasible to train a worker to qualify for the position.
 
+</FinePrint>
+
 ### What the words mean, and why the rule exists
 
-The "alien beneficiary" is the worker. "Domestic worker applicants" are the U.S. workers who answer the ads. Time placed here through a staffing firm counts as time with the employer.
+- **The "alien beneficiary"** is the worker.
+- **"Domestic worker applicants"** are the U.S. workers who answer the ads.
+- **"Employer"** means "an entity with the same Federal Employer Identification Number (FEIN)," its federal tax number (§ 656.17(i)(5)(i)). Time placed here through a staffing firm counts as time with the employer.
+- **Training the employer paid for** doesn't count "unless the employer offers similar training to domestic worker applicants" (§ 656.17(i)(4)).
 
 The Board of Alien Labor Certification Appeals (BALCA), DOL's appeals board, gives the reason. The employer "is not allowed to treat the alien more favorably than it would a U.S. worker." *Purchasing Partners Inc.*, No. 2012-PER-01663, slip op. at 4 (BALCA June 21, 2016) (quoting *Your Employment Service Inc.*, No. 2009-PER-00151 (BALCA Oct. 30, 2009)).
 
-Two more parts of paragraph (i) matter. Here "employer" means "an entity with the same Federal Employer Identification Number (FEIN)," its federal tax number (§ 656.17(i)(5)(i)). And education or training the employer paid for doesn't count "unless the employer offers similar training to domestic worker applicants" (§ 656.17(i)(4)).
-
 ## Route one: a job that wasn't substantially comparable
 
-The first exception lets experience from a different job at the same employer count. Paragraph (i)(5)(ii) draws the line:
+Experience from a different job at the same employer can count, if the two jobs share half their time or less.
 
-> A "substantially comparable" job or position means a job or position requiring performance of the same job duties more than 50 percent of the time. This requirement can be documented by furnishing position descriptions, the percentage of time spent on the various duties, organization charts, and payroll records.
+A substantially comparable job is one "requiring performance of the same job duties more than 50 percent of the time" (§ 656.17(i)(5)(ii)). List the earlier job's duties with the share of its time each took, mark every duty the offered job also has, and add up the marked shares.
 
-DOL wrote this test in 2004 in place of the Board's older factors from *Delitizer Corp. of Newton*, which it called "unnecessarily complex and in practice difficult to administer." 69 Fed. Reg. 77,326, 77,354 (Dec. 27, 2004).
+<BarsFigure
+  label="An invented example: a QA analyst's time, and what a developer job shares"
+  max={100}
+  bars={[
+    { label: "Test plans", value: 60, text: "60%", tone: "blue" },
+    { label: "Defect triage", value: 25, text: "25%", tone: "blue" },
+    { label: "Small programs", sub: "Also in the developer job", value: 15, text: "15%", tone: "yellow" }
+  ]}
+  counted="Shared: 15 percent, well under the 50 percent line. The QA job wasn't substantially comparable, so its years can count if the PERM accepts QA work."
+/>
 
-In practice the comparison is a table. List the earlier job's duties with the share of its time each took. Mark every duty the offered job also has. Add up the marked shares. Above 50 percent, the jobs are substantially comparable and this route is closed.
+Above 50 percent, the jobs are substantially comparable and this route is closed. Two invented cases show both ends:
 
-In this table, the first two cases are invented to show the arithmetic. The third is a real Board decision.
-
-<ComparisonTable
-  headers={["Case", "The worker's history here", "Shared with the offered job", "Does that experience count?"]}
+<SideBySide
+  sides={[
+    { name: "The same job, more years", picture: "employer" },
+    { name: "A different job first", picture: "signpost" }
+  ]}
   rows={[
-    ["Example: the same job, more years", "Hired as a data analyst with 1 year of experience, and the PERM for that same job asks for 3 years", "Every duty", "No, because DOL reviews the 1 year held at hire and 3 years fails unless training is no longer feasible"],
-    ["Example: a different job first", "Hired as a QA analyst (60% test plans, 25% defect triage, 15% small scripts) and sponsored as a developer, with 2 years of QA or development work accepted", "The scripts, 15% of the QA job's time", "It can, because the QA job wasn't substantially comparable and the requirement accepts QA work"],
-    ["MSA Partners, 2016", "Two years of market research before hire and four years here as a technical writer and translator, for a job needing a master's or a bachelor's and 5 years", "Not reached", "No, because the years here didn't qualify the worker for the job, so the Board never reached the two exceptions"]
+    { what: "Hired as", cells: ["Data analyst, with 1 year of experience", "QA analyst"] },
+    { what: "The PERM asks for", cells: ["3 years, for that same job", "2 years of QA or development work, for a developer"] },
+    { what: "Duties shared", cells: ["Every one", "Small programs, 15% of the QA job's time"] },
+    { what: "Does the time here count?", cells: [{ text: "No, unless training is no longer feasible. DOL reviews the 1 year held at hire", tint: "bad" }, { text: "It can", tint: "good" }] }
   ]}
 />
 
-The third case is *MSA Partners, LLC*, No. 2012-PER-01232, slip op. at 4 and n.3 (BALCA Nov. 30, 2016) (en banc). It shows the other half of the test. Experience from a different job still has to be the kind the requirements ask for.
+**The experience also has to be the kind the PERM asks for.** One case shows it: *MSA Partners, LLC*, No. 2012-PER-01232, slip op. at 4 and n.3 (BALCA Nov. 30, 2016) (en banc).
 
-The regulation counts time on "the same job duties" and stops there. It doesn't say how alike two duties have to be. Describe each one concretely, in the words the job used at the time.
+The worker had two years of market research before hire and four years here as a technical writer and translator. The job needed a master's, or a bachelor's and 5 years. The years here didn't qualify the worker, so the Board never reached the two exceptions.
+
+The regulation counts time on "the same job duties" and doesn't say how alike two duties have to be. Describe each one concretely, in the words the job used at the time.
+
+DOL wrote this test in 2004 in place of the Board's older factors from *Delitizer Corp. of Newton*, which it called "unnecessarily complex and in practice difficult to administer." 69 Fed. Reg. 77,326, 77,354 (Dec. 27, 2004).
 
 ### What proves it
 
-In *Your Employment Service*, the employer sent a letter from its vice president and a staffing certificate, with no job descriptions, organization charts or payroll records. The denial was affirmed: "Merely saying that the jobs were not substantially comparable is not the same as providing documentation to support the assertion." Slip op. at 7.
+The file needs the regulation's own list for each job the worker held here.
 
-The file needs the regulation's own list for each job the worker held here:
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "A dated position description" },
+    { picture: "bars", words: "The share of time on each duty" },
+    { picture: "signpost", words: "Organization charts", note: "From before and after the move" },
+    { picture: "coins", words: "Payroll records", note: "That show the change" }
+  ]}
+/>
 
-- a dated position description
-- the share of time on each duty
-- organization charts from before and after the move
-- payroll records that show the change
+In *Your Employment Service*, the employer sent a letter from its vice president and a staffing certificate, and none of these. The denial was affirmed: "Merely saying that the jobs were not substantially comparable is not the same as providing documentation to support the assertion." Slip op. at 7.
 
 ## Route two: it's no longer feasible to train
 
 The second exception covers an employer that trained the worker and can't train a new hire now. The Board reads it narrowly.
 
-"An employer must demonstrate a change in circumstances in order to meet the infeasibility to train exception," and it "must present more than a bare assertion that it is infeasible to train new workers." *Purchasing Partners*, slip op. at 4.
-
-That employer cited "a significant industry-wide change in technology" with nothing to back it, and lost. *Id.* at 4-5.
+<SideBySide
+  sides={[
+    { name: "What the Board asks for" },
+    { name: "What lost the case" }
+  ]}
+  rows={[
+    { what: "In Purchasing Partners, slip op. at 4-5", cells: [{ text: "A \"change in circumstances,\" with the date it happened and documents that show it", tint: "good" }, { text: "A \"significant industry-wide change in technology,\" with nothing to back it", tint: "bad" }] }
+  ]}
+  note="Neither the rule nor these decisions lists what's enough. The Board says only that an employer must present more than a bare assertion."
+/>
 
 DOL expected the route to be rare: "the 'infeasibility to train' argument is rarely claimed in practice." 69 Fed. Reg. at 77,354.
 
-Neither the rule nor these decisions lists what's enough. They ask for the change, the date it happened, and documents that show it.
-
 ## Where it shows on the form
 
-Section G of [Form ETA-9089](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf) asks about all of this:
+Section G of [Form ETA-9089](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf) asks about all of this, in four questions.
 
-- G.4: is the worker "currently working for the employer submitting this application"?
-- G.5: does the employer rely solely on experience gained while working for it?
-- G.5a: did any of it come "in a position substantially comparable to the job opportunity"?
-- G.5b: did the employer pay for education or training the requirements need?
+<MarkedPaper
+  paper="Form ETA-9089, Section G"
+  boxes={[
+    { name: "G.4", value: "Working for this employer now?", wide: true },
+    { name: "G.5", value: "Relying solely on experience gained here?", wide: true },
+    { name: "G.5a", value: "Any of it in a substantially comparable position?", wide: true, mark: "A yes here ties the case to route two" },
+    { name: "G.5b", value: "Did the employer pay for training the job needs?", wide: true }
+  ]}
+  note="The questions are shortened here. The form has each one's full words."
+/>
 
-The [form's instructions](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-General-Instructions-Expires%2002-28-29.pdf) tie a yes on G.5a to route two. The employer should "be prepared to provide documentation, upon request from the Certifying Officer, demonstrating why it is no longer feasible to train a U.S. worker to qualify for the position." The certifying officer is the DOL official who decides the case, and can deny on the form alone. DOL denied *Purchasing Partners* that way without an audit, and the Board upheld it. Slip op. at 5.
+With a yes on G.5a, the employer should "be prepared to provide documentation, upon request from the Certifying Officer, demonstrating why it is no longer feasible to train a U.S. worker to qualify for the position" ([the form's instructions](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-General-Instructions-Expires%2002-28-29.pdf)).
+
+The certifying officer is the DOL official who decides the case, and can deny on the form alone. DOL denied *Purchasing Partners* that way without an audit, and the Board upheld it. Slip op. at 5.
 
 Since June 1, 2023, the requirements go on the wage request, Form ETA-9141, and no longer on the ETA-9089 ([USCIS Policy Manual, vol. 6, pt. E, ch. 6](https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-6)). So this check belongs at intake.
 
 ## USCIS checks the same dates
 
-USCIS reviews the worker's qualifications on the I-140, the employer's immigrant petition. Its Policy Manual says a petition "is not approvable if the beneficiary was not fully qualified for the classification by the filing date of the permanent labor certification (the petition's priority date)."
+Experience that counts has to be complete by the day the PERM is filed, and USCIS checks that again on the I-140, the employer's immigrant petition.
 
-Experience that counts has to be complete by the day the PERM is filed. Each experience letter needs "a specific description of the duties performed by the alien" ([8 C.F.R. § 204.5(g)(1)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-204/subpart-A/section-204.5)).
+<DayLine
+  start="First job"
+  open
+  spans={[
+    { to: 45, tick: "Hired here", when: "Before the hire", what: "Counts, with letters from those employers.", tint: "good" },
+    { to: 80, tick: "PERM filed", when: "From the hire to the PERM", what: "Counts only by route one or route two.", tint: "wait" },
+    { to: 100, when: "After the PERM is filed", what: "Too late for this case.", tint: "bad" }
+  ]}
+  note="This shows the order. How long each part lasts differs by case."
+/>
+
+USCIS's Policy Manual says a petition "is not approvable if the beneficiary was not fully qualified for the classification by the filing date of the permanent labor certification (the petition's priority date)." Each experience letter needs "a specific description of the duties performed by the alien" ([8 C.F.R. § 204.5(g)(1)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-204/subpart-A/section-204.5)).
 
 ## What to do
 
@@ -119,7 +176,7 @@ The start date, the first title, and every month of experience before it, with l
 List duties and the share of time on each, from records made at the time, and add up the shared ones.
 </Step>
 <Step number={3} title="Choose the route before the wage request">
-Experience from before hire, a job here that wasn't substantially comparable, infeasibility to train, or a requirement no higher than what the worker had at hire. The [employer questionnaire](/guides/perm-employer-questionnaire) asks for the history.
+Experience from before hire, route one, route two, or a requirement no higher than what the worker had at hire. The [employer questionnaire](/guides/perm-employer-questionnaire) asks for the history.
 </Step>
 <Step number={4} title="Answer G.4 and G.5 to match, and keep the file">
 The [audit file guide](/guides/perm-audit-file-index) lists the records, and [answering a PERM audit](/guides/perm-audit-response) covers sending them.
@@ -130,9 +187,9 @@ The [audit file guide](/guides/perm-audit-file-index) lists the records, and [an
 
 Three questions need the real jobs and the attorney's judgment.
 
-- The first is whether two duties are "the same." That's a judgment on the real jobs, made by the attorney on the case.
-- The second is whether time at a related company counts. On the regulation's words, a company with its own FEIN isn't "the employer" for this rule. A merger or a change of FEIN can complicate that.
-- The third is whether a change in circumstances is enough for route two. The Board has set the bar high and hasn't listed what clears it.
+- Whether two duties are "the same." That's a judgment on the real jobs, made by the attorney on the case.
+- Whether time at a related company counts. On the regulation's words, a company with its own FEIN isn't "the employer" for this rule. A merger or a change of FEIN can complicate that.
+- Whether a change in circumstances is enough for route two. The Board has set the bar high and hasn't listed what clears it.
 
 Nothing here is legal advice. Check the facts with the attorney on the case.
 

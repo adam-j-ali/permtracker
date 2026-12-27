@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { FIELD, Fold, Group, Tick } from "./filterParts";
+import { DateRange, FIELD, Fold, Group, Tick } from "./filterParts";
 import type { CourtNameWire, CourtNamesWire } from "./searchParts";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { OUTCOMES } from "@/lib/eoirCourts";
@@ -19,7 +19,8 @@ import { cn } from "@/lib/utils";
  * Garcia", which the address keeps as words, so it reads the same next month).
  */
 
-export const COURT_SECTIONS = [
+const COURT_SECTIONS = [
+  ["court-days", "Days"],
   ["court-year", "Year"],
   ["court-court", "Court"],
   ["court-judge", "Judge"],
@@ -29,9 +30,18 @@ export const COURT_SECTIONS = [
 ] as const;
 export type CourtSection = (typeof COURT_SECTIONS)[number][0];
 
+/** The sections a view holds: a range of days while cases are listed, and nothing about a decision while they wait. */
+export function courtSections(ask: CourtAsk): readonly (readonly [CourtSection, string])[] {
+  const { kind } = ask.cases;
+  const off: readonly CourtSection[] = kind === "waiting" ? ["court-year", "court-outcome"] : kind ? [] : ["court-days"];
+  return COURT_SECTIONS.filter(([key]) => !off.includes(key));
+}
+
 export function courtSectionActive(ask: CourtAsk, key: CourtSection): boolean {
   const f = ask.filters;
   switch (key) {
+    case "court-days":
+      return !!ask.cases.from || !!ask.cases.to;
     case "court-year":
       return f.fy.length > 0;
     case "court-court":
@@ -86,14 +96,28 @@ export function CourtFilters({
       />
     ));
   const coded = (dim: NameDim) => (names ?? []).filter((n) => n.dim === dim);
+  const shows = new Set(courtSections(ask).map(([key]) => key));
   const years = fy ? Array.from({ length: YEARS }, (_, i) => String(fy - i)) : [];
 
   return (
     <div className="space-y-6">
-      <Group legend="Fiscal year decided" id={sec("court-year")}>
-        {fy === null ? <p className="text-sm text-soft">{named.failed ? "The years couldn't be read just now." : "Reading the years…"}</p> : null}{" "}
-        <div className="grid grid-cols-2 gap-x-3 [&>*]:min-w-0">{ticks("fy", years.map((y) => ({ value: y, label: `FY${y}` })))}</div>
-      </Group>{" "}
+      {shows.has("court-days") ? (
+        <div id={sec("court-days")} className="scroll-mt-4">
+          <DateRange
+            legend={ask.cases.kind === "waiting" ? "Hearing between" : "Decided between"}
+            id={`${idPrefix}-court-days`}
+            from={ask.cases.from}
+            to={ask.cases.to}
+            onChange={(from, to) => onChange({ ...ask, cases: { ...ask.cases, from, to } })}
+          />
+        </div>
+      ) : null}{" "}
+      {shows.has("court-year") ? (
+        <Group legend="Fiscal year decided" id={sec("court-year")}>
+          {fy === null ? <p className="text-sm text-soft">{named.failed ? "The years couldn't be read just now." : "Reading the years…"}</p> : null}{" "}
+          <div className="grid grid-cols-2 gap-x-3 [&>*]:min-w-0">{ticks("fy", years.map((y) => ({ value: y, label: `FY${y}` })))}</div>
+        </Group>
+      ) : null}{" "}
       <Fold id={sec("court-court")} title="Court" active={ask.filters.court.length > 0} open={openSection === "court-court"} onOpen={() => {}}>
         <PickCoded id={`${idPrefix}-court-court`} dim="court" noun="court" values={ask.filters.court} options={coded("court")} failed={named.failed} onChange={(v) => set("court", v)} />
       </Fold>{" "}
@@ -117,18 +141,22 @@ export function CourtFilters({
           onChange={(v) => set("nationality", v)}
         />
       </Fold>{" "}
-      <Group legend="Outcome" id={sec("court-outcome")}>
-        {ticks(
-          "outcome",
-          OUTCOME_VALUES.map((v) => ({ value: v, label: courtValueLabel("outcome", v), swatch: v === NO_OUTCOME ? undefined : OUTCOME_TONE[v] })),
-        )}
-      </Group>{" "}
-      <Group legend="In absentia">
-        {ticks("absentia", [
-          { value: "yes", label: "Decided in absentia" },
-          { value: "no", label: "Not in absentia" },
-        ])}
-      </Group>{" "}
+      {shows.has("court-outcome") ? (
+        <>
+          <Group legend="Outcome" id={sec("court-outcome")}>
+            {ticks(
+              "outcome",
+              OUTCOME_VALUES.map((v) => ({ value: v, label: courtValueLabel("outcome", v), swatch: v === NO_OUTCOME ? undefined : OUTCOME_TONE[v] })),
+            )}
+          </Group>{" "}
+          <Group legend="In absentia">
+            {ticks("absentia", [
+              { value: "yes", label: "Decided in absentia" },
+              { value: "no", label: "Not in absentia" },
+            ])}
+          </Group>
+        </>
+      ) : null}{" "}
       <Fold
         id={sec("court-more")}
         title="Representation, custody, case type"

@@ -36,6 +36,7 @@ export const BOLD_PICTURES = {
   podium: { width: 276, height: 200, src: "/images/bold/podium.svg", ground: ["#DDEBFF", "#1B2A40"] },
   news: { width: 276, height: 200, src: "/images/bold/news.svg", ground: ["#D9E6FF", "#1A2744"] },
   gavel: { width: 276, height: 200, src: "/images/bold/gavel.svg", ground: ["#DDEBFF", "#1B2A40"] },
+  court: { width: 276, height: 200, src: "/images/bold/court.svg", ground: ["#DDEBFF", "#1B2A40"] },
   cap: { width: 276, height: 200, src: "/images/bold/cap.svg", ground: ["#FCEBCB", "#3A2E17"] },
   plane: { width: 276, height: 200, src: "/images/bold/plane.svg", ground: ["#DDEBFF", "#1B2A40"] },
   belongings: { width: 276, height: 200, src: "/images/bold/belongings.svg", ground: ["#FFF3CC", "#38321A"] },

@@ -14,7 +14,7 @@
  * filed within two years of the date in which the asylee was granted asylum, unless USCIS determines that the filing period
  * should be extended for humanitarian reasons." Only the principal asylee files, so a spouse's or child's own row holds none.
  */
-import { asylumStanding, standingJudgeOutcome, type CaseOutcomeFacts } from "./caseOutcomes";
+import { asylumStanding, claimDecidedOn, type CaseOutcomeFacts } from "./caseOutcomes";
 import { isValidISODate } from "./dateValidation";
 import { isDerivative } from "./derivative";
 import { sameDayYearsOn } from "./time";
@@ -83,7 +83,7 @@ export const asyleeRelativeFiled = (c: AsyleeRelativeFacts): boolean => ASYLEE_R
 export function asyleeRelativeWindow(c: CaseOutcomeFacts): { granted: string; by: string; known: boolean } | null {
   const standing = asylumStanding(c);
   if (standing !== "granted" && standing !== "decided") return null;
-  const granted = standingJudgeOutcome(c) === "asylum" ? c.asylumJudgeDecisionDate : c.asylumDecisionDate;
+  const granted = claimDecidedOn(c);
   if (!granted || !isValidISODate(granted)) return null;
   return { granted, by: sameDayYearsOn(granted, ASYLEE_RELATIVE_YEARS), known: standing === "granted" };
 }

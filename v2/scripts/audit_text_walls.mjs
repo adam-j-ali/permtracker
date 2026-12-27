@@ -8,9 +8,9 @@
  * With no paths it reads scripts/data/page_kinds.json: one address for each kind of public page, and every tool.
  * One headless Chrome, one page at a time. It measures the page's <main> as a reader first sees it (folds left shut).
  *
- * A "visual" is a picture, video, canvas or drawing at least 56px tall (and wide), a chart (role="img", a box with a
- * tooltip layer, or three or more bars sized in percent), a table with two or more rows still drawn as rows, or a field
- * the reader answers with. Icons, buttons and links don't count.
+ * A "visual" is a picture, video, canvas or drawing at least 56px tall (and wide), an article's drawn figure, a chart
+ * (role="img", a box with a tooltip layer, or three or more bars sized in percent), a table with two or more rows still
+ * drawn as rows, or a field the reader answers with. Icons, buttons and links don't count.
  *
  * For each page: its height in screens; the longest stretch with no visual, in screens; the share of its height that's
  * text; the largest group of like cards that hold only text (how many, and their height); the longest paragraph.
@@ -54,7 +54,8 @@ function measure(screen) {
     const r = box(e);
     if (r.h >= min && r.w >= min) visuals.add(e);
   };
-  main.querySelectorAll('img, picture, video, canvas, svg, [role="img"], .chart-tips').forEach((e) => add(e, 56));
+  // [data-drawn] is an article's figure drawn in boxes and lines (src/components/content/ArticleFigure.tsx).
+  main.querySelectorAll('img, picture, video, canvas, svg, [role="img"], .chart-tips, [data-drawn]').forEach((e) => add(e, 56));
   // A table a phone redraws as a stack of cards isn't one to the eye: its rows must still be drawn as rows.
   main.querySelectorAll("table").forEach((t) => {
     if (t.rows.length >= 2 && getComputedStyle(t.rows[t.rows.length - 1]).display === "table-row") add(t, 24);

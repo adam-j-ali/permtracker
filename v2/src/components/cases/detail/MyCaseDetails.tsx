@@ -93,7 +93,7 @@ import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@
 import { i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
-import { greenCardPathOf } from "@convex/lib/perm/greenCard";
+import { caseBasisOf, greenCardPathOf, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
@@ -344,7 +344,8 @@ export function MyCaseDetails({
               until the Privacy Policy names that use of the country of birth (TRAVEL_CAUTION_OPEN). */}
           <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />{" "}
           <TravelBanNoticeAsk caseData={caseData} />{" "}
-          <SwitchedPausedCountNote caseData={caseData} />
+          <SwitchedPausedCountNote caseData={caseData} />{" "}
+          <YourCourt caseData={caseData} />
         </section>{" "}
         {/* Optional, and only on a PERM's road: the case page's own questions, never setup's. */}
         {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseData={caseData} /> : null}{" "}
@@ -359,6 +360,20 @@ export function MyCaseDetails({
       {caseData.isSample === true ? null : <AsylumTimelineShare caseData={caseData} />}{" "}
       {after}
     </>
+  );
+}
+
+/**
+ * The immigration court on a work or family road, which has no step of its own to carry it (COURT_CARD_STEPS): the way to
+ * add one, or its card once it's kept. The case form keeps the same facts in its green card section, for a firm.
+ */
+function YourCourt({ caseData }: { caseData: Record<string, unknown> }): ReactNode {
+  const [editing, setEditing] = useState(false);
+  if (PERSONAL_ONLY_BASES.has(caseBasisOf(caseData))) return null;
+  return (
+    <div className="mt-5 empty:hidden">
+      <OwnCourt caseData={caseData} ask={caseData.isSample !== true} editing={editing} onEditing={setEditing} />
+    </div>
   );
 }
 

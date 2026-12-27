@@ -2,7 +2,7 @@
 title: "PERM recruitment failed: what it means for your H-1B clock"
 description: "A failed labor market test means a qualified U.S. worker applied, so no PERM is filed from that recruitment. What happens next, and the H-1B arithmetic."
 date: "2026-10-17"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-recruitment-failed-h1b-clock.webp"
 imageAlt: "A Now Hiring sign that reads Come work with us! beside a sidewalk in Pittsboro, North Carolina"
@@ -20,9 +20,13 @@ A failed labor market test means a qualified U.S. worker applied, so no PERM is 
 
 The employer can recruit again later, and for your H-1B what counts is how soon a PERM can be filed. PERM Tracker's free [H-1B six-year limit calculator](/tools/h1b-six-year-limit) gives the last day to file it under AC21's 365-day rule.
 
-<Callout type="info" title="The short answer">
-A qualified U.S. worker answered the job ads, so the employer can't truthfully file the PERM from that recruitment. Nothing went to DOL, so there's no case, no status to look up and no priority date. The employer can recruit again later. For your H-1B, how soon a PERM can be filed matters most, because the extensions past six years count from the filing.
-</Callout>
+<Fork
+  ask="Did a qualified U.S. worker apply?"
+  ways={[
+    { when: "Yes", then: "No PERM from this recruitment", note: "Nothing went to DOL: no case, no status to look up, no priority date. The employer can recruit again later", tint: "bad", picture: "news" },
+    { when: "No", then: "The employer can file", note: "The filing starts your priority date and the count toward H-1B extensions past six years", tint: "good", picture: "stamp" }
+  ]}
+/>
 
 ## What "failed" means
 
@@ -31,7 +35,9 @@ A PERM rests on the employer's attestations. Two of them, from [20 CFR 656.10(c)
 - "The job opportunity has been and is clearly open to any U.S. worker" (656.10(c)(8))
 - "The U.S. workers who applied for the job opportunity were rejected for lawful job-related reasons" (656.10(c)(9))
 
-DOL certifies only when there's no U.S. worker "able, willing, qualified, and available" for the job (656.24(b)(2)). And the bar for "qualified" is lower than people expect. Under 656.17(g)(2), a U.S. worker counts as able and qualified if they can learn the missing skills "during a reasonable period of on-the-job training." So an applicant who's close enough can end a recruitment.
+DOL certifies only when there's no U.S. worker "able, willing, qualified, and available" for the job (656.24(b)(2)).
+
+The bar for "qualified" is lower than people expect. Under 656.17(g)(2), a U.S. worker counts as able and qualified if they can learn the missing skills "during a reasonable period of on-the-job training." So an applicant who's close enough can end a recruitment.
 
 The attorney reviews each applicant against those rules. When one qualifies, the employer can't sign those attestations, so the PERM doesn't go in.
 
@@ -39,37 +45,35 @@ The attorney reviews each applicant against those rules. When one qualifies, the
 
 Failed recruitment files nothing with DOL, so it creates no priority date. The employer can try again, and your H-1B status isn't touched.
 
-<ComparisonTable
-  headers={["Question", "Answer", "Why"]}
-  rows={[
-    ["Was anything filed with DOL?", "No. Recruitment happens before filing", "20 CFR 656.17(e)"],
-    ["Is there a priority date?", "No. A priority date comes from a filed PERM", "8 CFR 204.5(d)"],
-    ["Can the employer try again?", "Yes. Part 656 sets no waiting period after unsuccessful recruitment", "20 CFR part 656"],
-    ["Can the old recruitment be reused?", "Only steps still inside the 180-day limit at a new filing, and the qualified applicant they drew would still count", "20 CFR 656.17(e)(1)"],
-    ["Does it touch my H-1B status?", "No. The H-1B rests on its own petition", "8 CFR 214.2(h)"]
+<StopsFigure
+  loose
+  stops={[
+    { picture: "stamp", words: "Nothing was filed with DOL", note: "Recruitment happens before filing" },
+    { picture: "date", words: "There's no priority date", note: "One comes from a filed PERM" },
+    { picture: "signpost", words: "The employer can try again", note: "Part 656 sets no waiting period after unsuccessful recruitment" },
+    { picture: "news", words: "Old steps may not carry over", note: "Only ones still inside the 180 days at a new filing, and the qualified applicant they drew would still count" },
+    { picture: "passport", words: "Your H-1B isn't touched", note: "It rests on its own petition" }
   ]}
+  note="Filing: 20 CFR 656.17(e). The priority date: 8 CFR 204.5(d). The 180 days: 20 CFR 656.17(e)(1). The H-1B: 8 CFR 214.2(h)."
 />
 
 Some employers pause for months before trying again. That's company policy. The regulation doesn't require it, so it's fair to ask the attorney whether the pause is the employer's choice or a legal need.
 
 ## What a second attempt takes
 
-The steps, in the order the regulation puts them:
+A second attempt starts over with DOL's wage. These are the steps, in the order the regulation puts them:
 
-<StepByStep>
-  <Step number={1} title="A prevailing wage determination">
-    The employer asks DOL for the wage. <DolNow show="pwd" />
-  </Step>
-  <Step number={2} title="The mandatory recruitment">
-    For a professional job, a 30-day job order with the state workforce agency and ads on two different Sundays in a newspaper. These "must be conducted at least 30 days, but no more than 180 days, before the filing of the application" (656.17(e)(1)(i)).
-  </Step>
-  <Step number={3} title="Three more steps from the regulation's list">
-    Only one of them "may consist solely of activity that took place within 30 days of the filing" (656.17(e)(1)(ii)).
-  </Step>
-  <Step number={4} title="The filing">
-    The day DOL accepts the PERM is the day both clocks start: your priority date, and the 365 days toward an H-1B extension.
-  </Step>
-</StepByStep>
+<StopsFigure
+  stops={[
+    { picture: "coins", words: "A prevailing wage determination", note: "The employer asks DOL for the wage" },
+    { picture: "news", words: "The mandatory recruitment", note: "For a professional job: a 30-day job order and newspaper ads on two different Sundays, 30 to 180 days before filing" },
+    { picture: "signpost", words: "Three more steps from the list", note: "Only one may fall entirely within 30 days of the filing" },
+    { picture: "calculator", words: "The filing", note: "Both clocks start that day: your priority date, and the 365 days toward an H-1B extension" }
+  ]}
+  note="20 CFR 656.17(e)(1)(i) and (ii)."
+/>
+
+<DolNow show="pwd" />
 
 The 30-day job order plus the 30 days the mandatory steps must sit before filing put the filing at least about two months after the job order starts, and the wage determination comes before that.
 
@@ -77,19 +81,30 @@ The 30-day job order plus the 30 days the mandatory steps must sit before filing
 
 The one-year extensions past six years need a PERM or I-140 filed at least 365 days before the extension would start (8 CFR 214.2(h)(13)(iii)(D)). Failed recruitment produced no filing, so it started no clock.
 
-Work backward from your end date. It's 365 days, so a February 29 inside the year moves the answer by a day, as in the second row:
+Work backward from your end date. It's 365 days, so a February 29 inside the year moves the answer by a day, as in the second column:
 
-| Your six years end | A one-year extension would start | A PERM must be filed by |
-|---|---|---|
-| Thursday, September 30, 2027 | Friday, October 1, 2027 | Thursday, October 1, 2026 |
-| Friday, March 31, 2028 | Saturday, April 1, 2028 | Friday, April 2, 2027 |
+<SideBySide
+  sides={[
+    { name: "Six years end September 30, 2027", sub: "A Thursday" },
+    { name: "Six years end March 31, 2028", sub: "A Friday" }
+  ]}
+  rows={[
+    { what: "A one-year extension would start", cells: ["Friday, October 1, 2027", "Saturday, April 1, 2028"] },
+    { what: "A PERM must be filed by", cells: [{ text: "Thursday, October 1, 2026", tint: "wait" }, { text: "Friday, April 2, 2027", tint: "wait" }] }
+  ]}
+/>
 
 If that filing date is already close or past, other routes may still exist, and they're the attorney's to weigh:
 
-- **An earlier PERM or I-140 for you that's still alive**, from this employer or a past one. The H-1B employer doesn't have to be the one that filed it ((D)(6)).
-- **An approved I-140** with a date held back by the per-country limit, which supports three-year extensions under (E).
-- **Recaptured time** spent outside the United States during your H-1B, which moves the end date later (8 CFR 214.2(h)(13)(iii)(C)).
-- **A year outside the United States**, after which the six years start over (8 CFR 214.2(h)(13)(iii)(A)).
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "An earlier PERM or I-140", note: "Still alive, from this employer or a past one. It doesn't have to be the H-1B employer's ((D)(6))" },
+    { picture: "certificate", words: "An approved I-140", note: "With a date held back by the per-country limit, it supports three-year extensions under (E)" },
+    { picture: "plane", words: "Recaptured time", note: "Days spent outside the US during your H-1B move the end date later (8 CFR 214.2(h)(13)(iii)(C))" },
+    { picture: "globe", words: "A year outside the US", note: "The six years then start over (8 CFR 214.2(h)(13)(iii)(A))" }
+  ]}
+/>
 
 The [six-year limit calculator](/tools/h1b-six-year-limit) puts your own dates in, and the [six-year guide](/guides/h1b-six-year-limit-with-perm-pending) covers both exemptions.
 

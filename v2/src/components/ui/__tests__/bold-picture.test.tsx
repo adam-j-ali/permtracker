@@ -54,6 +54,14 @@ describe("the small colour pictures", () => {
     }
   });
 
+  // The typecheck can't see inside an article, and a name that isn't there stops the whole page from drawing.
+  it("is on the list when an article's figure names it", () => {
+    const articles = ["guides", "blog"].flatMap((d) => readdirSync(path.join(ROOT, "content", d)).filter((n) => n.endsWith(".mdx")).map((n) => path.join(d, n)));
+    const named = articles.flatMap((a) => [...readFileSync(path.join(ROOT, "content", a), "utf8").matchAll(/\bpicture: "([^"]+)"/g)].map((m) => ({ a, name: m[1] ?? "" })));
+    expect(named.length).toBeGreaterThan(20);
+    expect(named.filter(({ name }) => !(name in BOLD_PICTURES))).toEqual([]);
+  });
+
   it("is the 3D one unless it's asked for flat, which has nothing for the pointer to move", () => {
     const src = (flat: boolean) => render(<BoldPicture name="queue" flat={flat} />).container;
     expect(src(false).querySelector("[data-spot] img")).toHaveAttribute("src", "/images/bold/queue.svg");

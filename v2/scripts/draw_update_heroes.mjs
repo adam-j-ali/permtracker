@@ -61,6 +61,7 @@ export const SHOWS = {
   podium: "A winners' podium with first place in green",
   news: "A folded newspaper",
   gavel: "A judge's gavel",
+  court: "A courthouse with four columns, one of them green",
   cap: "A graduation cap",
   plane: "An aeroplane",
   belongings: "A box of desk belongings: a plant, a mug and files",

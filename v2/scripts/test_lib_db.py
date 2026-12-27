@@ -99,32 +99,27 @@ def main() -> int:
     check("run_stmts draws from a generator",
           run_stmts(w, (stmt("SELECT 1") for _ in range(3)), per_request=2), [0, 0, 0])
 
-    # one_commit: each request is one transaction. Each statement committed alone cost about 6 ms on the server
-    # (1,000 rows in 6.13 s, against 0.19 s in one transaction, Nov 26 2026), so the first full USCIS sample load ran
-    # past its 30 minutes at 275,000 of 1.47 million rows.
-    sent: list[list[str]] = []
+    # one_commit: each request is one transaction, applied whole or not at all.
+    sent: list[int] = []
     real_pipeline = w.pipeline
 
     def spy(reqs, **kw):
-        sent.append([r["stmt"]["sql"] if r.get("type") == "execute" else r.get("type") for r in reqs])
+        sent.append(len(reqs[0]["batch"]["steps"]) - 3)
         return real_pipeline(reqs, **kw)
 
     w.pipeline = spy
     w.execute("CREATE TABLE t1 (k TEXT PRIMARY KEY, v INTEGER)")
-    put = "INSERT OR REPLACE INTO t1 (k, v) VALUES (?, ?)"
+    put = "INSERT INTO t1 (k, v) VALUES (?, ?)"
     counts = run_stmts(w, (stmt(put, [f"k{i}", i]) for i in range(7)), per_request=3, one_commit=True)
-    check("one_commit: each request opens with BEGIN and ends with COMMIT before its close",
-          [(r[0], r[-2], r[-1], len(r) - 3) for r in sent], [("BEGIN", "COMMIT", "close", 3), ("BEGIN", "COMMIT", "close", 3),
-                                                            ("BEGIN", "COMMIT", "close", 1)])
+    check("one_commit: each request holds its share of the statements", sent, [3, 3, 1])
     check("and each statement's count still lines up with it", counts, [1] * 7)
     check("every row is written", query_rows(w, "SELECT count(*) FROM t1"), [["7"]])
-    w.pipeline = lambda reqs, **kw: {"results": [{"type": "ok"}, {"type": "error", "error": {"message": "UNIQUE failed"}},
-                                                 {"type": "ok"}, {"type": "ok"}]}
     try:
-        run_stmts(w, [stmt(put, ["x", 1])], per_request=5, one_commit=True)
+        run_stmts(w, [stmt(put, ["new", 1]), stmt(put, ["k0", 1])], one_commit=True)
         check("a statement that fails in a one-commit request raises", False, True)
     except RuntimeError as e:
-        check("a statement that fails in a one-commit request raises", "UNIQUE failed" in str(e), True)
+        check("a statement that fails in a one-commit request raises", "UNIQUE" in str(e), True)
+    check("and nothing of that request stays", query_rows(w, "SELECT count(*) FROM t1"), [["7"]])
     w.pipeline = real_pipeline
 
     # run_groups through the real client: a batch with a failed step still answers "ok", so the failure is read from its
@@ -155,6 +150,12 @@ def main() -> int:
         check("both times as one batch that begins, and commits only after the last write",
               [[(s["stmt"]["sql"].split()[0], (s.get("condition") or {}).get("step")) for s in a["requests"][0]["batch"]["steps"]]
                for a in asked], [[("BEGIN", None), ("UPDATE", 0), ("INSERT", 1), ("COMMIT", 2), ("ROLLBACK", None)]] * 2)
+        # Dec 27 2026: the first insert met a lock, the rest of the request committed, and the retry wrote it all again.
+        asked.clear()
+        answers[:] = [batch({0: {"message": "database is locked", "code": "SQLITE_BUSY"}}), batch({})]
+        counts = L.run_stmts(client, pair[0], one_commit=True)
+        check("a one-commit request met by a lock goes again whole, as one batch",
+              (counts, [a["requests"][0]["type"] for a in asked]), ([1, 1], ["batch"] * 2))
         answers[:] = [batch({2: {"message": "no such column: x", "code": "SQLITE_ERROR"}})]
         try:
             L.run_groups(client, pair)

@@ -152,10 +152,14 @@ export const LOOK_REMINDERS_END_DAYS = 180;
  * months, over.
  */
 export function lookAgainDue(row: { status: string; checkedOn: string }, today: string): boolean {
-  const status = visaStatus(row.status);
-  if (!status || status.final) return false;
+  const days = unseenFor(row, today);
+  return days !== null && days < LOOK_REMINDERS_END_DAYS && days % LOOK_AGAIN_DAYS === 0;
+}
+
+/** The days since the last look, once a status that can still change has gone LOOK_AGAIN_DAYS without one; else null. */
+export function unseenFor(row: { status: string; checkedOn: string }, today: string): number | null {
   const days = daysBetween(row.checkedOn, today);
-  return days > 0 && days < LOOK_REMINDERS_END_DAYS && days % LOOK_AGAIN_DAYS === 0;
+  return days >= LOOK_AGAIN_DAYS && visaStatus(row.status)?.final === false ? days : null;
 }
 
 /** The status in State's words. */
