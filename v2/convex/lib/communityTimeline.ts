@@ -24,6 +24,7 @@
  * Its author sees it at once, marked as waiting.
  */
 
+import { CONSULATE_COUNTRY } from "../../src/lib/consular/consulateCountries";
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
 import {
   AFTER_CARD_DATES,
@@ -106,6 +107,19 @@ export const isPermCategory = (id: string): boolean => CATEGORIES.some((c) => c.
 
 /** The USCIS offices a timeline can name, by USCIS's own three-letter code (src/lib/uscisOffices.json). */
 const OFFICE_CHOICES: readonly { id: string }[] = USCIS_OFFICES.map((o) => ({ id: o.code }));
+
+/** The consulates a case finishing abroad can name, each by its page's address segment. */
+const CONSULATE_CHOICES: readonly { id: string }[] = Object.keys(CONSULATE_COUNTRY).map((id) => ({ id }));
+
+/**
+ * Whether a timeline finishing abroad may name its consulate. On only while the Privacy Policy's "Timelines You Share"
+ * prints the sentence that names it, which this same switch prints (policy-covers-switches.test.ts). While off, the form
+ * doesn't ask, the HTTP layer drops the answer, every save refuses it, and no read hands one back.
+ */
+export const CONSULATE_OPEN = true as boolean;
+
+/** A row names its consulate once this many people's listed timelines name it: the number in that sentence. */
+export const CONSULATE_NAMED_AT = 5;
 
 /**
  * The six service centers that can hold an I-485, by USCIS's own code, read from the same office list (a center has
@@ -689,6 +703,8 @@ export interface TimelineInput {
   i140Center?: string | null;
   /** The USCIS office holding the I-485, by USCIS's three-letter code. */
   fieldOffice?: string | null;
+  /** The consulate that has a case finishing abroad, by its page's address segment (CONSULATE_OPEN). */
+  consulate?: string | null;
   /** The service center that took the I-485 in, by USCIS's code (I485_CENTERS). */
   i485Center?: string | null;
   i130FiledOn?: string | null;
@@ -780,6 +796,7 @@ export interface TimelineFields {
   premium?: boolean;
   i140Center?: I140CenterId;
   fieldOffice?: string;
+  consulate?: string;
   i485Center?: string;
   i130FiledOn?: string;
   i130ApprovedOn?: string;
@@ -864,16 +881,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | "rfeNotice" | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | "rfeNotice" | "consulate" | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
  * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details, the figure dates and an asylum timeline's fields, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN): readonly TimelineTextField[] {
-  if (!noidOpen && !open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(noidOpen ? (["rfeNotice"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN): readonly TimelineTextField[] {
+  if (!noidOpen && !consulateOpen && !open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(noidOpen ? (["rfeNotice"] as const) : []), ...(consulateOpen ? (["consulate"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -891,6 +908,7 @@ export type TimelineChoiceField =
   | "h4EadRoute"
   | "i140Center"
   | "fieldOffice"
+  | "consulate"
   | "i485Center"
   | "rfeNotice"
   | "rfeForm"
@@ -949,7 +967,8 @@ export type TimelineProblem =
   | { code: "account-consular" }
   | { code: "nvc-held" }
   | { code: "nvc-consular-only"; field: NvcDateId }
-  | { code: "consulate-only"; field: FigureDateId | "holdReason" }
+  | { code: "consulate-only"; field: FigureDateId | "holdReason" | "consulate" }
+  | { code: "consulate-held" }
   | { code: "asylum-order"; field: AsylumDateId }
   | { code: "asylum-outcome-alone" }
   | { code: "after-card-order"; field: AfterCardDateId }
@@ -994,7 +1013,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN, noidOpen: boolean = NOID_OPEN, consulateOpen: boolean = CONSULATE_OPEN): ValidationResult {
   if (afterCardOpen && isAfterCard(input.category)) return validateAfterCard(input, input.category, today);
   if (asylumOpen && input.category === ASYLUM_CATEGORY.id) return validateAsylum(input, today);
   const out: TimelineFields = { public: input.public === true };
@@ -1015,6 +1034,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     ["h4EadRoute", H4_EAD_ROUTES, input.h4EadRoute, "H-4 work permit route"],
     ["i140Center", I140_CENTERS, input.i140Center, "I-140 office"],
     ["fieldOffice", OFFICE_CHOICES, input.fieldOffice, "USCIS office"],
+    ["consulate", CONSULATE_CHOICES, input.consulate, "consulate"],
     ["i485Center", I485_CENTERS, input.i485Center, "service center"],
     ["rfeNotice", RFE_NOTICES, input.rfeNotice, "kind of notice"],
     ["rfeForm", RFE_FORMS, input.rfeForm, "RFE form"],
@@ -1036,6 +1056,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   }
   if (out.interviewCovered !== undefined && !coveredOpen) {
     return { ok: false, code: "interview-covered-held", message: "A timeline can't keep what the interview covered yet." };
+  }
+  if (out.consulate !== undefined && !consulateOpen) {
+    return { ok: false, code: "consulate-held", message: "A timeline can't keep which consulate has the case yet." };
   }
   if (!noidOpen && (out.rfeNotice !== undefined || (Array.isArray(input.moreRfes) && input.moreRfes.some((e) => e?.notice)))) {
     return { ok: false, code: "notice-held", message: "A timeline can't keep which kind of notice it was yet." };
@@ -1263,12 +1286,12 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     }
     // Nor the consulate's steps after its interview.
     const step = FIGURE_DATES.find((f) => f.kind === "consulate" && out[f.id] !== undefined);
-    if (step || out.holdReason !== undefined) {
+    if (step || out.holdReason !== undefined || out.consulate !== undefined) {
       return {
         ok: false,
         code: "consulate-only",
-        field: step?.id ?? "holdReason",
-        message: `${step?.label ?? "A 221(g)"} applies to consular processing abroad, not an adjustment in the US.`,
+        field: step?.id ?? (out.holdReason !== undefined ? "holdReason" : "consulate"),
+        message: `${step?.label ?? (out.holdReason !== undefined ? "A 221(g)" : "A consulate")} applies to consular processing abroad, not an adjustment in the US.`,
       };
     }
   }
@@ -1868,6 +1891,8 @@ export interface BoardRow {
   office: string | null;
   /** The service center's code, only when enough shared timelines name it; null otherwise. */
   center: string | null;
+  /** The consulate's address segment, only when CONSULATE_NAMED_AT people's listed timelines name it; absent otherwise. */
+  consulate?: string;
   updates: UpdatesSummary | null;
 }
 
@@ -1987,10 +2012,11 @@ export const TIMELINE_LAG =
 
 /**
  * `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center.
+ * `showConsulate`: the same for its consulate, by CONSULATE_NAMED_AT.
  * `figures`: the days with a rule of their own that join the row, each while its switch is on. `nvcRowOpen` is
  * NVC_ROW_OPEN; it opens the National Visa Center's steps only on a timeline whose last save was told (`nvcOnRow`).
  */
-export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN, nvcRowOpen: boolean = NVC_ROW_OPEN, noidOpen: boolean = NOID_OPEN): BoardRow {
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN, nvcRowOpen: boolean = NVC_ROW_OPEN, noidOpen: boolean = NOID_OPEN, showConsulate = false): BoardRow {
   const { row: r, dates, month } = settled(raw, today);
   const origin = dates.permFiledOn ?? null;
   // Most people here never had a PERM: their days count from the first date they gave.
@@ -2020,6 +2046,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
     rfes,
     office: showOffice ? (r.fieldOffice ?? null) : null,
     center: showCenter ? (r.i485Center ?? null) : null,
+    ...(showConsulate && r.route === "consular" && r.consulate ? { consulate: r.consulate } : {}),
     updates: updatesOf(r, origin),
   };
 }

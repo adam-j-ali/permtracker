@@ -869,11 +869,13 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
 
 
 def by_place(cases: list[dict], field: str) -> dict[str, list[dict]]:
-    """The cases that name a place in `field` ("office", "center" or "post"), by that place."""
+    """The cases that name a place in `field` ("office", "center" or "post"), by that place. A case with no "post" of its
+    own is at the consulate its timeline's author picked, which nothing else reads."""
     out: dict[str, list[dict]] = {}
     for c in cases:
-        if c.get(field):
-            out.setdefault(c[field], []).append(c)
+        place = c.get(field) or (c.get("consulate") if field == "post" else None)
+        if place:
+            out.setdefault(place, []).append(c)
     return out
 
 
@@ -998,10 +1000,12 @@ def step_places(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> di
 
 
 def post_summaries(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict[str, dict]:
-    """Each consulate with OFFICE_FLOOR cases or more: its two steps."""
+    """Each consulate with OFFICE_FLOOR cases or more: its steps, and how long a 221(g) there took once FLOOR cases say."""
     steps = [s for s in STEPS if s["id"] in POST_STEPS]
+    hold = [s for s in SIDE_STEPS if s["id"] == "hold-visa"]
     return {post: {"today": today.isoformat(), "cases": n,
-                   "steps": [step_figure(group, s, today, more) for s in steps]}
+                   "steps": [step_figure(group, s, today, more) for s in steps]
+                   + [f for s in hold if (f := step_figure(group, s, today, more))["n"] >= FLOOR]}
             for post, (group, more, n) in joined(by_place(cases, "post"), by_place(quiet, "post")).items()}
 
 

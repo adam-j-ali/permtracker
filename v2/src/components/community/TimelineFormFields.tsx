@@ -979,6 +979,7 @@ export function pickRoute(form: TimelineInput, set: Set, v: string): void {
   if (v === "consular" && form.i485DeniedOn) set("i485DeniedOn", null);
   if (v !== "consular") for (const f of FIGURE_DATES) if (f.kind === "consulate" && form[f.id]) set(f.id, null);
   if (v !== "consular" && form.holdReason) set("holdReason", null);
+  if (v !== "consular" && form.consulate) set("consulate", null);
 }
 
 export function TimelineFormFields({

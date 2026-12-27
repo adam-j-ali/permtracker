@@ -2002,6 +2002,8 @@ export default defineSchema({
     i140Center: v.optional(v.union(v.literal("nebraska"), v.literal("texas"), v.literal("other"))),
     /** The USCIS office holding the I-485: USCIS's three-letter code, one of src/lib/uscisOffices.json. */
     fieldOffice: v.optional(v.string()),
+    /** The consulate that has a case finishing abroad: its page's address segment, one of src/lib/consular/consulateCountries.ts. Every save refuses it while CONSULATE_OPEN is off. */
+    consulate: v.optional(v.string()),
     /** The service center that took the I-485 in: one of the six centers' codes (lib I485_CENTERS). */
     i485Center: v.optional(v.string()),
     /** A family-based case's I-130 (the relative's petition), filed and approved. */
@@ -2111,6 +2113,8 @@ export default defineSchema({
     afterDeniedOn: v.optional(v.string()),
     afterOathOn: v.optional(v.string()),
     afterOffice: v.optional(v.string()),
+    /** The author's last save was told a listed row can name that office (lib AFTER_CARD_OFFICE_OPEN). Absent on one saved before: its row never does. */
+    officeOnRow: v.optional(v.boolean()),
     /** Papers beside the case (lib PAPER_KINDS), one of each. Every save refuses them while PAPERS_OPEN is off. */
     papers: v.optional(
       v.array(

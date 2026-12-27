@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
@@ -16,7 +16,7 @@ import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
 import { LEGAL_DBA, LEGAL_FORM, LEGAL_NAME, POSTAL_ADDRESS, TRADE_NAME } from "@/lib/constants/about";
 // The floors the policy states are the ones the code holds, read from the same constants.
-import { BOARD_OPENS_AT, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, MIN_CASE_REPORTERS, NOID_OPEN, NVC_ROW_OPEN, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
+import { BOARD_OPENS_AT, INTERVIEW_SCHEDULED_OPEN, METRIC_MIN_N, CONSULATE_OPEN, MIN_CASE_REPORTERS, NOID_OPEN, NVC_ROW_OPEN, OFFICE_LIST_OPENS_AT, RFE_DAYS_OPEN } from "@/lib/communityTimeline";
 // How long a deleted case can be restored, the same constant the restore and the retention run read.
 import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
 // The invitations an account can send a day, the same constant the invitation's cap reads.
@@ -1179,6 +1179,15 @@ export default function PrivacyPage() {
                     "days from filing, never the date."}
                 </KeepWhole>
               </li>{" "}
+              {CONSULATE_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"For a case finishing abroad, the consulate that has it, if you pick one. We use it for that consulate’s " +
+                      "figures, each over at least five cases. If you chose to show your timeline in the public lists, its row " +
+                      "names the consulate only once at least five listed timelines name it."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
               {NOID_OPEN ? (
                 <li>
                   <KeepWhole>
@@ -1223,7 +1232,11 @@ export default function PrivacyPage() {
                       "taken, your interview was held and it was approved or denied, for an N-400 the day of your " +
                       "oath, and the USCIS office that has it. Each is optional. We never ask for your name, your " +
                       "A-number or a receipt number. They count in totals from at least five people. If you tick " +
-                      "\"Show my timeline in the public lists\", the list shows days from filing, never the dates."}
+                      "\"Show my timeline in the public lists\", the list shows days from filing, never the dates." +
+                      (AFTER_CARD_OFFICE_OPEN
+                        ? " If you chose to show your timeline in the public lists, its row names the USCIS office only once " +
+                          "at least five listed timelines name it."
+                        : "")}
                   </KeepWhole>
                 </li>
               ) : null}{" "}

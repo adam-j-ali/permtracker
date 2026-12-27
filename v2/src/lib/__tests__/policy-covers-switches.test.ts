@@ -14,8 +14,8 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
-import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
@@ -64,6 +64,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: AFTER_CARD_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share an I-751 or an N-400 on its own", "the list shows days from filing, never the dates"),
+  },
+  {
+    // In the same line as the one above, so "the USCIS office" is an I-751's or an N-400's (after-card-timeline-reach.test.ts).
+    name: "AFTER_CARD_OFFICE_OPEN (the USCIS office on an I-751's or an N-400's row)",
+    on: AFTER_CARD_OFFICE_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "If you chose to show your timeline in the public lists, its row names the USCIS office only once at least five listed timelines name it.",
+    ),
   },
   {
     name: "GOOGLE_SECURITY_EVENTS (Google's word that it ended a person's sessions or our access)",
@@ -556,6 +565,16 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: I130_INTERVIEW_OPEN,
     heading: "Timelines You Share",
     says: passage("the day of an interview on your I-130", "its row shows it too, as days from filing, never the date", 400),
+  },
+  {
+    name: "CONSULATE_OPEN (the consulate that has a shared timeline's case)",
+    on: CONSULATE_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "For a case finishing abroad, the consulate that has it, if you pick one. We use it for that consulate's figures, each " +
+        "over at least five cases. If you chose to show your timeline in the public lists, its row names the consulate only once " +
+        "at least five listed timelines name it.",
+    ),
   },
   {
     name: "NOID_OPEN (whether a notice on a shared timeline was a request for evidence or one of intent to deny)",

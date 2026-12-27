@@ -265,6 +265,9 @@ def timeline_record(row: dict) -> dict:
         "consular_admin_processing": row.get("consularAdminProcessingOn") if consular else None,
         "hold_reason": row.get("holdReason") if consular else None,
         "consular_documents_sent": row.get("consularDocumentsSentOn") if consular else None,
+        # The consulate its author picked from the site's list (CONSULATE_OPEN there), by its page's address segment, for
+        # that consulate's own figures alone.
+        "consulate": row.get("consulate") if consular else None,
         "passport_returned": row.get("passportReturnedOn") if consular else None,
         "us_entry": row.get("usEntryOn") if consular else None,
         "consular_outcome": None if not consular else "issued" if approved else "221g" if row.get("consularAdminProcessingOn") else None,
