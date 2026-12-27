@@ -942,6 +942,12 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If you ask to hear when USCIS posts a new count of pending I-485s, we keep your email address and " +
+                    "email you each time USCIS posts one, until you stop."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you follow a law firm, we keep your email address and the firm, to email you when the Labor " +
                     "Department’s quarterly file adds cases that firm filed. You can stop it from any email or your " +
                     "email settings"}

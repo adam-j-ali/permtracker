@@ -226,6 +226,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("If you follow an employer's H-1B filings, we keep your email address and the employer"),
   },
   {
+    name: "I485_FOLLOW_OPEN (an email when USCIS posts a new count of pending I-485s)",
+    // A Convex setting (convex/lib/policyAlerts.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="email-alerts"',
+    says: phrase(
+      "If you ask to hear when USCIS posts a new count of pending I-485s, we keep your email address and email you each time USCIS posts one, until you stop.",
+    ),
+  },
+  {
     name: "JOBS_FOLLOW_OPEN (emails about an employer's open jobs)",
     // A Convex setting (convex/lib/jobsFollow.ts), so the text stays whatever it says.
     on: true,
