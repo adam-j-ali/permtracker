@@ -1051,12 +1051,7 @@ function CaseManagerCases() {
     // The tour points at this page's list; an account with no cases still gets the step (Oct 26 2026).
     return (
       <div data-tour="cases-list">
-        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined}>
-          {/* A client's account may hold no cases of its own, only the ones shared with it: those first. */}
-          <ErrorBoundary fallback={<></>}>
-            <SharedWithYouList />
-          </ErrorBoundary>
-        </NewUserEmptyState>
+        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
         {/* The panel holds the other ways in, and there's nothing to export yet. */}
         {pasteOpen ? (
           <div className="mt-4 flex justify-center">

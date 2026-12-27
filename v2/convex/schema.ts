@@ -1062,6 +1062,9 @@ export default defineSchema({
     replyBody: v.optional(v.string()),
     repliedAt: v.optional(v.number()),
     replyMessageId: v.optional(v.string()),
+    /** Who else our reply went to, in the open and out of sight. */
+    replyCc: v.optional(v.array(v.string())),
+    replyBcc: v.optional(v.array(v.string())),
 
     // Timestamps
     createdAt: v.number(),

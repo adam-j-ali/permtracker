@@ -10,6 +10,8 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { action, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
+import { contactRowIdOf } from "./lib/contactMessageRef";
+import { isPlausibleEmail } from "./lib/emailShape";
 import { fileMail } from "./lib/mailRows";
 import { textOfHtml } from "./lib/replyQuote";
 import { replyGreetingName } from "./lib/replyName";
@@ -18,7 +20,7 @@ type Mail = Doc<"supportEmails">;
 type Row = Doc<"mailRows">;
 
 /** Conversations a page, and the most rows one page may look through for them. */
-const PAGE = 25;
+const PAGE = 12;
 const SCAN = 300;
 /** Messages of one conversation shown, the newest ones, until this many characters of them are read. */
 const THREAD_MAX = 60;
@@ -41,7 +43,6 @@ const threadRow = v.object({
   unread: v.boolean(),
   replied: v.boolean(),
   held: v.boolean(),
-  attachments: v.number(),
 });
 
 const message = v.object({
@@ -51,10 +52,12 @@ const message = v.object({
   address: v.string(),
   to: v.string(),
   cc: v.array(v.string()),
+  bcc: v.array(v.string()),
   at: v.number(),
   subject: v.string(),
   text: v.string(),
-  attachments: v.array(v.object({ name: v.string(), size: v.number() })),
+  /** Its Message-ID, for a message that was forwarded to the owner's inbox: the original is there, with its files. */
+  original: v.union(v.string(), v.null()),
 });
 
 const ofThread = (ctx: QueryCtx, key: string) =>
@@ -81,8 +84,6 @@ const rowOf = (rows: Row[]) => {
     unread: rows.some((r) => !r.read),
     replied: newest.repliedAt !== undefined,
     held: newest.kind === "held",
-    // The mail Worker keeps a message's words, never its files: those are in the inbox it forwards to.
-    attachments: 0,
   };
 };
 
@@ -140,6 +141,10 @@ export const threads = query({
 const textOf = (mail: Mail): string =>
   (mail.bodyText?.trim() ? mail.bodyText : textOfHtml(mail.bodyHtml ?? "")).slice(0, TEXT_MAX).trim();
 
+/** The mail Worker keeps a message's words and never its files, so one it forwarded is found again in the inbox by this. */
+const originalOf = (m: Mail): string | null =>
+  (m.status === "forwarded" || m.status === "replied") && !m.forwardFailed && contactRowIdOf(m.messageId) === null ? m.messageId.replace(/^<|>$/g, "") : null;
+
 /** One conversation, oldest first, our replies among it. */
 export const thread = query({
   args: { key: v.string() },
@@ -155,16 +160,26 @@ export const thread = query({
       const m = await ctx.db.get("supportEmails", row.mail);
       if (!m) continue;
       read += (m.bodyHtml?.length ?? 0) + (m.bodyText?.length ?? 0);
-      messages.push({ id: m._id as string, way: "in" as const, name: row.name ?? null, address: m.fromEmail, to: m.toEmail, cc: [], at: m.createdAt, subject: m.subject, text: textOf(m), attachments: [] });
+      messages.push({ id: m._id as string, way: "in" as const, name: row.name ?? null, address: m.fromEmail, to: m.toEmail, cc: [], bcc: [], at: m.createdAt, subject: m.subject, text: textOf(m), original: originalOf(m) });
       if (m.replyBody)
-        messages.push({ id: `${m._id}:reply`, way: "out" as const, name: null, address: m.toEmail, to: m.fromEmail, cc: [], at: m.repliedAt ?? m.createdAt, subject: m.subject, text: m.replyBody, attachments: [] });
+        messages.push({ id: `${m._id}:reply`, way: "out" as const, name: null, address: m.toEmail, to: m.fromEmail, cc: m.replyCc ?? [], bcc: m.replyBcc ?? [], at: m.repliedAt ?? m.createdAt, subject: m.subject, text: m.replyBody, original: null });
     }
     return { messages: messages.sort((a, b) => a.at - b.at) };
   },
 });
 
-/** The longest reply taken from the screen. */
+/** The longest reply taken from the screen, and the most addresses one copy line holds. */
 const REPLY_MAX = 10_000;
+const COPIES_MAX = 5;
+
+/** A copy line's addresses, each once. */
+function copiesOf(addresses: string[] | undefined): string[] {
+  const out = [...new Set((addresses ?? []).map((a) => a.trim().toLowerCase()).filter(Boolean))];
+  const bad = out.find((a) => !isPlausibleEmail(a));
+  if (bad) throw new ConvexError(`${bad.slice(0, 100)} isn't an email address.`);
+  if (out.length > COPIES_MAX) throw new ConvexError(`A reply takes up to ${COPIES_MAX} addresses on each copy line.`);
+  return out;
+}
 
 /** The message a reply from the screen answers: the newest one of its conversation. Admin only, for the action below too. */
 async function answering(ctx: QueryCtx, key: string) {
@@ -198,7 +213,7 @@ export const answeringNow = internalQuery({
  * second to the same one waits until they write again.
  */
 export const reply = action({
-  args: { key: v.string(), to: v.string(), name: v.string(), body: v.string() },
+  args: { key: v.string(), to: v.string(), name: v.string(), body: v.string(), cc: v.optional(v.array(v.string())), bcc: v.optional(v.array(v.string())) },
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
     const found: { id: Mail["_id"]; to: string; answered: boolean } | null = await ctx.runQuery(internal.supportInbox.answeringNow, { key: args.key });
@@ -206,7 +221,14 @@ export const reply = action({
     if (found.answered) throw new ConvexError("This message already has its reply.");
     const body = args.body.trim();
     if (!body || body.length > REPLY_MAX) throw new ConvexError(`A reply holds 1 to ${REPLY_MAX.toLocaleString("en-US")} characters.`);
-    await ctx.runAction(internal.supportEmail.replyToEmail, { supportEmailId: found.id, replyBody: body, recipientName: args.name.trim().slice(0, 100) || undefined });
+    const cc = copiesOf(args.cc);
+    await ctx.runAction(internal.supportEmail.replyToEmail, {
+      supportEmailId: found.id,
+      replyBody: body,
+      recipientName: args.name.trim().slice(0, 100) || undefined,
+      cc,
+      bcc: copiesOf(args.bcc).filter((a) => !cc.includes(a)),
+    });
     return null;
   },
 });

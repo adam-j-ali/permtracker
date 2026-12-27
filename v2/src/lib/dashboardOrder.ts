@@ -18,7 +18,8 @@ const MANAGING: readonly DashboardPart[] = ["deadlines", "decisions", "countAsk"
 // where the person is, what's next, their dates and their alerts, so the waiting side has neither, nor the deadline board.
 // No Getting started list either: an empty home starts with the one thing to do, the box for a case number.
 // The home already lists the person's numbers and alerts, so the receipts and follows widgets would say them twice.
-const WAITING: readonly DashboardPart[] = ["home", "shared", "countAsk"];
+// It draws the cases shared with the person too: first when they keep none of their own, last when they do.
+const WAITING: readonly DashboardPart[] = ["home", "countAsk"];
 
 /**
  * Someone waiting on their own green card comes for "Your green card", their receipts and what they follow; someone

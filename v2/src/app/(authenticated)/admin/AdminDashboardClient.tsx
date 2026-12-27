@@ -200,12 +200,12 @@ export default function AdminDashboardClient({
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 border-b-2 border-border pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-border pb-6">
         <div className="flex items-center gap-4">
-          <div className="flex size-12 items-center justify-center bg-primary">
+          <div className="flex size-12 shrink-0 items-center justify-center bg-primary">
             <ShieldIcon className="size-6 text-primary-text" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className={APP_PAGE_TITLE}>
               Admin dashboard
             </h1>{" "}
