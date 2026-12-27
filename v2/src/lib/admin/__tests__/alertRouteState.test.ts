@@ -27,7 +27,7 @@ describe("each alert kind's latest state", () => {
     const quiet = alertState(need("watch.quiet"), latest);
     // Assert
     expect(disk).toEqual({ tone: "on", text: "On since Mon Nov 30, 8:00 AM EST: the server's disk is 93% full." });
-    expect(quiet.tone).toBe("clear");
+    expect(quiet?.tone).toBe("clear");
   });
 
   it("counts the outside watch's single database misses", () => {
@@ -40,8 +40,8 @@ describe("each alert kind's latest state", () => {
 
   it("names the newest recorded error of each kind", () => {
     const latest: AlertLatest = { ...empty, errors: [{ route: "errors.repeat", at: NOW, operation: "pwdSweep.run" }] };
-    expect(alertState(need("errors.repeat"), latest).text).toBe("Last Mon Nov 30, 8:00 AM EST: pwdSweep.run.");
-    expect(alertState(need("errors.once"), latest).tone).toBe("clear");
+    expect(alertState(need("errors.repeat"), latest)?.text).toBe("Last Mon Nov 30, 8:00 AM EST: pwdSweep.run.");
+    expect(alertState(need("errors.once"), latest)?.tone).toBe("clear");
   });
 
   it("reads a reported kind from its section in the newest report", () => {
@@ -50,15 +50,11 @@ describe("each alert kind's latest state", () => {
       report: { day: "2026-11-30", sections: [{ key: "github", status: "warn", summary: "1 workflow's newest run failed" }] },
     };
     const got = alertState(need("report.github-red"), latest);
-    expect(got.tone).toBe("seen");
-    expect(got.text).toMatch(/^Watch in the .+ report: 1 workflow's newest run failed$/);
+    expect(got?.tone).toBe("seen");
+    expect(got?.text).toMatch(/^Watch in the .+ report: 1 workflow's newest run failed$/);
   });
 
-  it("says what it can for every kind in the list, with nothing recorded yet", () => {
-    for (const r of ALERT_ROUTES) {
-      const s = alertState(r, empty);
-      expect(s.text.length, r.id).toBeGreaterThan(0);
-      expect(s.text, r.id).not.toMatch(/undefined|NaN/);
-    }
+  it("says nothing about a kind nothing is recorded for", () => {
+    for (const r of ALERT_ROUTES.filter((r) => r.runs !== "errors")) expect(alertState(r, empty), r.id).toBeNull();
   });
 });

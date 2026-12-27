@@ -162,7 +162,7 @@ def test_load_one_commit():
         real = db.pipeline
 
         def spy(reqs, **kw):
-            sent.append([r["stmt"]["sql"].split()[0] if r.get("type") == "execute" else r.get("type") for r in reqs])
+            sent.append([sql.split()[0] for sql in lib_db.request_sqls(reqs)])
             return real(reqs, **kw)
 
         db.pipeline = spy
@@ -171,7 +171,7 @@ def test_load_one_commit():
         try:
             code = ingest_uscis_sample.load(folder, dry_run=False)
             writes = [r for r in sent if "INSERT" in r]
-            check(code == 0 and len(writes) >= 3 and all(r[0] == "BEGIN" and r[-2] == "COMMIT" for r in writes),
+            check(code == 0 and len(writes) >= 3 and all(r[0] == "BEGIN" and r[-2:] == ["COMMIT", "ROLLBACK"] for r in writes),
                   f"a load writes its cases in one transaction a request ({len(writes)} requests)")
             check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases")) == 1200, "every case is written")
             doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_block_mix'") or "{}")
@@ -1847,7 +1847,7 @@ def test_a_file_that_lands_during_a_load_waits_for_the_next():
         real, landed = db.pipeline, []
 
         def spy(reqs, **kw):
-            if not landed and any("INTO uscis_sample_cases" in r.get("stmt", {}).get("sql", "") for r in reqs):
+            if not landed and any("INTO uscis_sample_cases" in sql for sql in lib_db.request_sqls(reqs)):
                 landed.append(1)
                 _send(folder, second, "2026-12-25")
             return real(reqs, **kw)

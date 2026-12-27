@@ -203,7 +203,7 @@ export default function AdminDashboardClient({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-border pb-6">
         <div className="flex items-center gap-4">
           <div className="flex size-12 shrink-0 items-center justify-center bg-primary">
-            <ShieldIcon className="size-6 text-primary-text" aria-hidden="true" />
+            <ShieldIcon className="size-6 text-primary-foreground" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h1 className={APP_PAGE_TITLE}>

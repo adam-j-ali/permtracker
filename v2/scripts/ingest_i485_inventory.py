@@ -448,8 +448,9 @@ def load_archive(db: Database) -> int:
 
     History only: it never stamps freshness, which describes the newest month
     USCIS lists, and its runs are recorded under their own name. A month the
-    Archive won't serve (it refuses for long stretches) is named and left for
-    the next run, and the run is still ok: that's the Archive, not us. A copy
+    Archive won't serve, or its whole list (it refuses for long stretches), is
+    named and left for the next run, and the run is still ok: that's the
+    Archive, not us. A copy
     that parses to nothing is ours to look at, and marks the run partial.
     """
     from lib_warn import archive_copy, is_xlsx
@@ -460,7 +461,13 @@ def load_archive(db: Database) -> int:
     loaded: list[str] = []
     refused: list[str] = []
     broken: list[str] = []
-    for url, label in archive_workbooks(held, files):
+    try:
+        books = archive_workbooks(held, files)
+    except OSError as exc:
+        log(f"  the Archive's list of USCIS's files: {exc}")
+        refused.append("its list of USCIS's files")
+        books = []
+    for url, label in books:
         try:
             copy = archive_copy(url, accept=is_xlsx)
         except (LookupError, OSError) as exc:

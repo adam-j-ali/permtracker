@@ -149,7 +149,7 @@ def sentry_names_issues_that_came_back() -> None:
     back = [{"id": "2", "shortId": "JS-4T", "title": "turso query deadline", "count": "12"}]
     v = dm.sentry_verdict(new, back)
     check(v["status"] == "warn" and "1 resolved earlier and seen again" in v["summary"]
-          and any(l.startswith("BACK JS-4T") for l in says(v)), "sentry: an issue that came back is named, marked BACK", str(v))
+          and any(l.startswith("Seen again, JS-4T") for l in says(v)), "sentry: an issue that came back is named as seen again", str(v))
     v = dm.sentry_verdict([], back)
     check(v["status"] == "warn", "sentry: an issue that came back warns on its own", str(v))
     check(dm.sentry_verdict([], [])["status"] == "ok", "sentry: nothing new and nothing back is ok")
@@ -474,6 +474,8 @@ def main() -> int:
         "  ingest_niv_issuances.py: last run finished 'failed' - oracle timer (niv-archive): the Internet Archive's months were refused\n")
     check(any("ingest_niv_issuances.py" in l and "last run finished" in l for l in broken),
           f"the broken run is named: {broken}")
+    check(dm.health_verdict(1, broken) == ("fail", "the newest run failed: ingest_niv_issuances.py"),
+          f"and the section's own line names it: {dm.health_verdict(1, broken)}")
     check(not any("ingest_balca.py" in l for l in broken), f"a clean run's row is left out: {broken}")
     check(sum("ingest_niv_issuances.py" in l for l in broken) == 1, f"and it's named once: {broken}")
     stalled = dm.health_lines("frontier          : 26280:1 6d  budget 5d  STALLED\n"
@@ -648,6 +650,12 @@ def main() -> int:
                                   "reason": "x failed", "over": t0 + 900}]), now_ms)
     check(once["status"] == "warn" and "permtracker-cron@flag-notice failed one run at" in once["summary"]
           and "its next run passed by" in once["summary"], "a job's one failed run warns in the report", str(once))
+    many = v(doc(alarmEvents24h=[
+        {"at": t0 + 900 * i, "key": "unit:permtracker-cron@flag-notice", "route": "alarm.job-once", **({"over": t0 + 900 * (i + 1)} if i < 3 else {})}
+        for i in range(4)]), now_ms)
+    check([s.count("failed 4 runs in a row") for s in says(many) if "flag-notice" in s][:1] == [1]
+          and "it hasn't run cleanly since" in many["summary"] and "passed" not in many["summary"],
+          "a failed run whose next run failed too is never said to have passed", str(many))
     both = v(doc(alarmEvents24h=[
         {"at": t0, "key": "unit:permtracker-cron@flag-notice", "route": "alarm.job-once", "over": t0 + 900},
         {"at": t0 + 900, "key": "unit:permtracker-cron@flag-notice", "route": "alarm.job-twice"}]), now_ms)
