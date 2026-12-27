@@ -8,6 +8,7 @@ import { stepAt } from "@convex/lib/road/caseRoadView";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -15,6 +16,7 @@ import { canAskNow } from "@/lib/caseInquiry";
 import { stepAnswer } from "@/lib/greenCard/answer";
 import { placeWords, type GreenCardHomeData } from "@/lib/greenCard/home";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
+import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
 /** The person's place in DOL's line, for the step they're at. */
@@ -53,6 +55,7 @@ export function LaneAnswer({ data, caseId, moved }: { data: GreenCardHomeData; c
             <p className={cn("font-heading font-bold", a.label ? "text-3xl leading-none sm:text-5xl" : "text-xl leading-snug sm:text-2xl")}>
               <KeepWhole>{a.figure}</KeepWhole>
             </p>{" "}
+            <ExpectedSign w={data.nowWindow ?? null} stage={a.stage} today={data.nowWindow?.today ?? readerToday()} className="mt-3" />{" "}
             {a.note ? (
               <p className="mt-2 max-w-3xl text-base">
                 <KeepWhole>{a.note}</KeepWhole>

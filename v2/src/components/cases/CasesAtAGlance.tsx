@@ -1,19 +1,34 @@
 import Link from "next/link";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
+import { StageTag } from "@/components/data/ExpectedSign";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import type { RoadWindow } from "@/lib/caseRoadView";
+import { windowBrief } from "@/lib/greenCard/answer";
 import { WHOSE_WORDS, type CaseCard, type CaseCardTone } from "@/lib/myCase/caseCards";
 import { caseTimeWords, caseUpdateWords } from "@/lib/myCase/casesPicture";
 import { cn } from "@/lib/utils";
+import { expectedStage } from "@convex/lib/expectedStage";
 
 const EDGE: Readonly<Record<CaseCardTone, string>> = { good: "bg-chart-green", waiting: "bg-chart-yellow", bad: "bg-chart-red", ended: "bg-chart-purple" };
+
+/** When the form is likely decided, and how near that is. */
+function LikelyLine({ w, today }: { w: RoadWindow | undefined; today: string }) {
+  const stage = expectedStage(w, today);
+  return w ? (
+    <>
+      <span className="block text-sm font-semibold sm:text-base">{windowBrief(w, today)}</span>{" "}
+      {stage ? <StageTag stage={stage} className="my-1" /> : null}
+    </>
+  ) : null;
+}
 
 /**
  * Every form the person has filed, a short row each, so a phone shows several at once: the form, where it stands and
  * how long it's been, and when it's likely decided where the form is the step its case is at (`likely`, by the card's
  * key). The colour repeats the status beside it, never says it alone. Each row opens its case.
  */
-export function CasesAtAGlance({ cards, today, likely }: { cards: readonly CaseCard[]; today: string; likely?: ReadonlyMap<string, string> }) {
+export function CasesAtAGlance({ cards, today, likely }: { cards: readonly CaseCard[]; today: string; likely?: ReadonlyMap<string, RoadWindow> }) {
   if (cards.length < 2) return null;
   return (
     <section aria-label="At a glance">
@@ -34,7 +49,7 @@ export function CasesAtAGlance({ cards, today, likely }: { cards: readonly CaseC
                     <KeepWhole>{c.status}</KeepWhole>
                   </span>{" "}
                   <span className="block text-sm text-muted-foreground sm:text-base">{caseTimeWords(c, { dates: false })}</span>{" "}
-                  {likely?.get(c.key) ? <span className="block text-sm font-semibold sm:text-base">{likely.get(c.key)}</span> : null}{" "}
+                  <LikelyLine w={likely?.get(c.key)} today={today} />{" "}
                   {c.update ? <span className="block text-sm text-muted-foreground sm:text-base">{caseUpdateWords(c, today, { dates: false })}</span> : null}
                 </span>
               </span>

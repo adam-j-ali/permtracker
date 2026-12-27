@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
-import { windowAnswer } from "@/lib/greenCard/answer";
+import { stepWindow, windowAnswer } from "@/lib/greenCard/answer";
 import { shortDate } from "@convex/lib/months";
 
 /** What kind of day this is: USCIS's posted time with the day it was posted, premium's clock, or our estimate. */
@@ -38,8 +39,9 @@ export function StepWindowAnswer({
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">
         <KeepWhole>{figure}</KeepWhole>
       </p>{" "}
+      <ExpectedSign w={w} today={today} className="mt-2" />{" "}
       {range ? <p className="mt-1 text-base">{range}</p> : null}{" "}
-      <WindowBar w={{ started: w.started ?? step.started, startedAs: w.startedAs, from: w.from, to: w.to, likely: w.likely ?? null }} today={today} className="mt-3 max-w-xl" />{" "}
+      <WindowBar w={stepWindow(w, step.started)} today={today} className="mt-3 max-w-xl" />{" "}
       <p className="mt-2 text-sm text-muted-foreground">
         <KeepWhole>{windowNote(w)}</KeepWhole>
       </p>

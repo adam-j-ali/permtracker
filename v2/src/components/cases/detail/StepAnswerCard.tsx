@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { FoldCaret } from "@/components/data/Fold";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { RoadWindow } from "@/lib/caseRoadView";
-import { stepAnswer } from "@/lib/greenCard/answer";
+import { stepAnswer, stepWindow } from "@/lib/greenCard/answer";
 import { cn } from "@/lib/utils";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { StepEstimatesCard } from "./StepEstimatesCard";
@@ -33,7 +34,7 @@ export function StepAnswerCard({
   started: string | null;
   today: string;
 }): ReactNode {
-  const nowWindow = { started, from: w.from, to: w.to, likely: null };
+  const nowWindow = stepWindow(w, started);
   const a = stepAnswer({ nowLine: line, nowWindow: { ...nowWindow, today }, nvc: null }, step);
   if (!a) return null;
   return (
@@ -47,6 +48,7 @@ export function StepAnswerCard({
           <p className={cn("mt-1 font-heading font-bold", a.label ? "text-3xl leading-tight sm:text-4xl" : "text-xl leading-snug sm:text-2xl")}>
             <KeepWhole>{a.figure}</KeepWhole>
           </p>{" "}
+          <ExpectedSign w={nowWindow} today={today} className="mt-2" />{" "}
           {a.note ? (
             <p className="mt-2 max-w-3xl text-base">
               <KeepWhole>{a.note}</KeepWhole>

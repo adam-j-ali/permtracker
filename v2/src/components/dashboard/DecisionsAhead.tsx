@@ -6,9 +6,11 @@ import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { expectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 import { CaseWho, hasWho } from "@/components/cases/CaseWho";
 import { ChartTips } from "@/components/data/ChartTips";
+import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useStepFiguresFor } from "@/hooks/useStepFigures";
@@ -27,7 +29,7 @@ type WaitingCase = NonNullable<ReturnType<typeof useQuery<typeof api.dashboard.g
 
 const day = (iso: string): string => shortDate(iso) ?? iso;
 
-/** A case's likely days on the list's one scale: the span in the waiting colour, its likeliest day in ink, today in lime.
+/** A case's likely days on the list's one scale: the span shaded by how near it is, its likeliest day in ink, today in lime.
  * An estimate that names one day is that day's mark alone. */
 function DaysBar({ w, scale, today, tip }: { w: RoadWindow; scale: DecisionScale; today: string; tip: string }) {
   const from = scale.at(w.from);
@@ -39,8 +41,8 @@ function DaysBar({ w, scale, today, tip }: { w: RoadWindow; scale: DecisionScale
       ))}
       {w.from < w.to ? (
         <span
-          className="absolute inset-y-0.5 border-x-2 border-data-warn-ink bg-[var(--chart-yellow)]"
-          style={{ left: `${Math.min(from, 98.5)}%`, width: `${Math.max(1.5, to - from)}%` }}
+          className="absolute inset-y-0.5 border-x-2 border-data-warn-ink"
+          style={{ background: stageFill(expectedStage(w, today)), left: `${Math.min(from, 98.5)}%`, width: `${Math.max(1.5, to - from)}%` }}
         />
       ) : null}
       {w.likely ? <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-foreground" style={{ left: `${scale.at(w.likely)}%` }} /> : null}
@@ -78,10 +80,13 @@ function DecisionRow({ d, scale, today }: { d: DecisionAhead<WaitingCase>; scale
           <span className="block text-muted-foreground">
             <KeepWhole>{d.what}</KeepWhole>
           </span>{" "}
-          <span className={cn("block text-base font-semibold", !w && "text-data-warn-ink")}>{d.when}</span>{" "}
+          <span className="block text-base font-semibold">{d.when}</span>{" "}
           {span ? <span className="block text-muted-foreground">{span}</span> : null}
         </span>{" "}
-        {w ? <DaysBar w={w} scale={scale} today={today} tip={[d.what, d.when, span].filter(Boolean).join("\n")} /> : <span className="text-sm">{d.long}</span>}
+        <span className="space-y-2">
+          <ExpectedSign w={w} stage={d.stage} today={today} />{" "}
+          {w ? <DaysBar w={w} scale={scale} today={today} tip={[d.what, d.when, span].filter(Boolean).join("\n")} /> : null}
+        </span>
       </Link>{" "}
     </li>
   );
