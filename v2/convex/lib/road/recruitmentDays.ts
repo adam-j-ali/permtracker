@@ -6,6 +6,7 @@
 import { eta9089Filed, type FiledInput } from "../perm/filed";
 import { secondAdInJournal } from "../perm/recruitment/journalAd";
 import { methodFirstDay } from "../perm/dates/pwdValidity";
+import { OWN_CASE_DEADLINE_LABELS } from "../perm/deadlines/ownCaseWords";
 import { recruitmentDaysOf, recruitmentStanding } from "../perm/recruitment/standing";
 import { recruitmentStep, stepInSentence } from "../perm/recruitment/steps";
 
@@ -55,7 +56,7 @@ export function permFilingDays(c: object): { opens?: string; soonest?: string; c
 export function permFilingEvents(c: object): { label: string; date: string }[] {
   const days = permFilingDays(c);
   return [
-    ...(days?.opens ? [{ label: "First day to file the PERM", date: days.opens }] : []),
-    ...(days?.closes ? [{ label: "Last day to file the PERM", date: days.closes }] : []),
+    ...(days?.opens ? [{ label: OWN_CASE_DEADLINE_LABELS.filing_window_opens, date: days.opens }] : []),
+    ...(days?.closes ? [{ label: OWN_CASE_DEADLINE_LABELS.filing_window_closes, date: days.closes }] : []),
   ];
 }

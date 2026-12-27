@@ -291,6 +291,7 @@ export const createCalendarEvent = internalAction({
       journalAd: v.optional(v.boolean()),
       requestNotice: v.optional(v.union(...REQUEST_NOTICES.map((n) => v.literal(n)))),
       petitionForm: v.optional(v.string()),
+      ownCase: v.optional(v.boolean()),
     }),
   },
   handler: async (ctx, args): Promise<CalendarEventOperationResult> => {
@@ -338,6 +339,7 @@ export const createCalendarEvent = internalAction({
         journalAd: event.journalAd,
         requestNotice: event.requestNotice,
         petitionForm: event.petitionForm,
+        ownCase: event.ownCase,
       };
       const formattedEvent = formatCalendarEvent(eventInput);
 
@@ -878,6 +880,7 @@ export const syncCaseCalendarEvents = internalAction({
               journalAd: event.journalAd,
               requestNotice: event.requestNotice,
               petitionForm: event.petitionForm,
+              ownCase: event.ownCase,
             } satisfies WholeCalendarEventInput,
           }
         );

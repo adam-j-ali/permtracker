@@ -561,6 +561,8 @@ export interface CalendarCaseData
   beneficiaryIdentifier: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts) */
   roadName?: string;
+  /** Shown to the person waiting on it, in the words of convex/lib/perm/deadlines/ownCaseWords.ts */
+  ownCase?: boolean;
   positionTitle?: string;
   /** The saved filings, decisions and appointments of a case off the PERM and family roads (convex/lib/ownDates.ts) */
   ownDates?: { label: string; date: string; field?: string }[];
