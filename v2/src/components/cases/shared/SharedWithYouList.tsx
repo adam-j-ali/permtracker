@@ -2,7 +2,7 @@
 
 /**
  * "Cases shared with you": the cases other accounts keep for this one and shared with it (convex/clientCaseLinks.ts),
- * on the dashboard and above the case list. Each opens read-only at /cases/shared/<link>. Nothing shows while it
+ * on both homes, above the case list and on the timeline. Each opens read-only at /cases/shared/<link>. Nothing shows while it
  * loads or when nothing is shared: most accounts keep their own cases and never get one.
  */
 
@@ -49,8 +49,13 @@ export function SharedWithYouView({ items, className }: { items: readonly Shared
   );
 }
 
+/** The cases shared with this account; undefined while they load. */
+export function useSharedCases(): SharedCaseItem[] | undefined {
+  return useQuery(api.clientCaseLinks.sharedWithMe, {});
+}
+
 export function SharedWithYouList({ className }: { className?: string } = {}): ReactNode {
-  const items = useQuery(api.clientCaseLinks.sharedWithMe, {});
+  const items = useSharedCases();
   if (!items || items.length === 0) return null;
   return <SharedWithYouView items={items} className={className} />;
 }

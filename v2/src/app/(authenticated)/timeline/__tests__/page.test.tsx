@@ -44,6 +44,8 @@ vi.mock("convex/react", () => ({
 // The account-size notice runs its own query; this file's mock answers queries
 // by call order, so the notice is stubbed here and tested in its own file.
 vi.mock("@/components/cases/CaseCapNotice", () => ({ CaseCapNotice: () => null }));
+// So is the read of the cases shared with the account.
+vi.mock("@/components/cases/shared/SharedWithYouList", () => ({ SharedWithYouView: () => null, useSharedCases: () => [] }));
 
 import { useQuery, useMutation } from "convex/react";
 

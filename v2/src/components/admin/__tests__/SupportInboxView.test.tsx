@@ -15,7 +15,6 @@ const row: ThreadRow = {
   unread: true,
   replied: false,
   held: false,
-  attachments: 0,
 };
 
 const message: Message = {
@@ -25,10 +24,11 @@ const message: Message = {
   address: "sample.reader@example.com",
   to: "support@example.com",
   cc: [],
+  bcc: [],
   at: 1_790_000_000_000,
   subject: "A question",
   text: "<img src=x onerror=alert(1)><a href=\"https://example.com\">click</a> https://example.com/x",
-  attachments: [],
+  original: null,
 };
 
 function draw(over: Partial<SupportInboxViewProps> = {}) {

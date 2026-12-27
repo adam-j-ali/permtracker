@@ -21,6 +21,7 @@ vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: () => null }
 vi.mock("@/components/cases/useAccountNotices", () => ({ useAccountNotices: () => new Map() }));
 vi.mock("@/components/cases/useAccountUpdates", () => ({ useAccountUpdates: () => ({ receipts: [] }) }));
 vi.mock("@/components/cases/CaseCapNotice", () => ({ CaseCapNotice: () => null }));
+vi.mock("@/components/cases/shared/SharedWithYouList", () => ({ SharedWithYouView: () => null, useSharedCases: () => [] }));
 vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOptional: () => ({ side: "waiting" }) }));
 
 import { TimelinePageClient } from "../TimelinePageClient";

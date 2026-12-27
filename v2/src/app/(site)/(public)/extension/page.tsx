@@ -49,6 +49,7 @@ import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { FoldCaret } from "@/components/data/Fold";
+import { MoreText } from "@/components/data/MoreText";
 
 /** The employer the example panel shows. */
 const EXAMPLE = "Google";
@@ -139,6 +140,18 @@ function paragraphs(text: string): string[] {
     else out.push(sentence);
   }
   return out;
+}
+
+/** A row's words: the first paragraph in view, the rest of a long one a tap away. */
+function Meaning({ paras: [first, ...rest] }: { paras: string[] }) {
+  if (rest.length === 0) return <p>{keepWhole(first)}</p>;
+  return (
+    <MoreText gist={first}>
+      {rest.map((para) => (
+        <p key={para}>{keepWhole(para)}{" "}</p>
+      ))}
+    </MoreText>
+  );
 }
 
 const SENT: Array<[string, string]> = [
@@ -331,10 +344,8 @@ export default async function ExtensionPage() {
                   <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
                   {term}
                 </dt>{" "}
-                <dd className="space-y-3 text-base leading-relaxed text-soft">
-                  {paragraphs(meaning).map((para) => (
-                    <p key={para}>{keepWhole(para)}{" "}</p>
-                  ))}
+                <dd className="text-base leading-relaxed text-soft">
+                  <Meaning paras={paragraphs(meaning)} />
                 </dd>
               </div>
             );

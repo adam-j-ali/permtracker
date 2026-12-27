@@ -133,7 +133,7 @@ export function BudgetPools({
                 </span>
               </div>{" "}
               <div className="mt-1.5 h-3 w-full border-border bg-background border" role="img" aria-label={`${p.usedLast24h} of ${p.limit} used in the last 24 hours`}>
-                <div className={`h-full ${full ? "bg-destructive" : "bg-foreground"}`} style={{ width: `${share * 100}%` }} />
+                <div className={`h-full ${full ? "bg-destructive" : "bg-chart-blue"}`} style={{ width: `${share * 100}%` }} />
               </div>{" "}
               {p.refusedLast7d > 0 ? (
                 <p className="mt-1 text-sm font-bold text-destructive">{`${formatInt(p.refusedLast7d)} turned away this week`}</p>

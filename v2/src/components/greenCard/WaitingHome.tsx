@@ -30,6 +30,7 @@ import { daysBetween } from "@convex/lib/time";
 import { OptCapGapNote, OptClockLines } from "@/components/cases/detail/OptNote";
 import { readerToday } from "@/lib/readerToday";
 import { CaseActions } from "@/components/cases/CaseActions";
+import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
@@ -139,6 +140,12 @@ export function WaitingHome(): ReactNode {
   // Late or near, a date comes before any figure.
   const datesFirst = dates.length > 0 && dates[0]!.daysUntil <= SOON_DAYS;
   lanes.sort((a, b) => Number(!!b.answer) - Number(!!a.answer));
+  // The cases a law firm shares: the person's whole road until they keep one of their own, then the last thing here.
+  const shared = (
+    <ErrorBoundary fallback={<></>}>
+      <SharedWithYouList />
+    </ErrorBoundary>
+  );
   return (
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
@@ -150,6 +157,7 @@ export function WaitingHome(): ReactNode {
           </div>{" "}
           {lanes.length > 0 ? <AddCaseButton tour="add-receipt" /> : null}
         </header>{" "}
+        {lanes.length === 0 ? shared : null}{" "}
         {/* With no case yet, the box itself; after the first, the button above opens the page that holds it. */}
         {lanes.length === 0 ? (
           <ErrorBoundary fallback={<></>}>
@@ -173,7 +181,8 @@ export function WaitingHome(): ReactNode {
       {/* The green card home lists the account's alerts, drawn here; without it, every other road gets the same list. */}
       <div ref={setAlertsSlot} className="empty:hidden" />{" "}
       {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
-      <ShareMyCasesButton cards={cards} today={today} />
+      <ShareMyCasesButton cards={cards} today={today} />{" "}
+      {lanes.length > 0 ? shared : null}
     </div>
   );
 }

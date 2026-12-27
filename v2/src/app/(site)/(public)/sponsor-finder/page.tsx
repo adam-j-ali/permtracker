@@ -82,9 +82,8 @@ interface Column {
   cell: (r: FinderRow) => ReactNode;
 }
 
-/** The table, one definition per column, left to right after the employer. */
-const COLUMNS: Column[] = [
-  { label: "State", cell: (r) => r.state ?? NONE },
+/** The figures, one definition each: a phone card's grid, and the table's columns after the employer and its state. */
+const FIGURES: Column[] = [
   { label: "Filings", numeric: true, cell: (r) => formatInt(r.filed) },
   {
     label: "Approved",
@@ -102,28 +101,31 @@ const COLUMNS: Column[] = [
   { label: "H-1B LCAs, 24 months", numeric: true, cell: (r) => formatInt(r.lca24m) },
 ];
 
+/** The table's columns, left to right after the employer. */
+const COLUMNS: Column[] = [{ label: "State", cell: (r) => r.state ?? NONE }, ...FIGURES];
+
 /**
  * The bar under a phone card's figure: the approval rate over a full width, the filings against the most on the page.
  * Both are drawings of the number printed above them, so screen readers skip them.
  */
 function PhoneBar({ column, row, most }: { column: string; row: FinderRow; most: number }) {
-  const share =
-    column === "Approved" ? row.rate : column === "Filings" && most > 0 ? (row.filed / most) * 100 : null;
+  const share = column === "Approved" ? row.rate : column === "Filings" && most > 0 ? row.filed / most : null;
   if (share === null) return null;
   return (
     <span aria-hidden="true" className="mt-1 block h-2 w-full bg-muted">
       <span
-        className={`block h-full ${column === "Approved" ? "bg-data-good" : "bg-foreground"}`}
-        style={{ width: `${Math.max(2, Math.min(100, share))}%` }}
+        className={`block h-full ${column === "Approved" ? "bg-data-good" : "bg-chart-blue"}`}
+        style={{ width: `${Math.max(0.02, Math.min(1, share)) * 100}%` }}
       />
     </span>
   );
 }
 
-/** The lines under an employer's name: what it is, and anything a reader should know first. */
-function employerNotes(r: FinderRow): string[] {
+/** The lines under an employer's name: what it is, and anything a reader should know first. `place` names its state, where no column does. */
+function employerNotes(r: FinderRow, place: boolean): string[] {
   const notes: string[] = [];
-  if (r.sector) notes.push(r.sector);
+  const what = [r.sector, place && r.state ? US_STATE_NAMES[r.state] ?? r.state : null].filter(Boolean).join(", ");
+  if (what) notes.push(what);
   if (r.liveOnly) notes.push("New: no case decided yet");
   const newest = shortDate(r.latestFiled);
   if (newest) notes.push(`Newest filing ${newest}`);
@@ -132,13 +134,13 @@ function employerNotes(r: FinderRow): string[] {
 }
 
 /** The employer's name, what it is, and a link to its filings for the chosen job: the table cell and the phone card alike. */
-function EmployerCell({ r, jobSlug }: { r: FinderRow; jobSlug: string | null }) {
+function EmployerCell({ r, jobSlug, place = false }: { r: FinderRow; jobSlug: string | null; place?: boolean }) {
   return (
     <>
       <Link href={entityHref("employer", r.slug)} className={ROW_LINK}>
         {r.name}
       </Link>{" "}
-      {employerNotes(r).map((n) => (
+      {employerNotes(r, place).map((n) => (
         <span key={n} className="block text-muted-foreground">
           {n}{" "}
         </span>
@@ -439,9 +441,9 @@ export default async function SponsorFinderPage({
                 <ul className="mt-4 divide-y divide-border border-y border-border sm:hidden">
                   {found.rows.map((r, i) => (
                     <li key={r.slug} className={`py-3 text-base ${phoneFirst && i >= PHONE_PAGE ? "hidden" : ""}`}>
-                      <EmployerCell r={r} jobSlug={jobSlug} />{" "}
+                      <EmployerCell r={r} jobSlug={jobSlug} place />{" "}
                       <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 text-sm [&>*]:min-w-0">
-                        {COLUMNS.map((c) => (
+                        {FIGURES.map((c) => (
                           <div key={c.label}>
                             <dt className="text-muted-foreground">{keepWhole(c.label)}</dt>{" "}
                             <dd className="font-bold tabular-nums">
