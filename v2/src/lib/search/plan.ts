@@ -1479,8 +1479,8 @@ export function planSlimList(q: SearchQuery, table: IndexTable, by: Lens | null 
 /** What a search asked for that its table doesn't answer, said beside the list. */
 const refusedOf = (q: SearchQuery, table: IndexTable): string[] => [...whereOf(q, table).refused, ...(undecidedSort(q) ? [WAITING_UNDECIDED] : [])];
 
-/** A search led by a status or a wage few cases have, in any order: each match is opened and they're sorted. */
-export function planFewList(q: SearchQuery, table: IndexTable, by: Opened): ListPlan {
+/** Such a search with few matches, in any order: the matches are opened, no other case, and sorted. */
+export function planSlimSorted(q: SearchQuery, table: IndexTable, by: SlimBy = sourceLens(q)): ListPlan {
   const sorted = sortedKind(q, table);
   const { sql, args } = slimMatches(q, table, by, sorted);
   return {

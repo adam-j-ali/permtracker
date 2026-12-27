@@ -35,6 +35,7 @@ import {
   planWordCount,
   planSlimFacets,
   planSlimList,
+  planSlimSorted,
   RANGE_FETCH_MAX,
   rangeRowids,
   sortedHere,
@@ -44,7 +45,6 @@ import {
   cutFromSlim,
   type Opened,
   openedLead,
-  planFewList,
   planOpenedCount,
   type SlimLead,
   sortRefusal,
@@ -303,10 +303,11 @@ export async function listFor(
   const slim = await slimLead(q, table, read, built);
   const lead = slim?.lead ?? null;
   const counted = (plan: ListPlan): ListPlan => (slim ? countedInSlim(plan, q, table) : plan);
-  if (slim?.by) return { plan: planFewList(q, table, slim.by), total: null };
+  if (slim?.by) return { plan: planSlimSorted(q, table, slim.by), total: null };
   if (bySortIndex(q, table)) {
-    // Counted first, through the filters' own indexes: the count says whether the matches are few enough to sort.
-    const fetched = counted(planList(q, table, false, false, false, false, names));
+    // Counted first, through the slim table or the filters' own indexes: the count says whether the matches are few
+    // enough to sort.
+    const fetched = slim ? planSlimSorted(q, table) : planList(q, table, false, false, false, false, names);
     const total = await readCount(fetched, q, table, read);
     // A short range's cases lie near each other in the file, so many more are fetched and sorted: a walk of a column
     // that few of them have reads it whole (Dec 25 2026, live: a month of LCAs too new for DOL to have published a wage).

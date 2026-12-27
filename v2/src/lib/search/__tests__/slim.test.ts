@@ -112,15 +112,13 @@ describe("the slim table's numbers", () => {
 });
 
 describe("a search read through the slim, counts and daily tables", () => {
-  it("lists and counts the same cases, in the same order, as reading every case", async () => {
-    for (const [filters, lead] of SEARCHES) {
-      expect(slimLed(q(filters), "case_search"), JSON.stringify(filters)).toBe(lead);
-      expect(slimLed(q(filters), "case_search", NOTHING_BUILT.case_search)).toBeNull();
-      for (const sort of SORTS) {
-        for (const page of [1, 2, 7, 90]) {
-          const asked = q({ ...filters, sort, page });
-          expect(await answer(asked), JSON.stringify({ filters, sort, page })).toEqual(await answer(asked, NOTHING_BUILT));
-        }
+  it.each(SEARCHES)("lists and counts the same cases, in the same order, as reading every case: %j", async (filters, lead) => {
+    expect(slimLed(q(filters), "case_search")).toBe(lead);
+    expect(slimLed(q(filters), "case_search", NOTHING_BUILT.case_search)).toBeNull();
+    for (const sort of SORTS) {
+      for (const page of [1, 2, 7, 90]) {
+        const asked = q({ ...filters, sort, page });
+        expect(await answer(asked), JSON.stringify({ sort, page })).toEqual(await answer(asked, NOTHING_BUILT));
       }
     }
   });
