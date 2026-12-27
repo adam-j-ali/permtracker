@@ -28,7 +28,8 @@
  * quarterly file adds cases it filed (convex/lib/firmFollow.ts, whose key marks its rows). An employer's H-1B filings
  * are a fourth, off the same way: one email for each week it filed new LCAs (convex/lib/h1bFollow.ts). An immigration
  * court is a fifth: one email a month when EOIR's file moved its figures (convex/lib/courtFollow.ts). An employer's open
- * jobs are a sixth, staged and confirmed here and told by a run of their own (convex/jobFollows.ts).
+ * jobs are a sixth, staged and confirmed here and told by a run of their own (convex/jobFollows.ts), and a followed
+ * search of open jobs a seventh, told by the same run.
  *
  * ## Consent and budgets
  *
@@ -125,9 +126,29 @@ import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import type { PushMessage } from "./lib/uscisPushWords";
-import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, type MovedKind, type ToldInParts } from "./lib/followKinds";
+import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, toldByJobsRun, type MovedKind, type ToldInParts } from "./lib/followKinds";
 import { NOTHING_STAGED, followStopped, samePicks, stagedPicks } from "./lib/followRow";
-import { filterUnread, howOften, jobStateOf, jobTitleOf, jobsAsked, jobsAt, jobsFollowOpen, jobsLimit, jobsPromiseFor } from "./lib/jobsFollow";
+import {
+  filterUnread,
+  howOften,
+  jobSearchKey,
+  jobSearchOpen,
+  jobStateOf,
+  jobTitleOf,
+  jobsAsked,
+  jobsAt,
+  jobsFollowOpen,
+  jobsLimit,
+  jobsPromiseFor,
+  searchAsked,
+  searchLimit,
+  searchPlaceOf,
+  searchPromiseFor,
+  searchWords,
+  searchWordsUnread,
+  type JobFilter,
+  type SearchSays,
+} from "./lib/jobsFollow";
 import { courtFollowOpen, courtMonthKey, courtMoveParts, courtMoveSentence, courtOfFollow, courtSubject, lastToldCourt, type CourtFigures } from "./lib/courtFollow";
 import { courtHeading, shownCourts, type EoirDoc } from "../src/lib/eoirCourts";
 import {
@@ -177,6 +198,7 @@ const TITLE_MAX = 60;
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,119}$/;
 
 const scopeValidator = v.union(v.literal("group"), v.literal("each"));
+const saysValidator = v.union(v.literal("yes"), v.literal("unsaid"));
 
 const NEUTRAL_REPLY = "Check your inbox to confirm.";
 
@@ -194,6 +216,7 @@ export function employerUrl(slug: string): string {
 const followUrl = (key: string): string =>
   followKind(key) === "firm" ? `${SITE_URL}/perm-attorneys/${followedSlug(key)}`
   : followKind(key) === "court" ? `${SITE_URL}/immigration-courts/${followedSlug(key)}`
+  : followKind(key) === "search" ? `${SITE_URL}/sponsor-finder?view=jobs`
   : employerUrl(followedSlug(key));
 
 /** For the law firm pages: whether a firm can be followed yet (FIRM_FOLLOW_OPEN). */
@@ -204,6 +227,9 @@ export const h1bOpen = publicQuery({ args: {}, returns: v.boolean(), handler: as
 
 /** For the employer pages: whether an employer's open jobs can be followed yet (JOBS_FOLLOW_OPEN). */
 export const jobsOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => jobsFollowOpen() });
+
+/** For the sponsor finder: whether a search of open jobs can be followed yet (JOB_SEARCH_FOLLOW_OPEN). */
+export const jobSearchesOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => jobSearchOpen() });
 
 /** For the court pages: whether an immigration court can be followed yet (COURT_FOLLOW_OPEN). */
 export const courtOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => courtFollowOpen() });
@@ -267,9 +293,10 @@ export const subscribe = internalMutation({
     source: v.optional(v.string()),
     /** "each" for every case's status change, or for open jobs once a day; anything else is the group follow, or weekly. */
     scope: v.optional(scopeValidator),
-    /** What a follow of open jobs keeps to: the title as `jobTitleOf` keeps it, and a state's code. */
+    /** What a follow of open jobs keeps to: the title as `jobTitleOf` keeps it, a state's code, and for a search what a posting says. */
     jobTitle: v.optional(v.string()),
     jobState: v.optional(v.string()),
+    jobSays: v.optional(saysValidator),
     news: v.optional(v.boolean()),
     newsletter: v.optional(v.boolean()),
     ip: v.optional(v.string()),
@@ -298,6 +325,7 @@ export const subscribe = internalMutation({
     if (kind === "h1b" && !h1bFollowOpen()) return { ok: false, message: "H-1B filings can't be followed yet." };
     if (kind === "court" && !courtFollowOpen()) return { ok: false, message: "Courts can't be followed yet." };
     if (kind === "jobs" && !jobsFollowOpen()) return { ok: false, message: "Open jobs can't be followed yet." };
+    if (kind === "search" && !jobSearchOpen()) return { ok: false, message: "A search of open jobs can't be followed yet." };
     if (!SLUG_RE.test(followedSlug(args.slug))) {
       return { ok: false, message: `We don't know that ${kind === "court" ? "court" : "employer"}.` };
     }
@@ -309,20 +337,25 @@ export const subscribe = internalMutation({
     }
 
     // Only open jobs keep to a title and a state, and only in the form each is kept in.
-    const jobTitle = kind === "jobs" ? (jobTitleOf(args.jobTitle ?? "") ?? undefined) : undefined;
-    const jobState = kind === "jobs" ? (jobStateOf(args.jobState ?? "") ?? undefined) : undefined;
+    const jobTitle = toldByJobsRun(kind) ? (jobTitleOf(args.jobTitle ?? "") ?? undefined) : undefined;
+    const jobState = kind === "jobs" ? (jobStateOf(args.jobState ?? "") ?? undefined) : kind === "search" ? (searchPlaceOf(args.jobState ?? "") ?? undefined) : undefined;
+    const jobSays = kind === "search" ? args.jobSays : undefined;
+    // A search's key is its own picks, so it's made here and a caller's can't disagree with them.
+    if (kind === "search" && !jobTitle && !jobState) return { ok: false, message: "Type a job title or pick a state." };
+    const slug = kind === "search" ? jobSearchKey({ title: jobTitle, state: jobState, says: jobSays }) : args.slug;
     // Staged like the slug: what a confirmed follower gets changes only on their own click.
     const staged = {
-      pendingSlug: args.slug,
+      pendingSlug: slug,
       pendingName: args.employerName,
       pendingScope: followScope(args.scope),
       pendingJobTitle: jobTitle,
       pendingJobState: jobState,
+      pendingJobSays: jobSays,
     };
 
     const existing = await ctx.db
       .query("employerAlerts")
-      .withIndex("by_email_slug", (q) => q.eq("email", email).eq("slug", args.slug))
+      .withIndex("by_email_slug", (q) => q.eq("email", email).eq("slug", slug))
       .first();
     const forThisAddress = await ctx.db
       .query("employerAlerts")
@@ -339,14 +372,14 @@ export const subscribe = internalMutation({
         existing.confirmedAt !== undefined &&
         existing.unsubscribedAt === undefined;
       // The same employer at the other size, or for other jobs, is a change worth holding; the same again is nothing new.
-      const sameAsk = existing !== null && samePicks(existing.pendingSlug !== undefined ? stagedPicks(existing) : existing, { scope: args.scope, jobTitle, jobState });
+      const sameAsk = existing !== null && samePicks(existing.pendingSlug !== undefined ? stagedPicks(existing) : existing, { scope: args.scope, jobTitle, jobState, jobSays });
       const nothingNew = existing !== null && sameAsk && (followed || existing.pendingSlug !== undefined);
       const room = existing !== null || forThisAddress.length < MAX_EMPLOYERS_PER_ADDRESS;
       if (!nothingNew && room) {
         const scheduled = forThisAddress.some((r) => r.confirmationOwed === true);
         const owed = { ...staged, confirmationOwed: true };
         if (existing) await ctx.db.patch(existing._id, owed);
-        else await ctx.db.insert("employerAlerts", { email, slug: args.slug, employerName: args.employerName, createdAt: now, source: args.source, ...owed });
+        else await ctx.db.insert("employerAlerts", { email, slug, employerName: args.employerName, createdAt: now, source: args.source, ...owed });
         if (!scheduled) {
           await ctx.scheduler.runAt(lastSent + CONFIRMATION_COOLDOWN_MS, internal.employerAlerts.followUpConfirmation, { email });
         }
@@ -379,7 +412,7 @@ export const subscribe = internalMutation({
     } else {
       await ctx.db.insert("employerAlerts", {
         email,
-        slug: args.slug,
+        slug,
         employerName: args.employerName,
         ...staged,
         createdAt: now,
@@ -395,11 +428,12 @@ export const subscribe = internalMutation({
 
     await ctx.scheduler.runAfter(0, internal.employerAlerts.sendConfirmation, {
       email,
-      slug: args.slug,
+      slug,
       employerName: args.employerName,
       scope: staged.pendingScope,
       jobTitled: jobTitle !== undefined,
       jobState,
+      jobSays,
       includesNews,
       includesNewsletter,
     });
@@ -460,12 +494,14 @@ export const followUpConfirmation = internalMutation({
       scope: followScope(first!.pendingScope),
       jobTitled: first!.pendingJobTitle !== undefined,
       jobState: first!.pendingJobState,
+      jobSays: first!.pendingJobSays,
       also: rest.map((r) => ({
         slug: r.pendingSlug as string,
         name: r.pendingName ?? r.employerName,
         scope: followScope(r.pendingScope),
         jobTitled: r.pendingJobTitle !== undefined,
         jobState: r.pendingJobState,
+        jobSays: r.pendingJobSays,
       })),
     });
     return null;
@@ -495,10 +531,11 @@ export const sendConfirmation = internalAction({
     /** For open jobs: whether a title was typed (its words stay out of this email), and the state picked. */
     jobTitled: v.optional(v.boolean()),
     jobState: v.optional(v.string()),
+    jobSays: v.optional(saysValidator),
     includesNews: v.optional(v.boolean()),
     includesNewsletter: v.optional(v.boolean()),
     /** Other employers the same click confirms, each named in the email (`followUpConfirmation`). */
-    also: v.optional(v.array(v.object({ slug: v.string(), name: v.string(), scope: scopeValidator, jobTitled: v.optional(v.boolean()), jobState: v.optional(v.string()) }))),
+    also: v.optional(v.array(v.object({ slug: v.string(), name: v.string(), scope: scopeValidator, jobTitled: v.optional(v.boolean()), jobState: v.optional(v.string()), jobSays: v.optional(saysValidator) }))),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -507,6 +544,7 @@ export const sendConfirmation = internalAction({
     const alsoNames = also.map((e) => {
       const its = followKind(e.slug);
       if (its === "jobs") return `${e.name} (new jobs${filterUnread({ titled: e.jobTitled === true, state: e.jobState })}, ${howOften(e.scope)} at most)`;
+      if (its === "search") return `${searchWordsUnread({ titled: e.jobTitled === true, state: e.jobState, says: e.jobSays })} at every employer we read, ${howOften(e.scope)} at most`;
       return its === "h1b" ? `${e.name} (H-1B filings)` : e.scope === "each" ? `${e.name} (every case)` : e.name;
     });
     /** A failed send frees every row this email named, so asking again isn't swallowed. */
@@ -518,7 +556,7 @@ export const sendConfirmation = internalAction({
     try {
       const scope = followScope(args.scope);
       const kind = followKind(args.slug);
-      const jobs = kind === "jobs" ? { titled: args.jobTitled === true, state: args.jobState } : undefined;
+      const jobs = toldByJobsRun(kind) ? { titled: args.jobTitled === true, state: args.jobState, says: args.jobSays } : undefined;
       const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "employer-confirm");
       const confirmUrl = actionUrl("/employer-alert/confirm", token);
       const html = await renderOrTextOnly(ctx, "employerAlerts.sendConfirmation.render", async () => {
@@ -537,11 +575,11 @@ export const sendConfirmation = internalAction({
       const result = await sendOrQueue(ctx, "employer-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
-        subject: `Confirm: follow ${args.employerName} on PERM Tracker`,
+        subject: kind === "search" ? "Confirm: follow a search of open jobs on PERM Tracker" : `Confirm: follow ${args.employerName} on PERM Tracker`,
         html,
         text: [
           jobs
-            ? jobsAsked(args.employerName, jobs)
+            ? kind === "search" ? searchAsked(jobs) : jobsAsked(args.employerName, jobs)
             : kind === "h1b"
             ? `You asked to follow H-1B filings by ${args.employerName} on PERM Tracker.`
             : kind === "court"
@@ -550,7 +588,7 @@ export const sendConfirmation = internalAction({
             ? `You asked to follow ${args.employerName} on PERM Tracker, case by case.`
             : `You asked to follow ${args.employerName} on PERM Tracker.`,
           "",
-          jobs ? jobsLimit(scope) : promiseOf(kind, scope),
+          jobs ? (kind === "search" ? searchLimit(scope) : jobsLimit(scope)) : promiseOf(kind, scope),
           "",
           ...(alsoNames.length > 0 ? [`The same click also confirms your follow of: ${alsoNames.join(", ")}`, ""] : []),
           "Confirm here:",
@@ -622,6 +660,8 @@ export const confirmByToken = internalMutation({
       h1b: v.array(v.string()),
       /** Which are followed for their open jobs, each with what was picked and how often. */
       jobs: v.array(v.string()),
+      /** The searches of open jobs followed, each in words. */
+      searches: v.array(v.string()),
       courts: v.array(v.string()),
       already: v.optional(v.boolean()),
     }),
@@ -630,13 +670,15 @@ export const confirmByToken = internalMutation({
   handler: async (ctx, args) => {
     const all = await rowsForToken(ctx, args.token, "employer-confirm");
     // Kept apart, because one name can be confirmed for its H-1B filings while its PERM cases were followed before.
-    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], jobs: [] as string[], courts: [] as string[] });
+    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], jobs: [] as string[], searches: [] as string[], courts: [] as string[] });
     const confirmed = lists();
     const active = lists();
-    const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope, picks: { jobTitle?: string; jobState?: string }) => {
+    const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope, picks: { jobTitle?: string; jobState?: string; jobSays?: SearchSays }) => {
       const kind = followKind(key);
       to.employers.push(name);
-      if (kind === "jobs") return void to.jobs.push(jobsAt(name, scope, { title: picks.jobTitle, state: picks.jobState }));
+      const filter: JobFilter = { title: picks.jobTitle, state: picks.jobState, says: picks.jobSays };
+      if (kind === "jobs") return void to.jobs.push(jobsAt(name, scope, filter));
+      if (kind === "search") return void to.searches.push(`${searchWords(filter)} at every employer we read, ${howOften(scope)} at most`);
       (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : kind === "court" ? to.courts : scope === "each" ? to.everyCase : to.groups).push(name);
     };
     const now = Date.now();
@@ -651,7 +693,7 @@ export const confirmByToken = internalMutation({
       const moved = row.slug !== row.pendingSlug;
       const scope = followScope(row.pendingScope);
       const name = row.pendingName ?? row.employerName;
-      const picks = { jobTitle: row.pendingJobTitle, jobState: row.pendingJobState };
+      const picks = { jobTitle: row.pendingJobTitle, jobState: row.pendingJobState, jobSays: row.pendingJobSays };
       await ctx.db.patch(row._id, {
         confirmedAt: row.confirmedAt ?? now,
         slug: row.pendingSlug,
@@ -686,7 +728,7 @@ export const confirmByToken = internalMutation({
  */
 export const pendingForToken = internalQuery({
   args: { token: v.string() },
-  returns: v.array(v.union(scopeValidator, v.literal("firm"), v.literal("h1b"), v.literal("court"), v.literal("jobs"))),
+  returns: v.array(v.union(scopeValidator, v.literal("firm"), v.literal("h1b"), v.literal("court"), v.literal("jobs"), v.literal("search"))),
   handler: async (ctx, args) => {
     return (await stagedForToken(ctx, args.token)).map((r) => {
       const kind = followKind(r.pendingSlug!);
@@ -715,8 +757,12 @@ export const pendingJobsForToken = internalQuery({
   returns: v.array(v.string()),
   handler: async (ctx, args) =>
     (await stagedForToken(ctx, args.token))
-      .filter((r) => followKind(r.pendingSlug!) === "jobs")
-      .map((r) => jobsPromiseFor(r.pendingName ?? r.employerName, { title: r.pendingJobTitle, state: r.pendingJobState }, followScope(r.pendingScope))),
+      .filter((r) => toldByJobsRun(followKind(r.pendingSlug!)))
+      .map((r) => {
+        const filter = { title: r.pendingJobTitle, state: r.pendingJobState, says: r.pendingJobSays };
+        const scope = followScope(r.pendingScope);
+        return followKind(r.pendingSlug!) === "search" ? searchPromiseFor(filter, scope) : jobsPromiseFor(r.pendingName ?? r.employerName, filter, scope);
+      }),
 });
 
 export const unsubscribeByToken = internalMutation({
@@ -968,7 +1014,7 @@ export const dueForCheck = internalQuery({
       .query("employerAlerts")
       .withIndex("by_alert_sweep", (q) => q.eq("unsubscribedAt", undefined))) {
       // Open jobs are told by their own run, which stamps them itself.
-      if (!row.confirmedAt || followKind(row.slug) === "jobs") continue;
+      if (!row.confirmedAt || toldByJobsRun(followKind(row.slug))) continue;
       out.push({
         _id: row._id,
         email: row.email,

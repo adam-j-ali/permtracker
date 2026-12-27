@@ -4,6 +4,7 @@
  */
 import { api } from "../../../convex/_generated/api";
 import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
+import { FollowBox } from "@/components/employers/FollowBox";
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 
@@ -11,11 +12,8 @@ export async function JobsFollow({ slug, revalidate }: { slug: string; revalidat
   const open = await queryStatic(api.employerAlerts.jobsOpen, {}, revalidate).catch(softFail("JobsFollow.jobsOpen", false));
   if (!open) return null;
   return (
-    <div id="follow-jobs" className="mt-5 scroll-mt-28 border-2 border-border bg-card p-5 shadow-hard print:hidden sm:p-6">
-      <h3 className="font-heading text-xl font-bold">Get its new jobs by email</h3>{" "}
-      <div className="mt-2 max-w-2xl">
-        <EmployerFollowForm slug={slug} source="employer-page-jobs" kind="jobs" />
-      </div>
-    </div>
+    <FollowBox id="follow-jobs" title="Get its new jobs by email">
+      <EmployerFollowForm slug={slug} source="employer-page-jobs" kind="jobs" />
+    </FollowBox>
   );
 }

@@ -2967,7 +2967,7 @@ export default defineSchema({
 
   employerAlerts: defineTable({
     email: v.string(),
-    /** The `/perm-employers/<slug>` slug, or a law firm's, H-1B, open jobs or court follow's key (convex/lib/followKinds.ts). */
+    /** The `/perm-employers/<slug>` slug, or a law firm's, H-1B, open jobs, job search or court follow's key (convex/lib/followKinds.ts). */
     slug: v.string(),
     /** The employer's name as the page printed it at subscribe time. */
     employerName: v.string(),
@@ -2987,9 +2987,12 @@ export default defineSchema({
     /** A follow of open jobs may keep to a job title the reader typed and a state's code (convex/lib/jobsFollow.ts). */
     jobTitle: v.optional(v.string()),
     jobState: v.optional(v.string()),
+    /** A followed search also keeps to what the posting says about sponsorship. */
+    jobSays: v.optional(v.union(v.literal("yes"), v.literal("unsaid"))),
     /** The same, staged with `pendingSlug`. The typed words go in no email until the address confirms. */
     pendingJobTitle: v.optional(v.string()),
     pendingJobState: v.optional(v.string()),
+    pendingJobSays: v.optional(v.union(v.literal("yes"), v.literal("unsaid"))),
     /**
      * An "each" follow's change detector: the newest case move already told, in milliseconds. On a follow of open jobs,
      * weekly or daily, it's the newest `job_openings.first_at` told.

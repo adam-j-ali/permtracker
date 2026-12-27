@@ -7,20 +7,14 @@
  */
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
 import { PAGE_SIZE, PATH, PER_STEPS } from "@/lib/sponsorFinder";
-import { JOB_PLACES, ONE_JOB, OPEN_FOR_DAYS, placeMatches, titleMatches, type JobPlace } from "@convex/lib/jobMatch";
+import { JOBS_VIEW, JOB_PLACES, ONE_JOB, OPEN_FOR_DAYS, REMOTE, SAYS, SAYS_SQL, UNCLEAR, jobSearchParams, placeSql, titleMatches, type JobPlace, type Says } from "@convex/lib/jobMatch";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
-export const VIEW = "jobs";
+export { REMOTE, SAYS, UNCLEAR, type Says };
+export const VIEW = JOBS_VIEW;
 /** Where a page of results lands: the list, below the count and the form. */
 export const LIST_ID = "jobs";
 const MAX_PAGE = 400;
-
-/** Places that aren't a state: a job done from home, and one whose posting doesn't make its state clear. */
-export const REMOTE = "remote";
-export const UNCLEAR = "unclear";
-/** What a posting says about visa sponsorship; "unsaid" is one with no plain yes or no. */
-export const SAYS = ["yes", "no", "unsaid"] as const;
-export type Says = (typeof SAYS)[number];
 
 export interface OpenJobsFilters {
   title: string;
@@ -54,10 +48,7 @@ export function parseOpenJobs(params: Params, states: ReadonlySet<string>): Open
 export const NO_FILTERS: OpenJobsFilters = parseOpenJobs({}, new Set());
 
 export function openJobsHref(f: OpenJobsFilters, page = f.page): string {
-  const q = new URLSearchParams({ view: VIEW });
-  if (f.title) q.set("title", f.title);
-  if (f.place) q.set("state", f.place);
-  if (f.says) q.set("says", f.says);
+  const q = jobSearchParams(f);
   if (f.per !== null) q.set("per", String(f.per));
   if (page > 1) q.set("page", String(page));
   return `${PATH}?${q}${page > 1 || f.per !== null ? `#${LIST_ID}` : ""}`;
@@ -77,7 +68,6 @@ export function placeLinks(places: readonly JobPlace[]): { name: string; url: st
   });
 }
 
-const SAYS_SQL: Record<Says, string> = { yes: "sponsor = 'yes'", no: "sponsor = 'no'", unsaid: "sponsor IS NULL" };
 // Only this index: it holds the open jobs alone, in this order, with every column a filter asks about.
 const OPEN = "FROM job_openings AS o INDEXED BY job_openings_open WHERE open = 1 AND us IS NOT 0 AND read_day >= ?";
 const ORDER = "o.posted DESC, o.title, o.system, o.board, o.sponsor";
@@ -100,9 +90,8 @@ export function openJobsSql(f: OpenJobsFilters, today: string, lists: readonly s
     conds.push(title.sql);
     args.push(...title.args);
   }
-  if (f.place === UNCLEAR) conds.push("states = ''");
-  else if (f.place) {
-    const place = placeMatches(f.place);
+  if (f.place) {
+    const place = placeSql(f.place);
     conds.push(place.sql);
     args.push(...place.args);
   }

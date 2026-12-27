@@ -9,6 +9,32 @@ import { LIKE_ESCAPE, likeContains } from "../../src/lib/db/like";
 export const OPEN_FOR_DAYS = 3;
 const MAX_WORDS = 6;
 
+/** Places that aren't a state: a job done from home, and one whose posting doesn't make its state clear. */
+export const REMOTE = "remote";
+export const UNCLEAR = "unclear";
+/** What a posting says about visa sponsorship; "unsaid" is one with no plain yes or no. */
+export const SAYS = ["yes", "no", "unsaid"] as const;
+export type Says = (typeof SAYS)[number];
+export const SAYS_SQL: Record<Says, string> = { yes: "sponsor = 'yes'", no: "sponsor = 'no'", unsaid: "sponsor IS NULL" };
+/** The sponsor finder's view of open jobs. */
+export const JOBS_VIEW = "jobs";
+
+/** What a search of open jobs asks for: words the title holds, a place (a state's code, REMOTE or UNCLEAR), and what the posting says. */
+export interface JobPick {
+  title?: string | null;
+  place?: string | null;
+  says?: Says | null;
+}
+
+/** The finder's address for a search, without its paging. */
+export function jobSearchParams(pick: JobPick): URLSearchParams {
+  const q = new URLSearchParams({ view: JOBS_VIEW });
+  if (pick.title) q.set("title", pick.title);
+  if (pick.place) q.set("state", pick.place);
+  if (pick.says) q.set("says", pick.says);
+  return q;
+}
+
 export interface SqlPart {
   sql: string;
   args: string[];
@@ -50,15 +76,21 @@ export const jobPlaces = (cell: unknown): JobPlace[] =>
     .map((p) => ({ ...p, place: p.place && shortPlace(p.place) }))
     .sort((a, b) => (a.place ?? "").localeCompare(b.place ?? "") || a.url.localeCompare(b.url));
 
+/** The characters read as a space in a title, so every word in it follows one. */
+const TITLE_BREAKS = /[/(),&-]/g;
+
 /** A title with its slashes, brackets, hyphens and commas as spaces, so every word in it follows one. */
 const TITLE_WORDS = "' ' || replace(replace(replace(replace(replace(title, '/', ' '), '(', ' '), '-', ' '), ',', ' '), '&', ' ')";
 
 /** A typed word as titles open one: "engineers" finds Engineer and Engineering, "secretaries" finds Secretary. */
 const stem = (word: string) => (word.length > 6 && /ies$/i.test(word) ? word.slice(0, -3) : word.length > 3 && /[^s]s$/i.test(word) ? word.slice(0, -1) : word);
 
+/** The words a typed title is matched by. */
+const typedWords = (typed: string) => typed.split(/[\s/(),&-]+/).filter(Boolean).slice(0, MAX_WORDS).map(stem);
+
 /** The typed text as one run anywhere in the title, or every typed word opening a word of it, in any order. */
 export function titleMatches(typed: string): SqlPart | null {
-  const words = typed.split(/[\s/(),&-]+/).filter(Boolean).slice(0, MAX_WORDS).map(stem);
+  const words = typedWords(typed);
   if (!words.length) return null;
   return {
     sql: `(title LIKE ? ${LIKE_ESCAPE} OR (${words.map(() => `${TITLE_WORDS} LIKE ? ${LIKE_ESCAPE}`).join(" AND ")}))`,
@@ -76,3 +108,39 @@ export const NO_SPONSOR_LINE = "A job with no line about sponsorship has a posti
 
 /** A mark in the job's own list of places: a state's code, or "remote". */
 export const placeMatches = (mark: string): SqlPart => ({ sql: `states LIKE ? ${LIKE_ESCAPE}`, args: [likeContains(`,${mark},`)] });
+
+/** A search's place as SQL: a posting that names no state is UNCLEAR. */
+export const placeSql = (place: string): SqlPart => (place === UNCLEAR ? { sql: "states = ''", args: [] } : placeMatches(place));
+
+/** LIKE folds only A to Z. */
+const foldAscii = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/** One posting's words, made ready once to be asked of many searches. */
+export interface Matchable {
+  title: string;
+  words: string;
+  states: string;
+  sponsor: "yes" | "no" | null;
+}
+export const matchable = (job: { title: string; states: string; sponsor: "yes" | "no" | null }): Matchable => ({
+  title: foldAscii(job.title),
+  words: foldAscii(` ${job.title.replace(TITLE_BREAKS, " ")}`),
+  states: foldAscii(job.states),
+  sponsor: job.sponsor,
+});
+
+/**
+ * The same rule as titleMatches, placeSql and SAYS_SQL, for one posting in memory: a night's run asks every followed
+ * search of the same new postings, so it reads them once (convex/jobFollows.ts). jobMatch.test.ts holds the two to one
+ * answer over the same titles.
+ */
+export function jobMatcher(pick: JobPick): (job: Matchable) => boolean {
+  const words = pick.title ? typedWords(pick.title).map((w) => foldAscii(` ${w}`)) : [];
+  const run = words.length ? foldAscii(pick.title!) : null;
+  const mark = pick.place && pick.place !== UNCLEAR ? foldAscii(`,${pick.place},`) : null;
+  return (job) =>
+    (run === null || job.title.includes(run) || words.every((w) => job.words.includes(w))) &&
+    (pick.place !== UNCLEAR || job.states === "") &&
+    (mark === null || job.states.includes(mark)) &&
+    (!pick.says || (pick.says === "unsaid" ? job.sponsor === null : job.sponsor === pick.says));
+}

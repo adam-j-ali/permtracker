@@ -8,6 +8,7 @@ import { shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { JobPlaceLinks } from "@/components/entities/JobPlaceLinks";
+import { FOLLOW_SEARCH_ID, JobSearchFollow, jobSearchFollowOpen } from "@/components/employers/JobSearchFollow";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
@@ -33,6 +34,8 @@ import { FinderViews, SponsorFinderFrame, SponsorFinderHead } from "./SponsorFin
  */
 
 const FIELD = `mt-1 w-full ${FIELD_BOX}`;
+/** How long the follow's switch is kept; /api/revalidate-switches drops it at once when it changes. */
+const SWITCH_SECONDS = 30 * 24 * 60 * 60;
 const CHOICES: Record<Says, string> = { yes: "Says yes", no: "Says no", unsaid: "Doesn't say plainly" };
 
 /** What a posting says about sponsorship. One that says neither has no line, which the list explains once above it. */
@@ -189,7 +192,7 @@ function Results({ f, found }: { f: OpenJobsFilters; found: OpenJobs }) {
 }
 
 export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
-  const found = await openJobs(f, easternDay());
+  const [found, followOpen] = await Promise.all([openJobs(f, easternDay()), jobSearchFollowOpen(SWITCH_SECONDS)]);
   const asked = [f.title ? `“${f.title}”` : null, f.place === REMOTE ? "remote" : f.place === UNCLEAR ? "state not clear" : f.place ? stateName(f.place) : null]
     .filter(Boolean)
     .join(", ");
@@ -219,13 +222,19 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
             job here: ask the employer before you count on it.
             {found.bySays.unsaid && (f.says ?? "unsaid") === "unsaid" ? ` ${NO_SPONSOR_LINE}` : ""}
           </p>{" "}
+          {followOpen ? (
+            <a href={`#${FOLLOW_SEARCH_ID}`} className="link mt-3 inline-flex min-h-11 items-center">
+              Get new matching jobs by email
+            </a>
+          ) : null}{" "}
           {found.jobs.length ? (
             <Results f={f} found={found} />
           ) : found.total > 0 ? (
             <Link href={openJobsHref(f, 1)} className="link mt-6 inline-flex min-h-11 items-center">
               Back to the first page
             </Link>
-          ) : null}
+          ) : null}{" "}
+          {followOpen ? <JobSearchFollow f={f} /> : null}
         </>
       )}
     </SponsorFinderFrame>
