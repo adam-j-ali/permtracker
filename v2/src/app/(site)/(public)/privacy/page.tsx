@@ -686,6 +686,12 @@ export default function PrivacyPage() {
               <li>
                 When you switch it off, or delete a case or your account, that case leaves the figures at the next
                 update, within the hour
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you leave it on, we also count the days since your I-589 was filed and show them beside the waits " +
+                    "from shared asylum timelines, on your case's page alone."}
+                </KeepWhole>
               </li>
             </ul>{" "}
 

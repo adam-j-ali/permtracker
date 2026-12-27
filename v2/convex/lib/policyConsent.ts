@@ -91,6 +91,12 @@ export const NVC_SEASONAL_VERSION = "2027-01-01";
  */
 export const PERM_REVIEWS_VERSION = "2027-01-02";
 
+/**
+ * The version whose "Your Cases in the Public Figures" first names showing the days since a person's own I-589 was filed
+ * beside the waits from shared asylum timelines.
+ */
+export const ASYLUM_WAIT_VERSION = "2027-01-03";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
@@ -112,6 +118,7 @@ const TEXTS = [
   ["INTERVIEWS_AGAIN_TEXT_LIVE", INTERVIEWS_AGAIN_VERSION],
   ["NVC_SEASONAL_TEXT_LIVE", NVC_SEASONAL_VERSION],
   ["PERM_REVIEWS_TEXT_LIVE", PERM_REVIEWS_VERSION],
+  ["ASYLUM_WAIT_TEXT_LIVE", ASYLUM_WAIT_VERSION],
 ] as const;
 
 export function signupPolicyVersion(): string {

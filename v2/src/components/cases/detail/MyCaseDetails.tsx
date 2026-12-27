@@ -1077,7 +1077,7 @@ function StepExtra({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
   return (
     <>
       <StepFacts step={step} caseData={caseData} answered={answered} />{" "}
-      {step.key === "asylum" && caseData ? <AsylumStepWaits caseData={caseData} className="mt-4" /> : null}{" "}
+      {step.key === "asylum" && caseData ? <AsylumStepWaits caseData={caseData} own className="mt-4" /> : null}{" "}
       {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {step.key === "asylum" && caseData ? <AsyleeRelativeNote caseData={caseData} today={easternDay()} open={relativeOpen && relative.on} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {asksRelative ? <SavedFactAsk uses={["relativeWindow"]} className="mt-3" /> : null}{" "}
