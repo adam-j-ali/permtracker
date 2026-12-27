@@ -29,6 +29,6 @@ it("says the estimate couldn't be loaded, only for a case waiting on DOL", () =>
 it("the bar against today says a passed likeliest day in the past", () => {
   expect(likelyLabel("2026-05-01", "2026-05-01")).toBe("Likely May 1, 2026");
   expect(likelyLabel("2026-05-01", "2026-05-02")).toBe("Was likeliest May 1, 2026");
-  const w = { started: null, from: "2026-04-01", to: "2026-06-15", likely: "2026-05-01" };
+  const w = { step: "perm" as const, started: null, from: "2026-04-01", to: "2026-06-15", likely: "2026-05-01" };
   expect(windowWords(w, windowPicture(w, "2026-06-16")!, "2026-06-16")).toMatch(/^Was likely between/);
 });

@@ -67,13 +67,19 @@ export const STAGE_WORDS: Record<ExpectedStage, string> = {
   late: "Later than expected",
 };
 
-/** What the stage counts, for beside the words: how far off the first likely day is, or how long ago the last one was. */
+/** What a likely day opens with: a case DOL's line has passed is late, and the day ahead of it is a new one, so it says "now". */
+export const likelyLead = (w: Pick<ExpectedWindow, "passed">): string => (w.passed ? "Now likely" : "Likely");
+
+/**
+ * What stands beside the words: how far off the first likely day is, how long ago the last one was, or, with a day still
+ * ahead, what makes the case late.
+ */
 export function stageDetail(w: ExpectedWindow, today: string): string | null {
   const stage = expectedStage(w, today);
   const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
   if (stage === "soon") return `First likely day in ${days(daysBetween(today, w.opens!))}`;
   if (stage === "late" && w.to < today) return `${days(daysBetween(w.to, today))} past the last likely day`;
-  return null;
+  return stage === "late" ? "DOL is already deciding cases filed later" : null;
 }
 
 /** A sentence with its stage said first, for an email, a chat or a line with no sign beside it. */

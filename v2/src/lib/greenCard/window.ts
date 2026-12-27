@@ -6,9 +6,12 @@
 import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { daysBetween } from "@/lib/time";
 import { monthDay, shortDate } from "@convex/lib/months";
+import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 
 /** A step's likely window: days are "YYYY-MM-DD". */
 export interface StepWindow extends ExpectedWindow {
+  /** The step it ends, for the colour of the days waited (roadStepColors). */
+  step: CaseRoadStepId;
   /** The day the step started (its filing), when the case holds it. */
   started: string | null;
   /** What happened that day, when it wasn't a filing ("Sent"). */
@@ -44,6 +47,15 @@ export function waitedWords(days: number): string {
   if (days >= 60) return `${Math.round(days / 30.44)} months`;
   if (days >= 21) return `${Math.round(days / 7)} weeks`;
   return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/**
+ * "9 months so far", for inside the bar: only before the likely window opens and with the room for it. From then on the
+ * days waited run under the window, so it's left to the words beside the bar.
+ */
+export function waitedInBar(w: StepWindow, pic: WindowPicture, today: string): string | null {
+  if (!w.started || pic.where !== "before" || pic.today < PAST_SHARE) return null;
+  return `${waitedWords(daysBetween(w.started, today))} so far`;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

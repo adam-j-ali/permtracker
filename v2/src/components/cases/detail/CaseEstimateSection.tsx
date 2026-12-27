@@ -51,8 +51,8 @@ import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { longWait, waitingSince } from "@/lib/greenCard/answer";
-import { permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
-import { waitedWords, windowPicture } from "@/lib/greenCard/window";
+import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
+import { waitedInBar, waitedWords, windowPicture } from "@/lib/greenCard/window";
 import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -173,6 +173,7 @@ function WatchToggle({ caseId, enabled }: { caseId: Id<"cases">; enabled: boolea
  * How long it's been and how long is left are said under it.
  */
 function DecisionBar({
+  step,
   filed,
   date,
   earliest,
@@ -180,6 +181,7 @@ function DecisionBar({
   expected,
   today,
 }: {
+  step: "perm" | "pwd";
   filed: string;
   date: string;
   earliest: string | null;
@@ -193,15 +195,16 @@ function DecisionBar({
   const toGo = daysBetween(today, date);
   const left = toGo > 0 ? `about ${int(toGo)} ${toGo === 1 ? "day" : "days"} to go` : `${to < today ? "was expected" : "likely"} by ${day(to)}`;
 
-  const w = { ...expected, started: filed, from, to, likely: date };
+  const w = { ...expected, step, started: filed, from, to, likely: date };
+  const pic = windowPicture(w, today);
   const alone = `${left.charAt(0).toUpperCase()}${left.slice(1)}`;
   const both = gone > 0 ? `${waitedWords(gone)} so far, ${left}` : alone;
   return (
     <div className="@container min-w-0">
       <WindowBar w={w} today={today} />{" "}
       <p className="mt-1 text-sm text-muted-foreground">
-        {/* A squeezed bar prints how long it's been inside itself once it's wide enough, so the line doesn't. */}
-        {windowPicture(w, today)?.squeezed ? (
+        {/* A bar with the room prints how long it's been inside itself once it's wide enough, so the line doesn't. */}
+        {pic && waitedInBar(w, pic, today) ? (
           <>
             <span className="@md:hidden">{both}</span>{" "}
             <span className="hidden @md:inline">{alone}</span>
@@ -226,7 +229,7 @@ export function DateLead({ date, earliest, latest, expected, caption, today }: {
   const range = over || due ? null : earliest && latest ? (earliest <= today ? `By ${day(latest)}` : `${day(earliest, earliest.slice(0, 4) !== latest.slice(0, 4))} to ${day(latest)}`) : null;
   return (
     <div className="min-w-0">
-      <p className="text-sm text-muted-foreground">{over ? "Was likely by" : due && last > date ? "Likely by" : "Around"}</p>{" "}
+      <p className="text-sm text-muted-foreground">{over ? "Was likely by" : due && last > date ? "Likely by" : expected.passed ? `${likelyLead(expected)} around` : "Around"}</p>{" "}
       <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{day(over || due ? last : date)}</p>{" "}
       <ExpectedSign w={expected} today={today} className="mt-2" />{" "}
       {range ? (
@@ -375,6 +378,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             today={today}
           />{" "}
           <DecisionBar
+            step="perm"
             filed={result.filingDate}
             date={est.estimatedDate}
             earliest={est.earliestDate}
@@ -425,6 +429,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             today={today}
           />{" "}
           <DecisionBar
+            step="pwd"
             filed={result.step === "pwd" ? result.filingDate : today}
             date={pwd.date}
             earliest={pwd.earliest}

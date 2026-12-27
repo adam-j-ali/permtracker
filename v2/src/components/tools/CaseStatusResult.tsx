@@ -81,7 +81,7 @@ import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress"
 import { caseStatusTint, statusVerdict } from "@/lib/statusTone";
 import { FRONT_DONE_PCT, type StatusCount } from "@/lib/liveQueue";
 import { getStatusMeaning, KIND_LABEL } from "@/lib/permStatus";
-import { permExpected } from "@convex/lib/expectedStage";
+import { likelyLead, permExpected } from "@convex/lib/expectedStage";
 import { statusAnchor } from "@/lib/statusDictionary";
 import { hasStagePage, stageSlug } from "@/components/rfi/stageMeta";
 import { isApproval } from "@/lib/caseStatusVocabulary";
@@ -672,7 +672,7 @@ function Answer({
           />
         ) : !isFinal && estimate?.kind === "date" ? (
           <AnswerDate
-            label={estimate.passed ? "Now likely decided around" : undefined}
+            label={`${likelyLead(estimate)} decided around`}
             date={formatAsOf(estimate.estimatedDate) ?? estimate.estimatedDate}
             near={{ w: permExpected(estimate), today }}
             progress={progress}

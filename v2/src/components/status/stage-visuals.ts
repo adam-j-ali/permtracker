@@ -9,7 +9,7 @@
  * (6.0:1), black on the complete green (9.8:1). A family case's I-130: white
  * on the orange (5.2:1).
  */
-import { ownKindTag } from "@convex/lib/road/caseRoadView";
+import { ownKindTag, type CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import {
   MegaphoneIcon,
   MoneyIcon,
@@ -139,8 +139,25 @@ export const WORK_VISA_COLORS = {
   border: "border-stage-work-visa",
 } as const;
 
-/** A road with no I-485 (asylum, TPS and the rest), named by its kind in the page's ink. */
+/** A road with no I-485 (asylum, TPS and the rest), named by its kind in the page's ink, and a step that's no stage. */
 const OWN_KIND_COLORS = { fill: "bg-foreground", onFill: "text-background", ink: "text-foreground", border: "border-foreground" } as const;
+
+/** The road's steps that are a stage of a case. */
+const STEP_STAGE: Partial<Record<string, CaseStatus>> = {
+  pwd: "pwd",
+  recruitment: "recruitment",
+  perm: "eta9089",
+  i130: "i130",
+  i140: "i140",
+  i485: "i485",
+  consular: "consular",
+} satisfies Partial<Record<CaseRoadStepId, CaseStatus>>;
+
+/** A road step's own fill and what reads on it: its stage's, or the page's ink on a step that's no stage (the Visa Bulletin, asylum, TPS). */
+export function roadStepColors(step: string): Pick<StageVisual, "fill" | "onFill"> {
+  const stage = STEP_STAGE[step];
+  return stage ? STAGE_VISUALS[stage] : OWN_KIND_COLORS;
+}
 
 /**
  * The visual a case's tab or chip shows: its stage for a green card case, or its kind for a case with no such stage: an

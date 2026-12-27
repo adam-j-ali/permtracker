@@ -5,6 +5,7 @@
  */
 import { dayNumber, daysBetween } from "@convex/lib/time";
 import type { RoadWindow } from "@/lib/caseRoadView";
+import { likelyLead } from "@convex/lib/expectedStage";
 import { NVC_REACHES } from "@/lib/nvcOwnDay";
 
 import { SPAN, type PathEvent, type PathStep, type TimelinePath } from "./timeline";
@@ -114,7 +115,7 @@ function stopsOf(past: readonly PathEvent[], from: string, to: string, filled: n
 
 /** What the end of an open leg is called: the estimate's own words, or the day it is. */
 export const likelyWords = (w: RoadWindow, today: string): string =>
-  w.basis === "nvc" ? NVC_REACHES : w.to < today ? "Was likely" : "Likely decided";
+  w.basis === "nvc" ? NVC_REACHES : w.to < today ? "Was likely" : `${likelyLead(w)} decided`;
 
 export interface StepDays {
   key: string;
