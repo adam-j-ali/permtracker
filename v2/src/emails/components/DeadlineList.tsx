@@ -5,7 +5,8 @@
  */
 import { Section, Text } from "react-email";
 
-import { formatDateForDisplay, formatRelativeDays, type DigestDeadline } from "../../../convex/lib/digestHelpers";
+import { formatDateForDisplay, type DigestDeadline } from "../../../convex/lib/digestHelpers";
+import { formatRelativeDays } from "../../../convex/lib/time";
 import type { HeroTint } from "./EmailHero";
 import { ItemList, Para, PartTitle } from "./EmailParts";
 import { SANS_STACK } from "./fonts";

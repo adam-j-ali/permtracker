@@ -103,7 +103,7 @@ describe("a Monday with reminders due", () => {
 
     expect(resend.mail).toHaveLength(1);
     const { subject, html } = resend.mail[0]!;
-    expect(subject).toBe("2 PERM deadlines need your attention, and your weekly case summary");
+    expect(subject).toBe("2 deadlines need your attention, and your weekly case summary");
     expect(html.indexOf("Your reminders today (2)")).toBeGreaterThan(-1);
     expect(html.indexOf("Your reminders today (2)")).toBeLessThan(html.indexOf("Active cases"));
     // The thirty-day reminder is past the summary's two weeks: it's in the email only because the reminders are.

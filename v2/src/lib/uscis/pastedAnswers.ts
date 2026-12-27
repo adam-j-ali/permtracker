@@ -172,7 +172,7 @@ export function splitAnswers(source: Pick<PasteSource, "name" | "text">): SplitS
   return { answers, rest: rest + text.slice(from) };
 }
 
-const SIGNED_OUT = /unauthori[sz]ed|unauthenticated|not authenticated|forbidden|session (?:has )?(?:expired|timed out)|sign ?in to (?:your|access)|log ?in to (?:your|access)|please (?:sign|log) ?in|myaccount\.uscis\.gov\/sign|(?:status|code|http|error)\W{0,6}40[13]\b/i;
+const SIGNED_OUT = /unauthori[sz]ed|unauthenticated|not authenticated|forbidden|session (?:has )?(?:expired|timed out)|sign ?in to (?:your|access)|log ?in to (?:your|access)|please (?:sign|log) ?in|myaccount\.uscis\.gov\/sign|<title>[^<]{0,80}\b(?:sign|log) ?in\b|forgot (?:your )?password|(?:status|code|http|error)\W{0,6}40[13]\b/i;
 const NOTHING_THERE = /not found|no (?:case|record|data)|does ?n.t exist|invalid receipt|(?:status|code|http|error)\W{0,6}404\b/i;
 /** An answer's `data`, when it's there and empty: USCIS had nothing for that case. */
 function emptyData(value: unknown): boolean {
