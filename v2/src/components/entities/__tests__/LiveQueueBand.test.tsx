@@ -134,13 +134,14 @@ describe("LiveQueueBand", () => {
     expect(row.textContent).toMatch(/Analyst Review 96% 1,700$/);
   });
 
-  it("joins the seventh stage and after into one part, so the ring still adds up to every case waiting", () => {
+  it("joins the smallest stages past five into one part, so the ring still adds up to every case waiting", () => {
     const stages = ["ANALYST REVIEW", "RFI ISSUED", "APPLICATION ON HOLD", "AUDIT REVIEW", "SUPERVISED RECRUITMENT", "BALCA APPEALS", "NRM ISSUED"].map((status, i) => ({ status, n: 100 - i }));
     const waiting = stages.reduce((n, s) => n + s.n, 0);
     const { container } = render(<LiveQueueBand pending={pending({ pending: waiting, tracked: waiting, stages })} subject="sponsor" asOf="2026-08-26" />);
-    expect(container.querySelectorAll("svg path[data-tip]")).toHaveLength(6);
-    expect(screen.getByText("2 other stages")).toBeInTheDocument();
-    expect(screen.getByText("189")).toBeInTheDocument();
+    expect(container.querySelectorAll("svg path[data-tip]")).toHaveLength(5);
+    expect(screen.getByText("3 other stages")).toBeInTheDocument();
+    expect(screen.getByText("285")).toBeInTheDocument();
+    expect(screen.getByText(/BALCA Appeals 95/i)).toBeInTheDocument();
   });
 
   it("never sets a total beside the waiting count to subtract from", () => {

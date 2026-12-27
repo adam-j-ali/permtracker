@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { linePath, twoPlaces } from "@/components/data/linePath";
 import { formatCompact, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -126,24 +127,8 @@ function edgeOf(at: number, count: number): "left" | "right" | null {
   return x < 0.1 ? "left" : x > 0.9 ? "right" : null;
 }
 
-/** A share of the chart's height, to two places: more digits are page weight nobody can see. */
-const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
-
-/** The line through the periods that have a value, over the middle of each one's slot; a gap breaks it. */
-function linePath(columns: readonly Column[], top: number): string {
-  let pen = false;
-  return columns
-    .flatMap((c, i) => {
-      if (c.gap) {
-        pen = false;
-        return [];
-      }
-      const at = `${pen ? "L" : "M"}${Math.round(((i + 0.5) / columns.length) * 10_000) / 100} ${Math.round((1 - c.value / top) * 10_000) / 100}`;
-      pen = true;
-      return [at];
-    })
-    .join(" ");
-}
+/** A share of the chart's height. */
+const pct = (n: number) => `${twoPlaces(n)}%`;
 
 export function ColumnChart({
   columns,
@@ -282,7 +267,7 @@ export function ColumnChart({
             ))}{" "}
         {line ? (
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible text-data-info-ink">
-            <path d={linePath(columns, top)} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <path d={linePath(columns.map((c, i) => (c.gap ? null : { x: ((i + 0.5) / columns.length) * 100, y: (1 - c.value / top) * 100 })))} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
         ) : null}{" "}
         <div

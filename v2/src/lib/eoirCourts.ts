@@ -135,6 +135,9 @@ export const OUTCOMES: readonly { key: OutcomeKey; label: string; tone: string }
   { key: "other", label: "Other", tone: "bg-chart-orange" },
 ];
 
+/** The two ways the person was granted something, counted together where a line or a chart says how many were. */
+export const RELIEF_OR_PROTECTION: ReadonlySet<OutcomeKey> = new Set(["relief", "protection"]);
+
 const STATE_CODE = /^[A-Z]{2}$/;
 const NOT_A_COURT = new Set(["", "TST"]);
 

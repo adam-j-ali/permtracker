@@ -12,9 +12,9 @@
  * A link carries the road kind alone (its basis and path), never a case number, a receipt number or a name.
  */
 
-import { AFTER_CARD_FORMS, AFTER_CARD_TIMELINES_OPEN } from "./afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "./asylumTimeline";
 import { ROUTES, type Basis, type RouteId } from "./communityTimeline";
+import { openForms } from "./formTimeline";
 import { caseBasisOf, greenCardPathOf, type CaseBasis, type GreenCardFields } from "./perm/greenCard";
 import { isCaseType, type CaseType } from "./perm/workVisa";
 
@@ -71,10 +71,10 @@ export const SHARE_PAGE = "/green-card-timelines";
 export const SHARE_ANCHOR = "share";
 
 /**
- * An asylum timeline, an I-751 or an N-400 is never filled from a saved case by its road, so SHARE_ROADS gives it none. A
+ * An asylum timeline, or a form shared on its own, is never filled from a saved case by its road, so SHARE_ROADS gives it none. A
  * person's own asylum case fills the form only with what they tick (src/components/cases/detail/AsylumTimelineShare.tsx).
  */
-const bases = (): readonly Basis[] => ["employment", "family", ...(ASYLUM_TIMELINES_OPEN ? (["asylum"] as const) : []), ...(AFTER_CARD_TIMELINES_OPEN ? AFTER_CARD_FORMS.map((f) => f.id) : [])];
+const bases = (): readonly Basis[] => ["employment", "family", ...(ASYLUM_TIMELINES_OPEN ? (["asylum"] as const) : []), ...openForms().map((f) => f.id)];
 const ROUTE_IDS: readonly string[] = ROUTES.map((r) => r.id);
 
 /** A road as the link's `road` value ("employment", "family-consular", "adjustment"), or "" for none. */

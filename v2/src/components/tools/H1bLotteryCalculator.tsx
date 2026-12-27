@@ -368,9 +368,9 @@ export function H1bLotteryCalculator() {
                   label={`DHS's estimated chance at level ${assigned.level}: ${odds.percent.toFixed(1)}%`}
                   tip={`Level ${assigned.level}\n${odds.percent.toFixed(1)}% estimated chance\n${WEIGHTED_ESTIMATE.randomPercent}% under the old random draw`}
                 >
-                  <RingFigure figure={`${odds.percent.toFixed(1)}%`} words="chance" />
+                  <RingFigure figure={odds.percent.toFixed(1)} words="in 100" />
                 </Gauge>{" "}
-                <p className="min-w-0 flex-1 basis-36 text-base leading-snug">Against {WEIGHTED_ESTIMATE.randomPercent}% for everyone under the old random draw (the dashed line below).</p>
+                <p className="min-w-0 flex-1 basis-36 text-base leading-snug">{`${odds.percent.toFixed(1)}%, against ${WEIGHTED_ESTIMATE.randomPercent}% for everyone under the old random draw (the dashed line below).`}</p>
               </div>
             </div>
           </div>{" "}

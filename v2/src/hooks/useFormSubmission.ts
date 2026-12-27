@@ -28,7 +28,6 @@ import type { Id } from "@convex/_generated/dataModel";
 import {
   validateCaseForm,
   stripIncompleteRecruitmentEntries,
-  getFieldLabel,
   type CaseFormData,
 } from "@/lib/forms/case-form-schema";
 import {
@@ -54,8 +53,8 @@ export interface UseFormSubmissionProps {
   setLegacyErrors: (errors: Record<string, string>, by?: "form" | "server") => void;
   setWarnings: (warnings: Record<string, string>) => void;
   setShowErrorSummary: (show: boolean) => void;
-  /** After what's wrong is on the form: a page brings it into view. */
-  onRefused: () => void;
+  /** After what's wrong is on the form: a page brings it into view. It's given the fields at fault. */
+  onRefused: (fields: readonly string[]) => void;
   /** Said once an edit is saved. */
   savedMessage?: string;
   clearAllErrors: () => void;
@@ -119,20 +118,6 @@ export function useFormSubmission({
         setWarnings(errorsToFieldMap(result.warnings));
         setShowErrorSummary(true);
 
-        // Build informative toast message with field labels
-        const labeledErrors = result.errors.map((e) => {
-          const label = getFieldLabel(e.field, currentFormData);
-          return `${label}: ${e.message}`;
-        });
-        const errorMessages = labeledErrors.slice(0, 3);
-        const remainingCount = result.errors.length - 3;
-        const toastMessage =
-          result.errors.length === 1
-            ? errorMessages[0]!
-            : `${errorMessages.join("; ")}${remainingCount > 0 ? ` (+${remainingCount} more)` : ""}`;
-
-        toast.error(`Check the form. ${toastMessage}`, { duration: 5000 });
-
         // A validation failure is the form doing its job, not a fault, so it
         // is a breadcrumb and a PostHog event, never a Sentry issue (it had
         // made four: 28, 1B, 45, 30). Field NAMES only: the values are a
@@ -147,7 +132,7 @@ export function useFormSubmission({
           fields,
         });
 
-        onRefused();
+        onRefused(fields);
         return;
       }
 
@@ -223,12 +208,7 @@ export function useFormSubmission({
           setShowErrorSummary(true);
           setDateServerErrors(errorMap);
 
-          const errorSummary = serverErrors
-            .slice(0, 3)
-            .map((e) => e.message)
-            .join("; ");
-          toast.error(`Check the form. ${errorSummary}`, { duration: 5000 });
-          onRefused();
+          onRefused(serverErrors.map((e) => e.field));
         } else {
           // Non-validation errors (network, permission, generic) - clear error state
           // so the user can retry immediately

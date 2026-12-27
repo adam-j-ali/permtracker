@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
-import { groundColor, RingChart, RingFigure } from "@/components/data/RingChart";
+import { groundColor, joinSmallest, RingChart, RingFigure } from "@/components/data/RingChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { MonthDays, type WageDayTally } from "@/components/queue/MonthDays";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -129,7 +129,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
             className="mt-5 max-w-2xl"
             label={`PERM wage requests filed in ${label}, by how they stand`}
             shares
-            parts={parts.map(({ key, name, n, tone }) => ({ key, label: name, value: n, color: groundColor(tone) }))}
+            parts={joinSmallest(parts.map(({ key, name, n, tone }) => ({ key, label: name, value: n, color: groundColor(tone) })), "statuses")}
           >
             <RingFigure figure={formatInt(total)} words="requests" />
           </RingChart>{" "}

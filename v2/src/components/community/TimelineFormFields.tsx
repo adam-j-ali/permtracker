@@ -66,7 +66,7 @@ import {
   CONSULATE_OPEN,
   tellsNvcRow,
 } from "@/lib/communityTimeline";
-import { AFTER_CARD_OFFICE_NAMED_AT, AFTER_CARD_OFFICE_OPEN, tellsAfterCardOffice } from "@convex/lib/afterCardTimeline";
+import { formTimeline, ROW_NAMES_AT, tellsFormOffice } from "@convex/lib/formTimeline";
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -968,14 +968,17 @@ export function RowSays({ form }: { form: TimelineInput }) {
       {CONSULATE_OPEN && form.route === "consular" && form.consulate ? (
         <p className={line}>{`${listed} names your consulate only once at least ${CONSULATE_NAMED_AT} listed timelines name it.`}</p>
       ) : null}{" "}
-      {tellsAfterCardOffice(form, AFTER_CARD_OFFICE_OPEN) ? (
-        <p data-row-says="office" className={line}>{`${listed} names the office only once at least ${AFTER_CARD_OFFICE_NAMED_AT} listed timelines name it.`}</p>
+      {tellsFormOffice(form) ? (
+        <p data-row-says="office" className={line}>{`${listed} names the office only once at least ${ROW_NAMES_AT} listed timelines name it.`}</p>
+      ) : null}{" "}
+      {formTimeline(form.category) && form.afterRound ? (
+        <p className={line}>{`${listed} says whether it's a first request or a later one only once at least ${ROW_NAMES_AT} listed timelines say the same.`}</p>
       ) : null}
     </>
   );
 }
 
-/** `formName`: an I-751 or an N-400 shared on its own, listed on that form's page with no month (the Privacy Policy's "Timelines You Share"). */
+/** `formName`: a form shared on its own, by its number, listed on that form's page with no month (the Privacy Policy's "Timelines You Share"). */
 export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput; set: Set; kept: string; formName?: string }) {
   return (
     <div className="border-2 border-border bg-background p-4">

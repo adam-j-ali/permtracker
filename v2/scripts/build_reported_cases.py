@@ -501,18 +501,33 @@ def fact_record(row: dict) -> dict | None:
                       "as_of": _et_day(row.get("updatedAt")), **facts(f)})
 
 
-def after_card_record(row: dict) -> dict | None:
-    """An I-751 or an N-400 shared on its own (Convex's exportAfterCard), as a merge record: it counts in that form's figures
+def _own_steps(form: str, row: dict, **more) -> dict:
+    """The days every form shared on its own has, under that form's fields, and what else it holds."""
+    return {f"{form}_filed": row.get("filedOn"), f"{form}_biometrics": row.get("biometricsOn"), f"{form}_approved": row.get("approvedOn"),
+            f"{form}_denied": row.get("deniedOn"), **more}
+
+
+#: Each form shared on its own (convex/lib/formTimeline.ts FORM_TIMELINES), as the merge names what it holds. A re-registration's
+#: work permit counts as a renewal: USCIS decides it with the whole TPS case.
+SHARED_FORMS = {
+    "i751": lambda r: _own_steps("i751", r, i751_interview=r.get("interviewOn")),
+    "n400": lambda r: _own_steps("n400", r, n400_interview=r.get("interviewOn"), n400_oath=r.get("oathOn")),
+    "tps": lambda r: _own_steps("i821", r, i821_rfe=r.get("rfeOn"), i821_round=r.get("round"), tps_country=r.get("country"),
+                                ead_tps_filed=r.get("permitFiledOn"), ead_tps_approved=r.get("permitApprovedOn"),
+                                ead_tps_round=r.get("round")),
+    "daca": lambda r: _own_steps("i821d", r, i821d_rfe=r.get("rfeOn"), i821d_round=r.get("round"), i821d_ead=r.get("permitApprovedOn")),
+}
+
+
+def form_record(row: dict) -> dict | None:
+    """A form shared on its own (Convex's exportForms), as a merge record: it counts in that form's figures
     and is never listed. Papers alone (PAPER_DATES), so no green card figure counts it. A source of its own, so the merge can
     see that the same I-751 also sits beside someone's green card timeline or in a saved case, and count it once."""
-    form = row.get("form")
-    if form not in ("i751", "n400"):
+    held = SHARED_FORMS.get(row.get("form"))
+    if held is None:
         return None
     return _no_empty({"source": "after-card", "key": str(row["id"]), "checked": True, "shows": False,
-                      "as_of": _et_day(row.get("updatedAt")), f"{form}_filed": row.get("filedOn"),
-                      f"{form}_biometrics": row.get("biometricsOn"), f"{form}_interview": row.get("interviewOn"),
-                      f"{form}_approved": row.get("approvedOn"), f"{form}_denied": row.get("deniedOn"),
-                      **({"n400_oath": row.get("oathOn")} if form == "n400" else {})})
+                      "as_of": _et_day(row.get("updatedAt")), **held(row)})
 
 
 def app_record(row: dict) -> dict | None:
@@ -604,7 +619,7 @@ def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
     """Merge every source's rows. `sources`: "sheets", "visastats" and "posts", each a list of stored rows."""
     makers = {"sheets": sheet_record, "visastats": visastats_record, "posts": post_record,
               "timelines": timeline_record, "consular": consular_record, "app": app_record,
-              "after_card": after_card_record}
+              "after_card": form_record}
     records, left_out = [], 0
     for name, rows in sources.items():
         for row in rows:
@@ -683,7 +698,7 @@ def export_lists(doc: dict) -> dict[str, list[dict]]:
         out["details"] = doc["details"]
     if "asylum" in doc:  # shared asylum timelines as day counts, for their totals only; sent only while they're open
         out["asylum"] = doc["asylum"]
-    if "afterCard" in doc:  # an I-751 or an N-400 shared on its own; sent only while they're open
+    if "afterCard" in doc:  # the forms shared on their own, an I-751 or an N-400 first; sent only while one is open
         out["after_card"] = doc["afterCard"]
     for name, rows in out.items():
         if not isinstance(rows, list):

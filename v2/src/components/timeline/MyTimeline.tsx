@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
-import { RingChart } from "@/components/data/RingChart";
+import { joinSmallest, RingChart } from "@/components/data/RingChart";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
@@ -422,7 +422,7 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
             <RingChart
               label="Where your days went, by step"
               say={dayCount}
-              parts={parts.map((p) => ({ key: p.key, label: p.label, value: p.days, color: colorOf(p.key), rest: p.between }))}
+              parts={joinSmallest(parts.map((p) => ({ key: p.key, label: p.label, value: p.days, color: colorOf(p.key), rest: p.between })), "parts", dayCount)}
             >
               <span className="font-heading text-3xl font-bold leading-none tabular-nums">{total.toLocaleString("en-US")}</span>{" "}
               <span className="mt-1 text-sm leading-tight text-soft">{`${total === 1 ? "day" : "days"} ${glance.finished ? "in all" : "so far"}`}</span>

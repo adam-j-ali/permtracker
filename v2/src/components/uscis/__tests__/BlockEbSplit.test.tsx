@@ -32,7 +32,7 @@ describe("BlockEbSplit", () => {
     expect(text).toContain("never for one case");
     expect(text).toContain("national interest waiver and EB-1A cases");
     const parts = [...container.querySelectorAll("li")].map((li) => li.textContent);
-    expect(parts.map((part) => part?.match(/\d+%$/)?.[0])).toEqual(["76%", "22%", "2%"]);
+    expect(parts.map((part) => part?.match(/\d+%/)?.[0])).toEqual(["76%", "22%", "2%"]);
     expect(container.querySelectorAll("svg path[data-tip]")).toHaveLength(3);
     expect(getByRole("link", { name: /USCIS's own figures by field office/ }).getAttribute("href")).toBe("/i485-by-field-office");
   });

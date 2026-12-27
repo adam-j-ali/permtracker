@@ -120,6 +120,7 @@ const RULES: readonly Rule[] = [
       "src/lib/road.ts",
       "src/lib/__tests__/road.test.ts",
       "src/lib/__tests__/journey.test.ts",
+      "src/lib/myCase/__tests__/road.test.ts",
       "src/components/tools/planner/__tests__/GreenCardPlanner.test.tsx",
     ],
     copy: /"Wage request"[\s,|]*"Recruitment"|["']pwd["'],\s*["']recruitment["'],\s*["']perm["']|\bpwd:\s*["']The wage request["']/,

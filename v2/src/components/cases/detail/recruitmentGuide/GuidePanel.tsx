@@ -126,6 +126,8 @@ export function GuidePanel({
   const before = GUIDE_PAGES[index - 1];
   const body = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  /** The box to put the cursor in once its page is drawn. */
+  const goingTo = useRef<string | null>(null);
 
   const state = useCaseFormState({
     mode: "edit",
@@ -133,7 +135,11 @@ export function GuidePanel({
     caseId,
     initialData: useMemo(() => storedCaseValues(caseData), [caseData]),
     onSuccess: () => (next ? onOpen(next.key) : onClose()),
-    onRefused: () => body.current?.scrollTo({ top: 0 }),
+    onRefused: (wrong) => {
+      const here = wrong.find((field) => guidePageOf(field)?.key === at);
+      if (here) focusField(here);
+      else body.current?.scrollTo({ top: 0 });
+    },
     savedMessage: "Saved",
     leavesOnSave: false,
   });
@@ -145,8 +151,11 @@ export function GuidePanel({
   // Closed for good: nothing is left to ask about.
   useEffect(() => () => onUnsaved(false), [onUnsaved]);
 
-  // A new page starts at its top with its name read out.
+  // A new page starts at its top with its name read out, or at the box someone was sent to.
   useEffect(() => {
+    const field = goingTo.current;
+    goingTo.current = null;
+    if (field && focusField(field)) return;
     body.current?.scrollTo({ top: 0 });
     title.current?.focus({ preventScroll: true });
   }, [at]);
@@ -161,10 +170,14 @@ export function GuidePanel({
       });
       return;
     }
-    if (its.key !== at) onOpen(its.key);
-    requestAnimationFrame(() => focusField(field));
+    if (its.key === at) return void focusField(field);
+    goingTo.current = field;
+    onOpen(its.key);
   };
 
+  // What's wrong on this page is said at its own box; the list is for what's wrong elsewhere.
+  const wrongElsewhere = Object.fromEntries(Object.entries(fields.errors).filter(([field]) => guidePageOf(field)?.key !== at));
+  const elsewhereCount = Object.keys(wrongElsewhere).length;
   const filled = page.fields.some((field) => holds(fields.formData[field]));
   const forward = unsaved.isDirty ? (next ? "Save and next" : "Save") : !next ? "Done" : filled ? "Next" : "Skip";
   const submit = (event: FormEvent) => {
@@ -224,8 +237,10 @@ export function GuidePanel({
                 ) : null}{" "}
                 {problems.shown && problems.count > 0 ? (
                   <div className="mt-5 space-y-2">
-                    <ErrorSummary errors={fields.errors} errorCount={problems.count} rfeEntries={fields.formData.rfeEntries} onDismiss={() => problems.show(false)} onFieldClick={goToField} />{" "}
-                    <Button type="button" variant="ghost" onClick={save.undoUnsaved}>
+                    {elsewhereCount > 0 ? (
+                      <ErrorSummary errors={wrongElsewhere} errorCount={elsewhereCount} rfeEntries={fields.formData.rfeEntries} onDismiss={() => problems.show(false)} onFieldClick={goToField} />
+                    ) : null}{" "}
+                    <Button type="button" variant="outline" onClick={save.undoUnsaved}>
                       Put back what was saved
                     </Button>
                   </div>

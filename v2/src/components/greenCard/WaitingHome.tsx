@@ -262,8 +262,8 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
   // The same three steps the journey map draws (h1bSteps).
   const steps = h1bSteps(c, today).map((st) => ({ key: st.key, name: st.name, note: st.note, done: st.state === "done", now: st.state === "now" }));
   const at = steps.findIndex((s) => s.now);
-  const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
-  const daysLeft = limit ? Math.max(0, daysBetween(today, limit)) : 0;
+  // The limit's days, its first and last counted, and the ones used, today counted: used and left add up to them.
+  const six = first && limit ? { end: limit, days: daysBetween(first, limit) + 1, used: Math.max(0, daysBetween(first, today) + 1), left: Math.max(0, daysBetween(today, limit)) } : null;
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
       {compact ? null : <CardPicture name={at >= 0 ? stepPicture(steps[at]!) : "passport"} />}{" "}
@@ -311,21 +311,18 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
           </p>{" "}
         </Fragment>
       ))}{" "}
-      {limit ? (
+      {six ? (
         <div className="mt-6 flex flex-col gap-x-7 gap-y-4 sm:flex-row sm:items-center">
-          {used !== null ? (
-            <>
-              <Gauge className="shrink-0" share={used} label={`Your six years in H-1B status: ${dayCount(daysLeft)} left`} tip={`Six years in H-1B status\n${dayCount(daysLeft)} left\nThe limit ends ${longDate(limit)}`}>
-                <RingFigure figure={formatInt(daysLeft)} words={daysLeft === 1 ? "day left" : "days left"} />
-              </Gauge>{" "}
-            </>
-          ) : null}
+          <Gauge className="shrink-0" share={six.used / six.days} label={`Your six years in H-1B status: ${formatInt(six.used)} of ${dayCount(six.days)}`} tip={`Six years in H-1B status\n${dayCount(six.left)} left\nThe limit ends ${longDate(six.end)}`}>
+            <RingFigure figure={formatInt(six.used)} words={`of ${dayCount(six.days)}`} />
+          </Gauge>{" "}
           <p className="min-w-0 text-base">
-            <span className="block font-semibold">
-              <KeepWhole>{`The six-year limit ends ${longDate(limit)}`}</KeepWhole>
+            <span className="block font-semibold">{`${dayCount(six.left)} left`}</span>{" "}
+            <span className="block">
+              <KeepWhole>{`The six-year limit ends ${longDate(six.end)}`}</KeepWhole>
             </span>{" "}
             <span className="block text-sm text-muted-foreground">
-              <KeepWhole>{recaptured > 0 ? `with ${recaptured} days recaptured` : "from your first day in H-1B status"}</KeepWhole>
+              <KeepWhole>{recaptured > 0 ? `with ${recaptured} days recaptured` : "counted from your first day in H-1B status"}</KeepWhole>
             </span>
           </p>
         </div>

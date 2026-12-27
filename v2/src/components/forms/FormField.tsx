@@ -181,11 +181,7 @@ export function FormField({
           data-slot="hint"
           className={cn(
             "text-sm transition-colors duration-200",
-            showErrorIcon
-              ? "text-destructive"
-              : showWarningIcon
-              ? "text-data-warn-ink/80"
-              : "text-muted-foreground"
+            showWarningIcon && !showErrorIcon ? "text-data-warn-ink/80" : "text-muted-foreground"
           )}
         >
           {keepWhole(shownHint)}

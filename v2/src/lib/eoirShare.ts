@@ -2,7 +2,7 @@
  * A judge's or a court's newest fiscal year as a line to share and its picture, from the same counts the page prints:
  * the decisions, how they ended, the year and the date of EOIR's file. No name beyond the one EOIR prints.
  */
-import { OUTCOMES, outcomeRows, type EoirOutcomes } from "@/lib/eoirCourts";
+import { OUTCOMES, outcomeRows, RELIEF_OR_PROTECTION, type EoirOutcomes } from "@/lib/eoirCourts";
 import { MIN_SHARE_DECISIONS } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import type { BarsSpec } from "@/lib/shareSpecs";
@@ -32,7 +32,7 @@ export function eoirShare({
   if (decisions < MIN_SHARE_DECISIONS) return null;
   const share = (n: number) => formatShare(n / decisions);
   const removed = rows.find((r) => r.key === "removal")!.n;
-  const kept = rows.filter((r) => r.key === "relief" || r.key === "protection").reduce((n, r) => n + r.n, 0);
+  const kept = rows.filter((r) => RELIEF_OR_PROTECTION.has(r.key)).reduce((n, r) => n + r.n, 0);
   return {
     line: `${subject}: ${formatInt(decisions)} decisions in removal cases in FY${fy}, ${share(removed)} ending in a removal order and ${share(kept)} in relief or protection. From EOIR's case file dated ${asOf}: ${address}`,
     picture: {

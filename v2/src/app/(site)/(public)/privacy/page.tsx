@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
@@ -938,6 +938,12 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"If you follow one country’s TPS, we keep your email address and the country, to email you when a new " +
                     "notice about that country’s TPS is recorded, until you stop"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you ask to hear when USCIS posts a new count of pending I-485s, we keep your email address and " +
+                    "email you each time USCIS posts one, until you stop."}
                 </KeepWhole>
               </li>{" "}
               <li>

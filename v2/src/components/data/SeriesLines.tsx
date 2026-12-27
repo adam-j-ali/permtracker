@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { linePath } from "@/components/data/linePath";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
@@ -174,7 +175,7 @@ export function SeriesLines({
                 {shown.map((s) => (
                   <path
                     key={s.key}
-                    d={path(points, s.key, x, y)}
+                    d={linePath(points.map((_, i) => { const v = value(i, s.key); return v === null ? null : { x: x(i), y: y(v) }; }))}
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="3"
@@ -257,23 +258,4 @@ export function SeriesLines({
       </div>
     </div>
   );
-}
-
-const two = (v: number) => Math.round(v * 100) / 100;
-
-/** The line through the dates that have a value; a date with none breaks it. */
-function path(points: readonly SeriesPoint[], key: string, x: (i: number) => number, y: (v: number) => number): string {
-  let pen = false;
-  return points
-    .flatMap((p, i) => {
-      const v = p.values[key];
-      if (v === null || v === undefined) {
-        pen = false;
-        return [];
-      }
-      const to = `${pen ? "L" : "M"}${two(x(i))} ${two(y(v))}`;
-      pen = true;
-      return [to];
-    })
-    .join(" ");
 }
