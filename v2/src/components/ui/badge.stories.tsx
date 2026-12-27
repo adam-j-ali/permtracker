@@ -9,7 +9,7 @@ const meta = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["default", "secondary", "destructive", "outline"],
+      options: ["outline", "now", "secondary", "destructive"],
     },
   },
 } satisfies Meta<typeof Badge>
@@ -28,7 +28,7 @@ export const AllVariants: Story = {
   },
   render: () => (
     <div className="flex flex-wrap gap-4">
-      <Badge>Default</Badge>
+      <Badge variant="now">Now</Badge>
       <Badge variant="secondary">Secondary</Badge>
       <Badge variant="destructive">Destructive</Badge>
       <Badge variant="outline">Outline</Badge>
@@ -122,7 +122,7 @@ export const MixedSizes: Story = {
   render: () => (
     <div className="flex flex-wrap gap-3 items-center">
       <Badge className="text-sm">Extra Small</Badge>
-      <Badge>Default</Badge>
+      <Badge variant="now">Now</Badge>
       <Badge className="text-sm px-3 py-1">Larger</Badge>
     </div>
   ),

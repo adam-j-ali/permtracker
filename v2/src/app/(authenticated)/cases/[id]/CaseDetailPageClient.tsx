@@ -707,7 +707,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               if (!label) return null;
               // Lime marks where the person is now; a road at rest takes its outcome's colour (the card received is
               // good, a TPS denial bad).
-              if (label.startsWith("Now:")) return <Badge className="font-normal">{label}</Badge>;
+              if (label.startsWith("Now:")) return <Badge variant="now" className="font-normal">{label}</Badge>;
               return (
                 <ToneBadge tone={/denied/i.test(label) ? "bad" : "good"} className="font-normal">
                   {label}
@@ -716,7 +716,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             })()
           ) : (
             <>
-              <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} />
+              <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} now />
               {/* A closed case isn't being worked on: its stage says it all, as on its card. */}
               {isClosed ? null : <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />}
             </>
@@ -724,13 +724,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           {/* While DOL has a person's own case, its status and the day it was read lead the card just under this. */}
           {caseData.liveStatus && !(mine && road === "perm" && atDol) ? <LiveStatusChip status={caseData.liveStatus} /> : null}
           {isProfessionalOccupation && road === "perm" && kind === "green-card" && !mine ? (
-            // A fact about a PERM's job for the firm running its recruitment, not where the case is now: an outline, never the lime the stage beside it wears.
-            <Badge variant="outline" className="font-normal" title="Professional occupation: the extra recruitment steps apply">
+            <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
               Professional
             </Badge>
           ) : null}
           {isSample ? (
-            <Badge variant="outline" className="border-dashed font-normal" title="Sample case. Delete it anytime">
+            <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
               Sample
             </Badge>
           ) : null}

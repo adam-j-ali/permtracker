@@ -15,14 +15,15 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-foreground bg-primary text-primary-foreground [a&]:hover:bg-primary-hover",
+        /** Where the case or the reader is now, the one meaning lime has on a chip. */
+        now: "border-foreground bg-primary text-primary-foreground [a&]:hover:bg-primary-hover",
         secondary: "border-foreground bg-muted text-foreground [a&]:hover:bg-accent",
         destructive: "border-foreground bg-destructive text-destructive-foreground [a&]:hover:bg-destructive/90",
         outline: "border-foreground bg-transparent text-foreground [a&]:hover:bg-accent",
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "outline",
     },
   }
 )
@@ -61,7 +62,7 @@ function ToneBadge({
   children: React.ReactNode
 } & Omit<React.ComponentProps<"span">, "children" | "className">) {
   return (
-    <Badge variant="outline" className={cn(TONE_FILL[tone], className)} {...props}>
+    <Badge className={cn(TONE_FILL[tone], className)} {...props}>
       {children}
     </Badge>
   )

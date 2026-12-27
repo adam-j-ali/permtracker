@@ -12,8 +12,9 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { sharedCasePath } from "@convex/lib/clientCaseLinks";
-import { formatCaseStatus } from "@convex/lib/notificationHelpers";
-import { canonicalStatus } from "@/lib/caseStatusVocabulary";
+import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
+import { CaseStageBadge } from "@/components/status/case-stage-badge";
+import type { CaseStatus } from "@/lib/perm";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { WIDGET_LIST, WidgetHeader, WidgetRow } from "@/components/dashboard/widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
@@ -22,7 +23,7 @@ export interface SharedCaseItem {
   linkId: Id<"clientCaseLinks">;
   title: string;
   positionTitle: string;
-  caseStatus: string;
+  caseStatus: CaseStatus;
   petitionForm?: string;
   liveStatus: string | null;
   sharedBy: string;
@@ -40,7 +41,7 @@ export function SharedWithYouView({ items, className }: { items: readonly Shared
               href={sharedCasePath(item.linkId)}
               title={keepWhole(item.title)}
               detail={keepWhole(`${item.positionTitle ? `${item.positionTitle}. ` : ""}Shared by ${item.sharedBy}. Read-only.`)}
-              aside={item.liveStatus ? canonicalStatus(item.liveStatus) : formatCaseStatus(item.caseStatus, item.petitionForm)}
+              aside={item.liveStatus ? <LiveStatusChip status={item.liveStatus} quiet /> : <CaseStageBadge stage={item.caseStatus} petitionForm={item.petitionForm} />}
             />
           </li>
         )} />

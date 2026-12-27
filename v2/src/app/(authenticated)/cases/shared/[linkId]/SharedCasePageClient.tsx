@@ -332,7 +332,7 @@ function SharedCase({ shared }: { shared: Shared }) {
               <span className="block truncate border-2 border-border px-3 py-1 font-mono text-sm group-hover/number:bg-primary">{dolNumber}</span>
             </a>
           ) : null}{" "}
-          <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} />{" "}
+          <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} now />{" "}
           {c.caseStatus === "closed" ? null : <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} underAudit={shown.underAudit} />}{" "}
           {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}{" "}
           <Badge className="font-normal">Read-only</Badge>
