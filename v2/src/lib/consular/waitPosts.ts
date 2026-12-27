@@ -105,9 +105,12 @@ export const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
   "Yekaterinburg": "Russia",
 };
 
-/** The ones that issued no visa in State's last 12 monthly tables (read Dec 22 2026), so they have no page here. */
+/**
+ * The ones that issued no visa of any kind in State's 12 newest monthly tables (March 2025 to February 2026, read
+ * Dec 27 2026), so they have no page here.
+ */
 const NO_VISAS_ISSUED: ReadonlySet<string> = new Set([
-  "Adana", "Bangui", "Barcelona", "Canberra", "Caracas", "Chengdu", "Copenhagen", "Damascus", "Edinburgh", "Fukuoka",
+  "Adana", "Bangui", "Barcelona", "Canberra", "Caracas", "Chengdu", "Damascus", "Edinburgh", "Fukuoka",
   "Kaohsiung", "Lahore", "Marseille", "Mexicali Tpf", "Minsk", "Ponta Delgada", "Pretoria", "Sanaa", "Sapporo",
   "St Georges", "St Petersburg", "Tripoli", "Vladivostok", "Yekaterinburg",
 ]);
