@@ -4,6 +4,7 @@ import { addDaysToISO } from "@convex/lib/dateValidation";
 import { PERSONAL_ONLY_FIELDS } from "@convex/lib/perm/greenCard";
 import { buildFullCasesCSV, buildFullCasesJSON, type FullCaseData } from "@/lib/export/caseExport";
 import { parseCaseImportFile } from "../caseImport";
+import { fieldForHeader } from "../csvImport";
 import { toImportCaseArgs } from "../importArgs";
 
 /**
@@ -126,6 +127,26 @@ describe("an export read back through the import", () => {
       .filter((k) => !SERVER_WORKS_OUT.has(k) && exported[k] !== undefined)
       .filter((k) => JSON.stringify(args[k]) !== JSON.stringify(exported[k]));
     expect(lost).toEqual([]);
+  });
+
+  it("reads every column of its spreadsheet back, a degree job's extra steps with their days among them", async () => {
+    const held = {
+      pwdRfiReceivedDate: "2025-09-20",
+      pwdRfiDueDate: "2025-09-27",
+      pwdRfiSubmittedDate: "2025-09-24",
+      eta9089AuditDueDate: "2026-05-31",
+      eta9089AuditResponseDate: "2026-05-20",
+      additionalRecruitmentMethods: [
+        { method: "job_fair", date: "2026-02-01", description: "Campus fair" },
+        { method: "job_website_ad", date: "", description: "", startDate: "2026-01-12", endDate: "2026-02-10" },
+        { method: "radio_ad", date: "2026-01-20", description: "", subEntries: [{ date: "2026-01-20" }, { date: "2026-01-27", description: "Morning" }] },
+      ],
+    };
+    const csv = buildFullCasesCSV([{ ...FULL, ...held }]);
+    const lost = csv.split("\n")[0]!.split(",").filter((column) => !["_id", "createdAt", "updatedAt"].includes(column) && !fieldForHeader(column));
+    expect(lost).toEqual([]);
+    const parsed = await parseCaseImportFile(new File([csv], "perm-cases.csv", { type: "text/csv" }));
+    expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(held);
   });
 
   it("reads this app's newest file as its own: a case whose card came stays complete, and a sorted note comes back whole", async () => {

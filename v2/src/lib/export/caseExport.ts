@@ -45,7 +45,8 @@ import { officeByCode, officePlace } from "@/lib/uscisOffices";
  * version stays. An H-1B, H-2 or CW-1 case's own fields joined the JSON on Dec 22 2026 the same way,
  * and the fields of an N-400, TPS, DACA, asylum, OPT, I-751, O-1, H-4 or K-1 case and the immigration court with its
  * hearings on Dec 23 2026. The CSV carries them as columns at its end, each only when a case in the file holds it; the
- * hearings are a list, so they're in the JSON alone.
+ * hearings are a list, so they're in the JSON alone. A degree job's extra recruitment steps (Dec 27 2026) are a list in
+ * one cell, the first of those columns.
  */
 export const EXPORT_VERSION = "v5";
 
@@ -100,6 +101,11 @@ export interface ExportedRecruitmentMethod {
   method: string;
   date: string;
   description?: string;
+  /** One that runs over a period. */
+  startDate?: string;
+  endDate?: string;
+  /** Radio and TV: each day it aired. */
+  subEntries?: { date: string; description?: string }[];
 }
 
 /**
@@ -677,12 +683,14 @@ const FULL_CSV_COLUMNS = [
 /** The columns of a file of these cases: the fixed ones, then each other kind of case's fields at least one of them holds. */
 function columnsFor(cases: readonly ExportedCase[]): readonly string[] {
   const fixed: ReadonlySet<string> = new Set(FULL_CSV_COLUMNS);
-  const others = new Set<string>(["caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS, "immigrationCourt", ...LATER_DECISION_FIELDS]);
+  const others = new Set<string>(["additionalRecruitmentMethods", "caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS, "immigrationCourt", ...LATER_DECISION_FIELDS]);
   const held = [...others].filter((f) => !fixed.has(f) && cases.some((c) => cellOf(c, f) !== ""));
   return [...FULL_CSV_COLUMNS, ...held];
 }
 
 const cellOf = (c: ExportedCase, column: string): string => {
+  // A degree job's extra recruitment steps, each with its days, as the one list the import reads back.
+  if (column === "additionalRecruitmentMethods") return c.additionalRecruitmentMethods.length > 0 ? escapeCSVField(JSON.stringify(c.additionalRecruitmentMethods)) : "";
   const value = (c as unknown as Readonly<Record<string, string | number | boolean | undefined>>)[column];
   // A spreadsheet is read by a person: the import's placeholder reads "Name needed" there, and the import takes it back.
   return escapeCSVField(column === "beneficiaryIdentifier" && value === WORKER_PLACEHOLDER ? shownWorker(WORKER_PLACEHOLDER) : value);

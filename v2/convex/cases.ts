@@ -3360,11 +3360,7 @@ export const importCases = mutation({
 
       // Validate imported case data (log warnings but don't reject)
       // Transform arrays to match validator expectations
-      const transformedMethods = (caseData.additionalRecruitmentMethods ?? []).map((m) => ({
-        method: m.method,
-        date: m.date ?? "",
-        description: m.description,
-      }));
+      const transformedMethods = (caseData.additionalRecruitmentMethods ?? []).map((m) => ({ ...m, date: m.date ?? "" }));
       const transformedRfiEntries = (caseData.rfiEntries ?? []).map((e) => ({
         ...e,
         createdAt: e.createdAt ?? now,
@@ -3428,8 +3424,7 @@ export const importCases = mutation({
         recruitmentSummaryCustom: caseData.recruitmentSummaryCustom,
         recruitmentNotes: caseData.recruitmentNotes,
         progressStatusOverride: caseData.progressStatusOverride,
-        // Transform additionalRecruitmentMethods to ensure date is required
-        additionalRecruitmentMethods: (caseData.additionalRecruitmentMethods ?? []).map((m) => ({ ...m, date: m.date ?? "" })),
+        additionalRecruitmentMethods: transformedMethods,
         tags: caseData.tags ?? [],
         documents: [],
         // Transform notes to ensure status is required
