@@ -23,7 +23,14 @@ describe("the assistant's guide sections", () => {
   });
 
   it("carries the exception for someone returning in H-1B or L-1 status", () => {
-    expect(guideSections("Can I travel while my I-485 is pending?").map((s) => s.text).join(" ")).toMatch(/H-1B or L-1 status has a second way/);
+    expect(guideSections("Can I travel while my I-485 is pending?").map((s) => s.text).join(" ")).toMatch(/H-1B or L-1 status: The trip doesn't abandon the I-485/);
+  });
+
+  it("reads a drawn figure as sentences, never as its code", () => {
+    const asked = [...OWNERS.map(([q]) => q), "Reconsideration, a request for review or refile after a denied PERM?"];
+    const said = asked.flatMap((q) => guideSections(q, 12)).map((s) => s.text).join("\n");
+    expect(said).toContain("Reconsideration: The officer who denied it looks again. Within 30 days.");
+    expect(said).not.toMatch(/\{ |picture: |tint: |<[A-Z]/);
   });
 
   it("never reads a picture's description, whose figures are the day's it was taken", () => {

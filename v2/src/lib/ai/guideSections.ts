@@ -104,19 +104,59 @@ function parts(text: string): string[] {
   return out;
 }
 
+/** What a figure's part is made of rather than what it says: drawings, colours, addresses, and a picture's own words. */
+const NOT_WORDS = new Set("alt caption credit creditHref href id picture poster rin show slug src step tint tone type".split(" "));
+
+/** Where the tag opening at `from` ends: the first ">" outside its strings and braces. */
+function tagEnd(mdx: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < mdx.length; i++) {
+    const c = mdx[i];
+    if (c === '"') {
+      for (i++; i < mdx.length && mdx[i] !== '"'; i++) if (depth > 0 && mdx[i] === "\\") i++;
+    } else if (c === "{") depth++;
+    else if (c === "}") depth--;
+    else if (c === ">" && depth === 0) return i + 1;
+  }
+  return mdx.length;
+}
+
+/** A figure's words, a line for each of its rows: `{ when: "Refile", then: "A new analyst" }` reads "Refile: A new analyst". */
+function figureWords(tag: string): string {
+  const lines: string[] = [];
+  for (const row of tag.split(/\n|(?<=\}),\s*(?=\{)/)) {
+    let key = "";
+    const said: string[] = [];
+    for (const [, name, words] of row.matchAll(/(\w+)\s*(?:=|:)\s*(?=[{["])|"((?:[^"\\]|\\.)*)"/g)) {
+      if (name) key = name;
+      else if (words && !NOT_WORDS.has(key)) said.push(words.replace(/\\(.)/g, "$1").replace(/[.:]$/, ""));
+    }
+    const line = said.length > 1 ? `${said[0]}: ${said.slice(1).join(". ")}` : (said[0] ?? "");
+    if (line) lines.push(/[?!]$/.test(line) ? line : `${line}.`);
+  }
+  return lines.join("\n");
+}
+
 /**
- * An article's markup as reading text: pictures and videos go, a table's rows and a box's words stay. A picture's
- * description holds the figures of the day it was taken, so it's never read as an answer; a part that prints today's
- * figure on the page says so.
+ * An article's markup as reading text: pictures and videos go, and a table's rows, a box's words and a drawn figure's
+ * words stay, since a guide's rule is often in its figure. A picture's description holds the figures of the day it was
+ * taken, so it's never read as an answer; a part that prints today's figure on the page says so.
  */
 function readable(mdx: string): string {
-  return mdx
+  const text = mdx
     .replace(/^import .*$/gm, "")
     .replace(/<(?:Image|Screenshot|Video|video|img)[A-Za-z]*\s[^]*?\/>/g, "")
-    .replace(/<[A-Z][A-Za-z]*Now\b[^]*?\/>/g, "[today's figure, on the page]")
-    .replace(/<\/?[A-Z][A-Za-z]*\b/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .replace(/<[A-Z][A-Za-z0-9]*Now\b[^]*?\/>/g, "[today's figure, on the page]")
+    .replace(/<\/[A-Z]\w*>/g, "");
+  let out = "";
+  let at = 0;
+  for (const { index } of text.matchAll(/<[A-Z]\w*\b/g)) {
+    if (index < at) continue;
+    const end = tagEnd(text, index);
+    out += text.slice(at, index) + figureWords(text.slice(index, end));
+    at = end;
+  }
+  return (out + text.slice(at)).replace(/\n{3,}/g, "\n\n").trim();
 }
 
 let built: { sections: Indexed[]; seenIn: Map<string, number>; meanLength: number } | null = null;

@@ -14,13 +14,12 @@ import { describe, expect, it } from "vitest";
  * Convex runs on UTC too, so it's held to the same rule, and so is `dateToISODate(new Date())`, which reads the
  * machine's own day: the dashboard's Deadlines box counted a day short every evening until Dec 22 2026. No behaviour
  * test can see that, because vitest pins its clock to Eastern (vitest.config.ts). The two weekly emails there run on
- * a Monday morning, when both days agree, and name their week by it; the calculator's is a last resort.
+ * a Monday morning, when both days agree, and name their week by it.
  */
 const V2 = join(__dirname, "..", "..", "..");
 const UTC_TODAY = /new Date\(\)\.toISOString\(\)\.(?:slice\(0, ?10\)|split\(["']T["']\)\[0\])|dateToISODate\(new Date\(\)\)/g;
 
 const KEEPS_UTC: Record<string, number> = {
-  "convex/lib/perm/deadlines/timezones.ts": 1,
   "convex/newsletter.ts": 1,
   "convex/scheduledJobs.ts": 1,
   "src/app/api/case-changes/route.ts": 1,
