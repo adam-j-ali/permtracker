@@ -104,7 +104,7 @@ describe("the case list", () => {
     await me.mutation(api.visaStatus.save, { caseId: ready, kind: "iv", status: "ready" });
     const all = (await me.query(api.cases.listFiltered, {})).cases;
     expect(all).toHaveLength(3);
-    expect(all.find((c) => c._id === refused)?.visa).toEqual({ status: "refused", changedOn: easternDay() });
+    expect(all.find((c) => c._id === refused)?.visa).toEqual({ status: "refused", changedOn: easternDay(), checkedOn: easternDay() });
     expect((await me.query(api.cases.listFiltered, { visaStatus: "refused" })).cases.map((c) => c._id)).toEqual([refused]);
     expect(await me.query(api.cases.listFilteredIds, { visaStatus: "refused" })).toEqual([refused]);
     vi.stubEnv("VISA_STATUS_OPEN", "");

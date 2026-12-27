@@ -12,7 +12,7 @@ export function CaseVisaStatus({ caseId, className }: { caseId: string; classNam
   if (!row) return null;
   return (
     <p className={className}>
-      <VisaStatusChip status={row.status} changedOn={row.changedOn} today={readerToday()} className="text-sm" />
+      <VisaStatusChip status={row.status} changedOn={row.changedOn} checkedOn={row.checkedOn} today={readerToday()} className="text-sm" />
     </p>
   );
 }
