@@ -7,7 +7,7 @@
 
 import type { EbCategory } from "@convex/lib/perm/greenCard";
 import type { Id } from "@convex/_generated/dataModel";
-import { STAGE_COLORS, type Stage } from "../timeline/types";
+import type { Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import type { GreenCardDates, WorkVisaDeadlineCase, shownProgress } from "@/lib/perm";
 import type { CalendarRoadDayType } from "@convex/lib/roadDayWords";
@@ -20,37 +20,18 @@ import type { OptInputField } from "@convex/lib/perm/deadlines/optDeadlines";
 import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
 import type { PremiumFormDates } from "@convex/lib/perm/calculators/casePremium";
 
-// Re-export Stage and STAGE_COLORS for consistency
-export { STAGE_COLORS, STAGE_ON_FILL, type Stage } from "../timeline/types";
+// The timeline's stages, their colours and their names are the calendar's too.
+export { STAGE_COLORS, STAGE_ON_FILL, WORK_VISA_STAGE_NAME, type Stage } from "../timeline/types";
 
 // ============================================================================
 // Calendar stages
 // ============================================================================
 
 /**
- * What colours an event on the calendar: a green card case's stage, or "workVisa" for an H-1B or H-2 case's dates.
- * Those are never a PERM stage's colour: they're drawn in the ink, one neutral stage the legend and the filters
- * name "H-1B and H-2".
- */
-export type CalendarStage = Stage | "workVisa";
-
-/** The name the legend, the filters and an event's summary give the H-1B and H-2 stage. */
-export const WORK_VISA_STAGE_NAME = "H-1B and H-2";
-
-/**
  * The name the legend and the filters give the green card's own stage (the I-485's colour): its appointments, a
  * pending I-485's work permit renewal and the two cards' expiries, and the person's own passport, I-94 and visa stamp.
  */
 export const GREEN_CARD_STAGE_NAME = "Green card";
-
-/**
- * Each calendar stage's colour. The work visa stage is the ink itself (`--foreground`), so it reads on the light and
- * the dark page alike; every other stage is the shared hex (the timeline's).
- */
-export const CALENDAR_STAGE_COLORS: Record<CalendarStage, string> = {
-  ...STAGE_COLORS,
-  workVisa: "var(--foreground)",
-};
 
 // Re-export shared types for convenience
 export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
@@ -434,7 +415,7 @@ export interface CalendarEvent {
   /** Type of deadline */
   deadlineType: DeadlineType;
   /** The stage whose colour it takes: a PERM process stage, or the H-1B and H-2 one */
-  stage: CalendarStage;
+  stage: Stage;
   /** The petition's own form when it isn't the I-140 (petitionFormOf) */
   petitionForm?: string;
   /** Urgency level based on days until deadline */
@@ -480,7 +461,7 @@ export interface CalendarEventInput {
   allDay: boolean;
   caseId: Id<"cases">;
   deadlineType: DeadlineType;
-  stage: CalendarStage;
+  stage: Stage;
   isFilingWindow: boolean;
   daysUntil: number;
   employerName?: string;

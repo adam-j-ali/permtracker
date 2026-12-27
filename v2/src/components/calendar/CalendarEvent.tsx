@@ -13,7 +13,7 @@ import { forwardRef } from "react";
 import Link from "next/link";
 import { CheckIcon } from "@phosphor-icons/react/ssr";
 
-import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
+import { type CalendarEvent as CalendarEventType, STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
 import { isUrgent } from "@/lib/calendar/dayCounts";
 import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
@@ -169,7 +169,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
         <TooltipTrigger asChild>
           <EventPill
             href={event.href ?? `/cases/${event.caseId}`}
-            color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
+            color={STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
             urgent={urgent}
             title={what}
             person={event.person}

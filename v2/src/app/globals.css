@@ -133,6 +133,9 @@
   --stage-consular: #BE185D;
   /* A family case's I-130 (Nov 29 2026): white on the orange 5.18:1. */
   --stage-i130: #C2410C;
+  /* An H-1B or H-2 case: navy, 10.36:1 on a card and 8.77:1 on the folder, so its text takes the same token. The
+     furthest from every other stage, with ordinary sight and with either red-green colour blindness. */
+  --stage-work-visa: #1E3A8A;
   --stage-complete: #2ECC40;
   --stage-closed: #6B7280;
   --stage-success: #2ECC40;
@@ -298,6 +301,8 @@
   --primary-text: #2ECC40;
   /* 5.89:1 on the dark page; no darkening needed. */
   --destructive-text: #FF4747;
+  /* The pale side of the light page's navy: 9.65:1 on a card, 8.43:1 on the folder. */
+  --stage-work-visa: #93C5FD;
   --stage-pwd-ink: #267DFF;
   --stage-recruitment-ink: #A95CEE;
   --stage-eta9089-ink: #D97706;
@@ -588,6 +593,7 @@ details:not([open]) > summary .fold-caret,
   --color-stage-i485: var(--stage-i485);
   --color-stage-consular: var(--stage-consular);
   --color-stage-i130: var(--stage-i130);
+  --color-stage-work-visa: var(--stage-work-visa);
   --color-stage-complete: var(--stage-complete);
   --color-stage-closed: var(--stage-closed);
   --color-urgency-urgent: var(--urgency-urgent);

@@ -6,7 +6,7 @@ import { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
-import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { STAGE_VISUALS, WORK_VISA_COLORS } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
 import { ChartTips } from "@/components/data/ChartTips";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
@@ -184,8 +184,8 @@ function SummaryTilesGridContent() {
             key: "workVisa",
             label: "H-1B and H-2",
             tail: "H-2",
-            dot: "bg-foreground",
-            onDot: "text-background",
+            dot: WORK_VISA_COLORS.fill,
+            onDot: WORK_VISA_COLORS.onFill,
             open: true,
             count: data.workVisa.count,
             note: data.workVisa.subtext || undefined,

@@ -10,6 +10,7 @@
 import { eta9089Filed, i140Filed } from "@convex/lib/perm/filed";
 import { caseBasisOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { dolRequestsLeft, requestsLeft } from "@convex/lib/perm/openRequests";
+import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { daysBetween } from "@convex/lib/time";
 import {
   MILESTONE_CONFIG,
@@ -68,8 +69,9 @@ import { getMethodLabel } from "../recruitment/resultsGenerator";
  */
 /** A case off the PERM and family roads: its own dates, and the day an open request for evidence is due. */
 function ownMilestones(caseData: CaseWithDates): Milestone[] {
+  const stage = caseTypeOf(caseData) === "green-card" ? "other" : "workVisa";
   const own = (caseData.ownDates ?? []).map(
-    ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage: "other", color: STAGE_COLORS.other, isCalculated: false }),
+    ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage, color: STAGE_COLORS[stage], isCalculated: false }),
   );
   return [...own, ...extractRfeDeadlines(requestsLeft(caseData, caseData.rfeEntries ?? []), "")].sort((a, b) => a.date.localeCompare(b.date));
 }

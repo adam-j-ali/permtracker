@@ -27,7 +27,7 @@ import {
 import { CalendarIcon } from "@phosphor-icons/react/ssr";
 
 import type { CalendarEvent } from "@/lib/calendar/types";
-import { CALENDAR_STAGE_COLORS, RECORDED_EVENT_TYPES } from "@/lib/calendar/types";
+import { STAGE_COLORS, RECORDED_EVENT_TYPES } from "@/lib/calendar/types";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
@@ -212,7 +212,7 @@ export function CalendarMobileList({
               // title doesn't name it ("Job order end: Atlas" over "Atlas" said it twice).
               const byEmployer = caseData !== undefined && employer !== "" && !caseData.roadName && !caseData.ownName;
               const sub = caseData ? (employer ? caseSubtitle(caseData) : (caseData.ownName ?? caseOneLine(caseData))) : name;
-              const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
+              const stageColor = STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
                 <li key={event.id} className="relative border-b border-border">
                   {/* The stage's colour down the row's edge, as in the case list. */}

@@ -34,7 +34,6 @@ import {
 import { caseToCalendarEvents, CENTRAL_TO_CALENDAR } from "@/lib/calendar/event-mapper";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
 import {
-  CALENDAR_STAGE_COLORS,
   DEADLINE_TYPE_LABELS,
   STAGE_COLORS,
   WORK_VISA_STAGE_NAME,
@@ -166,7 +165,7 @@ describe("every map keyed by a deadline type names each H-1B and H-2 kind", () =
     expect(getDefaultCalendarPreferences().calendarSyncWorkVisa).toBe(true);
   });
 
-  it("the in-app calendar: its own kind, a short label, and the one neutral stage, never a PERM stage's colour", () => {
+  it("the in-app calendar: its own kind, a short label, and one stage of its own, never a PERM stage's colour", () => {
     const kinds = WORK_VISA_DEADLINE_TYPES.map((t) => CENTRAL_TO_CALENDAR[t].type);
     expect(new Set(kinds).size).toBe(kinds.length);
     for (const type of WORK_VISA_DEADLINE_TYPES) {
@@ -174,8 +173,8 @@ describe("every map keyed by a deadline type names each H-1B and H-2 kind", () =
       expect(stage).toBe("workVisa");
       expect(DEADLINE_TYPE_LABELS[kind]).toMatch(/^[A-Z0-9]/);
     }
-    expect(Object.values(STAGE_COLORS)).not.toContain(CALENDAR_STAGE_COLORS.workVisa);
-    expect(CALENDAR_STAGE_COLORS.workVisa).toBe("var(--foreground)");
+    expect(Object.values(STAGE_COLORS).filter((c) => c === STAGE_COLORS.workVisa)).toHaveLength(1);
+    expect(STAGE_COLORS.workVisa).toBe("var(--stage-work-visa)");
     expect(WORK_VISA_STAGE_NAME).toBe("H-1B and H-2");
     // No PERM date takes the work visa stage.
     const perm = Object.entries(CENTRAL_TO_CALENDAR).filter(([t]) => !isWorkVisaDeadlineType(t));

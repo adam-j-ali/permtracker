@@ -573,7 +573,7 @@ describe("extractStepSpans", () => {
 });
 
 describe("a case off the PERM and family roads", () => {
-  it("draws its own dates and the day an open request is due, never the PERM days it may still hold in the ink", () => {
+  it("draws its own dates and the day an open request is due, never the PERM days it may still hold, an H-1B's in the work visa colour", () => {
     const marks = extractMilestones({
       eta9089FilingDate: "2024-05-04",
       ownDates: [{ label: "I-589 filed", date: "2026-03-04" }],
@@ -583,5 +583,7 @@ describe("a case off the PERM and family roads", () => {
       ["I-589 filed", "2026-03-04", "other"],
       ["RFE due", "2026-07-24", "rfe"],
     ]);
+    const h1b = extractMilestones({ caseType: "h1b", ownDates: [{ label: "LCA filed", date: "2026-03-04" }] });
+    expect(h1b.map((m) => [m.stage, m.color])).toEqual([["workVisa", "var(--stage-work-visa)"]]);
   });
 });

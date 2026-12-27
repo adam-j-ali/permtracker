@@ -39,7 +39,6 @@ import {
 } from "@/components/timeline";
 import { TimelineLegendCompact } from "@/components/timeline";
 import {
-  CALENDAR_STAGE_COLORS,
   GREEN_CARD_STAGE_NAME,
   LATER_DECISION_EVENTS,
   STAGE_COLORS,
@@ -187,7 +186,7 @@ const DEADLINE_TYPE_GROUPS: {
   // central list names it.
   {
     stage: WORK_VISA_STAGE_NAME,
-    color: CALENDAR_STAGE_COLORS.workVisa,
+    color: STAGE_COLORS.workVisa,
     types: [
       ...WORK_VISA_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: WORK_VISA_DEADLINE_LABELS[t] })),
       ...laterFilter("h2PetitionDenialDate"),
@@ -399,7 +398,7 @@ export function CalendarFilters({
           className={cn("sm:ml-auto", !isFiltersExpanded && "max-sm:hidden")}
           extraStages={[
             ...(hasGreenCardStage ? [{ name: GREEN_CARD_STAGE_NAME, primary: STAGE_COLORS.i485 }] : []),
-            ...(hasWorkVisa ? [{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }] : []),
+            ...(hasWorkVisa ? [{ name: WORK_VISA_STAGE_NAME, primary: STAGE_COLORS.workVisa }] : []),
           ]}
           // The calendar groups no dates; a day that's past is ticked (CalendarEvent).
           mark={

@@ -28,6 +28,7 @@ import {
 import { SIDEBAR_WIDTH_CLASSES, Z_INDEX } from "@/lib/timeline/constants";
 import type { Milestone, RangeBar, CaseWithDates } from "@/lib/timeline/types";
 import type { Id } from "@convex/_generated/dataModel";
+import type { CaseType } from "@convex/lib/perm/workVisa";
 import { TimelineMilestoneMarker } from "./TimelineMilestoneMarker";
 import { TimelineRangeBar } from "./TimelineRangeBar";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -58,7 +59,7 @@ interface TimelineCaseData extends GreenCardDates {
   beneficiaryIdentifier?: string;
   caseNumber?: string;
   /** The kind of case, which names one with no employer. */
-  caseType?: string;
+  caseType?: CaseType;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
