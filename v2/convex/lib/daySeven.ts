@@ -25,7 +25,7 @@ import { caseInSentence } from "./caseLabel";
 import { digestRoadsOf, type DigestRoadCase } from "./digestRoads";
 import type { DolLines } from "./dolCheck";
 import { dolPlaceLine } from "./dolPlace";
-import { formatDeadlineType, type DigestRoadTrack } from "./digestHelpers";
+import { deadlineRowName, type DigestRoadTrack } from "./digestHelpers";
 import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
 import { extractReminderDeadlines } from "./perm/deadlines";
 import type { LooseDeadlineCaseData } from "./perm/deadlines/buildDeadlineInput";
@@ -177,7 +177,7 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
   }
   if (!best) return null;
   return {
-    what: formatDeadlineType(best.type, best.form, best.journalAd, best.notice),
+    what: deadlineRowName({ deadlineType: best.type, requestForm: best.form, journalAd: best.journalAd, requestNotice: best.notice, ownWords: switches.ownWords }),
     caseName: caseInSentence(best.c, "your case"),
     day: formatWeekdayDay(best.date) ?? best.date,
     href: `/cases/${String(best.c._id)}`,
@@ -225,7 +225,7 @@ export function daySevenContent(args: {
   return {
     side: args.side,
     name: args.name,
-    body: road ?? casesBody(real, args.prefs, args.today, args.timezone, args.switches ?? { n400: false, opt: false, recruitment: false }),
+    body: road ?? casesBody(real, args.prefs, args.today, args.timezone, args.switches ?? { n400: false, opt: false, recruitment: false, ownWords: false }),
   };
 }
 

@@ -23,8 +23,17 @@ export interface DeadlineDigestWords {
 const NVC_ROWS: ReadonlySet<string> = new Set(Object.values(NVC_DAY_LABELS));
 const needs = (n: number) => (n === 1 ? "needs" : "need");
 
-/** The words for a digest's rows: how many are overdue, how many are court hearings, visa statuses to look at and NVC's news (by their rows' names). */
-export function digestItemWords(items: readonly { urgency: string; deadlineType: string }[]): DeadlineDigestWords {
+/**
+ * The words for a digest's rows: how many are overdue, how many are court hearings, visa statuses to look at and NVC's
+ * news (by their rows' names). A most urgent row with a title of its own (perm/deadlines/ownCaseWords.ts) opens the email.
+ */
+export function digestItemWords(items: readonly { urgency: string; deadlineType: string; title?: string; note?: string }[]): DeadlineDigestWords {
+  const lead = items[0];
+  if (lead?.title) {
+    const more = items.length - 1;
+    const line = more > 0 ? `${lead.title}, plus ${more} more date${more === 1 ? "" : "s"}` : lead.title;
+    return { subject: line, headline: line, preview: lead.note ?? line };
+  }
   const notices = items.map((i) => caseNoticeOfLabel(i.deadlineType));
   const [first] = notices;
   if (first && notices.every((n) => n === first)) {

@@ -7,7 +7,7 @@ import { Section, Text } from "react-email";
 
 import { formatDateForDisplay, formatRelativeDays, type DigestDeadline } from "../../../convex/lib/digestHelpers";
 import type { HeroTint } from "./EmailHero";
-import { ItemList, PartTitle } from "./EmailParts";
+import { ItemList, Para, PartTitle } from "./EmailParts";
 import { SANS_STACK } from "./fonts";
 import { STATUS_BLOCK } from "./StatusRail";
 
@@ -71,6 +71,11 @@ export function DeadlineList({ items, label = (words) => words }: { items: reado
       ))}
     </>
   );
+}
+
+/** Under dates the person waiting on the case reads about but doesn't act on: who does, once however many rows say it. */
+export function CloseLines({ items }: { items: readonly { close?: string }[] }) {
+  return [...new Set(items.flatMap((i) => i.close ?? []))].map((line) => <Para key={line}>{line}</Para>);
 }
 
 /** One date on its own, large, with how far off it is where nothing above says so. */

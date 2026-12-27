@@ -14,6 +14,7 @@ import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
 import { formatCaseStatus } from "./notificationHelpers";
 import { DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL, type DeadlineType } from "./perm/deadlines/types";
+import { ownCaseDeadlineLabel } from "./perm/deadlines/ownCaseWords";
 import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
@@ -164,6 +165,8 @@ export interface RawDeadlineData {
   requestNotice?: string;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
+  /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
+  ownWords?: boolean;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -243,6 +246,12 @@ export function formatDeadlineType(deadlineType: string, requestForm?: string, j
   // The central labels, so a digest row reads exactly like the dashboard.
   const label = DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;
   return requestForm ? `${requestForm} ${label}` : label;
+}
+
+/** A deadline's name on an email's row: the usual one, or the waiting person's own (perm/deadlines/ownCaseWords.ts). */
+export function deadlineRowName(d: Pick<RawDeadlineData, "deadlineType" | "requestForm" | "journalAd" | "requestNotice" | "ownWords">): string {
+  const usual = formatDeadlineType(d.deadlineType, d.requestForm, d.journalAd, d.requestNotice);
+  return d.ownWords ? ownCaseDeadlineLabel(d.deadlineType, usual) : usual;
 }
 
 /**
@@ -329,7 +338,7 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
     ...givenNameOf(raw),
-    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm, raw.journalAd, raw.requestNotice),
+    deadlineType: deadlineRowName(raw),
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
     urgency: getDeadlineUrgency(raw.daysUntil),

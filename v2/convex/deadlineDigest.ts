@@ -184,6 +184,7 @@ export const runDeadlineReminders = internalAction({
       requestForm?: string;
       requestNotice?: string;
       journalAd?: boolean;
+      ownWords?: boolean;
       early?: boolean;
       deadlineDate: string;
       daysUntil: number;
@@ -216,6 +217,7 @@ export const runDeadlineReminders = internalAction({
         requestForm: reminder.requestForm,
         requestNotice: reminder.requestNotice,
         journalAd: reminder.journalAd,
+        ownWords: reminder.ownWords,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
       });
@@ -225,6 +227,7 @@ export const runDeadlineReminders = internalAction({
         requestForm: reminder.requestForm,
         requestNotice: reminder.requestNotice,
         journalAd: reminder.journalAd,
+        ownWords: reminder.ownWords,
         early: reminder.early,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
@@ -262,6 +265,7 @@ export const runDeadlineReminders = internalAction({
           requestForm: reminder.requestForm,
           requestNotice: reminder.requestNotice,
           journalAd: reminder.journalAd,
+          ownWords: reminder.ownWords,
           early: reminder.early,
           deadlineDate: reminder.deadlineDate,
           daysUntil: reminder.daysUntilDeadline,
@@ -302,6 +306,7 @@ export const runDeadlineReminders = internalAction({
         requestForm: e.requestForm,
         requestNotice: e.requestNotice,
         journalAd: e.journalAd,
+        ownWords: e.ownWords,
         early: e.early,
         deadlineDate: e.deadlineDate,
         daysUntil: e.daysUntil,
