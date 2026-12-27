@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Gauge } from "@/components/data/Gauge";
+import { RingFigure } from "@/components/data/RingChart";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { longWaitsAnswer, longWaitsQuestion } from "@/lib/longWaits";
+import { formatPercent } from "@/lib/format";
+import { longWaitsAnswer, longWaitsQuestion, longWaitsShare, longWaitsSpan } from "@/lib/longWaits";
 import type { LongWaits as LongWaitsFigure } from "@/lib/uscisSample";
 import { MONTH_NAMES } from "@convex/lib/months";
 
@@ -15,7 +18,7 @@ export const LONG_WAITS_ID = "over-a-year";
 
 /**
  * "How many people have been waiting over a year, and is there something I can do?" One form's online cases still open,
- * the ones filed over a year ago as the bar's filled part, and the two steps someone that late can take.
+ * the ones filed over a year ago as the gauge's filled part, and the two steps someone that late can take.
  */
 export function LongWaits({
   form,
@@ -36,15 +39,24 @@ export function LongWaits({
         {keepWhole(longWaitsQuestion(form, months))}
       </h3>{" "}
       {picker}{" "}
-      <p className="mt-3 text-lg leading-relaxed">
-        {keepWhole(longWaitsAnswer(form, waits, months))}
-      </p>{" "}
-      <div className="mt-4 h-6 w-full border-2 border-foreground bg-background" aria-hidden="true">
-        <div className="h-full bg-data-warn" style={{ width: `${waits.share * 100}%` }} />
+      <div className="mt-4 grid grid-cols-1 items-center gap-x-7 gap-y-4 sm:grid-cols-[12rem_minmax(0,1fr)] [&>*]:min-w-0">
+        <Gauge
+          className="mx-auto"
+          share={waits.share}
+          color="var(--chart-yellow)"
+          rest="var(--card)"
+          label={`${longWaitsShare(waits)} of the ${form}s still open were filed in ${monthWords(waits.through)} or before`}
+          tip={`${longWaitsShare(waits)} filed in ${monthWords(waits.through)} or before\n${formatPercent(1 - waits.share, 0)} filed since`}
+        >
+          <RingFigure figure={longWaitsShare(waits)} words={`over ${longWaitsSpan(months)}`} />
+        </Gauge>{" "}
+        <div>
+          <p className="text-lg leading-relaxed">{keepWhole(longWaitsAnswer(form, waits, months))}</p>{" "}
+          <p className="mt-2 text-sm text-soft">
+            {keepWhole(`Yellow: filed in ${monthWords(waits.through)} or before. The rest were filed since. Every kind of ${form}, from the receipt numbers we check.`)}
+          </p>
+        </div>
       </div>{" "}
-      <p className="mt-2 text-sm text-soft">
-        {keepWhole(`Yellow: filed in ${monthWords(waits.through)} or before. The rest were filed since. Every kind of ${form}, from the receipt numbers we check.`)}
-      </p>{" "}
       <p className="mt-5 text-base font-bold">What you can do</p>{" "}
       <ul className="mt-1">
         <li>

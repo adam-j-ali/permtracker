@@ -38,7 +38,7 @@ function day(value: string | null | undefined): string | undefined {
 }
 
 /** The earliest day an additional recruitment method ran. */
-function methodFirstDay(m: MethodDateFields): string | undefined {
+export function methodFirstDay(m: MethodDateFields): string | undefined {
   const days = [m.startDate, m.date, ...(m.subEntries ?? []).map((s) => s.date)]
     .map(day)
     .filter((d): d is string => !!d);

@@ -5,8 +5,8 @@ import { WaitTrendChart } from "../WaitTrendChart";
 import { parseWaitTrend } from "@/lib/pwdNow";
 
 /**
- * The PERM wait trend runs from FY2015 (DOL's older files) to this month: about 145 columns, one a month, which
- * overflow a 375px phone at the chart's 3px gaps alone. It shows three fiscal years at a time, the newest first,
+ * The PERM wait trend runs from FY2015 (DOL's older files) to this month: about 145 points, one a month, too many
+ * to tap apart on a 375px phone. It shows three fiscal years at a time, the newest first,
  * with a row of choices for the earlier ones; a short trend (the wage requests', from FY2024) stays one chart.
  */
 
@@ -45,14 +45,14 @@ describe("WaitTrendChart", () => {
     expect(panels.filter((p) => !p.hidden)).toHaveLength(1);
   });
 
-  it("keeps each window to a phone's width of columns, on one shared scale", () => {
+  it("keeps each window to a phone's width of months, on one shared scale", () => {
     const { container } = render(<WaitTrendChart trend={trendOf("2014-10", 145)} noun="cases" label={LABEL} />);
     const panels = [...container.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
     const maxes = new Set<string>();
     for (const p of panels) {
       const cols = p.querySelectorAll('[role="img"] > [data-tip]');
       expect(cols.length).toBeGreaterThan(0);
-      // 47 columns and their 3px gaps fit a 375px screen's chart width; 145 don't.
+      // 47 months each keep six pixels to tap on a 375px screen; 145 wouldn't.
       expect(cols.length).toBeLessThanOrEqual(47);
       maxes.add(p.querySelector("p")?.textContent ?? "");
     }
@@ -61,10 +61,20 @@ describe("WaitTrendChart", () => {
 
   it("draws the newest month lime, in the first window only", () => {
     const { container } = render(<WaitTrendChart trend={trendOf("2014-10", 145)} noun="cases" label={LABEL} />);
-    const lime = [...container.querySelectorAll('[role="img"] > .bg-primary')];
+    const lime = [...container.querySelectorAll('[role="img"] .bg-primary')];
     expect(lime).toHaveLength(1);
     expect(lime[0]!.closest('[role="tabpanel"]')).toBe(container.querySelector('[role="tabpanel"]'));
-    expect(lime[0]!.getAttribute("data-tip")).toMatch(/^Decided in October 2026/);
+    expect(lime[0]!.closest("[data-tip]")!.getAttribute("data-tip")).toMatch(/^Decided in October 2026/);
+  });
+
+  it("breaks the line at a month with no reading, never running it through zero or across", () => {
+    const trend = trendOf("2025-01", 20);
+    const { container } = render(<WaitTrendChart trend={{ ...trend, months: trend.months.filter((m) => m.m !== "2025-10") }} noun="cases" label={LABEL} />);
+    const d = container.querySelector('[role="group"] svg path')!.getAttribute("d")!;
+    expect(d.match(/M/g)).toHaveLength(2);
+    expect(d.match(/[ML]/g)).toHaveLength(19);
+    // Only the newest month carries a point: the others are drawn to a neighbour.
+    expect(container.querySelectorAll('[role="img"] .rounded-full')).toHaveLength(1);
   });
 
   it("moves to an earlier window by keyboard", () => {

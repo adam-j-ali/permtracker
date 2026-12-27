@@ -66,8 +66,6 @@ export const US_STATES = [
   { value: 'WY', label: 'Wyoming' },
 ];
 
-export type USStateCode = (typeof US_STATES)[number]['value'];
-
 // ============================================================================
 // RECRUITMENT METHODS
 // ============================================================================
@@ -90,20 +88,6 @@ export const RECRUITMENT_METHODS = [
   { value: 'on_campus_recruitment', label: 'On-Campus Recruitment' },
 ];
 
-export type RecruitmentMethodValue = (typeof RECRUITMENT_METHODS)[number]['value'];
-
 /** Said under the method picker once the newspaper option is chosen. */
 export const ETHNIC_NEWSPAPER_HINT =
   "\"Ethnic\" is the regulation's own word (20 CFR 656.17(e)(1)(ii)(I)). DOL doesn't define it. It's usually read as a newspaper written for one community, often in its own language.";
-
-// ============================================================================
-// METHOD CATEGORIES (re-exported from canonical PERM logic)
-// ============================================================================
-
-export {
-  DATE_RANGE_METHODS,
-  SUB_ENTRY_METHODS,
-  getMethodCategory,
-  type DateRangeMethod,
-  type SubEntryMethod,
-} from '@/lib/perm';

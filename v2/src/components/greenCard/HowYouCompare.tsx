@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
-import { ChartTips } from "@/components/data/ChartTips";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { WaitBars } from "@/components/data/WaitBars";
 import { ForCase } from "@/components/greenCard/ForCase";
@@ -137,7 +137,7 @@ function SourceRows({ rows }: { rows: HomePeers["rows"] }) {
 
 /**
  * People like you: for a step people reported, their days among everyone's as bars; otherwise the share of their month
- * decided, as one bar with their side of it marked. On a wide card the words sit beside the picture.
+ * decided, as a ring with their side of it marked. On a wide card the words sit beside the picture.
  */
 function PeersCard({ peers, headingAs: H, moved, step }: { peers: HomePeers; headingAs: "h3" | "h4"; moved?: Moved; step: string | null }) {
   const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
@@ -167,37 +167,27 @@ function PeersCard({ peers, headingAs: H, moved, step }: { peers: HomePeers; hea
   );
 }
 
-/** The filing month's cases as one bar, decided and still waiting, each named under it with the person on their side. */
+/** The filing month's cases as a ring, decided and still waiting, with the person's own side marked in the list. */
 function MonthShare({ decided, standing }: { decided: number; standing: HomePeers["standing"] }) {
   const side = standing === "waiting" ? "waiting" : standing === "ahead" || standing === "decided" ? "decided" : null;
-  const sides = [
-    { key: "decided", words: `${decided}% decided`, fill: "bg-[var(--chart-green)]" },
-    { key: "waiting", words: `${100 - decided}% still waiting`, fill: "bg-[var(--chart-yellow)]" },
-  ];
+  const you = (
+    <span data-peer-side={side} className="inline-block border-2 border-foreground bg-primary px-1.5 text-sm font-bold text-primary-foreground">
+      You
+    </span>
+  );
   return (
-    <div className="mt-4">
-      <ChartTips label="How much of your filing month is decided">
-        <div role="img" aria-label={`${decided}% decided, ${100 - decided}% still waiting`} data-tip={`${decided}% decided\n${100 - decided}% still waiting`} className="flex h-9 border-2 border-foreground">
-          <span className={sides[0]!.fill} style={{ width: `${decided}%` }} /> <span className={cn("flex-1", sides[1]!.fill)} />
-        </div>
-      </ChartTips>{" "}
-      <ul className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-base">
-        {sides.map((s) => (
-          <Fragment key={s.key}>
-            {" "}
-            <li className="flex items-center gap-2">
-              <span aria-hidden="true" className={cn("inline-block h-3 w-4 shrink-0 border-2 border-foreground", s.fill)} />{" "}
-              <span className="font-semibold">{s.words}</span>{" "}
-              {side === s.key ? (
-                <span data-peer-side={s.key} className="border-2 border-foreground bg-primary px-1.5 text-sm font-bold text-primary-foreground">
-                  You
-                </span>
-              ) : null}
-            </li>
-          </Fragment>
-        ))}
-      </ul>
-    </div>
+    <RingChart
+      className="mt-4"
+      label="How much of your filing month is decided"
+      zeros
+      say={(n) => `${n}%`}
+      parts={[
+        { key: "decided", label: "Decided", value: decided, color: "var(--chart-green)", note: side === "decided" ? you : undefined, tip: `${decided}% decided` },
+        { key: "waiting", label: "Still waiting", value: 100 - decided, color: "var(--chart-yellow)", note: side === "waiting" ? you : undefined, tip: `${100 - decided}% still waiting` },
+      ]}
+    >
+      <RingFigure figure={`${decided}%`} words="decided" />
+    </RingChart>
   );
 }
 

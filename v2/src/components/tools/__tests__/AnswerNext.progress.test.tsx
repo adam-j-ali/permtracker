@@ -6,29 +6,30 @@ import { AnswerDate } from "../AnswerNext";
 const date = "November 23, 2026";
 
 /**
- * Under a pending case's estimated date: the days left and the share of the estimated wait behind it, as a bar and a
- * sentence. Both come from the estimate, so they always call themselves an estimate.
+ * Under a pending case's estimated date: the share of the estimated wait behind it as a gauge, and the days left in
+ * words. Both come from the estimate, so they always call themselves an estimate.
  */
 describe("the days left under an estimated decision", () => {
-  it("draws the wait passed as a named bar and says the days left and the share in words", () => {
+  it("draws the wait passed as a named gauge and says the days left and the share in words", () => {
     render(<AnswerDate date={date} progress={{ daysLeft: 11, daysPassed: 272, totalDays: 283, passedPct: 96 }} />);
     expect(screen.getByText("Likely decided around")).toBeInTheDocument();
     expect(screen.getByText(date)).toBeInTheDocument();
-    expect(screen.getByText("About 11 days left.")).toBeInTheDocument();
-    expect(screen.getByText("96% of the estimated wait has passed.")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "272 of an estimated 283 days have passed" })).toBeInTheDocument();
+    expect(screen.getByText("About 11 days left")).toBeInTheDocument();
+    expect(screen.getByText("of an estimated 283")).toBeInTheDocument();
+    expect(screen.getByText("96%")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /^272 of an estimated 283 days have passed/ })).toBeInTheDocument();
   });
 
   it("counts one day as a day, and the day itself as today", () => {
     const { rerender } = render(<AnswerDate date={date} progress={{ daysLeft: 1, daysPassed: 282, totalDays: 283, passedPct: 99 }} />);
-    expect(screen.getByText("About 1 day left.")).toBeInTheDocument();
+    expect(screen.getByText("About 1 day left")).toBeInTheDocument();
     rerender(<AnswerDate date={date} progress={{ daysLeft: 0, daysPassed: 283, totalDays: 283, passedPct: 99 }} />);
     expect(screen.getByText("Estimated for today.")).toBeInTheDocument();
   });
 
   it("draws nothing without a count", () => {
     render(<AnswerDate date={date} progress={null} />);
-    expect(screen.queryByText(/of the estimated wait has passed/)).toBeNull();
-    expect(screen.queryByRole("img", { name: /days have passed/ })).toBeNull();
+    expect(screen.queryByText(/of an estimated/)).toBeNull();
+    expect(screen.queryByRole("group", { name: /days have passed/ })).toBeNull();
   });
 });

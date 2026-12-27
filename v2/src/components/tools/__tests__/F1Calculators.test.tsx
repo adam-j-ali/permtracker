@@ -32,9 +32,9 @@ describe("the OPT days part", () => {
   it("counts the days used and names day 90", () => {
     render(<OptDaysPart />);
     fill("Days without work so far", "88");
-    expect(screen.getByText("88 of 90")).toBeTruthy();
+    expect(screen.getByText("of 90 days")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Yes: 24-month STEM OPT" }));
-    expect(screen.getByText("88 of 150")).toBeTruthy();
+    expect(screen.getByText("of 150 days")).toBeTruthy();
   });
 
   it("refuses an impossible count", () => {

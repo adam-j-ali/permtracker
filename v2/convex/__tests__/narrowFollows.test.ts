@@ -1,6 +1,6 @@
 /**
- * Following one country's TPS (convex/lib/policyGroups.ts): only notices naming that country, joined to what an address
- * already follows and never in its place, and refused while the switch is off.
+ * The two narrow follows (convex/lib/policyGroups.ts), one country's TPS and USCIS's I-485 counts: only what each names,
+ * joined to what an address already follows and never in its place, and refused while its switch is off.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { finishScheduledNow, settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-22T17:00:00Z"));
   vi.stubEnv("UNSUBSCRIBE_SECRET", SECRET);
   vi.stubEnv("TPS_FOLLOW_OPEN", "on");
+  vi.stubEnv("I485_FOLLOW_OPEN", "on");
   vi.stubEnv("CONVEX_SITE_URL", "https://example.convex.site");
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
@@ -128,5 +129,39 @@ describe("following a country from /tps", () => {
     await signUp(t, ["rules"]);
     await confirm(t);
     expect((await rowOf(t))!.groups).toEqual(["rules", "tps:SV"]);
+  });
+});
+
+describe("following USCIS's I-485 counts", () => {
+  const count = notice("i485-inventory-2026-12-07", "168,500 employment-based I-485s were pending on December 7, 2026", "I-485 inventory");
+
+  it("asks first, then writes only when a count is posted, and never calls it a policy change", async () => {
+    const t = createTestContext();
+    await signUp(t, ["i485-count"]);
+    expect(sends[0]!.subject).toBe("Confirm your I-485 count alert");
+    await confirm(t);
+    await record(t, notice("r", "A rule", "Rule"));
+    expect(sends).toHaveLength(1);
+    await record(t, count);
+    await record(t, count);
+    expect(sends.map((s) => s.subject)).toEqual(["Confirm your I-485 count alert", "USCIS posted a new count of pending I-485s"]);
+    expect(sends[1]!.text).toContain(count.title);
+    expect(sends.map((s) => s.text).join()).not.toMatch(/policy change/i);
+  });
+
+  it("reaches nobody who follows only policy changes", async () => {
+    const t = createTestContext();
+    await signUp(t, ["rules", "agencies", "bills", "courts"]);
+    await confirm(t);
+    await record(t, count);
+    expect(sends).toHaveLength(1);
+  });
+
+  it("joins the kinds and the countries already followed, and is refused while its switch is off", async () => {
+    expect(withFollowed(["i485-count"], ["bills", "tps:UA"])).toEqual(["bills", "i485-count", "tps:UA"]);
+    expect(withFollowed(["rules"], ["bills", "i485-count"])).toEqual(["rules", "i485-count"]);
+    vi.stubEnv("I485_FOLLOW_OPEN", "");
+    expect(await createTestContext().query(api.policyAlerts.i485Open, {})).toBe(false);
+    expect(cleanGroups(["i485-count"])).toBeNull();
   });
 });

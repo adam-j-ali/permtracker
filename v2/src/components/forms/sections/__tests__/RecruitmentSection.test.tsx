@@ -15,7 +15,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/render-utils';
+import { InCaseForm, type InCaseFormProps } from '../../../../../test-utils/form-section';
 import { RecruitmentSection } from '../RecruitmentSection';
+
+/** The recruitment part of the case form, holding these values. */
+const Section = (props: InCaseFormProps) => (
+  <InCaseForm {...props}>
+    <RecruitmentSection />
+  </InCaseForm>
+);
 
 describe('RecruitmentSection', () => {
   const mockValues = {
@@ -35,7 +43,7 @@ describe('RecruitmentSection', () => {
   describe('Rendering', () => {
     it('renders all section headers and fields', () => {
       const { container } = renderWithProviders(
-        <RecruitmentSection values={mockValues} onChange={mockOnChange} />
+        <Section values={mockValues} onChange={mockOnChange} />
       );
 
       // Sub-section headers (the section's own title is the form's wrapper)
@@ -63,7 +71,7 @@ describe('RecruitmentSection', () => {
   describe('Sunday Validation', () => {
     it('shows validation hints for Sunday fields', () => {
       renderWithProviders(
-        <RecruitmentSection values={mockValues} onChange={mockOnChange} />
+        <Section values={mockValues} onChange={mockOnChange} />
       );
 
       // First Sunday shows "Must be a Sunday"
@@ -74,7 +82,7 @@ describe('RecruitmentSection', () => {
 
     it('shows requirement hint when second Sunday is empty', () => {
       renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{ ...mockValues, sundayAdSecondDate: undefined }}
           onChange={mockOnChange}
         />
@@ -88,7 +96,7 @@ describe('RecruitmentSection', () => {
     it('shows quick select and calls onChange with correct dates', async () => {
       const onChange = vi.fn();
       const { user } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{ ...mockValues, sundayAdSecondDate: undefined }}
           onChange={onChange}
         />
@@ -109,7 +117,7 @@ describe('RecruitmentSection', () => {
 
     it('hides quick select when first Sunday is invalid', () => {
       renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{ ...mockValues, sundayAdFirstDate: '2024-03-04' }} // Monday
           onChange={mockOnChange}
         />
@@ -122,7 +130,7 @@ describe('RecruitmentSection', () => {
   describe('State Dropdown', () => {
     it('has 51 state options including CA, NY, and DC', () => {
       const { container } = renderWithProviders(
-        <RecruitmentSection values={mockValues} onChange={mockOnChange} />
+        <Section values={mockValues} onChange={mockOnChange} />
       );
 
       // Find the state select by looking for select elements
@@ -144,7 +152,7 @@ describe('RecruitmentSection', () => {
   describe('Auto-calculated Fields', () => {
     it('shows Auto badge and marks fields as auto-calculated', () => {
       const { container } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={mockValues}
           onChange={mockOnChange}
           autoCalculatedFields={new Set(['noticeOfFilingEndDate', 'jobOrderEndDate'])}
@@ -162,7 +170,7 @@ describe('RecruitmentSection', () => {
     it('calls onChange for date and select inputs', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <RecruitmentSection values={mockValues} onChange={onChange} />
+        <Section values={mockValues} onChange={onChange} />
       );
 
       // Date input
@@ -187,7 +195,7 @@ describe('RecruitmentSection', () => {
 
     it('notice of filing end date is disabled (auto-calculated)', () => {
       const { container } = renderWithProviders(
-        <RecruitmentSection values={mockValues} onChange={mockOnChange} />
+        <Section values={mockValues} onChange={mockOnChange} />
       );
 
       const dateInputs = container.querySelectorAll('input[type="date"]');
@@ -201,7 +209,7 @@ describe('RecruitmentSection', () => {
   describe('Error Display', () => {
     it('displays field errors when provided', () => {
       renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={mockValues}
           onChange={mockOnChange}
           errors={{
@@ -217,7 +225,7 @@ describe('RecruitmentSection', () => {
 
     it('does not display errors when errors prop is empty', () => {
       renderWithProviders(
-        <RecruitmentSection values={mockValues} onChange={mockOnChange} errors={{}} />
+        <Section values={mockValues} onChange={mockOnChange} errors={{}} />
       );
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -237,7 +245,7 @@ describe('RecruitmentSection', () => {
 
     it('shows additional recruitment section when checked', () => {
       renderWithProviders(
-        <RecruitmentSection values={professionalValues} onChange={mockOnChange} />
+        <Section values={professionalValues} onChange={mockOnChange} />
       );
 
       expect(screen.getByText('Additional recruitment methods')).toBeInTheDocument();
@@ -248,7 +256,7 @@ describe('RecruitmentSection', () => {
 
     it('hides additional recruitment section when unchecked', () => {
       renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{ ...mockValues, isProfessionalOccupation: false }}
           onChange={mockOnChange}
         />
@@ -259,7 +267,7 @@ describe('RecruitmentSection', () => {
 
     it('shows warning when less than 3 methods selected', () => {
       renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{
             ...mockValues,
             isProfessionalOccupation: true,
@@ -277,7 +285,7 @@ describe('RecruitmentSection', () => {
 
     it('disables already-selected methods in other dropdowns', () => {
       const { container } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{
             ...mockValues,
             isProfessionalOccupation: true,
@@ -303,7 +311,7 @@ describe('RecruitmentSection', () => {
     it('allows adding and removing methods', async () => {
       const onChange = vi.fn();
       const { user } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{
             ...mockValues,
             isProfessionalOccupation: true,
@@ -326,7 +334,7 @@ describe('RecruitmentSection', () => {
     it('updates method fields correctly', async () => {
       const onChange = vi.fn();
       const { user, container } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{
             ...mockValues,
             isProfessionalOccupation: true,
@@ -352,7 +360,7 @@ describe('RecruitmentSection', () => {
     it('counts radio and TV ads as one method, and offers only one of them', () => {
       const row = (method: string) => ({ method, date: '', description: '', subEntries: [{ date: '2024-03-15', description: '' }] });
       const { container, rerender } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{ ...mockValues, isProfessionalOccupation: true, additionalRecruitmentMethods: [row('radio_ad'), { method: '', date: '', description: '' }] }}
           onChange={vi.fn()}
         />
@@ -362,7 +370,7 @@ describe('RecruitmentSection', () => {
       expect(tv.textContent).toContain('radio and TV count as one');
 
       rerender(
-        <RecruitmentSection
+        <Section
           values={{ ...mockValues, isProfessionalOccupation: true, additionalRecruitmentMethods: [row('radio_ad'), row('tv_ad'), { method: 'job_fair', date: '2024-03-16', description: '' }] }}
           onChange={vi.fn()}
         />
@@ -373,7 +381,7 @@ describe('RecruitmentSection', () => {
 
     it('renders all 11 recruitment method types', () => {
       const { container } = renderWithProviders(
-        <RecruitmentSection
+        <Section
           values={{
             ...mockValues,
             isProfessionalOccupation: true,

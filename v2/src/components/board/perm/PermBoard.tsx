@@ -13,12 +13,11 @@ import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
 import { PendingCensus } from "@/components/queue/PendingCensus";
 import { AlphabetEffect } from "@/components/queue/AlphabetEffect";
 import { MonthBoard } from "@/components/queue/MonthBoard";
-import { StageBar, StageLegend } from "@/components/queue/StageBar";
+import { StageRing } from "@/components/queue/StageBar";
 import { cn } from "@/lib/utils";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
-import { ChartTips } from "@/components/data/ChartTips";
 import { groupByStage } from "@/components/queue/stages";
 import { currentMonthEastern, formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { findFront } from "@/lib/liveQueue";
@@ -508,11 +507,8 @@ export async function PermBoard({
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Analyst review moves in filing order, and the other two don&rsquo;t.
             </p>{" "}
-            {/* The whole line as one bar, each queue its share. */}
-            <ChartTips label="Pending PERM cases by queue" className="mt-6">
-              <StageBar stages={stages} scale="composition" tipHeading="Every pending case" height="h-12" />
-            </ChartTips>{" "}
-            <StageLegend stages={stages} className="mt-5" />{" "}
+            {/* The whole line as one ring, each queue its share. */}
+            <StageRing stages={stages} label="Pending PERM cases by queue" tipHeading="Every pending case" className="mt-6 max-w-3xl" />{" "}
             <FinePrint summary="Every DOL status, with its count" className="mt-6">
               <div className="mt-2">
                 <PendingCensus

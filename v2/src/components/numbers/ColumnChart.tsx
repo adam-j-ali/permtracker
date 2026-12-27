@@ -129,6 +129,22 @@ function edgeOf(at: number, count: number): "left" | "right" | null {
 /** A share of the chart's height, to two places: more digits are page weight nobody can see. */
 const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
 
+/** The line through the periods that have a value, over the middle of each one's slot; a gap breaks it. */
+function linePath(columns: readonly Column[], top: number): string {
+  let pen = false;
+  return columns
+    .flatMap((c, i) => {
+      if (c.gap) {
+        pen = false;
+        return [];
+      }
+      const at = `${pen ? "L" : "M"}${Math.round(((i + 0.5) / columns.length) * 10_000) / 100} ${Math.round((1 - c.value / top) * 10_000) / 100}`;
+      pen = true;
+      return [at];
+    })
+    .join(" ");
+}
+
 export function ColumnChart({
   columns,
   tone = "blue",
@@ -151,6 +167,7 @@ export function ColumnChart({
   lastTop = false,
   says,
   onPick,
+  line = false,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
@@ -194,6 +211,11 @@ export function ColumnChart({
   says?: string;
   /** Opening a column (a click, a second tap, Enter) hands its key back, for a chart whose columns open into something; a control beside it does the same. */
   onPick?: (key: string) => void;
+  /**
+   * The same periods as one line in place of columns, for a level that moves (a median wait) where a column's height
+   * would read as an amount: a period with no record breaks it, and the newest point keeps its lime.
+   */
+  line?: boolean;
 }) {
   if (columns.length === 0) return null;
   const values = columns.filter((c) => !c.gap).map((c) => c.value);
@@ -233,7 +255,7 @@ export function ColumnChart({
   const topRoom = lastTop || !hiddenTop ? "pt-7" : step?.room;
   return (
     <div className={cn(fitTops && "@container", grow && "flex flex-1 flex-col", className)}>
-      {showMax ? <p className="mb-2 text-sm tabular-nums text-muted-foreground" style={pastAxis}>{`Tallest: ${format(max)}`}</p> : null}{" "}
+      {showMax ? <p className="mb-2 text-sm tabular-nums text-muted-foreground" style={pastAxis}>{`${line ? "Highest" : "Tallest"}: ${format(max)}`}</p> : null}{" "}
       <ChartTips
         label={label}
         className={cn(grow && "flex flex-1 flex-col")}
@@ -258,8 +280,13 @@ export function ColumnChart({
             {ticks.map((v) => (
               <span key={v} aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-border/35" style={{ bottom: pct((v / top) * 100) }} />
             ))}{" "}
+        {line ? (
+          <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible text-data-info-ink">
+            <path d={linePath(columns, top)} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+        ) : null}{" "}
         <div
-          className={cn("relative flex min-h-0 flex-1 items-end border-b-2 border-input", columns.length > PACKED ? "gap-0" : crowded ? "gap-px" : "gap-[3px]")}
+          className={cn("relative flex min-h-0 flex-1 items-end border-b-2 border-input", line || columns.length > PACKED ? "gap-0" : crowded ? "gap-px" : "gap-[3px]")}
           role="img"
           aria-label={says ?? `${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
         >
@@ -274,6 +301,22 @@ export function ColumnChart({
                   className={cn("relative h-full flex-1", crowded ? "bg-muted" : "border-2 border-dashed border-input")}
                 >
                   {markOf(c)}
+                </div>
+              );
+            }
+            if (line) {
+              // A point shows where it's the newest, or where it has no neighbour to be drawn to.
+              const drawnTo = (n?: Column) => n !== undefined && !n.gap;
+              const alone = !drawnTo(columns[at - 1]) && !drawnTo(columns[at + 1]);
+              return (
+                <div key={c.key} data-tip={c.tip} data-href={c.href} data-open={c.href ? c.label : undefined} className="relative h-full flex-1">
+                  {c.now || alone ? (
+                    <span
+                      aria-hidden="true"
+                      className={cn("absolute left-1/2 size-3.5 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-foreground", c.partial ? "bg-card" : c.now ? "bg-primary" : "bg-chart-blue")}
+                      style={{ bottom: pct((c.value / top) * 100) }}
+                    />
+                  ) : null}
                 </div>
               );
             }
@@ -397,7 +440,7 @@ export function ColumnChart({
           ) : null}{" "}
           {columns.some((c) => c.partial) ? (
             <li className="flex items-start gap-2">
-              <span aria-hidden="true" className="mt-0.5 inline-block size-4 shrink-0 border-2 border-foreground bg-hatch text-input" />
+              <span aria-hidden="true" className={cn("mt-0.5 inline-block shrink-0 border-2 border-foreground", line ? "size-3.5 rounded-full bg-card" : "size-4 bg-hatch text-input")} />
               {partialKey}{" "}
             </li>
           ) : null}{" "}

@@ -17,7 +17,8 @@ import { CourtContact } from "@/components/courts/CourtContact";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
-import { BarRows, StackedBar } from "@/components/data/BarRows";
+import { DecisionEnds } from "@/components/courts/DecisionEnds";
+import { BarRows } from "@/components/data/BarRows";
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { throughFy } from "@/lib/eoirYears";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -36,7 +37,7 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirHearingLinks } from "@/lib/db/eoirHearingLinks";
 import { courtNames } from "@/lib/db/eoirDecisions";
 import { APPEALS_PATH } from "@/lib/eoirAppeals";
-import { COURTS_PATH, COURT_NAMED, courtAddress, courtHeading as heading, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, waitRows, type ShownCourt } from "@/lib/eoirCourts";
+import { COURTS_PATH, COURT_NAMED, courtAddress, courtHeading as heading, courtHref, fiscalYears, outcomeRows, shownCourts, waitRows, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
@@ -242,11 +243,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <StackedBar
-            label={`How the FY${fy} decisions ended at this court`}
-            segments={outcomes.map((o) => ({ key: o.key, label: o.label, value: o.n }))}
-            tones={OUTCOMES.map((o) => o.tone)}
-          />
+          <DecisionEnds label={`How the FY${fy} decisions ended at this court`} outcomes={outcomes} />
         </FigurePlate>
       ) : null}{" "}
       {share ? (

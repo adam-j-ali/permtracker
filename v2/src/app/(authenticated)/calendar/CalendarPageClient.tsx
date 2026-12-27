@@ -11,13 +11,14 @@ import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
-import { CalendarIcon as CalendarIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { oneEventADay } from "@/lib/calendar/oneEventADay";
 import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
+import { EmptyScreen } from "@/components/ui/empty-screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,6 @@ import { useSaveCalendarPreferences } from "@/hooks/useSaveCalendarPreferences";
 // The event pill and the react-big-calendar theming
 import "@/app/calendar.css";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { CARD_TITLE } from "@/lib/pageTitle";
 
 // ============================================================================
 // Loading Skeleton
@@ -137,38 +137,6 @@ export function CalendarSkeleton() {
           </div>
         ))}
       </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// Nothing to draw
-// ============================================================================
-
-/**
- * What takes the calendar's place when there's nothing to draw. The heading and
- * the filter row stay above it, because the way back from "everything hidden"
- * or "every case closed" is a control in that row.
- */
-function NothingToShow({
-  title,
-  line,
-  children,
-}: {
-  title: string;
-  line: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-tint px-4 py-16 border-2 shadow-hard border-border">
-      <div className="max-w-md text-center">
-        <div className="mb-4 inline-block bg-background p-4 border-2 shadow-hard border-border">
-          <CalendarIcon className="size-12 text-muted-foreground" aria-hidden="true" />
-        </div>
-        <h2 className={`mb-2 ${CARD_TITLE}`}>{title}</h2>{" "}
-        <p className="mb-6 text-muted-foreground">{line}</p>{" "}
-        <div className="flex flex-wrap items-center justify-center gap-3">{children}</div>
       </div>
     </div>
   );
@@ -393,14 +361,15 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       {/* Calendar, or what to do when there's nothing on it */}
       {caseCount === 0 ? (
         noCase ? (
-          <NothingToShow title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
+          <EmptyScreen picture="month" title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
             <Button onClick={() => pushWithProgress(router, "/cases/new")}>
-              <PlusIcon className="mr-2 size-4" aria-hidden="true" />
+              <PlusIcon className="size-4" aria-hidden="true" />
               Add your first case
             </Button>
-          </NothingToShow>
+          </EmptyScreen>
         ) : everyCase === undefined ? null : (
-          <NothingToShow
+          <EmptyScreen
+            picture="month"
             title="No open deadlines"
             line="No open case has a deadline to show. Closed and completed cases are left out until you ask for them."
           >
@@ -410,24 +379,24 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
               Show all cases
             </Button>{" "}
             <Button variant="outline" onClick={() => pushWithProgress(router, "/cases/new")}>
-              <PlusIcon className="mr-2 size-4" aria-hidden="true" />
+              <PlusIcon className="size-4" aria-hidden="true" />
               Add a case
             </Button>
-          </NothingToShow>
+          </EmptyScreen>
         )
       ) : events.length === 0 ? (
         somethingHidden ? (
-          <NothingToShow title="Everything is hidden" line="Every case or deadline type on this calendar is switched off in the filters above.">
+          <EmptyScreen title="Everything is hidden" line="Every case or deadline type on this calendar is switched off in the filters above.">
             <Button
               onClick={() => choose({ hiddenCases: [], hiddenDeadlineTypes: [] })}
             >
               Show everything
             </Button>
-          </NothingToShow>
+          </EmptyScreen>
         ) : (
-          <NothingToShow title="No dates yet" line="These cases have no milestone dates. Add dates to a case and its deadlines appear here.">
+          <EmptyScreen picture="date" title="No dates yet" line="These cases have no milestone dates. Add dates to a case and its deadlines appear here.">
             <Button onClick={() => pushWithProgress(router, "/cases")}>Open your cases</Button>
-          </NothingToShow>
+          </EmptyScreen>
         )
       ) : (
         <div className={refreshing ? "flex-1 opacity-60 transition-opacity" : "flex-1"} aria-busy={refreshing}>

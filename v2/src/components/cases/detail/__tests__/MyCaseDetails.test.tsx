@@ -91,7 +91,7 @@ describe("a person's own case, edited as their road", () => {
 
   it("asks the most useful missing thing in large type, saves it tidied and starts its alert", async () => {
     render(<MyCaseDetails caseId={ID} caseData={PERM_NOW} />);
-    const ask = screen.getByLabelText("What's your PERM case number?");
+    const ask = screen.getByLabelText("If your PERM is filed, what's its case number?");
     fireEvent.change(ask, { target: { value: "g10026059671463" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, caseNumber: "G-100-26059-671463" }));
@@ -100,7 +100,7 @@ describe("a person's own case, edited as their road", () => {
 
   it("refuses a wrong number with what it should look like, saving nothing", async () => {
     render(<MyCaseDetails caseId={ID} caseData={PERM_NOW} />);
-    fireEvent.change(screen.getByLabelText("What's your PERM case number?"), { target: { value: "12345" } });
+    fireEvent.change(screen.getByLabelText("If your PERM is filed, what's its case number?"), { target: { value: "12345" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/looks like G-100-26059-671463/)).toBeInTheDocument();
     expect(calls.update).not.toHaveBeenCalled();

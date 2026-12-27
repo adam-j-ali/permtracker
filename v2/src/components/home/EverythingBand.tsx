@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { RoadBoard } from "@/components/home/RoadBoard";
 import { answerOf, type StepAnswerValue } from "@/lib/stepAnswer";
-import { STOP } from "@/lib/roadStops";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { getVisaBulletins } from "@/lib/db/publicData";
@@ -46,9 +45,6 @@ export function bandCards(
     uscisDay ? { key: "uscis-day", h: uscisDay } : null,
   ].filter((c): c is BandCard => c !== null);
 }
-
-// Each stop's name and its question live in one module, read by the hub's previews too.
-export { STOP };
 
 
 /** A stop's figure as the answer to its question: the one rule each step's own page uses too (answerOf). */

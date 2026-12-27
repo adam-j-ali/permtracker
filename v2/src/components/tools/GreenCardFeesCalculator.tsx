@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 
+import { RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -34,8 +35,8 @@ const PETITIONERS: readonly { value: FeeInput["petitioner"]; label: string }[] =
  * under it, because a total that reads as the whole cost is worse than none.
  */
 
-/** One fill per fee line, in the order the schedule lists them; no two neighbours are close. */
-const FEE_FILLS = ["bg-primary", "bg-data-warn", "bg-stage-pwd", "bg-stage-recruitment", "bg-stage-i485", "bg-stage-consular"] as const;
+/** One ground per form, in the order the schedule lists them. */
+const FORM_COLORS = ["var(--chart-blue)", "var(--chart-orange)", "var(--chart-purple)", "var(--chart-green)", "var(--chart-yellow)", "var(--chart-sage)"] as const;
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const NUMBER = "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -75,6 +76,13 @@ export function GreenCardFeesCalculator() {
     () => calculateGreenCardFees({ basis, petitions, petitioner, online, route, premium, adults, children, workPermits: permits, travelDocuments: travel }),
     [basis, petitions, petitioner, online, route, premium, adults, children, permits, travel],
   );
+  // A form filed at two fees (the I-485, under 14 and over) is one part of the ring: the table lists them apart.
+  const byForm: RingPart[] = [...new Set(result.lines.map((l) => l.form))].map((form, i) => ({
+    key: form,
+    label: form,
+    value: result.lines.filter((l) => l.form === form).reduce((sum, l) => sum + l.total, 0),
+    color: FORM_COLORS[i % FORM_COLORS.length]!,
+  }));
   // The day USCIS must act if it receives the premium request today (8 CFR 106.4(f)(1), holidays skipped). Worked out
   // only once premium is picked, so the server's render and the reader's never differ over the day.
   const premiumBy = useMemo(() => {
@@ -177,34 +185,15 @@ export function GreenCardFeesCalculator() {
       <div className="mt-6 bg-tint p-4 border-2 border-border" aria-live="polite">
         <p className="text-sm font-bold">{route === "aos" ? "USCIS fees, total" : "USCIS and State fees, total"}{" "}</p>{" "}
         <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{usd(result.total)}</p>{" "}
-        {/* THE TOTAL, SPLIT BY FORM, at the share each fee takes. The table
-            below lists the same lines; this shows at a glance that the
-            adjustment stage is the larger half and which form drives it. */}
-        {result.total > 0 ? (
+        {/* The total, split by form: which one drives it. The table below lists each line. */}
+        {byForm.length > 1 ? (
           <>
-            <div aria-hidden="true" className="mt-4 flex h-6 border-input border">
-              {result.lines.map((l, i) => (
-                <span
-                  key={`${l.form}-${l.label}`}
-                  title={`${l.form}: ${usd(l.total)}`}
-                  className={`h-full ${FEE_FILLS[i % FEE_FILLS.length]} ${i > 0 ? "border-l-2 border-border" : ""}`}
-                  style={{ width: `${(l.total / result.total) * 100}%` }}
-                />
-              ))}
-            </div>{" "}
-            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {result.lines.map((l, i) => (
-                <li key={`${l.form}-${l.label}`} className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className={`size-3 border border-input ${FEE_FILLS[i % FEE_FILLS.length]}`} />{" "}
-                  <span className="font-mono font-bold">{l.form}</span>{" "}
-                  {l.label.includes("under 14") ? <span className="font-bold">under 14{" "}</span> : null}{" "}
-                  <span className="tabular-nums text-soft">{`${usd(l.total)} `}</span>
-                </li>
-              ))}
-            </ul>
+            <RingChart label="The total, by form" say={usd} shares className="mt-5 max-w-xl" parts={byForm}>
+              <RingFigure figure={String(byForm.length)} words="fees" />
+            </RingChart>{" "}
           </>
         ) : null}{" "}
-        <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 [&>*]:min-w-0">
+        <dl className="mt-5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 [&>*]:min-w-0">
           <div className="flex items-baseline justify-between gap-3 border-t border-border/40 pt-2">
             <dt>{keepWhole(family ? "Petition stage (I-130)" : "Petition stage (I-140)")}{" "}</dt>{" "}
             <dd className="font-bold tabular-nums">{usd(result.petitionTotal)}</dd>

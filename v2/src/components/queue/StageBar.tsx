@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { groundColor, RingChart, RingFigure } from "@/components/data/RingChart";
 import { formatInt } from "@/lib/format";
 
 import { STAGE_META, STAGE_ORDER, type StageGroup } from "./stages";
@@ -187,5 +188,29 @@ export function StageLegend({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * The whole line as a ring, each queue its share, with the cases waiting in its middle: for a page asking what the
+ * waiting cases are doing. A month beside other months stays a bar.
+ */
+export function StageRing({ stages, label, tipHeading, className }: { stages: readonly StageGroup[]; label: string; tipHeading?: string; className?: string }) {
+  const own = stages.reduce((n, s) => n + s.count, 0);
+  return (
+    <RingChart
+      label={label}
+      shares
+      className={className}
+      parts={STAGE_ORDER.flatMap((stage) => {
+        const group = stages.find((s) => s.stage === stage);
+        const meta = STAGE_META[stage];
+        return group && group.count > 0
+          ? [{ key: stage, label: meta.label, value: group.count, color: groundColor(meta.fill), note: keepWhole(meta.gloss), tip: stageTip(group, own, tipHeading) }]
+          : [];
+      })}
+    >
+      <RingFigure figure={formatInt(own)} words="waiting" />
+    </RingChart>
   );
 }

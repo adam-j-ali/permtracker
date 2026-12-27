@@ -15,7 +15,7 @@ import { format, parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, getRecruitmentOverDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
+import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdBearingFromCase, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
 import { andList } from "@/lib/describe";
 import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
@@ -172,11 +172,9 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const today = readerToday();
   const ended = (last: string | null | undefined) => !!last && last < today;
   const out = (day: string | null | undefined) => !!day && day <= today;
-  const datesIn = isBasicRecruitmentComplete(caseData) && (!caseData.isProfessionalOccupation || isProfessionalRecruitmentComplete(caseData));
   // Every step over, the last additional one included: it may run inside the quiet period, so it's left out of the
   // window's dates and still has to end.
-  const recruitmentOver = getRecruitmentOverDate(caseData, caseData.isProfessionalOccupation ?? false);
-  const recruitmentComplete = datesIn && ended(recruitmentOver);
+  const { over: recruitmentComplete, overOn: recruitmentOver, finishBy: recruitWindow } = recruitmentStanding(caseData, today);
   const noticeDays =
     caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate
       ? countBusinessDays(caseData.noticeOfFilingStartDate, caseData.noticeOfFilingEndDate)
@@ -185,7 +183,6 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   // The window the edit page counts (RecruitmentDeadlineIndicator), from the same rules: before the first step, the wage
   // determination's own days, which recruitment has to begin inside; after it, the first step to the day recruitment
   // has to be complete by.
-  const recruitWindow = calculateRecruitmentWindowFromCase(caseData);
   const begun = !!recruitWindow && !!recruitStartDate && pwdBearingFromCase(caseData) !== "not-begun";
   const windowStart = begun ? recruitStartDate : caseData.pwdDeterminationDate;
   const windowEnd = begun ? recruitWindow.closes : caseData.pwdExpirationDate;

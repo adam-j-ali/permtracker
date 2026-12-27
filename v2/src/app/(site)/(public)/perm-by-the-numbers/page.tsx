@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
-import { StageBar, StageLegend } from "@/components/queue/StageBar";
+import { StageRing } from "@/components/queue/StageBar";
 import { groupByStage } from "@/components/queue/stages";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { buttonVariants } from "@/components/ui/button";
@@ -47,7 +47,6 @@ import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
 import { yearOnYear } from "@/lib/pwdNow";
-import { ChartTips } from "@/components/data/ChartTips";
 import { Tile } from "@/components/numbers/Tile";
 import { ProgramGlance } from "@/components/numbers/ProgramGlance";
 import { SectionFold } from "@/components/ui/section-fold";
@@ -331,10 +330,7 @@ export default async function PermByTheNumbersPage() {
           }
           more={{ href: "/perm-queue", label: "Every filing month" }}
         >
-          <ChartTips label="Pending PERM cases by queue">
-            <StageBar stages={lineStages} scale="composition" tipHeading="Waiting now" />
-          </ChartTips>{" "}
-          <StageLegend stages={lineStages} className="mt-4" />{" "}
+          <StageRing stages={lineStages} label="Pending PERM cases by queue" tipHeading="Waiting now" />{" "}
           <FilingMonthBars
             months={census.months.map((m) => ({ month: m.month, total: m.total, pending: m.pending }))}
             frontier={dolMonth}
@@ -378,7 +374,7 @@ export default async function PermByTheNumbersPage() {
             className="lg:col-span-12"
             figure={`${formatInt(waitNewest.p50)} days`}
             claim={`from filing to decision, for the cases DOL decided in ${monthYear(waitNewest.m)}`}
-            sub={waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}: ${formatInt(waitYoy.then.p50)} days. Each column is a month of decisions.` : "Each column is a month of decisions."}
+            sub={waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}: ${formatInt(waitYoy.then.p50)} days.` : undefined}
             more={{ href: "/perm-queue#wait", label: "Is PERM getting faster?" }}
           >
             <WaitTrendChart trend={waitTrend} noun="cases" label="Median days from filing to decision, by the month DOL decided" />

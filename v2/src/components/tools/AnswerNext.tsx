@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { SplitBar } from "@/components/data/FigureVisual";
+import { Gauge } from "@/components/data/Gauge";
+import { RingFigure } from "@/components/data/RingChart";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import type { EstimateProgress } from "@/lib/estimateProgress";
 import type { FlagProgram } from "@/lib/flagCaseNumber";
@@ -23,7 +24,7 @@ export function AnswerDate({
   date: ReactNode;
   /**
    * How far along the case is by that date (`estimateProgress`): the days left and the share of the estimated wait
-   * already behind it, drawn as a bar.
+   * already behind it, drawn as a gauge with that share inside.
    */
   progress?: EstimateProgress | null;
   /** Under the date: how it's worked out. */
@@ -34,23 +35,27 @@ export function AnswerDate({
       <p className="text-sm text-soft">{label}</p>{" "}
       <p className="mt-1 font-heading text-[1.75rem] font-bold leading-tight sm:text-3xl">{date}</p>{" "}
       {progress ? (
-        <div className="mt-3">
+        <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3 sm:gap-x-5">
           {/* Green is the wait behind the case, yellow the wait still ahead: the site's own two colours. */}
-          <SplitBar
-            className="max-w-[20rem]"
-            parts={[
-              { value: progress.daysPassed, tone: "good" },
-              { value: progress.daysLeft, tone: "wait" },
-            ]}
+          <Gauge
+            className="max-w-40 shrink-0"
+            share={progress.daysPassed / progress.totalDays}
+            color="var(--chart-green)"
+            rest="var(--chart-waiting)"
             label={`${progress.daysPassed} of an estimated ${progress.totalDays} days have passed`}
-          />{" "}
-          <p className="mt-2 text-base leading-snug">
-            <b className="font-semibold">
-              {progress.daysLeft === 0
-                ? "Estimated for today."
-                : `About ${progress.daysLeft} ${progress.daysLeft === 1 ? "day" : "days"} left.`}
-            </b>{" "}
-            <span className="text-soft">{progress.passedPct}% of the estimated wait has passed.</span>
+            tip={`${progress.passedPct}% of the estimated wait\n${progress.daysPassed} of ${progress.totalDays} days passed`}
+          >
+            <RingFigure figure={`${progress.passedPct}%`} words="of the wait" />
+          </Gauge>{" "}
+          <p className="min-w-0 flex-1 basis-28 pb-0.5 leading-snug">
+            {progress.daysLeft === 0 ? (
+              <b className="font-heading text-xl font-bold">Estimated for today.</b>
+            ) : (
+              <>
+                <b className="block font-heading text-xl font-bold">{`About ${progress.daysLeft.toLocaleString("en-US")} ${progress.daysLeft === 1 ? "day" : "days"} left`}</b>{" "}
+                <span className="text-base text-soft">{`of an estimated ${progress.totalDays.toLocaleString("en-US")}`}</span>
+              </>
+            )}
           </p>
         </div>
       ) : null}{" "}

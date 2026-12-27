@@ -63,6 +63,12 @@ export const PWD_RECRUITMENT_BUFFER_DAYS = 30;
  */
 export const JOB_ORDER_MIN_DAYS = 30;
 
+/** The least gap between the two Sunday ads, in days: 20 CFR 656.17(e)(1)(i)(B), "on two different Sundays". */
+export const SUNDAY_ADS_MIN_GAP_DAYS = 7;
+
+/** The usual gaps between the two Sunday ads, offered as one-tap picks: one, two and three weeks. */
+export const SECOND_AD_QUICK_PICK_DAYS = [1, 2, 3].map((weeks) => weeks * SUNDAY_ADS_MIN_GAP_DAYS);
+
 /**
  * Business days USCIS takes to act on an EB-2 or EB-3 I-140 under premium processing.
  * Per 8 CFR 106.4(f)(1) and USCIS's Form I-907 page (45 for EB-1C and national interest waivers).

@@ -31,6 +31,7 @@ import re
 import sys
 import time
 import zipfile
+from typing import NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_gov_data import USCIS_CRAWL_DELAY_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
@@ -83,7 +84,39 @@ def category_of(label: str) -> str | None:
     return code
 
 
-def discover_workbooks() -> list[tuple[str, str]]:
+class Listed(NamedTuple):
+    """One workbook on USCIS's data page: its address, the month its name says, and the day USCIS posted it (ISO)."""
+    url: str
+    label: str
+    posted: str | None
+
+
+# One listed file, from its link to the day printed under it ("December 01, 2026", USCIS's own words for the day).
+_LISTED = re.compile(
+    # Two spellings on the same page: `eb_inventory_july_2026_v1.0.xlsx` and `eb_inventory_march_2026.xlsx`. The
+    # version suffix is optional.
+    r'href="(/sites/default/files/document/data/eb_inventory_([a-z]+)_(\d{4})(?:_v[\d.]+)?\.xlsx)"'
+    r'(?:(?!href=).)*?(?:<time[^>]*>\s*([A-Z][a-z]+ \d{1,2}, \d{4})\s*</time>|(?=href=)|\Z)', re.I | re.S)
+
+
+def printed_day(text: str | None) -> str | None:
+    """A day as USCIS prints it ("December 01, 2026"), ISO, or None."""
+    try:
+        return dt.datetime.strptime(text or "", "%B %d, %Y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def listed_workbooks(html: str) -> list[Listed]:
+    """Every inventory workbook the page's HTML lists, one a month, oldest first."""
+    seen: dict[tuple[int, int], Listed] = {}
+    for path, month, year, posted in _LISTED.findall(html):
+        ym = (int(year), MONTHS.get(month.capitalize(), 0))
+        seen[ym] = Listed(HOST + path, f"{ym[0]}-{ym[1]:02d}", printed_day(posted))
+    return [seen[ym] for ym in sorted(seen)]
+
+
+def discover_workbooks() -> list[Listed]:
     """EVERY eb_inventory file the page currently lists, oldest first.
 
     Deliberately not just the newest. USCIS carries only the recent few
@@ -97,22 +130,11 @@ def discover_workbooks() -> list[tuple[str, str]]:
     Discovered, never constructed: USCIS moves these between paths, and a
     guessed URL returns a styled 404 that reads exactly like a dead link.
     """
-    html = fetch(DATA_PAGE).decode("utf8", "ignore")
-    found = re.findall(
-        # Two spellings on the same page: `eb_inventory_july_2026_v1.0.xlsx`
-        # and `eb_inventory_march_2026.xlsx`. The version suffix is optional.
-        r'href="(/sites/default/files/document/data/eb_inventory_'
-        r'([a-z]+)_(\d{4})(?:_v[\d.]+)?\.xlsx)"', html, re.I)
+    found = listed_workbooks(fetch(DATA_PAGE).decode("utf8", "ignore"))
     if not found:
         raise SystemExit("no eb_inventory link on the USCIS data page")
-    seen: dict[str, tuple[int, int, str]] = {}
-    for path, month, year in found:
-        key = f"{month.lower()}-{year}"
-        seen[key] = (int(year), MONTHS.get(month.capitalize(), 0), path)
-    ordered = sorted(seen.values())
-    log(f"  {len(ordered)} month(s) listed: "
-        f"{', '.join(f'{y}-{m:02d}' for y, m, _ in ordered)}")
-    return [(HOST + p, f"{y}-{m:02d}") for y, m, p in ordered]
+    log(f"  {len(found)} month(s) listed: {', '.join(w.label for w in found)}")
+    return found
 
 
 def rows_from(z: zipfile.ZipFile, shared: list[str], sheet_path: str,
@@ -193,6 +215,9 @@ ARCHIVE_NAME = r"^eb_inventory_.+\.xlsx$"
 # The file names already loaded, so a dated name (whose month only the
 # workbook says) is asked for once, not on every daily run.
 LOADED_DOC = "i485_archive_files"
+# The day USCIS posted each count, by the day it counted: {"posted": {"2026-11-09": "2026-12-01"}}. A month USCIS stops
+# listing keeps its day.
+RELEASES_DOC = "i485_releases"
 _MONTH_ABBR = {m[:3].lower(): n for m, n in MONTHS.items()}
 
 
@@ -291,10 +316,23 @@ def parse_workbook(blob: bytes) -> tuple[str | None, list[dict]]:
     return as_of, records
 
 
+def posted_days(db: Database) -> dict[str, str]:
+    """The day USCIS posted each count, by the day it counted."""
+    return dict((read_doc(db, RELEASES_DOC) or {}).get("posted", {}))
+
+
+def store_posted(db: Database, posted: dict[str, str]) -> None:
+    """Add this run's posting days to the ones held. The first day seen for a count stands: a file USCIS corrects later
+    carries the correction's day, and the question is when the count came out."""
+    held = posted_days(db)
+    write_doc(db, RELEASES_DOC, {"posted": {**posted, **held}})
+
+
 def table_fingerprint(db: Database) -> tuple:
     """What the pages print, summed: a load that changes any of it changes this."""
-    return tuple(str(v) for v in query_rows(db, "SELECT count(*), coalesce(sum(count), 0), coalesce(sum(suppressed), 0), "
-                                                 "max(as_of) FROM i485_inventory")[0])
+    table = query_rows(db, "SELECT count(*), coalesce(sum(count), 0), coalesce(sum(suppressed), 0), max(as_of) "
+                           "FROM i485_inventory")[0]
+    return (*(str(v) for v in table), tuple(sorted(posted_days(db).items())))
 
 
 def note_if_changed(db: Database, before: tuple) -> bool:
@@ -333,9 +371,10 @@ def main() -> int:
         return rc
 
     newest_as_of, newest_total, newest_sup = None, 0, 0
-    for url, label in discover_workbooks():
-        log(f"  {label}: fetching")
-        as_of, records = parse_workbook(fetch(url, referer=DATA_PAGE))
+    posted: dict[str, str] = {}
+    for book in discover_workbooks():
+        log(f"  {book.label}: fetching")
+        as_of, records = parse_workbook(fetch(book.url, referer=DATA_PAGE))
         if not records or not as_of:
             log("    parsed nothing, skipping")
             continue
@@ -345,10 +384,15 @@ def main() -> int:
         log(f"    as of {as_of}: {n:,} cells, {total:,} applications, "
             f"{sup:,} suppressed")
         newest_as_of, newest_total, newest_sup = as_of, total, sup
+        if book.posted:
+            posted[as_of] = book.posted
         time.sleep(USCIS_CRAWL_DELAY_S)
 
     if not newest_as_of:
         raise SystemExit("stored nothing - refusing to report success")
+    store_posted(db, posted)
+    if newest_as_of not in posted_days(db):
+        log(f"  WARNING: USCIS's page printed no day beside the {newest_as_of} count; the site leaves its posting day out")
 
     log("  HISTORY held:")
     for as_of, n in query_rows(db, "SELECT as_of, sum(count) FROM i485_inventory GROUP BY as_of ORDER BY as_of"):

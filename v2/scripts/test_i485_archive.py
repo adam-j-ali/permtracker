@@ -50,6 +50,7 @@ def a_changed_load_says_so() -> None:
     db.execute("""CREATE TABLE i485_inventory (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL,
         status TEXT NOT NULL, pd_year TEXT NOT NULL, pd_month INTEGER NOT NULL, count INTEGER NOT NULL,
         suppressed INTEGER NOT NULL, PRIMARY KEY (as_of, country, category, status, pd_year, pd_month))""")
+    db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)")
     db.execute("INSERT INTO i485_inventory VALUES ('2026-10-05', 'China', 'EB3', 'awaiting', '2024', 2, 4, 0)")
     with tempfile.TemporaryDirectory() as tmp:
         flag = os.path.join(tmp, "changed")
@@ -64,12 +65,31 @@ def a_changed_load_says_so() -> None:
             before = inv.table_fingerprint(db)
             db.execute("UPDATE i485_inventory SET count = 7 WHERE as_of = '2026-11-09'")
             check("so is a corrected count in a release already held", inv.note_if_changed(db, before), True)
+            before = inv.table_fingerprint(db)
+            inv.store_posted(db, {"2026-11-09": "2026-12-01"})
+            check("so is a posting day learned for a count already held", inv.note_if_changed(db, before), True)
+            inv.store_posted(db, {"2026-11-09": "2026-12-15", "2026-10-05": "2026-10-26"})
+            check("a file corrected later keeps the day its count first came out", inv.posted_days(db),
+                  {"2026-11-09": "2026-12-01", "2026-10-05": "2026-10-26"})
         finally:
             os.environ.pop("I485_CHANGED", None)
 
 
+def each_file_reads_its_own_day() -> None:
+    """USCIS prints the posting day under each file's link; a file with none never borrows the next one's."""
+    def row(name: str, day: str) -> str:
+        link = f'<div class="views-row"><a href="/sites/default/files/document/data/{name}">Pending Applications</a>'
+        return link + (f'<time datetime="2026-12-02T04:59:16Z" class="datetime">{day}</time></div>' if day else "</div>")
+    html = (row("eb_inventory_november_2026_v1.xlsx", "December 01, 2026") + row("eb_inventory_october_2026_v1.xlsx", "")
+            + row("i140_rec_by_class_country.xlsx", "November 18, 2026") + row("eb_inventory_march_2026.xlsx", "June 08, 2026"))
+    check("each listed file with the day printed under it, oldest first",
+          [(w.label, w.posted) for w in inv.listed_workbooks(html)],
+          [("2026-03", "2026-06-08"), ("2026-10", None), ("2026-11", "2026-12-01")])
+
+
 def main() -> int:
     blank_country_takes_the_sheets()
+    each_file_reads_its_own_day()
     a_changed_load_says_so()
     REPORTS = BASE.replace("/data/", "/reports/")
     by_prefix = {

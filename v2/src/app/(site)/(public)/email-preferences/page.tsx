@@ -37,8 +37,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * Everything PERM Tracker emails, and the one link that turns it off.
@@ -85,47 +85,48 @@ const KIND_ICONS: Record<MailKindId, Icon> = {
 
 const RULE_ICONS: readonly Icon[] = [SealCheckIcon, EnvelopeSimpleIcon, PowerIcon];
 
-/** The kinds this page offers: every kind a subscriber can hold (the filing month follow since its line shipped, Dec 14 2026). */
-const LISTED_KINDS = SUBSCRIBER_KINDS;
-
-function KindTile({ id }: { id: MailKindId }) {
+/** One kind of email: a row that opens on a phone, a card from 640px up. */
+function KindRow({ id }: { id: MailKindId }) {
   const kind = MAIL_KINDS[id];
   const Glyph = KIND_ICONS[id];
   return (
-    <li className="flex flex-col bg-tint p-5 border-2 shadow-hard-sm border-border">
-      <div className="flex items-start justify-between gap-3">
-        <Glyph aria-hidden="true" className="size-6 shrink-0 text-primary-text" />{" "}
-        <span className="text-sm text-muted-foreground border-2 px-2 py-0.5 border-border">{kind.when}</span>
-      </div>{" "}
-      <h4 className="mt-4 font-heading text-lg font-bold">{kind.name}</h4>{" "}
-      <p className="mt-1 flex-1 text-base leading-relaxed text-soft">{keepWhole(kind.what)}</p>{" "}
-      <Link
-        href={kind.start.href}
-        className="link group mt-4 inline-flex min-h-[44px] items-center gap-2 self-start text-sm"
+    <li className="border-border px-4 max-sm:not-last:border-b-2 sm:border-2 sm:bg-tint sm:p-5 sm:shadow-hard-sm">
+      <PhoneFold
+        plain
+        title={
+          <span className="flex min-w-0 flex-1 items-center gap-3 py-3 sm:py-0">
+            <Glyph aria-hidden="true" className="size-6 shrink-0 text-primary-text" />{" "}
+            <span className="min-w-0">
+              <h4 className="font-heading text-lg font-bold leading-tight">{kind.name}</h4>{" "}
+              <span className="block text-sm text-muted-foreground">{kind.when}</span>
+            </span>
+          </span>
+        }
       >
-        {keepWhole(kind.start.label)}{" "}
-        <ArrowRightIcon aria-hidden="true" className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
-      </Link>
+        <p className="text-base leading-relaxed text-soft sm:mt-3">{keepWhole(kind.what)}</p>{" "}
+        <Link href={kind.start.href} className="link group my-1 inline-flex min-h-[44px] items-center gap-2 text-sm">
+          {keepWhole(kind.start.label)}{" "}
+          <ArrowRightIcon aria-hidden="true" className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
+        </Link>
+      </PhoneFold>
     </li>
   );
 }
 
-function KindGroup({ title, ids, listId }: { title: string; ids: readonly MailKindId[]; listId: string }) {
+function KindGroup({ title, ids }: { title: string; ids: readonly MailKindId[] }) {
   return (
     <>
       <h3 className="mt-10 font-heading text-xl font-bold">{title}</h3>{" "}
-      <ul id={listId} className="mt-4 grid scroll-mt-24 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+      <ul className="mt-4 grid grid-cols-1 border-border max-sm:border-2 max-sm:bg-tint max-sm:shadow-hard-sm sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         {ids.map((id) => (
           /* Keyed Fragment with a real space: mapped siblings otherwise read
              as one glued run to anything that extracts the text. */
           <Fragment key={id}>
             {" "}
-            <KindTile id={id} />
+            <KindRow id={id} />
           </Fragment>
         ))}
-      </ul>{" "}
-      {/* A phone takes the kinds four at a time; every one stays in the page. */}
-      <ListPages listId={listId} total={ids.length} perPage={ids.length} phonePerPage={4} paramKey={listId} noun="kinds" />
+      </ul>
     </>
   );
 }
@@ -178,8 +179,8 @@ export default function EmailPreferencesPage() {
         <h2 id="kinds-heading" className={SECTION_TITLE}>
           What you can get
         </h2>{" "}
-        <KindGroup title="No account needed" ids={LISTED_KINDS} listId="alerts" />{" "}
-        <KindGroup title="With an account" ids={ACCOUNT_KINDS} listId="account" />
+        <KindGroup title="No account needed" ids={SUBSCRIBER_KINDS} />{" "}
+        <KindGroup title="With an account" ids={ACCOUNT_KINDS} />
         <p className="mt-6 text-base text-soft">
           Signed in? Everything sent to your address, alerts included, is in{" "}
           <Link

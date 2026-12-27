@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 
+import { upperFirst } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
-
 
 /**
  * The end of a calculator page: the other calculators, and the writing that
@@ -41,8 +41,7 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
       {reading.length > 0 ? (
         <section className="mt-12">
           <h2 className={SECTION_TITLE}>The rules behind these numbers</h2>
-          {/* As many columns as links, so a third link never sits alone under
-              two with an empty space beside it (owner, Oct 27 2026). */}
+          {/* As many columns as links, so a third link never sits alone under two with an empty space beside it. */}
           <ul className={cn("mt-6 grid gap-x-8 gap-y-6", COLUMNS[Math.min(reading.length, MAX_READING)])}>
             {reading.slice(0, MAX_READING).map((r) => (
               <li key={r.href} className="flex">
@@ -60,7 +59,7 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
                     />
                   </span>{" "}
                   <span className="mt-1.5 text-base leading-relaxed text-soft">
-                    {keepWhole(r.note)}
+                    {keepWhole(upperFirst(r.note))}
                   </span>
                 </Link>
               </li>

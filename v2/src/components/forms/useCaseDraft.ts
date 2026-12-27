@@ -30,8 +30,11 @@ export function useCaseDraft({ caseId, base, json, isDirty, paused }: { caseId?:
   }, [who, base, key, looked]);
 
   useEffect(() => {
-    if (!who || base === null || !looked || offer || paused || !touched.current || json === last.current) return;
-    last.current = json;
+    // Whether it's changed is known a render after the change itself, so the two are remembered together: remembered by
+    // its values alone, a form with a single change was never kept.
+    const unsaved = isDirty ? json : null;
+    if (!who || base === null || !looked || offer || paused || !touched.current || unsaved === last.current) return;
+    last.current = unsaved;
     if (isDirty) keepDraft(key, { who, at: Date.now(), base, form: json });
     else dropDraft(key);
   }, [who, base, looked, offer, paused, isDirty, json, key]);

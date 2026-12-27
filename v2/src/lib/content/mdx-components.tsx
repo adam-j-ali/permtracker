@@ -52,6 +52,7 @@ import { ComparisonTable } from "@/components/content/ComparisonTable";
 import { MdxTable } from "@/components/content/MdxTable";
 import { I485LineNow } from "@/components/content/I485LineNow";
 import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
+import { I485CountFollow } from "@/components/policy/I485CountFollow";
 import { RuleCompare } from "@/components/policy/RuleCompare";
 import { RuleStatus } from "@/components/policy/RuleStatus";
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
@@ -222,6 +223,7 @@ export const mdxComponents: MDXComponents = {
   BeliefCheck,
   ComparisonTable,
   I485ReleasesNow,
+  I485CountFollow,
   I485LineNow,
   // One of the site's two films, by whose it is: its thumbnail, then the browser's own player and the transcript.
   ExplainerFilm: ({ side }: { side: "waiting" | "attorneys" }) => (

@@ -12,19 +12,11 @@
  * @module
  */
 
+import type { MethodDateFields } from "../dates/filingWindow";
 import { recruitmentStep } from "./steps";
 
-/**
- * Additional recruitment method structure (Feature 006: extended with per-method dates)
- */
-interface AdditionalMethod {
-  method: string;
-  date: string;
-  description?: string;
-  startDate?: string;
-  endDate?: string;
-  subEntries?: Array<{ date: string; description?: string }>;
-}
+/** An additional step as a case holds it: its method, and the days that method takes. */
+type AdditionalMethod = MethodDateFields & { method: string; description?: string };
 
 /**
  * Input for recruitment completion checks.

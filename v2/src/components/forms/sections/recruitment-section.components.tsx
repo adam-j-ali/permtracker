@@ -9,35 +9,17 @@
 import { differenceInDays, format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import {
-  calculateRecruitmentWindowCloses,
-  pwdBearingFromCase,
-  pwdFilingLimitFromCase,
-  type MethodDateFields,
   FILING_WINDOW_WAIT_DAYS,
   getFirstRecruitmentDate,
   PWD_RECRUITMENT_BUFFER_DAYS,
+  pwdBearingFromCase,
   RECRUITMENT_WINDOW_DAYS,
+  recruitmentStanding,
+  type RecruitmentDays,
 } from "@/lib/perm";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
 import { localDay } from "@/lib/readerToday";
 import { CLOSING_SOON_DAYS, DEADLINE_WARNING_DAYS } from "@/components/forms/FilingWindowIndicator";
-
-// ============================================================================
-// TYPES
-// ============================================================================
-
-export interface RecruitmentDeadlineIndicatorProps {
-  pwdDeterminationDate?: string;
-  pwdExpirationDate?: string;
-  sundayAdFirstDate?: string;
-  sundayAdSecondDate?: string;
-  sundayAdSecondInJournal?: boolean;
-  jobOrderStartDate?: string;
-  noticeOfFilingStartDate?: string;
-  isProfessionalOccupation?: boolean;
-  additionalRecruitmentStartDate?: string;
-  additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields>;
-}
 
 // ============================================================================
 // RECRUITMENT DEADLINE INDICATOR
@@ -58,18 +40,8 @@ export interface RecruitmentDeadlineIndicatorProps {
  *
  * The earlier of the two overall constraints is shown, with indication of which is limiting.
  */
-export function RecruitmentDeadlineIndicator({
-  pwdDeterminationDate,
-  pwdExpirationDate,
-  sundayAdFirstDate,
-  sundayAdSecondDate,
-  sundayAdSecondInJournal,
-  jobOrderStartDate,
-  noticeOfFilingStartDate,
-  isProfessionalOccupation,
-  additionalRecruitmentStartDate,
-  additionalRecruitmentMethods,
-}: RecruitmentDeadlineIndicatorProps) {
+export function RecruitmentDeadlineIndicator({ days }: { days: RecruitmentDays }) {
+  const { pwdDeterminationDate, pwdExpirationDate, isProfessionalOccupation } = days;
   const note = (text: string) => <p className="bg-tint p-3 text-sm text-muted-foreground">{text}</p>;
 
   if (!pwdDeterminationDate) return note("Enter the wage determination date to see the recruitment deadline");
@@ -78,22 +50,9 @@ export function RecruitmentDeadlineIndicator({
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // Central lib: first + 150, and PWD - 30 only while the PWD still limits the case
-  const caseDates = {
-    pwdDeterminationDate,
-    pwdExpirationDate,
-    sundayAdFirstDate,
-    sundayAdSecondDate,
-    sundayAdSecondInJournal,
-    jobOrderStartDate,
-    additionalRecruitmentStartDate,
-    additionalRecruitmentMethods,
-    isProfessionalOccupation,
-  };
-  const firstDate = getFirstRecruitmentDate({ ...caseDates, noticeOfFilingStartDate });
-  const bearing = pwdBearingFromCase(caseDates);
-  const pwdLimit = pwdFilingLimitFromCase(caseDates);
-  const recWindow = firstDate ? calculateRecruitmentWindowCloses(firstDate, pwdLimit) : null;
+  const firstDate = getFirstRecruitmentDate(days);
+  const bearing = pwdBearingFromCase(days);
+  const { finishBy: recWindow, over, overOn, noDayToFile } = recruitmentStanding(days, localDay(today));
 
   if (!recWindow || bearing === "not-begun") {
     // Recruitment hasn't begun: the PWD expiry is the day it has to begin by
@@ -132,7 +91,13 @@ export function RecruitmentDeadlineIndicator({
         </div>
       </dl>
 
-      {daysRemaining >= 0 ? (
+      {over && overOn ? (
+        <p className={cn("text-sm font-semibold", noDayToFile ? "text-destructive-text" : "text-foreground")}>
+          {noDayToFile
+            ? `The last step ended ${format(parseISO(overOn), "MMM d, yyyy")}, which leaves no day to file`
+            : `Every step was done by ${format(parseISO(overOn), "MMM d, yyyy")}`}
+        </p>
+      ) : daysRemaining >= 0 ? (
         <p className="text-sm text-muted-foreground">
           <span className={cn("font-heading text-lg font-bold tabular-nums", ink)}>{daysRemaining}</span>{daysRemaining === 1 ? " day remaining" : " days remaining"}
         </p>

@@ -538,6 +538,8 @@ PRECOMPUTED_DOCS = {
     # Rebuilt after each PERM, wage-request and LCA load (scripts/build_soc_titles.py): the job code finder
     # (/soc-codes), its title pages and the titles on each occupation page.
     "soc_codes": (125, "the job code finder and its title pages"),
+    # Rewritten by each daily read of USCIS's inventory list (ingest_i485_inventory.py).
+    "i485_releases": (3, "the days USCIS posted its I-485 inventory releases"),
     # Rebuilt after each quarterly PERM load: the pointer to the newest quarter's report.
     "quarter_report": (100, "the quarterly PERM file posts"),
     "live_census": (3, "the case lookup's queue position"),
@@ -628,7 +630,7 @@ PRECOMPUTED_DOCS = {
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
                              "uscis_filed_months", "uscis_decision_letters", "uscis_open_odds",
                              "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed", "warn_filed_since",
-                             "step_waits"})
+                             "step_waits", "i485_releases"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100

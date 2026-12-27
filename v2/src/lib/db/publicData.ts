@@ -36,6 +36,7 @@ import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
+import { i485Releases, type I485Release } from "@/lib/i485/releases";
 import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
@@ -941,6 +942,12 @@ export async function getI485Trend(): Promise<
     by.set(x.as_of, row);
   }
   return [...by.values()];
+}
+
+/** When USCIS posted each inventory release, newest first; none until the loader has read a posting day. */
+export async function getI485Releases(): Promise<I485Release[]> {
+  const held = await doc<{ posted: Record<string, string> }>("i485_releases");
+  return i485Releases(held?.posted ?? {});
 }
 
 /**

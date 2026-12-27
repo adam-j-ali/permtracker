@@ -125,7 +125,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   employer: {
     name: "Employer alerts",
     one: "Employer you follow",
-    what: "When an employer's PERM cases change status: every case, or only the days DOL moves them as a group.",
+    what: "When an employer's PERM cases change status, every case or only the days DOL moves them as a group, or when it posts new jobs.",
     when: "When it happens",
     start: { label: "Any employer's page", href: "/perm-employers" },
   },

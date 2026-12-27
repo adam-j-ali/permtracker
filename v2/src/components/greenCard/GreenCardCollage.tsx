@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRightIcon, CheckIcon, EnvelopeSimpleIcon, FlagIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
+import { slice } from "@/components/data/RingChart";
 import { PERM_WAITING } from "@/components/greenCard/samples";
 import { cn } from "@/lib/utils";
 
@@ -105,17 +106,15 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
           <div className="relative z-20 -mt-5 ml-3 flex flex-col gap-3 min-[360px]:flex-row sm:ml-6">
             <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
               <span className="block text-sm font-semibold">Filed in April 2026, like you</span>{" "}
-              <div className="relative mt-3 flex h-7 border-2 border-[#141414]">
-                <span className="h-full bg-[#8FD694]" style={{ width: `${decided}%` }} />{" "}
-                <span className="h-full flex-1 bg-[#F5D76E]" />{" "}
-                <span
-                  className="absolute -top-2 bottom-[-8px] w-[3px] bg-[#141414]"
-                  style={{ left: `${decided + (100 - decided) / 2}%` }}
-                />
-              </div>{" "}
-              <div className="mt-2 flex justify-between gap-2 text-sm">
-                <span className="font-semibold">{`${decided}% decided`}</span>{" "}
-                <span className="font-semibold text-[#A84D08]">{`You're in the ${100 - decided}% waiting`}</span>
+              <div className="mt-3 flex items-center gap-4">
+                <svg viewBox="0 0 200 200" className="size-20 shrink-0 sm:size-24">
+                  <path d={slice(0, decided / 100)} fill="#8FD694" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
+                  <path d={slice(decided / 100, 1)} fill="#F5D76E" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
+                </svg>{" "}
+                <div className="min-w-0 space-y-1 text-sm">
+                  <span className="block font-semibold">{`${decided}% decided`}</span>{" "}
+                  <span className="block font-semibold text-[#A84D08]">{`You're in the ${100 - decided}% waiting`}</span>
+                </div>
               </div>
             </div>{" "}
             <div className="flex shrink-0 flex-col justify-center min-[360px]:w-[34%] border-2 border-[#141414] bg-[#141414] p-4 text-white shadow-[5px_5px_0_0_#141414]">

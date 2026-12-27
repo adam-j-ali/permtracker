@@ -3,8 +3,11 @@
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
+import { Gauge } from "@/components/data/Gauge";
+import { RingFigure } from "@/components/data/RingChart";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
+import { dayCount } from "@/lib/myCase/roadGlance";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
@@ -33,6 +36,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CardPicture } from "@/components/ui/page-picture";
 import { stepPicture } from "@/lib/dayPictures";
+import { formatInt } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { APP_PAGE_TITLE, CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -195,29 +199,7 @@ function laneOf(c: CaseRow, today: string): JourneyLane {
 }
 
 /**
- * A share used, as a bar: drawn only, its words beside it in the card (aria-hidden). Green for time in a status
- * (the H-1B's six years), the warning colour for an allowance spent (OPT's days without a job).
- */
-function UsedBar({ share, tone = "green", ends }: { share: number; tone?: "green" | "warn"; /** What the bar's left and right ends stand for. */ ends: [string, string] }): ReactNode {
-  return (
-    <div aria-hidden="true" className="mt-2">
-    <div className="flex h-3 border-2 border-foreground">
-      <span
-        className={tone === "warn" ? "bg-[var(--data-warn)]" : "bg-[var(--chart-green)]"}
-        style={{ width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` }}
-      />{" "}
-      <span className="flex-1 bg-card" />
-    </div>{" "}
-    <div className="mt-1 flex justify-between gap-4 text-sm text-muted-foreground">
-      <span>{ends[0]}</span>{" "}
-      <span className="text-right">{ends[1]}</span>
-    </div>
-    </div>
-  );
-}
-
-/**
- * The person's own OPT at a glance: the unemployment days used of the 90 (150 in all with a STEM extension) as a bar,
+ * The person's own OPT at a glance: the unemployment days used of the 90 (150 in all with a STEM extension) as a gauge,
  * the clock's sentences (the case page's own, convex/lib/optRoad.ts), the cap-gap with the person's own H-1B when they
  * keep one, and its page for the rest.
  */
@@ -230,9 +212,23 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
       <h2 id="your-opt" className={SECTION_TITLE}>
         <KeepWhole>Your OPT</KeepWhole>
       </h2>{" "}
-      {running ? <UsedBar share={k.used / k.limit} tone="warn" ends={["0 days", `${k.limit} days`]} /> : null}{" "}
       {k ? (
-        <OptClockLines caseData={c} className="mt-4" />
+        <div className="mt-4 flex flex-col gap-x-7 gap-y-4 sm:flex-row sm:items-center">
+          {running ? (
+            <>
+              <Gauge
+                className="shrink-0"
+                share={k.used / k.limit}
+                color={k.used > k.limit ? "var(--chart-red)" : undefined}
+                label={`${k.used} of ${k.limit} days without a job used`}
+                tip={`Days without a job\n${k.used} of ${k.limit} used`}
+              >
+                <RingFigure figure={formatInt(k.used)} words={`of ${k.limit} days`} />
+              </Gauge>{" "}
+            </>
+          ) : null}
+          <OptClockLines caseData={c} className="min-w-0 flex-1" />
+        </div>
       ) : (
         <p className="mt-4 text-base">
           <KeepWhole>Add the first day on your card, and the days without a job count from it.</KeepWhole>
@@ -246,7 +242,7 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
 
 /**
  * The person's own H-1B at a glance: its three steps (the LCA, the I-129 petition, the time in status) with what each
- * holds, the validity and the six-year limit as a bar, and its page for the rest.
+ * holds, the validity and the six-year limit as a gauge, and its page for the rest.
  */
 export function H1bCard({ c, titled, compact = false, inList = false }: { c: CaseRow; titled: boolean; compact?: boolean; /** One card of a list with a heading of its own. */ inList?: boolean }): ReactNode {
   const H = inList ? "h3" : "h2";
@@ -267,6 +263,7 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
   const steps = h1bSteps(c, today).map((st) => ({ key: st.key, name: st.name, note: st.note, done: st.state === "done", now: st.state === "now" }));
   const at = steps.findIndex((s) => s.now);
   const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
+  const daysLeft = limit ? Math.max(0, daysBetween(today, limit)) : 0;
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
       {compact ? null : <CardPicture name={at >= 0 ? stepPicture(steps[at]!) : "passport"} />}{" "}
@@ -315,16 +312,22 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
         </Fragment>
       ))}{" "}
       {limit ? (
-        <div className="mt-6">
-          <p className="flex flex-wrap items-baseline justify-between gap-2 text-base">
-            <span className="font-semibold">
+        <div className="mt-6 flex flex-col gap-x-7 gap-y-4 sm:flex-row sm:items-center">
+          {used !== null ? (
+            <>
+              <Gauge className="shrink-0" share={used} label={`Your six years in H-1B status: ${dayCount(daysLeft)} left`} tip={`Six years in H-1B status\n${dayCount(daysLeft)} left\nThe limit ends ${longDate(limit)}`}>
+                <RingFigure figure={formatInt(daysLeft)} words={daysLeft === 1 ? "day left" : "days left"} />
+              </Gauge>{" "}
+            </>
+          ) : null}
+          <p className="min-w-0 text-base">
+            <span className="block font-semibold">
               <KeepWhole>{`The six-year limit ends ${longDate(limit)}`}</KeepWhole>
             </span>{" "}
-            <span className="text-sm text-muted-foreground">
+            <span className="block text-sm text-muted-foreground">
               <KeepWhole>{recaptured > 0 ? `with ${recaptured} days recaptured` : "from your first day in H-1B status"}</KeepWhole>
             </span>
-          </p>{" "}
-          {used !== null ? <UsedBar share={used} ends={["Your first day", "Six years used"]} /> : null}
+          </p>
         </div>
       ) : null}{" "}
       {compact ? null : (

@@ -1,32 +1,51 @@
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { ChartTips } from "@/components/data/ChartTips";
+import { RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { statusMeaning } from "@/lib/caseStatusVocabulary";
-import { caseStatusTint, type CaseStatusTint } from "@/lib/statusTone";
+import { caseStatusTint, prettyStatus, type CaseStatusTint } from "@/lib/statusTone";
 import type { EntityPending } from "@/lib/db/entityDetail";
 import { cn } from "@/lib/utils";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { DAYS_PER_MONTH, MS_PER_DAY } from "@/lib/time";
-import { shareMark } from "@/components/ui/share-mark";
 import { FoldCaret } from "@/components/data/Fold";
 
 /**
- * Each stage's rule in the soft chart colour of what the stage means (round 3,
- * Oct 15 2026: no black or grey in charts): the ordinary line yellow, held or
- * diverted blue, appeals and denials red, withdrawn purple, decided green.
- * Each rule carries a thin edge in its own hue's stronger shade, so the shape
- * reads on paper; the count and share beside it carry the figure.
+ * Each stage in the colour of what it means: the ordinary line yellow, held or diverted blue, an adverse one red. Two
+ * stages can share a meaning, so the second takes the next free ground. The seventh and after are one part.
  */
-const STAGE_BAR: Record<CaseStatusTint, string> = {
-  wait: "bg-chart-yellow border-data-warn",
-  good: "bg-chart-green border-data-good-ink",
-  withdrawn: "bg-chart-purple border-data-purple-ink",
-  bad: "bg-chart-red border-data-bad",
-  aside: "bg-chart-blue border-data-info",
-  flat: "bg-chart-sage border-data-good-ink",
+const TINT_COLOR: Record<CaseStatusTint, string> = {
+  wait: "var(--chart-yellow)",
+  good: "var(--chart-green)",
+  withdrawn: "var(--chart-purple)",
+  bad: "var(--chart-red)",
+  aside: "var(--chart-blue)",
+  flat: "var(--chart-sage)",
 };
+const FREE = ["var(--chart-orange)", "var(--chart-sage)", "var(--chart-blue)", "var(--chart-yellow)", "var(--chart-purple)", "var(--chart-green)"];
+const MOST_PARTS = 6;
+
+function stageParts(stages: EntityPending["stages"], waiting: number): RingPart[] {
+  const shown = stages.length > MOST_PARTS ? stages.slice(0, MOST_PARTS - 1) : stages;
+  const used = new Set<string>();
+  const parts: RingPart[] = shown.map((s) => {
+    const own = TINT_COLOR[caseStatusTint(s.status)];
+    const color = used.has(own) ? (FREE.find((c) => !used.has(c)) ?? own) : own;
+    used.add(color);
+    const meaning = statusMeaning(s.status);
+    const share = formatShareOf(s.n, waiting);
+    return {
+      key: s.status,
+      label: prettyStatus(s.status),
+      value: s.n,
+      color,
+      tip: `${prettyStatus(s.status)}\n${formatInt(s.n)} waiting\n${share.charAt(0).toUpperCase()}${share.slice(1)} of the ${formatInt(waiting)} waiting${meaning ? `\n${meaning}` : ""}`,
+    };
+  });
+  const rest = stages.slice(shown.length).reduce((n, s) => n + s.n, 0);
+  return rest > 0 ? [...parts, { key: "rest", label: `${stages.length - shown.length} other stages`, value: rest, color: "var(--muted)", rest: true }] : parts;
+}
 
 /**
  * Where one sponsor's cases are standing in the queue TODAY.
@@ -43,7 +62,7 @@ const STAGE_BAR: Record<CaseStatusTint, string> = {
  * DOL's stages do not run in that order. A case can go to audit without an
  * RFI, an appeal re-enters after a decision, and "application on hold" is not
  * a step at all. Numbering them, or drawing arrows between them, would encode
- * a sequence that is not there. So the stages are a CENSUS - one row each,
+ * a sequence that is not there. So the stages are a CENSUS - parts of one ring,
  * ordered by how many cases are standing in them - and the only ordering
  * claim the module makes is "biggest first", which is true.
  *
@@ -103,7 +122,7 @@ export function LiveQueueBand({
     );
   }
 
-  const biggest = stages[0]?.n ?? 0;
+  const parts = stageParts(stages, waiting);
   const months = oldest ? monthsSince(oldest) : null;
 
   return (
@@ -114,105 +133,46 @@ export function LiveQueueBand({
     >
       {waiting > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-8">
-            <div>
-              <p className="text-sm font-bold text-muted-foreground">
-                Waiting on a decision
-              </p>{" "}
-              <p className="mt-1 font-heading text-5xl font-bold leading-none tabular-nums max-sm:text-[2.5rem]">
-                {formatInt(waiting)}
-              </p>{" "}
-              {oldest ? (
-                <p className="mt-4 border-t-2 border-border pt-3 text-sm leading-relaxed text-soft">
-                  The oldest was filed{" "}
-                  <span className="font-bold">{longDate(oldest)}</span>
-                  {months != null && months >= 1 ? (
-                    <>
-                      , {formatInt(months)} month{months === 1 ? "" : "s"} ago
-                    </>
-                  ) : null}
-                  .
-                </p>
+          {parts.length > 1 ? (
+            <RingChart label={`Where those ${formatInt(waiting)} cases are standing`} shares className="max-w-2xl" parts={parts}>
+              <RingFigure figure={formatInt(waiting)} words="waiting" />
+            </RingChart>
+          ) : (
+            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="font-heading text-5xl font-bold leading-none tabular-nums max-sm:text-[2.5rem]">{formatInt(waiting)}</span>{" "}
+              <span className="text-base font-bold">{parts[0]?.label}</span>
+            </p>
+          )}{" "}
+          {oldest ? (
+            <p className="mt-5 text-base leading-relaxed text-soft">
+              The oldest was filed <span className="font-bold">{longDate(oldest)}</span>
+              {months != null && months >= 1 ? (
+                <>
+                  , {formatInt(months)} month{months === 1 ? "" : "s"} ago
+                </>
               ) : null}
-            </div>
-
-            <div>
-              <p className="mb-3 border-b border-border/40 pb-1.5 text-sm font-bold text-muted-foreground">
-                Where they stand
-              </p>
-              <ChartTips label={`Where those ${formatInt(waiting)} cases are standing`}>
-              <dl className="space-y-4">
+              .
+            </p>
+          ) : null}{" "}
+          {/* What each stage means, folded: the ring and its counts are the answer, and the names are DOL's. */}
+          {stages.some((s) => statusMeaning(s.status)) ? (
+            <details className="group/fold mt-2 text-sm">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-muted-foreground hover:text-foreground gap-1.5">
+                What these stages mean <FoldCaret />
+              </summary>
+              <ul className="mt-1 space-y-2 leading-relaxed text-muted-foreground">
                 {stages.map((s) => {
                   const meaning = statusMeaning(s.status);
-                  // Never a clean 0% or 100% the counts don't have: words in the tip, short marks in the cell.
-                  const share = waiting > 0 ? formatShareOf(s.n, waiting) : "0%";
-                  const shareShort = waiting > 0 ? shareMark(s.n, waiting) : "0%";
-                  return (
-                    // Keyed Fragment with a leading space: array items render
-                    // with NOTHING between them, so every stage name welded to
-                    // the previous stage's percentage for any extractor walking
-                    // the DOM. A whitespace-only node is not laid out as a grid
-                    // or flex item, so it costs nothing visually.
-                    <Fragment key={s.status}>{" "}
-                    {/* One group per stage, as a <dl> allows: the name, its
-                        count, and its rule and meaning as a second description. */}
-                    <div
-                      data-tip={`${s.status}\n${formatInt(s.n)} waiting\n${share.charAt(0).toUpperCase()}${share.slice(1)} of the ${formatInt(waiting)} waiting${meaning ? `\n${meaning}` : ""}`}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
-                    >
-                      <dt className="text-sm font-bold">
-                        {s.status}
-                      </dt>{" "}
-                      <dd className="font-mono text-sm font-bold tabular-nums">
-                        {formatInt(s.n)}{" "}
-                        <span className="ml-2 font-normal text-muted-foreground">
-                          {shareShort}
-                        </span>
-                      </dd>{" "}
-                      <dd className="w-full">
-                        {/* One rule per stage, and NO track behind it. The
-                            rule is scaled against the BIGGEST stage rather
-                            than the total, because with 96% of cases in one
-                            stage every other rule would be too short to see;
-                            the percentage beside the count carries the share. */}
-                        <div
-                          aria-hidden="true"
-                          className={cn("mt-1.5 h-2 border", STAGE_BAR[caseStatusTint(s.status)])}
-                          style={{
-                            width: `${biggest > 0 ? Math.max(2, (s.n / biggest) * 100) : 0}%`,
-                          }}
-                        />
-                      </dd>
-                    </div>
+                  return meaning ? (
+                    <Fragment key={s.status}>
+                      {" "}
+                      <li>{`${prettyStatus(s.status)}: ${meaning}`}</li>
                     </Fragment>
-                  );
+                  ) : null;
                 })}
-              </dl>
-              </ChartTips>{" "}
-              {/* What each stage means, folded: the bars and counts are the answer, and the names are DOL's. */}
-              {stages.some((s) => statusMeaning(s.status)) ? (
-                <details className="group/fold mt-4 text-sm">
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-muted-foreground hover:text-foreground gap-1.5">
-                    What these stages mean
-                    {" "}
-                    <FoldCaret />
-                  </summary>
-                  <ul className="mt-1 space-y-2 leading-relaxed text-muted-foreground">
-                    {stages.map((s) => {
-                      const meaning = statusMeaning(s.status);
-                      return meaning ? (
-                        <Fragment key={s.status}>
-                          {" "}
-                          <li>{`${s.status}: ${meaning}`}</li>
-                        </Fragment>
-                      ) : null;
-                    })}
-                  </ul>
-                </details>
-              ) : null}
-            </div>
-          </div>
-
+              </ul>
+            </details>
+          ) : null}{" "}
           <p className="mt-5 border-t-2 border-border pt-4 text-sm leading-relaxed text-muted-foreground">
             Every case waits in DOL&apos;s one national line:{" "}
             <Link href="/perm-queue#wait" className="font-bold link">
