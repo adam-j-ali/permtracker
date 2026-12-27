@@ -70,7 +70,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "STATUS_TIMELINES_OPEN (a TPS or a DACA case shared on its own)",
     on: STATUS_TIMELINES_OPEN,
     heading: "Timelines You Share",
-    says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "your country shows only in those totals"),
+    says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "to the nearest month, once at least 20 people have given it"),
   },
   {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",

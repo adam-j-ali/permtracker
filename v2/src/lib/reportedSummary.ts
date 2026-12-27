@@ -125,14 +125,6 @@ export interface SideFigure extends Omit<StepFigure, "group"> {
   group: "side";
 }
 
-/** One group's wait on one step over the last year, in days. */
-export interface GroupWait {
-  n: number;
-  median: number;
-  p25: number;
-  p75: number;
-}
-
 export interface ReportedSummary {
   today: string;
   headline: { cases: number; heard: number; heardDays: number; greenCards30: number; i140s30: number; perm30: number };
@@ -153,9 +145,9 @@ export interface ReportedSummary {
    * over the last year, and of the people asked here with a decision, how many had an RFE. Each pair null under 5 people.
    * Absent before Dec 26 2026, and on the family summary.
    */
-  heldStatuses?: ({ id: string; asked: number | null; rfes: number | null } & (GroupWait | { [K in keyof GroupWait]: null }))[];
-  /** TPS on Form I-821, filed to approved over the last year, by the country it's for (ISO code). Absent until a country has 5 people. */
-  tpsCountries?: ({ id: string } & GroupWait)[];
+  heldStatuses?: { id: string; n: number | null; median: number | null; p25: number | null; p75: number | null; asked: number | null; rfes: number | null }[];
+  /** TPS on Form I-821, the median wait from filing to approval over the last year in whole months, by the country it's for (ISO code). Absent until a country has enough people. */
+  tpsCountries?: { id: string; n: number; months: number }[];
   /** The family summary's I-130s by filing month (the priority date's month), oldest first. Absent before Dec 22 2026. */
   i130Months?: I130Month[];
 }

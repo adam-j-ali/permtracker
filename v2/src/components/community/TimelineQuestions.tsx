@@ -787,7 +787,7 @@ export function TimelineQuestions({
           skipChip("Not saying", () => skipChoice("afterRound")),
         );
       case "afterCountry":
-        return menu("afterCountry", "Which country is your TPS for?", FORM_ASKS.afterCountry.choices, "Not saying", "It counts only in totals over at least five people. The public list never shows it.");
+        return menu("afterCountry", "Which country is your TPS for?", FORM_ASKS.afterCountry.choices, "Not saying", "We use it only to say how many months a country's cases take, once enough people have shared. The public list never shows it.");
       case "afterOffice":
         return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", `Your interview notice or a transfer notice names it. ${AFTER_CARD_OFFICE_OPEN ? `If your timeline is in the public lists, its row names the office only once at least ${ROW_NAMES_AT} listed timelines name it.` : "The public list doesn't show it."}`);
       case "asylumOffice":

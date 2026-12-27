@@ -640,20 +640,20 @@ def main() -> int:
         whole = json.loads(got["all"])
         figs = {f["id"]: f for f in whole["side"]}
         check(all((figs.get(i) or {}).get("median") is not None for i in ids) == shows, f"{n} of each: a figure {'shows' if shows else 'waits for five'}")
-        countries = [(c["id"], c["n"]) for c in whole.pop("tpsCountries", [])]
-        check(countries == ([("SV", 5)] if shows and "tps" in forms else []), f"{n} of each: a country only at five: {countries}")
+        check("tpsCountries" not in whole, f"{n} of each: enough for the form's figure is never enough for a country's")
 
         def rest(body: dict[str, str]) -> dict:
             out = {k: json.loads(v) for k, v in body.items()}
-            out["all"].pop("tpsCountries", None)
             for v in out.values():
                 if isinstance(v, dict) and "side" in v:
                     v["side"] = [f for f in v["side"] if f["id"] not in ids]
             return out
         check(rest(got) == rest(before), f"{n} of each: every other stored figure is as it was without them")
         own = [b.case_row(c, 0) for c in cases if c["sources"][0]["source"] == "after-card"]
-        check(len(own) == 2 * n and all(r["shows"] == 0 and r["listed"] == 0 and not any(r[f] for f in b.rc.DATE_FIELDS) for r in own),
+        check(len(own) == 2 * n and all(r["shows"] == 0 and r["listed"] == 0 and not any(r[f] for f in b.rc.DATE_FIELDS) and "SV" not in r.values() for r in own),
               f"{n} of each: none is listed, and its stored row holds none of its days")
+    got, _ = bodies([status("tps", i) for i in range(rs.TPS_COUNTRY_FLOOR)])
+    check(json.loads(got["all"])["tpsCountries"] == [{"id": "SV", "n": rs.TPS_COUNTRY_FLOOR, "months": 8}], "a country's wait at its own floor, in months alone")
     # The same I-751 in a saved case that counts is one person's one I-751.
     kept = {"id": "a1", "updatedAt": 1766700000000, "facts": {"basis": "i751", "i751FilingDate": "2026-01-01", "i751ApprovalDate": "2026-09-01"}}
     joined, _ = b.build_cases({"app": [kept], "after_card": [after("i751", 0)]})

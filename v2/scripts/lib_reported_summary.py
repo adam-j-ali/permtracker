@@ -1784,15 +1784,23 @@ def group_wait(step_id: str, shown: list[dict], more: list[dict], today: dt.date
     return {"n": len(took), "median": median, "p25": p25, "p75": p75}
 
 
+TPS_COUNTRY_FLOOR = 20  # people before a country's TPS wait shows
+MONTH_DAYS = 30
+
+
 def tps_country_view(quiet: list[dict], today: dt.date) -> list[dict]:
     """TPS on Form I-821, filed to approved, by the country it's for, as the people who shared a TPS timeline here gave it
-    (`tps_country`, which no listed case carries). A country under FLOOR people isn't named. The largest group first."""
+    (`tps_country`, which no listed case carries). The largest group first.
+
+    PRIVACY. The public list gives a TPS case's days to the day, so a country's own days could be matched to a row and tell
+    whose it is. So a country needs TPS_COUNTRY_FLOOR people, and gives its median alone, in whole months: no quartile, no day."""
     by: dict[str, list[dict]] = {}
     for c in quiet:
         if c.get("tps_country"):
             by.setdefault(c["tps_country"], []).append(c)
-    waits = [{"id": code, **wait} for code, rows in by.items() if (wait := group_wait("i821", [], rows, today))["n"]]
-    return sorted(waits, key=lambda w: (-w["n"], w["id"]))
+    waits = {code: group_wait("i821", [], rows, today) for code, rows in by.items()}
+    shown = [{"id": code, "n": w["n"], "months": round(w["median"] / MONTH_DAYS)} for code, w in waits.items() if (w["n"] or 0) >= TPS_COUNTRY_FLOOR]
+    return sorted(shown, key=lambda c: (-c["n"], c["id"]))
 
 
 def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict]) -> list[dict]:
