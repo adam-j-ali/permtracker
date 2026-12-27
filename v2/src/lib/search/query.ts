@@ -9,6 +9,7 @@
 import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { I140_CENTER_IDS, PLACE_RE, PREMIUM_IDS, REPORT_PLACES_ON, type I140Center, type Premium } from "./reportPlaces";
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { visaAsPrinted } from "@/lib/lcaProfile";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { CASE_DAYS_PARAM, COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
@@ -495,7 +496,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     changedTo = [];
   }
   const [changedStart, changedEnd] = rangeOf(get("changed_start"), get("changed_end"), "change", refused);
-  const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? v.toUpperCase() : null), (v) => `"${v}" isn't a visa class`);
+  const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? visaAsPrinted(v) : null), (v) => `"${v}" isn't a visa class`);
   // A receipt's own filters (Dec 9 2026).
   const forms = values("form", (v) => (FORM_RE.test(v.toUpperCase()) ? v.toUpperCase() : null), (v) => `"${v}" isn't a USCIS form (like I-485)`);
   const centers = values(
