@@ -192,6 +192,7 @@ import type * as lib_checkIn from "../lib/checkIn.js";
 import type * as lib_citizenship from "../lib/citizenship.js";
 import type * as lib_clientCaseLinkStore from "../lib/clientCaseLinkStore.js";
 import type * as lib_clientCaseLinks from "../lib/clientCaseLinks.js";
+import type * as lib_codeLink from "../lib/codeLink.js";
 import type * as lib_codeTag from "../lib/codeTag.js";
 import type * as lib_communityTimeline from "../lib/communityTimeline.js";
 import type * as lib_communityTimelineNvc from "../lib/communityTimelineNvc.js";
@@ -822,6 +823,7 @@ declare const fullApi: ApiFromModules<{
   "lib/citizenship": typeof lib_citizenship;
   "lib/clientCaseLinkStore": typeof lib_clientCaseLinkStore;
   "lib/clientCaseLinks": typeof lib_clientCaseLinks;
+  "lib/codeLink": typeof lib_codeLink;
   "lib/codeTag": typeof lib_codeTag;
   "lib/communityTimeline": typeof lib_communityTimeline;
   "lib/communityTimelineNvc": typeof lib_communityTimelineNvc;
