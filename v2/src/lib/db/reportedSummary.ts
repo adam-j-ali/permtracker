@@ -12,6 +12,7 @@ import {
   parseWorkDetailOutcomes,
   reportedSummaryKey,
   type PlaceSummary,
+  type ReportedGroup,
   type ReportedSummary,
   type SincePause,
   type StepFigure,
@@ -51,6 +52,9 @@ export const getFamilySummary = async (): Promise<ReportedSummary | null> =>
 /** One office's family-based cases, kept apart from its employment-based ones (the build's "office-family:<code>"). */
 export const getOfficeFamilySummary = async (code: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(reportedSummaryKey("family", code)));
+
+/** The groups a person's own step is set beside (the build's "peers:<basis>", scripts/lib_step_peers.py), as stored. */
+export const getPeerGroups = (basis: ReportedGroup): Promise<string | null> => read(`peers:${basis}`);
 
 export const getPostSummary = async (slug: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(`post:${slug}`));

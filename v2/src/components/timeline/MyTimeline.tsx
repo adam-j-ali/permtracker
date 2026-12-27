@@ -8,7 +8,11 @@ import { RingChart } from "@/components/data/RingChart";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import { TrendChip } from "@/components/data/FigureRow";
+import { StepBeside } from "@/components/timeline/StepBeside";
+import { useStepPeers } from "@/hooks/useStepPeers";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
@@ -22,6 +26,7 @@ import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathE
 import { forCase, type CaseName } from "@/lib/myCase/whose";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { stepUsual, type StepUsual, type UsualFigures } from "@/lib/greenCard/stepUsual";
+import { aheadDays, compareStep, finishedTogether, inUnits, monthStanding, type PeerCase, type PeerStep, type StepComparison } from "@/lib/stepPeers";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { cn } from "@/lib/utils";
@@ -39,6 +44,9 @@ const STEP_COLORS = ["var(--chart-orange)", "var(--chart-purple)", "var(--chart-
 const PICTURE_KEY: Readonly<Record<string, string>> = { line: "visa", adjustment: "i485", consulate: "consular" };
 /** The steps whose usual length somebody publishes, by the one road's ids (stepUsual). */
 const USUAL_ID: Readonly<Record<string, CaseRoadStepId>> = { pwd: "pwd", perm: "perm", petition: "i140", adjustment: "i485", card: "card" };
+/** The steps that can be set beside other people's, and the days inside a pending I-485 that can (src/lib/stepPeers.ts). */
+const BESIDE: ReadonlySet<string> = new Set<PeerStep>(["pwd", "perm", "petition", "adjustment", "consulate", "card"]);
+const ON_THE_WAY: Readonly<Record<string, PeerStep>> = { i485BiometricsDate: "biometrics", eadApprovalDate: "ead", apApprovalDate: "ap", i485InterviewDate: "interview" };
 const pictureOf = (s: PathStep) => stepPicture({ key: PICTURE_KEY[s.key] ?? s.key, name: s.title });
 
 /**
@@ -95,6 +103,33 @@ export function MyTimeline({
     timeline || ownForm || !usual || (s.state !== "now" && s.state !== "ahead") || !USUAL_ID[s.key] || (s.key === "petition" && caseData.caseBasis === "family")
       ? null
       : stepUsual(USUAL_ID[s.key]!, caseData as never, { plan: usual.plan, stepFigures: usual.stepFigures, main: caseData });
+  const corpus = useCaseCorpus();
+  const peers = useStepPeers(!timeline && !ownForm, caseData.caseBasis);
+  const own = caseData as PeerCase;
+  const hereAt = glance.here?.index ?? -1;
+  const besideOf = (s: PathStep, i: number): StepComparison | null => {
+    // The card in the mail is timed from an I-485's approval, so it says nothing on a road through a consulate. A step
+    // a denial stopped has people to stand beside only at DOL, whose days count every decision.
+    // While neither path is picked, the I-485's: most people waiting on a job's green card file one.
+    const key = s.key === "undecided" ? "adjustment" : s.key;
+    if (timeline || ownForm || !BESIDE.has(key) || (s.key === "card" && !path.steps.some((x) => x.key === "adjustment"))) return null;
+    if ((s.state === "ahead" && i < hereAt) || (s.state === "stopped" && s.key !== "perm")) return null;
+    return compareStep(key as PeerStep, s.state === "stopped" ? "done" : s.state, own, peers, today);
+  };
+  const beside = path.steps.map(besideOf);
+  /** What a step ahead's comparison adds: the days it would mean, when the step before it has likely days, and premium's. */
+  const aheadOf = (s: PathStep, i: number): Pick<BesideProps, "dates" | "also" | "lead"> => {
+    const c = beside[i];
+    if (!c || c.when !== "ahead") return {};
+    const before = path.steps[i - 1];
+    const days = before && window && windowRow === before.key && (s.key === "petition" || s.key === "card") ? aheadDays(c, window, today) : null;
+    const faster = s.key === "petition" && c.unit === "day" && caseData.caseBasis !== "family" ? compareStep("petition", "ahead", { ...own, i140PremiumProcessing: true }, peers, today) : null;
+    return {
+      lead: s.key === "undecided" ? "If you file an I-485" : null,
+      dates: days ? { ...days, supposing: s.key === "petition" ? `If it's filed the day your ${before!.title} is decided` : "If your I-485 is approved on time" } : null,
+      also: faster ? `With premium processing, half are decided within ${inUnits(faster.median, faster)}.` : null,
+    };
+  };
   const H = heading;
   const Step = heading === "h1" ? "h2" : "h3";
   const caseId = typeof caseData._id === "string" ? caseData._id : null;
@@ -145,6 +180,7 @@ export function MyTimeline({
             finished={timeline ? "Every step done" : ownForm ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"}
             today={today}
             colorOf={colorOf}
+            together={finishedTogether(beside)}
           />{" "}
           <ol aria-label={`${title}, step by step`}>
             {path.steps.map((s, i) => (
@@ -152,7 +188,9 @@ export function MyTimeline({
                 key={s.key}
                 s={s}
                 leg={legs[i]!}
-                usual={usualOf(s)}
+                usual={beside[i] ? null : usualOf(s)}
+                beside={beside[i] ? { c: beside[i]!, month: s.state === "now" ? monthStanding(s.key as PeerStep, own, { corpus, figures: usual?.stepFigures ?? null }) : null, ...aheadOf(s, i) } : null}
+                onTheWay={(field) => (field && s.key === "adjustment" && ON_THE_WAY[field] ? compareStep(ON_THE_WAY[field]!, "done", own, peers, today) : null)}
                 window={windowRow === s.key ? window : null}
                 here={hereKey === s.key}
                 behind={glance.here !== null && i < glance.here.index && s.state === "ahead"}
@@ -168,6 +206,8 @@ export function MyTimeline({
     </div>
   );
 }
+
+type BesideProps = Parameters<typeof StepBeside>[0];
 
 /** The one next thing, in its own block: what it is over when it is. */
 function NextBlock({ picture, term, children, className }: { picture: ReturnType<typeof dayPicture>; term: string; children: ReactNode; className?: string }) {
@@ -185,7 +225,7 @@ function NextBlock({ picture, term, children, className }: { picture: ReturnType
 }
 
 /** Where the person is, what's next and where the days went: the answer before the legs. */
-function Answer({ heading, title, glance, path, hereLeg, window, finished, today, colorOf }: { heading: "h1" | "h2"; title: string; glance: RoadGlance; path: TimelinePath; hereLeg: Leg | null; window: RoadWindow | null; finished: string; today: string; colorOf: (key: string) => string }) {
+function Answer({ heading, title, glance, path, hereLeg, window, finished, today, colorOf, together }: { heading: "h1" | "h2"; title: string; glance: RoadGlance; path: TimelinePath; hereLeg: Leg | null; window: RoadWindow | null; finished: string; today: string; colorOf: (key: string) => string; /** The finished steps' days beside the typical days for the same steps. */ together: ReturnType<typeof finishedTogether> }) {
   const here = glance.here ? path.steps[glance.here.index]! : null;
   const stopped = here?.state === "stopped";
   // A step a denial stopped says so.
@@ -241,7 +281,8 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
               </NextBlock>
             ) : null}
           </ul>
-        ) : null}
+        ) : null}{" "}
+        {together ? <SoFar {...together} /> : null}
       </div>{" "}
       {parts.length > 1 || ends ? (
         <div className="border-t-2 border-foreground bg-tint p-5 sm:p-7 lg:border-l-2 lg:border-t-0">
@@ -277,6 +318,21 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
   );
 }
 
+/** The finished steps in one line: the days they took, and how that compares with the typical days for the same steps. */
+function SoFar({ steps, days, typical }: NonNullable<ReturnType<typeof finishedTogether>>) {
+  const by = Math.abs(days - typical);
+  const quick = days < typical;
+  return (
+    <div className="mt-6">
+      <TrendChip
+        className="text-base"
+        trend={by === 0 ? { text: "Right on the typical time so far", dir: "level", tone: "info" } : { text: `${dayCount(by)} ${quick ? "faster" : "slower"} than typical so far`, dir: quick ? "down" : "up", tone: quick ? "good" : "bad" }}
+      />{" "}
+      <p className="mt-2 leading-snug text-soft">{`Your ${steps} finished steps took ${dayCount(days)}. The typical waits for those steps add up to ${dayCount(typical)}.`}</p>
+    </div>
+  );
+}
+
 const CHIP: Record<PathStep["state"], { word: string; className: string }> = {
   done: { word: "Done", className: "bg-[var(--chart-green)] text-black" },
   now: { word: "Under way", className: "bg-chart-waiting text-foreground" },
@@ -284,7 +340,7 @@ const CHIP: Record<PathStep["state"], { word: string; className: string }> = {
   ahead: { word: "Ahead", className: "border-dashed bg-card text-soft" },
 };
 
-function LegRow({ s, leg, usual, window, here, behind, last, color, today, Heading }: { s: PathStep; leg: Leg; usual: StepUsual | null; window: RoadWindow | null; here: boolean; /** Before the step they're at, with no date saved. */ behind: boolean; last: boolean; color: string; today: string; Heading: "h2" | "h3" }) {
+function LegRow({ s, leg, usual, beside, onTheWay, window, here, behind, last, color, today, Heading }: { s: PathStep; leg: Leg; usual: StepUsual | null; beside: BesideProps | null; onTheWay: (field: string | undefined) => StepComparison | null; window: RoadWindow | null; here: boolean; /** Before the step they're at, with no date saved. */ behind: boolean; last: boolean; color: string; today: string; Heading: "h2" | "h3" }) {
   const ahead = s.state === "ahead";
   const chip = here && s.state === "now" ? { word: "You're here", className: "bg-primary text-primary-foreground" } : behind ? { ...CHIP.ahead, word: "No date saved" } : CHIP[s.state];
   return (
@@ -318,7 +374,7 @@ function LegRow({ s, leg, usual, window, here, behind, last, color, today, Headi
             {chip.word}
           </span>
         </div>{" "}
-        {leg.start || usual || leg.ahead.length > 0 || (s.updates ?? []).length > 0 ? (
+        {leg.start || usual || beside || leg.ahead.length > 0 || (s.updates ?? []).length > 0 ? (
           <div className="col-span-2 min-w-0 border-t-2 border-foreground/15 px-4 py-4 sm:col-span-1 sm:border-t-0 sm:px-6 sm:pb-6 sm:pt-4">
             {leg.start ? <LegLine leg={leg} window={window} color={color} today={today} stopped={s.state === "stopped"} /> : null}{" "}
             {usual ? (
@@ -331,10 +387,11 @@ function LegRow({ s, leg, usual, window, here, behind, last, color, today, Headi
                 </span>
               </p>
             ) : null}{" "}
+            {beside ? <StepBeside {...beside} className={leg.start ? "mt-5" : undefined} /> : null}{" "}
             {leg.stops.length > 0 || leg.ahead.length > 0 ? (
-              <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", (leg.start || usual) && "mt-5")}>
+              <ul className={cn("grid grid-cols-1 gap-x-6 gap-y-3 [&>*]:min-w-0 sm:grid-cols-2", (leg.start || usual || beside) && "mt-5", beside && "border-t-2 border-foreground/15 pt-5")}>
                 {leg.stops.map((e) => (
-                  <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} />
+                  <Stop key={`${e.label}-${e.date}`} e={e} note={e.day !== null ? `day ${e.day.toLocaleString("en-US")}` : null} c={onTheWay(e.field)} />
                 ))}
                 {leg.ahead.map((e) => (
                   <Stop key={`${e.label}-${e.date}`} e={e} note={`in ${dayCount(daysBetween(today, e.date))}`} coming />
@@ -354,7 +411,8 @@ function LegRow({ s, leg, usual, window, here, behind, last, color, today, Headi
 }
 
 /** One thing that happened on the way, or is still to come, with its own picture. */
-function Stop({ e, note, coming = false }: { e: PathEvent | LegStop; note: string | null; coming?: boolean }) {
+function Stop({ e, note, coming = false, c = null }: { e: PathEvent | LegStop; note: string | null; coming?: boolean; /** The day beside everyone else's same day. */ c?: StepComparison | null }) {
+  const you = c?.you ?? null;
   return (
     <>
       {" "}
@@ -370,7 +428,12 @@ function Stop({ e, note, coming = false }: { e: PathEvent | LegStop; note: strin
               {", "}
               <span className="whitespace-nowrap">{note}</span>
             </> : null}
-          </span>
+          </span>{" "}
+          {you ? (
+            <span className={cn("block text-sm font-semibold", you.pace === "quick" ? "text-data-good-ink" : you.pace === "slow" ? "text-data-bad-ink" : "text-soft")}>
+              {you.pace === "usual" || !you.tenths ? "About as long as most" : `${you.pace === "quick" ? "Faster" : "Slower"} than ${you.tenths.of10} in 10 people`}
+            </span>
+          ) : null}
         </span>
       </li>
     </>

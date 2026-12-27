@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  MARKS,
+  aheadDays,
+  besideWords,
+  compareStep,
+  finishedTogether,
+  monthStanding,
+  paceDetail,
+  paceWords,
+  standingIn,
+  type PeerCase,
+  type PeerCell,
+  type StepPeersPayload,
+} from "../stepPeers";
+
+/** A group of `n` whose days at the marks are the marks themselves, moved by `add`: half by day 50 + add. */
+const cell = (n: number, add = 0, bars?: number[]): PeerCell => [n, MARKS.map((m) => m + add), ...(bars ? [bars] : [])] as unknown as PeerCell;
+
+const TODAY = "2026-12-26";
+const PEERS: StepPeersPayload = {
+  today: TODAY,
+  steps: {
+    "i485-gc": {
+      "": { r6: cell(1309, 100, [50, 10, 20, 30]), "2026q4": cell(540, 90), "2026": cell(2554, 95), "2024": cell(102, 200) },
+      "office:SFV": { r6: cell(88, 40), "2026": cell(150, 45) },
+      "office:SFV|category:niw": { "2026": cell(24, 10) },
+      "category:niw": { r6: cell(300, 60) },
+      "category:eb2|country:india": { "2026": cell(31, 400) },
+      "country:india": { r6: cell(40, 500) },
+    },
+    "i485-bio": { "": { r6: cell(819, 0) } },
+    "i140-regular-niw": { "": { r24: cell(26, 300) } },
+    "nvc-interview": { "post:ciudad-juarez": { r6: cell(60, 20) } },
+  },
+  dol: {
+    perm: {
+      through: "2026-12-24",
+      filed: { "2025-02": cell(9000, 400) },
+      decided: { "2026-10": cell(8000, 420), "2026-11": cell(7000, 430) },
+      now: { m: "2026-11", bars: [30, 5, 6, 7] },
+    },
+    pwd: { through: "2026-09-30", filed: {}, decided: { "2026-09": cell(6000, 90) }, now: { m: "2026-09", bars: [30, 1, 2] } },
+  },
+  premium: { cell: cell(400, -10), from: "2026-11-16", to: "2026-12-13" },
+};
+const go = (step: Parameters<typeof compareStep>[0], when: Parameters<typeof compareStep>[1], c: PeerCase) => compareStep(step, when, c, PEERS, TODAY);
+
+describe("who a step is set beside", () => {
+  it("takes the closest group with enough people, then the time closest to the person's own", () => {
+    const base = { i485FilingDate: "2026-06-01", i485ApprovalDate: "2026-11-10", i485FieldOffice: "SFV" };
+    expect(go("adjustment", "done", { ...base, ebCategory: "EB-2-NIW" })).toMatchObject({ n: 24, who: "people whose NIW I-485 was approved at San Fernando Valley", time: "in 2026" });
+    expect(go("adjustment", "done", { ...base, ebCategory: "EB-3-skilled" })).toMatchObject({ n: 88, time: "in the last 6 months" });
+    expect(go("adjustment", "done", { ...base, i485FieldOffice: null, ebCategory: "EB-3-skilled" })).toMatchObject({ n: 540, time: "in October to December 2026" });
+  });
+
+  it("puts a country with its own bulletin line before the office, by birth or by the country it's charged to", () => {
+    const c = { i485FilingDate: "2026-06-01", i485ApprovalDate: "2026-11-10", i485FieldOffice: "SFV", ebCategory: "EB-2", countryOfBirth: "IN" };
+    expect(go("adjustment", "done", c)).toMatchObject({ n: 31, who: "people in India's line whose EB-2 I-485 was approved" });
+    expect(go("adjustment", "done", { ...c, ebCategory: "EB-3-skilled" })).toMatchObject({ n: 40 });
+    expect(go("adjustment", "done", { ...c, chargeabilityCountry: "NP" })).toMatchObject({ n: 88 });
+  });
+
+  it("compares a step finished years ago with that year, never with now", () => {
+    expect(go("adjustment", "done", { i485FilingDate: "2023-06-01", i485ApprovalDate: "2024-08-01" })).toMatchObject({ n: 102, time: "in 2024" });
+    expect(go("adjustment", "done", { i485FilingDate: "2021-06-01", i485ApprovalDate: "2022-08-01" })).toBeNull();
+  });
+
+  it("sets a finished PERM beside everyone who filed the same month, else beside the month DOL decided it", () => {
+    expect(go("perm", "done", { eta9089FilingDate: "2025-02-10", eta9089CertificationDate: "2026-07-01" })).toMatchObject({ n: 9000, time: "in February 2025", source: "dol" });
+    expect(go("perm", "done", { eta9089FilingDate: "2025-08-10", eta9089CertificationDate: "2026-10-05" })).toMatchObject({ n: 8000, time: "in October 2026" });
+    // Decided after DOL's newest whole month: that month stands in for it.
+    expect(go("perm", "done", { eta9089FilingDate: "2025-08-10", eta9089DenialDate: "2026-12-05" })).toMatchObject({ n: 7000, time: "in November 2026" });
+    expect(go("perm", "done", { eta9089FilingDate: "2019-01-10", eta9089CertificationDate: "2019-05-05" })).toBeNull();
+  });
+
+  it("times a premium petition on its own clock, from the premium request when that came later", () => {
+    const c = { i140FilingDate: "2026-03-02", i140ApprovalDate: "2026-12-11", ebCategory: "EB-3-skilled", i140PremiumProcessing: true };
+    expect(go("petition", "done", { ...c, i140I907ReceivedDate: "2026-12-01" })).toMatchObject({ unit: "business day", source: "sample", you: { days: 8 }, counted: expect.stringContaining("premium request") });
+    // The count holds the newest weeks alone.
+    expect(go("petition", "done", { ...c, i140FilingDate: "2025-03-03", i140ApprovalDate: "2025-03-20" })).toBeNull();
+    expect(go("petition", "now", { i140FilingDate: "2026-03-02", ebCategory: "EB-2-NIW" })).toMatchObject({ n: 26, unit: "day", time: "in the last 12 months" });
+    expect(go("petition", "ahead", { ebCategory: "EB-5" })).toBeNull();
+  });
+
+  it("says nothing without both days, with days in the wrong order, or for a wait that already ended", () => {
+    expect(go("adjustment", "done", { i485FilingDate: "2026-06-01" })).toBeNull();
+    expect(go("adjustment", "done", { i485FilingDate: "2026-11-10", i485ApprovalDate: "2026-06-01" })).toBeNull();
+    expect(go("consulate", "now", { consularPost: "ciudad-juarez", nvcDocumentarilyCompleteDate: "2026-06-01", consularInterviewDate: "2026-11-01" })).toBeNull();
+    expect(go("consulate", "now", { consularPost: "ciudad-juarez", nvcDocumentarilyCompleteDate: "2026-06-01" })).toMatchObject({ who: "people who had their visa interview at Ciudad Juarez" });
+    expect(go("consulate", "now", { consularPost: "london", nvcDocumentarilyCompleteDate: "2026-06-01" })).toBeNull();
+    expect(compareStep("perm", "now", { eta9089FilingDate: "2026-02-02" }, null, TODAY)).toBeNull();
+  });
+});
+
+describe("where the person's days fall", () => {
+  it("never says more people than the marks prove", () => {
+    const g = cell(100);
+    expect(standingIn(g, 9)).toMatchObject({ pace: "quick", tenths: { of10: 9, side: "longer" }, gap: -41 });
+    // On a mark, the people at that mark took exactly as long: only the next one up proves more.
+    expect(standingIn(g, 10)).toMatchObject({ pace: "quick", tenths: { of10: 8, side: "longer" } });
+    expect(standingIn(g, 45)).toMatchObject({ pace: "usual", tenths: null });
+    expect(standingIn(g, 50)).toMatchObject({ pace: "usual", tenths: null, gap: 0 });
+    expect(standingIn(g, 72)).toMatchObject({ pace: "usual", tenths: { of10: 7, side: "shorter" } });
+    expect(standingIn(g, 90)).toMatchObject({ pace: "slow", tenths: { of10: 8, side: "shorter" } });
+    expect(standingIn(g, 400)).toMatchObject({ pace: "slow", tenths: { of10: 9, side: "shorter" } });
+  });
+
+  it("agrees with a plain count over real people", () => {
+    const people = Array.from({ length: 237 }, (_, i) => (i * 37) % 200);
+    const sorted = [...people].sort((a, b) => a - b);
+    const g: PeerCell = [people.length, MARKS.map((m) => sorted[Math.ceil((m * sorted.length) / 100) - 1]!)];
+    for (let d = 0; d < 210; d++) {
+      const s = standingIn(g, d);
+      if (!s.tenths) continue;
+      const share = people.filter((p) => (s.tenths!.side === "longer" ? p > d : p < d)).length / people.length;
+      expect(share).toBeGreaterThanOrEqual(s.tenths.of10 / 10);
+    }
+  });
+
+  it("reads as an answer in each tense", () => {
+    const done = go("perm", "done", { eta9089FilingDate: "2025-02-10", eta9089CertificationDate: "2026-04-01" })!;
+    expect([paceWords(done), paceDetail(done)]).toEqual(["Faster than most", "35 days faster than the typical wait, and faster than 8 in 10."]);
+    expect(besideWords(done)).toBe("Compared with everyone whose PERM was filed in February 2025 (9,000 cases).");
+    const now = go("adjustment", "now", { i485FilingDate: "2026-08-20" })!;
+    expect(now.bars?.bars.find((b) => b.you)?.from).toBe(100);
+    expect([paceWords(now), paceDetail(now)]).toEqual(["Still within the usual wait", "7 in 10 waited longer than you have so far."]);
+    const ahead = go("adjustment", "ahead", {})!;
+    expect([paceWords(ahead), paceDetail(ahead)]).toEqual(["Usually about 150 days", "The slowest 1 in 10 took 190 days or more."]);
+  });
+});
+
+it("goes by the people who filed the same month once most of them have an answer", () => {
+  const now = go("perm", "now", { eta9089FilingDate: "2026-01-06" })!;
+  const month = (share: number) => ({ who: "PERMs filed in January 2026", share, counted: 1000, whole: true });
+  expect(now.you?.pace).toBe("quick");
+  expect(paceWords(now, month(0.1))).toBe("Still within the usual wait");
+  expect([paceWords(now, month(0.98)), paceDetail(now, month(0.98))]).toEqual(["Longer than most so far", "98% of the PERMs filed in January 2026 have an answer."]);
+});
+
+it("adds up only finished steps counted in days, and needs two", () => {
+  const perm = go("perm", "done", { eta9089FilingDate: "2025-02-10", eta9089CertificationDate: "2026-04-01" });
+  const i485 = go("adjustment", "done", { i485FilingDate: "2026-06-01", i485ApprovalDate: "2026-11-10" });
+  expect(finishedTogether([perm, null, i485])).toEqual({ steps: 2, days: 415 + 162, typical: 450 + 140 });
+  expect(finishedTogether([perm, go("adjustment", "ahead", {})])).toBeNull();
+});
+
+it("dates a step ahead only from likely days still to come", () => {
+  const ahead = go("adjustment", "ahead", {})!;
+  expect(aheadDays(ahead, { from: "2026-12-20", to: "2027-01-10" }, TODAY)).toEqual({ from: "2027-05-25", to: "2027-06-09" });
+  expect(aheadDays(ahead, { from: "2026-10-20", to: "2026-11-10" }, TODAY)).toBeNull();
+});
+
+it("reads the filing month's share for the case's own form", () => {
+  const corpus = { backlog: [{ month: "2025-11", total: 10000, decided: 2500, pending: 7500 }] } as never;
+  expect(monthStanding("perm", { eta9089FilingDate: "2025-11-04" }, { corpus, figures: null })).toEqual({ who: "PERMs filed in November 2025", share: 0.25, counted: 10000, whole: true });
+  expect(monthStanding("perm", { eta9089FilingDate: "2025-10-04" }, { corpus, figures: null })).toBeNull();
+});

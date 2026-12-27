@@ -8,6 +8,7 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReported
 import { softFail } from "@/lib/softRead";
 import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { caseMonth } from "@/lib/uscisMonthPace";
+import { getStepPeers } from "@/lib/db/stepPeers";
 import { getPremiumSpeed, getSampleMonths } from "@/lib/db/uscisSample";
 import { premiumSpeed } from "@/lib/premiumSpeed";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -23,6 +24,9 @@ import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
  * naturalization road it adds its field office's quarterly N-400 counts, and for a DACA road the I-821D's quarterly
  * median, each shown beside the step's estimate.
  *
+ * `?view=peers`: everyone a case's steps are set beside instead (src/lib/stepPeers.ts), whole, for the case's basis. The
+ * browser picks the closest group, so no category, country or date is asked with.
+ *
  * Each source reads on its own: one that fails is named in `unreadable` and the others still answer. With all three
  * failed it answers 503 and says so, never an empty set of figures.
  */
@@ -36,6 +40,17 @@ export async function GET(request: Request) {
   // whose reports date it, by its basis: the one rule the Monday email reads too (stepFiguresRequest).
   const params = new URL(request.url).searchParams;
   const { reported, office: known, quarterly } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis") });
+  // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
+  const kept = { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } };
+  if (params.get("view") === "peers") {
+    if (!reported) return NextResponse.json({ ok: true, today: null, steps: {}, dol: null, premium: null }, kept);
+    try {
+      return NextResponse.json({ ok: true, ...(await getStepPeers(reported)) }, kept);
+    } catch (e) {
+      console.error("[step-estimates] peers read failed", e);
+      return NextResponse.json({ ok: false, message: "The comparison couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+  }
   const reportedOf = reported === "family" ? getFamilySummary : reported === "employment" ? getReportedSummary : async () => null;
   const officeOf = reported === "family" ? getOfficeFamilySummary : reported === "employment" ? getOfficeSummary : async () => null;
   const unreadable: Source[] = [];
@@ -82,7 +97,6 @@ export async function GET(request: Request) {
   });
   return NextResponse.json(
     { ok: true, ...figures, premiumI140: speed ? [speed.low, speed.high] : null, thisMonth: { i485: caseMonth(month, "I-485"), ead: caseMonth(month, "I-765"), ap: caseMonth(month, "I-131") } },
-    // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
-    { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
+    kept,
   );
 }

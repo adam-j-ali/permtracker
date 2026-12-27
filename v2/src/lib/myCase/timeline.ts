@@ -55,6 +55,8 @@ export interface StepUpdates {
 
 export interface TimelineEvent {
   label: string;
+  /** The case's own field the date is saved in; none on a notice or a day worked out. */
+  field?: string;
   step: string;
   date: string;
   /** After today: an appointment still to come. */
@@ -189,7 +191,7 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
   });
   const events: TimelineEvent[] = road.steps
     .flatMap((s) => [
-      ...s.dates.filter((d) => d.value).map((d) => ({ label: d.label, step: s.title, date: d.value as string, ahead: (d.value as string) > today })),
+      ...s.dates.filter((d) => d.value).map((d) => ({ label: d.label, field: d.field, step: s.title, date: d.value as string, ahead: (d.value as string) > today })),
       ...accountMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: false, fromAccount: true })),
       ...designationMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: m.date > today, phrase: m.label })),
     ])
@@ -317,6 +319,7 @@ export function seasonalTimeline(c: Record<string, unknown>, today: string): MyT
 /** One dated event on the path: its words beside its step's name, and the whole phrase for a line out of context. */
 export interface PathEvent {
   label: string;
+  field?: string;
   date: string;
   ahead: boolean;
   fromAccount?: boolean;
@@ -380,7 +383,7 @@ export function timelinePath(t: MyTimeline, today: string, { until }: { until?: 
     const events: PathEvent[] = [
       ...t.events
         .filter((e) => e.step === r.title)
-        .map((e) => ({ label: e.label, date: e.date, ahead: e.ahead, fromAccount: e.fromAccount, phrase: phraseOf(e) })),
+        .map((e) => ({ label: e.label, ...(e.field ? { field: e.field } : {}), date: e.date, ahead: e.ahead, fromAccount: e.fromAccount, phrase: phraseOf(e) })),
       // A mark the event list doesn't carry (the six-year limit) is still a date on its step.
       ...r.marks.map((m) => ({ label: m.label, date: m.date, ahead: m.date > today, phrase: m.label })),
     ]

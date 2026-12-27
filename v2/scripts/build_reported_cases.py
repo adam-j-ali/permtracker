@@ -809,12 +809,14 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     send them (no "reports:" or "since-pause" summary is made). A case that adds nothing to a possible repeat is that
     person again, so it's left out, as count_people leaves it out."""
     import lib_reported_summary as rs
+    from lib_step_peers import step_peers
     listed = public_cases(cases)
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
             for k, v in {**rs.all_summaries(listed, today, reports=reports, events=events, silent=silent,
                                            details=details, quiet=quiet_cases(cases)),
                          **rs.step_days(rs.prepared(listed), today),
-                         **rs.place_days(rs.prepared(listed), today)}.items()}
+                         **rs.place_days(rs.prepared(listed), today),
+                         **step_peers(rs.prepared(rs.green_card_cases(listed)), today)}.items()}
 
 
 def stored_summary(db, key: str) -> dict | None:
