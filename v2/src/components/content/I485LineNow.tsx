@@ -2,10 +2,11 @@ import { ComparisonTable } from "@/components/content/ComparisonTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cutoffLabel, bulletinMonthLabel } from "@/lib/bulletinNext";
 import { getNewestBulletin } from "@/lib/db/bulletin";
-import { getI485Cells, getI485Trend } from "@/lib/db/publicData";
+import { getI485Cells, getI485Releases, getI485Trend } from "@/lib/db/publicData";
 import { getEbAwaitingVisa, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { computeI485Position } from "@/lib/i485/position";
+import { releaseAnswer } from "@/lib/i485/releases";
 import { parseCutoff } from "@/lib/perm";
 import { quartersOfWork } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
@@ -40,6 +41,10 @@ async function Awaiting() {
   const n = data?.cells.find((c) => c.country === "India" && c.category === "EB2")?.count;
   if (!data || n === undefined) return <KeepWhole>{"a count USCIS publishes separately"}</KeepWhole>;
   return <KeepWhole>{`${formatInt(n)} approved petitions waiting as of ${bulletinMonthLabel(data.asOf)}`}</KeepWhole>;
+}
+
+async function Released() {
+  return <KeepWhole>{releaseAnswer(await getI485Releases())}</KeepWhole>;
 }
 
 async function Flow() {
@@ -78,9 +83,10 @@ async function CurrentTable() {
   );
 }
 
-export async function I485LineNow({ part }: { part: "total" | "example" | "current" | "awaiting" | "flow" }) {
+export async function I485LineNow({ part }: { part: "total" | "example" | "current" | "awaiting" | "flow" | "released" }) {
   if (part === "awaiting") return <Awaiting />;
   if (part === "flow") return <Flow />;
+  if (part === "released") return <Released />;
   if (part === "current") return <CurrentTable />;
   const held = await inventory();
   const india = held ? computeI485Position(held.cells, "India", "EB2", 2013, 1) : null;

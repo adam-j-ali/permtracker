@@ -29,6 +29,7 @@ vi.mock("@/lib/db/publicData", () => ({
   getI485Cells: async () => ({}),
   getI485Options: async () => [{ country: "India", categories: ["EB2", "EB3", "CRW"] }],
   getI485Trend: async () => [],
+  getI485Releases: async () => [],
   getFreshness: async () => ({}),
   getI485Change: async () => null,
 }));

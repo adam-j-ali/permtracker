@@ -26,12 +26,14 @@ import {
   getI485Cells,
   getI485Change,
   getI485Options,
+  getI485Releases,
   getI485Trend,
   getVisaBulletinSeries,
   type DatasetFreshness,
 } from "@/lib/db/publicData";
 import type { I485ChangeTable } from "@/lib/i485/change";
 import { pairKey, type I485CellTable } from "@/lib/i485/position";
+import { releaseAnswer, type I485Release } from "@/lib/i485/releases";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { paceByLine } from "@/lib/perm";
@@ -158,11 +160,13 @@ const FAQS = [
     q: "Does everyone in my family count separately?",
     a: "Yes. A spouse and each child file their own I-485, and each one is a separate pending application in this inventory. That’s why these figures are larger than the number of households waiting.",
   },
-  {
-    q: "How current is the I-485 inventory?",
-    a: "USCIS publishes the inventory monthly and every figure here carries the release date it came from. USCIS lists only its newest releases, so older ones come from the Internet Archive's copies of USCIS's own files, back to November 2022, and each new release is compared with the one before it.",
-  },
 ];
+
+/** Answered from the days USCIS posted its releases, so it's never a sentence about an old one. */
+const releaseFaq = (releases: readonly I485Release[]) => ({
+  q: "When does USCIS release the I-485 inventory?",
+  a: `${releaseAnswer(releases)} Every figure here carries the day USCIS counted. USCIS lists only its newest releases, so older ones come from the Internet Archive's copies of USCIS's own files, back to November 2022, and each new release is compared with the one before it.`,
+});
 
 export default async function PlaceInLinePage() {
   const [bulletins, board, uscis, check, snapshot] = await Promise.all([
@@ -174,7 +178,7 @@ export default async function PlaceInLinePage() {
     getBulletinCheck().catch(softFail("tools/i485-queue-position/page.getBulletinCheck", null)),
     getLineSnapshot(),
   ]);
-  const [cells, options, trend, freshness, change] = await Promise.all([
+  const [cells, options, trend, freshness, change, releases] = await Promise.all([
     // Every inventory read is defaulted and recorded rather than allowed to throw: a frontend deployed ahead of its
     // data hits exactly this window, and the tool renders its own empty state from an empty table.
     getI485Cells().catch(softFail<I485CellTable>("tools/i485-queue-position/page.getI485Cells", {})),
@@ -182,6 +186,7 @@ export default async function PlaceInLinePage() {
     getI485Trend().catch(softFail<{ asOf: string; total: number }[]>("tools/i485-queue-position/page.getI485Trend", [])),
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("tools/i485-queue-position/page.getFreshness", {})),
     getI485Change().catch(softFail<I485ChangeTable | null>("tools/i485-queue-position/page.getI485Change", null)),
+    getI485Releases().catch(softFail<I485Release[]>("tools/i485-queue-position/page.getI485Releases", [])),
   ]);
 
   // The selector offers what the archive holds, computed here rather than declared: a hardcoded list offered lines
@@ -217,11 +222,12 @@ export default async function PlaceInLinePage() {
   // because filing hasn't opened for their date.
   const newestBulletin = bulletins[bulletins.length - 1] ?? null;
   const i485AsOf = freshness["i485-inventory"]?.asOf ?? null;
+  const faqs = [...FAQS, releaseFaq(releases)];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <PlaceInLineProvider categories={categories}>
         <header>
           <PagePicture name="queue" />{" "}
@@ -307,11 +313,11 @@ export default async function PlaceInLinePage() {
             title={
               <hgroup className="min-w-0 flex-1">
                 <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
-                <p className="mt-1 text-base leading-snug text-soft">{`${formatInt(FAQS.length)} questions about your place in line, answered.`}</p>
+                <p className="mt-1 text-base leading-snug text-soft">{`${formatInt(faqs.length)} questions about your place in line, answered.`}</p>
               </hgroup>
             }
           >
-            <FaqList items={FAQS} />
+            <FaqList items={faqs} />
           </PhoneFold>
         </section>
         <GuidesFor page="/tools/i485-queue-position" skip={["read-your-priority-date-history"]} />{" "}
