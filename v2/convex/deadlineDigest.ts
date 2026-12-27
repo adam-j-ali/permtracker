@@ -24,6 +24,7 @@
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { DeadlineReminder } from "./scheduledJobs";
 import type { Id } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
 import { assertBlocklistConfigured } from "./lib/emailBlocklist";
@@ -50,7 +51,7 @@ import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { savingEmail } from "./lib/emailAllowance";
-import { MS_PER_HOUR, easternDay } from "./lib/time";
+import { MS_PER_HOUR, MS_PER_MINUTE, easternDay } from "./lib/time";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
 import { accountFirstName } from "./lib/replyName";
 
@@ -130,14 +131,17 @@ export const getDisplayNames = internalQuery({
   },
 });
 
+/** How long after a failed read the day's reminders are tried again. */
+const RETRY_AFTER_MS = 30 * MS_PER_MINUTE;
+
 /**
  * Daily: create per-deadline in-app notifications and send ONE consolidated
  * digest email per user. Trigger + dedup come from getCasesNeedingReminders;
  * this only reshapes the email output from per-deadline to per-user.
  */
 export const runDeadlineReminders = internalAction({
-  args: {},
-  handler: async (ctx): Promise<{ processed: number; emailsScheduled: number }> => {
+  args: { retry: v.optional(v.literal(true)) },
+  handler: async (ctx, { retry }): Promise<{ processed: number; emailsScheduled: number }> => {
     // Config health check. The email blocklist is a permanent suppression list
     // sourced from the BLOCKED_EMAILS env var; if that var goes missing the
     // list silently empties and previously blocked people start receiving mail
@@ -172,11 +176,18 @@ export const runDeadlineReminders = internalAction({
       }
     }
 
-    // A scheduled run that throws is written down nowhere we read, so a failed read is recorded before it stops the run.
-    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) }).catch(async (error: unknown) => {
-      await recordError(ctx, "cron", "deadlineDigest.read", error);
+    // A hundred cases a read, so the run holds however many there are.
+    const reminders: DeadlineReminder[] = [];
+    try {
+      for (const made of await ctx.runQuery(internal.scheduledJobs.reminderReads)) {
+        reminders.push(...(await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { made, ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) })));
+      }
+    } catch (error) {
+      // Convex never runs an action twice by itself, and a reminder is due on its one day, so a failed read is tried
+      // again in half an hour, once. A run skips what an earlier one sent (existingKeys).
+      if (!retry) await ctx.scheduler.runAfter(RETRY_AFTER_MS, internal.deadlineDigest.runDeadlineReminders, { retry: true });
       throw error;
-    });
+    }
 
     let processed = 0;
     const emailWorthy: Array<{

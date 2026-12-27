@@ -43,10 +43,11 @@ export const errorSourceValidator = v.union(
 /**
  * A database error that usually clears by itself: the database answering 5xx (libsql's HTTP error, the client's
  * SERVER_ERROR), the query deadline, or a timeout. systemErrors.record mails one only when the same operation fails
- * twice within an hour (Nov 2026: a blip on the server mailed errors the next run never saw).
+ * twice within an hour (Nov 2026: a blip on the server mailed errors the next run never saw). Convex stopping one of
+ * our own functions ("Function execution timed out") never clears by itself, so it isn't one.
  */
 const TRANSIENT_DB_ERROR =
-  /\blibsql HTTP 5\d\d\b|SERVER_ERROR: Server returned HTTP status 5\d\d|\bturso query deadline\b|aborted due to timeout|\bTimeoutError\b|\bETIMEDOUT\b|\btimed out\b/i;
+  /\blibsql HTTP 5\d\d\b|SERVER_ERROR: Server returned HTTP status 5\d\d|\bturso query deadline\b|aborted due to timeout|\bTimeoutError\b|\bETIMEDOUT\b|(?<!Function execution )\btimed out\b/i;
 
 export function isTransientDbError(message: string): boolean {
   return TRANSIENT_DB_ERROR.test(message.slice(0, 2000));

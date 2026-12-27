@@ -25,6 +25,7 @@ import { isOwnFilingRequest } from "./lib/perm/rfeForms";
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
 import { internalAction, internalQuery, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
+import type { Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id, Doc } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
@@ -117,7 +118,7 @@ const DELETION_BATCH = 100;
 /**
  * A reminder that needs to be created for a deadline.
  */
-interface DeadlineReminder {
+export interface DeadlineReminder {
   userId: Id<"users">;
   caseId: Id<"cases">;
   deadlineType: DeadlineNotificationType;
@@ -177,6 +178,27 @@ function daysUntilDeadline(
 /** The notification types the daily reminder run writes: a row of any of them means that reminder went. */
 const REMINDER_NOTIFICATION_TYPES: ReadonlySet<string> = new Set(["deadline_reminder", "rfi_alert", "rfe_alert"]);
 
+/** Live cases one read of getCasesNeedingReminders takes: Convex stops a query after a second of our own code. */
+const CASES_A_READ = 100;
+
+/** Cases by when they were made: after one moment, up to and including another. */
+const madeValidator = v.object({ after: v.number(), until: v.number() });
+
+/** The reads that cover every live case between them, in the order the cases were made. */
+export const reminderReads = internalQuery({
+  args: {},
+  returns: v.array(madeValidator),
+  handler: async (ctx) => {
+    const made: number[] = [];
+    for await (const c of ctx.db.query("cases").withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) made.push(c._creationTime);
+    const reads: Infer<typeof madeValidator>[] = [];
+    for (let i = 0; i < made.length; i += CASES_A_READ) {
+      reads.push({ after: made[i - 1] ?? 0, until: made[i + CASES_A_READ - 1] ?? Number.MAX_SAFE_INTEGER });
+    }
+    return reads;
+  },
+});
+
 /**
  * Get all cases with upcoming deadlines that need reminder notifications.
  *
@@ -202,8 +224,9 @@ const REMINDER_NOTIFICATION_TYPES: ReadonlySet<string> = new Set(["deadline_remi
 export const getCasesNeedingReminders = internalQuery({
   // State's weekly NVC dates, newest first (lib/nvcDayNotice.ts), and the consulates people report interviews at again
   // (lib/caseNotices.ts), which the daily run reads before it asks.
-  args: { nvc: v.optional(v.array(nvcReadingValidator)), again: v.optional(interviewsAgainValidator) },
-  handler: async (ctx, { nvc, again }): Promise<DeadlineReminder[]> => {
+  // `made` is one read of reminderReads; without it, every live case.
+  args: { nvc: v.optional(v.array(nvcReadingValidator)), again: v.optional(interviewsAgainValidator), made: v.optional(madeValidator) },
+  handler: async (ctx, { nvc, again, made = { after: 0, until: Number.MAX_SAFE_INTEGER } }): Promise<DeadlineReminder[]> => {
     const reminders: DeadlineReminder[] = [];
     // The days a passport, an I-94 and a visa stamp end are reminded only while their switch is on.
     const docsOpen = personalDocDatesOpen();
@@ -244,7 +267,7 @@ export const getCasesNeedingReminders = internalQuery({
     // it never makes a reminder, a notification or an email.
     for await (const caseDoc of ctx.db
       .query("cases")
-      .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) {
+      .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined).gt("_creationTime", made.after).lte("_creationTime", made.until))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
       const { email: userEmail, profile, switches, roadDays, asylumFee, notices, nvcDay } = await accountOf(caseDoc.userId);

@@ -97,6 +97,7 @@ import type * as employerPushAlerts from "../employerPushAlerts.js";
 import type * as employerWeek from "../employerWeek.js";
 import type * as estimateRecords from "../estimateRecords.js";
 import type * as extensionLink from "../extensionLink.js";
+import type * as failedRuns from "../failedRuns.js";
 import type * as filingWindowRecompute from "../filingWindowRecompute.js";
 import type * as firmClaims from "../firmClaims.js";
 import type * as googleAuth from "../googleAuth.js";
@@ -740,6 +741,7 @@ declare const fullApi: ApiFromModules<{
   employerWeek: typeof employerWeek;
   estimateRecords: typeof estimateRecords;
   extensionLink: typeof extensionLink;
+  failedRuns: typeof failedRuns;
   filingWindowRecompute: typeof filingWindowRecompute;
   firmClaims: typeof firmClaims;
   googleAuth: typeof googleAuth;
