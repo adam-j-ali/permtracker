@@ -23,6 +23,7 @@ export {
   extractMilestones,
   extractRangeBars,
   extractStepSpans,
+  type StepSpan,
   calculateReadyToFileDate,
   extractRfiDeadlines,
   extractRfeDeadlines,

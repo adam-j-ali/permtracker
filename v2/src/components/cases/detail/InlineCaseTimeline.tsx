@@ -71,14 +71,16 @@ const MIN_WINDOW_MONTHS = 4;
 const GANTT_ROWS: Array<{
   stage: Stage;
   label: string;
+  /** Its name on a person's own case, where the label is a case manager's shorthand. */
+  ownLabel?: string;
   color: string;
   /** Tailwind classes for text color that work in both light and dark mode */
   textClass: string;
   relatedStages?: Stage[]; // Stages to also include in this row
 }> = [
-  { stage: "pwd", label: "PWD", color: STAGE_COLORS.pwd, textClass: "text-stage-pwd-ink" },
+  { stage: "pwd", label: "PWD", ownLabel: "Wage request", color: STAGE_COLORS.pwd, textClass: "text-stage-pwd-ink" },
   { stage: "recruitment", label: "Recruitment", color: STAGE_COLORS.recruitment, textClass: "text-stage-recruitment-ink" },
-  { stage: "eta9089", label: "ETA 9089", color: STAGE_COLORS.eta9089, textClass: "text-data-warn-ink", relatedStages: ["rfi"] },
+  { stage: "eta9089", label: "ETA 9089", ownLabel: "PERM", color: STAGE_COLORS.eta9089, textClass: "text-data-warn-ink", relatedStages: ["rfi"] },
   { stage: "i130", label: "I-130", color: STAGE_COLORS.i130, textClass: "text-stage-i130-ink" },
   { stage: "i140", label: "I-140", color: STAGE_COLORS.i140, textClass: "text-primary" },
   { stage: "i485", label: "I-485", color: STAGE_COLORS.i485, textClass: "text-stage-i485-ink" },
@@ -357,7 +359,7 @@ export function InlineCaseTimeline({
                     >
                       <span className="min-w-0">
                         <span className={cn("block text-sm font-bold leading-tight", row.textClass)}>
-                          {keepWhole(row.stage === "i140" ? petitionFormOf(caseData) : row.label)}
+                          {keepWhole(row.stage === "i140" ? petitionFormOf(caseData) : ((own && row.ownLabel) || row.label))}
                         </span>{" "}
                         {row.span ? (
                           <span className="block text-sm leading-tight tabular-nums text-muted-foreground">{row.span.days}</span>

@@ -7,15 +7,18 @@ import { WaitBars } from "@/components/data/WaitBars";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { longDate, shortDate } from "@convex/lib/months";
 import { spanWords } from "@/lib/dolFormat";
-import { extractStepSpans, type CaseWithDates } from "@/lib/timeline";
+import { extractStepSpans, type CaseWithDates, type StepSpan } from "@/lib/timeline";
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
 
 const day = (iso: string) => shortDate(iso) ?? iso;
 
+/** How the first step on the case began: recruitment is the employer's own, so it was never filed. */
+const begun = ({ stage, name }: StepSpan) => (stage === "recruitment" ? "recruitment began" : `your ${stage === "pwd" ? "wage request" : name} was filed`);
+
 /**
  * How long each step of a person's own case took, side by side, and the same dates month by month: one of the page's folds,
- * since the road above already says each step's days. Decided steps are blue, the one they're waiting on lime and still
- * counting. With one step filed there's nothing to set beside it, so the months alone show; with none, nothing does.
+ * since the road above already says each step's days. Steps that are over are blue, the one they're waiting on lime and
+ * still counting. With one step begun there's nothing to set beside it, so the months alone show; with none, nothing does.
  */
 export function YourTimeline({ caseData, today }: { caseData: CaseWithDates; today: string }) {
   const [seen, setSeen] = useState(false);
@@ -34,7 +37,7 @@ export function YourTimeline({ caseData, today }: { caseData: CaseWithDates; tod
         <>
           {waiting ? (
             <p className="mt-2 max-w-3xl text-base">
-              <KeepWhole>{`It's been ${spanWords(first.startDate, today)} since your ${first.stage === "pwd" ? "wage request" : first.name} was filed on ${longDate(first.startDate) ?? first.startDate}.`}</KeepWhole>
+              <KeepWhole>{`It's been ${spanWords(first.startDate, today)} since ${begun(first)} on ${longDate(first.startDate) ?? first.startDate}.`}</KeepWhole>
             </p>
           ) : null}{" "}
           <WaitBars
