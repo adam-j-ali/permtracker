@@ -25,6 +25,7 @@ vi.mock("convex/react", async (importOriginal) => {
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../../../test-utils/render-utils";
 import { ETA9089Tab } from "../ETA9089Tab";
+import { I140Tab } from "../I140Tab";
 import { RecruitmentTab } from "../RecruitmentTab";
 import type { CaseDetailData } from "../case-detail-types";
 
@@ -75,5 +76,15 @@ describe("the case page's window cards", () => {
     const idle = { ...FILED, jobOrderStartDate: undefined, jobOrderEndDate: undefined, sundayAdFirstDate: undefined, sundayAdSecondDate: undefined, noticeOfFilingStartDate: undefined, noticeOfFilingEndDate: undefined, eta9089FilingDate: undefined } as unknown as CaseDetailData;
     renderWithProviders(<RecruitmentTab caseData={idle} />);
     expect(screen.getByText("Expired")).toBeInTheDocument();
+  });
+
+  // Certified Jul 14 2026: DOL's certification lasts 180 days, through Jan 9 2027, a Saturday.
+  it("draws the days used to file the I-140, with what's left and the last day in words", () => {
+    vi.setSystemTime(new Date("2026-12-26T17:00:00Z"));
+    const certified = { ...FILED, eta9089CertificationDate: "2026-07-14", eta9089ExpirationDate: "2027-01-09" } as unknown as CaseDetailData;
+    renderWithProviders(<I140Tab caseData={certified} />);
+    expect(screen.getByRole("group", { name: /^Day 166 of the 180 to file the I-140/ })).toBeInTheDocument();
+    expect(screen.getByText("14 days left")).toBeInTheDocument();
+    expect(screen.getByText("The last day is Saturday, January 9, 2027")).toBeInTheDocument();
   });
 });

@@ -87,73 +87,24 @@ describe("computeWindowStatus", () => {
     expect(computeWindowStatus("2025-01-01", undefined)).toBeNull();
   });
 
-  it("returns 'Upcoming' when now is before window start", () => {
+  it("counts the days until a window opens", () => {
     vi.setSystemTime(new Date(2025, 0, 1, 9, 0));
-    const result = computeWindowStatus("2025-02-01", "2025-08-01");
-    expect(result).not.toBeNull();
-    expect(result!.chip).toBe("Upcoming");
-    expect(result!.label).toBe("until window opens");
-    expect(result!.pct).toBe(0);
-    expect(result!.days).toBe(31);
+    expect(computeWindowStatus("2025-02-01", "2025-08-01")).toMatchObject({ chip: "Upcoming", days: 31, label: "until window opens" });
   });
 
-  it("returns 'Active' when inside the window", () => {
-    vi.setSystemTime(new Date("2025-03-15T00:00:00Z"));
-    const result = computeWindowStatus("2025-01-01", "2025-06-30");
-    expect(result).not.toBeNull();
-    expect(result!.chip).toBe("Active");
-    expect(result!.label).toBe("remaining in window");
-    expect(result!.days).toBeGreaterThan(100);
-    expect(result!.days).toBeLessThan(110);
-    expect(result!.pct).toBeGreaterThan(0);
-    expect(result!.pct).toBeLessThan(100);
+  // 180 days from Jul 14 2026 through Jan 9 2027, both counted. Python: date(2026, 7, 14) + timedelta(179) == date(2027, 1, 9).
+  it.each([
+    ["the day it opens", new Date(2026, 6, 14, 9, 0), 1, 179],
+    ["late in the evening, whole calendar days", new Date(2026, 11, 26, 23, 30), 166, 14],
+    ["the afternoon of its last day, still open", new Date(2027, 0, 9, 15, 0), 180, 0],
+  ])("counts today among the days used: %s", (_, now, used, left) => {
+    vi.setSystemTime(now);
+    expect(computeWindowStatus("2026-07-14", "2027-01-09")).toMatchObject({ chip: "Active", use: { used, left, total: 180, closes: "2027-01-09" } });
   });
 
-  // The window is open through its end date: in the afternoon of that day it's still the last day to file.
-  it("reads the end date itself as the window's last day, never 'Expired'", () => {
-    vi.setSystemTime(new Date(2025, 5, 30, 15, 0));
-    const result = computeWindowStatus("2025-01-01", "2025-06-30");
-    expect(result!.chip).toBe("Active");
-    expect(result!.days).toBeNull();
-    expect(result!.label).toBe("Today is the last day of this window");
-  });
-
-  it("counts whole calendar days left, late in the day included", () => {
-    vi.setSystemTime(new Date(2025, 5, 28, 23, 30));
-    const result = computeWindowStatus("2025-01-01", "2025-06-30");
-    expect(result!.chip).toBe("Active");
-    expect(result!.days).toBe(2);
-  });
-
-  it("reads 'Expired' from the day after the end date", () => {
-    vi.setSystemTime(new Date(2025, 6, 1, 0, 30));
-    const result = computeWindowStatus("2025-01-01", "2025-06-30");
-    expect(result!.chip).toBe("Expired");
-    expect(result!.days).toBe(1);
-  });
-
-  it("returns 'Expired' when past the window end", () => {
-    vi.setSystemTime(new Date("2025-09-01T00:00:00Z"));
-    const result = computeWindowStatus("2025-01-01", "2025-06-30");
-    expect(result).not.toBeNull();
-    expect(result!.chip).toBe("Expired");
-    expect(result!.label).toBe("past expiration");
-    expect(result!.pct).toBe(100);
-    expect(result!.days).toBeGreaterThan(60);
-    expect(result!.days).toBeLessThan(65);
-  });
-
-  it("returns 'Filed' when options.filed is true, with what was filed and no day count", () => {
-    vi.setSystemTime(new Date("2025-03-15T12:00:00Z"));
-    const result = computeWindowStatus("2025-01-01", "2025-06-30", {
-      filed: true,
-      filedLabel: "I-140 filed Mar 1, 2025",
-    });
-    expect(result).not.toBeNull();
-    expect(result!.chip).toBe("Filed");
-    expect(result!.label).toBe("I-140 filed Mar 1, 2025");
-    expect(result!.pct).toBe(100);
-    expect(result!.days).toBeNull();
+  it("reads 'Expired' from the day after the last day", () => {
+    vi.setSystemTime(new Date(2027, 0, 10, 0, 30));
+    expect(computeWindowStatus("2026-07-14", "2027-01-09")).toMatchObject({ chip: "Expired", days: 1, label: "past expiration" });
   });
 
   it("never reads 'Expired' for a window whose filing is in, however long ago it closed", () => {
@@ -161,31 +112,20 @@ describe("computeWindowStatus", () => {
     // "Expired, 82 days past expiration" on its own page (Oct 21 2026).
     vi.setSystemTime(new Date("2026-10-01T15:00:00Z"));
     const result = computeWindowStatus("2026-03-15", "2026-07-11", { filed: true, filedLabel: "ETA 9089 filed Apr 2, 2026" });
-    expect(result!.chip).toBe("Filed");
-    expect(result!.label).toBe("ETA 9089 filed Apr 2, 2026");
+    expect(result).toMatchObject({ chip: "Filed", label: "ETA 9089 filed Apr 2, 2026" });
+    expect(result).not.toHaveProperty("days");
   });
 
   it("reads 'Complete' once what the window was for is done, even past its end", () => {
     vi.setSystemTime(new Date("2025-09-01T00:00:00Z"));
     const past = computeWindowStatus("2025-01-01", "2025-06-30", { done: "Last step ended May 19, 2025" });
-    expect(past!.chip).toBe("Complete");
-    expect(past!.days).toBeNull();
+    expect(past).toMatchObject({ chip: "Complete", label: "Last step ended May 19, 2025" });
   });
 
-  it("handles zero-length window in the past", () => {
-    vi.setSystemTime(new Date("2025-06-01T00:00:00Z"));
-    // Start = end = past day => Expired, total = 0
-    const result = computeWindowStatus("2025-01-01", "2025-01-01");
-    expect(result).not.toBeNull();
-    expect(result!.chip).toBe("Expired");
-    expect(result!.pct).toBe(100);
-  });
-
-  it("reads a one-day window as open all that day", () => {
-    vi.setSystemTime(new Date("2025-03-15T12:00:00"));
-    const result = computeWindowStatus("2025-03-15", "2025-03-15");
-    expect(result).not.toBeNull();
-    expect(result!.chip).toBe("Active");
-    expect(result!.days).toBeNull();
+  it("reads a one-day window as open all that day, and closed the next", () => {
+    vi.setSystemTime(new Date(2025, 2, 15, 12, 0));
+    expect(computeWindowStatus("2025-03-15", "2025-03-15")).toMatchObject({ chip: "Active", use: { used: 1, total: 1, left: 0 } });
+    vi.setSystemTime(new Date(2025, 2, 16, 12, 0));
+    expect(computeWindowStatus("2025-03-15", "2025-03-15")).toMatchObject({ chip: "Expired", days: 1 });
   });
 });

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { CheckIcon } from "@phosphor-icons/react/ssr";
 
 import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
+import { isUrgent } from "@/lib/calendar/dayCounts";
 import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
@@ -27,8 +28,6 @@ import { caseTitle } from "@convex/lib/caseLabel";
 interface CalendarEventProps {
   event: CalendarEventType;
 }
-
-const isUrgent = (e: CalendarEventType) => e.urgency === "urgent" || e.urgency === "overdue";
 
 /** How close an urgent deadline is, short enough for a pill in a month's square. */
 export function urgentWords(daysUntil: number): string {
@@ -106,15 +105,16 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
   urgent: string | null;
   /** What's due ("PWD expires"). */
   title: string;
-  /** Whose it is: the person, then the employer, so a narrow square still tells two cases at one employer apart. The
-   *  privacy mask blurs it alone. */
-  whose?: string;
+  /** Whose it is: the person, then the employer where the grid has room for both, so a narrow square still tells two
+   *  cases at one employer apart. The privacy mask blurs them alone. */
+  person?: string;
+  employer?: string;
   /** A recorded day that's past: a tick and a lighter wash, so what's still open stands out. */
   done?: boolean;
 }
 
 /** A link to the case, so a keyboard reaches it (the grid's own event box takes no focus). */
-const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, whose, done, style, className, ...rest }, ref) => (
+const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, person, employer, done, style, className, ...rest }, ref) => (
   <Link
     ref={ref}
     href={href}
@@ -128,16 +128,21 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
         {done ? <CheckIcon aria-hidden="true" weight="bold" className="mr-1 inline-block size-3.5 align-[-2px] text-muted-foreground" /> : null}
         {title}
       </span>{" "}
-      {urgent || whose ? (
-        <span className="event-line font-normal">
+      {urgent || person || employer ? (
+        <span className="event-line event-whose font-normal">
           {urgent ? (
             // The countdown chip's own urgent fill (URGENCY_FILL), black on it in both themes: red ink on the stage's wash
             // fell under 4.5:1 on hover. On the second line, so what's due keeps the whole first one.
-            <span aria-hidden="true" className="mr-1.5 bg-data-bad px-1 font-bold text-black">
+            <span aria-hidden="true" className="mr-1.5 whitespace-nowrap bg-data-bad px-1 font-bold text-black">
               {urgent}
             </span>
           ) : null}{" "}
-          {whose ? <span data-private>{whose}</span> : null}
+          {person || employer ? (
+            <span data-private>
+              {person}
+              {employer ? <span className={person ? "event-employer" : undefined}>{person ? `, ${employer}` : employer}</span> : null}
+            </span>
+          ) : null}
         </span>
       ) : null}
     </span>
@@ -148,7 +153,7 @@ EventPill.displayName = "EventPill";
 /** The month's own: its grid is a table to a screen reader, whose rows may hold only cells. */
 export function CalendarMonthEvent({ event }: CalendarEventProps) {
   return (
-    <div role="cell">
+    <div role="cell" className="@container">
       <CalendarEvent event={event} />
     </div>
   );
@@ -167,7 +172,8 @@ export function CalendarEvent({ event }: CalendarEventProps) {
             color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
             urgent={urgent}
             title={what}
-            whose={whose}
+            person={event.person}
+            employer={employer}
             done={event.urgency === "done"}
             // In the order the pill prints it, so a voice command that reads the pill aloud finds it.
             aria-label={`${[what, urgent].filter(Boolean).join(", ")}${whose ? `: ${whose}` : ""}, ${eventWhen(event)}`}

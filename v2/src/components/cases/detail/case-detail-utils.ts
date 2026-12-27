@@ -36,25 +36,40 @@ export function fmtCurrency(amount: number | string): string {
 /*  and I140Tab to eliminate ~120 lines of duplicated logic.          */
 /* ------------------------------------------------------------------ */
 
-export interface WindowStatus {
-  /** Days left, until opening, or past the end; null once the window is done with (filed, begun). */
-  days: number | null;
-  label: string;
-  pct: number;
-  chip: "Filed" | "Complete" | "Upcoming" | "Active" | "Expired";
-  chipStyle: React.CSSProperties;
+/** How much of a window is used, today counted: the days left are the ones after today. */
+export interface WindowUse {
+  used: number;
+  total: number;
+  left: number;
+  closes: string;
 }
 
+/** A window's use with `left` days to go, or null while it hasn't opened and once it has closed. */
+export function windowUse(opens: string | null | undefined, closes: string, left: number): WindowUse | null {
+  if (!opens || left < 0) return null;
+  const total = differenceInDays(parseISO(closes), parseISO(opens)) + 1;
+  const used = total - left;
+  return used > 0 ? { used, total, left, closes } : null;
+}
+
+export type WindowStatus = { chipStyle: React.CSSProperties } & (
+  | { chip: "Active"; use: WindowUse }
+  /** Done with: what happened, and no count. */
+  | { chip: "Filed" | "Complete"; label: string }
+  /** Days until it opens, or since it closed. */
+  | { chip: "Upcoming" | "Expired"; days: number; label: string }
+);
+
 /**
- * Compute how far through a date window we are.
+ * Where a date window stands: ahead, open and how much of it is used, done with, or closed.
  *
  * @param startDate  ISO string, window opens
  * @param endDate    ISO string, window closes
- * @param options.filed  The window's filing is in: a "Filed" chip at 100%,
+ * @param options.filed  The window's filing is in: a "Filed" chip,
  *   whatever the dates say. A filed case's window never reads "Expired".
  * @param options.filedLabel  What was filed, under the chip ("ETA 9089 filed").
  * @param options.today  The day to count from: the reader's own unless given (DOL's, for a window filed with DOL).
- * @param options.done  What the window was for is finished, before anything was filed: a "Complete" chip at 100%.
+ * @param options.done  What the window was for is finished, before anything was filed: a "Complete" chip.
  */
 export function computeWindowStatus(
   startDate: string | undefined | null,
@@ -69,13 +84,10 @@ export function computeWindowStatus(
   // Whole calendar days in the reader's own date: a window is open through its
   // last day, so the end date itself is still "Active", never "Expired".
   const now = parseISO(options?.today ?? readerToday());
-  const total = differenceInDays(end, start);
 
   if (options?.filed) {
     return {
-      days: null,
       label: options.filedLabel ?? "Filed",
-      pct: 100,
       chip: "Filed",
       chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
     };
@@ -83,9 +95,7 @@ export function computeWindowStatus(
 
   if (options?.done) {
     return {
-      days: null,
       label: options.done,
-      pct: 100,
       chip: "Complete",
       chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
     };
@@ -95,28 +105,17 @@ export function computeWindowStatus(
     return {
       days: differenceInDays(start, now),
       label: "until window opens",
-      pct: 0,
       chip: "Upcoming",
       chipStyle: { background: "var(--stage-eta9089)", color: "var(--primary-foreground)" },
     };
   }
 
-  if (now <= end) {
-    const remaining = differenceInDays(end, now);
-    const elapsed = differenceInDays(now, start);
-    return {
-      days: remaining === 0 ? null : remaining,
-      label: remaining === 0 ? "Today is the last day of this window" : "remaining in window",
-      pct: total > 0 ? Math.min(100, Math.max(0, (elapsed / total) * 100)) : 0,
-      chip: "Active",
-      chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
-    };
-  }
+  const use = windowUse(startDate, endDate, differenceInDays(end, now));
+  if (use) return { use, chip: "Active", chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" } };
 
   return {
     days: differenceInDays(now, end),
     label: "past expiration",
-    pct: 100,
     chip: "Expired",
     chipStyle: { background: "var(--destructive)", color: "var(--destructive-foreground)" },
   };
