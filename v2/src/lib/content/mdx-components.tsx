@@ -39,6 +39,7 @@ import { H4PostedNow } from "@/components/content/H4PostedNow";
 import { HowSoonNow } from "@/components/content/HowSoonNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
 import { MonthFold } from "@/components/content/MonthFold";
+import { FinePrint, type FinePrintProps } from "@/components/data/FinePrint";
 import { ListPages } from "@/components/ui/list-pages";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { RfiJourneyNow } from "@/components/content/RfiJourneyNow";
@@ -47,8 +48,13 @@ import { LastPermFiling } from "@/components/content/LastPermFiling";
 import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
-import { BeliefCheck } from "@/components/content/BeliefCheck";
+import { BarsFigure } from "@/components/content/BarsFigure";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { DayLine } from "@/components/content/DayLine";
+import { Fork } from "@/components/content/Fork";
+import { MarkedPaper } from "@/components/content/MarkedPaper";
+import { SideBySide } from "@/components/content/SideBySide";
+import { StopsFigure } from "@/components/content/StopsFigure";
 import { MdxTable } from "@/components/content/MdxTable";
 import { I485LineNow } from "@/components/content/I485LineNow";
 import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
@@ -220,7 +226,16 @@ export const mdxComponents: MDXComponents = {
   ProductCTA,
   StepByStep,
   Step,
-  BeliefCheck,
+  // Drawn figures, each for one shape of point: amounts side by side, a choice, days counted, steps in order, two things
+  // compared, and which box on a form.
+  BarsFigure,
+  Fork,
+  DayLine,
+  StopsFigure,
+  SideBySide,
+  MarkedPaper,
+  // The full text of a rule the article has just put in plain words, one tap away.
+  FinePrint: (props: FinePrintProps) => <FinePrint {...props} className="my-6" />,
   ComparisonTable,
   I485ReleasesNow,
   I485CountFollow,

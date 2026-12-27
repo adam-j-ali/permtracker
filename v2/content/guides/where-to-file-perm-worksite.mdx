@@ -2,7 +2,7 @@
 title: "Where to file PERM: headquarters, branch or client site"
 description: "A PERM names the place the work is done: a headquarters, a branch or a client site. Roving jobs go in Section F, and some moves mean a new PERM."
 date: "2026-11-09"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/where-to-file-perm-worksite.webp"
 imageAlt: "Southport Plaza, a long beige office building behind a fence and a parking lot in the Staten Island Corporate Park, the kind of office campus a consultant can be placed at"
@@ -16,96 +16,119 @@ published: true
 
 File PERM for the place the work is done, wherever the headquarters or the payroll sits.
 
-That choice sets the wage and the recruitment, and it matters for a later move. A job whose worksites can't be known at filing uses the headquarters' area. PERM Tracker's free [case search](/perm-cases) shows the worksite on each decided case.
+That choice sets the wage and the recruitment, and it matters for a later move. PERM Tracker's free [case search](/perm-cases) shows the worksite on each decided case.
 
 <Callout type="info" title="The short answer">
-File for the place the work is done, wherever the headquarters or the payroll sits. The exception is a job whose worksites can't be known when it's filed: then recruitment and the wage run on the headquarters' area.
-
-When the work happens at a client's office, the area around that office is the one the case runs on. A job that moves between sites is entered with no single worksite and its areas spelled out. A move outside the area after filing or after certification usually means a new PERM, unless job portability covers it.
+When the work happens at a client's office, the case runs on the area around that office. The exception is a job whose worksites can't be known when it's filed: then recruitment and the wage run on the headquarters' area. A move outside the area later usually means a new PERM, unless job portability covers it.
 </Callout>
 
 ## The rule: the place the work is done
 
-The case runs on the area around the worksite, wherever the employer is based. A PERM runs on its area of intended employment, which [20 C.F.R. § 656.3](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-A/section-656.3) defines as "the area within normal commuting distance of the place (address) of intended employment." The wage, the state job order, the newspaper ads and the notice of filing all follow that area. The [remote work guide](/guides/remote-work-and-perm) sets out each step.
+The case runs on the area around the worksite, wherever the employer is based.
 
-The form's [General Instructions](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-General-Instructions-Expires%2002-28-29.pdf) ask the employer to define that area "by identifying every worksite location where work will be performed." They add: "The worksite address must be a physical location and cannot be a P.O. Box."
+<StopsFigure
+  stops={[
+    { picture: "employer", words: "The address", note: "Where the work is done. A P.O. box can't be one" },
+    { picture: "map", words: "The area", note: "Normal commuting distance around it" },
+    { picture: "news", words: "The case", note: "The wage, job order, ads and notice follow the area" }
+  ]}
+/>
 
-The employer still needs a base of its own. Under § 656.3, an employer is one that "currently has a location within the United States to which U.S. workers may be referred for employment." For a consulting firm, that's its own office. The worksite can still be the client's.
+[20 C.F.R. § 656.3](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-A/section-656.3) calls it the area of intended employment, "the area within normal commuting distance of the place (address) of intended employment." The [remote work guide](/guides/remote-work-and-perm) sets out each step. The form's [General Instructions](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-General-Instructions-Expires%2002-28-29.pdf) ask the employer to define the area "by identifying every worksite location where work will be performed."
+
+The employer still needs a base of its own, one that "currently has a location within the United States to which U.S. workers may be referred for employment" (§ 656.3). For a consulting firm, that's its own office. The worksite can still be the client's.
 
 ## Headquarters, branch or client site
 
 The address is wherever the job is done, and each choice below sets the area that the wage and recruitment follow.
 
-<ComparisonTable
-  headers={["Where the work is done", "The address the PERM names", "What follows from it"]}
-  rows={[
-    ["At the headquarters", "The headquarters", "The wage and recruitment for the headquarters' area"],
-    ["At a branch office", "The branch", "The branch's area, wherever the headquarters is"],
-    ["At one client's office, for the job as offered", "The client site", "The client site's area, with the notice the hardest step"],
-    ["At several known sites in different areas", "The main site in Section F.a, the others in Appendix B", "Every area has to be on the wage request too"],
-    ["At sites not known yet", "The F.a.1 box for no single worksite, then F.c", "Recruitment and the wage for the headquarters' area, as DOL's FAQ says"]
+<Fork
+  ask="Where is the job done?"
+  ways={[
+    { when: "At the headquarters", then: "Name the headquarters", picture: "employer" },
+    { when: "At a branch office", then: "Name the branch", note: "Its own area counts, wherever the headquarters is", picture: "signpost" },
+    { when: "At one client's office", then: "Name the client site", note: "The notice of filing is the hardest step", picture: "practice" },
+    { when: "At several known sites", then: "The main one in F.a, the others in Appendix B", note: "Every area has to be on the wage request too", picture: "map" },
+    { when: "At sites not known yet", then: "The box for no single worksite, then F.c", note: "Recruitment and the wage use the headquarters' area, as DOL's FAQ says", picture: "compass" }
   ]}
 />
 
 The notice of filing goes up "at the facility or location of the employment" ([20 C.F.R. § 656.10(d)(1)(ii)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10)), and it's addressed to "the employer's employees."
 
-DOL answered where it goes for a worker placed at clients in a [2006 FAQ](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/perm_faqs_2-21-06.pdf), written for nurses placed by staffing firms. A known placement gets the notice "at that work-site(s) where the employee will perform the work," plus the employer's in-house media. An unknown one gets it "at that work-site(s) of all of its current clients." Whether a client will let the notice go up, and what else the case needs, are questions for the attorney.
+DOL answered where it goes for a worker placed at clients in a [2006 FAQ](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/perm_faqs_2-21-06.pdf), written for nurses placed by staffing firms:
+
+- **A known placement** gets the notice "at that work-site(s) where the employee will perform the work," plus the employer's in-house media.
+- **An unknown one** gets it "at that work-site(s) of all of its current clients."
+
+Whether a client will let the notice go up, and what else the case needs, are questions for the attorney.
 
 ## Roving and multiple worksites
 
-The worksites start with the wage request, Form ETA-9141, the first filing in the case. It asks "Will travel be required in order to perform the job duties?" and, if so, to "provide geographic location and frequency of the travel." It also asks whether work will be done in any metro or non-metro area "other than the Bureau of Labor Statistics Area of the address listed above." A yes there needs its Appendix A, a list of the other worksites.
+The worksites start with the wage request, Form ETA-9141, the first filing in the case. The PERM can't add areas it left out.
 
-The PERM can't add areas the wage request left out. Its instructions say extra worksites "must be one or more of the additional worksites identified in Appendix A of the Form ETA-9141 for this specific job opportunity and must have the appropriate wage offer rate."
+<SideBySide
+  sides={[
+    { name: "Form ETA-9141", sub: "The wage request, filed first", picture: "coins" },
+    { name: "Form ETA-9089", sub: "The PERM itself", picture: "folder" }
+  ]}
+  rows={[
+    { what: "The main worksite", cells: ["Its address", "F.a. Question F.a.1 has a box for \"No one specific worksite address or physical location\""] },
+    { what: "Other known areas", cells: ["A yes to work in any other metro or non-metro area, listed in Appendix A", "F.b. A yes on F.b.1, listed in Appendix B. Each one must be in the 9141's Appendix A"] },
+    { what: "Travel, or places not known yet", cells: ["\"Will travel be required in order to perform the job duties?\" with where and how often", "F.c, for areas not known or spread wide: a work itinerary, or a list of cities, counties or states"] }
+  ]}
+  note="A job that requires roving, travel or possible relocation is entered in F.c as &quot;Various Worksites.&quot;"
+/>
 
-On the ETA-9089 itself, three parts of Section F do the work:
-
-1. **F.a**, the main worksite. Question F.a.1 offers "No one specific worksite address or physical location" for a job with no single site.
-2. **F.b**, the other areas. F.b.1 asks "Will work be performed in geographic areas other than the one identified in Section F.a above?" A yes means Appendix B lists them.
-3. **F.c**, other definable areas. It's for areas that "are not known or are dispersed over a wide geographical area," with details such as a "work itinerary, listing of cities or townships/states, counties/states, or several states." A job that "requires roving, travel or possible relocation" is entered as "Various Worksites."
+The instructions say extra worksites "must be one or more of the additional worksites identified in Appendix A of the Form ETA-9141 for this specific job opportunity and must have the appropriate wage offer rate."
 
 For a job whose worksites "cannot be anticipated at the time of filing," DOL's [2019 FAQ](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_FAQ-Round-14_051419.pdf) says "the Employer must use the location of its Headquarters to determine its recruitment and prevailing wage." How recruitment covers several known areas isn't spelled out. The attorney on the case decides it.
 
 ## When the worksite changes
 
-A move matters when it leaves the area the case names. Inside a metro area, any place counts as commuting distance. Outside one, § 656.3 says "There is no rigid measure of distance which constitutes a normal commuting distance." This is the green card case. An [H-1B worksite change](/guides/h1b-worksite-change-amended-petition) has its own rule.
+A move matters when it leaves the area the case names, and what it means depends on when it happens.
 
-<ComparisonTable
-  headers={["When the move happens", "What the rules say", "What it usually means"]}
-  rows={[
-    ["After the wage request, before the PERM is filed", "The PERM's worksites must come from the wage request's Appendix A, and DOL's FAQ says the employer \"must complete recruitment for the new area of intended employment before filing\"", "A new area needs a new wage request and new recruitment"],
-    ["After the PERM is filed, before DOL decides", "\"Requests for modifications to an application will not be accepted\" (§ 656.11(b))", "The filed case can't be changed. A move outside its area usually means a new PERM"],
-    ["After certification", "A certification is valid only for \"the area of intended employment stated on\" the form (§ 656.30(c)(2))", "The same job inside that area is still covered. Outside it, a new PERM"],
-    ["After the I-485 has been pending 180 days", "A new job \"in the same or a similar occupational classification\" can carry the case (8 C.F.R. § 245.25(a)(2))", "USCIS says that move can be \"in the same or a different geographic location\""]
+<DayLine
+  title="A move outside the area"
+  start="Wage request"
+  open
+  spans={[
+    { to: 25, tick: "Filed", when: "Before the PERM is filed", what: "A new wage request and new recruitment for the new area.", tint: "wait" },
+    { to: 50, tick: "Certified", when: "While DOL decides", what: "The filed case can't be changed. It usually means a new PERM.", tint: "bad" },
+    { to: 75, tick: "180 days", when: "After certification", what: "The certification is good only for the area on the form. It usually means a new PERM.", tint: "bad" },
+    { to: 100, when: "Once the I-485 has been pending 180 days", what: "A new job in the same or a similar occupation can carry the case, in the same place or another.", tint: "good" }
   ]}
+  note="This shows the order. How long each part lasts differs by case."
 />
 
-The first row's quote is DOL's answer to a company that moves after recruitment and before filing, in its [change of address FAQ](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/FAQ_Perm_Change_of_Address_Final.pdf).
+Inside a metro area, any place counts as commuting distance, so a move within it stays in the case's area. Outside one, § 656.3 says "There is no rigid measure of distance which constitutes a normal commuting distance."
 
-The last row is job portability, which the American Competitiveness in the Twenty-First Century Act of 2000 (AC21) added. It applies only once the green card application, Form I-485, has been pending 180 days or more and the I-140 is approved, or is approved later under the rule's terms. [8 C.F.R. § 245.25](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-245/section-245.25) sets those terms.
+The rules behind each stretch:
+
+- **Before filing:** the employer "must complete recruitment for the new area of intended employment before filing," in DOL's [change of address FAQ](https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/FAQ_Perm_Change_of_Address_Final.pdf).
+- **While DOL decides:** "Requests for modifications to an application will not be accepted" (§ 656.11(b)).
+- **After certification:** it's valid only for "the area of intended employment stated on" the form (§ 656.30(c)(2)).
+- **After 180 days:** a new job "in the same or a similar occupational classification" ([8 C.F.R. § 245.25(a)(2)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-245/section-245.25)).
+
+That last one is job portability, added by the American Competitiveness in the Twenty-First Century Act of 2000 (AC21). The I-140 has to be approved, or approved later under the rule's terms.
 
 The [USCIS Policy Manual](https://www.uscis.gov/policy-manual/volume-7-part-e-chapter-5) says a port "may involve lateral movement, career progression, or porting to self-employment, either in the same or a different geographic location." The [Supplement J guide](/guides/i485-vs-i485j-supplement-j) covers the form that records it.
 
+All of this is about the green card case. An [H-1B worksite change](/guides/h1b-worksite-change-amended-petition) has its own rule.
+
 ## A worked example: a consultant at a client site
 
-This is an example case with no real employer behind it. A consulting firm has its headquarters in New Jersey. Its consultant works at one client's office in Dallas, Texas, for the job the firm is offering.
+This is an example case with no real employer behind it. A consulting firm in New Jersey has a consultant at one client's office in Dallas, Texas.
 
-<StepByStep>
-<Step number={1} title="Decide what the job is">
-If the job is the Dallas placement, the area is the Dallas metro area. If the consultant will move between clients, it's a roving job, and Section F.c carries the areas.
-</Step>
-<Step number={2} title="The wage request">
-The ETA-9141 names the Dallas site, answers the travel question, and lists any other area in Appendix A.
-</Step>
-<Step number={3} title="Recruitment">
-The job order goes to the Texas State Workforce Agency, and the Sunday ads run in a Dallas-area newspaper. Each ad gives the area and any travel, as § 656.17(f)(4) requires.
-</Step>
-<Step number={4} title="The notice of filing">
-The client's office isn't the firm's own facility. The attorney decides where the notice goes and what Appendix B lists.
-</Step>
-<Step number={5} title="A new client after certification">
-A new placement in the Dallas area stays inside the certified area. One in Chicago is outside it. The certification doesn't cover that job, so it needs a new PERM unless portability applies by then.
-</Step>
-</StepByStep>
+<StopsFigure
+  title="Headquarters in New Jersey, work in Dallas"
+  stops={[
+    { picture: "signpost", words: "Decide what the job is", note: "The Dallas placement runs on the Dallas metro area. A consultant who will move between clients has a roving job, and Section F.c carries the areas" },
+    { picture: "coins", words: "The wage request", note: "The ETA-9141 names the Dallas site, answers the travel question and lists any other area in Appendix A" },
+    { picture: "news", words: "Recruitment", note: "The job order goes to the Texas State Workforce Agency, and the Sunday ads run in a Dallas-area newspaper. Each ad gives the area and any travel (§ 656.17(f)(4))" },
+    { picture: "bell", words: "The notice of filing", note: "The client's office isn't the firm's own. The attorney decides where the notice goes and what Appendix B lists" },
+    { picture: "certificate", words: "A new client after certification", note: "One in the Dallas area stays inside the certified area. One in Chicago is outside it and needs a new PERM, unless portability applies by then" }
+  ]}
+/>
 
 ## What to do
 
