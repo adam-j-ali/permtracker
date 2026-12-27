@@ -1744,16 +1744,19 @@ def _enough_people(rows: list[dict]) -> bool:
     return len(people) >= ASYLUM_RULES["minPeople"] and all(len(people - own) >= ASYLUM_RULES["minOutside"] for own in held_by.values())
 
 
-def _marks(rows: list[dict]) -> list[str]:
-    """The mark of every saved copy and shared timeline these cases are told by (asylumMark in convex/caseFigures.ts)."""
-    return sorted({m for r in rows for m in r["marks"]})
+def _marks(rows: list[dict], inputs: tuple[str, ...]) -> list[str]:
+    """The mark of each fact these rows give a figure made from `inputs` (asylumFactMarks in convex/caseFigures.ts)."""
+    return sorted({m for r in rows for i in inputs for m in r["factMarks"][i]})
 
 
-def _asylum_wait(rows: list[dict], wait: str) -> dict | None:
-    """The median in whole weeks, how many people it's over and the marks it `held`, or None where it may not show."""
-    took = [r for r in rows if isinstance(r.get(wait), int)]
+def _asylum_wait(rows: list[dict], wait: str, *at: str) -> dict | None:
+    """The median in whole weeks, how many people it's over and the marks it `held`, or None where it may not show. `at`
+    names what else the figure reads of a row (its office). A row with no mark for something used counts for nothing: a
+    figure holding it couldn't be taken down once it left."""
+    used = (wait, *at)
+    took = [r for r in rows if isinstance(r.get(wait), int) and all(i in r["factMarks"] for i in used)]
     people = _asylum_people(took)
-    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in took) / 7), "people": people, "held": _marks(took)} if people else None
+    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in took) / 7), "people": people, "held": _marks(took, used)} if people else None
 
 
 def _one_each(rows: list[dict]) -> list[dict]:
@@ -1769,19 +1772,20 @@ def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[di
     """How the cases ended, one decision a person, and how many the last published version held. A new version is published only
     once the count has moved far enough from that one, up or down, so one report shared or removed never shows as one
     changed number. Until then the published counts stay, or stay away once a decision they held has left (`_still_held`)."""
-    decided = _one_each([r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES])
+    ended = [r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES and "outcome" in r["factMarks"]]
+    decided = _one_each(ended)
     count = {o: sum(1 for r in decided if r["outcome"] == o) for o in ASYLUM_OUTCOMES}
     total, last = len(decided), int(stored.get("lastDecisions") or 0)
     if total < ASYLUM_RULES["minDecisions"] or not _asylum_people(decided):
         return None, last
     if last and abs(total - last) < ASYLUM_RULES["minDecisionsMoved"]:
         return stored.get("outcomes"), last
-    return {"asOf": today.isoformat(), **count, "held": _marks(decided)}, total
+    return {"asOf": today.isoformat(), **count, "held": _marks(ended, ("outcome",))}, total
 
 
 def _still_held(published: dict, here: set[str]) -> dict:
-    """A published version without each figure that something it held has left: counting switched off, a case or an account
-    deleted, a shared timeline taken back or edited. Such a figure is taken down whole and never worked out again before the
+    """A published version without each figure that a fact it used has left: counting switched off, a case or an account
+    deleted, a shared timeline taken back, or a date, office or ending it used changed or cleared. Such a figure is taken down whole and never worked out again before the
     next version, because the difference between the two would show what the one that left had said."""
     stands = lambda figure: bool(figure.get("held")) and here.issuperset(figure["held"])  # noqa: E731
     offices = [{**o, "waits": waits} for o in published["offices"] if (waits := [w for w in o["waits"] if stands(w)])]
@@ -1793,23 +1797,23 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
     """The asylum totals: each wait's median over everyone, with how many people; each office's medians alone, with no
     count beside them; and how cases ended, for all offices together. `stored` is the version published before: until it's
     `rebuildDays` old nothing is worked out again, so comparing two versions never shows what one report changed that day, and
-    a figure only ever goes (`_still_held`). A case with no mark, from an older Convex, counts in nothing: a figure holding it
-    couldn't be taken down once it left."""
-    rows = [r for r in rows if r.get("marks")]
-    published = _still_held(stored, set(_marks(rows))) if stored else None
+    a figure only ever goes (`_still_held`). A row with no mark, from an older Convex, counts in nothing."""
+    rows = [r for r in rows if r.get("factMarks")]
+    published = _still_held(stored, {m for r in rows for marks in r["factMarks"].values() for m in marks}) if stored else None
     if published and today < dt.date.fromisoformat(published["builtOn"]) + dt.timedelta(days=ASYLUM_RULES["rebuildDays"]):
         return published
     # The same case shared twice from one connection is one case, told by both.
     told: dict[str, dict] = {}
     for r in rows:
-        same = told.setdefault(json.dumps({k: v for k, v in r.items() if k != "marks"}, sort_keys=True), {**r, "marks": []})
-        same["marks"] = same["marks"] + r["marks"]
+        same = told.setdefault(json.dumps({k: v for k, v in r.items() if k != "factMarks"}, sort_keys=True), {**r, "factMarks": {}})
+        for used, marks in r["factMarks"].items():
+            same["factMarks"][used] = [*same["factMarks"].get(used, []), *marks]
     once = list(told.values())
     everyone = [got for w in ASYLUM_WAITS if (got := _asylum_wait(once, w))]
     offices = []
     for office in sorted({r["office"] for r in once if r.get("office")}):
         here = [r for r in once if r.get("office") == office]
-        waits = [{k: v for k, v in got.items() if k != "people"} for w in ASYLUM_WAITS if (got := _asylum_wait(here, w))]
+        waits = [{k: v for k, v in got.items() if k != "people"} for w in ASYLUM_WAITS if (got := _asylum_wait(here, w, "office"))]
         if waits:
             offices.append({"id": office, "waits": waits})
     outcomes, last = _asylum_outcomes(once, today, published or {})

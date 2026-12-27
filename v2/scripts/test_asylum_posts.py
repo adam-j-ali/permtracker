@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -118,6 +119,7 @@ stored = b.read_asylum_posts(db)
 check([{k: v for k, v in r.items() if v is not None} for r in sorted(stored, key=lambda r: r["key"])] == FIVE, "and read back as they were")
 check("asylum" not in json.dumps(b.read_sources(db)) and ap.TABLE != icp.TABLE, "the green card reports never read them")
 refused("a load that lost more than half is refused", lambda: icp.load_asylum(db, FIVE[:2]))
+time.sleep(0.002)  # a load is told from the one before by its millisecond
 check(icp.load_asylum(db, FIVE[:4]) == 4 and len(b.read_asylum_posts(db)) == 4, "a person whose posts are gone leaves at the next load")
 for what, bad in (("a fact the policy doesn't name", {"country": "x"}), ("a record of any other case", {"i485_receipt": "2024-01-01"}), ("a month for a day", {"interview": "2024-01"}),
                   ("an office the site doesn't list", {"office": "springfield"}), ("an outcome it doesn't list", {"outcome": "removed"})):
@@ -131,7 +133,8 @@ TODAY = dt.date(2027, 1, 4)
 
 def site(i: int, **more) -> dict:
     """A case shared or saved on the site, as Convex sends one."""
-    return {"person": i, "heldBy": [i], "marks": [f"site-{i}"], "office": "newark", "filedToInterview": 900 + 7 * i, **more}
+    r = {"person": i, "heldBy": [i], "office": "newark", "filedToInterview": 900 + 7 * i, **more}
+    return {**r, "factMarks": {used: [f"site-{i}:{used}"] for used in (*rs.ASYLUM_WAITS, "office") if used in r}}
 
 
 def waits(rows: list[dict]) -> list[tuple[str, int]]:
@@ -144,19 +147,25 @@ mixed = ap.joined([site(i) for i in range(4)], [told(i) for i in range(4)] + [to
 check(len(mixed) == 12 and waits(mixed) == [], "four from each of three places don't: they could be the same four people")
 check(waits(ap.joined([site(i) for i in range(5)], [told(9)])) == [("filedToInterview", 6)], "once one place is enough alone, the rest join it")
 same_days = [told(i) for i in range(5)] + [{**told(i, "telegram"), "office": None} for i in range(5)]
-check(len(ap.joined([], same_days)) == 5, "a case posted in two places is one person's")
+check(len({r["person"] for r in ap.joined([], same_days)}) == 5, "a case posted in two places is one person's")
 row = ap.joined([], [told(0)])[0]
 check({k: row[k] for k in ("filedToInterview", "office", "from")} == {"filedToInterview": 700, "office": "newark", "from": "reddit"}
       and not any(told(0)[d] in json.dumps(row) for d in ("filed", "interview")), "a posted case reaches the totals as day counts, with no date")
 decided = told(0, decided="2024-12-30", outcome="granted")
 both = {"filedToInterview": 700, "filedToDecision": 1092}
+people_in = lambda rows: len({r["person"] for r in rows})  # noqa: E731
 shared_too = ap.joined([site(0, **both), site(1)], [decided])
-check(len(shared_too) == 2 and shared_too[0]["marks"] == ["site-0", *row["marks"]], "a case also shared here is counted once, and keeps both marks")
-check(len(ap.joined([site(0, **both, office="miami")], [decided])) == 2, "the same waits at another office are another person's")
-check(len(ap.joined([site(0, filedToInterview=700)], [told(0)])) == 2, "one wait the same joins nothing")
-check(len(ap.joined([], [told(0), {**told(0, "telegram"), "interview": "2024-02-02"}])) == 2, "and one day the same between two posts joins nothing")
+check(people_in(shared_too) == 2 and len(shared_too) == 3, "a case also shared here is one person's")
+alone = ap.joined([], [decided])[0]
+check(shared_too[0] == site(0, **both) and shared_too[2]["factMarks"] == alone["factMarks"], "and neither takes a mark from the other, so a guess that matched leaves as one that didn't")
+check(people_in(ap.joined([site(0, **both, office="miami")], [decided])) == 2, "the same waits at another office are another person's")
+check(people_in(ap.joined([site(0, filedToInterview=700)], [told(0)])) == 2, "one wait the same joins nothing")
+check(people_in(ap.joined([], [told(0), {**told(0, "telegram"), "interview": "2024-02-02"}])) == 2, "and one day the same between two posts joins nothing")
+corrected = ap.joined([], [{**decided, "decided": "2024-12-29"}])[0]["factMarks"]
+check(corrected["filedToInterview"] == alone["factMarks"]["filedToInterview"] and corrected["filedToDecision"] != alone["factMarks"]["filedToDecision"],
+      "a post's mark is each fact's own")
 fourteen = {"filed": "2020-02-02", "interview": "2024-05-06", "decided": "2024-05-20", "outcome": "granted"}
-check(len(ap.joined([{"person": 1, "marks": ["m"], "interviewToDecision": 14}], [{**told(0), **fourteen}])) == 2,
+check(len({r["person"] for r in ap.joined([{"person": 1, "factMarks": {"interviewToDecision": ["m"]}, "interviewToDecision": 14}], [{**told(0), **fourteen}])}) == 2,
       "two weeks from interview to decision, as most have, isn't enough to call two people one")
 before = [site(i) for i in range(5)]
 check(ap.joined(before, [told(0)]) and before == [site(i) for i in range(5)], "the site's own rows aren't changed in place")

@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
-import { savedAsylumOnce, type AsylumSource, type SavedAsylum } from "./lib/asylumTimeline";
+import { ASYLUM_FIELDS, savedAsylumOnce, type AsylumFactMarks, type AsylumFacts, type AsylumSource, type SavedAsylum } from "./lib/asylumTimeline";
 import { personKey } from "./lib/caseLabel";
 import { OFFICE_OUTCOMES } from "./lib/caseOutcomes";
 import { asylumReceiptOf, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
@@ -199,11 +199,17 @@ export const exportForMerge = internalQuery({
 const MARK_LENGTH = 16;
 
 /**
- * What stands for one telling of an asylum case in the totals, a saved case or a shared timeline: a keyed one-way hash, so the
- * build can see that something a published figure held has gone (scripts/lib_reported_summary.py asylum_view) and learn
- * nothing else about it.
+ * What stands for each fact one telling of an asylum case gives, a saved case's or a shared timeline's: a keyed one-way
+ * hash of the telling, the fact's name and its value. The build sees that a fact a published figure used has gone or
+ * changed (scripts/lib_reported_summary.py asylum_view) and learns nothing else. A fact added later has a mark of its
+ * own, so it takes nothing down.
  */
-export const asylumMark = async (told: string): Promise<string> => (await ipHash("asylum-total", told)).slice(0, MARK_LENGTH);
+export async function asylumFactMarks(told: string, facts: AsylumFacts): Promise<AsylumFactMarks> {
+  const marks = ASYLUM_FIELDS.filter((f) => facts[f]).map(
+    async (f) => [f, (await ipHash("asylum-total", JSON.stringify([told, f, facts[f]]))).slice(0, MARK_LENGTH)] as const,
+  );
+  return Object.fromEntries(await Promise.all(marks));
+}
 
 /**
  * The saved asylum cases of accounts whose facts count, for the asylum totals alone (communityTimelines.exportAsylum). A
@@ -227,17 +233,19 @@ export async function countedAsylumCases(ctx: QueryCtx): Promise<AsylumSource[]>
       if (c.isSample || c.duplicateOf !== undefined || c.derivative || caseBasisOf(c) !== "asylum") continue;
       const outcome = OFFICE_OUTCOMES.find((o) => o.value === c.asylumOfficeOutcome)?.value;
       const day = (v: string | undefined) => v || undefined;
-      copies.push({
+      const facts: AsylumFacts = {
         i589FiledOn: day(c.i589FilingDate),
         asylumBiometricsOn: day(c.asylumBiometricsDate),
         asylumInterviewOn: day(c.asylumInterviewDate),
         asylumDecidedOn: day(c.asylumDecisionDate),
         asylumOutcome: outcome,
         asylumOffice: day(c.asylumOffice),
+      };
+      copies.push({
+        ...facts,
         person: `${p.userId}|${personKey(c.beneficiaryIdentifier) ?? c._id}`,
         heldBy: [p.userId],
-        // Its id alone: a day corrected on a saved case waits for the next version, and one no longer counted doesn't.
-        marks: [await asylumMark(c._id)],
+        factMarks: await asylumFactMarks(c._id, facts),
         receipt: asylumReceiptOf(c) ?? undefined,
       });
     }

@@ -12,7 +12,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { asylumMark, countedAsylumCases } from "./caseFigures";
+import { asylumFactMarks, countedAsylumCases } from "./caseFigures";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
   BOARD_OPENS_AT,
@@ -87,7 +87,7 @@ import {
 } from "./lib/communityTimeline";
 import { checkTimeline } from "./lib/communityTimelineNvc";
 import { FORM_ASKS, FORM_DATES, FORM_TIMELINES, formTimeline, inFormOrder, isFormTimeline, openForms, ROUND_WORDS, ROW_NAMES_AT, tellsFormOffice, toFormRow } from "./lib/formTimeline";
-import { ASYLUM_DATES, ASYLUM_FIELDS, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumCasesOnce, asylumTotalsRows } from "./lib/asylumTimeline";
+import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumCasesOnce, asylumTotalsRows } from "./lib/asylumTimeline";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { HOLD_REASONS } from "./lib/holdReasons";
@@ -1094,7 +1094,7 @@ export const exportDetails = internalQuery({
  * Every counted asylum timeline, for the totals the server works out (scripts/lib_reported_summary.py asylum_view, through
  * GET /reported-export). Internal, and a list of its own: `exportForMerge` holds none, so no asylum timeline enters the
  * merged cases that the search, the lists, the downloads and the API read. A row holds day counts, never a date, and a mark
- * for each telling behind it.
+ * for each fact it gives.
  */
 export const exportAsylum = internalQuery({
   args: {},
@@ -1102,7 +1102,14 @@ export const exportAsylum = internalQuery({
     v.object({
       person: v.number(),
       heldBy: v.array(v.number()),
-      marks: v.array(v.string()),
+      factMarks: v.object({
+        filedToFingerprints: v.optional(v.array(v.string())),
+        filedToInterview: v.optional(v.array(v.string())),
+        interviewToDecision: v.optional(v.array(v.string())),
+        filedToDecision: v.optional(v.array(v.string())),
+        office: v.optional(v.array(v.string())),
+        outcome: v.optional(v.array(v.string())),
+      }),
       office: v.optional(v.string()),
       outcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
       filedToFingerprints: v.optional(v.number()),
@@ -1119,8 +1126,7 @@ export const exportAsylum = internalQuery({
     const shared = await Promise.all(
       rows
         .filter((r) => shows(r) && r.category === "asylum")
-        // Marked by what it says as well as its id, so an edit takes back what it said before.
-        .map(async (r) => ({ ...r, mark: await asylumMark(JSON.stringify([r._id, ...ASYLUM_FIELDS.map((f) => r[f])])) })),
+        .map(async (r) => ({ ...r, factMarks: await asylumFactMarks(r._id, r) })),
     );
     return asylumTotalsRows(asylumCasesOnce(shared, await countedAsylumCases(ctx)));
   },

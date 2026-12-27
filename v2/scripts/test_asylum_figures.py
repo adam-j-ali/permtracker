@@ -25,8 +25,13 @@ def check(ok: bool, what: str) -> None:
     failures += not ok
 
 
+def told_by(name: str, r: dict) -> dict:
+    """The row with a mark of this name under everything a figure could use of it."""
+    return {**r, "factMarks": {i: [f"{name}:{i}"] for i in (*rs.ASYLUM_WAITS, "office", "outcome") if i in r}}
+
+
 def row(person: int, office: str | None = "newark", outcome: str | None = None, **waits: int) -> dict:
-    return {"person": person, "marks": [f"told-{person}"], **({"office": office} if office else {}), **({"outcome": outcome} if outcome else {}), **waits}
+    return told_by(f"told-{person}", {"person": person, **({"office": office} if office else {}), **({"outcome": outcome} if outcome else {}), **waits})
 
 
 def people(n: int, start: int = 1, **more) -> list[dict]:
@@ -82,7 +87,7 @@ shared_out = [{**c, "heldBy": [1, 2 + i]} for i, c in enumerate(people(5))]
 check(rs.asylum_view(shared_out, DAY, None)["all"] == [], "nor when each of its clients keeps the case too")
 # A connection's three timelines are one person's, so a firm that also shares from its own needs as many others as before.
 clients = kept(people(30, outcome="granted"), 1)
-connections = [[{**row(200 + i, outcome="granted", filedToInterview=500 + 10 * i + k), "marks": [f"told-{i}-{k}"], "heldBy": [200 + i]} for k in range(3)] for i in range(outside)]
+connections = [[{**told_by(f"told-{i}-{k}", row(200 + i, outcome="granted", filedToInterview=500 + 10 * i + k)), "heldBy": [200 + i]} for k in range(3)] for i in range(outside)]
 short_of = rs.asylum_view(clients + sum(connections[:-1], []), DAY, None)
 check(shown(short_of) == {"all": [], "offices": [], "outcomes": None}, f"a firm's cases with {3 * (outside - 1)} timelines from {outside - 1} connections show nothing")
 check(len(rs.asylum_view(clients + sum(connections, []), DAY, None)["all"]) == 1, "and show with one connection more")
@@ -112,25 +117,54 @@ left = rs.asylum_view(whole, NEXT_DAY, full)
 check([w["id"] for w in left["all"]] == ["filedToDecision"], "a case that told one wait takes down that wait and no other")
 check([(o["id"], [w["id"] for w in o["waits"]]) for o in left["offices"]] == [("miami", ["filedToInterview", "filedToDecision"]), ("newark", ["filedToDecision"])], "at its own office, and at no other")
 check(left["outcomes"] == full["outcomes"], "and leaves the decisions, which it wasn't in")
-check(left["builtOn"] == full["builtOn"] and not any("told-21" in f["held"] for f in left["all"]), "nothing is worked out again, and its mark is kept nowhere")
+check(left["builtOn"] == full["builtOn"] and not any(m.startswith("told-21:") for f in left["all"] for m in f["held"]), "nothing is worked out again, and its mark is kept nowhere")
 gone_all = rs.asylum_view([*whole[1:], only_interview], NEXT_DAY, full)
 check(shown(gone_all) == {**NONE, "offices": [o for o in shown(full)["offices"] if o["id"] == "newark"]}, "a case in every figure takes down every one that held it, the decisions too")
 joined = rs.asylum_view([*whole, row(30, filedToInterview=1), row(31, filedToInterview=1)], NEXT_DAY, full)
 check(shown(joined) == shown(left), "two that came in the same day don't bring it back")
 check(shown(rs.asylum_view([*whole, only_interview], NEXT_DAY, left)) == shown(left), "nor does the case itself, counted again")
 check([w["people"] for w in rs.asylum_view(whole, DAY + WEEK, left)["all"]] == [20, 20], "the next version shows it again without the case")
-two_copies = [{**r, "marks": [*r["marks"], "a second copy"]} if r["person"] == 1 else r for r in whole]
+two_copies = [*whole, told_by("a second copy", whole[0])]
 copied = rs.asylum_view(two_copies, DAY, None)
 check(shown(rs.asylum_view(whole, NEXT_DAY, copied)) == shown(gone_all), "one of a case's two copies taken back takes down what the case was in")
-twins = [*whole, {**whole[0], "marks": ["a twin"]}]
+twins = [*whole, told_by("a twin", whole[0])]
 check([w["people"] for w in rs.asylum_view(twins, DAY, None)["all"]] == [20, 20]
       and shown(rs.asylum_view(whole, NEXT_DAY, rs.asylum_view(twins, DAY, None))) == shown(gone_all), "nor can one of two alike from one connection leave unseen")
 check(shown(rs.asylum_view(two_copies, NEXT_DAY, rs.asylum_view(whole, DAY, None))) == shown(copied), "a second copy coming in takes down nothing")
 check(shown(rs.asylum_view([], NEXT_DAY, full)) == NONE, "everybody gone leaves nothing")
-unmarked = [{k: v for k, v in r.items() if k != "marks"} for r in whole]
+unmarked = [{k: v for k, v in r.items() if k != "factMarks"} for r in whole]
 check(shown(rs.asylum_view(unmarked, DAY, None)) == NONE, "a case with no mark, from an older Convex, is in no figure")
 older = {**full, "all": [{k: v for k, v in w.items() if k != "held"} for w in full["all"]]}
 check(rs.asylum_view([*whole, only_interview], NEXT_DAY, older)["all"] == [], "nor does a figure stay that can't say what it held")
+
+print("each fact on its own")
+later_step = [*whole[1:], only_interview, told_by("told-1", {**whole[0], "interviewToDecision": 100})]
+check(shown(rs.asylum_view(later_step, NEXT_DAY, full)) == shown(full), "a step added later takes nothing down")
+moved_day = [{**whole[0], "factMarks": {**whole[0]["factMarks"], "filedToDecision": ["told-1:a new decision day"]}}, *whole[1:], only_interview]
+changed = rs.asylum_view(moved_day, NEXT_DAY, full)
+check([w["id"] for w in changed["all"]] == ["filedToInterview"] and [(o["id"], [w["id"] for w in o["waits"]]) for o in changed["offices"]] == [("miami", ["filedToInterview"]), ("newark", ["filedToInterview", "filedToDecision"])]
+      and changed["outcomes"] == full["outcomes"], "a date changed takes down the figures that used it, and no other")
+moved_office = [{**whole[0], "factMarks": {**whole[0]["factMarks"], "office": ["told-1:another office"]}}, *whole[1:], only_interview]
+office_changed = rs.asylum_view(moved_office, NEXT_DAY, full)
+check(shown(office_changed)["all"] == shown(full)["all"] and [o["id"] for o in office_changed["offices"]] == ["newark"], "an office changed takes down that office alone")
+
+print("a guess shared and taken back")
+
+
+def fallen(after: dict, before: dict) -> list:
+    """Which figures of `before` the next day's version no longer has."""
+    names = lambda v: {("all", w["id"]) for w in v["all"]} | {(o["id"], w["id"]) for o in v["offices"] for w in o["waits"]} | ({("outcomes",)} if v["outcomes"] else set())  # noqa: E731
+    return sorted(names(before) - names(after))
+
+
+def guessing(person) -> list:
+    guess = told_by("guess", row(99, outcome="granted", filedToInterview=707, filedToDecision=801))
+    base = [*whole, only_interview]
+    held = rs.asylum_view([*base, {**guess, "person": person}], DAY, None)
+    return fallen(rs.asylum_view(base, NEXT_DAY, held), held)
+
+
+check(guessing(1) == guessing(99) and len(guessing(1)) == 5, f"a guess matched to a person takes down what one matched to nobody does: {guessing(1)}")
 
 print("how cases ended")
 check(rs.asylum_view(decided(10, 5, 4), DAY, None)["outcomes"] is None, "19 decisions show nothing")
@@ -149,12 +183,14 @@ check(under["outcomes"] is None, "removals under 20 take the counts away")
 back = rs.asylum_view(decided(11, 6, 4), DAY + 2 * WEEK, under)
 check(back["outcomes"] is None, "and one more report doesn't bring them back beside the old version")
 check(rs.asylum_view(decided(15, 6, 4), DAY + 2 * WEEK, under)["outcomes"] is not None, "5 more than the last version does")
-three = [{**row(0, office=None, outcome=o, filedToDecision=900), "marks": [f"another-{o}"]} for o in rs.ASYLUM_OUTCOMES]
+three = [told_by(f"another-{o}", row(0, office=None, outcome=o, filedToDecision=900)) for o in rs.ASYLUM_OUTCOMES]
 check(rs.asylum_view(decided(10, 6, 3) + three, DAY, None)["outcomes"] is None, "one person's four decisions are one of the 20, so 19 people still show nothing")
-fullest = [{**row(0, office=None, outcome="denied", filedToInterview=500, filedToDecision=900), "marks": ["the fullest"]}, *three]
+fullest = [told_by("the fullest", row(0, office=None, outcome="denied", filedToInterview=500, filedToDecision=900)), *three]
 one_each = rs.asylum_view(decided(10, 6, 4) + fullest, DAY, None)["outcomes"]
 check((one_each["granted"], one_each["referred"], one_each["denied"]) == (9, 6, 5), "and it's the one that tells most")
-check("the fullest" in one_each["held"] and not any(m.startswith("another") for m in one_each["held"]), "the only one of theirs the counts hold")
+check({"the fullest:outcome", *(f"another-{o}:outcome" for o in rs.ASYLUM_OUTCOMES)} <= set(one_each["held"]),
+      "and every telling of theirs is held, so taking any back takes the counts down, counted or not")
+
 
 print("apart from every other case")
 doc = {"ok": True, "timelines": [], "consular": [], "asylum": people(5)}

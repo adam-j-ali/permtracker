@@ -165,16 +165,21 @@ def _told_already(post: dict, row: dict) -> bool:
 
 
 def _totals_row(record: dict) -> dict:
-    """A stored record as the totals read one: day counts, the outcome and the office. `from` is where it was posted."""
+    """A stored record as the totals read one: day counts, the outcome, the office and each fact's mark. `from` is where it
+    was posted."""
+    who = _code("asylum-post", record["source"], record["key"])
     day = {d: dt.date.fromisoformat(record[d]) for d in DAYS if record.get(d)}
     took = {w: (day[b] - day[a]).days for w, (a, b) in WAITS.items() if a in day and b in day}
-    who = _code("asylum-post", record["source"], record["key"])
-    return {"person": who, "from": record["source"], "marks": [who], **took, **{f: record[f] for f in ("outcome", "office") if record.get(f)}}
+    given = {f: record[f] for f in ("outcome", "office") if record.get(f)}
+    used = {**{w: WAITS[w] for w in took}, **{f: (f,) for f in given}}
+    marks = {i: [_code(who, fact, record[fact]) for fact in facts] for i, facts in used.items()}
+    return {"person": who, "from": record["source"], "factMarks": marks, **took, **given}
 
 
 def joined(shared: list[dict], stored: list[dict]) -> list[dict]:
-    """The cases shared or saved on the site with the posted ones beside them, each case once. A posted case already told
-    adds only its mark, so a published figure that held it still finds it here."""
+    """The cases shared or saved on the site with the posted ones beside them, each person once. A posted case already told
+    is counted as that person's and keeps its own facts and marks, as a shared timeline does (asylumCasesOnce in
+    convex/lib/asylumTimeline.ts)."""
     out = [dict(r) for r in shared]
     kept: list[tuple[dict, dict]] = []
     fullest = lambda r: (-sum(1 for f in FACTS if r.get(f)), r["source"], r["key"])  # noqa: E731
@@ -182,8 +187,8 @@ def joined(shared: list[dict], stored: list[dict]) -> list[dict]:
         post = _totals_row(record)
         same = next((row for r, row in kept if _same_case(record, r)), None) or next((row for row in out[:len(shared)] if _told_already(post, row)), None)
         if same:
-            same["marks"] = [*(same.get("marks") or []), *post["marks"]]
+            post.update({k: same[k] for k in ("person", "heldBy") if k in same})
         else:
-            out.append(post)
             kept.append((record, post))
+        out.append(post)
     return out

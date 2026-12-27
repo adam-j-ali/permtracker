@@ -57,17 +57,20 @@ export const asylumOrderProblem = (t: Partial<Record<AsylumDateId, string>>) => 
 /** What is told of one asylum case. */
 export type AsylumFacts = Partial<Record<AsylumDateId, string>> & { asylumOutcome?: OfficeOutcome; asylumOffice?: string };
 
-/** A shared timeline, the connection it came from, and its mark (`asylumMark` in convex/caseFigures.ts). */
-export type SharedAsylum = AsylumFacts & { ipHash: string; mark: string };
+/** The mark of each fact one telling gives (`asylumFactMarks` in convex/caseFigures.ts). */
+export type AsylumFactMarks = Partial<Record<AsylumField, string>>;
+
+/** A shared timeline, the connection it came from, and its facts' marks. */
+export type SharedAsylum = AsylumFacts & { ipHash: string; factMarks: AsylumFactMarks };
 
 /**
- * One case as the totals count it. `person` is who it's about: a connection's timelines are one person's, and each saved case
- * is its own, because a firm's account holds many people's. `heldBy` is every account that keeps it, or the connection that
- * shared it: a figure all of whose people sit in one of them would show a firm's own clients (`minOutside` in
- * scripts/data/asylum_figure_rules.json). `marks` is one for each saved copy and shared timeline that tells of the case, so a
- * published figure comes down once any of them is taken back.
+ * One telling of a case, a saved copy or a shared timeline, as the totals count it. `person` is who it's about: tellings of
+ * one case share it, a connection's timelines are one person's, and each saved case is its own, because a firm's account
+ * holds many people's. `heldBy` is every account that keeps the case, or the connection that shared it: a figure all of
+ * whose people sit in one of them would show a firm's own clients (`minOutside` in scripts/data/asylum_figure_rules.json).
+ * `factMarks` are this telling's own: no fact and no mark ever passes from one telling to another.
  */
-export type AsylumSource = AsylumFacts & { person: string; heldBy: readonly string[]; marks: readonly string[] };
+export type AsylumSource = AsylumFacts & { person: string; heldBy: readonly string[]; factMarks: AsylumFactMarks };
 
 /** One account's copy of a saved case, with its I-589's receipt number where it has one, read to match copies and dropped. */
 export type SavedAsylum = AsylumSource & { receipt?: string };
@@ -87,9 +90,9 @@ export function sameAsylumCase(a: AsylumFacts, b: AsylumFacts): boolean {
 }
 
 /**
- * Saved cases with each one once, held by every account that keeps it: a firm and its client can both keep one. Two receipt
- * numbers say whether two copies are one case; without both, the days do. Inside one account anything that differs tells two
- * clients apart. The copy holding most is the one counted, and the fullest go first, so a thin copy joins one case.
+ * Saved copies of one case as one person's, held by every account that keeps it: a firm and its client can both keep one.
+ * Two receipt numbers say whether two copies are one case; without both, the days do. Inside one account anything that
+ * differs tells two clients apart. Each copy stays its own telling, matched against the fullest one of its case.
  */
 export function savedAsylumOnce(copies: readonly SavedAsylum[]): AsylumSource[] {
   const held = (c: SavedAsylum) => ASYLUM_FIELDS.filter((f) => c[f]).length;
@@ -98,27 +101,25 @@ export function savedAsylumOnce(copies: readonly SavedAsylum[]): AsylumSource[] 
     const oneAccount = a.heldBy.some((h) => b.heldBy.includes(h));
     return sameAsylumCase(a, b) && (!oneAccount || nothingDiffers(a, b));
   };
-  const cases: SavedAsylum[] = [];
+  const cases: { fullest: SavedAsylum; copies: SavedAsylum[] }[] = [];
   for (const copy of [...copies].sort((a, b) => held(b) - held(a))) {
-    const at = cases.findIndex((c) => oneCase(c, copy));
-    if (at < 0) cases.push(copy);
+    const at = cases.find((c) => oneCase(c.fullest, copy));
+    if (!at) cases.push({ fullest: copy, copies: [copy] });
     else {
-      const kept = cases[at]!;
-      cases[at] = { ...kept, receipt: kept.receipt ?? copy.receipt, heldBy: either(kept.heldBy, copy.heldBy), marks: either(kept.marks, copy.marks) };
+      at.fullest = { ...at.fullest, receipt: at.fullest.receipt ?? copy.receipt, heldBy: either(at.fullest.heldBy, copy.heldBy) };
+      at.copies.push(copy);
     }
   }
-  return cases.map(({ receipt: _receipt, ...c }) => c);
+  return cases.flatMap(({ fullest, copies }) => copies.map(({ receipt: _receipt, ...c }) => ({ ...c, person: fullest.person, heldBy: fullest.heldBy })));
 }
 
 /**
- * Shared timelines and counted saved cases with each case once. A person can do both, and filling the form from the case
- * makes that the usual way. Each connection whose timeline is a saved case counts as that case's person, one person at
- * most, so someone who shared from two places is still one. The timeline nearest to a case fills what the case lacks, and
- * any other timeline of a saved case is left out.
+ * Shared timelines beside counted saved cases, with each person once. A person can do both, and filling the form from the
+ * case makes that the usual way. Each connection whose timeline is a saved case counts as that case's person, one person
+ * at most, so someone who shared from two places is still one and five typed days never make five people.
  *
- * Facts only ever go from a timeline to a saved case, and only to the person its connection counts as. Anyone can type a
- * day into the form: a saved case's facts on every timeline that names its day would let one person count as five and show
- * what theirs held, and one connection's facts on five people's cases would do the same with what it typed.
+ * Matching says only who a timeline is about. Its facts stay on its own row with its own marks, so taking it back takes
+ * down the same figures whether or not it matched anything, and a guess shared and deleted tells nobody if it was right.
  */
 export function asylumCasesOnce(shared: readonly SharedAsylum[], saved: readonly AsylumSource[]): AsylumSource[] {
   const pairs = shared
@@ -126,28 +127,11 @@ export function asylumCasesOnce(shared: readonly SharedAsylum[], saved: readonly
     .sort((a, b) => b.days - a.days);
   const caseOf = new Map<string, AsylumSource>();
   for (const { t, c } of pairs) if (!caseOf.has(t.ipHash)) caseOf.set(t.ipHash, c);
-  const joined = pairs.filter(({ t, c }) => caseOf.get(t.ipHash)!.person === c.person);
-  const counted = new Set(pairs.map(({ t }) => t));
-  const filled = new Set<SharedAsylum>();
-  const own = saved.map((c) => {
-    const near = joined.find((p) => p.c === c && !filled.has(p.t))?.t;
-    // Every timeline told of this case, one left out because the case already says it included: its owner may take it back.
-    const told = [...counted].filter((t) => t === near || caseOf.get(t.ipHash) === c).map((t) => t.mark);
-    const marks = either(c.marks, told);
-    if (!near) return { ...c, marks };
-    filled.add(near);
-    const row: Record<string, string> = {};
-    for (const f of ASYLUM_FIELDS) {
-      const v = c[f] || near[f];
-      if (v) row[f] = v;
-    }
-    return { ...row, person: c.person, heldBy: c.heldBy, marks };
-  });
-  const rest = shared.filter((t) => !counted.has(t)).map(({ ipHash, mark, ...t }): AsylumSource => {
+  const told = shared.map(({ ipHash, ...t }): AsylumSource => {
     const { person, heldBy } = caseOf.get(ipHash) ?? { person: ipHash, heldBy: [ipHash] };
-    return { ...t, person, heldBy, marks: [mark] };
+    return { ...t, person, heldBy };
   });
-  return [...own, ...rest];
+  return [...saved, ...told];
 }
 
 /** The four waits the totals print, each between two of the days. */
@@ -159,8 +143,25 @@ export const ASYLUM_WAITS = [
 ] as const satisfies readonly { id: string; from: AsylumDateId; to: AsylumDateId }[];
 export type AsylumWaitId = (typeof ASYLUM_WAITS)[number]["id"];
 
-/** One case as the totals are worked out from it: how many days each step took, never a date. */
-export type AsylumTotalsRow = { person: number; heldBy: number[]; marks: string[]; office?: string; outcome?: OfficeOutcome } & Partial<Record<AsylumWaitId, number>>;
+/** What a figure can be made from: each wait, the office it's read at, and how the case ended. */
+export type AsylumInput = AsylumWaitId | "office" | "outcome";
+
+/** The facts each of those is read from. */
+const INPUT_FACTS: readonly (readonly [AsylumInput, readonly AsylumField[]])[] = [
+  ...ASYLUM_WAITS.map((w) => [w.id, [w.from, w.to]] as const),
+  ["office", ["asylumOffice"]],
+  ["outcome", ["asylumOutcome"]],
+];
+
+/** One telling as the totals are worked out from it: how many days each step took, never a date. */
+export type AsylumTotalsRow = {
+  person: number;
+  heldBy: number[];
+  /** Under each thing a figure can use of this row, the marks of the facts it's read from. */
+  factMarks: Partial<Record<AsylumInput, string[]>>;
+  office?: string;
+  outcome?: OfficeOutcome;
+} & Partial<Record<AsylumWaitId, number>>;
 
 /** Numbers whatever it's handed 1, 2, 3, in the order it first sees each. */
 function numbered(): (key: string) => number {
@@ -172,14 +173,14 @@ function numbered(): (key: string) => number {
 }
 
 /**
- * The asylum cases as the server's totals read them: day counts, the office and the decision, with no date, id or case.
+ * The asylum tellings as the server's totals read them: day counts, the office and the decision, with no date, id or case.
  * `person` and `heldBy` are numbers that mean something in this list alone, so the totals can count people, and see whether
- * one account holds them all, without being handed anything about either. A mark says only whether what a published figure
- * was made from is still here. The rows are sorted by what they hold, so their order says nothing.
+ * one account holds them all, without being handed anything about either. A mark says only whether a fact a published
+ * figure was made from is still here. The rows are sorted by what they hold, so their order says nothing.
  */
 export function asylumTotalsRows(cases: readonly AsylumSource[]): AsylumTotalsRow[] {
   const rows = cases.map((t) => {
-    const row: Omit<AsylumTotalsRow, "person" | "heldBy" | "marks"> = {};
+    const row: Omit<AsylumTotalsRow, "person" | "heldBy" | "factMarks"> = {};
     if (t.asylumOffice) row.office = t.asylumOffice;
     if (t.asylumOutcome) row.outcome = t.asylumOutcome;
     for (const w of ASYLUM_WAITS) {
@@ -190,5 +191,8 @@ export function asylumTotalsRows(cases: readonly AsylumSource[]): AsylumTotalsRo
   });
   rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const [person, holder] = [numbered(), numbered()];
-  return rows.map(({ t, row }) => ({ person: person(t.person), heldBy: t.heldBy.map(holder), marks: [...t.marks], ...row }));
+  return rows.map(({ t, row }) => {
+    const factMarks = Object.fromEntries(INPUT_FACTS.flatMap(([input, facts]) => (row[input] === undefined ? [] : [[input, facts.map((f) => t.factMarks[f]!)]])));
+    return { person: person(t.person), heldBy: t.heldBy.map(holder), factMarks, ...row };
+  });
 }
