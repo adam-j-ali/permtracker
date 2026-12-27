@@ -34,7 +34,7 @@ import { seasonalForm, isSeasonalWageRequest } from "@/lib/seasonalForms";
 import { awaitingFirstDecision, estimateDay, timingView } from "@/lib/seasonalTiming";
 import { easternDay } from "@convex/lib/time";
 import { matchWindowOpen } from "@convex/lib/pipelineMatch";
-import { awaitsNextStep } from "@/lib/stepAfter";
+import { awaitsNextStep, stepOf } from "@/lib/stepAfter";
 import { jobOrderView } from "@/lib/jobOrderTiming";
 import { getJobOrderTiming, getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
@@ -492,7 +492,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
           )
         }
       >
-        DOL&apos;s status for this application is{" "}
+        {`DOL's status for this ${stepOf(row.caseNumber)?.first ?? "application"} is`}{" "}
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
