@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";

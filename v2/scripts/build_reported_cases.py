@@ -501,8 +501,8 @@ def fact_record(row: dict) -> dict | None:
                       "as_of": _et_day(row.get("updatedAt")), **facts(f)})
 
 
-def after_card_record(row: dict) -> dict | None:
-    """An I-751 or an N-400 shared on its own (Convex's exportAfterCard), as a merge record: it counts in that form's figures
+def form_record(row: dict) -> dict | None:
+    """An I-751 or an N-400 shared on its own (Convex's exportForms), as a merge record: it counts in that form's figures
     and is never listed. Papers alone (PAPER_DATES), so no green card figure counts it. A source of its own, so the merge can
     see that the same I-751 also sits beside someone's green card timeline or in a saved case, and count it once."""
     form = row.get("form")
@@ -604,7 +604,7 @@ def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
     """Merge every source's rows. `sources`: "sheets", "visastats" and "posts", each a list of stored rows."""
     makers = {"sheets": sheet_record, "visastats": visastats_record, "posts": post_record,
               "timelines": timeline_record, "consular": consular_record, "app": app_record,
-              "after_card": after_card_record}
+              "after_card": form_record}
     records, left_out = [], 0
     for name, rows in sources.items():
         for row in rows:

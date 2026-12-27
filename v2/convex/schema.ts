@@ -1968,8 +1968,7 @@ export default defineSchema({
         // Asylum (lib ASYLUM_CATEGORY): its own group, in no green card list or figure. Every save refuses it while
         // ASYLUM_TIMELINES_OPEN is off.
         v.literal("asylum"),
-        // An I-751 or an N-400 shared on its own (lib/afterCardTimeline.ts): each its own group, refused while
-        // AFTER_CARD_TIMELINES_OPEN is off.
+        // A form shared on its own (lib/formTimeline.ts): each its own group, refused while that form isn't open.
         v.literal("i751"),
         v.literal("n400"),
       ),
@@ -2109,7 +2108,7 @@ export default defineSchema({
     asylumOutcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
     asylumOffice: v.optional(v.string()),
     /**
-     * An I-751's or an N-400's own days and USCIS office (lib/afterCardTimeline.ts), on no other kind. A listed one's row
+     * The days and USCIS office of a form shared on its own (lib/formTimeline.ts), on no other kind. A listed one's row
      * gives days from filing, never a date or a month.
      */
     afterFiledOn: v.optional(v.string()),

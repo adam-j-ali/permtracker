@@ -596,18 +596,18 @@ def main() -> int:
           and b.shared_digest(shared) != b.shared_digest({**shared, "timelines": [{"id": "t1", "hidden": True}]}),
           "a report deleted or a timeline hidden changes it")
 
-    # An I-751 or an N-400 shared on its own (Convex's exportAfterCard): it moves its own form's steps and nothing else.
+    # An I-751 or an N-400 shared on its own (Convex's exportForms): it moves its own form's steps and nothing else.
     today = datetime.date(2026, 12, 26)
     after = lambda form, i, **over: {"id": f"{form}{i}", "form": form, "updatedAt": 1766700000000, "filedOn": f"2026-01-{i + 1:02d}",  # noqa: E731
                                      "biometricsOn": f"2026-02-{i + 1:02d}", "interviewOn": f"2026-08-{i + 1:02d}",
                                      "approvedOn": f"2026-09-{i + 1:02d}", "oathOn": f"2026-10-{i + 1:02d}", **over}
-    check({k: v for k, v in b.after_card_record(after("i751", 0)).items() if v is not None} == {"source": "after-card", "key": "i7510", "checked": True, "shows": False,
+    check({k: v for k, v in b.form_record(after("i751", 0)).items() if v is not None} == {"source": "after-card", "key": "i7510", "checked": True, "shows": False,
                                                     "as_of": b._et_day(1766700000000), "i751_filed": "2026-01-01", "i751_biometrics": "2026-02-01",
                                                     "i751_interview": "2026-08-01", "i751_approved": "2026-09-01"},
           "an I-751 gives its own days, no oath, and no basis")
-    check(b.after_card_record(after("n400", 0, approvedOn=None, oathOn=None, deniedOn="2026-09-09"))["n400_denied"] == "2026-09-09",
+    check(b.form_record(after("n400", 0, approvedOn=None, oathOn=None, deniedOn="2026-09-09"))["n400_denied"] == "2026-09-09",
           "a denial is a day of its own, never an approval's")
-    check(b.after_card_record({**after("i751", 0), "form": "i90"}) is None, "a form this build doesn't know is left out")
+    check(b.form_record({**after("i751", 0), "form": "i90"}) is None, "a form this build doesn't know is left out")
     plain = [sheet_row(row_no=i, priority_date=f"2023-02-{i + 1:02d}", receipt_date=f"2026-01-{i + 1:02d}", biometrics_date=f"2026-02-{i + 1:02d}",
                        transfer_date=None, approval_date=f"2026-09-{i + 1:02d}") for i in range(12)]
 

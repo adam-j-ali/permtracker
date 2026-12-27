@@ -1,5 +1,5 @@
 /**
- * An I-751 or an N-400 shared on its own (lib/afterCardTimeline.ts): what a save keeps, what a public row can and can't say,
+ * A form shared on its own (lib/formTimeline.ts): what a save keeps, what a public row can and can't say,
  * that none is ever among the green card timelines, and that nothing takes or shows one while its switch is off.
  *
  * @module
@@ -7,8 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const gate = vi.hoisted(() => ({ open: true, office: true }));
-vi.mock("../lib/afterCardTimeline", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../lib/afterCardTimeline")>();
+vi.mock("../lib/formTimelineSwitches", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../lib/formTimelineSwitches")>();
   return Object.defineProperties({ ...real }, {
     AFTER_CARD_TIMELINES_OPEN: { enumerable: true, get: () => gate.open },
     AFTER_CARD_OFFICE_OPEN: { enumerable: true, get: () => gate.office },
@@ -18,7 +18,7 @@ vi.mock("../lib/afterCardTimeline", async (importOriginal) => {
 import { finishScheduledNow, settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 import type { TimelineWire } from "../communityTimelines";
-import { AFTER_CARD_FIELDS, inAfterCardOrder, toAfterCardRow } from "../lib/afterCardTimeline";
+import { formFields, inFormOrder, toFormRow } from "../lib/formTimeline";
 import { forItsGroup, isGreenCardTimeline, timelineTextFields, validateTimeline, type TimelineInput } from "../lib/communityTimeline";
 
 const TODAY = "2026-12-26";
@@ -63,7 +63,7 @@ describe("the rules", () => {
     [{ afterDeniedOn: "2026-04-02" }, "afterDeniedOn"],
     [{ afterApprovedOn: null, afterDeniedOn: "2026-04-02" }, "afterDeniedOn"],
   ])("refuses days that can't stand together: %j", (over, field) => {
-    expect(check(over)).toMatchObject({ ok: false, code: "after-card-order", field });
+    expect(check(over)).toMatchObject({ ok: false, code: "form-days", field });
   });
 
   it("refuses a day to come, a day that isn't one and an office not on the list", () => {
@@ -85,26 +85,26 @@ describe("the rules", () => {
 
 describe("a public row", () => {
   it("gives days from filing, and never a date, a month, an office or the filing itself", () => {
-    const row = toAfterCardRow(N400, TODAY)!;
+    const row = toFormRow(N400, TODAY)!;
     expect(row).toEqual({
       steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterInterviewOn", day: 785 }, { id: "afterApprovedOn", day: 813 }, { id: "afterOathOn", day: 831 }],
     });
     expect(JSON.stringify(row)).not.toMatch(/\d{4}-\d{2}|NEW/);
-    expect(toAfterCardRow(N400, TODAY, true)).toEqual({ ...row, office: "NEW" });
+    expect(toFormRow(N400, TODAY, true)).toEqual({ ...row, office: "NEW" });
   });
 
   it("holds a step until it would be past had the filing been its month's last day", () => {
     // Filed November 10, so 20 days before its month's end: biometrics on December 1 shows from December 21.
     const t = { category: "i751", afterFiledOn: "2026-11-10", afterBiometricsOn: "2026-12-01" };
-    expect(toAfterCardRow(t, "2026-12-20")).toBeNull();
-    expect(toAfterCardRow(t, "2026-12-21")).toEqual({ steps: [{ id: "afterBiometricsOn", day: 21 }] });
+    expect(toFormRow(t, "2026-12-20")).toBeNull();
+    expect(toFormRow(t, "2026-12-21")).toEqual({ steps: [{ id: "afterBiometricsOn", day: 21 }] });
     // A newer step stays out with no mark in its place.
-    expect(toAfterCardRow({ ...t, afterInterviewOn: "2026-12-20" }, TODAY)!.steps.map((s) => s.id)).toEqual(["afterBiometricsOn"]);
+    expect(toFormRow({ ...t, afterInterviewOn: "2026-12-20" }, TODAY)!.steps.map((s) => s.id)).toEqual(["afterBiometricsOn"]);
   });
 
   it("shows nothing for one with no filing day, or filed this month", () => {
-    expect(toAfterCardRow({ ...N400, afterFiledOn: undefined }, TODAY)).toBeNull();
-    expect(toAfterCardRow({ category: "n400", afterFiledOn: "2026-12-01", afterBiometricsOn: "2026-12-20" }, TODAY)).toBeNull();
+    expect(toFormRow({ ...N400, afterFiledOn: undefined }, TODAY)).toBeNull();
+    expect(toFormRow({ category: "n400", afterFiledOn: "2026-12-01", afterBiometricsOn: "2026-12-20" }, TODAY)).toBeNull();
   });
 });
 
@@ -119,8 +119,8 @@ describe("a list's order", () => {
       row({ afterBiometricsOn: 20 }),
       row({ afterBiometricsOn: 105 }),
     ];
-    expect(inAfterCardOrder([...sorted].reverse())).toEqual(sorted);
-    expect(inAfterCardOrder([3, 0, 5, 1, 4, 2].map((i) => sorted[i]!))).toEqual(sorted);
+    expect(inFormOrder([...sorted].reverse())).toEqual(sorted);
+    expect(inFormOrder([3, 0, 5, 1, 4, 2].map((i) => sorted[i]!))).toEqual(sorted);
   });
 });
 
@@ -215,7 +215,7 @@ describe("the save and the reads", () => {
     expect(await t.query(internal.communityTimelines.exportForMerge, {})).toEqual([]);
     expect(await t.query(internal.communityTimelines.exportDetails, {})).toEqual([]);
     expect(await t.query(internal.communityTimelines.exportAsylum, {})).toEqual([]);
-    const own = await t.query(internal.communityTimelines.exportAfterCard, {});
+    const own = await t.query(internal.communityTimelines.exportForms, {});
     expect(own).toHaveLength(12);
     // The days alone: no office, and nothing about who.
     expect([...new Set(own.flatMap((r) => Object.keys(r)))].sort()).toEqual(["approvedOn", "biometricsOn", "filedOn", "form", "id", "interviewOn", "oathOn", "updatedAt"]);
@@ -229,12 +229,12 @@ describe("the save and the reads", () => {
     await save(t, N400, 2, one);
     await save(t, { ...I751, category: "i751" }, 4, { ipHash: hex(1002) });
     await approveAll(t);
-    const own = await t.query(internal.communityTimelines.exportAfterCard, {});
+    const own = await t.query(internal.communityTimelines.exportForms, {});
     expect(own.map((r) => [r.form, r.oathOn])).toEqual([["i751", undefined], ["n400", N400.afterOathOn]]);
     // The same N-400 on that person's green card timeline is already in the totals from there; their I-751 isn't.
     await save(t, { category: "f2a", greenCardOn: "2020-01-02", papers: [{ kind: "n400", filedOn: N400.afterFiledOn, decidedOn: N400.afterOathOn }] }, 5, one);
     await approveAll(t);
-    expect((await t.query(internal.communityTimelines.exportAfterCard, {})).map((r) => r.form)).toEqual(["i751"]);
+    expect((await t.query(internal.communityTimelines.exportForms, {})).map((r) => r.form)).toEqual(["i751"]);
   });
 
   it("refreshes the form's page when a listed one is changed, hidden or removed, and no page for a private one", async () => {
@@ -283,9 +283,9 @@ describe("while its switch is off", () => {
     for (let n = 1; n <= 10; n++) await save(t, { ...I751, public: true }, n);
     await approveAll(t);
     gate.open = false;
-    expect(timelineTextFields().filter((f) => (AFTER_CARD_FIELDS as readonly string[]).includes(f))).toEqual([]);
+    expect(timelineTextFields().filter((f) => (formFields() as readonly string[]).includes(f))).toEqual([]);
     expect(await save(t, N400, 30)).toMatchObject({ ok: false });
     expect(await t.query(api.communityTimelines.afterCard, { form: "i751" })).toEqual({ open: false, rows: [] });
-    expect(await t.query(internal.communityTimelines.exportAfterCard, {})).toEqual([]);
+    expect(await t.query(internal.communityTimelines.exportForms, {})).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@
  * always looked. Both hold the same key, so a timeline saved on an office's page opens on its case's page and the
  * other way round. Without storage (a private window) the key lasts the visit.
  *
- * EACH OTHER KIND HAS ITS OWN KEY (asylum, an I-751, an N-400), so one person can keep them all and saving one never writes
+ * EACH OTHER KIND HAS ITS OWN KEY (asylum, and each form shared on its own), so one person can keep them all and saving one never writes
  * over another.
  *
  * The key is a secret: whoever holds it can change or remove the timeline. It's never put in an address, so it
@@ -19,21 +19,18 @@
  */
 
 import { NVC_ROW_OPEN, tellsNvcRow, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
-import { AFTER_CARD_OFFICE_OPEN, isAfterCard, tellsAfterCardOffice, type AfterCardId } from "@convex/lib/afterCardTimeline";
+import { FORM_TIMELINES, isFormTimeline, tellsFormOffice, type FormTimelineId } from "@convex/lib/formTimeline";
 import { convexSiteUrl } from "@/lib/convexSite";
 
 const OWN = "pt-timeline-key";
 
 /** What a timeline is: a green card one, or one of the kinds kept apart from them. */
-export type TimelineKind = "green-card" | "asylum" | AfterCardId;
-export const kindOf = (category: string | null | undefined): TimelineKind => (category === "asylum" || isAfterCard(category) ? category : "green-card");
+export type TimelineKind = "green-card" | "asylum" | FormTimelineId;
+export const kindOf = (category: string | null | undefined): TimelineKind => (category === "asylum" || isFormTimeline(category) ? category : "green-card");
+export const APART_KINDS: readonly Exclude<TimelineKind, "green-card">[] = ["asylum", ...FORM_TIMELINES.map((f) => f.id)];
 
-const APART: Readonly<Record<Exclude<TimelineKind, "green-card">, string>> = {
-  asylum: "pt-asylum-timeline-key",
-  i751: "pt-i751-timeline-key",
-  n400: "pt-n400-timeline-key",
-};
-const nameFor = (kind: TimelineKind): string => (kind === "green-card" ? OWN : APART[kind]);
+const nameFor = (kind: TimelineKind): string => (kind === "green-card" ? OWN : `pt-${kind}-timeline-key`);
+const APART_NAMES: readonly string[] = APART_KINDS.map(nameFor);
 const forCase = (c: string) => `${OWN}:${c}`;
 
 export const isEditKey = (k: unknown): k is string => typeof k === "string" && /^[0-9a-f]{64}$/.test(k);
@@ -83,12 +80,12 @@ export function ownKey(): string | null {
 }
 
 /** This browser's own key for one kind of timeline. */
-export const kindKey = (kind: TimelineKind): string | null => (kind === "green-card" ? ownKey() : read(APART[kind]));
+export const kindKey = (kind: TimelineKind): string | null => (kind === "green-card" ? ownKey() : read(nameFor(kind)));
 
 /** Keep a key after a save: as this browser's own of its kind, and under the case when the timeline names one. */
 export function rememberKey(k: string, caseNumber: string | null, kind: TimelineKind = "green-card"): void {
   if (kind !== "green-card") {
-    write(APART[kind], k);
+    write(nameFor(kind), k);
     return;
   }
   if (!read(OWN)) write(OWN, k);
@@ -106,7 +103,7 @@ export function forgetKey(k: string): void {
     const names: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const name = window.localStorage.key(i);
-      if (name && (name === OWN || Object.values(APART).includes(name) || name.startsWith(`${OWN}:`)) && window.localStorage.getItem(name) === k) names.push(name);
+      if (name && (name === OWN || APART_NAMES.includes(name) || name.startsWith(`${OWN}:`)) && window.localStorage.getItem(name) === k) names.push(name);
     }
     for (const name of names) window.localStorage.removeItem(name);
   } catch {
@@ -179,7 +176,7 @@ export async function saveTimeline(key: string, caseNumber: string | null, form:
       // The screen said the National Visa Center's days join a listed row. A page from before it sends nothing.
       ...(said.nvc && tellsNvcRow(form, NVC_ROW_OPEN) ? { nvcOnRow: true } : {}),
       // And that an I-751's or an N-400's row can name its office.
-      ...(said.office && tellsAfterCardOffice(form, AFTER_CARD_OFFICE_OPEN) ? { officeOnRow: true } : {}),
+      ...(said.office && tellsFormOffice(form) ? { officeOnRow: true } : {}),
     });
     if (!r) return { ok: false, message: DROPPED };
     const ok = r.res.ok && r.body?.ok === true;

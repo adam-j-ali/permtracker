@@ -131,7 +131,7 @@ STATUS_STEPS = tuple(
     )
 )
 # Steps only saved cases that count (convex/lib/countedFacts.ts), or an I-751 or N-400 shared on its own
-# (convex/lib/afterCardTimeline.ts), give: a figure over everyone, under the floor unnamed, in no row or step of the search.
+# (convex/lib/formTimeline.ts), give: a figure over everyone, under the floor unnamed, in no row or step of the search.
 SAVED_STEPS = (
     # What comes after the green card counts from whichever case holds it (`every`): how the card came changes neither wait.
     _s("i751-bio", "I-751, filed to biometrics", "i751_filed", "i751_biometrics", "side", every=True),

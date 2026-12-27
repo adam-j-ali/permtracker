@@ -5,14 +5,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const gate = vi.hoisted(() => ({ open: true }));
-vi.mock("@convex/lib/afterCardTimeline", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@convex/lib/afterCardTimeline")>();
+vi.mock("@convex/lib/formTimelineSwitches", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@convex/lib/formTimelineSwitches")>();
   return Object.defineProperty({ ...real }, "AFTER_CARD_TIMELINES_OPEN", { enumerable: true, get: () => gate.open });
 });
 
 import { roadFromParam } from "@convex/lib/timelineShareRoads";
 
-import { AfterCardTimelines } from "../AfterCardTimelines";
+import { FormTimelines } from "../FormTimelines";
 import { ShareTimeline } from "../ShareTimeline";
 
 const GREEN_KEY = "a".repeat(64);
@@ -139,9 +139,9 @@ describe("a form page's own box", () => {
 
 describe("the list", () => {
   it("draws days from filing, and nothing until it's open", () => {
-    const { container, rerender } = render(<AfterCardTimelines form="i751" name="I-751" view={{ open: false, rows: [] }} />);
+    const { container, rerender } = render(<FormTimelines form="i751" name="I-751" view={{ open: false, rows: [] }} />);
     expect(container.textContent).toBe("");
-    rerender(<AfterCardTimelines form="i751" name="I-751" view={{ open: true, rows: [{ steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterApprovedOn", day: 813 }] }] }} />);
+    rerender(<FormTimelines form="i751" name="I-751" view={{ open: true, rows: [{ steps: [{ id: "afterBiometricsOn", day: 22 }, { id: "afterApprovedOn", day: 813 }] }] }} />);
     expect(container.textContent).toContain("day 813");
     // The key names only the steps somebody gave.
     expect([...container.querySelectorAll('ul[aria-label="What each mark means"] li')].map((h) => h.textContent?.trim())).toEqual(["Filed", "Biometrics", "Approved"]);

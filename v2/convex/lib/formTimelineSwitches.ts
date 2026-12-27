@@ -1,0 +1,18 @@
+/**
+ * What the timelines of one USCIS form may do (./formTimeline.ts), each switch on only while the Privacy Policy's "Timelines
+ * You Share" says so (policy-covers-switches.test.ts). In a file of their own, so a test can turn one for every reader.
+ */
+
+/**
+ * Whether an I-751 or an N-400 can be shared on its own. While off, the form offers neither, the HTTP layer drops the
+ * fields, every save refuses both categories, no list or export holds one, and no page shows one.
+ */
+export const AFTER_CARD_TIMELINES_OPEN = true as boolean;
+
+/**
+ * Whether a listed I-751's or N-400's row may name its USCIS office, once ROW_NAMES_AT people's listed timelines of that form
+ * name it. The form told anyone who saved before that the list doesn't show the office, so the switch isn't enough: the
+ * timeline needs `officeOnRow` too, which only a save from a form that says the new words writes, and any later save without
+ * it takes away.
+ */
+export const AFTER_CARD_OFFICE_OPEN = true as boolean;
