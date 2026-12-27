@@ -110,7 +110,7 @@ export function ETA9089Section({ reviewOpen = false }: { /** Whether a case may 
           ownHint="Worked out from the day it was certified."
           workedOut
         />
-        <FormField label="ETA 9089 case number" name="eta9089CaseNumber" error={errors.eta9089CaseNumber} hint="DOL case number (optional)" className="md:col-span-2">
+        <FormField label="ETA 9089 case number" name="eta9089CaseNumber" error={errors.eta9089CaseNumber} hint="DOL case number" className="md:col-span-2">
           <CharLimit max={NUMBER_MAX}>
             <Input
               id="eta9089CaseNumber"

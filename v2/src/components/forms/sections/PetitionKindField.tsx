@@ -18,7 +18,7 @@ export function PetitionKindField({
   onChange: (value: string | undefined) => void;
 }) {
   return (
-    <FormField label={PETITION_KIND_LABEL} name="petitionKind" error={error} hint={`${PETITION_KIND_HINTS[of]} We use it only to show that time (optional).`}>
+    <FormField label={PETITION_KIND_LABEL} name="petitionKind" error={error} hint={`${PETITION_KIND_HINTS[of]} We use it only to show that time.`}>
       <select id="petitionKind" name="petitionKind" value={value || ""} onChange={(e) => onChange(e.target.value || undefined)} className={SELECT_CLASS} aria-invalid={!!error} data-private>
         <option value="">Not set</option>
         {petitionKindChoices(of).map((k) => (

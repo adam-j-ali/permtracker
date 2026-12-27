@@ -245,7 +245,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
 
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
-          {countrySelect("countryOfBirth", "Not set", "Where the person was born (optional)")}
+          {countrySelect("countryOfBirth", "Not set", "Where the person was born")}
           {countrySelect(
             "chargeabilityCountry",
             "Same as country of birth",
@@ -253,7 +253,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           )}
           {/* Read only for the travel caution on a case through a consulate, never the bulletin line. */}
           {props.citizenshipOpen
-            ? countrySelect("citizenshipCountry", "Not set", "Used only for the travel caution on a case through a consulate (optional)")
+            ? countrySelect("citizenshipCountry", "Not set", "Used only for the travel caution on a case through a consulate")
             : null}
         </div>{" "}
         <p className="text-sm">
@@ -271,7 +271,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           <h3 className="text-sm font-semibold"><KeepWhole>{"Adjustment of status (I-485)"}</KeepWhole></h3>
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
             {dateField("i485FilingDate", "When USCIS received the I-485")}
-            {dateField("i485ReceiptDate", "The date on the receipt notice (optional)")}
+            {dateField("i485ReceiptDate", "The date on the receipt notice")}
             {receiptField("i485ReceiptNumber")}
             <div className="md:col-span-2 empty:hidden">
               <ReceiptRecordOffer
@@ -285,29 +285,29 @@ export function GreenCardSection(props: GreenCardSectionProps) {
               />
             </div>
             {props.i485jOpen || values.i485jReceiptNumber ? receiptField("i485jReceiptNumber") : null}
-            {dateField("i485BiometricsDate", "The fingerprint appointment (optional)")}
-            {dateField("i485TransferDate", "When USCIS moved it to a field office, the newest move (optional)")}
-            {dateField("i485InterviewDate", "Only when USCIS calls one (optional)")}
+            {dateField("i485BiometricsDate", "The fingerprint appointment")}
+            {dateField("i485TransferDate", "When USCIS moved it to a field office, the newest move")}
+            {dateField("i485InterviewDate", "Only when USCIS calls one")}
             {dateField("i485ApprovalDate", "The date on the approval notice")}
             {dateField("i485DenialDate", "Only if USCIS denied it: the date on the denial notice")}
           </div>
           <FormRfes form="I-485" filed={values.i485FilingDate} />
           <h3 className="text-sm font-semibold"><KeepWhole>{"Work permit (I-765) and travel document (I-131)"}</KeepWhole></h3>
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
-            {dateField("eadFilingDate", "Usually filed with the I-485 (optional)")}
+            {dateField("eadFilingDate", "Usually filed with the I-485")}
             {receiptField("eadReceiptNumber")}
-            {dateField("eadBiometricsDate", "Only if USCIS set one for the work permit itself (optional)")}
-            {dateField("eadApprovalDate", "The date on the approval notice (optional)")}
+            {dateField("eadBiometricsDate", "Only if USCIS set one for the work permit itself")}
+            {dateField("eadApprovalDate", "The date on the approval notice")}
             {laterDecisionOffered("eadDenialDate", values, "form") ? dateField("eadDenialDate", "Only if USCIS denied it: the date on the denial notice") : null}
-            {dateField("eadExpirationDate", "The end date printed on the card, for the renewal reminders (optional)")}
-            {dateField("eadReceivedDate", "The day the card came (optional)")}
-            {dateField("apFilingDate", "Usually filed with the I-485 (optional)")}
+            {dateField("eadExpirationDate", "The end date printed on the card, for the renewal reminders")}
+            {dateField("eadReceivedDate", "The day the card came")}
+            {dateField("apFilingDate", "Usually filed with the I-485")}
             {receiptField("apReceiptNumber")}
-            {dateField("apBiometricsDate", "Only if USCIS set one for the travel document itself (optional)")}
-            {dateField("apApprovalDate", "The date on the approval notice (optional)")}
+            {dateField("apBiometricsDate", "Only if USCIS set one for the travel document itself")}
+            {dateField("apApprovalDate", "The date on the approval notice")}
             {laterDecisionOffered("apDenialDate", values, "form") ? dateField("apDenialDate", "Only if USCIS denied it: the date on the denial notice") : null}
-            {dateField("apExpirationDate", "The end date printed on the document (optional)")}
-            {dateField("apReceivedDate", "The day it came (optional)")}
+            {dateField("apExpirationDate", "The end date printed on the document")}
+            {dateField("apReceivedDate", "The day it came")}
           </div>
           <FormRfes form="I-765" filed={values.eadFilingDate} />
           <FormRfes form="I-131" filed={values.apFilingDate} />
@@ -326,7 +326,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
                 onChange={(post) => onChange("consularPost", post)}
               />
             ) : null}
-            <FormField label="NVC case number" name="nvcCaseNumber" error={errors?.nvcCaseNumber} hint="Three letters and ten digits, on NVC's welcome letter (optional)">
+            <FormField label="NVC case number" name="nvcCaseNumber" error={errors?.nvcCaseNumber} hint="Three letters and ten digits, on NVC's welcome letter">
               <Input
                 id="nvcCaseNumber"
                 name="nvcCaseNumber"
@@ -339,17 +339,17 @@ export function GreenCardSection(props: GreenCardSectionProps) {
                 placeholder="e.g., MBA2026123456"
               />
             </FormField>
-            {dateField("nvcSentDate", "The day on USCIS's status page, \"Case Was Sent to the Department of State\" (optional)")}
-            {dateField("nvcReceivedDate", "The day NVC made the case (optional)")}
-            {dateField("nvcWelcomeLetterDate", "The date on NVC's welcome letter, with the case number (optional)")}
-            {dateField("nvcFeesPaidDate", "When the last of NVC's fees was paid (optional)")}
+            {dateField("nvcSentDate", "The day on USCIS's status page, \"Case Was Sent to the Department of State\"")}
+            {dateField("nvcReceivedDate", "The day NVC made the case")}
+            {dateField("nvcWelcomeLetterDate", "The date on NVC's welcome letter, with the case number")}
+            {dateField("nvcFeesPaidDate", "When the last of NVC's fees was paid")}
             {dateField("ds260SubmittedDate", "When the immigrant visa application went in")}
             {dateField("nvcDocumentarilyCompleteDate", "The day NVC's email said the case is documentarily complete")}
-            {dateField("consularInterviewLetterDate", "The date on the letter that set the interview (optional)")}
+            {dateField("consularInterviewLetterDate", "The date on the letter that set the interview")}
             {dateField("consularInterviewDate", "The interview at the consulate")}
             {dateField("consularAdminProcessingDate", "Only if the officer refused under 221(g) for more processing")}
             {props.refusalOpen ? (
-              <FormField label={VISA_REFUSAL_LABELS.visaRefusalDate} name="visaRefusalDate" error={errors?.visaRefusalDate} hint="The day on the refusal letter, when it was for a ground other than 221(g) (optional)">
+              <FormField label={VISA_REFUSAL_LABELS.visaRefusalDate} name="visaRefusalDate" error={errors?.visaRefusalDate} hint="The day on the refusal letter, when it was for a ground other than 221(g)">
                 <DateInput
                   id="visaRefusalDate"
                   name="visaRefusalDate"
@@ -397,7 +397,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
         <div className="space-y-4">
           <h3 className="text-sm font-semibold">The card</h3>
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
-            {dateField("cardProducedDate", "When USCIS says the card was made (optional)")}
+            {dateField("cardProducedDate", "When USCIS says the card was made")}
             {dateField("cardReceivedDate", "When it arrived. This completes the case.")}
           </div>
         </div>
