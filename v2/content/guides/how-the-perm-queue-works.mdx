@@ -2,7 +2,7 @@
 title: "How DOL works through the PERM queue"
 description: "PERM cases are decided roughly in filing-month order. Where the front of DOL's line is, how much the employer initial is worth, and where it stops."
 date: "2026-09-03"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/how-the-perm-queue-works.webp"
 imageAlt: "An orange Take-A-Tab ticket dispenser at a shop counter, with numbered tickets 29, 32, 34 and 35 torn off beside it"
@@ -15,9 +15,7 @@ seoDescription: "Analyst review is DOL's ordinary PERM queue, worked in filing-m
 published: true
 ---
 
-Every PERM application waits in the same line, and the line is ordered by the month the application was filed. That's the whole model. Everything else is detail sitting on top of it. PERM Tracker's [PERM queue](/perm-queue) page counts every case still waiting in that line by filing month, a count DOL doesn't publish.
-
-This walks through what "roughly first in, first out" means in practice, what the one number the Department of Labor publishes says, and where the model stops being useful.
+Every PERM application waits in the same line, and the line is ordered by the month it was filed. PERM Tracker's [PERM queue](/perm-queue) page counts every case still waiting in it, month by month, a count the Department of Labor (DOL) doesn't publish.
 
 ## Who gets decided first?
 
@@ -25,33 +23,44 @@ Applications in analyst review are taken in filing-month order, earliest month f
 
 <QueueFigure />
 
-DOL's analyst review queue works in filing order. An application filed in October 2025 is looked at before one filed in December 2025, whatever the employer, the job or the state, and however urgent the case is for the person waiting.
+An application filed in October 2025 is looked at before one filed in December 2025, whatever the employer, the job or the state, and however urgent the case is for the person waiting.
 
 "Analyst review" is the status DOL's case system gives a PERM application while it waits in that line, and most applications carry it from filing until a decision. It doesn't mean anything is wrong with the case.
 
 How long it lasts depends on how far your filing month is from the one DOL is working: <DolNow show="queue" />
 
-The order goes by filing month rather than filing day, and DOL clears a month over several weeks. Inside the month it has tended to go roughly alphabetically by employer name, though not reliably (more on that below).
+The order goes by filing month rather than filing day, and DOL clears a month over several weeks.
 
-Not every case rides that queue the whole way. In late September 2026, the cases DOL hadn't decided yet split like this:
+Not every case stays in that line. On December 27, 2026, the cases DOL hadn't decided split like this:
 
-| Where a waiting case sits | Cases | What that means |
-|---|---|---|
-| Analyst review | 90,127 | the ordinary queue, worked in filing order |
-| Out of filing order | 3,074 | an audit, an information request, supervised recruitment or a hold |
-| Under appeal or review | 2,721 | went to appeal after an adverse determination |
+<BarsFigure
+  label="Where 75,951 waiting PERM cases sat"
+  bars={[
+    { label: "Analyst review", value: 68871, text: "68,871", tone: "yellow", sub: "The ordinary line, in filing order" },
+    { label: "Out of filing order", value: 3560, text: "3,560", tone: "orange", sub: "An audit, an information request, supervised recruitment or a hold" },
+    { label: "Under appeal or review", value: 3520, text: "3,520", tone: "purple", sub: "After a decision against the employer" }
+  ]}
+  counted="PERM Tracker's count of DOL's case statuses, December 27, 2026."
+/>
 
-Only the first group moves in filing order. That answers "DOL has passed my month and I still have nothing". A case in the second or third group has left the line, and its filing month stopped predicting anything the day it did.
+Only the first group moves in filing order. If DOL has passed your month and you still have nothing, your case may be in one of the others. Its filing month stopped predicting anything the day it left the line.
 
 ## What is the frontier?
 
-The frontier is the filing month DOL's analysts are working through, shown above from PERM Tracker's check of DOL's own case statuses. Until October 31, 2026, DOL printed that month on its processing times page every week or two. It now prints only the average days to a decision over the last 30, 90 and 180 days, and no audit figure.
+The frontier is the front of the line: the filing month DOL's analysts are working through, shown above. Count the months from it to your own and you have your distance.
 
-That's the frontier. It's the front of the line, and it's the single most useful public fact about where a case stands. Subtract your filing month from it and you have your distance in queue terms.
+DOL used to print that month and doesn't any more, so it has to be counted.
 
-Two things about it catch people out.
+<SideBySide
+  sides={[{ name: "DOL's own page" }, { name: "This site's count" }]}
+  rows={[
+    { what: "The month being worked", cells: [{ text: "Until October 31, 2026", tint: "wait" }, { text: "Yes", tint: "good" }] },
+    { what: "Average days to a decision", cells: [{ text: "Yes, over 30, 90 and 180 days", tint: "good" }, { text: "Kept from DOL's page", tint: "good" }] },
+    { what: "Cases waiting in every month", cells: [{ text: "Never printed", tint: "aside" }, { text: "Yes", tint: "good" }] }
+  ]}
+/>
 
-DOL overwrote its month every time it published, so its own page never said how fast the queue was moving. Keeping every reading was the only way to see the steps, and [processing times](/perm-queue#wait) keeps all of them, up to October 21, 2026, the last reading that carried a month.
+DOL overwrote its month every time, so its page never said how fast the line was moving. [Processing times](/perm-queue#wait) keeps every reading, up to October 21, 2026, the last one with a month.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/how-the-perm-queue-works-dol-page.webp"
@@ -73,29 +82,28 @@ DOL overwrote its month every time it published, so its own page never said how 
   step={2}
 />
 
-The second thing is that DOL's month was its own claim about itself. It never counted the pile. Scanning cases one by one finds the oldest filing month that isn't substantially decided yet, and that month could sit behind the one DOL printed.
-
-With DOL printing no month now, that count is the measure left: the [PERM queue](/perm-queue) page shows the cases still waiting in every filing month and the month DOL is working by that count.
+DOL's month could also run ahead of the pile. Counting case by case finds the oldest month that isn't mostly decided yet, and that could sit behind the one DOL printed. The [PERM queue](/perm-queue) page goes by the count.
 
 ## Does the employer's first letter matter?
 
-Less than you'll read elsewhere, and right now not at all.
+Less than you'll read elsewhere, and at the front of the line in September 2026, not at all.
 
-Across the decided record, DOL has tended to work a filing month alphabetically by employer name, so an A company's case was usually decided before a Z company's from the same month. Every public estimator uses this. Almost none of them says how large the effect is, or checks whether it still holds.
+Across 392,865 decided cases, DOL has tended to work a filing month roughly by employer name. A case under A came about 11 days sooner than average and one under Z about 12 days later.
 
-Measured against the average across every decided case:
+That makes the whole alphabet worth about 23 days, and it isn't reliable. In 5 of the 34 filing months checked, the back half of the alphabet came out faster.
 
-| | Compared to the average |
-|---|---|
-| A, the fastest letter | 11.4 days earlier |
-| Z, the slowest | 15.7 days later |
-| The alphabet end to end | about 27 days |
+We also rebuilt the line as it stood on September 13, 2026 and followed the next two weeks. About 80% of November 2025's normal-line cases were decided whatever the initial, U and Z included. Using the letter made our dates worse:
 
-It also isn't reliable. In 6 of 30 filing months the back half of the alphabet came out faster than the front.
+<BarsFigure
+  label="How far off our dates typically were"
+  bars={[
+    { label: "Without the letter", value: 3.9, text: "3.9 days", tone: "green" },
+    { label: "With the letter", value: 6.5, text: "6.5 days", tone: "red" }
+  ]}
+  counted="The line as it stood on September 13, 2026, against what DOL decided over the next two weeks."
+/>
 
-And at the front of the queue it has stopped showing. We rebuilt the queue as it stood on 13 September 2026 and followed what DOL decided over the next two weeks: about 80% of November 2025's normal-queue cases were decided whatever the employer's initial, U and Z included.
-
-Adding the letter made our estimates worse (a typical miss of 3.9 days without it, 6.5 with it), so they no longer use it. Your filing month is what matters.
+So they don't use it. Your filing month is what matters.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/how-the-perm-queue-works-letters.webp"
@@ -109,13 +117,24 @@ Adding the letter made our estimates worse (a typical miss of 3.9 days without i
 
 ## Why isn't a queue position a promise?
 
-Because the queue's speed isn't stable.
+Because the line's speed isn't stable.
 
-Over the six months of determinations to September 2026, DOL cleared 2.2 months of filing queue for every calendar month that passed. Anything above 1.0 means it's gaining on the backlog. Across the whole record on file, that rate has run between 0.33 and 2.50. A forecast built on the fast years and one built on the slow years land months apart, and both used real DOL data.
+<BarsFigure
+  label="Filing months cleared per month"
+  bars={[
+    { label: "The slowest stretch", value: 0.33, text: "0.33", tone: "red" },
+    { label: "Keeping even", value: 1, text: "1.00", tone: "blue" },
+    { label: "April to September 2026", value: 2.2, text: "2.20", tone: "green" },
+    { label: "The fastest stretch", value: 2.5, text: "2.50", tone: "green" }
+  ]}
+  counted="From DOL's decision files, to September 2026. The slowest and fastest are three-month stretches."
+/>
 
-The arithmetic people reach for first doesn't work either. Take the 19,787 determinations DOL issued in June 2026 against the roughly 96,000 cases waiting at the time. Dividing one into the other gives about five months and means little: it counts cases filed after yours, and cases on hold or at an RFI that aren't in the line at all.
+A forecast built on the fast years and one built on the slow years land months apart, and both used real DOL data.
 
-A date here instead counts the cases in DOL's normal queue filed before yours and divides by the pace DOL has been deciding them over the last four weeks. Every date is graded against real decisions on the [estimate scorecard](/estimate-scorecard). A single date quoted without a range or a track record is a guess with the error bars taken off.
+Dividing everyone waiting by how many cases DOL decides doesn't work either. In June 2026 that gave about five months, from roughly 96,000 cases and 19,787 decisions. It counted cases filed after yours, and cases that weren't in the line at all.
+
+A date here counts the cases in DOL's normal line filed before yours and divides by how fast DOL has been deciding them. Every date is graded on the [estimate scorecard](/estimate-scorecard). A single date with no range and no track record is a guess.
 
 ## Where does my case sit?
 
@@ -131,17 +150,16 @@ The frontier tells you about a month. Your case number tells you about your case
   step={4}
 />
 
-The [case status lookup](/perm-case-status) takes a case number and shows what DOL currently holds against it, including the status that says whether the case is still in analyst review or has stepped out of the line. A case filed this week works too. No account is needed, and you can leave an email address to hear when the status changes.
+The [case status lookup](/perm-case-status) takes a case number and shows whether the case is still in analyst review or has left the line. A case filed this week works too. No account is needed, and you can leave an email address to hear when the status changes.
 
 [Cases filed each day](/perm-queue#filings) shows how many PERM cases joined the line on each day around yours.
 
 ## What this can't tell you
 
-- A filing month can't say when a specific case will be decided. It gives you an order but no date.
-- The queue can't show which of the three groups a case is in. Only DOL's own status can, and that comes from the case number.
-- DOL doesn't explain why it prioritises the way it does. The order inside a month is observable, but the reasoning behind a reprioritisation isn't published.
-- The last few hours may be missing. A case decided this morning shows on DOL's system first.
-- The current pace may not hold. Every rate on this page describes what already happened. None of them is a commitment by anyone.
+- When a specific case will be decided. A filing month gives you an order, and no date.
+- Which of the three groups a case is in. Only its case number shows that.
+- Why DOL takes cases in the order it does inside a month. You can watch it, but DOL doesn't explain it.
+- Whether today's pace will hold. Every rate on this page describes what already happened.
 
 ## Related
 
