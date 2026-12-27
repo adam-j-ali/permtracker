@@ -53,7 +53,6 @@ export const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
   "Koror": "Palau",
   "Krakow": "Poland",
   "Lahore": "Pakistan",
-  "Lisbon": "Portugal",
   "Luxembourg": "Luxembourg",
   "Majuro": "Marshall Islands",
   "Malabo": "Equatorial Guinea",
@@ -65,7 +64,6 @@ export const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
   "Melbourne": "Australia",
   "Merida": "Mexico",
   "Mexicali Tpf": "Mexico",
-  "Mexico City": "Mexico",
   "Milan": "Italy",
   "Minsk": "Belarus",
   "Monterrey": "Mexico",
@@ -100,7 +98,6 @@ export const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
   "Tijuana": "Mexico",
   "Toronto": "Canada",
   "Tripoli": "Libya",
-  "Ulaanbaatar": "Mongolia",
   "Valletta": "Malta",
   "Vladivostok": "Russia",
   "Windhoek": "Namibia",
@@ -111,8 +108,8 @@ export const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
 /** The ones that issued no visa in State's last 12 monthly tables (read Dec 22 2026), so they have no page here. */
 const NO_VISAS_ISSUED: ReadonlySet<string> = new Set([
   "Adana", "Bangui", "Barcelona", "Canberra", "Caracas", "Chengdu", "Copenhagen", "Damascus", "Edinburgh", "Fukuoka",
-  "Kaohsiung", "Lahore", "Lisbon", "Marseille", "Mexicali Tpf", "Mexico City", "Minsk", "Ponta Delgada", "Pretoria",
-  "Sanaa", "Sapporo", "St Georges", "St Petersburg", "Tripoli", "Ulaanbaatar", "Vladivostok", "Yekaterinburg",
+  "Kaohsiung", "Lahore", "Marseille", "Mexicali Tpf", "Minsk", "Ponta Delgada", "Pretoria", "Sanaa", "Sapporo",
+  "St Georges", "St Petersburg", "Tripoli", "Vladivostok", "Yekaterinburg",
 ]);
 
 /** Each consulate with work, student and visitor visas alone and a page of its own: its page's slug to its country. */

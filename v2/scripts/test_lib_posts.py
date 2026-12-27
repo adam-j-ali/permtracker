@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib_posts import known_posts, post_key, post_slug  # noqa: E402
+from lib_posts import known_posts, post_key, post_page, post_slug  # noqa: E402
 
 
 def main() -> int:
@@ -26,8 +26,13 @@ def main() -> int:
     for text, want in (("Mumbai", "mumbai"), ("U.S. Consulate Mumbai, India", "mumbai"), ("Ciudad Juarez", "ciudad-juarez"),
                        ("Cuidad Juarez", "ciudad-juarez"), ("Ciudad Juárez", "ciudad-juarez"), ("London", "london"),
                        ("US Embassy Abu Dhabi", "abu-dhabi"), ("Ho Chi Minh City", "ho-chi-minh-city"),
-                       ("Bombay", "mumbai")):
+                       ("Bombay", "mumbai"), ("Kuwait", "kuwait-city"), ("US Embassy Kuwait City", "kuwait-city"),
+                       ("Ulaanbataar", "ulaanbaatar"), ("Ulaanbaatar", "ulaanbaatar"), ("Mexico City", "mexico-city"),
+                       ("Lisbon", "lisbon")):
         check(post_key(text), want, text)
+    for slug, want in (("kuwait", "kuwait-city"), ("ulaanbataar", "ulaanbaatar"), ("taipei", "taipei"),
+                       ("port-au-prince", "port-au-prince"), ("hyderabad", "hyderabad")):
+        check(post_page(slug), want, f"the page of a stored {slug!r}")
     for text in ("", None, "Undisclosed", "India", "N/A", "Atlantis"):
         check(post_key(text), None, f"can't be told: {text!r}")
     print(f"{failures} failed")

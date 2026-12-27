@@ -16,7 +16,7 @@ import { NextResponse } from "next/server";
 
 import { FIXED_PAGES, MAX_OFFICES, MAX_POSTS, OFFICE_PAGES, POST_PAGES } from "./paths";
 import { FORM_TIMELINES, formTimeline } from "@convex/lib/formTimeline";
-import { postCountry } from "@/lib/consular/postCountries";
+import { postCountry, postPage } from "@/lib/consular/postCountries";
 import { dropEdgeCopies } from "@/lib/edgePurge";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
@@ -55,8 +55,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     revalidatePath(path);
     refreshed.push(path);
   }
-  // A consulate by the site's own key: only a post the site lists is refreshed.
-  for (const slug of new Set(posts as string[])) {
+  // A consulate by its page's address, or State's other spelling of it: only a post the site lists is refreshed.
+  for (const slug of new Set((posts as string[]).map(postPage))) {
     if (postCountry(slug) === null) {
       unknown.push(slug);
       continue;

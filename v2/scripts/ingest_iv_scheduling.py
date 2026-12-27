@@ -33,7 +33,6 @@ from __future__ import annotations
 import argparse
 import datetime
 import html
-import json
 import pathlib
 import re
 import sys
@@ -41,12 +40,12 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import Database, query_rows, record_run, stamp_freshness  # noqa: E402
+from lib_posts import state_spellings  # noqa: E402
 
 TABLE = "iv_scheduling"
 DATASET = "iv-scheduling"
 SOURCE = "State Department's IV Scheduling Status Tool (travel.state.gov, read in a browser)"
 TOOL_URL = "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/iv-wait-times.html"
-FACTS = pathlib.Path(__file__).resolve().parent / "data" / "consular_facts.json"
 
 # State updates the tool monthly, about the first week; the copy is read in a browser after that.
 MAX_AGE_DAYS = 50
@@ -71,10 +70,6 @@ COLS = ("as_of", "post_key", "category", "post", "printed", "month")
 
 class Refused(ValueError):
     """The page isn't the whole table; nothing is written."""
-
-
-def facts() -> dict:
-    return json.loads(FACTS.read_text())
 
 
 def post_key(name: str, aliases: dict[str, str]) -> str:
@@ -129,7 +124,7 @@ def table_rows(text: str) -> list[list[str]]:
 
 def parse(text: str, aliases: dict[str, str] | None = None) -> dict:
     """{as_of, rows, skipped}. Raises Refused for anything that isn't the whole table."""
-    aliases = aliases if aliases is not None else {k: v for k, v in facts()["postAliases"].items() if not k.startswith("_")}
+    aliases = aliases if aliases is not None else state_spellings()
     as_of = as_of_of(text)
     rows = table_rows(text)
     if not rows:

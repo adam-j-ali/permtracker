@@ -25,6 +25,7 @@
  * it, a cell is one or two people's outcomes, readable by anyone who knows they reported.
  */
 
+import { postPage } from "../../src/lib/consular/postCountries";
 import { MIN_CASE_REPORTERS } from "./communityTimeline";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { monthDay } from "./months";
@@ -224,15 +225,16 @@ export const POST_SLUG = /^[a-z0-9-]{2,60}$/;
 // (src/lib/consular/scheduling.ts re-exports both) and for the report route's check that a report names a
 // consulate the site lists (convex/http.ts, /consular-report/save).
 
-/** A post's page address: State's name, plain. */
+/** A post's page address: State's name, plain, whichever of its spellings State used. */
 export function postSlug(name: string): string {
-  return name
+  const plain = name
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/\s*\(.*?\)/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+  return postPage(plain);
 }
 
 const SMALL_WORDS = new Set(["de", "of", "es", "au"]);

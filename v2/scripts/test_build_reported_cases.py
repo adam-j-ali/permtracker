@@ -341,6 +341,11 @@ def main() -> int:
           and only485.get("i485_rfe_answered") is None, "an RFE only on the I-485 says nothing about the I-140")
     check(b.build_cases({"timelines": [more]})[1]["left_out"] == 0, "the merge reads every new field")
 
+    # Stored under State's other spelling, a sheet's row and a report count at the consulate's own page.
+    at, _ = b.build_cases({"sheets": [sheet_row(post="kuwait")]})
+    check([c["post"] for c in at] == ["kuwait-city"], f"a sheet row stored as kuwait: {[c['post'] for c in at]}")
+    check(b.report_row({"post": "ulaanbataar"})["post"] == "ulaanbaatar", "a report stored as ulaanbataar")
+
     # Every consulate report, every kind of visa, as the reports' own figures read it (the merge takes only the
     # employment ones, through `consular`).
     rep = b.report_row({"post": "manila", "category": "k1", "mode": "interview", "outcome": "221g",

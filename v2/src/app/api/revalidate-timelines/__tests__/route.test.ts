@@ -65,6 +65,12 @@ describe("POST /api/revalidate-timelines", () => {
     expect(revalidatePath.mock.calls.map((c) => c[0])).toEqual([...FIXED_PAGES]);
   });
 
+  it("refreshes a consulate's page once, whichever way it's spelled, and no page for one it doesn't list", async () => {
+    const res = await POST(post({ posts: ["kuwait", "kuwait-city", "mexico-city", "atlantis"] }));
+    expect(revalidatePath.mock.calls.map((c) => c[0])).toEqual([...FIXED_PAGES, "/consular-posts/kuwait-city", "/consular-posts/mexico-city"]);
+    expect(((await res.json()) as { unknown: string[] }).unknown).toEqual(["atlantis"]);
+  });
+
   it("refreshes the board alone when no office is named, or the body is empty", async () => {
     expect((await POST(post({}))).status).toBe(200);
     expect((await POST(post(""))).status).toBe(200);

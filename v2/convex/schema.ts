@@ -2005,7 +2005,7 @@ export default defineSchema({
     i140Center: v.optional(v.union(v.literal("nebraska"), v.literal("texas"), v.literal("other"))),
     /** The USCIS office holding the I-485: USCIS's three-letter code, one of src/lib/uscisOffices.json. */
     fieldOffice: v.optional(v.string()),
-    /** The consulate that has a case finishing abroad: its page's address segment, one of src/lib/consular/consulateCountries.ts. Every save refuses it while CONSULATE_OPEN is off. */
+    /** The consulate that has a case finishing abroad: its page's address segment, one of src/lib/consular/postCountries.ts. Every save refuses it while CONSULATE_OPEN is off. */
     consulate: v.optional(v.string()),
     /** The status held while an employment-based case waits in the US (lib HELD_STATUSES), for totals over at least five people and on no row. Every save refuses it while HELD_STATUS_OPEN is off. */
     heldStatus: v.optional(v.string()),
