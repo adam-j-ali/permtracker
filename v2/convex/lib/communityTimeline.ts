@@ -459,7 +459,7 @@ export const deniedIn = (r: { i140DeniedOn?: string; i485DeniedOn?: string }): b
 /** Who a held interview was for: USCIS and consulates often see a whole family at one appointment, on one day. */
 export const INTERVIEW_FOR = [
   { id: "own", label: "This person's own" },
-  { id: "family", label: "One interview for the whole family" },
+  { id: "family", label: "The whole family together" },
 ] as const;
 export type InterviewForId = (typeof INTERVIEW_FOR)[number]["id"];
 
