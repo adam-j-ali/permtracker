@@ -494,7 +494,10 @@ describe("a PERM's audit answer, reconsideration and appeal", () => {
   it("never count for an account whose cases don't, or with the switch off, or by the older rule", async () => {
     const off = await world2({ off: { signup: PERM_REVIEWS_VERSION, profile: { countCaseDates: false }, cases: [CASE] } });
     expect((await off.read()).cases).toEqual([]);
-    expect((await off.as("off").query(api.savedFactUses.mine, {})).map((m) => m.use)).not.toContain("permReviews");
+    vi.stubEnv("ASYLUM_WAIT_BESIDE_OPEN", "on");
+    const offered = (await off.as("off").query(api.savedFactUses.mine, {})).map((m) => m.use);
+    expect(offered).not.toContain("permReviews");
+    expect(offered).not.toContain("asylumWait");
     const closed = await world2({ after: { signup: PERM_REVIEWS_VERSION, cases: [CASE] } }, "");
     expect(sent((await closed.read()).cases)).toEqual([0]);
     vi.stubEnv("EARLIER_DATES_OPEN", "on");

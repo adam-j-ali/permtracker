@@ -22,8 +22,10 @@ vi.mock("../../src/lib/alertChannels", async (original) => ({
     return seasonal.on;
   },
 }));
-/** What an account with no firm's page sees, while its cases don't count in the public figures (countedFacts.test.ts). */
-const PERSON_USES = SAVED_FACT_USES.filter((use) => use !== "firmName" && use !== "permReviews");
+/** What an account sees while its cases don't count in the public figures (countedFacts.test.ts). */
+const UNCOUNTED_USES = SAVED_FACT_USES.filter((use) => use !== "permReviews" && use !== "asylumWait");
+/** The same, for an account with no firm's page. */
+const PERSON_USES = UNCOUNTED_USES.filter((use) => use !== "firmName");
 const allOpen = () => ((seasonal.on = true), SWITCHES.forEach((s) => vi.stubEnv(s, "on")));
 
 describe("whether an account allows a new use of its saved facts", () => {
@@ -111,7 +113,7 @@ describe("the question inside a feature", () => {
       await ctx.db.insert("authAccounts", { userId: me.userId, provider: "password", providerAccountId: email, emailVerified: email });
       await ctx.db.insert("firmClaims", { slug: "a", firmName: "Firm A", email, domain: "x.test", role: "partner", status: "verified", domainFilings: 0, draft: { languages: [], offices: [], focus: [] }, createdAt: 1 });
     });
-    expect((await me.query(api.savedFactUses.mine, {})).map((s) => s.use)).toEqual(SAVED_FACT_USES.filter((use) => use !== "permReviews"));
+    expect((await me.query(api.savedFactUses.mine, {})).map((s) => s.use)).toEqual(UNCOUNTED_USES);
   });
 
   it("says nothing about a use whose switch is off, signed out, and refuses an answer to one", async () => {
