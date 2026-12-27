@@ -306,6 +306,11 @@ class PermTracker:
         """USCIS's I-130 counts: where the waiting petitions are held, by quarter end, and each office's newest quarter."""
         return self.get("/uscis/i130")
 
+    def asylum_figures(self) -> Answer:
+        """Asylum at USCIS (Form I-589): each asylum office's counts to December 2024, and the waits people shared, as
+        totals."""
+        return self.get("/uscis/asylum")
+
     def premium(self, form: Optional[str] = None) -> Answer:
         """Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form
         unless form says."""

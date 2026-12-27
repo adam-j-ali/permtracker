@@ -470,8 +470,9 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/for-employers", name: "For employers" },
   { href: "/visa-bulletin/family", name: "Family-sponsored cutoffs" },
   { href: "/uscis-processing-times/i-130", name: "I-130 processing time" },
-  // A form page the steps' links name (src/lib/stageLinks.ts): the green card leads to citizenship.
+  // Form pages the steps' links name (src/lib/stageLinks.ts): the green card leads to citizenship, and asylum's own.
   { href: "/uscis-processing-times/n-400", name: "N-400 processing time" },
+  { href: "/uscis-processing-times/i-589", name: "I-589 processing time" },
   // Form pages that hold USCIS's own reports of one kind of case, linked by /open-data.
   { href: "/uscis-processing-times/i-360", name: "I-360 processing time" },
   { href: "/uscis-processing-times/i-526e", name: "I-526E processing time" },

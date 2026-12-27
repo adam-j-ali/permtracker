@@ -115,6 +115,7 @@ import {
   readStepTimes,
   readTimelines,
   readUscisFilingCharts,
+  readUscisAsylum,
   readUscisI130,
   readUscisI140,
   readUscisI485,
@@ -232,6 +233,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_occupation: 'sponsorProfile',
   lookup_soc: 'findSocCode',
   get_uscis_relatives: 'uscisFigures',
+  get_uscis_asylum: 'uscisFigures',
   get_uscis_petitions: 'uscisFigures',
   get_uscis_adjustments: 'uscisFigures',
   get_uscis_month_so_far: 'uscisFigures',
@@ -846,8 +848,8 @@ AUTONOMOUS: No confirmation needed.`,
     uscisFigures: {
       description: chatRecordWords.uscisFigures,
       inputSchema: UscisFiguresInputSchema,
-      execute: async ({ form, visa, premium, thisMonth, time, family }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string; family?: string }) =>
-        publicRecord(() => (family ? readUscisQuarterlyFigures(family) : time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
+      execute: async ({ form, visa, premium, thisMonth, time, family }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129' | 'I-589'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string; family?: string }) =>
+        publicRecord(() => (family ? readUscisQuarterlyFigures(family) : time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-589' ? readUscisAsylum() : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     h1bSixYearLimit: {

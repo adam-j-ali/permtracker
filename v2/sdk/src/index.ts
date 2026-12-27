@@ -712,6 +712,11 @@ export class PermTracker {
     return this.get("/uscis/i130");
   }
 
+  /** Asylum at USCIS (Form I-589): each asylum office's counts to December 2024, and the waits people shared, as totals. */
+  asylumFigures(): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/asylum");
+  }
+
   /** Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form unless `form`. */
   premium(form?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/premium", { form });

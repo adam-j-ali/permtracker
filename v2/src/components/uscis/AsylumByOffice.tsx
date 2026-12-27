@@ -3,15 +3,14 @@ import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import history from "@/lib/asylumOfficeHistory.json";
-import { ASYLUM_OFFICES } from "@/lib/asylumOffices";
+import { PendingLink } from "@/components/ui/pending-link";
+import { ASYLUM_COUNTS as history, ASYLUM_COUNTS_SET } from "@/lib/asylumOfficeCounts";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 
 export const ASYLUM_BY_OFFICE_ID = "asylum-by-office";
 export const ASYLUM_BY_OFFICE_LABEL = "Each asylum office";
 
-type Waiting = Record<string, number>;
 const FIRST = Object.keys(history.all.waiting).sort()[0]!;
 const END = history.end;
 const day = (iso: string): string => longDate(iso) ?? iso;
@@ -19,9 +18,9 @@ const day = (iso: string): string => longDate(iso) ?? iso;
 const OFFICES = history.offices
   .map((o) => ({
     id: o.id,
-    name: ASYLUM_OFFICES.find((a) => a.id === o.id)?.name ?? o.id,
-    now: (o.waiting as Waiting)[END]!,
-    before: (o.waiting as Waiting)[FIRST]!,
+    name: o.name,
+    now: o.waiting[END]!,
+    before: o.waiting[FIRST]!,
     quarter: o.quarter,
   }))
   .sort((a, b) => b.now - a.now);
@@ -48,7 +47,7 @@ export function AsylumByOffice() {
     <PageSection id={ASYLUM_BY_OFFICE_ID} title="How many were waiting at each asylum office">
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
         <KeepWhole>
-          {`On ${day(END)}, ${formatInt((total.waiting as Waiting)[END]!)} I-589s were waiting at USCIS's asylum offices, the most of them in ${most.name}. That's the last day USCIS has published by office: as of ${day(history.readOn)}, it had posted nothing newer. So this is history, and an office's count today may be very different.`}
+          {`On ${day(END)}, ${formatInt(total.waiting[END]!)} I-589s were waiting at USCIS's asylum offices, the most of them in ${most.name}. That's the last day USCIS has published by office: as of ${day(history.readOn)}, it had posted nothing newer. So this is history, and an office's count today may be very different.`}
         </KeepWhole>
       </p>{" "}
       <BarRows
@@ -106,7 +105,10 @@ export function AsylumByOffice() {
       <p className="max-w-3xl text-base leading-relaxed text-soft">
         <a href={history.page} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
           USCIS&apos;s data page, with the workbooks (opens in a new tab)
-        </a>
+        </a>{" "}
+        <PendingLink href={`/case-search?programs=${ASYLUM_COUNTS_SET}`} className="link flex min-h-11 items-center font-bold">
+          Sort, filter and download these counts in the search
+        </PendingLink>
       </p>
     </PageSection>
   );

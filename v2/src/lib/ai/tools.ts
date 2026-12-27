@@ -1513,7 +1513,7 @@ export const FindSocCodeInputSchema = z.object({
   query: z.string().min(2).max(80).describe('A job title or a SOC code.'),
 });
 export const UscisFiguresInputSchema = z.object({
-  form: z.enum(['I-130', 'I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, I-130 for where the waiting petitions are held and each field office\'s pace, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
+  form: z.enum(['I-130', 'I-140', 'I-485', 'I-129', 'I-589']).optional().describe('I-140, I-485, I-130 for where the waiting petitions are held and each field office\'s pace, I-589 for asylum at each asylum office, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
   thisMonth: z.boolean().optional().describe('True for the I-140 or I-485 this month so far: approvals and denials by day, the pace, this week against last, and which filing months are being approved.'),
   time: z.string().max(22).optional().describe('How many of the form were approved and denied over a time: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all. It answers with our count and USCIS\'s own monthly report: say which is which, and never add them. With the I-129, its evidence requests over those whole months instead.'),
   premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
