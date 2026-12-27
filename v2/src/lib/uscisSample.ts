@@ -773,7 +773,7 @@ export function receiptBlocksFaq(
     {
       q: "How often do these figures change?",
       a:
-        "Every morning, and each figure shows the day it's from. A block someone asks us to check shows its " +
+        "As new answers come in from USCIS, and each figure shows the day it's from. A block you ask us to check shows its " +
         "counts soon after.",
     },
   );

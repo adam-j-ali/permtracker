@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * every sentence a component, a page, a library or an email can print (strings and JSX text, never comments or
  * one-word identifiers), the articles and the API reference.
  */
-const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few|five|ten|fifteen) minutes\b|\bcheck of every\b|\bread in full by\b|\b(daily|weekly|hourly) (check|read)(s|ing|ings)?\b|\b(refreshed|updated|re-measured) (daily|every (day|night|morning))\b|\bwe (check|look for changes) (every|once|twice)\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b|\bsample\b[^.]{0,60}\bcase status page/i;
+const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few|five|ten|fifteen) minutes\b|\b(every|each) (night|morning)\b|\bcheck of every\b|\bread in full by\b|\b(daily|weekly|hourly) (check|read)(s|ing|ings)?\b|\b(refreshed|updated|re-measured) (daily|every (day|night|morning))\b|\bwe (check|look for changes) (every|once|twice)\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b|\bsample\b[^.]{0,60}\bcase status page/i;
 
 /** Whole pages that may use those words, and why. */
 const EXCEPTIONS: Record<string, string> = {
@@ -27,6 +27,7 @@ const EXCEPTIONS: Record<string, string> = {
 const ALLOWED: Record<string, readonly string[]> = {
   // How often we check our own site says nothing about how a source is read.
   "src/components/status/UptimeHistory.tsx": ["Checked from outside every 5 minutes"],
+  "src/app/(site)/(public)/editorial-standards/page.tsx": ["Every morning the live pages are checked as a browser renders them"],
   "src/app/(site)/(public)/developers/page.tsx": ["Give a script only what it needs"],
   "src/app/(site)/(public)/security/page.tsx": ["content-security-policy", "where scripts, styles and connections", "An automated script sent sign-up requests"],
   "src/app/(site)/(public)/extension/page.tsx": ["to read the case information your own account page receives", "Wakes the extension every six hours"],
@@ -36,12 +37,20 @@ const ALLOWED: Record<string, readonly string[]> = {
   "src/app/api/revalidate-sweep/route.ts": ["[revalidate-sweep]"],
   "src/lib/caseIndex/statusGroupsDocument.ts": ["scripts/test_status_groups.py"],
   "src/lib/db/predictions.ts": ["nightly PERM backtest", "nightly wage-request backtest"],
-  "src/lib/scorecard/alarms.ts": ["The grading or the sweep behind it may have stopped"],
+  "src/lib/scorecard/alarms.ts": ["The grading or the sweep behind it may have stopped", "every night"],
+  "src/lib/scorecard/verdict.ts": ["Counting each morning's decisions once"],
   "src/lib/seo/jsonLdCheck.ts": ["schema_org_properties.json"],
   "src/lib/sitemap/build.ts": ["the nightly table is empty"],
   "content/changelog/a-page-for-every-uscis-office.mdx": ["so a script gets the same rows you see"],
   "content/changelog/case-lists-start-with-the-search.mdx": ["The Privacy Policy now covers"],
   "content/changelog/corrections.mdx": ["whenever a script is added or removed"],
+  // When our own estimates are written down, so nobody can say they came after the answer.
+  "src/app/(site)/(public)/estimate-scorecard/page.tsx": ["A fresh sample, every morning", "Recomputed every night"],
+  "content/guides/how-accurate-are-perm-estimates.mdx": ["recorded every morning before DOL decides"],
+  "content/guides/track-a-prevailing-wage-request.mdx": ["written down each morning before DOL decides"],
+  // DOL's decisions of one morning, and a person's own deadlines.
+  "src/components/board/lca/WaitSection.tsx": ["the LCAs it certified each morning"],
+  "src/components/settings/DeadlineEnforcementToggle.tsx": ["Cases are checked each morning"],
   "content/guides/how-to-find-your-soc-code.mdx": ["The code's tasks show the words"],
   "content/guides/perm-experience-gained-with-employer.mdx": ["small scripts"],
   "content/guides/uscis-processing-times-median-vs-80-percent.mdx": ["USCIS's own explanation page"],

@@ -399,7 +399,7 @@ export function caseFacts(c: CourtCase, kind: CaseKind, asOf: string | null, typ
 /** A column's name over a list, and in its sort. */
 export function caseColumnLabel(column: CaseColumn, kind: CaseKind): string {
   if (column === "decided") return "Decided";
-  if (column === "hearing") return kind === "decided" ? "Last hearing" : "Hearing";
+  if (column === "hearing") return kind === "decided" ? "Last hearing set" : "Hearing";
   if (column === "received") return "Received";
   if (column === "represented") return "Represented";
   return COURT_DIM_LABEL[column];
@@ -419,7 +419,7 @@ export function caseCsv(kind: CaseKind, nameOf: (dim: NameDim, code: string) => 
           plain("Decision in EOIR's words", (c) => c.eoirWords),
         ]
       : []),
-    plain(kind === "decided" ? "Last hearing" : "Next or last hearing", (c) => c.hearing),
+    plain(kind === "decided" ? caseColumnLabel("hearing", kind) : "Next or last hearing", (c) => c.hearing),
     ...(["court", "judge", "nationality"] as const).map(named),
     plain("Represented", (c) => yes(c.represented)),
     ...(["custody", "case_type"] as const).map(named),

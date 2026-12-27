@@ -134,7 +134,7 @@ describe("in words", () => {
     const { header, row: cells } = caseCsv("decided", (dim, code) => courtValueLabel(dim, code, names.find((n) => n.dim === dim && n.code === code)?.name));
     const r = await row("court_cases=decided&court_fy=2025");
     expect(Object.fromEntries(header.map((h, i) => [h, cells(r)[i]]))).toEqual({
-      Decided: "2025-09-30", Outcome: "Ordered removed", "In absentia": "yes", "Decision in EOIR's words": "Remove", "Last hearing": "2025-09-30",
+      Decided: "2025-09-30", Outcome: "Ordered removed", "In absentia": "yes", "Decision in EOIR's words": "Remove", "Last hearing set": "2025-09-30",
       "Court code": "ATL", Court: "Atlanta, Georgia", "Judge code": "J1", Judge: "Maria Garcia", "Nationality code": "MX", Nationality: "Mexico",
       Represented: "no", "Custody code": "N", Custody: "Never detained", "Case type code": "RMV", "Case type": "Removal", Received: "2020-01-10",
     });
