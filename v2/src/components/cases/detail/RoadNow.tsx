@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { ArrowDownIcon } from "@phosphor-icons/react/ssr";
 
 import { FoldCaret } from "@/components/data/Fold";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { stepAt, type RoadViewStep, type RoadWindow } from "@/lib/caseRoadView";
-import { stepAnswer, stepEnd, type StepAnswer } from "@/lib/greenCard/answer";
+import { stepAnswer, stepWindow, type LongWait, type StepAnswer } from "@/lib/greenCard/answer";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
@@ -34,8 +35,8 @@ export function RoadNow({
   window: RoadWindow | null;
   /** Each step's estimate or ask, in a sentence. */
   lines?: Partial<Record<string, string>>;
-  /** A PERM DOL's line has gone past: since when it has waited (longWait). */
-  long?: string | null;
+  /** A step DOL's line has gone past: since when it has waited (longWait). */
+  long?: LongWait | null;
   /** What else goes under a step: whether USCIS can be asked about it yet. */
   under?: Partial<Record<string, ReactNode>>;
   today: string;
@@ -47,15 +48,11 @@ export function RoadNow({
   const at = stepAt(steps);
   // The sentences are written to the person waiting; on a case kept for someone else they say "the".
   const lines = mine ? said : Object.fromEntries(Object.entries(said).map(([id, line]) => [id, line?.replace(/\byour\b/g, "the")]));
-  const answered = w ? steps.find((s) => s.id === w.step) : long ? steps.find((s) => s.id === "perm") : undefined;
-  const answer: StepAnswer | null = !answered
-    ? null
-    : w
-      ? stepAnswer(
-          { nowLine: lines[w.step] ?? " ", nowWindow: { started: answered.started, from: w.from, to: w.to, likely: w.likely ?? null, today }, nvc: null },
-          answered,
-        )
-      : { label: stepEnd("perm", answered.name), figure: "Taking longer than most", note: long, asks: false };
+  const answered = steps.find((s) => s.id === (w?.step ?? long?.step));
+  const barWindow = w && answered ? stepWindow(w, answered.started) : null;
+  const answer: StepAnswer | null = answered
+    ? stepAnswer({ nowLine: lines[answered.id] ?? " ", nowWindow: barWindow && { ...barWindow, today }, nowLong: w ? null : long, nvc: null }, answered)
+    : null;
   /** What a step says besides the answer above it. */
   const noteOf = (id: string): ReactNode => {
     const line = answer && id === answered?.id ? undefined : lines[id];
@@ -76,7 +73,7 @@ export function RoadNow({
   const shown = new Set(notes.map((s) => s.id));
   // The wait against today: beside the answer where nothing else is, else under it. A phone leaves it to the card lower
   // down when there is one.
-  const bar = w && answered ? <WindowBar w={{ started: answered.started, from: w.from, to: w.to, likely: w.likely ?? null }} today={today} className="mt-3 max-w-3xl" /> : null;
+  const bar = barWindow ? <WindowBar w={barWindow} today={today} className="mt-3 max-w-3xl" /> : null;
   return (
     <section aria-labelledby="road-title" className="object p-4 pb-2 sm:px-6 sm:pt-6 sm:pb-3">
       <h2 id="road-title" className={CARD_TITLE}>
@@ -98,6 +95,7 @@ export function RoadNow({
               <p className="mt-1 font-heading text-2xl font-bold leading-tight sm:text-3xl">
                 <KeepWhole>{answer.figure}</KeepWhole>
               </p>{" "}
+              <ExpectedSign w={barWindow} stage={answer.stage} today={today} className="mt-2" />{" "}
               {answer.note?.trim() ? (
                 <p className="mt-1 max-w-3xl text-base">
                   <KeepWhole>{answer.note}</KeepWhole>

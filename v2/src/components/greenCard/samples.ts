@@ -352,6 +352,6 @@ export const SAMPLE_ONLY: GreenCardHomeData = buildGreenCardHome({
 /** The samples' day (each one's days in count to it) and each one's window as days, for the bar under its line. */
 const SAMPLE_TODAY = "2026-12-08";
 const startOf = (d: GreenCardHomeData) => stepAt(d.road)?.started ?? null;
-PERM_WAITING.nowWindow = { started: startOf(PERM_WAITING), from: "2026-12-18", to: "2027-02-09", likely: "2027-01-12", today: SAMPLE_TODAY };
+PERM_WAITING.nowWindow = { started: startOf(PERM_WAITING), from: "2026-12-18", to: "2027-02-09", likely: "2027-01-12", opens: "2026-12-18", today: SAMPLE_TODAY };
 I140_REGULAR.nowWindow = { started: startOf(I140_REGULAR), from: "2026-12-01", to: "2027-02-26", likely: null, today: SAMPLE_TODAY };
 I485_FIELD_OFFICE.nowWindow = { started: startOf(I485_FIELD_OFFICE), from: "2026-11-10", to: "2027-03-12", likely: null, today: SAMPLE_TODAY };

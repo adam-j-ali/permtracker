@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 
+import { expectedStage } from "@convex/lib/expectedStage";
 import { longDate } from "@convex/lib/months";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { SectionFold } from "@/components/ui/section-fold";
@@ -194,7 +196,9 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
               {marks.eightInTen ? (
                 <li>
                   <b className="font-bold">Eight in ten were decided by {long(marks.eightInTen)}.</b> USCIS&apos;s posted time for this
-                  office is {postedInSentence(row?.postedText) ?? "not printed"}.
+                  office is {postedInSentence(row?.postedText) ?? "not printed"}.{" "}
+                  {/* No window given: the ruler above already counts the days past. */}
+                  <ExpectedSign w={null} stage={expectedStage({ to: marks.eightInTen }, today)} today={today} className="mt-1.5" />
                 </li>
               ) : null}{" "}
               {formWide && row ? (

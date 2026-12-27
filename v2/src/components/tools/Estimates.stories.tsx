@@ -20,7 +20,8 @@ export const WithADate: Story = {
   render: () => (
     <AnswerDate
       date="October 26, 2027"
-      progress={{ daysLeft: 120, daysPassed: 300, totalDays: 420, passedPct: 71 }}
+      progress={{ daysLeft: 20, daysPassed: 400, totalDays: 420, passedPct: 95 }}
+      near={{ w: { opens: "2027-10-16", to: "2027-11-05" }, today: "2027-10-06" }}
       note="Worked out from the sample case's filing date and the pace of recent decisions."
     />
   ),

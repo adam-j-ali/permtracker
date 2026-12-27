@@ -4,6 +4,7 @@ import { shiftMonth } from '../../months';
 import { dayFromNumber, dayNumber } from '../../time';
 import { addBusinessDays, subtractBusinessDays } from '../dates/businessDays';
 import { federalOfficesOpen } from '../dates/closings';
+import { PWD_PASSED_AHEAD } from '../../expectedStage';
 import { boundRange, COLLAPSE_FRACTION, type MeasuredRangeRow } from './decisionPace';
 
 /**
@@ -327,6 +328,8 @@ export type PwdDayEstimate =
       /** Requests DOL finishes a working day. */
       pace: number;
       rangeFrom: 'measured' | 'pace';
+      /** DOL has moved past the filing day: so few filed before it are left that this one is behind the line. */
+      passed: boolean;
     }
   | { kind: 'refused'; reason: 'stale'; detail: string };
 
@@ -390,6 +393,7 @@ export function estimatePwdDay(input: PwdDayInput): PwdDayEstimate {
     workdays,
     pace: pace.perWorkday,
     rangeFrom: row ? 'measured' : 'pace',
+    passed: ahead <= PWD_PASSED_AHEAD,
   };
 }
 

@@ -32,6 +32,7 @@ import {
   COHORT_PERCENTILE_FACTOR,
   placeCaseInCohort,
 } from "@/lib/queueForecast";
+import { PERM_PASSED_AHEAD } from "@convex/lib/expectedStage";
 import type { StragglerRates } from "@/lib/stragglerRates";
 import type { EstimatorData } from "@/lib/db/estimate";
 
@@ -126,6 +127,13 @@ export type CaseEstimate =
       modelDate: string;
       earliestDate: string | null;
       latestDate: string | null;
+      /**
+       * Its near words' first day (convex/lib/expectedStage.ts), only on a date tested near its day: a case in line
+       * dated by DOL's pace, or one answering a request. A hold's and a cohort's date carry none.
+       */
+      opens?: string | null;
+      /** DOL's queue has passed this case. */
+      passed?: boolean;
       /** Stage-adjusted calendar days from filing. */
       totalDays: number;
       /**
@@ -230,6 +238,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         modelDate: r.date,
         earliestDate: r.earliest,
         latestDate: r.latest,
+        opens: r.earliest,
         totalDays: differenceInCalendarDays(parseISO(r.date), parseISO(input.filingDate)),
         modelLabel: "Request for information",
         basis:
@@ -300,6 +309,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
   // on every origin tested. scripts/backtest_queue.py re-measures it nightly
   // (its "passed" section).
   const s = input.stragglers;
+  const passed = est.position === "overdue" && (input.casesAhead ?? 0) <= PERM_PASSED_AHEAD;
   if (est.position === "overdue" && canon === "ANALYST REVIEW" && s) {
     const today = parseISO(input.today);
     const at = (n: number) => format(addDays(today, n), "yyyy-MM-dd");
@@ -313,6 +323,8 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
       modelDate: at(s.medianDays),
       earliestDate: stillInLine[0],
       latestDate: stillInLine[1],
+      opens: stillInLine[0],
+      passed,
       totalDays: differenceInCalendarDays(addDays(today, s.medianDays), parseISO(input.filingDate)),
       modelLabel: "Behind DOL's queue",
       basis:
@@ -367,6 +379,9 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
       ? (COHORT_PERCENTILE_FACTOR[place.percentile] ?? 1)
       : 1;
 
+  // On the ordinary path: in line, or no status given to say otherwise.
+  const ordinary = place ? factor === 1 : !input.status;
+
   const filing = parseISO(input.filingDate);
   const shiftDate = (iso: string | null): string | null => {
     if (!iso) return null;
@@ -396,6 +411,8 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
     modelDate: model.estimatedDate,
     earliestDate,
     latestDate,
+    ...(model.id === "decision-pace" && ordinary ? { opens: earliestDate } : {}),
+    ...(passed && ordinary ? { passed } : {}),
     totalDays,
     ...(holidayDays > 0 ? { holidayDays } : {}),
     modelLabel: model.label,

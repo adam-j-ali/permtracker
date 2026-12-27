@@ -50,7 +50,7 @@ import { needsStepFigures, roadEstimateLines, roadEstimateWindow, roadStepLines 
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
-import { longWait } from "@/lib/cases/decisionsAhead";
+import { longWait } from "@/lib/greenCard/answer";
 import { petitionFormOf, shownProgress } from "@/lib/perm";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { readerToday } from "@/lib/readerToday";
@@ -339,7 +339,7 @@ function SharedCase({ shared }: { shared: Shared }) {
         steps={sharedRoadView(c, visaCurrent)}
         window={roadEstimateWindow(estimate, stepFigures.figures, withVisa)}
         lines={lines}
-        long={longWait(estimate)}
+        long={longWait(estimate, readerToday())}
         under={under}
         today={readerToday()}
         mine

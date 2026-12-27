@@ -16,7 +16,7 @@ import { QuickStatsPanel } from "./QuickStatsPanel";
 import { RoadNow } from "./RoadNow";
 import { caseRoadView, needsStepFigures, roadEstimateLines, roadEstimateWindow, roadStepAsks, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
 import { estimatePending } from "@/lib/caseStepEstimates";
-import { longWait } from "@/lib/cases/decisionsAhead";
+import { longWait } from "@/lib/greenCard/answer";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
@@ -227,7 +227,7 @@ export function OverviewTab({
         steps={steps}
         window={when}
         lines={lines}
-        long={longWait(estimate)}
+        long={longWait(estimate, today)}
         under={under}
         today={today}
         workedOut={road === "perm" && estimate.step !== null ? `#${DOL_CARD_ID}` : undefined}

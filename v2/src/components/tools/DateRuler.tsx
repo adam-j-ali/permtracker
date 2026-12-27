@@ -65,6 +65,7 @@ export function DateRuler({
   band,
   emptyHint,
   leftWord = "left",
+  leftFill = "var(--primary)",
   inclusive = false,
   settled = false,
   className,
@@ -81,6 +82,8 @@ export function DateRuler({
   emptyHint: string;
   /** "left" for a deadline; another word where the end is not a deadline. */
   leftWord?: string;
+  /** The colour of the days left: lime for a deadline; an estimate takes its stage's own (stageFill). */
+  leftFill?: string;
   /** The period counts both its first and last day (the 240 days of 274a.12(b)(20)), so "in all" is one more. */
   inclusive?: boolean;
   /** What the end date decides is already decided: the bar is all behind the reader and no days are counted down. */
@@ -119,8 +122,8 @@ export function DateRuler({
           <>
             <div className="absolute inset-y-0 left-0 bg-chart-blue" style={{ width: `${settled ? 100 : (todayPct ?? 0)}%` }} />
             <div
-              className="absolute inset-y-0 right-0 bg-primary"
-              style={{ width: `${settled ? 0 : todayPct === null ? 100 : 100 - todayPct}%` }}
+              className="absolute inset-y-0 right-0"
+              style={{ background: leftFill, width: `${settled ? 0 : todayPct === null ? 100 : 100 - todayPct}%` }}
             />
             {usual ? (
               <div

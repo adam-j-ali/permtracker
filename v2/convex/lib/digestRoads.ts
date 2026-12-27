@@ -22,6 +22,7 @@ import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad, DigestRoadTrack } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import type { EmailedEstimate } from "./emailedEstimate";
+import { expectedStage, withStage } from "./expectedStage";
 import { h1bSteps } from "./road/h1bSteps";
 import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadNameOf, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
 import { takesVisaNumber } from "./road/visaFinalAction";
@@ -117,7 +118,9 @@ const decisionDay = (iso: string) => shortDate(iso) ?? iso;
  * dated window (decided, an unanswered request for evidence, a premium clock that's stopped or past).
  */
 export function roadDecisionLine(figures: StepFiguresPayload | null, decision: RoadDecision, today: string): string | null {
-  return roadStepLines(figures, decision.case as unknown as EstimateCaseDates, decisionDay, today)[decision.step] ?? null;
+  const c = decision.case as unknown as EstimateCaseDates;
+  const line = roadStepLines(figures, c, decisionDay, today)[decision.step];
+  return line ? withStage(expectedStage(roadStepWindow(figures, c, decision.step, today), today), line) : null;
 }
 
 /** The range that sentence is drawn from, for the next email to be held against (./emailedEstimate.ts). */

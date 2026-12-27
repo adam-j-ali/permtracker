@@ -83,7 +83,7 @@ describe("the waiting side's calendar", () => {
       // Assert
       const first = container.querySelector("section:first-of-type > ul > li")!;
       expect(first).toHaveTextContent("PERM decision");
-      expect(first).toHaveTextContent("Taking longer than most");
+      expect(first).toHaveTextContent("PERM decision, was likely by Nov 9, 2026 Later than expected 30 days past the last likely day");
       expect(first).toHaveTextContent("Was likely Aug 1 to Nov 9, 2026");
       unmount();
       const after = render(<MyCalendar cases={[ROAD, { ...perm, caseStatus: "i140", eta9089CertificationDate: "2026-12-01" }]} today="2026-12-09" onShowAll={() => {}} />);

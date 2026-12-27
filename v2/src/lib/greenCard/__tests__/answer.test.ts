@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { stepAnswer } from "../answer";
+import type { CaseStepResult } from "@/lib/caseStepEstimate";
+import { longWait, stepAnswer } from "../answer";
 
 const today = "2026-12-26";
 const perm = { id: "perm", name: "PERM" } as const;
@@ -14,6 +15,7 @@ describe("stepAnswer", () => {
       figure: "Jan 13, 2027",
       note: "Between Jan 5 and Jan 18, 2027",
       asks: false,
+      stage: null,
     });
   });
 
@@ -22,10 +24,12 @@ describe("stepAnswer", () => {
   });
 
   it("never prints a day that's here or behind as one ahead", () => {
-    expect(stepAnswer({ nowLine: "x", nowWindow: win("2026-12-20", "2027-01-18", "2026-12-24") }, perm)).toMatchObject({ figure: "Any day now", note: "Likely by Jan 18, 2027" });
+    expect(stepAnswer({ nowLine: "x", nowWindow: win("2026-12-20", "2027-01-18", "2026-12-24") }, perm)).toMatchObject({ label: "PERM decision, likely", figure: "By Jan 18, 2027", note: null });
     expect(stepAnswer({ nowLine: "x", nowWindow: win("2026-12-20", "2027-01-18", "2027-01-02") }, perm)).toMatchObject({ figure: "Jan 2, 2027", note: "By Jan 18, 2027 at the latest" });
     expect(stepAnswer({ nowLine: "A decision was likely by Nov 8, 2026. That day has passed.", nowWindow: win("2026-07-09", "2026-11-08") }, i485)).toMatchObject({
-      figure: "Taking longer than most",
+      label: "I-485 decision, was likely by",
+      figure: "Nov 8, 2026",
+      stage: "late",
       note: "A decision was likely by Nov 8, 2026. That day has passed.",
     });
   });
@@ -37,6 +41,27 @@ describe("stepAnswer", () => {
       note: "USCIS's posted time ...",
     });
     expect(stepAnswer({ nowLine: "x", nowWindow: win("2026-11-10", "2027-03-12") }, i485)).toMatchObject({ figure: "By Mar 12, 2027" });
+  });
+
+  it("says a tested window is near, and one nobody tested only once it's late", () => {
+    const at = (w: object) => stepAnswer({ nowLine: "x", nowWindow: { ...win("2027-01-05", "2027-01-18", "2027-01-13"), ...w } }, perm)?.stage;
+    expect(at({ opens: "2027-01-05" })).toBe("soon");
+    expect(at({ from: "2026-12-27", opens: "2026-12-27" })).toBe("any-day");
+    expect(at({ from: "2026-12-27" })).toBeNull();
+  });
+
+  it("says how long a case DOL's line has passed has waited, with no day to name", () => {
+    const pwd = { step: "pwd", filingDate: "2026-07-01", pwd: { passed: true } } as unknown as CaseStepResult;
+    const nowLong = longWait(pwd, today);
+    expect(nowLong).toEqual({ step: "pwd", since: "2026-07-01", days: 178 });
+    expect(stepAnswer({ nowLine: "DOL has decided most of them.", nowWindow: null, nowLong }, null)).toEqual({
+      label: "Wage determination",
+      figure: "Waiting since Jul 1, 2026",
+      note: "178 days so far. DOL has decided most of them.",
+      asks: false,
+      stage: "late",
+    });
+    expect(longWait({ ...pwd, pwd: { passed: false } } as unknown as CaseStepResult, today)).toBeNull();
   });
 
   it("lets a line with no window be the answer, and marks one that asks for a fact", () => {

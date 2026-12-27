@@ -313,7 +313,7 @@ export async function predictSeasonal(recordedOn: string): Promise<NewPrediction
       group: g && groupTiming ? pickGroup(groupTiming, g.peak, g.grp) : null,
     });
     if (!view || !c.filed) continue;
-    // What the page says: a typical day that has passed is today, "any day now".
+    // What the page says: a typical day that has passed is today.
     const said = viewEstimate(view);
     out.push({
       source: "ours",

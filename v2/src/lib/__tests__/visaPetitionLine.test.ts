@@ -1,7 +1,8 @@
 /** USCIS's posted time for a work visa's petition, counted from this one's filing. */
 import { describe, expect, it } from "vitest";
 
-import { visaPetitionLine, type StepFiguresPayload } from "../caseStepEstimates";
+import { expectedStage } from "@convex/lib/expectedStage";
+import { visaPetitionWhen, type StepFiguresPayload } from "../caseStepEstimates";
 import { officialTimeFor, postedGroup, postedKindWords } from "../caseStepEstimates";
 import { petitionPostedTimes, visaPetitionTimes } from "../caseStepFigures";
 import type { UscisPosted } from "../uscisPosted";
@@ -20,7 +21,7 @@ const posted = {
   ],
 } as unknown as UscisPosted;
 const figures = { petitionVisas: visaPetitionTimes(posted, TODAY) } as unknown as StepFiguresPayload;
-const line = (c: Record<string, unknown>) => visaPetitionLine(c, figures, TODAY, (d) => d);
+const line = (c: Record<string, unknown>) => visaPetitionWhen(c, figures, TODAY, (d) => d)?.line ?? null;
 
 describe("a work visa petition by USCIS's posted time", () => {
   it("reads each visa's own row, and none where USCIS prints no time", () => {
@@ -39,9 +40,9 @@ describe("a work visa petition by USCIS's posted time", () => {
     const own = { ...figures, petitions: petitionPostedTimes(kinds, TODAY) } as unknown as StepFiguresPayload;
     expect(Object.keys(own.petitions!).sort()).toEqual(["I-129|137-H1B2", "I-129|137-H1B3", "I-360|135B", "I-360|135D-RW"]);
     const h1b = { caseType: "h1b", h1bFilingDate: "2026-11-15", petitionKind: "h1b-extension" };
-    const said = (c: Record<string, unknown>) => visaPetitionLine(c, own, TODAY, (d) => d);
+    const said = (c: Record<string, unknown>) => visaPetitionWhen(c, own, TODAY, (d) => d)?.line ?? null;
     expect(said(h1b)).toBe("USCIS's posted time (as of 2026-12-15) for H-1B petitions for an extension of stay in the US is 12 months: it decided 8 in 10 within that. From this filing, that's 2027-11-15.");
-    expect(said({ ...h1b, h1bFilingDate: "2025-10-01" })).toMatch(/that was 2026-10-01, and it has passed\.$/);
+    expect(said({ ...h1b, h1bFilingDate: "2025-10-01" })).toMatch(/that was 2026-10-01\.$/);
     // USCIS posts nothing for the kind picked: the range again, never another kind's time.
     expect(said({ ...h1b, petitionKind: "h1b-abroad" })).toMatch(/for the quickest kind/);
     expect(said({ ...h1b, premiumStartDate: "2026-11-15" })).toBeNull();
@@ -55,8 +56,12 @@ describe("a work visa petition by USCIS's posted time", () => {
     for (const dated of [false, true]) expect(postedKindWords(own, { ...eb4, petitionKind: "eb4-juvenile" }, (d) => d, dated)).toMatch(/“all other special immigrants” is 23\.5 months.* USCIS posts no time for juveniles alone\.$/);
   });
 
-  it("says a day behind us has passed", () => {
-    expect(line({ caseType: "h2b", h2PetitionFilingDate: "2026-01-02" })).toMatch(/That day has passed\.$/);
+  it("says a day behind us was likely, and that the petition is later than expected", () => {
+    const stage = (filed: string) => expectedStage(visaPetitionWhen({ caseType: "h2b", h2PetitionFilingDate: filed }, figures, TODAY, (d) => d)?.w, TODAY);
+    expect(line({ caseType: "h2b", h2PetitionFilingDate: "2026-01-02" })).toMatch(/a decision was likely by 2026-05-\d\d\.$/);
+    expect(stage("2026-01-02")).toBe("late");
+    // USCIS's posted time was never tested near its day, so it's never "soon".
+    expect(stage("2026-08-20")).toBeNull();
   });
 
   it("says nothing once decided, premium, answered for or not filed", () => {

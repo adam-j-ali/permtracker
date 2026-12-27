@@ -43,6 +43,7 @@ import { bulletinSentence, chartsOf, i485FilingSentence, lineKeyOf, withVisaCurr
 import { buildGreenCardHome, mainCaseOf, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "./build";
 import { deadlineLine, inDays, roadDeadlines, type DoNowCase } from "./doNow";
 import { consulateAsk, lineAsk } from "./forecast";
+import { answerSaid } from "./answer";
 import { placeWords, type GreenCardHomeData } from "./home";
 
 /**
@@ -126,7 +127,7 @@ export function homeWords(home: GreenCardHomeData) {
     ...(home.whose ? { case: home.whose.title } : {}),
     whereYouAre: home.now.stepName === null ? "not known: no step of a green card road is saved" : home.now.stopped ? `the case stopped at ${home.now.stepName}` : home.now.stepName,
     daysAtThisStep: home.now.days,
-    whenItShouldEnd: home.nowLine ?? null,
+    whenItShouldEnd: answerSaid(home),
     next: home.next.map((n) => ({ step: n.label, when: n.window, ...(n.note ? { basis: n.note } : {}) })),
     placeInLine: (home.places ?? []).map((p) => ({ line: p.title, ahead: p.ahead ? `${p.ahead.figure} ${p.ahead.words}` : null, details: placeWords(p) })),
     othersLikeYou: home.peers ? { line: home.peers.line, source: home.peers.source } : null,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectedStage, PERM_PASSED_AHEAD, permExpected } from "@convex/lib/expectedStage";
 
 import { buildCaseEstimate, holidayLine } from "../caseEstimate";
 import type { EstimatorData } from "../db/estimate";
@@ -205,6 +206,7 @@ describe("a case still in line behind DOL's queue, with the straggler rate", () 
     expect(e.earliestDate).toBe("2026-08-29");
     expect(e.latestDate).toBe("2026-09-15"); // today + eight in ten, 18 days
     expect(e.basis).toContain("2,952 of the 4,408");
+    expect(expectedStage(permExpected(e), TODAY)).toBe("late"); // DOL's queue has passed it
     expect(e.estimatedDate > TODAY).toBe(true);
   });
 
@@ -224,6 +226,16 @@ describe("a case still in line behind DOL's queue, with the straggler rate", () 
     if (e?.kind !== "date") throw new Error("expected a dated estimate");
     expect(e.modelId).toBe("stragglers");
     expect(e.estimatedDate).toBe("2026-09-05");
+  });
+
+  it("calls a case with no DOL status late too, once DOL's queue has passed its day", () => {
+    const stage = (casesAhead: number) => {
+      const e = buildCaseEstimate({ filingDate: "2025-08-25", status: null, isFinal: false, estimator: ESTIMATOR, stragglers: STRAGGLERS, casesAhead, today: TODAY });
+      if (e?.kind !== "date") throw new Error("expected a dated estimate");
+      return expectedStage(permExpected(e), TODAY);
+    };
+    expect(stage(1006)).toBe("late");
+    expect(stage(PERM_PASSED_AHEAD + 1)).toBeNull();
   });
 
   it("keeps the refusal for a case out of line (an RFI, a hold): the rate is about the line", () => {
@@ -335,6 +347,7 @@ describe("the holidays inside an estimate", () => {
     expect(est.modelId).toBe("decision-pace");
     // 9 weekdays from Dec 21 to 31 at a third less: 9 x 0.33 x 544 = 1,616 cases, 3 calendar days.
     expect(est.holidayDays).toBe(3);
+    expect(est.opens).toBe(est.earliestDate); // tested near its day, so it can be said to be near
     expect(holidayLine(est)).toBe(
       "It allows 3 days for late December, when DOL decides about a third fewer cases each working day.",
     );
@@ -360,6 +373,7 @@ describe("the holidays inside an estimate", () => {
     });
     if (other?.kind !== "date") throw new Error("expected a date");
     expect(other.modelId).not.toBe("decision-pace");
+    expect(other.opens).toBeUndefined(); // nor is a filing month's date
     expect(holidayLine(other)).toBeNull();
     expect(holidayLine({ ...other, holidayDays: 1 })).toBe(
       "It allows 1 day for late December, when DOL decides about a third fewer cases each working day.",

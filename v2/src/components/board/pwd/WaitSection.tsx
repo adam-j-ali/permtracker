@@ -138,7 +138,7 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
             claim="When might mine be decided?"
             sub="Put in the day it was filed. No number needed."
           >
-            <PwdDateEstimate data={dayData} lineDay={line?.day ?? null} filedByDay={queue?.filedByDay ?? []} />
+            <PwdDateEstimate data={dayData} filedByDay={queue?.filedByDay ?? []} />
             <p className="mt-4">
               <Link href="/tools/pwd-calculator" className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
                 The wage request wait calculator

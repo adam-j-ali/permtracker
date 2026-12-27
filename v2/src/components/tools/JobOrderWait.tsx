@@ -1,3 +1,4 @@
+import { StageTag } from "@/components/data/ExpectedSign";
 import { PageSection } from "@/components/data/PageSection";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -19,9 +20,10 @@ export function JobOrderWait({ view }: { view: JobOrderView }) {
         {view.pastMost
           ? `. It has waited longer than 9 in 10 of them, which were approved within ${count(p90)}.`
           : view.pastMiddle
-            ? `. That has passed, and 9 in 10 were approved within ${count(p90)}.`
+            ? `. 9 in 10 were approved within ${count(p90)}.`
             : "."}
       </p>{" "}
+      {view.pastMiddle ? <StageTag stage="late" className="mt-3" /> : null}{" "}
       <p className="mt-2 max-w-2xl text-sm text-soft">
         {`From the ${n.toLocaleString("en-US")} job orders whose approval our check of DOL's case system saw, ${day(view.timing.from)} to ${day(view.timing.to)}. DOL doesn't publish the approval day.`}
       </p>

@@ -1,14 +1,20 @@
 import type { CSSProperties } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { stageFill } from "@/components/data/ExpectedSign";
 import { cn } from "@/lib/utils";
 import { likelyLabel, PAST_SHARE, waitedWords, windowDays, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { daysBetween } from "@/lib/time";
+import { expectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
+
+/** The narrowest a likely window is drawn, in percent of the bar: one day still shows, inside the bar's end. */
+const LEAST_BAND = 1;
 
 /**
  * The step a case is at, against today (src/lib/greenCard/window.ts): the span since the step started, the likely
- * window shaded in the waiting colour, its likeliest day as an ink tick, and today as the lime line (lime marks now).
+ * window shaded by how near it is (stageFill), its likeliest day as an ink tick, and today as the lime line (lime marks
+ * now). A window that's over keeps its own shade, and the days since are the warning colour.
  * The whole bar is one image to a screen reader, read as a sentence; the dates under it are the bar's two ends.
  * The time gone says how long it's been wherever it has the room; on a squeezed bar it isn't to scale.
  */
@@ -20,6 +26,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   // by its own share of the bar's width that it stands at, which keeps it inside wherever its day is.
   const anchor = (at: number) => (at < 18 ? "translate-x-0" : at > 82 ? "-translate-x-full" : "-translate-x-1/2");
   const words = windowWords(w, pic, today);
+  const over = pic.where === "past";
   // With no likeliest day the shaded span is named itself.
   const mid = (pic.from + pic.to) / 2;
   const [from, to] = windowDays(w);
@@ -41,10 +48,11 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
         <div className={cn("relative mt-1 border-2 border-foreground bg-muted", waited ? "h-6" : "h-4")}>
           {/* Since the step started: the time already waited. */}
           <span className="absolute inset-y-0 bg-foreground/15" style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
-          {/* The likely window, in the waiting colour, its edges in the colour's ink so the band holds 3:1. */}
+          {over ? <span className="absolute inset-y-0" style={{ background: stageFill("late"), left: `${pic.to}%`, width: `${Math.max(0, pic.today - pic.to)}%` }} /> : null}
+          {/* The likely window, its edges in ink so the band holds 3:1. */}
           <span
-            className="absolute inset-y-0 border-x-2 border-data-warn-ink bg-[var(--chart-yellow)]"
-            style={{ left: `${pic.from}%`, width: `${Math.max(1, pic.to - pic.from)}%` }}
+            className="absolute inset-y-0 border-x-2 border-data-warn-ink"
+            style={{ background: stageFill(over ? null : expectedStage(w, today)), left: `${Math.min(pic.from, 100 - LEAST_BAND)}%`, width: `${Math.max(LEAST_BAND, pic.to - pic.from)}%` }}
           />
           {waited ? (
             <span

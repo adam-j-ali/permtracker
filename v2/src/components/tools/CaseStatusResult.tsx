@@ -81,6 +81,7 @@ import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress"
 import { caseStatusTint, statusVerdict } from "@/lib/statusTone";
 import { FRONT_DONE_PCT, type StatusCount } from "@/lib/liveQueue";
 import { getStatusMeaning, KIND_LABEL } from "@/lib/permStatus";
+import { permExpected } from "@convex/lib/expectedStage";
 import { statusAnchor } from "@/lib/statusDictionary";
 import { hasStagePage, stageSlug } from "@/components/rfi/stageMeta";
 import { isApproval } from "@/lib/caseStatusVocabulary";
@@ -341,6 +342,7 @@ export function CaseStatusResult({
         casesAhead={casesAhead}
         estimate={estimate}
         progress={progress}
+        today={today}
         seenFinal={seenFinal}
       />{" "}
       {DOL_RECHECK_OPEN && live && canRecheck(live.status) ? (
@@ -566,6 +568,7 @@ function Answer({
   casesAhead,
   estimate,
   progress,
+  today,
   seenFinal = null,
 }: {
   caseNumber: string;
@@ -591,6 +594,8 @@ function Answer({
   estimate: Estimate | null;
   /** How far along the case is by that estimate, built with it. */
   progress: EstimateProgress | null;
+  /** "YYYY-MM-DD", the page's one clock. */
+  today: string;
   /** The day our check first saw a decided case in its final status, and the status it left (none when first seen decided). */
   seenFinal?: { day: string; from: string | null } | null;
 }) {
@@ -658,9 +663,18 @@ function Answer({
         ) : undefined
       }
       lead={
-        !isFinal && estimate?.kind === "date" ? (
+        !isFinal && estimate?.kind === "no-date" && estimate.age.of === "this-case" && filingDate ? (
           <AnswerDate
+            label="PERM decision"
+            date={`Waiting since ${formatAsOf(filingDate) ?? filingDate}`}
+            near={{ w: null, stage: "late", today }}
+            note={`${formatInt(estimate.age.days)} days so far.`}
+          />
+        ) : !isFinal && estimate?.kind === "date" ? (
+          <AnswerDate
+            label={estimate.passed ? "Now likely decided around" : undefined}
             date={formatAsOf(estimate.estimatedDate) ?? estimate.estimatedDate}
+            near={{ w: permExpected(estimate), today }}
             progress={progress}
             note={
               <a href={`#${ESTIMATE_ANCHOR}`} className="link inline-flex min-h-11 items-center">

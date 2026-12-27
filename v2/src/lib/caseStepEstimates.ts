@@ -15,9 +15,10 @@ import type { CaseMonth } from "@/lib/uscisMonthPace";
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
+import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 import { daysBetween } from "@convex/lib/time";
-import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
+import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, premiumUsualDays, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -632,9 +633,8 @@ export const REPORTED_MIN_PEOPLE = 20;
 export type WindowBasis = "office-interview" | "office-transfer" | "office" | "reported" | "premium" | "rfe" | "posted";
 
 /** A pending step's likely decision, the source that dated it, and that source in a sentence. */
-export interface BestWindow {
+export interface BestWindow extends ExpectedWindow {
   from: string;
-  to: string;
   basis: WindowBasis;
   note: string;
   /** On a window from USCIS's posted time, the day USCIS posted it. */
@@ -847,7 +847,9 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
     );
     if (!clock || clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
     const from = clock.restarts > 0 ? "your answer" : c.i140I907ReceivedDate ? "USCIS receiving the I-907" : "filing";
-    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Under premium processing, USCIS decides within ${clock.days} business days of ${from}, unless USCIS requests further evidence` };
+    // Its usual first day is counted from USCIS's own approvals each night, so a premium petition can be said to be near.
+    const opens = premiumUsualDays({ ...c, caseType: null }, figures.premiumI140, today)?.[0];
+    return { from: clock.periodStart, to: clock.deadline, opens, basis: "premium", note: `Under premium processing, USCIS decides within ${clock.days} business days of ${from}, unless USCIS requests further evidence` };
   }
   const lane = i140LaneOf(figures, c);
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
@@ -1005,11 +1007,11 @@ export function ownH1bPace(
 }
 
 /**
- * When a pending work visa petition is likely decided by USCIS's posted time for its visa, in a sentence. An H-1B's time
+ * When a pending work visa petition is likely decided by USCIS's posted time for its visa, as days and in a sentence. An H-1B's time
  * differs by what the petition asks for: a case that says which gets that kind's own time, and any other both ends. Null
  * once decided, or for a premium petition, which its own clock dates.
  */
-export function visaPetitionLine(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): string | null {
+export function visaPetitionWhen(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): { line: string; w: ExpectedWindow } | null {
   const visa = c.caseType === "h1b" || c.caseType === "h2a" || c.caseType === "h2b" || c.caseType === "cw1" ? c.caseType : null;
   const kind = visa === "h1b" ? petitionKindOf(c) : null;
   const ofKind = kind ? kindTime(figures, c as EstimateCaseDates) : null;
@@ -1021,14 +1023,14 @@ export function visaPetitionLine(c: Record<string, unknown>, figures: StepFigure
   if (Array.isArray(c.rfeEntries) && c.rfeEntries.length > 0) return null;
   const [from, to] = [plusDays(filed, time.min * DAYS_PER_MONTH), plusDays(filed, time.max * DAYS_PER_MONTH)];
   const posted = postedTimeWords(time.postedOn, day);
+  const said = (line: string) => ({ line, w: { to } });
   if (kind && ofKind) {
     const within = postedKindWords(figures, c as EstimateCaseDates, day);
-    if (to < today) return `${within} From this filing, that was ${day(to)}, and it has passed.`;
-    return `${within} From this filing, that's ${from === to ? day(to) : `${day(from)} to ${day(to)}`}.`;
+    return said(`${within} From this filing, that${to < today ? ` was ${day(to)}` : `'s ${from === to ? day(to) : `${day(from)} to ${day(to)}`}`}.`);
   }
-  if (to < today) return `By ${posted}, a decision was likely by ${day(to)}. That day has passed.`;
-  if (from === to) return `By ${posted}, 8 in 10 are decided by ${day(to)}.`;
-  return `By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`;
+  if (to < today) return said(`By ${posted}, a decision was likely by ${day(to)}.`);
+  if (from === to) return said(`By ${posted}, 8 in 10 are decided by ${day(to)}.`);
+  return said(`By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`);
 }
 
 /** DOL's legal limit on an LCA (20 CFR 655.740(a)(1)). */

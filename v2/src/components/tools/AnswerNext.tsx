@@ -1,24 +1,28 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Gauge } from "@/components/data/Gauge";
+import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { RingFigure } from "@/components/data/RingChart";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import type { EstimateProgress } from "@/lib/estimateProgress";
 import type { FlagProgram } from "@/lib/flagCaseNumber";
 import { formatInt } from "@/lib/format";
+import { expectedStage } from "@convex/lib/expectedStage";
 
 /** Where a pending result's email box is, for a link that lands on it. */
 export const WATCH_ANCHOR = "watch";
 
 /**
  * When a pending case could be decided, as its answer's opening line (AnswerPanel's `lead`): the day, how far along the
- * case is, and where to see how it's worked out. Every program's result opens with it when a day can be given.
+ * case is, how near the day is, and where to see how it's worked out. Every program's result opens with it when a day
+ * can be given, or when DOL's line has passed the case and there's only how long it has waited.
  */
 export function AnswerDate({
   label = "Likely decided around",
   date,
   progress = null,
   note,
+  near,
 }: {
   label?: string;
   /** "October 26, 2026". */
@@ -30,19 +34,23 @@ export function AnswerDate({
   progress?: EstimateProgress | null;
   /** Under the date: how it's worked out. */
   note?: ReactNode;
+  /** The date's window and the page's day, for how near it is. */
+  near?: ComponentProps<typeof ExpectedSign>;
 }) {
+  const stage = near ? (near.stage ?? expectedStage(near.w, near.today)) : null;
   return (
     <>
       <p className="text-sm text-soft">{label}</p>{" "}
       <p className="mt-1 font-heading text-[1.75rem] font-bold leading-tight sm:text-3xl">{date}</p>{" "}
+      {near ? <ExpectedSign className="mt-2" {...near} /> : null}{" "}
       {progress ? (
         <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3 sm:gap-x-5">
-          {/* Green is the wait behind the case, yellow the wait still ahead: the site's own two colours. */}
+          {/* Green is the wait behind the case; the wait still ahead takes its stage's colour, yellow while it's far. */}
           <Gauge
             className="max-w-40 shrink-0"
             share={progress.daysPassed / progress.totalDays}
             color="var(--chart-green)"
-            rest="var(--chart-waiting)"
+            rest={stageFill(stage)}
             label={`${progress.daysPassed} of an estimated ${progress.totalDays} days have passed`}
             tip={`${progress.passedPct}% of the estimated wait\n${progress.daysPassed} of ${progress.totalDays} days passed`}
           >

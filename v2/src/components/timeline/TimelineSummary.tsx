@@ -3,8 +3,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
+import { StageTag } from "@/components/data/ExpectedSign";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { STAGE_WORDS, type ExpectedStage } from "@convex/lib/expectedStage";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { cn } from "@/lib/utils";
 
@@ -37,8 +39,8 @@ export interface SummaryStep {
 export interface SummaryPart {
   key: string;
   days: number;
+  /** None between two steps. */
   color: string | null;
-  likely?: boolean;
 }
 
 /** One day or two, breaking only around them: after "Since", or at the "to" between the two. */
@@ -90,7 +92,7 @@ export function TimelineSummary({
   /** The road's first day. */
   since: string | null;
   /** What's next, or how long the step they're at has run when nothing ahead has a day. Two at most. */
-  next: readonly { key: string; term: string; value: string; note: string | null; picture: BoldPictureName; likely: boolean }[];
+  next: readonly { key: string; term: string; value: string; note: string | null; picture: BoldPictureName; likely: boolean; stage: ExpectedStage | null }[];
   parts: readonly SummaryPart[];
   steps: readonly SummaryStep[];
   onOpen: (key: string) => void;
@@ -123,11 +125,18 @@ export function TimelineSummary({
               <p className="min-w-0 leading-tight">
                 <span className="block text-base leading-tight short:text-sm short:leading-tight">
                   <KeepWhole>{n.term}</KeepWhole>
+                  {n.stage ? <span className="hidden short:inline">{`: ${STAGE_WORDS[n.stage].toLowerCase()}`}</span> : null}
                 </span>{" "}
                 <span className="font-heading text-lg font-bold leading-tight sm:text-xl short:text-base short:leading-tight">
                   <KeepWhole>{n.value}</KeepWhole>
                 </span>
-                {n.note ? <span className="text-base short:hidden">{`, ${n.note}`}</span> : null}
+                {n.stage ? (
+                  <span className="mt-1 block short:hidden">
+                    <StageTag stage={n.stage} />
+                  </span>
+                ) : n.note ? (
+                  <span className="text-base short:hidden">{`, ${n.note}`}</span>
+                ) : null}
               </p>
             </li>
           ))}
@@ -139,7 +148,7 @@ export function TimelineSummary({
             {parts.map((p) => (
               <span
                 key={p.key}
-                className={cn("min-w-1 border-r-2 border-foreground last:border-r-0", p.likely ? "bg-chart-waiting" : !p.color && "bg-card")}
+                className={cn("min-w-1 border-r-2 border-foreground last:border-r-0", !p.color && "bg-card")}
                 style={{ flex: `${p.days} 1 0`, ...(p.color ? { background: p.color } : {}) }}
               />
             ))}

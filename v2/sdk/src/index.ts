@@ -110,6 +110,8 @@ export interface Estimate {
   estimatedDate?: string;
   earliest?: string | null;
   latest?: string | null;
+  /** "date": how near the day is ("Expected soon", "Could come any day now", "Later than expected"); null while it's far off. */
+  howNear?: string | null;
   /** "decided": DOL's decision day, YYYY-MM-DD. */
   decisionDate?: string | null;
   /** "no-date": how long the case has waited, in days. */

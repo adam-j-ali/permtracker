@@ -137,7 +137,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     // Recruitment from a wage determination of Jul 1: most file 60 to 150 days on, by late November.
     const recruiting: HomeCaseInput = { _id: "r", caseStatus: "recruitment", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2026-01-01", pwdDeterminationDate: "2026-07-01" };
     const h = home({ cases: [recruiting], plan: PLAN });
-    expect(h.nowLine).toBe("Most cases are past this step by November 2026, so yours is taking longer than most.");
+    expect(h.nowLine).toBe("Most cases are past this step by November 2026.");
     // The PERM counted from today, Dec 9: DOL's 430 to 520 days.
     expect(h.next[0]).toMatchObject({ label: "PERM", window: "February to May 2028", note: "Counted from today, since the step you're at usually ends by now" });
   });
@@ -193,7 +193,7 @@ describe("a window for the step the person is at and every step ahead", () => {
   it("keeps a pending I-485's window on USCIS's posted time, the case page's rule", () => {
     const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", greenCardPath: "adjustment", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
     const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
-    expect(h.nowLine).toBe("By USCIS's posted time (as of Nov 20, 2026), a decision is likely any day now, and by Apr 1, 2027.");
+    expect(h.nowLine).toBe("By USCIS's posted time (as of Nov 20, 2026), 8 in 10 are decided by Apr 1, 2027 at the slowest office.");
     // Started on Dec 1, read on Dec 9: said by its end, never as a window still ahead.
     expect(h.next[0]).toMatchObject({ label: "Green card", window: "by April 2027" });
   });

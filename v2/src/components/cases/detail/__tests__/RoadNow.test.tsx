@@ -36,11 +36,11 @@ describe("RoadNow", () => {
     expect(card()).toContain("counted from your I-485 filing");
   });
 
-  it("says a PERM past DOL's line is taking longer, and since when", () => {
+  it("says a PERM past DOL's line is later than expected, and since when", () => {
     const steps = caseRoadView({ caseStatus: "eta9089", eta9089FilingDate: "2025-01-06" });
-    render(<RoadNow title="The road" steps={steps} window={null} long="Filed Jan 6, 2025, 719 days ago" today={TODAY} workedOut="#dol-decision" />);
+    render(<RoadNow title="The road" steps={steps} window={null} long={{ step: "perm", since: "2025-01-06", days: 719 }} today={TODAY} workedOut="#dol-decision" />);
     const card = screen.getByRole("region", { name: "The road" });
-    expect(text(card)).toContain("PERM decision Taking longer than most Filed Jan 6, 2025, 719 days ago");
+    expect(text(card)).toContain("PERM decision Waiting since Jan 6, 2025 Later than expected 719 days so far.");
     expect(within(card).getByRole("link", { name: /How this is worked out/ })).toHaveAttribute("href", "#dol-decision");
   });
 });

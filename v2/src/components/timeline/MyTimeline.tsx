@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
+import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { joinSmallest, RingChart } from "@/components/data/RingChart";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -14,6 +15,7 @@ import { donePace } from "@/components/timeline/stepPace";
 import { day, HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, STEP_CHIP, StepUsualLine, Stop, windowSpan } from "@/components/timeline/StepLeg";
 import { TimelineSummary, type SummaryStep } from "@/components/timeline/TimelineSummary";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
+import { expectedStage } from "@convex/lib/expectedStage";
 import { daysBetween } from "@convex/lib/time";
 import { dayPicture } from "@/lib/dayPictures";
 import { restingLabel, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
@@ -70,6 +72,7 @@ export function MyTimeline({
   const rowId = (key: string) => `step-${caseId ?? "case"}-${key}`;
   if (view === "summary" && t.events.length > 0) {
     const { estimate, soon, soonWords, here } = nextOf(glance, path, window);
+    const stage = expectedStage(estimate, today);
     const at = glance.here?.index ?? -1;
     const now = at >= 0 ? legs[at]!.beside : null;
     const pace = now?.c.when === "now" ? paceWords(now.c, now.month) : null;
@@ -95,13 +98,13 @@ export function MyTimeline({
         total={total > 0 ? `${dayCount(total)} ${glance.finished ? "in all" : "so far"}` : null}
         since={glance.first && !glance.finished ? day(glance.first.date) : null}
         next={[
-          ...(estimate && here ? [{ key: "likely", term: estimateTerm(estimate, today), value: estimateValue(estimate, today), note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: true }] : []),
-          ...(soon ? [{ key: "soon", term: soonWords, value: day(soon.date), note: `in ${dayCount(soon.inDays)}`, picture: dayPicture(soonWords), likely: false }] : []),
-          ...(!estimate && !soon && here && since ? [{ key: "here", term: here.state === "stopped" ? `${here.title} denied` : here.title, value: here.state === "stopped" ? day(since.date) : `${dayCount(since.days)} so far`, note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: false }] : []),
+          ...(estimate && here ? [{ key: "likely", term: estimateTerm(estimate, today), value: estimateValue(estimate, today), note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: true, stage }] : []),
+          ...(soon ? [{ key: "soon", term: soonWords, value: day(soon.date), note: `in ${dayCount(soon.inDays)}`, picture: dayPicture(soonWords), likely: false, stage: null }] : []),
+          ...(!estimate && !soon && here && since ? [{ key: "here", term: here.state === "stopped" ? `${here.title} denied` : here.title, value: here.state === "stopped" ? day(since.date) : `${dayCount(since.days)} so far`, note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: false, stage: null }] : []),
         ]}
         parts={[
           ...parts.map((p, i) => ({ key: String(i), days: p.days, color: p.step < 0 ? null : colorOf(path.steps[p.step]!.key) })),
-          ...(estimate && estimate.to > today ? [{ key: "likely", days: daysBetween(today, estimate.to), color: null, likely: true }] : []),
+          ...(estimate && estimate.to > today ? [{ key: "likely", days: daysBetween(today, estimate.to), color: stageFill(stage) }] : []),
         ]}
         steps={legs.map((l) => summaryStep(l))}
         onOpen={(key) => onOpen?.(rowId(key))}
@@ -231,16 +234,17 @@ function shortSpan(from: string, to: string | null, open: boolean): NonNullable<
 }
 
 /** The one next thing, in its own block: what it is over when it is. */
-function NextBlock({ picture, term, children, className }: { picture: ReturnType<typeof dayPicture>; term: string; children: ReactNode; className?: string }) {
+function NextBlock({ picture, term, sign, children, className }: { picture: ReturnType<typeof dayPicture>; term: string; /** How near it is: under the words, and across the block on a phone. */ sign?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <li className={cn("flex items-center gap-4 border-2 border-foreground p-3 sm:p-4", className)}>
-      <BoldPicture name={picture} flat eager className="w-14 shrink-0 border-2 border-foreground p-1 sm:w-16" />{" "}
+    <li className={cn("grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 border-2 border-foreground p-3 sm:p-4", className)}>
+      <BoldPicture name={picture} flat eager className="w-14 border-2 border-foreground p-1 sm:w-16" />{" "}
       <div className="min-w-0">
         <p className="font-semibold leading-tight">
           <KeepWhole>{term}</KeepWhole>
         </p>{" "}
         <p className="mt-1">{children}</p>
-      </div>
+      </div>{" "}
+      {sign}
     </li>
   );
 }
@@ -285,7 +289,7 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
         {estimate || soon ? (
           <ul className="mt-6 space-y-3">
             {estimate ? (
-              <NextBlock picture={here ? pictureOf(here) : "month"} term={estimateTerm(estimate, today)} className="bg-chart-waiting text-foreground">
+              <NextBlock picture={here ? pictureOf(here) : "month"} term={estimateTerm(estimate, today)} sign={<ExpectedSign w={estimate} today={today} className="max-sm:col-span-2 sm:col-start-2" />} className="bg-chart-waiting text-foreground">
                 <span className="font-heading text-xl font-bold leading-tight sm:text-2xl">
                   <KeepWhole>{estimateValue(estimate, today)}</KeepWhole>
                 </span>

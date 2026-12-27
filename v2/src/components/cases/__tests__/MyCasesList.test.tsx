@@ -122,9 +122,9 @@ describe("the waiting side's cases", () => {
       );
       const list = within(screen.getByRole("region", { name: "At a glance" })).getAllByRole("listitem");
       expect(list[0]).toHaveTextContent("I-485");
-      expect(list[0]).toHaveTextContent("Longer than most");
+      expect(list[0]).toHaveTextContent("Was likely by Nov 9, 2026 Later than expected");
       expect(list[1]).toHaveTextContent("I-765");
-      expect(list[1]).not.toHaveTextContent("Longer than most");
+      expect(list[1]).not.toHaveTextContent("Later than expected");
       expect(screen.getByRole("heading", { level: 2, name: "Each case, step by step" })).toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 3, name: "Your case" })).toBeInTheDocument();
     } finally {

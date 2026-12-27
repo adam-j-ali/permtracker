@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
+import { StageTag } from "@/components/data/ExpectedSign";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
@@ -32,8 +33,11 @@ function Line({ c, household = false }: Props): ReactNode {
   const { figures: reported } = useStepFigures(h1bWaits, null, null);
   const line = laneWhen(c, { estimate, figures: h1bWaits ? reported : figures, courtOpen, premiumKept, household }, readerToday(), (d) => longDate(d) ?? d);
   return line ? (
-    <p className="px-4 pb-5 text-lg font-semibold leading-snug sm:px-6">
-      <KeepWhole>{line}</KeepWhole>
-    </p>
+    <div className="px-4 pb-5 sm:px-6">
+      <p className="text-lg font-semibold leading-snug">
+        <KeepWhole>{line.text}</KeepWhole>
+      </p>{" "}
+      {line.stage ? <StageTag stage={line.stage} className="mt-2" /> : null}
+    </div>
   ) : null;
 }

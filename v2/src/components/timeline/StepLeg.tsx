@@ -3,8 +3,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { CheckIcon, PencilSimpleIcon, XIcon } from "@phosphor-icons/react";
 
+import { StageTag, stageFill } from "@/components/data/ExpectedSign";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { expectedStage, STAGE_WORDS } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import type { BoldPictureName } from "@/lib/boldPictures";
@@ -165,7 +167,7 @@ export interface LegEdit {
 }
 
 /** A leg's end: the day, and what it was; pressed to change it where the page can. */
-function End({ date, label, field, right = false, edit }: { date: string; label: string; field?: string; right?: boolean; edit?: LegEdit }) {
+function End({ date, label, field, right = false, strong = false, edit }: { date: string; label: string; field?: string; right?: boolean; /** The label is how near the day is. */ strong?: boolean; edit?: LegEdit }) {
   // A likely stretch is two days, so on a phone it's set a size down to stay on one line beside the first.
   const long = date.length > 14;
   // Neither end is squeezed under its own date: a long name under it wraps instead.
@@ -187,23 +189,26 @@ function End({ date, label, field, right = false, edit }: { date: string; label:
       <p className={figure}>
         <KeepWhole>{date}</KeepWhole>
       </p>{" "}
-      <p className="text-base leading-snug text-soft">
+      <p className={cn("text-base leading-snug", strong ? "font-semibold" : "text-soft")}>
         <KeepWhole>{label}</KeepWhole>
       </p>
     </div>
   );
 }
 
-/** The leg itself: its two days, and the line between them with the days on it. An open one ends in a point, at today. */
+/**
+ * The leg itself: its two days, and the line between them with the days on it. An open one ends in a point, at today, and
+ * its likely days take the colour and the words of how near they are.
+ */
 export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg; window: RoadWindow | null; color: string; today: string; stopped: boolean; edit?: LegEdit }) {
-  const passed = leg.open && window !== null && window.to < today;
+  const stage = leg.open ? expectedStage(window, today) : null;
   const likely = leg.likely !== null && window !== null;
   const said = (d: LegDay) => ({ ...d, date: day(d.date) });
   const right: { date: string; label: string; field?: string } | null = leg.end
     ? said(leg.end)
     : leg.open
       ? likely
-        ? { date: windowSpan(window, today), label: windowSourceWords(window, day) ?? likelyWords(window, today) }
+        ? { date: windowSpan(window, today), label: stage ? STAGE_WORDS[stage] : (windowSourceWords(window, day) ?? likelyWords(window, today)) }
         : { date: "Today", label: day(today) }
       : null;
   if (leg.days === null) return <End {...said(leg.start!)} edit={edit} />;
@@ -216,7 +221,7 @@ export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg
     <>
       <div className="flex items-start justify-between gap-3 sm:gap-4">
         <End {...said(leg.start!)} edit={edit} />{" "}
-        {right ? <End {...right} right edit={edit} /> : null}
+        {right ? <End {...right} right strong={likely && stage !== null} edit={edit} /> : null}
       </div>{" "}
       <div className="relative mt-3 flex h-11">
         <div className={cn("relative flex min-w-0 items-center justify-center border-2 border-foreground", leg.open && "border-r-0")} style={{ width: likely ? `calc(${leg.filled * 100}% - 0.75rem)` : leg.open ? "calc(100% - 0.75rem)" : "100%", background: fill }}>
@@ -230,7 +235,7 @@ export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg
         {likely ? (
           <>
             <span aria-hidden="true" className="absolute top-1/2 border-t-2 border-dashed border-foreground/60" style={{ left: `${leg.filled * 100}%`, right: `${(1 - leg.likely!.from) * 100}%` }} />
-            <span aria-hidden="true" className="absolute inset-y-0 border-2 border-dashed border-foreground bg-chart-waiting" style={{ left: `calc(${leg.likely!.from * 100}% + 0.25rem)`, right: 0 }} />
+            <span aria-hidden="true" className="absolute inset-y-0 border-2 border-dashed border-foreground" style={{ background: stageFill(stage), left: `calc(${leg.likely!.from * 100}% + 0.25rem)`, right: 0 }} />
           </>
         ) : null}
         {leg.stops.map((e) =>
@@ -247,9 +252,10 @@ export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg
           </span>
         </div>
       ) : null}{" "}
-      {passed && window ? (
-        <p className="mt-3 text-soft">
-          <KeepWhole>{`It was likely by ${day(window.to)}, and that day has passed.`}</KeepWhole>
+      {stage && window && !likely ? (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-soft">
+          <StageTag stage={stage} />{" "}
+          <KeepWhole>{`It ${window.to < today ? "was" : "is"} likely by ${day(window.to)}.`}</KeepWhole>
         </p>
       ) : null}
     </>

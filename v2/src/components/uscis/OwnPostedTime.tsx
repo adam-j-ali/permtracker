@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { StageTag } from "@/components/data/ExpectedSign";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { easternDay } from "@/lib/time";
@@ -25,6 +26,7 @@ export async function OwnPostedTimeCard({ form, grp, month }: { form: string; gr
         <KeepWhole>{`How long the ${form} is taking`}</KeepWhole>
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold tabular-nums">{time.value}</p>{" "}
+      {time.late ? <StageTag stage="late" className="mt-2" /> : null}{" "}
       <p className="mt-2 text-base leading-relaxed">
         <KeepWhole>
           {`USCIS's posted time: it decided 8 in 10 cases within that long. Posted ${longDate(time.published) ?? time.published}.${time.yours ? ` ${time.yours}` : ""}`}

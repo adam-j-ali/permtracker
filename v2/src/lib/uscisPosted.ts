@@ -397,6 +397,8 @@ export interface OwnPostedTime {
   published: string;
   /** Counted from the month USCIS received the case; null when that month isn't known. */
   yours: string | null;
+  /** That time has passed for this case. */
+  late: boolean;
 }
 
 /** The sample's groups that are still open: a decided case has no wait left to estimate. */
@@ -419,15 +421,16 @@ export function ownPostedTime(
   if (!only || only.min === null || only.max === null) return null;
   const one = only.min === only.max;
   const value = one ? `${only.min} months` : `${only.min} to ${only.max} months, depending on the office`;
-  if (!c.month) return { value, published: doc.published, yours: null };
+  if (!c.month) return { value, published: doc.published, yours: null, late: false };
   const from = shiftMonth(c.month, Math.round(only.min));
   const to = shiftMonth(c.month, Math.round(only.max));
   const received = monthYear(c.month);
+  const late = to < today.slice(0, 7);
   const yours =
-    to < today.slice(0, 7)
+    late
       ? `USCIS received this one in ${received}, longer ago than that.`
       : from === to || from < today.slice(0, 7)
         ? `USCIS received this one in ${received}, so that's ${from === to ? "around" : "by about"} ${monthYear(to)}.`
         : `USCIS received this one in ${received}, so that's around ${monthYear(from)} to ${monthYear(to)}.`;
-  return { value, published: doc.published, yours };
+  return { value, published: doc.published, yours, late };
 }

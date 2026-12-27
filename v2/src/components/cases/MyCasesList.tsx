@@ -23,7 +23,6 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { RoadWindowOf, useWindowsByCase } from "./RoadWindowOf";
 import { StepWindowAnswer } from "./StepWindowAnswer";
 import { cn } from "@/lib/utils";
-import { windowBrief } from "@/lib/greenCard/answer";
 import { cardKeyAt } from "@/lib/myCase/caseCards";
 import { APP_PAGE_TITLE, CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
@@ -60,7 +59,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
     roads.flatMap((c) => {
       const w = windowHere(c, windows[c._id]);
       const key = w ? cardKeyAt(c, w.step) : null;
-      return w && key ? [[key, windowBrief(w, today)] as const] : [];
+      return w && key ? [[key, w] as const] : [];
     }),
   );
   const rows = cards.length > 1;

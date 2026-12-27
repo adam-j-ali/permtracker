@@ -16,7 +16,9 @@ import { Badge } from "@/components/ui/badge";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
+import { readerToday } from "@/lib/readerToday";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { nextLine, openingLine, placeWords, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
@@ -282,6 +284,7 @@ export function Hero({
           <KeepWhole>{data.nowLine}</KeepWhole>
         </p>
       ) : null}{" "}
+      {data.nowLine ? <ExpectedSign w={data.nowWindow ?? null} stage={data.nowLong ? "late" : undefined} today={data.nowWindow?.today ?? readerToday()} className="mt-3" /> : null}{" "}
       {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
       {data.nowLine && data.nvc ? (
         <div className="mt-3">

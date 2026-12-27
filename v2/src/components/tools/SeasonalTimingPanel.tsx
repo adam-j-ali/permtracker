@@ -1,6 +1,7 @@
 import type { TimingView } from "@/lib/seasonalTiming";
 import { formatAsOf, formatMonthDay } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
+import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -70,16 +71,21 @@ export function SeasonalTimingPanel({
         <b className="font-semibold text-foreground">
           {day(view.from)} to {day(view.to)}
         </b>
-        {view.anyDayNow ? ". The usual day has passed, so the decision could come any day now." : `, most often around ${day(view.typical)}.`}
+        {view.pastTypical ? ". The usual day has passed." : `, most often around ${day(view.typical)}.`}
       </p>
       )}{" "}
+      {/* Its figures place the case in its season and were never tested near a case's own day, so it's only ever late. */}
+      <ExpectedSign w={{ to: view.to }} today={view.today} className="mt-4" />{" "}
       <div className="mt-5" aria-hidden="true">
         <div className="relative h-8">
           <div className="absolute inset-x-0 top-3 h-2 bg-muted" />{" "}
           <div
-            className="absolute top-2 h-4 bg-primary"
-            style={{ left: at(view, view.from), width: `calc(${at(view, view.to)} - ${at(view, view.from)})` }}
+            className="absolute top-2 h-4 border-x-2 border-data-warn-ink"
+            style={{ background: stageFill(null), left: at(view, view.from), width: `calc(${at(view, view.to)} - ${at(view, view.from)})` }}
           />{" "}
+          {view.pastMost ? (
+            <div className="absolute top-2 h-4" style={{ background: stageFill("late"), left: at(view, view.to), width: `calc(${at(view, view.today)} - ${at(view, view.to)})` }} />
+          ) : null}{" "}
           <div className="absolute top-0 h-8 w-1 -translate-x-1/2 bg-foreground" style={{ left: at(view, view.typical) }} />{" "}
           {view.ruleDay ? (
             <div
@@ -104,7 +110,7 @@ export function SeasonalTimingPanel({
       </div>{" "}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">
         <li>
-          <span className="mr-1 inline-block h-3 w-5 bg-primary align-middle" /> Middle half
+          <span className="mr-1 inline-block h-3 w-5 border border-data-warn-ink align-middle" style={{ background: stageFill(null) }} /> Middle half
         </li>{" "}
         <li>
           <span className="mr-1 inline-block h-3 w-1 bg-foreground align-middle" /> Most often
@@ -119,7 +125,7 @@ export function SeasonalTimingPanel({
       </ul>{" "}
       {view.pastMost ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          Three in four certified cases were decided by {day(view.to)}, so this one is taking longer than most.
+          Three in four certified cases were decided by {day(view.to)}.
         </p>
       ) : null}{" "}
       {share !== null && view.ruleDay ? (

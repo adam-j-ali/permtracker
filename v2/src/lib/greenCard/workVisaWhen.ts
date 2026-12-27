@@ -10,7 +10,7 @@ import { workVisaDeadlines, WORK_VISA_OPENINGS, type WorkVisaDeadline, type Work
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 
-import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, visaPetitionLine, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, visaPetitionWhen, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { lcaClosed } from "@/lib/lcaClosed";
 
 /** What someone has to answer: said first, and late too, since it stays on the case until it's answered. */
@@ -39,7 +39,7 @@ export function workVisaWhen(c: Record<string, unknown>, { figures, premiumKept 
   if (answer) return said(answer, day);
   const premium = dates.find((d) => d.type === "premium_action_due");
   if (premium) return said(premium, day);
-  const waiting = (c.caseType === "h1b" ? h1bWait(c, figures, premiumKept, today, day) : null) ?? visaPetitionLine(c, figures, today, day);
+  const waiting = (c.caseType === "h1b" ? h1bWait(c, figures, premiumKept, today, day) : null) ?? visaPetitionWhen(c, figures, today, day)?.line;
   if (waiting) return waiting;
 
   const season = typeof c.h2EndDate === "string" && c.h2PetitionApprovalDate && c.h2EndDate >= today ? c.h2EndDate : null;

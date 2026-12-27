@@ -499,6 +499,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
     nowWindow: forecast?.nowWindow ? { ...forecast.nowWindow, today: input.today } : null,
+    nowLong: forecast?.nowLong ?? null,
     nvc: forecast?.nvc ?? null,
     places: forecast?.places ?? [],
     whose: main && !sample ? nameOf(main.c) : null,

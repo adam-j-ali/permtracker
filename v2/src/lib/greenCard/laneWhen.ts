@@ -7,6 +7,7 @@
  * when none applies: the road then says its step and no more.
  */
 import { dacaRenewalLines } from "@convex/lib/daca";
+import { expectedStage, pwdExpected, type ExpectedStage } from "@convex/lib/expectedStage";
 import { h4RenewalLines } from "@convex/lib/h4Road";
 import { i751Filed, i751WindowLines } from "@convex/lib/i751Road";
 import { k1MarryLines } from "@convex/lib/k1Road";
@@ -16,7 +17,7 @@ import { asylumPermitLine } from "@convex/lib/roadDays";
 import { tpsWeekLines } from "@convex/lib/tps";
 
 import { roadEstimateLines, roadEstimateWindow, roadStepAsks, roadStepLines, type RoadEstimate } from "@/lib/caseRoadView";
-import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { visaPetitionWhen, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 
 import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
 
@@ -48,21 +49,33 @@ export interface LaneFacts {
   household: boolean;
 }
 
-export function laneWhen(c: Record<string, unknown>, facts: LaneFacts, today: string, day: Day): string | null {
-  if (typeof c.caseType === "string" && c.caseType !== "green-card") return workVisaWhen(c, facts, today, day);
+/** The line, and how near its day is where it's a likely decision. */
+export interface LaneLine {
+  text: string;
+  stage: ExpectedStage | null;
+}
+const plain = (text: string | null): LaneLine | null => (text ? { text, stage: null } : null);
+
+export function laneWhen(c: Record<string, unknown>, facts: LaneFacts, today: string, day: Day): LaneLine | null {
+  if (typeof c.caseType === "string" && c.caseType !== "green-card") {
+    const text = workVisaWhen(c, facts, today, day);
+    const petition = visaPetitionWhen(c, facts.figures, today, day);
+    return text && text === petition?.line ? { text, stage: expectedStage(petition.w, today) } : plain(text);
+  }
   const basis = String(c.caseBasis ?? "");
   if (!facts.household) {
     const act = basis === "asylum" ? asylumPermitLine(c, today, day, facts.courtOpen) : (TO_DO[basis]?.(c, today, day)[0] ?? null);
-    if (act) return act;
+    if (act) return plain(act);
   }
+  const lines = { ...roadEstimateLines(facts.estimate, day, today), ...roadStepLines(facts.figures, c, day, today) };
+  // A wage request DOL's line has passed keeps its line with no day to name, so it's read before the window.
+  if (facts.estimate.step === "pwd" && lines.pwd) return { text: lines.pwd, stage: expectedStage(pwdExpected(facts.estimate.pwd), today) };
   const window = roadEstimateWindow(facts.estimate, facts.figures, c);
-  if (window) {
-    const line = { ...roadEstimateLines(facts.estimate, day, today), ...roadStepLines(facts.figures, c, day, today) }[window.step];
-    if (line) return line;
-  }
+  const line = window && lines[window.step];
+  if (line) return { text: line, stage: expectedStage(window, today) };
   if (facts.household) return null;
   const known = basis === "o1" ? (o1PeriodLines(c, today, day)[0] ?? null) : bulletinWhen(c, today);
-  return known ?? missingDate(basis, c) ?? stepWords(c, today, day)?.text ?? stepAsk(c);
+  return plain(known ?? missingDate(basis, c) ?? stepWords(c, today, day)?.text ?? stepAsk(c));
 }
 
 /** The date that would let the road say when, asked only while it isn't on the case (the rules above came up empty). */

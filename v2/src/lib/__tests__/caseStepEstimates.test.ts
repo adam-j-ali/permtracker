@@ -180,6 +180,11 @@ describe("bestWindow: a pending I-140", () => {
     expect(eb2).toMatchObject({ from: "2026-12-01", basis: "premium" });
     const niw = bestWindow("i140", figures, { i140FilingDate: "2026-12-01", i140PremiumProcessing: true, i140Category: "EB-2-NIW" }, "2026-12-05");
     expect(niw!.to > eb2!.to).toBe(true);
+    // USCIS's usual days are counted for the 15-day clock alone, and those are what say it's near.
+    const usual = { ...figures, premiumI140: [7, 13] } as StepFiguresPayload;
+    const petition = (ebCategory: string) => bestWindow("i140", usual, { caseBasis: "employment", ebCategory, i140FilingDate: "2026-12-01", i140PremiumProcessing: true }, "2026-12-05");
+    expect(petition("EB-2")).toMatchObject({ opens: "2026-12-10", basis: "premium" });
+    expect(petition("EB-2-NIW")?.opens).toBeUndefined();
   });
 
   it("never dates an EB-4's I-360 or an EB-5's I-526 by premium's clock, which 8 CFR 106.4(c) doesn't give them", () => {

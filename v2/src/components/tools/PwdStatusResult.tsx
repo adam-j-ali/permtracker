@@ -45,7 +45,10 @@ import { CalendarBlankIcon, QueueIcon } from "@phosphor-icons/react/ssr";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatInt } from "@/lib/format";
 import { formatDay } from "@/lib/dolFormat";
+import { pwdExpected } from "@convex/lib/expectedStage";
 import { permFilingDay } from "@convex/lib/filingDay";
+import { daysBetween } from "@convex/lib/time";
+import { PWD_PASSED_LINE } from "@/lib/caseRoadView";
 import { PWD_STATUSES } from "@/lib/statusDictionary";
 import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -376,9 +379,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   // THE WAGE-REQUEST ESTIMATE (D6, estimatePwdDetermination): for a PERM request still in line, the day rule (the
   // requests in process filed before it over DOL's pace a working day, counted in the days DOL works); DOL's month
   // table's month when the count is missing or stale; the table's counts for the figures below.
-  const determination = pwdCaseDetermination(row, { est, dayData, today: easternDay() });
+  const today = easternDay();
+  const determination = pwdCaseDetermination(row, { est, dayData, today });
   const estimate = determination?.table || null;
-  const dated = determination?.day || null;
+  const day = determination?.day || null;
+  // DOL's line has passed it: about half of those came in the next two weeks, so it's told how long it has waited and no day.
+  const passed = day?.passed === true;
+  const dated = passed ? null : day;
   const fallbackMonth = determination?.fallbackMonth || null;
 
   const pending = !row.isFinal;
@@ -399,7 +406,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     issued: !pending && issuedNow,
     permJob: !notPerm && isPermWageRequest(row.caseNumber),
     expires,
-    today: easternDay(),
+    today,
     permsNaming: perms.length,
   });
 
@@ -424,10 +431,18 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           </>
         }
         lead={
-          pending && !notPerm && (dated || fallbackMonth) ? (
+          pending && !notPerm && passed && filedDay ? (
+            <AnswerDate
+              label="Wage determination"
+              date={`Waiting since ${formatDay(filedDay)}`}
+              near={{ w: null, stage: "late", today }}
+              note={`${formatInt(daysBetween(filedDay, today))} days so far. ${PWD_PASSED_LINE}`}
+            />
+          ) : pending && !notPerm && (dated || fallbackMonth) ? (
             <AnswerDate
               label={dated ? "Likely determined around" : "Likely determined in"}
               date={dated ? formatDay(dated.date) : formatMonth(fallbackMonth!)}
+              near={dated ? { w: pwdExpected(dated), today } : undefined}
               note={
                 <a href="#wage-queue" className="link inline-flex min-h-11 items-center">
                   How this is worked out
