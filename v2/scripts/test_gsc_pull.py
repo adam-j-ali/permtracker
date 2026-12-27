@@ -1,4 +1,4 @@
-"""Tests for gsc_pull.py: which days are read, how rows are kept (pages, queries, and each page by country and device),
+"""Tests for gsc_pull.py: which days are read, how rows are kept (pages and queries),
 and the weekly read of lost and gained pages and queries and of first-page pages few people click."""
 from __future__ import annotations
 
@@ -19,38 +19,6 @@ def check(ok: bool, what: str) -> None:
         FAILS.append(what)
 
 
-def api(page: str, segment: str, clicks: int, impressions: int, position: float) -> dict:
-    return {"keys": [page, segment], "clicks": float(clicks), "impressions": impressions, "position": position}
-
-
-def segments() -> None:
-    home = "https://permtracker.app/"
-    devices = g.segment_rows("2026-12-18", "device", [api(home, "MOBILE", 3, 60, 2.0), api(home, "DESKTOP", 4, 30, 1.5)])
-    check(devices == [("2026-12-18", home, "device", "MOBILE", 3, 60, 2.0), ("2026-12-18", home, "device", "DESKTOP", 4, 30, 1.5)],
-          f"keeps every device row by name: {devices}")
-
-    countries = [api(home, "usa", 10, 500, 2.0), api(home, "ind", 8, 300, 3.0), api(home, "can", 1, 40, 4.0),
-                 api(home, "gbr", 0, 30, 6.0), api(home, "deu", 0, 10, 9.0)]
-    folded = g.segment_rows("2026-12-18", "country", countries, keep=2)
-    check(folded[:2] == [("2026-12-18", home, "country", "usa", 10, 500, 2.0), ("2026-12-18", home, "country", "ind", 8, 300, 3.0)],
-          f"keeps a page's busiest countries by name: {folded[:2]}")
-    # 40 at 4.0, 30 at 6.0 and 10 at 9.0 average to (160 + 180 + 90) / 80 = 5.375 over impressions.
-    check(folded[2:] == [("2026-12-18", home, "country", g.OTHER, 1, 80, 5.38)],
-          f"folds the rest into one row, clicks and impressions summed, position averaged over impressions: {folded[2:]}")
-    one_over = g.segment_rows("2026-12-18", "country", countries[:3], keep=2)
-    check([r[3] for r in one_over] == ["usa", "ind", "can"], f"one country past the limit stays by name: {one_over}")
-    two_pages = g.segment_rows("2026-12-18", "country", countries + [api("https://permtracker.app/x", "usa", 1, 5, 7.0)], keep=2)
-    check(len(two_pages) == 4 and two_pages[3][1] == "https://permtracker.app/x", f"folds each page apart: {two_pages}")
-
-    db = sqlite3.connect(":memory:")
-    for ddl in g.DDL:
-        db.execute(ddl)
-    db.executemany(f"INSERT INTO gsc_page_segments ({', '.join(g.SEGMENT_COLS)}) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                   devices + folded + two_pages[3:])
-    check(db.execute("SELECT COUNT(*) FROM gsc_page_segments").fetchone()[0] == 6,
-          "the table takes a day's country and device rows for one page under its key")
-
-
 def pulls() -> None:
     asked: list[tuple] = []
 
@@ -58,8 +26,7 @@ def pulls() -> None:
         asked.append(tuple(dims))
         return []
     rc = g.main(["--days", "1", "--dry-run"], fetch=fetch)
-    check(rc == 0 and sorted(asked) == [("page",), ("page", "country"), ("page", "device"), ("query",)],
-          f"each day asks for pages, queries, and pages by country and by device: {asked}")
+    check(rc == 0 and sorted(asked) == [("page",), ("query",)], f"each day asks for pages and queries: {asked}")
 
 
 class Held:
@@ -201,7 +168,6 @@ def main() -> int:
     check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")
     rows = g.as_rows("2026-12-18", [{"keys": ["https://permtracker.app/"], "clicks": 7.0, "impressions": 90, "position": 2.345}])
     check(rows == [("2026-12-18", "https://permtracker.app/", 7, 90, 2.35)], f"keeps a row's figures as numbers: {rows}")
-    segments()
     pulls()
     totals()
     week()
