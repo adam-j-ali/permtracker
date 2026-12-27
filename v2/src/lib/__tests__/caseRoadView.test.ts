@@ -60,6 +60,13 @@ describe("caseRoadView: which steps", () => {
     expect(r.find((s) => s.id === "i485")?.name).toBe("I-485 or consulate");
   });
 
+  it("names the last step by the path its dates belong to, and starts an I-485 on its receipt day when that's all the case has", () => {
+    const i485 = caseRoadView({ caseStatus: "i485", i485ReceiptDate: "2026-11-03" }).find((s) => s.id === "i485");
+    expect(i485).toMatchObject({ name: "I-485", state: "now", started: "2026-11-03" });
+    expect(caseRoadView({ caseStatus: "i485", i485FilingDate: "2026-10-30", i485ReceiptDate: "2026-11-03" }).find((s) => s.id === "i485")?.started).toBe("2026-10-30");
+    expect(ids(caseRoadView({ caseStatus: "i140", nvcReceivedDate: "2026-08-04" }))).toContain("consular");
+  });
+
   it("dates an asylum case's travel document on the I-589 it came before the I-485 with, and its RFE beside it", () => {
     const base = { caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2024-01-05", apFilingDate: "2025-03-03", apApprovalDate: "2025-08-04",
       rfeEntries: [{ form: "I-131", receivedDate: "2025-05-05" }] };

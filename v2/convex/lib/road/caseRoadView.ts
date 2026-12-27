@@ -6,7 +6,7 @@
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
 import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, travelDocumentOnAsylum, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
-import { eta9089Filed, i485Filed, type FiledInput } from "../perm/filed";
+import { eta9089Filed, i485Filed, receivedOnly, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { caseTypeOf, type CaseType } from "../perm/workVisa";
 import { type CaseNumbers, certifiedByDol, holdsPermNumber, holdsWageRequest } from "../dolCaseNumber";
@@ -279,7 +279,9 @@ function eventsOf(c: RoadCase, id: CaseRoadStepId): readonly (readonly [field: s
     return EVENTS.consular.map(([field, label]) => [field, field === "visaRefusalDate" && ground ? `${label}: ${ground}` : label] as const);
   }
   if (id === "asylum") return [...asylumEvents(c), ...[...ASYLUM_WORK_PERMIT, ...ASYLUM_TRAVEL_DOCUMENT].filter(([field]) => sitsOnAsylum(c, field))];
-  return id === "i485" ? EVENTS.i485.filter(([field]) => !sitsOnAsylum(c, field)) : EVENTS[id];
+  const events = id === "i485" ? EVENTS.i485.filter(([field]) => !sitsOnAsylum(c, field)) : EVENTS[id];
+  // Known only by the day USCIS received it, the step starts on that day.
+  return (id === "i130" || id === "i140" || id === "i485") && receivedOnly(c, id) ? [[`${id}ReceiptDate`, `${NAMES[id]} received by USCIS`], ...events] : events;
 }
 
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
@@ -626,7 +628,7 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
   };
   // An asylum case's work permit or travel document that came before the I-485 never says an I-485 was filed.
   const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some((f) => has(f) && !(id === "i485" && sitsOnAsylum(c, f))) || startedByNumber(c, id) || noticeEvents(c, id).length > 0;
-  const consular = c.greenCardPath === "consular";
+  const consular = greenCardPathOf(c as never) === "consular";
   const decided = new Set<CaseRoadStepId>();
   const filed = new Set<CaseRoadStepId>();
   const started = (id: CaseRoadStepId) => own(id) || decided.has(id) || filed.has(id);
@@ -1150,7 +1152,9 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.
   const form = petitionFormOf(category);
   const named = (id: CaseRoadStepId, words: string) => (id === "i140" ? words.replace("I-140", form) : words);
-  const finalStep: CaseRoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
+  // The path picked, else the one its dates belong to, so the strip and the step cards name the same step.
+  const path = greenCardPathOf(c as never);
+  const finalStep: CaseRoadStepId = path === "consular" ? "consular" : "i485";
   // A derivative's road starts at the line: the wage request, PERM, I-140 or I-130 are the main case's.
   const steps = ROADS[road]
     .filter((id) => !(isDerivative(c as { derivative?: unknown; householdOf?: unknown }) && MAIN_CASE_STEPS.has(id)))
@@ -1176,8 +1180,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     const state = states[i]!;
     return {
       id,
-      // With no path picked, the last step is either, unless the case already holds its I-485. An asylee's is the I-485.
-      name: id === "i485" && road !== "asylum" && !c.greenCardPath && !own.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
+      // With neither path picked nor begun, the last step is either. An asylee's is the I-485.
+      name: id === "i485" && road !== "asylum" && !path && !own.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
       state,
       events,
       started: own[0]?.date ?? null,

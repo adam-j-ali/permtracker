@@ -165,7 +165,7 @@ export function OverviewTab({
             </span>{" "}
             <span className="min-w-0 flex-1 max-[359px]:basis-32">
               <span className="next-up-label block">Next up</span>{" "}
-              <h3>{keepWhole(nextAction.action.replace("I-140", petitionFormOf(caseData)))}</h3>{" "}
+              <h2>{keepWhole(nextAction.action.replace("I-140", petitionFormOf(caseData)))}</h2>{" "}
               <p>{keepWhole(nextAction.description)}</p>
             </span>{" "}
             {canExpand ? (

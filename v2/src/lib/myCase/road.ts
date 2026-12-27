@@ -8,7 +8,7 @@ import { easternDay } from "@convex/lib/time";
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf, recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, travelDocumentOnAsylum, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
-import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
+import { eta9089Filed, i140Filed, receivedOnly, type FiledInput } from "@convex/lib/perm/filed";
 import { greenCardStepStatesOf, isH4StatusOnly, ownRoadNameOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
@@ -259,7 +259,7 @@ export function myCaseRoad(
   // The day a form was filed; where a law firm kept only the day USCIS received it, that day too.
   const filed = (form: "i130" | "i140" | "i485"): MyCaseField[] => [
     one(`${form}FilingDate`, "date", "Filed"),
-    ...(!val(`${form}FilingDate`) && val(`${form}ReceiptDate`) ? [one(`${form}ReceiptDate`, "date", "Received by USCIS")] : []),
+    ...(receivedOnly(c, form) ? [one(`${form}ReceiptDate`, "date", "Received by USCIS")] : []),
   ];
   // A day decided later (convex/lib/laterDecisions.ts), asked for only when its step can have it.
   const later = (field: LaterDecisionField, name = LATER_DECISION_LABELS[field]): MyCaseField[] => (laterDecisionOffered(field, c, "road") ? [one(field, "date", name)] : []);

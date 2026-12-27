@@ -48,6 +48,12 @@ export function filingNumbersOf(c: Partial<Record<FilingNumberField, string | nu
   return out;
 }
 
+/** A form this case knows only by the day USCIS received it: a law firm often keeps that day and not the filing day. */
+export function receivedOnly(c: object, form: "i130" | "i140" | "i485"): boolean {
+  const f = c as Record<string, unknown>;
+  return !f[`${form}FilingDate`] && !!f[`${form}ReceiptDate`];
+}
+
 /** The case without a filing day still ahead of `today`: a day someone plans to file on, which isn't a filing yet. */
 export function withoutPlannedFilings<T extends object>(c: T, today: string): T {
   const out = { ...c } as Record<string, unknown>;

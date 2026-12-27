@@ -1265,7 +1265,7 @@ details:not([open]) > summary .fold-caret,
 .next-up-label { font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 2px; }
 .next-up-main { flex: 1; padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
 .next-up-icon { width: 28px; height: 28px; color: var(--primary-text); display: grid; place-items: center; flex-shrink: 0; }
-.next-up h3 { font-family: var(--font-heading); font-size: 1.125rem; font-weight: 700; }
+.next-up h2 { font-family: var(--font-heading); font-size: 1.125rem; font-weight: 700; }
 .next-up p { font-size: 1rem; color: var(--soft-foreground, var(--muted-foreground)); line-height: 1.4; }
 .next-up-stat { padding: 16px 20px; text-align: right; min-width: 150px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; }
 .next-up-stat .big { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
