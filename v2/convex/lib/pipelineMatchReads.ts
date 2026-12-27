@@ -19,12 +19,12 @@
  * @module convex/lib/pipelineMatchReads
  */
 
-import { dayDolActed } from "./alertNextSteps";
+import { dayDolActed, filingDayOnRecord } from "./alertNextSteps";
 import { createLogger } from "./logging";
 import { pickCandidates, titlesMatch, type NextFiling } from "./pipelineMatch";
 import { placeholders, query, type Row } from "./publicMirror";
 import { programOf } from "../../src/lib/flagCaseNumber";
-import { stepAfter, type StepAfter } from "../../src/lib/stepAfter";
+import { awaitsNextStep, stepAfter, type StepAfter } from "../../src/lib/stepAfter";
 
 const log = createLogger("PipelineMatchReads");
 
@@ -39,14 +39,16 @@ function str(v: Row[string] | undefined): string | null {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
-/** A followed wage request DOL issued, or a job order it approved. */
+/** A followed wage request DOL issued, or a job order. */
 export interface WageRequest {
   caseNumber: string;
   slug: string;
   employerName: string | null;
   jobTitle: string | null;
-  /** The day DOL's record showed the wage issued or the job order approved, "YYYY-MM-DD". */
-  issuedOn: string;
+  /** The day the look counts from, "YYYY-MM-DD": when DOL's record showed the wage issued or the job order approved, else the order's filing. */
+  since: string;
+  /** Whether `since` is DOL's act. False for a job order with no approval on record. */
+  acted: boolean;
 }
 
 /** The two live tables a followed number is read from. Literals, never input: they go into the SQL. */
@@ -55,7 +57,7 @@ const LIVE_TABLES = {
   seasonal: { status: "seasonal_case_status", events: "seasonal_case_events" },
 } as const;
 
-/** The employer, title and issue day of each wage request or job order, in two round trips a program. */
+/** The employer, title and first day to look of each wage request or job order, in two round trips a program. */
 export async function wageRequests(caseNumbers: string[]): Promise<Map<string, WageRequest>> {
   const seasonal = caseNumbers.filter((n) => programOf(n) === "seasonal");
   const pwd = caseNumbers.filter((n) => programOf(n) !== "seasonal");
@@ -69,7 +71,7 @@ async function requestsIn(program: keyof typeof LIVE_TABLES, caseNumbers: string
   const tables = LIVE_TABLES[program];
   const [rows = [], events = []] = await query([
     {
-      sql: `SELECT case_number, employer_slug, employer_name, job_title
+      sql: `SELECT case_number, employer_slug, employer_name, job_title, current_status, submitted_date, filing_date
               FROM ${tables.status} WHERE case_number IN (${marks})`,
       args: caseNumbers,
     },
@@ -102,9 +104,13 @@ async function requestsIn(program: keyof typeof LIVE_TABLES, caseNumbers: string
     const caseNumber = String(r.case_number);
     const slug = str(r.employer_slug);
     const at = seen.get(caseNumber);
-    const issuedOn = at && at > 0 ? dayDolActed(at) : filed.get(caseNumber);
-    if (!slug || !issuedOn) continue;
-    out.set(caseNumber, { caseNumber, slug, employerName: str(r.employer_name), jobTitle: str(r.job_title), issuedOn });
+    const actedOn = at && at > 0 ? dayDolActed(at) : filed.get(caseNumber);
+    // A job order's last day may be a denial's or a withdrawal's: only an approval counts.
+    const fromFiling = stepAfter(caseNumber)?.done === null;
+    const acted = actedOn !== undefined && (!fromFiling || awaitsNextStep(caseNumber, String(r.current_status)));
+    const since = acted ? actedOn : fromFiling ? filingDayOnRecord(str(r.submitted_date), str(r.filing_date)) : null;
+    if (!slug || !since) continue;
+    out.set(caseNumber, { caseNumber, slug, employerName: str(r.employer_name), jobTitle: str(r.job_title), since, acted });
   }
   return out;
 }
@@ -205,7 +211,7 @@ export async function matchesToTell(
   let rows = await namedFilings(step, request);
   let cut = false;
   if (rows.length === 0 && step.byTitle) {
-    ({ rows, cut } = await filingsSince(step, request.slug, request.issuedOn));
+    ({ rows, cut } = await filingsSince(step, request.slug, request.since));
     if (step.named === "pwd_number") {
       rows = rows.filter((r) => titlesMatch(request.jobTitle, r.jobTitle));
       const others = await usedElsewhere(rows, request);
@@ -214,7 +220,7 @@ export async function matchesToTell(
   }
   return pickCandidates({
     pwdTitle: request.jobTitle,
-    since: request.issuedOn,
+    since: request.since,
     rows,
     cut,
     told: state.told,

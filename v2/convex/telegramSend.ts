@@ -599,7 +599,7 @@ export const sweepEmployers = internalAction({
   },
 });
 
-type MatchFollow = { id: Id<"telegramFollows">; chatId: string; caseNumber: string; toldPerms: string[] };
+type MatchFollow = { id: Id<"telegramFollows">; chatId: string; caseNumber: string; toldPerms: string[]; statusOver: boolean };
 const matchCounts = v.object({ looked: v.number(), sent: v.number(), ended: v.number(), closed: v.number(), failed: v.number() });
 type MatchCounts = { looked: number; sent: number; ended: number; closed: number; failed: number };
 
@@ -633,7 +633,9 @@ export const sweepMatches = internalAction({
       const request = requests.get(r.caseNumber);
       if (!request) continue;
       out.looked++;
-      if (!matchWindowOpen(request.issuedOn, today, r.caseNumber)) {
+      if (!matchWindowOpen(request.since, today, r.caseNumber)) {
+        // A job order DOL hasn't approved still has its status to tell.
+        if (!r.statusOver) continue;
         await ctx.runMutation(internal.telegramAlerts.endMatch, { id: r.id });
         out.ended++;
         continue;
@@ -661,7 +663,7 @@ export const sweepMatches = internalAction({
         if (!claim.claimed) continue;
         const outcome = await run.send(
           r.chatId,
-          matchMessage({ pwdCaseNumber: r.caseNumber, issuedOn: request.issuedOn, employerName: request.employerName, jobTitle: request.jobTitle, candidate }),
+          matchMessage({ ...request, pwdCaseNumber: r.caseNumber, candidate }),
         );
         if (outcome.outcome === "sent") {
           out.sent++;

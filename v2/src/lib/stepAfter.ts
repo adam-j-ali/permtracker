@@ -13,7 +13,9 @@
  * - H-2B: of 242 issued requests from Aug and Sep 2025, 174 had one to three title matches, and the feed named the
  *   request for 181. Against those, the title rule held the right application 142 times and only wrong ones once.
  * - H-2A: the feed names the job order on every application, and 88% of the job orders submitted June to November 2026
- *   had one, half within a week. One employer files one title many times, so a title says nothing here.
+ *   had one, half within a week. One employer files one title many times, so a title says nothing here. An application
+ *   can go in before DOL approves the order, so the look starts at the order's filing: of 6,750 orders seen Oct 6 to
+ *   Dec 27 2026, 153 were approved a middle 4 days after their application showed in the feed, and 126 hadn't been.
  * - CW-1: of 191 issued requests, 57 had exactly one match and 16 more than three. No record names the request.
  * - An H-1B wage request (P-200 to P-203) is left out on purpose: of the 59 labor condition applications the title rule
  *   picked that DOL's file holds, none used the request it was matched to.
@@ -30,10 +32,10 @@ export interface StepAfter {
   id: StepId;
   /** The earlier filing, as a sentence names it: "wage request". */
   first: string;
-  /** What DOL does to it that starts the wait: "DOL issues the wage". */
-  done: string;
-  /** The same once it's happened, after "your": "wage was issued". */
-  was: string;
+  /** What DOL does to it that starts the look: "DOL issues the wage". Null when the look starts at its filing. */
+  done: string | null;
+  /** How the next filing is tied to it, ending a sentence: "after your wage was issued". */
+  tie: string;
   /** The next filing, with its article and without: "a PERM case", "PERM case". */
   next: string;
   nextNoun: string;
@@ -47,7 +49,7 @@ export interface StepAfter {
   /** The feed's column that prints the earlier number, or null when none does. */
   named: "pwd_number" | "job_order_number" | null;
   byTitle: boolean;
-  /** How long a follow looks after DOL acts, in days; null for a PERM's wage, which has its own rule (calculatePWDExpiration). */
+  /** How long a follow looks, in days from DOL's act (or the filing, before one); null for a PERM's wage, which has its own rule (calculatePWDExpiration). */
   windowDays: number | null;
 }
 
@@ -63,7 +65,7 @@ const STEPS: readonly { from: RegExp; step: StepAfter }[] = [
       id: "perm",
       first: "wage request",
       done: "DOL issues the wage",
-      was: "wage was issued",
+      tie: "after your wage was issued",
       next: "a PERM case",
       nextNoun: "PERM case",
       application: "a PERM application",
@@ -81,7 +83,7 @@ const STEPS: readonly { from: RegExp; step: StepAfter }[] = [
       id: "h2b",
       first: "wage request",
       done: "DOL issues the wage",
-      was: "wage was issued",
+      tie: "after your wage was issued",
       next: "an H-2B application",
       nextNoun: "H-2B application",
       application: "an H-2B application",
@@ -99,7 +101,7 @@ const STEPS: readonly { from: RegExp; step: StepAfter }[] = [
       id: "cw1",
       first: "wage request",
       done: "DOL issues the wage",
-      was: "wage was issued",
+      tie: "after your wage was issued",
       next: "a CW-1 application",
       nextNoun: "CW-1 application",
       application: "a CW-1 application",
@@ -116,8 +118,8 @@ const STEPS: readonly { from: RegExp; step: StepAfter }[] = [
     step: {
       id: "h2a",
       first: "job order",
-      done: "DOL approves the job order",
-      was: "job order was approved",
+      done: null,
+      tie: "on your job order",
       next: "an H-2A application",
       nextNoun: "H-2A application",
       application: "an H-2A application",
@@ -150,10 +152,17 @@ export function lookFor(step: StepAfter, expires: string | null): string {
   return expires ? `until the wage expires on ${longDate(expires) ?? expires}` : "until the wage expires";
 }
 
-/** DOL has acted on the earlier filing, so the next one may follow: a wage issued, or a job order approved. */
+/** "once DOL issues the wage, ": when the look starts, inside a sentence; "" when it starts at the filing. */
+export const onceActed = (step: StepAfter): string => (step.done ? `once ${step.done}, ` : "");
+
+/** DOL has finished with the earlier filing and the next one may follow: a wage issued, or a job order approved. */
 export function awaitsNextStep(caseNumber: string, status: string): boolean {
   const step = stepAfter(caseNumber);
   if (!step) return false;
   if (step.id === "h2a") return status.trim().toUpperCase() === "APPROVED";
   return isProgramApproval(programOf(caseNumber), status);
 }
+
+/** Whether the next filing is looked for now: once DOL has finished with this one, or from its filing (`done` null). */
+export const looksForNext = (caseNumber: string, status: string): boolean =>
+  stepAfter(caseNumber)?.done === null || awaitsNextStep(caseNumber, status);

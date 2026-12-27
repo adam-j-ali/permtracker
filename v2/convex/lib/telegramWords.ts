@@ -24,7 +24,7 @@ import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
 import { nextStepsFor, receiptNextSteps, type NextSteps } from "./alertNextSteps";
 import { congratsLine, isReceiptApproval, noteProgram, receiptGoodNews } from "./congratsNote";
 import { matchCaseUrl, matchCaveat, matchFacts, matchLead, matchTitle, type MatchTold } from "./matchWords";
-import { stepAfter, stepOf } from "../../src/lib/stepAfter";
+import { onceActed, stepAfter, stepOf } from "../../src/lib/stepAfter";
 import { type DolQueue, isDolQueue, queueLabel } from "./mailKinds";
 import { QUEUE_PAGE_URL, queueReachedLines, type QueueReached, type QueueSource } from "./queueReachedWords";
 import { formatMonth } from "../../src/lib/dolFormat";
@@ -365,7 +365,7 @@ export function matchMessage(m: MatchTold): TelegramMessage {
       [
         matchTitle(m.pwdCaseNumber, { named: m.candidate.named }),
         "",
-        `${matchLead({ pwdCaseNumber: m.pwdCaseNumber, issuedOn: f.issuedOn, employerName: f.employerName, named: m.candidate.named })}:`,
+        `${matchLead({ ...m, since: f.since, employerName: f.employerName, named: m.candidate.named })}:`,
         "",
         `${perm}, filed ${f.filedOn}`,
         `${f.permEmployer}, ${f.permTitle}`,
@@ -441,7 +441,7 @@ export function linkedReply(t: TelegramTarget): string {
     case "case":
       what =
         t.caseNumber && stepAfter(t.caseNumber)
-          ? `when DOL's status for ${t.caseNumber} changes, and once ${stepAfter(t.caseNumber)!.done}, about ${stepAfter(t.caseNumber)!.application} that may follow it.`
+          ? `when DOL's status for ${t.caseNumber} changes, and ${onceActed(stepAfter(t.caseNumber)!)}about ${stepAfter(t.caseNumber)!.application} that may follow it.`
           : `when DOL's status for ${t.caseNumber} changes.`;
       break;
     case "receipt":

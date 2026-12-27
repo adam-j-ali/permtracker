@@ -206,7 +206,9 @@ export const sweepMatches = internalAction({
       // Not in the mirror yet, or past this run's share: the next run.
       if (!request) continue;
       out.looked++;
-      if (!matchWindowOpen(request.issuedOn, today, r.caseNumber)) {
+      if (!matchWindowOpen(request.since, today, r.caseNumber)) {
+        // A job order DOL hasn't approved still has its status to tell.
+        if (!r.statusOver) continue;
         await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
         out.ended++;
         continue;
@@ -226,7 +228,7 @@ export const sweepMatches = internalAction({
       for (const [i, candidate] of mine.entries()) {
         const outcome = await sendPush(
           r.subscription,
-          matchPush({ pwdCaseNumber: r.caseNumber, issuedOn: request.issuedOn, employerName: request.employerName, jobTitle: request.jobTitle, candidate }),
+          matchPush({ ...request, pwdCaseNumber: r.caseNumber, candidate }),
         );
         if (outcome.outcome === "sent") {
           out.sent++;

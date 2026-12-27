@@ -10,10 +10,11 @@
  * (`keepsLookingForNext`). Its decision is told like any other, and then its follow stays open, telling no status, so
  * the match sweep can tell it about a PERM case that may follow the wage (convex/lib/pipelineMatch.ts); that sweep
  * ends it once the wage determination expires (`matchWindowOpen`). A seasonal wage request or job order waits for its
- * application the same way. The Privacy Policy says so for both channels.
+ * application the same way, and a job order's is looked for from its filing on, beside its status alerts
+ * (`matchSweepTakes`). The Privacy Policy says so for both channels.
  */
 import { MS_PER_HOUR } from "./time";
-import { awaitsNextStep } from "../../src/lib/stepAfter";
+import { awaitsNextStep, looksForNext } from "../../src/lib/stepAfter";
 import { MATCH_CHANNELS_ON } from "../../src/lib/alertChannels";
 
 /** How long a decided case stays watched. A year with nothing moved ends the watch. */
@@ -48,6 +49,11 @@ export const CASE_LIFETIME: Readonly<Record<"email" | "push" | "telegram", CaseL
  */
 export function keepsLookingForNext(caseNumber: string | undefined, status: string | undefined): boolean {
   return MATCH_CHANNELS_ON && caseNumber !== undefined && status !== undefined && awaitsNextStep(caseNumber, status);
+}
+
+/** Whether a browser's or a chat's follow is one the match sweep looks for, its status alerts over or not. */
+export function matchSweepTakes(caseNumber: string, status: string | undefined): boolean {
+  return MATCH_CHANNELS_ON && status !== undefined && looksForNext(caseNumber, status);
 }
 
 /**

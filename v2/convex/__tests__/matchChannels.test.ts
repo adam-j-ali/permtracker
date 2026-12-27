@@ -25,6 +25,8 @@ const WAGE = "P-100-26118-846661";
 const OTHER_WAGE = "P-100-26118-846662";
 const PERM = "G-100-26286-296040";
 const SLUG = "example-systems-inc";
+const ORDER = "JO-A-300-26306-000301";
+const APPLICATION = "H-300-26313-000302";
 /** 2:30 PM EDT on Sep 2 2026: DOL's record showed the wage issued that day. Its determination expires June 30 2027. */
 const ISSUED_AT = Date.parse("2026-09-02T18:30:00Z");
 const NOW = Date.parse("2026-12-07T17:00:00Z");
@@ -51,7 +53,12 @@ let mirror: { status: Record<string, { status: string; isFinal: boolean }>; perm
 function answer(sql: string, args: unknown[]): Record<string, unknown>[] {
   const s = sql.replace(/\s+/g, " ");
   const asked = args.map(String);
-  if (s.includes("current_status")) {
+  if (s.includes("FROM seasonal_case_status WHERE case_number IN") && s.includes("employer_slug")) {
+    return asked.map((n) => ({ case_number: n, employer_slug: SLUG, employer_name: "Example Farms", job_title: "Farmworker", current_status: mirror.status[n]!.status, filing_date: "2026-11-02" }));
+  }
+  if (s.includes("FROM seasonal_case_events")) return asked.filter((n) => mirror.status[n]!.isFinal).map((n) => ({ case_number: n, seen: Date.parse("2026-11-10T18:00:00Z") }));
+  if (s.includes("job_order_number = ?")) return asked[asked.length - 1] === ORDER ? [permOf(APPLICATION, "2026-11-09", "Farmworker")] : [];
+  if (s.includes("current_status") && !s.includes("employer_slug")) {
     return asked.filter((n) => mirror.status[n]).map((n) => ({ case_number: n, current_status: mirror.status[n]!.status, is_final: mirror.status[n]!.isFinal ? 1 : 0 }));
   }
   if (s.includes("FROM pwd_case_status")) {
@@ -259,6 +266,40 @@ describe("a Telegram chat following a wage request, once DOL issues the wage", (
     expect(((await get(t, id)) as { toldPerms?: string[]; failures: number }).toldPerms).toEqual([]);
     telegramStatus = 200;
     expect((await t.action(internal.telegramSend.sweepMatches, {})).sent).toBe(1);
+  });
+});
+
+describe("a browser and a chat following a job order DOL hasn't approved", () => {
+  const follows = async (t: T, status: string) => {
+    mirror.status[ORDER] = { status, isFinal: status === "APPROVED" };
+    return [await pushRow(t, ORDER, { lastSeenStatus: status }), await chatFollow(t, ORDER, status)] as const;
+  };
+  const run = async (t: T) => [await t.action(internal.casePushAlertsSweep.sweepMatches, {}), await t.action(internal.telegramSend.sweepMatches, {})];
+
+  it("hear of its application once, and still of the approval after it", async () => {
+    const t = createTestContext();
+    await follows(t, "AVAILABLE FOR 9142A LINKING");
+    for (const res of await run(t)) expect(res).toMatchObject({ looked: 1, sent: 1, ended: 0 });
+    expect(pushed()[0]!.title).toBe("An H-2A application filed on your job order");
+    expect(pushed()[0]!.body).toContain(`${ORDER} was submitted on November 2, 2026.`);
+    expect(messages()[0]).toContain(`${APPLICATION}, filed November 9, 2026`);
+    for (const res of await run(t)) expect(res.sent).toBe(0);
+
+    mirror.status[ORDER] = { status: "APPROVED", isFinal: true };
+    await t.action(internal.casePushAlertsSweep.sweep, {});
+    await t.action(internal.telegramSend.sweepCases, {});
+    expect(pushed()[1]!.body).toContain("APPROVED");
+    expect(messages()[1]).toContain("DOL has approved this job order");
+  });
+
+  it("stay open past the 90 days while its status can still move, and end once DOL has approved it", async () => {
+    vi.setSystemTime(Date.parse("2027-02-15T17:00:00Z"));
+    for (const [status, ended] of [["IN PROCESS", 0], ["APPROVED", 1]] as const) {
+      const t = createTestContext();
+      const ids = await follows(t, status);
+      for (const res of await run(t)) expect(res, status).toMatchObject({ sent: 0, ended });
+      for (const id of ids) expect(((await get(t, id)) as { closedAt?: number }).closedAt !== undefined, status).toBe(ended === 1);
+    }
   });
 });
 

@@ -31,8 +31,9 @@ const filing = (n: string, title = "Laborer", day = "2026-11-02"): Filing => ({ 
 let filings: Filing[];
 let feed: Record<string, string>;
 let asked: string[];
-/** The day DOL issued the wage or approved the order. */
-let issuedAt: number;
+/** When DOL's record showed the followed filing final; null for one it hasn't shown so. */
+let issuedAt: number | null;
+let orderStatus: string;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -40,16 +41,20 @@ beforeEach(() => {
   feed = {};
   asked = [];
   issuedAt = ISSUED_AT;
+  orderStatus = "APPROVED";
   query.mockReset();
   query.mockImplementation(async (statements: { sql: string; args?: unknown[] }[]) =>
     statements.map(({ sql, args = [] }) => {
       const s = sql.replace(/\s+/g, " ");
       const a = args.map(String);
       asked.push(s);
-      if (s.includes("employer_slug, employer_name, job_title FROM seasonal_case_status")) {
-        return a.map((n) => ({ case_number: n, employer_slug: "example-inc", employer_name: "Example Inc", job_title: "Laborer" }));
+      if (s.includes("FROM seasonal_case_status WHERE case_number IN")) {
+        return a.map((n) => ({
+          case_number: n, employer_slug: "example-inc", employer_name: "Example Inc", job_title: "Laborer",
+          current_status: orderStatus, submitted_date: "2026-10-27T18:00:00.000Z", filing_date: "2026-10-27",
+        }));
       }
-      if (s.includes("FROM seasonal_case_events")) return a.map((n) => ({ case_number: n, seen: issuedAt }));
+      if (s.includes("FROM seasonal_case_events")) return issuedAt === null ? [] : a.map((n) => ({ case_number: n, seen: issuedAt }));
       if (s.includes("WHERE pwd_number = ?") || s.includes("job_order_number = ?")) return filings.filter((f) => feed[f.case_number] === a[a.length - 1]);
       if (s.includes("SELECT case_number, pwd_number")) return a.filter((n) => feed[n]).map((n) => ({ case_number: n, pwd_number: feed[n] }));
       if (s.includes("FROM seasonal_case_status WHERE employer_slug")) {
@@ -128,6 +133,44 @@ describe("telling it", () => {
     }
   });
 
+  it("emails it the day the application shows, whatever DOL has done with the job order, and never again", async () => {
+    filings = [filing("H-300-26306-000001")];
+    feed = { "H-300-26306-000001": ORDER };
+    const sends: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: { body?: string }) => {
+      sends.push(JSON.parse(init?.body ?? "{}") as Record<string, unknown>);
+      return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    // Not approved yet; denied, which DOL's record dates too; approved before our record began, with no day.
+    for (const [status, actedAt] of [["AVAILABLE FOR 9142A LINKING", null], ["DENIED", ISSUED_AT], ["APPROVED", null]] as const) {
+      [orderStatus, issuedAt, sends.length] = [status, actedAt, 0];
+      const t = createTestContext();
+      const id = await t.run((ctx) => ctx.db.insert("caseStatusAlerts", { email: "grower@example.com", caseNumber: ORDER, createdAt: NOW, confirmedAt: NOW, lastSeenStatus: status }));
+      expect(await t.action(internal.pipelineMatches.sweep, {}), status).toMatchObject({ looked: 1, sent: 1 });
+      const { subject, text, html } = sends[0]! as { subject: string; text: string; html: string };
+      expect(subject).toBe("An H-2A application filed on your job order");
+      expect(text).toContain(`Job order ${ORDER} was submitted on October 27, 2026. Example Inc has filed an H-2A application that uses it:`);
+      expect(text + html, status).not.toMatch(/approve/i);
+      // DOL's approval after it isn't a second notice.
+      [orderStatus, issuedAt] = ["APPROVED", NOW];
+      await t.run((ctx) => ctx.db.patch(id, { lastSeenStatus: "APPROVED" }));
+      expect(await t.action(internal.pipelineMatches.sweep, {}), status).toMatchObject({ looked: 1, sent: 0 });
+    }
+  });
+
+  it("looks 90 days from a job order's filing, and 90 from its approval once that's on record", async () => {
+    filings = [filing("H-300-26306-000001")];
+    feed = { "H-300-26306-000001": ORDER };
+    [orderStatus, issuedAt] = ["IN PROCESS", null];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    vi.setSystemTime(Date.parse("2027-01-26T17:00:00Z"));
+    const t = createTestContext();
+    await t.run((ctx) => ctx.db.insert("caseStatusAlerts", { email: "grower@example.com", caseNumber: ORDER, createdAt: NOW, confirmedAt: NOW, lastSeenStatus: "IN PROCESS" }));
+    expect(await t.action(internal.pipelineMatches.sweep, {})).toMatchObject({ looked: 1, sent: 0 });
+    [orderStatus, issuedAt] = ["APPROVED", Date.parse("2026-11-20T18:00:00Z")];
+    expect(await t.action(internal.pipelineMatches.sweep, {})).toMatchObject({ looked: 1, sent: 1 });
+  });
+
   it("on its first run, sends nothing to a follow from before the text, then one email at most once its owner agreed", async () => {
     filings = [1, 2, 3].map((n) => filing(`H-400-26306-00000${n}`));
     const sends: Record<string, unknown>[] = [];
@@ -176,8 +219,8 @@ describe("telling it", () => {
     expect(caseWatchStep({ caseNumber: ORDER, lastSeenStatus: "APPROVED" }, { status: "APPROVED", isFinal: true }, NOW, "decision")).toBe("match");
     expect(caseWatchStep({ caseNumber: ORDER, lastSeenStatus: "WITHDRAWN" }, { status: "WITHDRAWN", isFinal: true }, NOW, "decision")).toBe("retire");
     expect(subscribedReply(H2B)).toContain("about an H-2B application that may follow it");
-    expect(linkedReply({ kind: "case", caseNumber: ORDER })).toContain("once DOL approves the job order, about an H-2A application that may follow it");
+    expect(linkedReply({ kind: "case", caseNumber: ORDER })).toContain(`when DOL's status for ${ORDER} changes, and about an H-2A application that may follow it`);
     expect(caseMessage({ caseNumber: ORDER, from: "NOD ISSUED", to: "APPROVED", isFinal: true }).text).toContain("For 90 days");
-    expect(matchPromises([H2B, ORDER])).toMatch(/H-2B application that follows it.*H-2A application that follows it/);
+    expect(matchPromises([H2B, ORDER])).toMatch(/After DOL issues the wage, .*H-2B application that follows it.*We'll also look for the H-2A application that follows the job order/);
   });
 });

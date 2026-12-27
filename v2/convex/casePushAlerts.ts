@@ -5,10 +5,10 @@ import { internalMutation, internalQuery, type QueryCtx } from "./_generated/ser
 import { dolNumberKey } from "./lib/dolCaseNumber";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
-import { stepAfter } from "../src/lib/stepAfter";
+import { onceActed, stepAfter } from "../src/lib/stepAfter";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
-import { CASE_LIFETIME, decisionEnds, keepsLookingForNext } from "./lib/caseWatchRules";
+import { CASE_LIFETIME, decisionEnds, keepsLookingForNext, matchSweepTakes } from "./lib/caseWatchRules";
 import { MATCH_CAP } from "./lib/pipelineMatch";
 
 /**
@@ -53,7 +53,7 @@ const result = v.object({ ok: v.boolean(), message: v.string(), throttled: v.opt
 export function subscribedReply(caseNumber: string): string {
   const step = stepAfter(caseNumber);
   return step
-    ? `This browser will be notified when DOL's status for that ${step.first} changes, and once ${step.done}, about ${step.next} that may follow it.`
+    ? `This browser will be notified when DOL's status for that ${step.first} changes, and ${onceActed(step)}about ${step.next} that may follow it.`
     : "This browser will be notified when DOL's status for that case changes.";
 }
 
@@ -314,11 +314,13 @@ const matchRow = v.object({
   caseNumber: v.string(),
   subscription: v.string(),
   toldPerms: v.array(v.string()),
+  statusOver: v.boolean(),
 });
 
 /**
- * One page of the open rows the match sweep owns: a PERM job's wage request whose issued wage this browser was told
- * or first saw (convex/lib/caseWatchRules.ts). Every page is walked, as the case sweep walks its own.
+ * One page of the open rows the match sweep looks for (convex/lib/caseWatchRules.ts): a wage request whose issued wage
+ * this browser was told or first saw, and a job order from its filing. `statusOver` says no status is left to tell, so
+ * the sweep may end the row. Every page is walked, as the case sweep walks its own.
  */
 export const matchRows = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
@@ -330,8 +332,14 @@ export const matchRows = internalQuery({
       .paginate({ numItems: SWEEP_READ, cursor: args.cursor });
     return {
       rows: page.page
-        .filter((r) => keepsLookingForNext(r.caseNumber, r.lastSeenStatus))
-        .map((r) => ({ _id: r._id, caseNumber: r.caseNumber, subscription: r.subscription, toldPerms: r.toldPerms ?? [] })),
+        .filter((r) => matchSweepTakes(r.caseNumber, r.lastSeenStatus))
+        .map((r) => ({
+          _id: r._id,
+          caseNumber: r.caseNumber,
+          subscription: r.subscription,
+          toldPerms: r.toldPerms ?? [],
+          statusOver: keepsLookingForNext(r.caseNumber, r.lastSeenStatus),
+        })),
       cursor: page.continueCursor,
       isDone: page.isDone,
     };

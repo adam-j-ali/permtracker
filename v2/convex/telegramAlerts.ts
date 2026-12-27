@@ -48,7 +48,7 @@ import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
 import { FULL_REPLY } from "./uscisAlerts";
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON } from "../src/lib/alertChannels";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
-import { keepsLookingForNext } from "./lib/caseWatchRules";
+import { keepsLookingForNext, matchSweepTakes } from "./lib/caseWatchRules";
 import { MATCH_CAP } from "./lib/pipelineMatch";
 import { SLUG_RE } from "./employerAlerts";
 import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
@@ -1011,11 +1011,12 @@ export const unclaimBulletin = internalMutation({
 // A wage request DOL issued: the PERM case that may follow it
 // ============================================================================
 
-const matchFollow = v.object({ id: v.id("telegramFollows"), chatId: v.string(), caseNumber: v.string(), toldPerms: v.array(v.string()) });
+const matchFollow = v.object({ id: v.id("telegramFollows"), chatId: v.string(), caseNumber: v.string(), toldPerms: v.array(v.string()), statusOver: v.boolean() });
 
 /**
- * One page of the case follows the match sweep owns: a PERM job's wage request whose issued wage this chat was told
- * or first saw (convex/lib/caseWatchRules.ts). The sweep walks every page.
+ * One page of the case follows the match sweep looks for (convex/lib/caseWatchRules.ts): a wage request whose issued
+ * wage this chat was told or first saw, and a job order from its filing. `statusOver` says no status is left to tell,
+ * so the sweep may end the follow. The sweep walks every page.
  */
 export const matchFollows = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
@@ -1027,8 +1028,8 @@ export const matchFollows = internalQuery({
       .paginate({ numItems: 2000, cursor: a.cursor });
     return {
       rows: page.page.flatMap((r) =>
-        r.caseNumber && keepsLookingForNext(r.caseNumber, r.lastSeenStatus)
-          ? [{ id: r._id, chatId: r.chatId, caseNumber: r.caseNumber, toldPerms: r.toldPerms ?? [] }]
+        r.caseNumber && matchSweepTakes(r.caseNumber, r.lastSeenStatus)
+          ? [{ id: r._id, chatId: r.chatId, caseNumber: r.caseNumber, toldPerms: r.toldPerms ?? [], statusOver: keepsLookingForNext(r.caseNumber, r.lastSeenStatus) }]
           : [],
       ),
       cursor: page.continueCursor,

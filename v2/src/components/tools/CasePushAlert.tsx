@@ -1,6 +1,6 @@
 "use client";
 
-import { lookFor, stepAfter } from "@/lib/stepAfter";
+import { lookFor, onceActed, stepAfter } from "@/lib/stepAfter";
 
 import { BrowserPushAlert } from "./BrowserPushAlert";
 
@@ -31,14 +31,14 @@ export function CasePushAlert({
         afterIssue && step
           ? `No email and no account. The browser gives this site an address for the browser alone. One notification for each ${step.nextNoun} that may follow this ${step.first}, ${lookFor(step, expires)}. Turn it off here or in the browser's settings.`
           : step
-          ? `No email and no account. The browser gives this site an address for the browser alone. One notification goes out minutes after the status changes, and once ${step.done}, one for each ${step.nextNoun} that may follow it. Turn it off here or in the browser's settings.`
+          ? `No email and no account. The browser gives this site an address for the browser alone. One notification goes out minutes after the status changes, and ${onceActed(step)}one for each ${step.nextNoun} that may follow it. Turn it off here or in the browser's settings.`
           : "No email and no account. The browser gives this site an address for the browser alone. One notification goes out minutes after the status changes. Turn it off here or in the browser's settings."
       }
       onMessage={
         afterIssue && step
           ? `This browser will be notified about ${step.next} that may follow this ${step.first}.`
           : step
-          ? `This browser will be notified when DOL's status changes, and once ${step.done}, about ${step.next} that may follow it.`
+          ? `This browser will be notified when DOL's status changes, and ${onceActed(step)}about ${step.next} that may follow it.`
           : "This browser will be notified when DOL's status changes."
       }
       className={className}
