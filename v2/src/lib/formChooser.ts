@@ -343,7 +343,7 @@ export const RESULTS: readonly FormResult[] = [
   {
     id: "r-n600", forms: ["N-600"], title: "File Form N-600", what: "The application for a Certificate of Citizenship for someone who became a citizen through a parent.",
     who: "You, or your parent for a child.", attorney: "Citizenship through a parent turns on the law on the day it happened.",
-    source: [uscis("N-600")],
+    links: [{ href: "/guides/naturalized-or-derived-citizen", label: "Did you become a citizen through a parent?" }], source: [uscis("N-600")],
   },
   {
     id: "r-n565", forms: ["N-565"], title: "File Form N-565", what: "The application to replace a naturalization or citizenship certificate.", who: "You.",

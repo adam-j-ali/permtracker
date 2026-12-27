@@ -234,6 +234,7 @@ export function articleStage(slug: string, category: string | undefined, href?: 
   if (has("i485", "i-485", "ead", "advance-parole", "i693", "i-693", "waiting-on-your-green-card")) return "i485";
   if (has("i140", "i-140")) return "i140";
   if (has("i-130a")) return "family";
+  if (has("derived-citizen")) return "after";
   if (has("uscis", "receipt-number")) return "uscis";
   if (has("opt")) return "students";
   if (has("lca", "h2a", "h2b", "cw1", "weighted-lottery")) return "dol";

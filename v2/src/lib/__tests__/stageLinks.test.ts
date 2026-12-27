@@ -161,6 +161,8 @@ describe("guides and posts", () => {
     expect(articleStage("h-1b1-visa", "work-visas")).toBe("dol");
     expect(articleStage("o-1b-visa", "work-visas")).toBe("nonimmigrant");
     expect(articleStage("form-i-130a", "green-card")).toBe("family");
+    expect(articleStage("naturalized-or-derived-citizen", "green-card")).toBe("after");
+    expect(articleStage("marrying-a-us-citizen", "green-card")).toBe("uscis");
   });
 
   it("every article on a step past PERM ends without the PERM box", () => {

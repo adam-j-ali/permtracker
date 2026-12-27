@@ -456,6 +456,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 
 - [How many N-400s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/n-400#over-a-year)
 - [When can I renew my green card?](https://permtracker.app/tools/green-card-renewal)
+- [Am I a naturalized or a derived citizen?](https://permtracker.app/guides/naturalized-or-derived-citizen)
 - [When can I apply for citizenship?](https://permtracker.app/tools/n400-early-filing)
 - [Did the N-400 processing time go up or down?](https://permtracker.app/uscis-processing-times/n-400#went-up-or-down)
 - [How long does the N-400 take?](https://permtracker.app/uscis-processing-times/n-400)

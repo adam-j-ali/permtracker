@@ -2280,5 +2280,17 @@
     "credit": "Photo: javier / Wikimedia Commons, CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Costanera_Center_at_evening.jpg",
     "alt": "Santiago, Chile, at dusk, with its tallest tower in front of the snowy Andes"
+  },
+  "guides/naturalized-or-derived-citizen": {
+    "photo": {
+      "file": "naturalized-or-derived-citizen.jpg",
+      "focus": [
+        0.6,
+        0.55
+      ]
+    },
+    "credit": "Photo: YellowstoneNPS / Wikimedia Commons, Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:2025_Naturalization_Ceremony-_Oath_of_Citizenship_(54813641790).jpg",
+    "alt": "New citizens standing in a row on the grass at Yellowstone, right hands raised for the oath"
   }
 }
