@@ -71,7 +71,7 @@ function DaysBeside({ c, side }: { c: StepComparison & { bar: NonNullable<StepCo
       <p className="font-heading text-lg font-bold leading-snug">{barWords(c, side)}</p>{" "}
       <WindowBar w={c.bar} today={addDaysToISO(c.bar.started, c.you.days)} className="mt-3 max-w-3xl" />{" "}
       <p className="mt-3 text-sm leading-snug text-soft">
-        <KeepWhole>{besideWords(c)}</KeepWhole>
+        <KeepWhole>{[besideWords(c), c.outcome].filter(Boolean).join(" ")}</KeepWhole>
       </p>{" "}
       <FinePrint summary="How this is worked out" className="mt-2">
         <p><KeepWhole>{c.counted ?? ""}</KeepWhole></p>{" "}

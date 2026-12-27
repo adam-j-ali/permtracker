@@ -6,7 +6,7 @@
  * The people are the closest match that has enough of them (PEER_FLOOR, held where they're counted): the same field
  * office and category, then the office, the category, and everyone, with a country that has its own visa bulletin line
  * first for someone in that line. DOL's two steps read every case DOL decided, and recruitment reads the days those
- * cases' own forms give for it (scripts/build_recruitment.py); USCIS's read the listed timelines
+ * cases' own forms give for it, by worksite state (scripts/build_recruitment.py); USCIS's read the listed timelines
  * (scripts/lib_step_peers.py) and, for the 15-day premium I-140, our count of premium approvals. The browser does the
  * matching, so no date, category or country leaves the page.
  */
@@ -25,9 +25,9 @@ import { REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleM
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
-import { monthBeside, otherYearWords } from "./recruitmentMonths";
 import type { StepWindow } from "./greenCard/window";
 import { officeByCode } from "./uscisOffices";
+import { stateInWords } from "./usStateNames";
 
 /** The shares each group's days are kept at, in hundredths: scripts/lib_step_peers.py MARKS. */
 export const MARKS = [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90] as const;
@@ -43,13 +43,22 @@ export interface DolWaits {
   now: { m: string; bars: readonly number[] } | null;
 }
 
+/** The days from the first recruitment step to filing (scripts/build_recruitment.py waits_doc), for the newest months DOL has nearly finished deciding. */
+export interface RecruitmentWaits {
+  /** The first and last month recruiting began, "YYYY-MM". */
+  from: string;
+  to: string;
+  /** By worksite state's two letters, each with enough cases, and "" for the whole country. */
+  groups: Readonly<Record<string, { cell: PeerCell; certified: number; denied: number }>>;
+}
+
 export interface StepPeersPayload {
   /** The day the timelines were counted. */
   today: string | null;
   steps: Readonly<Record<string, Readonly<Record<string, Cells>>>>;
   dol: { perm: DolWaits; pwd: DolWaits } | null;
-  /** The days from the first recruitment step to filing, by the month recruiting began, each once DOL has nearly finished deciding it. An answer kept from before this had none. */
-  recruitment?: Cells;
+  /** Null until a build has written it. An answer kept from before this had none. */
+  recruitment?: RecruitmentWaits | null;
   /** The 15-business-day premium I-140's newest weeks, in business days. */
   premium: { cell: PeerCell; from: string; to: string } | null;
 }
@@ -68,6 +77,7 @@ export type PeerCase = EstimateCaseDates & {
   consularPost?: string | null;
   nvcDocumentarilyCompleteDate?: string | null;
   consularInterviewDate?: string | null;
+  jobOrderState?: string | null;
 };
 
 export type StepWhen = "done" | "now" | "ahead";
@@ -88,6 +98,8 @@ export interface StepComparison {
    * ends (the employer files the PERM): nothing is quick, slow or late there. Null for every other step.
    */
   bar: (StepWindow & { started: string }) | null;
+  /** How the same cases ended, where the group says. */
+  outcome?: string;
   /** Days a tenth, a quarter, half, three quarters and nine tenths of them took or fewer. */
   p10: number;
   p25: number;
@@ -310,13 +322,22 @@ export function compareStep(step: PeerStep, when: StepWhen, c: PeerCase, peers: 
   if (people.from === "recruitment") {
     // No PERM can be filed on these days, so nobody who filed is this case's comparison: the road says what it needs.
     if (when !== "done" && filingShut(c, today)) return null;
-    const began = (from ?? today).slice(0, 7);
-    const months = peers.recruitment ?? {};
-    const month = monthBeside(began, Object.keys(months));
-    const cell = month ? months[month] : undefined;
-    if (!month || !sound(cell)) return null;
-    const said = [counted, from ? otherYearWords(began, month) : null].filter(Boolean).join(" ");
-    const others = compared(cell, { when, source: "dol", unit, counted: said, who: "every PERM DOL decided whose recruitment began", time: `in ${monthYear(month)}` }, days, undefined);
+    const waits = peers.recruitment;
+    const code = (c.jobOrderState ?? "").trim().toUpperCase();
+    const near = code ? waits?.groups[code] : undefined;
+    const group = near ?? waits?.groups[""];
+    if (!waits || !group || !sound(group.cell)) return null;
+    const which = near ? "The state is the worksite's, as DOL's filed form gives it." : code ? `Too few cases in ${stateInWords(code)} to count on their own, so this is the whole country.` : "No state is saved for this job, so this is the whole country.";
+    const decided = group.certified + group.denied;
+    const others: StepComparison = {
+      ...compared(
+        group.cell,
+        { when, source: "dol", unit, counted: `${counted} ${which}`, who: `PERMs ${near ? `for jobs in ${stateInWords(code)}` : "across the country"} whose recruitment began`, time: `from ${monthYear(waits.from)} to ${monthYear(waits.to)}` },
+        days,
+        undefined,
+      ),
+      ...(decided > 0 ? { outcome: `DOL certified ${formatShareOf(group.certified, decided)} of the ones it decided.` } : {}),
+    };
     if (!from) return others;
     const on = (n: number) => addDaysToISO(from, n);
     return { ...others, bar: { step: "recruitment", started: from, startedAs: "First step", from: on(others.p25), likely: on(others.median), to: on(others.p75), othersDid: "filed", ...(when === "done" ? { markedAs: "Filed" } : {}) } };

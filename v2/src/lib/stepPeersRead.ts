@@ -2,7 +2,7 @@
 import { addDaysToISO } from "@convex/lib/dateValidation";
 
 import type { PremiumSpeedDoc } from "./premiumSpeed";
-import { MARKS, type DolWaits, type PeerCell, type StepPeersPayload } from "./stepPeers";
+import { MARKS, type DolWaits, type PeerCell, type RecruitmentWaits, type StepPeersPayload } from "./stepPeers";
 
 export type { StepPeersPayload } from "./stepPeers";
 
@@ -54,7 +54,19 @@ export function parseDolWaits(body: string | null | undefined): StepPeersPayload
   return perm && pwd ? { perm, pwd } : null;
 }
 
-export const parseRecruitmentWaits = (body: string | null | undefined): StepPeersPayload["recruitment"] => cellsOf(parsed(body)?.months);
+/** Recruitment's groups; null until a build has written them, when the page says how the case's month went instead. */
+export function parseRecruitmentWaits(body: string | null | undefined): RecruitmentWaits | null {
+  const d = parsed(body);
+  if (typeof d?.from !== "string" || typeof d.to !== "string" || !record(d.groups)) return null;
+  const cells = cellsOf(d.groups);
+  const groups = Object.fromEntries(
+    Object.entries(d.groups).flatMap(([key, g]) => {
+      const cell = cells[key];
+      return cell && Array.isArray(g) && counts(g.slice(2, 4)) && g.length === 4 ? [[key, { cell: [cell[0], cell[1]] as const, certified: g[2] as number, denied: g[3] as number }]] : [];
+    }),
+  );
+  return groups[""] ? { from: d.from, to: d.to, groups } : null;
+}
 
 /** The newest weeks the premium page draws. */
 const PREMIUM_WEEKS = 4;

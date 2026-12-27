@@ -19,7 +19,8 @@ export function RecruitmentBeside({ values, side, today }: { values: Readonly<Re
           <h3 className="font-heading text-lg font-bold">Beside other cases&apos; recruitment</h3> <StepBeside c={c} side={side} />
         </>
       ) : null}
-      <SameMonthLine began={began} drawn={c !== null} />
+      {/* Until the state groups have been built once, the case's month says how others went. */}
+      {peers && !peers.recruitment ? <SameMonthLine began={began} /> : null}
     </div>
   );
 }

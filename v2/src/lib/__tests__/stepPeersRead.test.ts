@@ -25,10 +25,12 @@ describe("the stored groups", () => {
   });
 });
 
-describe("recruitment's months", () => {
-  it("reads whole months, and none from a row that's missing or broken", () => {
-    expect(parseRecruitmentWaits(JSON.stringify({ asOf: "2026-09-30", months: { "2024-12": [6540, marks, [15, 1]], "2025-01": [10, []] } }))).toEqual({ "2024-12": [6540, marks, [15, 1]] });
-    for (const body of [null, "{", "{}"]) expect(parseRecruitmentWaits(body)).toEqual({});
+describe("recruitment's states", () => {
+  it("reads whole groups, and nothing from a row that's missing, broken or from before the states", () => {
+    const doc = { asOf: "2026-09-30", from: "2024-05", to: "2025-04", groups: { "": [9000, marks, 8000, 500], TX: [400, marks, 390, 5], WA: [10, [], 1, 1], OR: [400, marks] } };
+    expect(parseRecruitmentWaits(JSON.stringify(doc))).toEqual({ from: "2024-05", to: "2025-04", groups: { "": { cell: [9000, marks], certified: 8000, denied: 500 }, TX: { cell: [400, marks], certified: 390, denied: 5 } } });
+    const noCountry = { ...doc, groups: { TX: doc.groups.TX } };
+    for (const body of [null, "{", "{}", JSON.stringify({ months: { "2024-12": [6540, marks] } }), JSON.stringify(noCountry)]) expect(parseRecruitmentWaits(body)).toBeNull();
   });
 });
 

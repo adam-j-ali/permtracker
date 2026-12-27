@@ -24,6 +24,7 @@ import argparse
 import datetime
 import json
 import pathlib
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -139,8 +140,13 @@ MONTHS_COLS = ["month", "cases", "certified", "denied", "withdrawn", "to_filing_
 NEW_FORM_FROM = "2023-06"
 # The longest a filing may follow its first recruitment step: the 180 days of 20 CFR 656.17(e).
 FILE_WITHIN_DAYS = 180
-# Each month's days from the first step to filing, for a person's own recruitment beside them (src/lib/stepPeers.ts).
+# The days from the first step to filing by worksite state, for a case's own recruitment beside them
+# (src/lib/stepPeers.ts): the state moves the wait more than the month does.
 WAITS_KEY = "recruitment_waits"
+# The newest of the counted months it pools, and the fewest cases a state stands on its own with.
+WAITS_MONTHS = 12
+STATE_MIN = 300
+STATE = re.compile(r"[A-Z]{2}")
 # Fewer cases than this and a month is left out.
 MONTH_MIN = 100
 
@@ -163,9 +169,11 @@ def recruitment_months(rows) -> list[dict]:
         lead = days_between(day_of(starts[0]), received) if starts else None
         if lead is None or lead < 0:
             continue
-        m = by_month.setdefault(str(starts[0])[:7], {"lead": [], "wait": [], "status": Counter()})
+        m = by_month.setdefault(str(starts[0])[:7], {"lead": [], "wait": [], "status": Counter(), "rows": []})
         m["lead"].append(lead)
-        m["status"][str(r.get("status") or "").split("-")[0].strip().lower()] += 1
+        status = str(r.get("status") or "").split("-")[0].strip().lower()
+        m["status"][status] += 1
+        m["rows"].append((str(r.get("state") or ""), lead, status))
         if r.get("days") is not None and not str(r.get("status") or "").lower().startswith("withdrawn"):
             m["wait"].append(int(r["days"]))
     if not newest:
@@ -182,13 +190,25 @@ def recruitment_months(rows) -> list[dict]:
         out.append({"month": month, "cases": len(d["lead"]), "certified": d["status"]["certified"],
                     "denied": d["status"]["denied"], "withdrawn": d["status"]["withdrawn"],
                     **{f"to_filing_p{p}": percentile(d["lead"], p) for p in (25, 50, 75)},
-                    "to_decision_p50": percentile(d["wait"], 50) if d["wait"] else None, "lead": d["lead"]})
+                    "to_decision_p50": percentile(d["wait"], 50) if d["wait"] else None, "rows": d["rows"]})
     return out
 
 
 def waits_doc(months: list[dict], as_of: str) -> dict:
-    """The same months as groups a person's own days are set beside: {month: [cases, days at each of MARKS]}."""
-    return {"asOf": as_of, "months": {m["month"]: [m["cases"], marks(m["lead"])] for m in months}}
+    """The newest of those months together, as the groups a case's own days are set beside: each worksite state with
+    enough cases, and "" for the whole country, as [cases, days at each of MARKS, certified, denied]."""
+    pooled = months[-WAITS_MONTHS:]
+    by: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for state, lead, status in (r for m in pooled for r in m["rows"]):
+        by[""].append((lead, status))
+        if STATE.fullmatch(state):
+            by[state].append((lead, status))
+
+    def group(cases: list[tuple[int, str]]) -> list:
+        ends = Counter(status for _, status in cases)
+        return [len(cases), marks([lead for lead, _ in cases]), ends["certified"], ends["denied"]]
+    return {"asOf": as_of, "from": pooled[0]["month"], "to": pooled[-1]["month"],
+            "groups": {k: group(v) for k, v in sorted(by.items()) if not k or len(v) >= STATE_MIN}}
 
 
 def write_months(db: Database, months: list[dict]) -> None:
@@ -214,7 +234,8 @@ def main() -> int:
         f"{doc['paperSpellings']:,} spellings; first step to filing median {first.get('p50')} days")
     log(f"recruitment months {len(months)}" + (f", {months[0]['month']} to {months[-1]['month']}" if months else ""))
     if args.dry_run:
-        log(json.dumps(waits_doc(months[-3:], doc["asOf"])))
+        if months:
+            log(json.dumps(waits_doc(months, doc["asOf"]))[:1500])
         log(json.dumps({k: doc[k] for k in ("steps", "leadBands")})[:600])
         return 0
     if not doc["cases"]:

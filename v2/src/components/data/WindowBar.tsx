@@ -88,7 +88,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
         </div>
         {first || last ? (
           <div className="flex justify-between gap-x-3 font-mono text-sm text-muted-foreground">
-            <span>{first}</span> <span>{last}</span>
+            <span>{first}</span> <span className="text-right">{last}</span>
           </div>
         ) : null}
       </div>
