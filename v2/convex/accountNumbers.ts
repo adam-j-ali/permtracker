@@ -61,7 +61,7 @@ const rowValidator = v.object({
   /** The decision the case itself holds for a receipt. */
   decided: v.union(v.object({ grp: v.union(v.literal("approved"), v.literal("denied")), day: v.string() }), v.null()),
   /** A visa number's status, as the person last saw it on State's page. */
-  visa: v.union(v.object({ status: visaStatusKeyValidator, kind: visaKindValidator, changedOn: v.string() }), v.null()),
+  visa: v.union(v.object({ status: visaStatusKeyValidator, kind: visaKindValidator, changedOn: v.string(), checkedOn: v.string() }), v.null()),
   /** Whether a change is emailed; "none" for a number no email can follow. */
   email: v.union(v.literal("on"), v.literal("pending"), v.literal("off"), v.literal("none")),
   /** What switches its email: the case's watch, the receipt's box on the case, or its own follow. */
@@ -206,7 +206,7 @@ export const list = query({
         live: watched && c.liveStatus ? { status: c.liveStatus, since: c.liveStatusSeenAt ? easternDay(c.liveStatusSeenAt) : null } : null,
         watch,
         decided: c && field ? decidedOn(c, field) : null,
-        visa: visa ? { status: visa.status, kind: visa.kind, changedOn: visa.changedOn } : null,
+        visa: visa ? { status: visa.status, kind: visa.kind, changedOn: visa.changedOn, checkedOn: visa.checkedOn } : null,
         email: n.kind === "case" ? caseNumberAlert(c ?? {}, n.value, mail) : (watch?.state ?? (receipt && field ? "off" : "none")),
         watched,
         receiptField: field,

@@ -167,7 +167,7 @@ function SettingsNumberRow({ row, list, read, browser, onRemoved }: { row: Accou
 function Standing({ row, read }: { row: AccountNumberRow; read: NumberStatusesPayload | "loading" | "failed" }) {
   if (row.kind === "visa") {
     return row.visa ? (
-      <VisaStatusChip status={row.visa.status} changedOn={row.visa.changedOn} today={readerToday()} className="text-sm" />
+      <VisaStatusChip status={row.visa.status} changedOn={row.visa.changedOn} checkedOn={row.visa.checkedOn} today={readerToday()} className="text-sm" />
     ) : (
       <span className="text-base">State shows its status only to you. Look on State&rsquo;s page, then save what it says on the case</span>
     );
