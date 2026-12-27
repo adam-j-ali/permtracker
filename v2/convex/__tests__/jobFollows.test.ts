@@ -438,7 +438,7 @@ describe("the email", () => {
     const t = createTestContext();
     const id = await follow(t);
     const last = Date.now() - 500;
-    for (const place of ["Reno, NV", "Austin, TX", "Boston, MA", "Denver, CO", "Miami, FL"]) job("Field Technician", { place, first: place.startsWith("Miami") ? last : undefined });
+    for (const place of ["Reno, NV", "Austin, TX 78701, United States", "Boston, MA", "Denver, CO", "Miami, FL"]) job("Field Technician", { place, first: place.startsWith("Miami") ? last : undefined });
     job("Controls Engineer");
     await run(t);
     const { subject, text, html } = sends[0]!;
@@ -449,7 +449,7 @@ describe("the email", () => {
     const link = (title: string) => text.split("\n")[text.split("\n").findIndex((l) => l.startsWith(title)) + 1];
     expect(link("Field Technician")).toMatch(/#jobs-h$/);
     expect(link("Controls Engineer")).toBe(`https://jobs.example/${made}`);
-    expect(html).toContain("and 2 more places");
+    expect(html).toMatch(/Denver, CO and 2 more places · Posted [A-Z][a-z]{2}\u00a0\d/);
     // Told through the newest of all its postings, so none of them comes back as news.
     expect((await t.run((ctx) => ctx.db.get(id)))!.caseToldThrough).toBeGreaterThanOrEqual(last);
   });

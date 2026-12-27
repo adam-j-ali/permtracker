@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { openJobsSql, parseOpenJobs, placeLinks, placeNote, type OpenJobsFilters } from "@/lib/openJobs";
-import type { JobPlace } from "@convex/lib/jobMatch";
+import { jobPlaces, shortPlace, type JobPlace } from "@convex/lib/jobMatch";
 
 /**
  * The finder's open jobs, over the table the ingest makes: read from its own index, never a job that's closed, old or
@@ -139,6 +139,31 @@ describe("what the open jobs view shows", () => {
     expect(first.total).toBe(31);
     expect(first.jobs.map((j) => j.title)).toEqual(["Field Technician", ...Array.from({ length: 9 }, (_, i) => `Technician ${10 + i}`)]);
     expect(second.jobs[0]!.title).toBe("Technician 19");
+  });
+
+  it("prints a place by its short name, and leaves one abroad, or one that is only the country, as it was", () => {
+    const short: [string, string][] = [
+      ["Chicago, IL 60607, United States", "Chicago, IL"],
+      ["Cupertino, CA 95125", "Cupertino, CA"],
+      ["Sunnyvale, CA, US", "Sunnyvale, CA"],
+      ["Reston,Virginia,United States", "Reston, Virginia"],
+      ["Tampa, Florida, United States; Tampa, Florida; Boston, MA;", "Tampa, Florida; Boston, MA"],
+      ["New York, New York, United States, Stamford, Connecticut, United States", "New York, New York, Stamford, Connecticut"],
+      ["Austin, TX, United States; Toronto, Ontario, Canada; Denver, CO, United States (hybrid)", "Austin, TX; Toronto, Ontario, Canada; Denver, CO (hybrid)"],
+    ];
+    expect(short.map(([printed]) => shortPlace(printed))).toEqual(short.map(([, name]) => name));
+    const whole = ["United States", "USA", "Remote, United States", "Remote - US", "Remote, US (Remote)", "Southeast - United States", "Toulouse, 31", "Monterrey, NL 64640, Mexico", "Leusden, UT 3833LB, Netherlands", "Tbilisi, Georgia"];
+    expect(whole.map(shortPlace)).toEqual(whole);
+  });
+
+  it("keeps a link for each posting whose place becomes the same", () => {
+    const row = (place: string, url: string) => ({ place, url, states: ",IL,", us: 1 });
+    const places = jobPlaces(JSON.stringify([row("Chicago, IL 60607, United States", "https://jobs.example/2"), row("Chicago, IL", "https://jobs.example/1"), { ...row("", "https://jobs.example/3"), place: null }]));
+    expect(placeLinks(places)).toEqual([
+      { name: "Place not given", url: "https://jobs.example/3" },
+      { name: "Chicago, IL", url: "https://jobs.example/1" },
+      { name: "Chicago, IL, posting 2", url: "https://jobs.example/2" },
+    ]);
   });
 
   it("tells two postings in one place apart, and says when a place doesn't settle its state", () => {
