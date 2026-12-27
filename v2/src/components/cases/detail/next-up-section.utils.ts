@@ -47,6 +47,7 @@ import type { SectionName } from "@/hooks/useSectionState";
 import { afterVisa } from "@/lib/afterVisa";
 import type { NvcOwnDay } from "@/lib/nvcOwnDay";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
+import { filingWindowShut } from "@/lib/cases/dateRules";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
 
@@ -435,7 +436,10 @@ function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextActi
   // Filing window check (30-day quiet period)
   const filingWindow = calculateFilingWindowFromCase(buildFilingWindowInput(caseData));
   if (filingWindow) {
-    const daysUntilOpens = calculateDaysUntil(getReadyToFileDate(buildFilingWindowInput(caseData)) ?? filingWindow.opens, easternDay());
+    const ready = getReadyToFileDate(buildFilingWindowInput(caseData)) ?? filingWindow.opens;
+    const shut = filingWindowShut(filingWindow, ready, easternDay());
+    if (shut) return { action: "Plan the next step", description: shut, icon: createElement(AlertTriangle, { className: "h-5 w-5" }), urgency: "overdue" };
+    const daysUntilOpens = calculateDaysUntil(ready, easternDay());
     if (daysUntilOpens > 0) {
       return {
         action: "Wait for filing window",

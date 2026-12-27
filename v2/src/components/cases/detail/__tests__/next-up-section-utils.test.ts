@@ -196,6 +196,33 @@ describe("calculateNextAction", () => {
     expect(result!.action).toBe("File ETA 9089");
   });
 
+  // Python: date(2025, 2, 15) + timedelta(180) == date(2025, 8, 14), the last day a filing on this recruitment is taken.
+  it("still says to file on the window's last day, and says what it takes once the window has closed", () => {
+    const ready = { ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089" as const };
+    vi.setSystemTime(new Date("2025-08-14T16:00:00Z"));
+    expect(calculateNextAction(ready)!.action).toBe("File ETA 9089");
+    vi.setSystemTime(new Date("2025-08-15T16:00:00Z"));
+    expect(calculateNextAction(ready)).toMatchObject({
+      action: "Plan the next step",
+      description: "The filing window closed August 14, 2025. If the ETA 9089 went in by then, add its filing day. If not, the case needs new recruitment.",
+      urgency: "overdue",
+    });
+  });
+
+  it("asks for a new wage determination when recruitment never began inside the expired one", () => {
+    const outside = { ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089" as const, pwdDeterminationDate: "2025-02-20", pwdExpirationDate: "2025-05-21" };
+    expect(calculateNextAction(outside)!.description).toBe(
+      "The filing window closed May 21, 2025. If the ETA 9089 went in by then, add its filing day. If not, the case needs a new wage determination.",
+    );
+  });
+
+  it("never sends a case to file whose quiet period outlasts its window", () => {
+    // The last ad ran 156 days after the first step: 30 more is past the 180th day.
+    const late = { ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089" as const, sundayAdSecondDate: "2025-07-20", sundayAdFirstDate: "2025-07-13" };
+    vi.setSystemTime(new Date("2025-08-01T16:00:00Z"));
+    expect(calculateNextAction(late)).toMatchObject({ action: "Plan the next step", description: expect.stringMatching(/^The ETA 9089 could go in from August 19, 2025, and its filing window closes August 14, 2025, so the case needs new recruitment\.$/) });
+  });
+
   // I-140 stage
   it("returns 'File I-140' when in i140 stage", () => {
     const result = calculateNextAction({

@@ -40,7 +40,7 @@ export function WindowCard({ ws, title, to, stageColor, startDate, endDate, hint
           {"use" in ws ? (
             <WindowGauge use={ws.use} to={to} />
           ) : (
-            <div className="win-hero">
+            <div>
               {"days" in ws ? (
                 <>
                   <div>
@@ -54,7 +54,8 @@ export function WindowCard({ ws, title, to, stageColor, startDate, endDate, hint
               )}
             </div>
           )}{" "}
-          <p className="win-dates">{`${day(startDate)} to ${day(endDate)}`}</p>
+          {/* A window whose quiet period outlasts it never opens, so it has no first day to say. */}
+          {startDate && endDate && startDate <= endDate ? <p className="win-dates">{`${day(startDate)} to ${day(endDate)}`}</p> : null}
         </div>
       </div>
     </div>
