@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { STOP, bandCards, stopAnswer } from "../EverythingBand";
+import { STOP } from "@/lib/roadStops";
+import { bandCards, stopAnswer } from "../EverythingBand";
 import { readTrend } from "@/lib/figureTrend";
 import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
 
