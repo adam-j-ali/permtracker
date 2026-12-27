@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_i485_inventory as inv  # noqa: E402
 import lib_warn  # noqa: E402
+from lib_db import PAGES_CHANGED_ENV  # noqa: E402
 from lib_sqlite_shim import SqliteTurso  # noqa: E402
 
 FAILED: list[str] = []
@@ -54,14 +55,14 @@ def a_changed_load_says_so() -> None:
     db.execute("INSERT INTO i485_inventory VALUES ('2026-10-05', 'China', 'EB3', 'awaiting', '2024', 2, 4, 0)")
     with tempfile.TemporaryDirectory() as tmp:
         flag = os.path.join(tmp, "changed")
-        os.environ["I485_CHANGED"] = flag
+        os.environ[PAGES_CHANGED_ENV] = flag
         try:
             before = inv.table_fingerprint(db)
             check("a run that stored nothing new says nothing", (inv.note_if_changed(db, before), os.path.exists(flag)),
                   (False, False))
             db.execute("INSERT INTO i485_inventory VALUES ('2026-11-09', 'China', 'EB3', 'awaiting', '2024', 2, 6, 0)")
             check("a new release is a change, written where the runner reads it",
-                  (inv.note_if_changed(db, before), open(flag).read().strip()), (True, "changed"))
+                  (inv.note_if_changed(db, before), open(flag).read().strip()), (True, "the I-485 inventory"))
             before = inv.table_fingerprint(db)
             db.execute("UPDATE i485_inventory SET count = 7 WHERE as_of = '2026-11-09'")
             check("so is a corrected count in a release already held", inv.note_if_changed(db, before), True)
@@ -72,7 +73,7 @@ def a_changed_load_says_so() -> None:
             check("a file corrected later keeps the day its count first came out", inv.posted_days(db),
                   {"2026-11-09": "2026-12-01", "2026-10-05": "2026-10-26"})
         finally:
-            os.environ.pop("I485_CHANGED", None)
+            os.environ.pop(PAGES_CHANGED_ENV, None)
 
 
 def a_short_file_is_marked() -> None:

@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import os
 import pathlib
 import re
 import sys
@@ -36,7 +35,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_gov_data import USCIS_CRAWL_DELAY_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
-from lib_db import Database, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, note_pages_changed, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
 
 # The full listing, not the landing page: the bare data page shows only the ten
 # newest items, and the quarterly performance files can push every monthly
@@ -359,14 +358,12 @@ def table_fingerprint(db: Database) -> tuple:
 
 
 def note_if_changed(db: Database, before: tuple) -> bool:
-    """Write "changed" to the file $I485_CHANGED names when the table moved, so the runner expires the inventory's pages
-    (/api/revalidate-i485) only after a load that changed what they print (Dec 2 2026: the November release sat in the
-    table for hours while the queue position page printed October's)."""
+    """Tell the job when the table moved, so it expires the inventory's pages (/api/revalidate-i485) only after a load
+    that changed what they print (Dec 2 2026: the November release sat in the table for hours while the queue position
+    page printed October's)."""
     changed = table_fingerprint(db) != before
-    target = os.environ.get("I485_CHANGED")
-    if changed and target:
-        with open(target, "a", encoding="utf-8") as f:
-            f.write("changed\n")
+    if changed:
+        note_pages_changed("the I-485 inventory")
     return changed
 
 
