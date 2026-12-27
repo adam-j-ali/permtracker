@@ -1,7 +1,7 @@
 /**
- * Which open jobs a typed title and a picked state keep, in SQL over `job_openings`: one rule for the sponsor finder's
- * open jobs (src/lib/openJobs.ts) and the emails about an employer's new jobs (convex/jobFollows.ts), so a follow is
- * told about the jobs the same words find on the site.
+ * Which open jobs a typed title and a picked state keep, and which rows are one job, in SQL over `job_openings`: one rule
+ * for the sponsor finder's open jobs (src/lib/openJobs.ts), an employer's page (src/lib/db/jobOpenings.ts) and the emails
+ * about its new jobs (convex/jobFollows.ts), so a follow is told about the jobs the same words find on the site.
  */
 import { LIKE_ESCAPE, likeContains } from "../../src/lib/db/like";
 
@@ -13,6 +13,28 @@ export interface SqlPart {
   sql: string;
   args: string[];
 }
+
+/**
+ * ONE POSTING IN SEVERAL PLACES IS ONE JOB. A list holds it once for each place, with the same title, put up the same day.
+ * The same title put up on another day is another opening. These are the columns that make rows of `job_openings o` one
+ * job, and that job's places, each with its own posting.
+ */
+export const ONE_JOB = "o.posted, o.title, o.system, o.board, o.sponsor";
+export const JOB_PLACES = "json_group_array(json_object('place', o.place, 'url', o.url, 'states', o.states, 'us', o.us)) AS places";
+
+export interface JobPlace {
+  /** The place as the posting prints it. */
+  place: string | null;
+  url: string;
+  /** The states and "remote" it names, as ",TX,remote,". */
+  states: string;
+  /** 1 in the United States, 0 abroad, null when the posting doesn't settle it. */
+  us: number | null;
+}
+
+/** Those places by name. Sorted here: the database server refuses an ORDER BY inside json_group_array. */
+export const jobPlaces = (cell: unknown): JobPlace[] =>
+  (JSON.parse(String(cell)) as JobPlace[]).sort((a, b) => (a.place ?? "").localeCompare(b.place ?? "") || a.url.localeCompare(b.url));
 
 /** A title with its slashes, brackets, hyphens and commas as spaces, so every word in it follows one. */
 const TITLE_WORDS = "' ' || replace(replace(replace(replace(replace(title, '/', ' '), '(', ' '), '-', ' '), ',', ' '), '&', ' ')";
@@ -36,6 +58,8 @@ export const SAYS_SPONSOR = {
   no: "Says it doesn't sponsor visas",
   unsaid: "Doesn't say plainly if it sponsors",
 } as const;
+/** Said once for a list that prints that line only where a posting says something. */
+export const NO_SPONSOR_LINE = "A job with no line about sponsorship has a posting that doesn't say plainly either way.";
 
 /** A mark in the job's own list of places: a state's code, or "remote". */
 export const placeMatches = (mark: string): SqlPart => ({ sql: `states LIKE ? ${LIKE_ESCAPE}`, args: [likeContains(`,${mark},`)] });

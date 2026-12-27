@@ -248,7 +248,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
  * its own cases, a bulletin month by whether it's the newest bulletin, and
  * the H-1B rankings by a doc too large for every page to read, and the
  * reviews page by its newest review, which every other page would wait on if the
- * layout read it; the layout can't know any of them from the address.
+ * layout read it, and the sponsor finder's open jobs by the day their lists were
+ * read; the layout can't know any of them from the address.
  */
 export const OWN_DATE: ReadonlySet<string> = new Set([
   "/perm-employers/[slug]",
@@ -260,6 +261,7 @@ export const OWN_DATE: ReadonlySet<string> = new Set([
   "/h1b-cap-exempt-employers",
   "/reviews",
   "/perm-updates/[day]",
+  "/sponsor-finder",
 ]);
 
 /** Pages whose own heading states the date their text took effect: the breadcrumb prints no second one

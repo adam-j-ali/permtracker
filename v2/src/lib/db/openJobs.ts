@@ -2,6 +2,7 @@ import "server-only";
 
 import { openJobsSql, type OpenJobsFilters, type Says } from "@/lib/openJobs";
 import { withheldBySlug } from "@/lib/privacy/withheld";
+import { jobPlaces, type JobPlace } from "@convex/lib/jobMatch";
 
 import { rows } from "./client";
 
@@ -15,15 +16,9 @@ export interface OpenJobEmployer {
 
 export interface OpenJob {
   title: string;
-  /** The place as the posting prints it. */
-  place: string | null;
-  /** State codes the place names; none when it doesn't make one clear. */
-  states: string[];
-  remote: boolean;
-  /** Whether the place is in the United States: null when the posting doesn't settle it. */
-  us: boolean | null;
+  /** Where it's open, each with its own posting. */
+  places: JobPlace[];
   posted: string | null;
-  url: string;
   says: Says;
   readDay: string;
   employer: OpenJobEmployer;
@@ -35,8 +30,8 @@ export interface OpenJobs {
   employers: number;
   /** How many jobs each answer on sponsorship would leave, with the title and place as chosen. */
   bySays: Record<Says, number>;
-  /** The oldest and newest day the lists behind these jobs were read. */
-  read: { from: string; to: string } | null;
+  /** The newest day a list behind these jobs was read. A job on a list read earlier says its own. */
+  read: string | null;
 }
 
 const text = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
@@ -71,7 +66,7 @@ export async function openJobs(f: OpenJobsFilters, today: string): Promise<OpenJ
     const [counts, page] = await Promise.all([rows<Record<string, unknown>>(q.counts, q.countArgs), rows<Record<string, unknown>>(q.page, q.pageArgs)]);
     const bySays: Record<Says, number> = { yes: 0, no: 0, unsaid: 0 };
     const hiring = new Set<string>();
-    const days: string[] = [];
+    let read: string | null = null;
     for (const r of counts) {
       const employer = employers.get(`${r.system}/${r.board}`);
       if (!employer) continue;
@@ -81,29 +76,22 @@ export async function openJobs(f: OpenJobsFilters, today: string): Promise<OpenJ
       for (const k of ["yes", "no", "unsaid"] as const) bySays[k] += here[k];
       if (f.says && here[f.says] === 0) continue;
       hiring.add(employer.slug);
-      days.push(String(r.oldest), String(r.newest));
+      const newest = String(r.newest);
+      if (read === null || newest > read) read = newest;
     }
-    days.sort();
     return {
       total: f.says ? bySays[f.says] : bySays.yes + bySays.no + bySays.unsaid,
       employers: hiring.size,
       bySays,
-      read: days.length ? { from: days[0]!, to: days.at(-1)! } : null,
-      jobs: page.map((r) => {
-        const marks = String(r.states).split(",").filter(Boolean);
-        return {
-          title: String(r.title),
-          place: text(r.place),
-          states: marks.filter((m) => m !== "remote"),
-          remote: marks.includes("remote"),
-          us: r.us === null ? null : Number(r.us) === 1,
-          posted: text(r.posted),
-          url: String(r.url),
-          says: r.sponsor === "yes" || r.sponsor === "no" ? r.sponsor : "unsaid",
-          readDay: String(r.read_day),
-          employer: employers.get(`${r.system}/${r.board}`)!,
-        };
-      }),
+      read,
+      jobs: page.map((r) => ({
+        title: String(r.title),
+        places: jobPlaces(r.places),
+        posted: text(r.posted),
+        says: r.sponsor === "yes" || r.sponsor === "no" ? r.sponsor : "unsaid",
+        readDay: String(r.read_day),
+        employer: employers.get(`${r.system}/${r.board}`)!,
+      })),
     };
   } catch (e) {
     if (/no such (?:table|index)/i.test(String(e))) return null;
