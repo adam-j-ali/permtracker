@@ -193,7 +193,10 @@ describe("whose cases count", () => {
     const w = await world({ me: { ...NEW, cases: [asylum] }, older: { cases: [asylum] } });
     const got = await w.read();
     expect(got.cases.map((c) => c.facts)).toEqual([{ basis: "asylum", eadApprovalDate: "2025-08-01" }]);
-    expect(got.asylum).toEqual([{ person: 1, heldBy: [1], marks: [expect.any(String)], office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
+    const one = [expect.any(String)];
+    const two = [...one, ...one];
+    const factMarks = { filedToInterview: two, interviewToDecision: two, filedToDecision: two, office: one, outcome: one };
+    expect(got.asylum).toEqual([{ person: 1, heldBy: [1], factMarks, office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
     expect(JSON.stringify(got)).not.toContain("2026-06-06");
   });
 
@@ -207,7 +210,8 @@ describe("whose cases count", () => {
     await share(1, { i589FiledOn: "2025-01-01", asylumInterviewOn: "2025-01-31" });
     await share(2, { i589FiledOn: "2025-01-01", asylumInterviewOn: "2025-03-02" });
     const { asylum } = await w.read();
-    expect(asylum).toHaveLength(2);
+    // Each telling is its own row; the timeline that is the saved case is the same person.
+    expect(asylum).toHaveLength(3);
     expect(new Set(asylum.map((r) => r.person)).size).toBe(2);
     expect(asylum).toContainEqual(expect.objectContaining({ outcome: "referred", filedToInterview: 30, interviewToDecision: 10 }));
     expect(asylum).toContainEqual(expect.objectContaining({ filedToInterview: 60 }));
@@ -255,9 +259,10 @@ describe("whose cases count", () => {
     async function three() {
       const w = await world({ me: { ...NEW, cases: [claim(1)] }, other: { ...NEW, cases: [claim(5)] } });
       await share(w.t, "2026-03-05");
-      const marks = async () => (await w.read()).asylum.map((r) => r.marks as string[]).flat().sort();
+      const marks = async () => [...new Set((await w.read()).asylum.flatMap((r) => Object.values(r.factMarks as Record<string, string[]>).flat()))].sort();
       const before = await marks();
-      expect(new Set(before).size).toBe(3);
+      // Two facts from each of the three: the filing day and the interview's.
+      expect(before).toHaveLength(6);
       for (const m of before) expect(m).toMatch(/^[0-9a-f]{16}$/);
       /** The marks gone since, once somebody did this; everybody else's stay. */
       const gone = async () => {
@@ -271,37 +276,37 @@ describe("whose cases count", () => {
     it("when its owner switches counting off", async () => {
       const w = await three();
       await w.as("me").mutation(api.users.setCountCaseDates, { on: false });
-      expect(await w.gone()).toHaveLength(1);
+      expect(await w.gone()).toHaveLength(2);
     });
 
     it("when the case is deleted", async () => {
       const w = await three();
       await w.as("me").mutation(api.cases.remove, { id: w.myCase });
-      expect(await w.gone()).toHaveLength(1);
+      expect(await w.gone()).toHaveLength(2);
     });
 
     it("when the account is deleted, from the day it's asked for", async () => {
       const w = await three();
       await w.as("me").mutation(api.users.requestAccountDeletion, {});
-      expect(await w.gone()).toHaveLength(1);
+      expect(await w.gone()).toHaveLength(2);
     });
 
     it("when a shared timeline is taken back", async () => {
       const w = await three();
       expect(await w.t.mutation(internal.communityTimelines.remove, { editKeyHash: KEY })).toMatchObject({ ok: true });
-      expect(await w.gone()).toHaveLength(1);
+      expect(await w.gone()).toHaveLength(2);
     });
 
-    it("when a shared timeline is edited", async () => {
+    it("when a shared timeline's day is edited, that fact's mark alone", async () => {
       const w = await three();
       await share(w.t, "2026-03-06");
       expect(await w.gone()).toHaveLength(1);
     });
 
-    it("and not when a saved case's day is corrected, which waits for the next version", async () => {
+    it("when a saved case's day is corrected, that fact's mark alone, and none for an office added", async () => {
       const w = await three();
       await w.t.run((ctx) => ctx.db.patch(w.myCase, { asylumInterviewDate: "2025-02-20", asylumOffice: "newark" }));
-      expect(await w.gone()).toEqual([]);
+      expect(await w.gone()).toHaveLength(1);
     });
   });
 
