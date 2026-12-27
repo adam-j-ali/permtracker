@@ -2234,5 +2234,10 @@
     "drawing": "safe",
     "credit": "Drawing: PERM Tracker",
     "alt": "A blue safe with a dial"
+  },
+  "changelog/stay-signed-in-on-your-own-device": {
+    "drawing": "fingerprint",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A fingerprint scanner"
   }
 }
