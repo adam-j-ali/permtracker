@@ -7,7 +7,7 @@
  */
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
 import { PAGE_SIZE, PATH, PER_STEPS } from "@/lib/sponsorFinder";
-import { OPEN_FOR_DAYS, placeMatches, titleMatches } from "@convex/lib/jobMatch";
+import { JOB_PLACES, ONE_JOB, OPEN_FOR_DAYS, placeMatches, titleMatches, type JobPlace } from "@convex/lib/jobMatch";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 export const VIEW = "jobs";
@@ -63,14 +63,29 @@ export function openJobsHref(f: OpenJobsFilters, page = f.page): string {
   return `${PATH}?${q}${page > 1 || f.per !== null ? `#${LIST_ID}` : ""}`;
 }
 
+/** What the state filter goes by, for a place whose own words wouldn't tell a reader. */
+export const placeNote = (p: JobPlace): string | null => (p.states ? null : p.us === null ? "State and country not clear" : "State not clear");
+
+/** A job's places as links' names. Two postings in one place are told apart by a number: "Austin, TX" and "Austin, TX, posting 2". */
+export function placeLinks(places: readonly JobPlace[]): { name: string; url: string }[] {
+  const seen = new Map<string, number>();
+  return places.map((p) => {
+    const name = p.place ?? placeNote(p) ?? "Place not given";
+    const nth = (seen.get(name) ?? 0) + 1;
+    seen.set(name, nth);
+    return { name: nth > 1 ? `${name}, posting ${nth}` : name, url: p.url };
+  });
+}
+
 const SAYS_SQL: Record<Says, string> = { yes: "sponsor = 'yes'", no: "sponsor = 'no'", unsaid: "sponsor IS NULL" };
 // Only this index: it holds the open jobs alone, in this order, with every column a filter asks about.
-const OPEN = "FROM job_openings INDEXED BY job_openings_open WHERE open = 1 AND us IS NOT 0 AND read_day >= ?";
-const ORDER = "posted DESC, title, system, board, job_id";
+const OPEN = "FROM job_openings AS o INDEXED BY job_openings_open WHERE open = 1 AND us IS NOT 0 AND read_day >= ?";
+const ORDER = "o.posted DESC, o.title, o.system, o.board, o.sponsor";
 
 /**
- * `counts`: one row a job list, over the title and the place, so each answer on sponsorship shows how many it would
- * leave. `page`: one page of the jobs on the lists named by its second-to-last three arguments' JSON ("system/board").
+ * `counts`: one row a job list, over the title and the place, so each answer on sponsorship shows how many jobs it would
+ * leave. `page`: one page of the jobs on the lists named by its second-to-last three arguments' JSON ("system/board"):
+ * the page's jobs are found in the index, then each one's places are read.
  */
 export function openJobsSql(f: OpenJobsFilters, today: string, lists: readonly string[]): {
   counts: string;
@@ -93,11 +108,11 @@ export function openJobsSql(f: OpenJobsFilters, today: string, lists: readonly s
   }
   const where = [OPEN, ...conds].join(" AND ");
   const size = f.per ?? PAGE_SIZE;
-  const keys = `SELECT system, board, job_id ${where}${f.says ? ` AND ${SAYS_SQL[f.says]}` : ""} AND system || '/' || board IN (SELECT value FROM json_each(?)) ORDER BY ${ORDER} LIMIT ? OFFSET ?`;
+  const jobs = `SELECT system, board, json_group_array(job_id) AS ids ${where}${f.says ? ` AND ${SAYS_SQL[f.says]}` : ""} AND system || '/' || board IN (SELECT value FROM json_each(?)) GROUP BY ${ONE_JOB} ORDER BY ${ORDER} LIMIT ? OFFSET ?`;
   return {
-    counts: `SELECT system, board, COUNT(*) AS n, SUM(sponsor = 'yes') AS yes, SUM(sponsor = 'no') AS no, MIN(read_day) AS oldest, MAX(read_day) AS newest ${where} GROUP BY system, board`,
+    counts: `SELECT system, board, COUNT(*) AS n, SUM(sponsor = 'yes') AS yes, SUM(sponsor = 'no') AS no, MAX(newest) AS newest FROM (SELECT system, board, sponsor, MAX(read_day) AS newest ${where} GROUP BY ${ONE_JOB}) GROUP BY system, board`,
     countArgs: args,
-    page: `SELECT system, board, title, place, states, us, posted, url, sponsor, read_day FROM job_openings JOIN (${keys}) USING (system, board, job_id) ORDER BY ${ORDER}`,
+    page: `SELECT o.system, o.board, o.title, o.posted, o.sponsor, MIN(o.read_day) AS read_day, ${JOB_PLACES} FROM (${jobs}) j CROSS JOIN json_each(j.ids) i CROSS JOIN job_openings o ON o.system = j.system AND o.board = j.board AND o.job_id = i.value GROUP BY ${ONE_JOB} ORDER BY ${ORDER}`,
     pageArgs: [...args, JSON.stringify(lists), size, (f.page - 1) * size],
   };
 }

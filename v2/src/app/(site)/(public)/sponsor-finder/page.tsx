@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { OpenJobsView } from "./OpenJobsView";
 import { ResultPages } from "./ResultPages";
-import { FinderViews, SPONSOR_FINDER_FRAME, SponsorFinderHead } from "./SponsorFinderShell";
+import { FinderViews, SponsorFinderFrame, SponsorFinderHead } from "./SponsorFinderShell";
 import Link from "next/link";
 
 import { shortDate } from "@convex/lib/months";
@@ -19,6 +19,7 @@ import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE, entityHref } from "@/lib/
 import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
 import { SECTOR_GROUPS } from "@/lib/naicsSectors";
 import { isJobsView, parseOpenJobs } from "@/lib/openJobs";
+import { changed } from "@/lib/pageDates";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { isScheduleA } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
@@ -246,8 +247,7 @@ export default async function SponsorFinderPage({
   const mostFiled = Math.max(0, ...(found?.rows ?? []).map((r) => r.filed));
 
   return (
-    <div className={SPONSOR_FINDER_FRAME}>
-      <div className="pt-10 sm:pt-12" />
+    <SponsorFinderFrame date={changed(PATH)}>
       <SponsorFinderHead />{" "}
       {openJobs ? <FinderViews on="employers" /> : null}
 
@@ -517,6 +517,6 @@ export default async function SponsorFinderPage({
       </FinePrint>{" "}
       <GuideNext slug="green-card-sponsors-for-your-job">{"How to find green card sponsors for your job"}</GuideNext>{" "}
       <DataProvenance datasets={["perm-cases", "perm-case-status", "entities", "lca-disclosure"]} />
-    </div>
+    </SponsorFinderFrame>
   );
 }

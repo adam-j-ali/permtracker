@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { choiceVariants } from "@/components/ui/choice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -14,7 +15,16 @@ import { PATH } from "@/lib/sponsorFinder";
  * all of it, so a tap on a link here, or a submitted search, shows this page's outline at once: a
  * reader sees the page taking shape, never a blank wait.
  */
-export const SPONSOR_FINDER_FRAME = "mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16";
+
+/** Under the breadcrumb bar with the view's own day. The outline has no day to say yet, so it keeps the bar's height. */
+export function SponsorFinderFrame({ date, children }: { date?: string; children: ReactNode }) {
+  return (
+    <>
+      {date ? <SiteBreadcrumbs date={date} /> : <div className="h-14" />}{" "}
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">{children}</div>
+    </>
+  );
+}
 
 /** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. `children`: what a view says in place of the line under the title. */
 export function SponsorFinderHead({ loading = false, children }: { loading?: boolean; children?: ReactNode } = {}) {
@@ -57,8 +67,7 @@ function Field() {
 
 export function SponsorFinderLoading() {
   return (
-    <div className={SPONSOR_FINDER_FRAME}>
-      <div className="pt-10 sm:pt-12" />
+    <SponsorFinderFrame>
       <SponsorFinderHead loading />{" "}
       <div role="status" aria-label="Finding sponsors" className="mt-8 object p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
@@ -82,6 +91,6 @@ export function SponsorFinderLoading() {
           <Skeleton key={i} className="h-16" />
         ))}
       </div>
-    </div>
+    </SponsorFinderFrame>
   );
 }
