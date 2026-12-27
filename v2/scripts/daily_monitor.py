@@ -307,7 +307,8 @@ def github_verdict(runs: list[dict], names: dict[str, str], newest: dict[str, di
     failing_newest = {n for n, r in newest.items() if r and r.get("conclusion") in FAILED_CONCLUSIONS}
     lines, statuses = [], []
     still = 0
-    for name in sorted(set(by) | failing_newest):
+    # The ones still failing first: they're what the section is about.
+    for name in sorted(set(by) | failing_newest, key=lambda n: (n not in failing_newest, n)):
         w = by.get(name)
         if name in newest:
             failing = name in failing_newest
@@ -1789,8 +1790,8 @@ def sentry_section() -> dict:
 
 def sentry_verdict(issues: list[dict], back: list[dict], redraws: list[dict] | None = None) -> dict:
     lines = [f"{i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in issues[:8]]
-    lines += [f"BACK {i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in back[:8]]
-    lines += [f"A page kept its old copy, {i.get('shortId')}: {str(i.get('title'))[:90]} (last {i.get('lastSeen')})" for i in (redraws or [])[:8]]
+    lines += [f"Seen again, {i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in back[:8]]
+    lines += [f"A page kept its old copy, {i.get('shortId')}: {str(i.get('title'))[:90]} (last {et_time(i.get('lastSeen'))})" for i in (redraws or [])[:8]]
     summary = f"{len(issues)} new issue{'s' if len(issues) != 1 else ''} in 24 h"
     if back:
         summary += f", {len(back)} resolved earlier and seen again"
@@ -2189,14 +2190,23 @@ def alarm_event_lines(doc: dict, warns: list[str], lines: list[str]) -> None:
                      "wouldn't show here")
         return
     twice = {e.get("key") for e in events if e.get("route") == "alarm.job-twice"}
-    for e in events:
+    streaks: list[list[dict]] = []      # failed runs with none that passed between them: one ends as the next starts
+    for e in sorted(events, key=lambda e: (str(e.get("key") or ""), float(e.get("at") or 0))):
         if e.get("route") != "alarm.job-once" or e.get("key") in twice:
             continue
-        unit = str(e.get("key") or "").removeprefix("unit:")
-        at = dt.datetime.fromtimestamp(float(e.get("at") or 0), ET).strftime("%-I:%M %p %a")
-        after = (f", and its next run passed by {dt.datetime.fromtimestamp(float(e['over']), ET).strftime('%-I:%M %p')}"
-                 if e.get("over") else ", and it hasn't run cleanly since")
-        routed("alarm.job-once", f"{unit} failed one run at {at}{after}", warns, lines)
+        last = streaks[-1][-1] if streaks else {}
+        if last.get("key") == e.get("key") and last.get("over") is not None and float(last["over"]) == float(e.get("at") or 0):
+            streaks[-1].append(e)
+        else:
+            streaks.append([e])
+    for runs in streaks:
+        unit = str(runs[0].get("key") or "").removeprefix("unit:")
+        at = dt.datetime.fromtimestamp(float(runs[0].get("at") or 0), ET).strftime("%-I:%M %p %a")
+        over = runs[-1].get("over")
+        failed = f"failed one run at {at}" if len(runs) == 1 else f"failed {len(runs)} runs in a row from {at}"
+        after = (f", and its next run passed by {dt.datetime.fromtimestamp(float(over), ET).strftime('%-I:%M %p')}"
+                 if over else ", and it hasn't run cleanly since")
+        routed("alarm.job-once", f"{unit} {failed}{after}", warns, lines)
 
 
 def disk_forecast(hourly: list | None, now_ms: int) -> tuple[float, float, float] | None:
