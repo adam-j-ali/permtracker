@@ -5,7 +5,7 @@
 import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import type { FollowScope } from "../../src/lib/employerCaseMoves";
 import type { AlertSummary } from "./alertDelivery";
-import { formatInt, upperFirst } from "./format";
+import { formatInt, fullStop, upperFirst } from "./format";
 import { NO_SPONSOR_LINE, SAYS_SPONSOR } from "./jobMatch";
 import { filterWords, jobPlacesLine, jobsClosing, jobsFollowFooter, jobsLine, newJobs, type JobFilter, type NewJob } from "./jobsFollow";
 import { longDate, monthDay } from "./months";
@@ -82,7 +82,7 @@ export function newJobsMail(a: {
       prefsUrl: a.prefsUrl,
     },
     text: [
-      `${title}. ${line}`,
+      `${fullStop(title)} ${line}`,
       "",
       ...items.flatMap((i) => [`${i.title} (${i.place}${i.posted ? `, posted ${i.posted}` : ""}).${i.body ? ` ${i.body}` : ""}`, i.href, ""]),
       ...(rest > 0 ? [`${more}.`, ""] : []),
@@ -117,7 +117,7 @@ export function listLostMail(a: {
   return {
     subject: `We can't read the job list at ${a.name} any more`.slice(0, SUBJECT_MAX),
     mail: { preview: `${last} This follow has ended.`, title, line: a.name, tint: "sand", lines: [`${last} ${ended}`], button: go, why, prefsUrl: a.prefsUrl },
-    text: [`${title}: ${a.name}.`, "", `${last} ${ended}`, "", `${go.label}: ${go.href}`, "", why, `All your email settings: ${a.prefsUrl}`, "", "PERM Tracker", TEXT_LEGAL_LINE].join("\n"),
+    text: [fullStop(`${title}: ${a.name}`), "", `${last} ${ended}`, "", `${go.label}: ${go.href}`, "", why, `All your email settings: ${a.prefsUrl}`, "", "PERM Tracker", TEXT_LEGAL_LINE].join("\n"),
     summary: { title: a.name, line: "We can't read its job list any more, so this follow has ended", url: go.href, tone: "neutral" },
   };
 }

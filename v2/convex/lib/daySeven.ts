@@ -25,6 +25,7 @@ import { caseInSentence } from "./caseLabel";
 import { digestRoadsOf, type DigestRoadCase } from "./digestRoads";
 import type { DolLines } from "./dolCheck";
 import { dolPlaceLine } from "./dolPlace";
+import { fullStop } from "./format";
 import { deadlineRowName, type DigestRoadTrack } from "./digestHelpers";
 import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
 import { extractReminderDeadlines } from "./perm/deadlines";
@@ -98,8 +99,7 @@ const DOL_STEPS = new Set<string>(ROAD.slice(0, ROAD.findIndex((s) => s.id === "
 
 /** The first sentence of a planner step's own words: what happens on that step. */
 function firstSentence(text: string): string {
-  const first = text.split(". ")[0] ?? text;
-  return first.endsWith(".") ? first : `${first}.`;
+  return fullStop(text.split(". ")[0] ?? text);
 }
 
 /**
