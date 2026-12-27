@@ -1043,7 +1043,7 @@ export function k1StepStates(c: RoadCase): Partial<Record<K1StepId, RoadStepStat
   const petitionRefused = !child && refused(d("k1ApprovalDate"), d("k1DenialDate"));
   const cardRefused = refused(d("i485ApprovalDate"), d("i485DenialDate"));
   const card = !cardRefused && (!!d("i485ApprovalDate") || !!d("cardProducedDate") || !!d("cardReceivedDate"));
-  const applied = card || cardRefused || has("i485ReceiptNumber") || !!d("i485FilingDate");
+  const applied = card || cardRefused || has("i485ReceiptNumber") || !!d("i485FilingDate") || !!d("i485ReceiptDate");
   const wedding = applied || !!d("k1MarriageDate");
   const entry = wedding || !!d("k1EntryDate");
   const visa = entry || !!d("k1VisaIssuedDate");

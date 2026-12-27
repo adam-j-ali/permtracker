@@ -31,6 +31,10 @@ describe("the K-1 road's steps", () => {
     expect(states({ k1VisaIssuedDate: "2026-09-10" })).toMatchObject({ k1Visa: "done", k1Entry: "now" });
     expect(states(entered)).toMatchObject({ k1Entry: "done", k1Wedding: "now", k1GreenCard: "ahead" });
     expect(states({ ...entered, k1MarriageDate: "2026-12-01" })).toMatchObject({ k1Wedding: "done", k1GreenCard: "now" });
+    // The day USCIS received the I-485 says it was filed, as its number or its filing day does.
+    for (const filed of [{ i485FilingDate: "2027-01-05" }, { i485ReceiptDate: "2027-01-05" }, { i485ReceiptNumber: "IOE0000000004" }]) {
+      expect(states({ ...entered, ...filed }), JSON.stringify(filed)).toMatchObject({ k1Wedding: "done", k1GreenCard: "now" });
+    }
     expect(states({ cardReceivedDate: "2027-09-01" })).toMatchObject({ k1Wedding: "done", k1GreenCard: "done" });
   });
 
