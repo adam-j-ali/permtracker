@@ -43,8 +43,9 @@ const WORDS = {
   },
   own: {
     question: "This job needs a bachelor's degree or higher",
-    about: "They can be a job fair, a job website or a campus visit. Your law firm can tell you which ones your employer used.",
-    journal: "An ad in a professional journal can sometimes take the place of the second Sunday ad: that's on the Sunday ads page.",
+    about: `Then your employer takes ${ADDITIONAL_STEPS_REQUIRED} extra steps to look for workers, such as a job fair or a job website. Your law firm knows which ones.`,
+    // Offered where that ad is asked for, on the Sunday ads page.
+    journal: null,
     named: (n: number) => `${n} of ${ADDITIONAL_STEPS_REQUIRED} chosen`,
     rule: `The rule asks for ${ADDITIONAL_STEPS_REQUIRED} different ones.`,
     one: "Step",
@@ -105,7 +106,7 @@ export function ProfessionalQuestion() {
       </div>
       <p className="text-sm text-muted-foreground mb-4">
         {words.about}
-        {professional && !secondAdInJournal(formData) ? ` ${words.journal}` : null}
+        {words.journal && professional && !secondAdInJournal(formData) ? ` ${words.journal}` : null}
       </p>
     </>
   );

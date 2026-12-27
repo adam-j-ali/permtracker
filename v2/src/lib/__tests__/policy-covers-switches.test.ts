@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { CASE_LIST_CONTEXT_OPEN } from "@/lib/ai/pageForAssistant";
@@ -166,8 +165,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("the day the Department of Labor's appeals board (BALCA) decided", "the day the appeals board decided counts as", 1700),
   },
   {
-    name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",
-    on: JOB_LEVEL_QUESTIONS_OPEN,
+    name: "the job's code, its state, and the wage level and prevailing wage, asked on a person's own PERM case",
+    on: true,
     heading: "Case Data",
     says: passage("For a PERM case: the job's code and the state where the job is, if you enter them", "and the level it's likely to get"),
   },

@@ -28,7 +28,7 @@ import {
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
-import { DolRecordFill } from "@/components/forms/DolRecordFill";
+import { DolRecordFill, type FillField } from "@/components/forms/DolRecordFill";
 import { SupervisedRecruitmentFields } from "./DolReviewFields";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -456,7 +456,7 @@ export function ETA9089Section(props: ETA9089SectionProps) {
               <DolRecordFill
                 number={values.eta9089CaseNumber}
                 values={values as Record<string, unknown>}
-                onFill={(field, value) => onChange?.(field as keyof CaseFormData, value)}
+                onFill={onChange as FillField}
               />
             </div>
           ) : (

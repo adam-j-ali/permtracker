@@ -26,7 +26,7 @@ describe("Add to my cases, from a public case page", () => {
 
   it("gives an issued wage request its determination day and the central rule's expiration", () => {
     const f = dolCarriedFields({ caseNumber: "P-100-26076-707795", filed: "2026-03-17", decided: "2026-06-24", outcome: "DETERMINATION ISSUED", level: "IV", wage: 238285 });
-    expect(f).toMatchObject({ pwdCaseNumber: "P-100-26076-707795", pwdFilingDate: "2026-03-17", pwdDeterminationDate: "2026-06-24", pwdWageLevel: "IV", pwdWageAmount: 238285 });
+    expect(f).toMatchObject({ pwdCaseNumber: "P-100-26076-707795", pwdFilingDate: "2026-03-17", pwdDeterminationDate: "2026-06-24", pwdWageLevel: "Level IV", pwdWageAmount: 238285 });
     expect(f.pwdExpirationDate).toBe(calculatePWDExpiration("2026-06-24"));
     // Still in process: filed only.
     expect(dolCarriedFields({ caseNumber: "P-100-26324-376560", filed: "2026-11-20", outcome: "IN PROCESS" })).toEqual({ pwdCaseNumber: "P-100-26324-376560", pwdFilingDate: "2026-11-20" });

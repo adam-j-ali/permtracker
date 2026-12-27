@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, PencilSimpleIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { stepAt } from "@convex/lib/road/caseRoadView";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
@@ -136,9 +136,10 @@ export function MovedWords({ moved }: { moved: Moved }) {
 }
 
 /** A fold that looks like one: a caret that turns when it opens, the whole line a 44px target. */
-export function Fold({ summary, name, children }: { summary: ReactNode; name: string; children: ReactNode }) {
+export function Fold({ summary, name, startOpen = false, children }: { summary: ReactNode; name: string; /** Open when the page draws it: it already holds something. */ startOpen?: boolean; children: ReactNode }) {
+  const [opened] = useState(startOpen);
   return (
-    <details className="group" data-fold={name}>
+    <details className="group" data-fold={name} open={opened}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
         <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 fold-caret" />
         {keepWhole(summary)}

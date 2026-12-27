@@ -9,7 +9,8 @@ import { recruitmentDaysOf } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 
 import { ExtraSteps, ProfessionalQuestion } from "./ExtraStepsFields";
-import { JobOrderFields } from "./JobOrderFields";
+import { JobStateField } from "./JobFields";
+import { JobOrderDays } from "./JobOrderDays";
 import { NoticeOfFilingFields } from "./NoticeOfFilingFields";
 import { RecruitmentDeadlineIndicator } from "./recruitment-section.components";
 import { JournalAdFields, NewspaperField, SundayAdDates } from "./SundayAdsFields";
@@ -66,7 +67,8 @@ export function RecruitmentSection() {
         </FieldGroup>
         <FieldGroup title="Job order">
           <FieldRow className="md:grid-cols-3">
-            <JobOrderFields />
+            <JobOrderDays />
+            <JobStateField />
           </FieldRow>
         </FieldGroup>
         <FieldGroup title="Notice of filing">

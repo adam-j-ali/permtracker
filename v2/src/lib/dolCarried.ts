@@ -166,7 +166,8 @@ export function dolCarriedFields(c: DolCarried): DolCarriedFields {
     if (c.decided && WAGE_ISSUED_RE.test(outcome)) {
       out.pwdDeterminationDate = c.decided;
       out.pwdExpirationDate = calculatePWDExpiration(c.decided);
-      if (c.level) out.pwdWageLevel = c.level;
+      // DOL's file prints "II"; a case keeps it as its own list does (caseChoices.ts).
+      if (c.level) out.pwdWageLevel = `Level ${c.level}`;
       if (c.wage) out.pwdWageAmount = c.wage;
     }
   }

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CircleNotchIcon } from "@phosphor-icons/react";
 
+import { useNotYetAValue } from "@/components/forms/notYetAValue";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { formatShareOf } from "@/lib/format";
 import { SOC_CODE_RE, socGroup } from "@/lib/socCode";
@@ -77,6 +78,7 @@ export function SocPicker({
   onPick,
   suggestFrom,
   showPicked = true,
+  notYet = null,
   className,
   placeholder = "Data scientist, or 15-2051",
   "aria-describedby": describedBy,
@@ -93,6 +95,8 @@ export function SocPicker({
   suggestFrom?: string;
   /** The picked code's name under the box; off where the page shows the code its own way. */
   showPicked?: boolean;
+  /** Why what's typed can't be kept yet, for a form that won't save around it (notYetAValue.ts). */
+  notYet?: string | null;
   className?: string;
   placeholder?: string;
   /** Set by FormField, which hands its hint and error to the box it wraps. */
@@ -115,6 +119,9 @@ export function SocPicker({
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const asked = useRef("");
   const inputRef = useRef<HTMLInputElement>(null);
+  useNotYetAValue(inputRef, notYet);
+  // A save was held for what's typed here: the list, which covers the box's own hint, says why.
+  const [held, setHeld] = useState(false);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -154,6 +161,7 @@ export function SocPicker({
   function type(text: string) {
     onChange(text);
     setPicked(null);
+    setHeld(false);
     if (timer.current) clearTimeout(timer.current);
     if (SOC_CODE_RE.test(text.trim())) {
       // A whole code needs no list; still check it's one the finder knows.
@@ -231,6 +239,7 @@ export function SocPicker({
               closing.current = setTimeout(() => setOpen(false), 150);
             }}
             onFocus={focus}
+            onInvalid={() => setHeld(true)}
             placeholder={placeholder}
             autoComplete="off"
             role="combobox"
@@ -239,7 +248,7 @@ export function SocPicker({
             aria-controls={listId}
             aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
             aria-describedby={describedBy}
-            aria-invalid={invalid}
+            aria-invalid={invalid || (held && !!notYet)}
             className={className}
           />
         </PopoverAnchor>{" "}
@@ -256,6 +265,11 @@ export function SocPicker({
           }}
           className="w-[var(--radix-popover-trigger-width)] min-w-[min(18rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] border-2 border-border p-0 shadow-hard-sm"
         >
+          {held && notYet ? (
+            <p role="alert" className="border-b-2 border-border px-3 py-2 text-sm font-medium text-destructive">
+              {notYet}
+            </p>
+          ) : null}{" "}
           <ul
             id={listId}
             role="listbox"

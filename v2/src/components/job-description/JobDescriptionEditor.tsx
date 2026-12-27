@@ -15,12 +15,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useJobDescriptionTemplates, type JobDescriptionTemplate } from "@/hooks/useJobDescriptionTemplates";
 import { INPUT_LIMITS } from "@convex/lib/validation";
 import type { Id } from "@convex/_generated/dataModel";
 import { toast } from "@/lib/toast";
-import { SocDescriptionSuggestion } from "./SocDescriptionSuggestion";
+import { JobDescriptionText } from "./JobDescriptionText";
 import { TemplateSelector } from "./TemplateSelector";
 import { TemplateSaveButton, TemplateStatusBadge, TemplateTypeBadge, copyToClipboard, templateErrorMessage } from "./shared";
 
@@ -155,7 +154,6 @@ export function JobDescriptionEditor({
   }, [pendingUpdate, templates, save]);
 
   const titleId = `${idPrefix}-position`;
-  const textId = `${idPrefix}-description`;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -224,21 +222,7 @@ export function JobDescriptionEditor({
         </p>
       </div>
 
-      <SocDescriptionSuggestion socCode={socCode} description={description} onDescriptionChange={onDescriptionChange} disabled={busy} />
-
-      <div className="space-y-2">
-        <Label htmlFor={textId}>Job description</Label>
-        <CharLimit max={INPUT_LIMITS.LONG}>
-          <Textarea
-            id={textId}
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            placeholder="The duties and requirements, as the job ads and the ETA 9089 will state them"
-            disabled={busy}
-            className="min-h-40 resize-y"
-          />
-        </CharLimit>
-      </div>
+      <JobDescriptionText id={`${idPrefix}-description`} description={description} socCode={socCode} onDescriptionChange={onDescriptionChange} disabled={busy} />
 
       <div className="flex flex-wrap items-center gap-2 border-t-2 border-border pt-3">
         <TemplateSaveButton

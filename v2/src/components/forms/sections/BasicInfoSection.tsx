@@ -14,6 +14,7 @@ import { caseRoadOf, isSelfPetition, type CaseBasis, type CaseRoad, type CaseSta
 import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
 import { caseStageVisual } from "@/components/status/stage-visuals";
 import { useBasicInfoSection, type BasicInfoValues } from "@/components/forms/useCaseFormSection";
+import { JobTitleField } from "@/components/forms/sections/JobFields";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
 import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
@@ -311,24 +312,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           {/* Position Title (Full Width) and its SOC code: a PERM's job, so a family case has neither */}
           {personOnly ? null : (
           <>
-          <FormField
-            label="Position title"
-            name="positionTitle"
-            error={errors?.positionTitle}
-            className="md:col-span-2"
-          >
-            <CharLimit max={INPUT_LIMITS.SHORT}>
-              <Input
-                id="positionTitle"
-                name="positionTitle"
-                type="text"
-                value={values.positionTitle}
-                onChange={handleInputChange}
-                aria-invalid={!!errors?.positionTitle}
-                placeholder="Enter job position title"
-              />
-            </CharLimit>
-          </FormField>
+          <JobTitleField value={values.positionTitle} error={errors?.positionTitle} onChange={(title) => onChange("positionTitle", title)} className="md:col-span-2" />
 
           {/* SOC Code (Full Width): its codes come from the position title above */}
           <SocCodeField
