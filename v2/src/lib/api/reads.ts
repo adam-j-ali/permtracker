@@ -67,6 +67,7 @@ import { enoughTyped, FINDER_PROGRAMS, isFinderProgram, type FinderProgram } fro
 import { FINDER_SORTS } from "@/lib/finderQuery";
 import { findCase } from "@/lib/findCase";
 import { FILING_PROGRAMS, dayHref, type FilingProgram } from "@/lib/filingsByDay";
+import { expectedStage, permExpected, pwdExpected, STAGE_WORDS, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { easternDay } from "@convex/lib/time";
 import { stampDay } from "@/lib/statusDates";
 import { ISO_MONTH_RE } from "@convex/lib/months";
@@ -681,6 +682,12 @@ export async function searchEntities(
 /* ------------------------------------------------------------------ */
 
 /** One wage request's date, as its own page gives it (src/lib/pwdCaseEstimate.ts): a day with a range, or a month. */
+/** How near an estimated day is, in the site's own words; null while it's far off. */
+const howNear = (w: ExpectedWindow, today: string): string | null => {
+  const stage = expectedStage(w, today);
+  return stage && STAGE_WORDS[stage];
+};
+
 async function readWageRequestEstimate(caseNumber: string, today: string): Promise<ReadResult<Record<string, unknown>>> {
   const url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
   const [row, disclosed] = await Promise.all([
@@ -719,6 +726,7 @@ async function readWageRequestEstimate(caseNumber: string, today: string): Promi
         estimatedDate: got.day.date,
         earliest: got.day.earliest,
         latest: got.day.latest,
+        howNear: howNear(pwdExpected(got.day), today),
         basis: "The PERM wage requests filed before it and still in process, over how many DOL finishes each day it works.",
         pendingCasesAhead: got.day.requestsAhead,
         caveats: ["It assumes DOL keeps clearing requests at its recent rate."],
@@ -805,6 +813,7 @@ async function readSeasonalEstimate(caseNumber: string, today: string): Promise<
       estimatedDate: predicted,
       earliest: early,
       latest: late,
+      howNear: howNear({ to: view.to }, today),
       basis: view.group
         ? `DOL's H-2B assignment group ${view.group.letter} of ${view.group.of}, spaced from the ${view.group.previous} groups.`
         : view.basis === "start"
@@ -812,7 +821,7 @@ async function readSeasonalEstimate(caseNumber: string, today: string): Promise<
           : `How many days after filing DOL decided the ${view.visa} applications it certified${view.season ? ` that were filed ${view.season}` : ""}.`,
       caveats: [
         support.sentence,
-        ...(view.anyDayNow ? ["The usual day has passed, so the decision could come any day now."] : []),
+        ...(view.pastTypical ? ["The usual day has passed."] : []),
       ],
     },
     meta,
@@ -888,6 +897,7 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
       estimatedDate: estimate.estimatedDate,
       earliest: estimate.earliestDate,
       latest: estimate.latestDate,
+      howNear: howNear(permExpected(estimate), today),
       model: estimate.modelLabel,
       basis: estimate.basis,
       pendingCasesAhead: casesAhead,

@@ -322,6 +322,7 @@ const SAMPLE_ESTIMATE = {
   estimatedDate: "2026-12-04",
   earliest: "2026-11-27",
   latest: "2026-12-17",
+  howNear: null,
   model: "Decision pace",
   basis: "Sample: cases ahead divided by DOL's measured pace.",
   pendingCasesAhead: 40_100,
