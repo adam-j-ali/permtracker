@@ -60,6 +60,7 @@ import { nvcDirection } from "@/lib/nvcDirection";
 import { NVC_STEPS, NVC_TIMES_PATH, nvcWeeks, type NvcReading } from "@/lib/nvcTimes";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
+import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getUscisFormHistory, getUscisFormMedian } from "@/lib/db/uscisQuarterly";
 import { parseCutoff, type BulletinMonth, type CountryKey } from "@/lib/perm";
 import { CALCULATOR_PAGES } from "@/lib/siteMap";
@@ -68,7 +69,9 @@ import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { checkedPhrase } from "@/lib/checkTimes";
 import { longDate, monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
+import { windowText } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
+import { formatDays, formatInt } from "@/lib/format";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -139,11 +142,15 @@ export default async function TodayPage() {
   ]);
   // The consulate route's newest NVC reading (State's NVC Timeframes page, read weekly), for its step card, and the
   // filing month DOL is deciding (lib/db/dolPosition.ts, each of its reads soft), for the queue tape.
-  const [nvcDoc, where, newestDays] = await Promise.all([
+  const [nvcDoc, where, newestDays, reported] = await Promise.all([
     doc<{ readings?: NvcReading[] }>("nvc_timeframes").catch(softFail("today/page.doc.nvc_timeframes", null)),
     getDolPosition(),
     getNewestDays(),
+    getReportedSummary().catch(softFail("today/page.getReportedSummary", null)),
   ]);
+  // The days people reported from the I-485's approval to the card in the mail, for the last step's card.
+  const cardMail = reported?.steps.find((s) => s.id === "gc-card");
+  const cardDays = cardMail?.median ?? null;
   const nvcNewest = nvcDoc?.readings?.[0] ?? null;
   const nvcTrend = nvcDirection(nvcWeeks(NVC_STEPS.find((s) => s.key === "documents")!, nvcDoc?.readings ?? []));
 
@@ -261,7 +268,7 @@ export default async function TodayPage() {
   // the track above.
   const stages: StageCard[] = [
     {
-      key: "wage-request",
+      key: "pwd",
       name: "Wage request",
       who: "The employer, usually through its attorney",
       form: "ETA-9141, filed with DOL's National Prevailing Wage Center in FLAG",
@@ -309,6 +316,18 @@ export default async function TodayPage() {
       linkLabel: "USCIS processing times",
     },
     {
+      key: "bulletin",
+      name: "Visa bulletin",
+      who: "Nobody files. The State Department posts a new bulletin each month",
+      form: "None. Your priority date is set against your line's cutoff date",
+      howLong: eb2Cut?.kind === "date" ? `Filed before ${shortDate(eb2Cut.iso)}` : eb2?.latest ?? "Not read yet",
+      howLongNote: bulletinLabel ? `EB-2, rest of world, in the ${bulletinLabel} bulletin. Other lines differ` : "Shows after our next read of the visa bulletin",
+      what: "Only so many green cards are given out a year, so you wait until your priority date is earlier than your line's cutoff.",
+      watch: "A cutoff can move back (retrogression), so a date that's current one month may not be the next.",
+      href: "/visa-bulletin",
+      linkLabel: "The visa bulletin",
+    },
+    {
       key: "i485",
       name: "I-485",
       who: "The worker and their family, inside the US",
@@ -322,7 +341,7 @@ export default async function TodayPage() {
       linkLabel: "The I-485 by office",
     },
     {
-      key: "consulate",
+      key: "consular",
       name: "Consulate",
       who: "The worker and their family, abroad",
       form: "DS-260, through the National Visa Center, then an interview at a US consulate",
@@ -346,16 +365,18 @@ export default async function TodayPage() {
       linkLabel: "Consulates",
     },
     {
-      key: "green-card",
+      key: "card",
       name: "Green card",
-      who: "USCIS approves it, once a visa number is free",
-      form: "No new form: the I-485's approval",
-      howLong: eb2Cut?.kind === "date" ? `Filed before ${shortDate(eb2Cut.iso)}` : eb2?.latest ?? "Not read yet",
-      howLongNote: bulletinLabel ? `EB-2, rest of world, in the ${bulletinLabel} bulletin. Other lines differ` : "Shows after our next read of the visa bulletin",
-      what: "USCIS approves the I-485 once the priority date is earlier than the final action date for its line.",
-      watch: "A cutoff can move back (retrogression), so a date that's current one month may not be the next.",
-      href: "/visa-bulletin",
-      linkLabel: "The visa bulletin",
+      who: "USCIS mails it once it approves the I-485, or once you enter on an immigrant visa",
+      form: "Nothing more after an I-485. After an immigrant visa, the USCIS Immigrant Fee",
+      howLong: cardDays !== null ? `About ${formatDays(Math.round(cardDays))}` : "Not read yet",
+      howLongNote: cardMail && cardDays !== null
+        ? `From the I-485's approval to the card in the mail, the middle of ${formatInt(cardMail.n)} people who shared their dates in ${windowText(cardMail.windowDays)}`
+        : "Shows after our next count of the timelines people share",
+      what: "You're a permanent resident from the day USCIS approves the I-485, or the day you enter on the visa.",
+      watch: "You can apply for citizenship up to 90 days before five years as a permanent resident.",
+      href: "/tools/n400-early-filing",
+      linkLabel: "When you can apply for citizenship",
     },
   ];
 
@@ -407,9 +428,9 @@ export default async function TodayPage() {
         </p>
       </section>{" "}
       <div className="mt-10">
-        <Track steps={["Wage request", "PERM", "I-140", "Visa bulletin"]}>
+        <Track steps={["pwd", "perm", "i140", "bulletin"]}>
           <Station
-            step={1}
+            step="pwd"
             name="Wage request"
             lead={pwd ? `DOL's middle decision on ${monthDay(pwd.day)} was filed` : "DOL's wage requests"}
             big={pwd?.span ? shortDate(pwd.span.middle) ?? pwd.span.middle : "Not read yet"}
@@ -433,7 +454,7 @@ export default async function TodayPage() {
             linkLabel="Wage requests"
           />{" "}
           <Station
-            step={2}
+            step="perm"
             name="PERM"
             lead={perm ? `DOL's middle decision on ${monthDay(perm.day)} was filed` : "DOL's PERM decisions"}
             big={perm?.span ? shortDate(perm.span.middle) ?? perm.span.middle : "Not read yet"}
@@ -457,7 +478,7 @@ export default async function TodayPage() {
             linkLabel="PERM backlog"
           />{" "}
           <Station
-            step={3}
+            step="i140"
             name="I-140"
             lead="USCIS's typical I-140 takes"
             big={i140Now ? `${i140Now.value} months` : "Not read yet"}
@@ -480,9 +501,9 @@ export default async function TodayPage() {
             linkLabel="USCIS processing times"
           />{" "}
           {latest && bulletinLabel && bulletinLines.length ? (
-            <BulletinStation step={4} lines={bulletinLines} bulletinMonth={latest.bulletinMonth} monthLabel={bulletinLabel} />
+            <BulletinStation lines={bulletinLines} bulletinMonth={latest.bulletinMonth} monthLabel={bulletinLabel} />
           ) : (
-            <Station step={4} name="Visa bulletin" lead="The newest bulletin, after our next read of it" big="Not read yet" picture={null} href="/visa-bulletin" linkLabel="The visa bulletin" />
+            <Station step="bulletin" name="Visa bulletin" lead="The newest bulletin, after our next read of it" big="Not read yet" picture={null} href="/visa-bulletin" linkLabel="The visa bulletin" />
           )}
         </Track>
       </div>{" "}

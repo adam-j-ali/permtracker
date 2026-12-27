@@ -4,10 +4,12 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { StepMark } from "@/components/status/StepMark";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 export interface StageCard {
+  /** The step's key on the road, for its mark and the tab's address. */
   key: string;
   name: string;
   who: string;
@@ -25,10 +27,10 @@ export interface StageCard {
 }
 
 /**
- * Pick a step: the six steps to a green card as tabs, each opening who files,
+ * Pick a step: the steps to a green card as tabs, each opening who files,
  * the form, how long it takes now, what happens and the one thing to watch,
  * so a reader picks the stage they're at. Every panel is in the
- * HTML, so search and the palette read all six; only the chosen one shows.
+ * HTML, so search and the palette read every one; only the chosen one shows.
  */
 export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; initial?: number }) {
   const [at, setAt] = useState(Math.min(Math.max(0, initial), stages.length - 1));
@@ -54,8 +56,8 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
         role="tablist"
         aria-label="The steps to a green card"
         onKeyDown={onKey}
-        // A wrapping row whose tiles grow to fill each line: seven steps never leave one alone half a row wide.
-        className="flex flex-wrap gap-2 [&>*]:min-w-0"
+        // The road's eight steps fill two rows of four, or four of two on a phone.
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>*]:min-w-0"
       >
         {stages.map((s, i) => (
           <Fragment key={s.key}>
@@ -71,20 +73,12 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
               tabIndex={i === at ? 0 : -1}
               onClick={() => setAt(i)}
               className={cn(
-                // The number above the name, so the longest step name ("Recruitment") fits a seventh of the row whole.
-                "flex min-h-14 flex-[1_1_8.5rem] flex-col items-start gap-1.5 border-2 border-foreground px-3 py-2.5 text-left font-heading text-base font-bold leading-tight [overflow-wrap:normal] transition-colors",
+                // The mark above the name, so the longest step name ("Recruitment") fits its tile whole.
+                "flex min-h-14 flex-col items-start gap-1.5 border-2 border-foreground px-3 py-2.5 text-left font-heading text-base font-bold leading-tight [overflow-wrap:normal] transition-colors",
                 i === at ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-tint",
               )}
             >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "grid size-7 shrink-0 place-items-center border-2 border-foreground text-sm",
-                  i === at ? "bg-background text-foreground" : "bg-tint",
-                )}
-              >
-                {i + 1}
-              </span>{" "}
+              <StepMark step={s.key} className="size-8" iconClassName="size-4" />{" "}
               <span className="min-w-0">{keepWhole(s.name)}</span>
             </button>{" "}
           </Fragment>
@@ -101,7 +95,7 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
         >
           <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3 [&>*]:min-w-0">
             <div>
-              <dt className="text-sm text-soft">How long now</dt>{" "}
+              <dt className="text-sm text-soft">Right now</dt>{" "}
               <dd className="mt-1 font-heading text-2xl font-bold leading-tight">{s.howLong}</dd>{" "}
               {s.howLongNote ? <dd className="mt-1 text-sm text-soft">{s.howLongNote}</dd> : null}
             </div>{" "}

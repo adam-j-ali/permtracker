@@ -21,6 +21,8 @@ import {
   CheckCircleIcon,
   UsersThreeIcon,
   BriefcaseIcon,
+  CalendarDotsIcon,
+  PulseIcon,
 } from "@phosphor-icons/react/ssr";
 // A type import is erased at compile, so the client-only main entry is safe here.
 import type { Icon } from "@phosphor-icons/react";
@@ -151,12 +153,16 @@ const STEP_STAGE: Partial<Record<string, CaseStatus>> = {
   i140: "i140",
   i485: "i485",
   consular: "consular",
+  card: "complete",
 } satisfies Partial<Record<CaseRoadStepId, CaseStatus>>;
 
-/** A road step's own fill and what reads on it: its stage's, or the page's ink on a step that's no stage (the Visa Bulletin, asylum, TPS). */
-export function roadStepColors(step: string): Pick<StageVisual, "fill" | "onFill"> {
+/** The marks of the public road's stops that are no stage of a case (src/lib/roadStops.ts). */
+const STOP_ICON: Partial<Record<string, Icon>> = { h1b: BriefcaseIcon, bulletin: CalendarDotsIcon, "uscis-day": PulseIcon };
+
+/** A road step's own fill, what reads on it and its mark: its stage's, or the page's ink on a step that's no stage (the Visa Bulletin, asylum, TPS). */
+export function roadStepLook(step: string): Pick<StageVisual, "fill" | "onFill" | "icon"> {
   const stage = STEP_STAGE[step];
-  return stage ? STAGE_VISUALS[stage] : OWN_KIND_COLORS;
+  return stage ? STAGE_VISUALS[stage] : { ...OWN_KIND_COLORS, icon: STOP_ICON[step] ?? FileTextIcon };
 }
 
 /**

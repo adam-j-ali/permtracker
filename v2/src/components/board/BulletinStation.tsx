@@ -40,12 +40,10 @@ const SELECT =
  * switch only picks one, so nothing is fetched and the page works before its script.
  */
 export function BulletinStation({
-  step,
   lines,
   bulletinMonth,
   monthLabel,
 }: {
-  step: number;
   lines: readonly BulletinLine[];
   bulletinMonth: string;
   monthLabel: string;
@@ -68,7 +66,7 @@ export function BulletinStation({
 
   return (
     <Station
-      step={step}
+      step="bulletin"
       name="Visa bulletin"
       lead={`${name}: current if filed before`}
       big={line.finalAction}

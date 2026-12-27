@@ -21,6 +21,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import type { CountryKey } from "@/lib/perm";
 import type { BulletinMoveRow, LineFlow, Shift, StatusMove, StepStatus } from "@/lib/board";
 import { CATEGORY_LABEL } from "@/lib/bulletinNext";
+import { StepMark } from "@/components/status/StepMark";
 import { cn } from "@/lib/utils";
 import { monthDay } from "@convex/lib/months";
 
@@ -39,23 +40,28 @@ const n = (x: number) => x.toLocaleString("en-US");
 // ---------------------------------------------------------------------------
 
 /**
- * The four steps in a row. With 56rem to stand in, a rail runs above them, one
- * numbered lime stop over each step, so the order reads as one line; with
- * less (a tablet, or a small computer beside the page rail) the steps stack in one column, each carrying its own number, with a
+ * The four steps in a row. With 56rem to stand in, a rail runs above them, each
+ * step's own mark over it, so the order reads as one line; with
+ * less (a tablet, or a small computer beside the page rail) the steps stack in one column, each carrying its own mark, with a
  * line from one card down to the next (`.track-stack` in globals.css). Two
  * columns there had read as a grid, not as steps in order.
  */
-export function Track({ steps, children }: { steps: readonly string[]; children: ReactNode }) {
+export function Track({
+  steps,
+  children,
+}: {
+  /** Each step's key on the road (roadStepLook), in order. */
+  steps: readonly string[];
+  children: ReactNode;
+}) {
   return (
     <div className="@container">
       <div aria-hidden="true" className="relative mb-5 hidden grid-cols-4 gap-8 @[56rem]:grid">
         <span className="absolute left-[12.5%] right-[12.5%] top-1/2 h-1 -translate-y-1/2 bg-foreground" />
-        {steps.map((name, i) => (
-          <Fragment key={name}>
+        {steps.map((step) => (
+          <Fragment key={step}>
             <span className="relative grid place-items-center">
-              <span className="grid size-10 place-items-center border-2 border-foreground bg-primary font-heading text-lg font-bold text-primary-foreground">
-                {i + 1}
-              </span>
+              <StepMark step={step} />
             </span>{" "}
           </Fragment>
         ))}
@@ -81,7 +87,8 @@ export function Station({
   controls,
   detail,
 }: {
-  step: number;
+  /** The step's key on the road, for its mark. */
+  step: string;
   name: string;
   /** What the big figure is, in a few words. */
   lead: string;
@@ -104,10 +111,8 @@ export function Station({
   return (
     <li className="object flex flex-col p-5">
       <p className="flex items-center gap-2 font-heading text-lg font-bold">
-        {/* The rail above carries the numbers on a wide screen. */}
-        <span className="grid size-8 shrink-0 place-items-center border-2 border-foreground bg-primary text-base text-primary-foreground @[56rem]:hidden">
-          {step}
-        </span>{" "}
+        {/* The rail above carries the marks on a wide screen. */}
+        <StepMark step={step} className="size-8 @[56rem]:hidden" />{" "}
         {name}
       </p>{" "}
       <p className="mt-3 text-sm text-soft">{lead}</p>{" "}

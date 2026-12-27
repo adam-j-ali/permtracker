@@ -1,42 +1,15 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import {
-  AirplaneTiltIcon,
-  BriefcaseIcon,
-  CalendarDotsIcon,
-  CaretRightIcon,
-  CurrencyDollarIcon,
-  FileTextIcon,
-  IdentificationCardIcon,
-  PulseIcon,
-  SealCheckIcon,
-} from "@phosphor-icons/react/ssr";
-import type { Icon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
 import { Sparkline } from "@/components/data/Sparkline";
-import { roadStepColors } from "@/components/status/stage-visuals";
+import { StepMark } from "@/components/status/StepMark";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { readTrend } from "@/lib/figureTrend";
 import { STOP } from "@/lib/roadStops";
 import { answerOf } from "@/lib/stepAnswer";
 import { cn } from "@/lib/utils";
-
-/**
- * The road as one board: a row for each step, its mark, its name and question on the left, the answer, its line and
- * which way it moved on the right. The whole row opens the step's page. One object with rules between its rows, never a
- * card each: eight dark cards down a page read as eight things of the same weight, and took nine phone screens.
- */
-const MARK: Record<string, Icon> = {
-  h1b: BriefcaseIcon,
-  pwd: CurrencyDollarIcon,
-  perm: SealCheckIcon,
-  i140: FileTextIcon,
-  bulletin: CalendarDotsIcon,
-  i485: IdentificationCardIcon,
-  consular: AirplaneTiltIcon,
-  "uscis-day": PulseIcon,
-};
 
 const LONG_MONTH = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/g;
 /** "Checked December 23, 2026" as a row's small print: "Dec 23, 2026". What isn't a plain day keeps its words ("quarter ended Sep 30, 2026"). */
@@ -54,6 +27,11 @@ export interface RoadCard {
   h: OfficialHeadline;
 }
 
+/**
+ * The road as one board: a row for each step, its mark, its name and question on the left, the answer, its line and
+ * which way it moved on the right. The whole row opens the step's page. One object with rules between its rows, never a
+ * card each: eight dark cards down a page read as eight things of the same weight, and took nine phone screens.
+ */
 export function RoadBoard({ cards, className }: { cards: readonly RoadCard[]; className?: string }) {
   if (cards.length === 0) return null;
   return (
@@ -72,8 +50,6 @@ export function RoadBoard({ cards, className }: { cards: readonly RoadCard[]; cl
 
 function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: number; last: boolean }) {
   const stop = STOP[card.key] ?? { name: card.h.label, question: "" };
-  const Mark = MARK[card.key] ?? FileTextIcon;
-  const { fill, onFill } = roadStepColors(card.key);
   const answer = answerOf(card.key, card.h);
   const moved = answer.trend ? readTrend(answer.trend) : null;
   // "12 of 15 moved forward": the count is the figure, its words sit small under it.
@@ -93,9 +69,7 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
         href={card.h.href}
         className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_auto_1.25rem] lg:gap-x-4 lg:py-5"
       >
-        <span aria-hidden="true" className={cn("row-span-3 grid size-10 place-items-center border-2 border-foreground lg:size-11", fill, onFill)}>
-          <Mark weight="bold" className="size-5 lg:size-6" />
-        </span>{" "}
+        <StepMark step={card.key} className="row-span-3 lg:size-11" iconClassName="size-5 lg:size-6" />{" "}
         <span className="self-center font-heading text-lg font-bold leading-tight group-hover:underline lg:text-xl">
           <KeepWhole>{stop.name}</KeepWhole>
         </span>{" "}

@@ -84,7 +84,7 @@ const LINES: BulletinLine[] = [
 ];
 
 export const BulletinLineForYou: Story = {
-  render: () => <BulletinStation step={5} lines={LINES} bulletinMonth="2026-12" monthLabel="sample" />,
+  render: () => <BulletinStation lines={LINES} bulletinMonth="2026-12" monthLabel="sample" />,
 };
 
 const bar = (key: string, label: string, certified: number, waiting: number, previous: number | null): BoardBar => ({

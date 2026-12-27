@@ -12,7 +12,7 @@ describe("/today's track of four steps", () => {
     const css = readFileSync(join("src", "app", "globals.css"), "utf8");
     // Act
     render(
-      <Track steps={["Wage request", "PERM", "I-140", "Visa bulletin"]}>
+      <Track steps={["pwd", "perm", "i140", "bulletin"]}>
         <li>one</li>
         <li>two</li>
       </Track>,
