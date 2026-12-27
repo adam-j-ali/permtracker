@@ -5,7 +5,7 @@ import { Gauge } from "@/components/data/Gauge";
 import { RingFigure } from "@/components/data/RingChart";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatPercent } from "@/lib/format";
-import { longWaitsAnswer, longWaitsQuestion, longWaitsShare, longWaitsSpan } from "@/lib/longWaits";
+import { longWaitsAnswer, longWaitsQuestion, longWaitsShare } from "@/lib/longWaits";
 import type { LongWaits as LongWaitsFigure } from "@/lib/uscisSample";
 import { MONTH_NAMES } from "@convex/lib/months";
 
@@ -48,7 +48,7 @@ export function LongWaits({
           label={`${longWaitsShare(waits)} of the ${form}s still open were filed in ${monthWords(waits.through)} or before`}
           tip={`${longWaitsShare(waits)} filed in ${monthWords(waits.through)} or before\n${formatPercent(1 - waits.share, 0)} filed since`}
         >
-          <RingFigure figure={longWaitsShare(waits)} words={`over ${longWaitsSpan(months)}`} />
+          <RingFigure figure={longWaitsShare(waits)} words="of open cases" />
         </Gauge>{" "}
         <div>
           <p className="text-lg leading-relaxed">{keepWhole(longWaitsAnswer(form, waits, months))}</p>{" "}

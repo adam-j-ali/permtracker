@@ -6,7 +6,7 @@ import { AnswerDate } from "../AnswerNext";
 const date = "November 23, 2026";
 
 /**
- * Under a pending case's estimated date: the share of the estimated wait behind it as a gauge, and the days left in
+ * Under a pending case's estimated date: the days passed of the estimated wait as a gauge, and the days left in
  * words. Both come from the estimate, so they always call themselves an estimate.
  */
 describe("the days left under an estimated decision", () => {
@@ -15,8 +15,9 @@ describe("the days left under an estimated decision", () => {
     expect(screen.getByText("Likely decided around")).toBeInTheDocument();
     expect(screen.getByText(date)).toBeInTheDocument();
     expect(screen.getByText("About 11 days left")).toBeInTheDocument();
-    expect(screen.getByText("of an estimated 283")).toBeInTheDocument();
-    expect(screen.getByText("96%")).toBeInTheDocument();
+    expect(screen.getByText("96% of the estimated wait has passed")).toBeInTheDocument();
+    expect(screen.getByText("272")).toBeInTheDocument();
+    expect(screen.getByText("of 283 days")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /^272 of an estimated 283 days have passed/ })).toBeInTheDocument();
   });
 
@@ -29,7 +30,7 @@ describe("the days left under an estimated decision", () => {
 
   it("draws nothing without a count", () => {
     render(<AnswerDate date={date} progress={null} />);
-    expect(screen.queryByText(/of an estimated/)).toBeNull();
+    expect(screen.queryByText(/estimated wait/)).toBeNull();
     expect(screen.queryByRole("group", { name: /days have passed/ })).toBeNull();
   });
 });
