@@ -23,6 +23,7 @@ import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import type { JobOrderTiming } from "@/lib/jobOrderTiming";
 import { readerToday } from "@/lib/readerToday";
 import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
@@ -144,6 +145,8 @@ export interface StepFiguresPayload {
   i140?: I140Lanes | null;
   /** The usual business days to a premium I-140's approval, first and last (premiumSpeed.ts); null before the count's first run. */
   premiumI140?: [number, number] | null;
+  /** How long an H-2A job order waits until its application can be filed. */
+  jobOrder?: JobOrderTiming | null;
   /** People's reported days from answering an I-140's request for evidence to its approval (the "rfe-decision" side figure). */
   rfeDecision?: ReportedStep | null;
   /** The I-485's own, "i485-rfe-decision": an answered I-485 request is never dated by the I-140's. */

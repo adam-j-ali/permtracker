@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""perm_docs['job_order_timing'] on real SQLite: only approvals our check saw, dated by the noon rule."""
+"""perm_docs['job_order_timing'] on real SQLite: only changes our check saw, dated by the noon rule."""
 from __future__ import annotations
 
 import datetime as dt
@@ -47,9 +47,14 @@ def main() -> int:
     add("H-300-26344-900001", "2026-12-10", ms("2026-12-16", 20))                 # an application
     add("JO-A-300-26344-900002", "2026-12-10", ms("2026-12-16", 20), to="DENIED")
     add("JO-A-300-26300-900003", "2026-10-01", ms("2026-11-01", 20))              # before the window
+    add("JO-A-300-26344-900004", "2026-12-08", ms("2026-12-15", 20), to=jot.LINKING)  # opened for its application on day 7
+    add("JO-A-300-26344-900004", "2026-12-08", ms("2026-12-19", 20), was=jot.LINKING)  # its approval, days later
+    add("JO-A-300-26320-900005", "2026-11-16", ms("2026-12-15", 20), was=jot.LINKING)  # opened before the window
+    seen: list[dict] = []
+    percentiles, jot.percentiles = jot.percentiles, lambda hist: seen.append(hist) or percentiles(hist)
     doc = jot.build(db, today) or {}
-    check("fifty are counted, each once", doc.get("daysToApproval"),
-          {"n": 50, "p10": 5, "p25": 5, "p50": 5, "p75": 5, "p90": 5})
+    check("each counted once, on the first day it was ready", seen, [{5: 49, 0: 1, 7: 1}])
+    check("the days are written", doc.get("daysToReady"), {"n": 51, "p10": 5, "p25": 5, "p50": 5, "p75": 5, "p90": 5})
     check("the days it covers", (doc.get("from"), doc.get("to")), ("2026-12-14", "2026-12-15"))
     print(f"\n{len(FAILED)} failed")
     return 1 if FAILED else 0
