@@ -136,8 +136,9 @@ export function MovedWords({ moved }: { moved: Moved }) {
 }
 
 /** A fold that looks like one: a caret that turns when it opens, the whole line a 44px target. */
-export function Fold({ summary, name, startOpen = false, children }: { summary: ReactNode; name: string; /** Open when the page draws it: it already holds something. */ startOpen?: boolean; children: ReactNode }) {
-  const [opened] = useState(startOpen);
+export function Fold({ summary, name, filled = false, children }: { summary: ReactNode; name: string; /** It holds something: it opens then, on the first draw or once a record fills it. */ filled?: boolean; children: ReactNode }) {
+  const [opened, setOpened] = useState(filled);
+  if (filled && !opened) setOpened(true);
   return (
     <details className="group" data-fold={name} open={opened}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">

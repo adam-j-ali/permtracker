@@ -27,6 +27,7 @@ import {
   type PwdDisclosedRow,
 } from "@/lib/db/pwdCases";
 import { currentMonthEastern } from "@/lib/dolFormat";
+import { wageRequestFileFacts } from "@/lib/dolCarried";
 import { calculatePWDExpiration } from "@/lib/perm";
 import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
@@ -469,10 +470,8 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             ...(row.employerName ? { employer: row.employerName } : {}),
             ...(row.jobTitle ? { title: row.jobTitle } : {}),
             ...(filedDay ? { filed: filedDay } : {}),
-            ...(disclosed?.decisionDate || detail?.determinedOn ? { decided: (detail?.determinedOn ?? disclosed?.decisionDate)!.slice(0, 10) } : {}),
             outcome: row.status,
-            ...(detail?.level ? { level: detail.level } : {}),
-            ...(disclosed?.wage && disclosed.wageUnit && /^y/i.test(disclosed.wageUnit) ? { wage: disclosed.wage } : {}),
+            ...wageRequestFileFacts(disclosed, detail),
           }}
         />
       ) : null}
