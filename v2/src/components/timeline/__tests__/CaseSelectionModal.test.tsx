@@ -655,7 +655,7 @@ describe("CaseSelectionModal - Sort Functionality", () => {
 
     const container = screen.getByTestId("case-list-container");
     const caseNames = within(container)
-      .getAllByRole("button")
+      .getAllByTestId(/^case-selection-item-/)
       .map((el) => within(el).getByText(/Corp|Inc|LLC|Labs/).textContent);
 
     // Alphabetical order
@@ -676,7 +676,7 @@ describe("CaseSelectionModal - Sort Functionality", () => {
     await user.selectOptions(sortSelect, "date");
 
     const container = screen.getByTestId("case-list-container");
-    const firstCase = within(container).getAllByRole("button")[0];
+    const firstCase = within(container).getAllByTestId(/^case-selection-item-/)[0];
 
     // Newest first (createdAt: 5000) is Alpha Labs
     expect(within(firstCase).getByText("Alpha Labs")).toBeInTheDocument();
@@ -730,40 +730,16 @@ describe("CaseSelectionModal - Filter Functionality", () => {
 // KEYBOARD ACCESSIBILITY TESTS
 
 describe("CaseSelectionModal - Keyboard Accessibility", () => {
-  it("case items are focusable", () => {
-    const props = createDefaultProps();
-    renderWithProviders(<CaseSelectionModal {...props} />);
+  it("a case is one stop, named by the case, and Space picks it", async () => {
+    const { user } = renderWithProviders(<CaseSelectionModal {...createDefaultProps()} />);
 
-    const caseItem = screen.getByTestId("case-selection-item-1");
-    expect(caseItem).toHaveAttribute("tabIndex", "0");
-  });
-
-  it("pressing Enter on case item toggles selection", async () => {
-    const props = createDefaultProps();
-    const { user } = renderWithProviders(<CaseSelectionModal {...props} />);
-
-    const caseItem = screen.getByTestId("case-selection-item-1");
-    caseItem.focus();
-    await user.keyboard("{Enter}");
-
-    expect(within(caseItem).getByRole("checkbox")).toHaveAttribute(
-      "data-state",
-      "checked"
-    );
-  });
-
-  it("pressing Space on case item toggles selection", async () => {
-    const props = createDefaultProps();
-    const { user } = renderWithProviders(<CaseSelectionModal {...props} />);
-
-    const caseItem = screen.getByTestId("case-selection-item-1");
-    caseItem.focus();
+    const box = screen.getByRole("checkbox", { name: /^Acme Corp/ });
+    expect(within(screen.getByTestId("case-selection-item-1")).getAllByRole("checkbox")).toEqual([box]);
+    expect(screen.queryByRole("button", { name: /Acme Corp/ })).not.toBeInTheDocument();
+    box.focus();
     await user.keyboard(" ");
 
-    expect(within(caseItem).getByRole("checkbox")).toHaveAttribute(
-      "data-state",
-      "checked"
-    );
+    expect(box).toHaveAttribute("data-state", "checked");
   });
 });
 
