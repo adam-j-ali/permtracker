@@ -232,6 +232,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("If you follow an employer's H-1B filings, we keep your email address and the employer"),
   },
   {
+    name: "OWN_JOB_DESCRIPTION_OPEN (the job's description on a person's own PERM case)",
+    // A Convex setting (convex/lib/ownJobDescription.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("For a PERM case: the job's description, if you add one. We use it to show it on your case, and never in the public figures."),
+  },
+  {
     name: "I485_FOLLOW_OPEN (an email when USCIS posts a new count of pending I-485s)",
     // A Convex setting (convex/lib/policyAlerts.ts), so the text stays whatever it says.
     on: true,
