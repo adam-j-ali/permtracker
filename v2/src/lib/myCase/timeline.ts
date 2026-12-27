@@ -273,7 +273,7 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
       state: stay.state,
       bar: status,
       marks: [
-        ...(!denied && !revoked && d("h1bEndDate") && d("h1bEndDate")! >= today ? [{ label: "Status ends", date: d("h1bEndDate")! }] : []),
+        ...(!denied && !revoked && d("h1bEndDate") && d("h1bEndDate")! >= today ? [{ label: "H-1B status ends", date: d("h1bEndDate")! }] : []),
         ...(sixYearsEnd ? [{ label: "Six-year limit", date: sixYearsEnd }] : []),
       ],
     },
@@ -288,8 +288,8 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
     ...(denied
       ? []
       : ([
-          ["h1bStartDate", "Status started", stay.name],
-          ["h1bEndDate", "Status ends", stay.name],
+          ["h1bStartDate", "H-1B status started", stay.name],
+          ["h1bEndDate", "H-1B status ends", stay.name],
         ] as [string, string, string][])),
   ];
   const dated = [
