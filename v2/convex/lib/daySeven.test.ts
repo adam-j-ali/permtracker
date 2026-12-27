@@ -127,6 +127,17 @@ describe("daySevenContent: the waiting side's road", () => {
     expect((content("waiting", [spouse])?.body as { title: string }).title).toBe("Your spouse's green card");
   });
 
+  it("promises a waiting person's own case an email before each deadline only once those emails go out", () => {
+    // Arrange: their own H-1B, so there's no road to write about
+    const cases = [row("mine", { ownRoad: true, caseType: "h1b", caseStatus: "i140" })] as never;
+    const watch = (recruitment: boolean) =>
+      daySevenContent({ side: "waiting", name: "Jordan", cases, prefs: PREFS, today: TODAY, switches: { n400: false, opt: false, recruitment, ownWords: true } })!.body;
+    const line = "We email you before each deadline, worked out from the dates you enter.";
+    // Act, Assert
+    expect(watch(false)).toMatchObject({ kind: "cases", watch: expect.not.arrayContaining([line]) });
+    expect(watch(true)).toMatchObject({ kind: "cases", watch: expect.arrayContaining([line]) });
+  });
+
   it("falls back to the cases version when the account keeps no green card road", () => {
     const h1b = row("visa", { caseType: "h1b", ownVisa: true, caseStatus: "pwd" });
     expect(content("waiting", [h1b])?.body.kind).toBe("cases");

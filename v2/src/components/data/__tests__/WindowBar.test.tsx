@@ -17,6 +17,14 @@ describe("WindowBar", () => {
     expect(fills({ from: "2026-12-28", to: "2027-01-20", opens: "2026-12-28" })).toEqual([stageFill("any-day")]);
   });
 
+  it("never colours others' days late, and names them as theirs", () => {
+    const others = { step: "recruitment" as const, started: "2026-06-01", from: "2026-08-20", likely: "2026-10-01", to: "2026-11-01", othersDid: "filed" };
+    const { container } = render(<WindowBar w={others} today={TODAY} />);
+    expect([...container.querySelectorAll<HTMLElement>("[style*=background]")].map((e) => e.style.background)).toEqual([stageFill(null)]);
+    expect(container.textContent).toContain("Half filed by Oct 1, 2026");
+    expect(container.textContent).not.toMatch(/likel/i);
+  });
+
   it("fills the days since a window that's over, and leaves the window its own shade", () => {
     expect(fills({ from: "2026-11-01", to: "2026-12-01" })).toEqual([stageFill("late"), stageFill(null)]);
   });

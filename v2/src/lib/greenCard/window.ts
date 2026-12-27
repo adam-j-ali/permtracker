@@ -21,6 +21,13 @@ export interface StepWindow extends ExpectedWindow {
   likely: string | null;
   /** The step's sentence says these days and nothing more, so it isn't printed under them. */
   sentenceRepeats?: true;
+  /**
+   * The window is the middle half of what others took from the same first day, and this is what they did ("filed"). It
+   * forecasts nothing, so its days are named as theirs and none past it is late.
+   */
+  othersDid?: string;
+  /** What the marked day is, when it isn't today ("Filed"). */
+  markedAs?: string;
 }
 
 export interface WindowPicture {
@@ -51,10 +58,10 @@ export function waitedWords(days: number): string {
 
 /**
  * "9 months so far", for inside the bar: only before the likely window opens and with the room for it. From then on the
- * days waited run under the window, so it's left to the words beside the bar.
+ * days waited run under the window, so it's left to the words beside the bar. A step that's over has no "so far".
  */
 export function waitedInBar(w: StepWindow, pic: WindowPicture, today: string): string | null {
-  if (!w.started || pic.where !== "before" || pic.today < PAST_SHARE) return null;
+  if (!w.started || w.markedAs || pic.where !== "before" || pic.today < PAST_SHARE) return null;
   return `${waitedWords(daysBetween(w.started, today))} so far`;
 }
 
@@ -110,15 +117,18 @@ export function spanLabel(w: Pick<StepWindow, "from" | "to">, today: string): st
   return `${w.to < today ? "Was likely" : "Likely"} ${w.from === w.to ? `around ${to}` : `${from} to ${to}`}`;
 }
 
-/** The likeliest day's label under its tick: once the day has come and gone, it says so. */
-export function likelyLabel(likely: string, today: string): string {
-  return `${likely < today ? "Was likeliest" : "Likely"} ${shortDate(likely) ?? likely}`;
+/** The likeliest day's label under its tick: once the day has come and gone, it says so. Of others' days, the day half were done by. */
+export function likelyLabel(likely: string, today: string, othersDid?: string): string {
+  return `${othersDid ? `Half ${othersDid} by` : likely < today ? "Was likeliest" : "Likely"} ${shortDate(likely) ?? likely}`;
 }
 
 /** The bar in words, for a screen reader and the bar's own label. */
 export function windowWords(w: StepWindow, pic: WindowPicture, today: string): string {
   const day = (d: string) => shortDate(d) ?? d;
   const started = w.started ? `Started ${day(w.started)}. ` : "";
+  if (w.othersDid && w.started && w.likely) {
+    return `${started}Half ${w.othersDid} by ${day(w.likely)}, and the middle half between ${day(w.from)} and ${day(w.to)}. ${w.markedAs ?? "Today"}, ${day(today)}, is day ${daysBetween(w.started, today)}.`;
+  }
   const over = pic.where === "past";
   const oneDay = w.from === w.to;
   const likely = w.likely && !oneDay ? `, most likely around ${day(w.likely)}` : "";

@@ -512,7 +512,8 @@ export function SearchPalette({
       // names stay only where they still match.
       { heading: "In the data", rows: entityRows, priority: PRIORITY.data, given: entityFor === ranked },
       ...pageGroupRows.map(({ group, rows }) => ({ heading: group, rows, priority: PRIORITY.pages })),
-      { heading: "Consulates", rows: consulateRows.filter((c) => !namedRows.includes(c)), priority: PRIORITY.pages },
+      // A line that names its consulates needs few others: "India consulate" matches every one by the second word.
+      { heading: "Consulates", rows: consulateRows.filter((c) => !namedRows.includes(c)), priority: PRIORITY.pages, limit: namedRows.length > 0 ? LIST_ROWS : undefined },
       { heading: "Questions", rows: QUESTION_ROWS.filter((q) => q.id !== answered?.id), priority: PRIORITY.articles, limit: LIST_ROWS },
       { heading: "Job titles", rows: titleRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
       { heading: "Cities", rows: cityRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
@@ -546,6 +547,15 @@ export function SearchPalette({
   React.useEffect(() => {
     if (topId !== null) setSelected(topId);
   }, [topId]);
+  // New words, or a new best match, start the list at its top: while the rows change, the command list scrolls to where
+  // the old pick now sits, which left the best match out of sight above.
+  const listRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (listRef.current) listRef.current.scrollTop = 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [topId, ranked]);
 
   // A search of three letters or more that found nothing anywhere, once every lookup has answered, is recorded
   // (its words only; trackSearchMiss says which words): what people look for and don't find is what search learns next.
@@ -663,7 +673,7 @@ export function SearchPalette({
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {showRecents ? `${recentSearchCount(recents.length)}.` : recentsCleared ? RECENT_CLEARED : ""}
         </p>
-        <Command.List className="max-h-[55vh] overflow-y-auto p-2">
+        <Command.List ref={listRef} className="max-h-[55vh] overflow-y-auto p-2">
           {showRecents ? (
             /* Before anything is typed: what this visitor searched for lately, first, with Clear beside the
                heading. The button sits outside the group, whose heading cmdk hides from screen readers. */

@@ -10,7 +10,7 @@ import { ApplicantLog } from "./recruitment/ApplicantLog";
 import { RecruitmentProof } from "./recruitment/RecruitmentProof";
 import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
 import { NoticeCalendar } from "./recruitment/NoticeCalendar";
-import { SameMonthLine } from "./recruitment/SameMonthLine";
+import { RecruitmentBeside } from "./recruitment/RecruitmentBeside";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
 import { parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon, WarningIcon } from "@phosphor-icons/react";
@@ -114,7 +114,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
         />
       )}
 
-      {caseData.isSample ? null : <SameMonthLine began={recruitStartDate} />}
+      {caseData.isSample ? null : <RecruitmentBeside values={caseData as never} side="firm" today={today} />}
 
       {/* Recruitment Steps — 2x2 grid */}
       <div>

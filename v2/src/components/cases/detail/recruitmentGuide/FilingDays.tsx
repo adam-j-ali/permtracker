@@ -2,20 +2,17 @@
 
 import type { ReactNode } from "react";
 
-import { StepBeside } from "@/components/timeline/StepBeside";
 import { Button } from "@/components/ui/button";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { FILING_WINDOW_WAIT_DAYS, getFirstRecruitmentDate, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
-import { useStepPeers } from "@/hooks/useStepPeers";
+import { FILING_WINDOW_WAIT_DAYS, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
 import { partDays, recruitmentAnswer, stillNeeded } from "@/lib/recruitment/answer";
 import { GUIDE_PAGES, guidePage, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { andList } from "@/lib/describe";
-import { compareStep, type PeerCase } from "@/lib/stepPeers";
 import { daysBetween, easternDay } from "@/lib/time";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { shortDate } from "@convex/lib/months";
 
-import { SameMonthLine } from "../recruitment/SameMonthLine";
+import { RecruitmentBeside } from "../recruitment/RecruitmentBeside";
 import { RecruitmentAnswerText } from "./RecruitmentAnswerText";
 
 const WAGE = guidePage(WAGE_PAGE)!;
@@ -77,22 +74,6 @@ function Mend({ children, page, onOpen }: { children: ReactNode; page: GuidePage
   );
 }
 
-/** How long the same recruitment took others to filing, with this case's own day among them. */
-function BesideOthers({ values, began, today }: { values: Readonly<Record<string, unknown>>; began: string | undefined; today: string }) {
-  const peers = useStepPeers(Boolean(began), values.caseBasis);
-  const c = compareStep("recruitment", values.eta9089FilingDate ? "done" : "now", values as PeerCase, peers, null, today);
-  return (
-    <div className="space-y-3">
-      {c ? (
-        <>
-          <h3 className="font-heading text-lg font-bold">Beside other people&apos;s recruitment</h3> <StepBeside c={c} />
-        </>
-      ) : null}
-      <SameMonthLine began={began} drawn={c !== null} />
-    </div>
-  );
-}
-
 /** The guide's last page: the first and last day to file, what's missing or out of order, and every step on one line. */
 export function FilingDays({ values, onOpen }: { values: Readonly<Record<string, unknown>>; onOpen: (key: GuidePageKey) => void }) {
   const today = easternDay();
@@ -131,7 +112,7 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
         </ul>
       ) : null}
       {spans.length > 0 ? <OneLineOfTime spans={spans} today={today} /> : null}
-      <BesideOthers values={values} began={getFirstRecruitmentDate(days)} today={today} />
+      <RecruitmentBeside values={values} side="own" today={today} />
       <NewTabLink href="/perm-recruitment" className="min-h-11 text-base font-semibold">
         How long others took, and where they advertised
       </NewTabLink>

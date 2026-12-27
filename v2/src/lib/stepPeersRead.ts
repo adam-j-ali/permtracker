@@ -2,22 +2,12 @@
 import { addDaysToISO } from "@convex/lib/dateValidation";
 
 import type { PremiumSpeedDoc } from "./premiumSpeed";
-import { MARKS, type DolWaits, type PeerCell, type StepPeersPayload } from "./stepPeers";
+import { MARKS, type DolWaits, type PeerCell, type RecruitmentWaits, type StepPeersPayload } from "./stepPeers";
 
 export type { StepPeersPayload } from "./stepPeers";
 
 const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const counts = (v: unknown): v is number[] => Array.isArray(v) && v.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
-
-function parsed(body: string | null | undefined): Record<string, unknown> | null {
-  if (!body) return null;
-  try {
-    const d: unknown = JSON.parse(body);
-    return record(d) ? d : null;
-  } catch {
-    return null;
-  }
-}
 
 /** A window's groups, each cell with every mark; one that isn't whole is left out. */
 function cellsOf(v: unknown): Record<string, PeerCell> {
@@ -29,17 +19,25 @@ function cellsOf(v: unknown): Record<string, PeerCell> {
   );
 }
 
+function parsed(body: string | null | undefined): unknown {
+  try {
+    return body ? JSON.parse(body) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parsePeerSteps(body: string | null | undefined): Pick<StepPeersPayload, "today" | "steps"> | null {
   const d = parsed(body);
-  if (!d || typeof d.today !== "string" || !record(d.steps)) return null;
+  if (!record(d) || typeof d.today !== "string" || !record(d.steps)) return null;
   return {
     today: d.today,
     steps: Object.fromEntries(Object.entries(d.steps).map(([step, groups]) => [step, record(groups) ? Object.fromEntries(Object.entries(groups).map(([g, w]) => [g, cellsOf(w)])) : {}])),
   };
 }
 
-export function parseDolWaits(body: string | null | undefined): StepPeersPayload["dol"] {
-  const d = parsed(body);
+export function parseDolWaits(d: unknown): StepPeersPayload["dol"] {
+  if (!record(d)) return null;
   const side = (v: unknown): DolWaits | null =>
     record(v) && typeof v.through === "string"
       ? {
@@ -49,12 +47,23 @@ export function parseDolWaits(body: string | null | undefined): StepPeersPayload
           now: record(v.now) && typeof v.now.m === "string" && counts(v.now.bars) ? { m: v.now.m, bars: v.now.bars } : null,
         }
       : null;
-  const perm = side(d?.perm);
-  const pwd = side(d?.pwd);
+  const perm = side(d.perm);
+  const pwd = side(d.pwd);
   return perm && pwd ? { perm, pwd } : null;
 }
 
-export const parseRecruitmentWaits = (body: string | null | undefined): StepPeersPayload["recruitment"] => cellsOf(parsed(body)?.months);
+/** Recruitment's groups; null until a build has written them, when the page says how the case's month went instead. */
+export function parseRecruitmentWaits(d: unknown): RecruitmentWaits | null {
+  if (!record(d) || typeof d.from !== "string" || typeof d.to !== "string" || !record(d.groups)) return null;
+  const cells = cellsOf(d.groups);
+  const groups = Object.fromEntries(
+    Object.entries(d.groups).flatMap(([key, g]) => {
+      const cell = cells[key];
+      return cell && Array.isArray(g) && counts(g.slice(2, 4)) && g.length === 4 ? [[key, { cell: [cell[0], cell[1]] as const, certified: g[2] as number, denied: g[3] as number }]] : [];
+    }),
+  );
+  return groups[""] ? { from: d.from, to: d.to, groups } : null;
+}
 
 /** The newest weeks the premium page draws. */
 const PREMIUM_WEEKS = 4;

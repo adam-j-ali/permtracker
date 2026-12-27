@@ -8,10 +8,9 @@ import { RECRUITMENT_MONTHS_URL, sameMonthWords, type RecruitmentMonth } from "@
 
 /**
  * How cases that recruited in the same month went, once a first step is on the case. The whole list is asked for, so
- * the case's own month never leaves the page. Nothing shows while it loads, or when it can't be read. `drawn`: the days
- * to filing are already drawn beside it, so only DOL's decisions are said.
+ * the case's own month never leaves the page. Nothing shows while it loads, or when it can't be read.
  */
-export function SameMonthLine({ began, drawn = false }: { began: string | null | undefined; drawn?: boolean }) {
+export function SameMonthLine({ began }: { began: string | null | undefined }) {
   const [rows, setRows] = useState<readonly RecruitmentMonth[]>([]);
   const asked = Boolean(began);
   useEffect(() => {
@@ -28,7 +27,6 @@ export function SameMonthLine({ began, drawn = false }: { began: string | null |
       live = false;
     };
   }, [asked]);
-  const said = sameMonthWords(began, rows);
-  const line = said ? [drawn ? null : said.filed, said.certified].filter(Boolean).join(" ") : null;
+  const line = sameMonthWords(began, rows);
   return line ? <p className="text-base leading-relaxed text-muted-foreground">{keepWhole(line)}</p> : null;
 }

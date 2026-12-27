@@ -16,6 +16,7 @@ const LEAST_BAND = 1;
  * likely window shaded by how near it is (stageFill), its likeliest day as an ink tick, and today as the lime line with a
  * black edge, so it reads on any of them (lime marks now). A window that's over keeps its own shade, and the days since are the warning colour.
  * The whole bar is one image to a screen reader, read as a sentence; the dates under it are the bar's two ends.
+ * Others' days (`othersDid`) have no late colour: being past them is no fault.
  * The time gone says how long it's been wherever it has the room; on a squeezed bar it isn't to scale.
  */
 export function WindowBar({ w, today, className }: { w: StepWindow; today: string; className?: string }) {
@@ -33,22 +34,22 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const said = pic.likely !== null ? [w.likely] : [w.from, w.to];
   const started = w.started && w.started === pic.first;
   const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : day(pic.first);
-  const last = said.includes(pic.last) ? "" : day(pic.last);
+  const last = said.includes(pic.last) ? "" : w.othersDid && pic.last === w.to ? `3 in 4 by ${day(pic.last)}` : day(pic.last);
   const waited = waitedInBar(w, pic, today);
   const { fill, onFill } = roadStepLook(w.step);
   return (
-    <ChartTips label="When this step is likely to end" className={cn("@container", className)}>
+    <ChartTips label={w.othersDid ? "How soon others were done" : "When this step is likely to end"} className={cn("@container", className)}>
     <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>
       <div aria-hidden="true">
         <div className="relative h-6 text-sm font-semibold">
           <span className={cn("absolute bottom-0 whitespace-nowrap", anchor(pic.today))} style={{ left: `${pic.today}%` }}>
-            Today
+            {w.markedAs ?? "Today"}
           </span>
         </div>
         <div className={cn("relative mt-1 border-2 border-foreground bg-background", waited ? "h-6" : "h-4")}>
           {/* Since the step started: the time already waited, in the step's own colour. */}
           <span className={cn("absolute inset-y-0", fill)} style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
-          {over ? <span className="absolute inset-y-0" style={{ background: stageFill("late"), left: `${pic.to}%`, width: `${Math.max(0, pic.today - pic.to)}%` }} /> : null}
+          {over && !w.othersDid ? <span className="absolute inset-y-0" style={{ background: stageFill("late"), left: `${pic.to}%`, width: `${Math.max(0, pic.today - pic.to)}%` }} /> : null}
           {/* The likely window, its edges near-black in both themes: 3:1 against any step's colour and its own shade. */}
           <span
             className="absolute inset-y-0 border-x-2 border-primary-foreground"
@@ -73,7 +74,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
               className="absolute top-0 whitespace-nowrap font-mono text-foreground"
               style={{ left: `${pic.likely}%`, transform: `translateX(-${pic.likely}%)` }}
             >
-              {likelyLabel(w.likely!, today)}
+              {likelyLabel(w.likely!, today, w.othersDid)}
             </span>
           ) : (
             // Two days with two years are the longest label: on a phone's card it wraps under the bar's start instead.
@@ -87,7 +88,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
         </div>
         {first || last ? (
           <div className="flex justify-between gap-x-3 font-mono text-sm text-muted-foreground">
-            <span>{first}</span> <span>{last}</span>
+            <span>{first}</span> <span className="text-right">{last}</span>
           </div>
         ) : null}
       </div>

@@ -142,6 +142,16 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(h.next[0]).toMatchObject({ label: "PERM", window: "February to May 2028", note: "Counted from today, since the step you're at usually ends by now" });
   });
 
+  it("counts a case's recruitment from its own first step, and calls that day what it is", () => {
+    // The same wage determination, with the job order begun Nov 2: 60 to 150 days on is January to April, still ahead.
+    const recruiting: HomeCaseInput = { _id: "r", caseStatus: "recruitment", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2026-01-01", pwdDeterminationDate: "2026-07-01", jobOrderStartDate: "2026-11-02" };
+    const h = home({ cases: [recruiting], plan: PLAN });
+    expect(h.nowLine).toBe("Likely filed with DOL January to April 2027.");
+    expect(h.nowWindow).toMatchObject({ started: "2026-11-02", startedAs: "Started", from: "2027-01-01", to: "2027-04-01" });
+    // Begun in May, it's past the usual days: its bar still says the day it started, never a filing.
+    expect(home({ cases: [{ ...recruiting, jobOrderStartDate: "2026-05-04", pwdDeterminationDate: "2026-04-01" }], plan: PLAN }).nowWindow).toMatchObject({ started: "2026-05-04", startedAs: "Started" });
+  });
+
   it("never says a step still to come is likely in months already gone", () => {
     // An I-485 filed Mar 2 usually ends July to October 2026, and the card comes at that same decision.
     const late = home({ cases: [{ _id: "l", caseStatus: "i485", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", i140ApprovalDate: "2025-08-01", i485FilingDate: "2026-01-02" } as HomeCaseInput], plan: PLAN, stepFigures: null, today: "2027-12-27" });

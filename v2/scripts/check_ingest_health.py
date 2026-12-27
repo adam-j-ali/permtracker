@@ -547,7 +547,7 @@ PRECOMPUTED_DOCS = {
     "wage_filter_options": (100, "the PERM salary explorer's facets"),
     # Rebuilt with each PERM disclosure load (quarterly, checked monthly).
     "recruitment_summary": (100, "the national PERM recruitment page"),
-    "recruitment_waits": (100, "how a person's own recruitment compares with others who began the same month"),
+    "recruitment_waits": (100, "how a case's own recruitment compares with others in its worksite state"),
     "alphabet": (100, "the employer-initial chart on /perm-queue (no longer in any estimate)"),
     # Rebuilt after every sweep, daily and weekly respectively.
     "recent_decision_wait": (3, "the employer pages' wait section and the fastest/slowest view"),
