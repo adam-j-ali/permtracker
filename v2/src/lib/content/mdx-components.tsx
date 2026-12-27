@@ -11,7 +11,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
-import { citationRuns } from "@/lib/content/citationRuns";
 import { buttonVariants } from "@/components/ui/button";
 import { NavLink } from "@/components/ui/nav-link";
 import { ExplainerFilm } from "@/components/home/ExplainerFilm";
@@ -55,6 +54,7 @@ import { DayLine } from "@/components/content/DayLine";
 import { EventLine } from "@/components/content/EventLine";
 import { Fork } from "@/components/content/Fork";
 import { MarkedPaper } from "@/components/content/MarkedPaper";
+import { SampleDocument } from "@/components/content/SampleDocument";
 import { SideBySide } from "@/components/content/SideBySide";
 import { StopsFigure } from "@/components/content/StopsFigure";
 import { MdxTable } from "@/components/content/MdxTable";
@@ -443,29 +443,24 @@ export const mdxComponents: MDXComponents = {
       className="bg-tint px-1.5 py-0.5 font-mono text-sm"
       {...props}
     >
-      {props.className === "language-document" && typeof children === "string"
-        ? citationRuns(children).map((run, i) =>
-            run.cite ? (
-              <span key={i} className="whitespace-nowrap">
-                {run.text}
-              </span>
-            ) : (
-              run.text
-            ),
-          )
-        : children}
+      {children}
     </code>
   ),
-  pre: ({ children, ...props }) => (
+  pre: ({ children, ...props }) => {
+    if (isValidElement<{ className?: string; children?: unknown }>(children) && children.props.className === "language-document" && typeof children.props.children === "string") {
+      return <SampleDocument text={children.props.children} />;
+    }
     // A code block wider than the column scrolls sideways, so it takes a tab stop: a keyboard can't scroll it otherwise.
-    <pre
-      tabIndex={0}
-      className="my-6 overflow-x-auto overscroll-x-none border border-border bg-[#0d1117] p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      {...props}
-    >
-      {children}
-    </pre>
-  ),
+    return (
+      <pre
+        tabIndex={0}
+        className="my-6 overflow-x-auto overscroll-x-none border border-border bg-[#0d1117] p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        {...props}
+      >
+        {children}
+      </pre>
+    );
+  },
 
   // Blockquote
   blockquote: ({ children, ...props }) => (

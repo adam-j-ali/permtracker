@@ -2,6 +2,9 @@ import { Fragment, type ReactNode } from "react";
 
 import { programNameRuns } from "@/lib/programNames";
 
+/** The space between "§" and the number it belongs to. Only that one is held: a long citation may still break further on. */
+const SECTION_MARK = /§ (?=\d)/g;
+
 /**
  * Text with every program or form name (H-1B, CW-1, I-140, ETA-9089) in a no-wrap span, so a line never ends
  * on "CW-" with "1" on the next. The words are unchanged: find-in-page, copying and search see the plain
@@ -12,8 +15,9 @@ import { programNameRuns } from "@/lib/programNames";
  * spaced by the row's gap and wrapping apart. Text with no name comes back as it was.
  */
 export function KeepWhole({ children }: { children: string }) {
-  const runs = programNameRuns(children);
-  if (!runs.some((r) => r.name)) return <>{children}</>;
+  const text = children.replace(SECTION_MARK, "§\u00a0");
+  const runs = programNameRuns(text);
+  if (!runs.some((r) => r.name)) return <>{text}</>;
   return (
     <span>
       {runs.map((r, i) =>

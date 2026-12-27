@@ -22,6 +22,8 @@ export function DateRows({ from, to, lines, rows, title, note }: { /** The scale
   const span = dayNumber(to) - start;
   if (!(span > 0)) return null;
   const at = (day: string) => ((dayNumber(day) - start) / span) * 100;
+  const oneYear = from.slice(0, 4) === to.slice(0, 4);
+  const say = (day: string) => (oneYear ? shortDay(day) : `${shortDay(day)}, ${day.slice(0, 4)}`);
   const marks = lines.map((l) => <span key={l.on} className="absolute inset-y-0 w-0 -translate-x-1/2 border-l-2 border-dashed border-foreground" style={{ left: `${at(l.on)}%` }} />);
   return (
     <ArticleFigure title={title} note={note} boxed>
@@ -30,7 +32,7 @@ export function DateRows({ from, to, lines, rows, title, note }: { /** The scale
           <li key={l.on} className="flex items-start gap-2">
             <span aria-hidden="true" className="mt-0.5 h-4 w-0 shrink-0 border-l-2 border-dashed border-foreground" />{" "}
             <span>
-              <b className="font-semibold">{shortDay(l.on)}</b> {keepWhole(l.label)}
+              <b className="font-semibold">{say(l.on)}</b> {keepWhole(l.label)}
             </span>{" "}
           </li>
         ))}
@@ -47,8 +49,8 @@ export function DateRows({ from, to, lines, rows, title, note }: { /** The scale
                   <span className="min-w-0">{keepWhole(r.label)}</span>
                 </p>{" "}
                 <p className="text-sm tabular-nums text-soft">
-                  {shortDay(r.on)}
-                  {r.until ? ` to ${shortDay(r.until)}` : null}
+                  {say(r.on)}
+                  {r.until ? ` to ${say(r.until)}` : null}
                 </p>{" "}
                 <div aria-hidden="true" className="relative my-1.5 h-7">
                   <span className="absolute inset-x-0 top-1/2 border-t border-input" />

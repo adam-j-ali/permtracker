@@ -2,7 +2,7 @@
 title: "How DOL sets a prevailing wage"
 description: "The OEWS survey, wage levels 1 to 4, the occupation code and the area set the number. Here's how, and how long a determination lasts."
 date: "2026-09-03"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/how-dol-sets-a-prevailing-wage.webp"
 imageAlt: "The first page of Form ETA-9141, the Application for Prevailing Wage Determination"
@@ -21,9 +21,15 @@ DOL builds it from a wage survey, an occupation code and a geography. Here's how
 
 ## What DOL is actually being asked
 
-The employer files Form ETA-9141. It describes one job and leaves the person out. It gives the duties, the education and experience required, the worksite address, and how many people the role supervises. DOL reads that description and answers with a single wage.
+DOL is asked to price one job. The employer describes it on Form ETA-9141, and DOL answers with a single wage.
 
-That wage is a floor. The employer can offer more, and usually does. It can't offer less.
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "The employer describes the job", note: "Duties, education, experience, worksite, and how many people it supervises" },
+    { picture: "find", words: "DOL reads it", note: "The form leaves the person out" },
+    { picture: "coins", words: "One wage comes back", note: "It's a floor. The offer can be higher, and can't be lower" }
+  ]}
+/>
 
 The wage you can look up on [DOL's Wage Search](https://flag.dol.gov/wage-data/wage-search) is DOL's survey estimate for an occupation and an area. It isn't a determination. For PERM, the employer has to request one from DOL's National Prevailing Wage Center ([20 CFR 656.40(a)](https://www.law.cornell.edu/cfr/text/20/656.40)).
 
@@ -33,11 +39,23 @@ Unless something displaces it, the source is the wage component of the Occupatio
 
 Two phrases in that sentence do most of the work.
 
-**Similarly employed** means DOL has to decide what occupation the job is before it can price it. Its staff pick an O\*NET-SOC code by comparing the whole job description against the tasks and knowledge listed for each occupation. The guidance says the code "should not be based solely on the title of the employer's job offer", and that a role straddling two occupations defaults to the higher paying one.
+<SideBySide
+  sides={[
+    { name: "Similarly employed", picture: "practice" },
+    { name: "Area of intended employment", picture: "map" }
+  ]}
+  rows={[
+    { what: "What it settles", cells: ["Which occupation the job is", "Which local wages count"] },
+    { what: "How DOL decides", cells: ["Its staff compare the whole description with each O*NET-SOC code's tasks and knowledge", "Normal commuting distance of the worksite address (20 CFR 656.3)"] },
+    { what: "What follows", cells: ["A role straddling two occupations defaults to the higher paying one", "The same job in a different metro gets a different wage"] }
+  ]}
+/>
+
+The guidance says the code "should not be based solely on the title of the employer's job offer."
 
 [How to find your SOC code](/guides/how-to-find-your-soc-code) shows where yours is printed.
 
-**Area of intended employment** is defined at 20 CFR 656.3 as the area within normal commuting distance of the worksite address. The same job in a different metro falls in a different survey cell and gets a different wage. For a job done from home, the worksite can be the worker's own address, which [remote and hybrid jobs in PERM](/guides/remote-work-and-perm) explains.
+For a job done from home, the worksite can be the worker's own address, which [remote and hybrid jobs in PERM](/guides/remote-work-and-perm) explains.
 
 Older DOL documents call the survey OES, newer ones OEWS. It's the same survey, renamed in 2021.
 
@@ -64,29 +82,74 @@ DOL's prevailing wage guidance describes them this way:
 | III | Experienced | A sound understanding plus special skills. Exercises judgment, may coordinate or supervise staff. |
 | IV | Fully competent | Plans and conducts work independently, solves unusual and complex problems, receives technical guidance only. Usually has management responsibility. |
 
-Behind the label is a worksheet with strict rules. Every request starts at Level I. Points are added for experience above the range the occupation normally calls for and for education above what it usually requires. Special skills the O\*NET description doesn't already cover add points too, and so do supervisory duties. The points are summed, and anything above four is capped at Level IV.
+Behind the label is a worksheet with strict rules. Every request starts at Level I, and four things add points:
 
-Two details are easy to miss. Education and experience are each counted once, so a degree can't be claimed as equivalent experience in one step and as education in the next. And supervision earns no point when supervising is a customary duty of the occupation, because those survey wages already account for it.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "books", words: "Education", note: "Above what the occupation usually requires" },
+    { picture: "practice", words: "Experience", note: "Above the range the occupation normally calls for" },
+    { picture: "certificate", words: "Special skills", note: "Ones the O*NET description doesn't already cover" },
+    { picture: "interview", words: "Supervision", note: "Unless supervising is a customary duty of the occupation" }
+  ]}
+  note="The points are summed, and anything above four is capped at Level IV."
+/>
+
+Education and experience are each counted once, so a degree can't be claimed as equivalent experience in one step and as education in the next. Customary supervision earns no point because those survey wages already account for it.
 
 DOL also tells its own staff that the process "should not be implemented in an automated fashion" and that judgment applies. Keep that in mind before treating a level as arithmetic.
 
 ## Estimate your job's level
 
-The experience step depends on the occupation's O\*NET Job Zone, which DOL publishes for every occupation each July. Software developers sit in Job Zone 4. There, up to 24 months of required experience adds nothing and 25 to 36 months adds a level. From 37 to 48 months it adds two, and anything longer adds three. DOL's own decisions follow those bands closely.
+The experience step depends on the occupation's O\*NET Job Zone, which DOL publishes for every occupation each July. Software developers sit in Job Zone 4.
+
+<BarsFigure
+  label="Levels added for the experience a job requires, in Job Zone 4"
+  bars={[
+    { label: "Up to 24 months", value: 0, text: "None", tone: "blue" },
+    { label: "25 to 36 months", value: 1, text: "1 level", tone: "blue" },
+    { label: "37 to 48 months", value: 2, text: "2 levels", tone: "blue" },
+    { label: "More than 48 months", value: 3, text: "3 levels", tone: "blue" }
+  ]}
+  counted="DOL's own decisions follow those bands closely."
+/>
 
 One requirement matters more than the written steps say. In DOL's FY2026 decisions, a job that required travel and nothing else beyond the basics stayed at Level I only about a third of the time, against nearly always without travel.
 
-The [wage level lookup](/tools/wage-levels) applies these steps to your job's degree, experience, languages, supervision and travel, and marks the likely level on DOL's four wages for your area. Run on DOL's own PERM decisions from April to September 2026, it picked the exact level about 84% of the time and came within one level about 99% of the time. The rest comes down to the duties, which DOL reads and doesn't publish.
+The [wage level lookup](/tools/wage-levels) applies these steps to your job's degree, experience, languages, supervision and travel, and marks the likely level on DOL's four wages for your area.
+
+<BarsFigure
+  label="How often it matched the level DOL gave"
+  bars={[
+    { label: "The exact level", value: 84, text: "About 84%", tone: "green" },
+    { label: "Within one level", value: 99, text: "About 99%", tone: "blue" }
+  ]}
+  max={100}
+  counted="Run on DOL's own PERM decisions from April to September 2026. The rest comes down to the duties, which DOL reads and doesn't publish."
+/>
 
 ## Why two similar jobs get different numbers
 
-Three inputs set the number, and none of them is about the candidate. Adjacent-sounding roles sit in different survey cells: across certified PERM cases the median committed wage is $139,027 for Software Developers and $128,939 for Computer Systems Analysts. Each occupation is then priced against local employers only. And a job written as entry level lands nowhere near the same job written with a master's requirement and five direct reports.
+Three inputs set the number: the occupation, the area and what the job requires. None of them is about the candidate.
+
+<BarsFigure
+  label="The middle offered wage in two occupations that sound alike"
+  bars={[
+    { label: "Software Developers", sub: "86,010 certified cases", value: 139500, text: "$139,500", tone: "blue" },
+    { label: "Computer Systems Analysts", sub: "17,033 certified cases", value: 130095, text: "$130,095", tone: "blue" }
+  ]}
+  counted="Certified PERM cases decided in fiscal years 2024 to 2026, read on December 27, 2026."
+/>
+
+Each occupation is then priced against local employers only. And a job written as entry level lands nowhere near the same job written with a master's requirement and five direct reports.
 
 So when a colleague's number comes out higher, DOL didn't judge the two people differently. It only ever saw two job descriptions. The [full distribution by occupation](/perm-wages) shows how wide the spread gets.
 
 ## How long a determination stays valid
 
-The validity period depends on the date DOL issues the determination. 20 CFR 656.40(c) says the validity period can never be less than 90 days or more than one year from the determination date, and DOL anchors it to the wage year ending 30 June. [Why a determination ends on June 30, or after 90 days](/guides/why-prevailing-wage-ends-june-30) explains where each date comes from.
+The validity period depends on the date DOL issues the determination. 20 CFR 656.40(c) says the validity period can never be less than 90 days or more than one year from the determination date, and DOL anchors it to the wage year ending 30 June.
+
+[Why a determination ends on June 30, or after 90 days](/guides/why-prevailing-wage-ends-june-30) explains where each date comes from.
 
 | Determination issued | Valid until | Roughly |
 |---|---|---|
@@ -94,7 +157,17 @@ The validity period depends on the date DOL issues the determination. 20 CFR 656
 | 2 April to 30 June | 90 days from the determination date | 90 days, flat |
 | 1 July to 31 December | 30 June of the following year | 181 to 364 days |
 
-The seam matters more than the rule. A determination issued on 30 June 2026 is good for 90 days. One issued the next morning is good for 364.
+<DateRows
+  title="What one day can change"
+  from="2026-02-02"
+  to="2027-06-30"
+  lines={[{ on: "2026-07-01", label: "is when DOL's new wage year starts" }]}
+  rows={[
+    { label: "Issued February 2, 2026", on: "2026-02-02", until: "2026-06-30", tint: "aside", note: "Good for 148 days" },
+    { label: "Issued June 30, 2026", on: "2026-06-30", until: "2026-09-28", tint: "wait", note: "Good for 90 days" },
+    { label: "Issued July 1, 2026", on: "2026-07-01", until: "2027-06-30", tint: "good", note: "Good for 364 days" }
+  ]}
+/>
 
 Recruitment has to begin inside that window, under 656.40(c), and the filing can come after it closes. So the side of the line a determination lands on decides whether the schedule is comfortable or tight. The [deadline calculator](/tools/perm-deadline-calculator) works the rule out from a determination date.
 
@@ -102,19 +175,34 @@ Recruitment has to begin inside that window, under 656.40(c), and the filing can
 
 A new wage year in July doesn't change a determination already issued. To use its wage, the employer has to begin recruitment or file inside its validity period, under 656.40(c).
 
-An employer that thinks the number is wrong has three ways to change it:
+An employer that thinks the number is wrong has three ways to change it.
 
-- **Send more information.** DOL considers one supplemental submission about the wage level, the employer's survey or another legitimate basis, under [20 CFR 656.40(h)](https://www.law.cornell.edu/cfr/text/20/656.40).
-- **Ask for a review.** The request has to be made within 30 days of the determination, under [20 CFR 656.41](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.41). The director reads only what DOL had when it set the wage, and either affirms or changes it. An appeal to BALCA has its own 30 days.
-- **File a new request.** It goes to the back of DOL's line and gets its own wage and dates.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "email", words: "Send more information", note: "One more submission, about the level or a survey" },
+    { picture: "gavel", words: "Ask for a review", note: "Within 30 days of the determination" },
+    { picture: "queue", words: "File a new request", note: "Back of the line, with its own wage and dates" }
+  ]}
+/>
+
+- DOL considers one supplemental submission about the wage level, the employer's survey or another legitimate basis, under [20 CFR 656.40(h)](https://www.law.cornell.edu/cfr/text/20/656.40).
+- A review is under [20 CFR 656.41](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.41). The director reads only what DOL had when it set the wage, and either affirms or changes it. An appeal to BALCA has its own 30 days.
 
 ## When the survey isn't the source
 
-There are three exceptions, all in the same regulation.
+There are three exceptions, all in the same regulation: a union contract, the employer's own survey, and research institutions.
 
-- A collective bargaining agreement negotiated at arm's length controls. Its rate is the prevailing wage.
-- The employer may submit its own survey. If it qualifies and gives a median but no arithmetic mean, the median is used.
-- For universities, affiliated nonprofits, and nonprofit or government research organizations, the wage level counts only employees at institutions of that kind in the same area. It's why an academic post and an industry post with the same title in one city can be far apart.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "certificate", words: "A union contract", note: "One negotiated at arm's length controls. Its rate is the prevailing wage" },
+    { picture: "bars", words: "The employer's own survey", note: "If it qualifies. Its median is used when it has no arithmetic mean" },
+    { picture: "cap", words: "Research institutions", note: "Only employees at places of that kind, in the same area, count" }
+  ]}
+/>
+
+The third covers universities, affiliated nonprofits, and nonprofit or government research organizations. It's why an academic post and an industry post with the same title in one city can be far apart.
 
 ## How long the answer takes to arrive
 
