@@ -421,7 +421,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) nowLine = "Your priority date is current in the newest bulletin.";
       else if (w) {
         nowLine = `Likely current ${w}.`;
-        if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
+        if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null, sentenceRepeats: true };
       }
     } else if (d.window && d.window.high < today && end && run.kind === "plan") {
       // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
@@ -432,7 +432,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       fromToday = true;
     } else if (w && END_WORD[nowId]) {
       nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
-      if (d.window) nowWindow = { started, startedAs: START_WORD[nowId], from: d.window.low, to: d.window.high, likely: null };
+      if (d.window) nowWindow = { started, startedAs: START_WORD[nowId], from: d.window.low, to: d.window.high, likely: null, sentenceRepeats: true };
     }
   }
   // Past the bulletin with no I-485 in: why the way is open. What to do about it is the to-do's (doNow.ts).

@@ -80,8 +80,8 @@ export function stepAnswer(
     return { label: `${what}, ${w.passed ? "now " : ""}likely around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
   }
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
-  // Once the likeliest day has come, the figure is all the estimate's sentence says.
-  return { label: `${what}, likely`, figure, note: w.likely && !data.nvc ? null : line, asks: false, stage };
+  // A planner's sentence, and an estimate's once its likeliest day has come, say only what the figure does.
+  return { label: `${what}, likely`, figure, note: w.sentenceRepeats || (w.likely && !data.nvc) ? null : line, asks: false, stage };
 }
 
 /** The answer as one text, for a chat: how near the day is, then the step's own sentence. */

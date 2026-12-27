@@ -16,6 +16,8 @@ export interface StepWindow extends ExpectedWindow {
   from: string;
   /** The likeliest day, when the estimate gives one (DOL's PERM estimate does; USCIS's posted spans don't). */
   likely: string | null;
+  /** The step's sentence says these days and nothing more, so it isn't printed under them. */
+  sentenceRepeats?: true;
 }
 
 export interface WindowPicture {
