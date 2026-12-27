@@ -155,9 +155,12 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
         counted: "Counted from the day NVC accepted the documents to the interview.",
       };
     case "card":
-      return reports("gc-card", "whose card came in the mail", isDay(c.i485ApprovalDate), isDay(c.cardReceivedDate), "office");
+      return reports("gc-card", CARD_MAILED, isDay(c.i485ApprovalDate), isDay(c.cardReceivedDate), "office");
   }
 }
+
+/** Who the card's own wait is counted over, and from which day. */
+export const CARD_MAILED = "whose card came in the mail after their approval";
 
 const CATEGORY_KEY: Readonly<Record<string, string>> = {
   "EB-1": "eb1", "EB-1A": "eb1", "EB-1B": "eb1", "EB-1C": "eb1", "EB-2": "eb2", "EB-2-NIW": "niw",

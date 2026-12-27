@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import { caseRoadOf, greenCardPathOf, isFamilyBased, type GreenCardFields } from "@/lib/perm";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
+import { CARD_MAILED } from "@/lib/stepPeers";
 
 import { daysInMonths, type UsualTime } from "./home";
 
@@ -89,7 +90,7 @@ export function stepUsual(id: CaseRoadStepId, f: UsualCase, { plan, stepFigures,
   if (id === "card" && greenCardPathOf(f) !== "consular") {
     const mail = stepFigures?.cardMail;
     if (!mail || mail.median === null) return null;
-    return { figure: `about ${mail.median} days after the approval`, source: `The middle of ${formatInt(mail.n)} cases people reported in ${windowText(mail.windowDays)}` };
+    return { figure: `about ${mail.median} days`, source: `From ${formatInt(mail.n)} people ${CARD_MAILED} in ${windowText(mail.windowDays)}` };
   }
   return null;
 }
