@@ -25,6 +25,7 @@ import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
 import { isTokenExpired } from "./lib/googleHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
+import { scheduleEveryCaseSync } from "./lib/calendarSyncHelpers";
 import { calendarPreferencesOf, type UserCalendarPreferences } from "./lib/calendarTypes";
 
 const log = loggers.googleAuth;
@@ -83,7 +84,10 @@ export const storeGoogleTokens = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getUserIdForLastingAccess(ctx);
-    return storeTokens(ctx, userId, args);
+    const stored = await storeTokens(ctx, userId, args);
+    // The dates already saved go on at once. Only here, on connecting: a renewed token (storeGoogleTokensInternal) changes none.
+    await scheduleEveryCaseSync(ctx, userId);
+    return stored;
   },
 });
 
@@ -251,6 +255,8 @@ export interface SyncEligibilityResult {
   reason?: string;
   /** User calendar preferences if sync should proceed */
   preferences?: UserCalendarPreferences;
+  /** When a sync of every case was last asked for. */
+  resyncAt?: number;
 }
 
 /**
@@ -303,6 +309,7 @@ export const shouldSyncCalendar = internalQuery({
     return {
       shouldSync: true,
       preferences: calendarPreferencesOf(profile),
+      resyncAt: profile.calendarResyncAt,
     };
   },
 });

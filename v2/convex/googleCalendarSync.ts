@@ -8,7 +8,8 @@
  * which runs in Node.js runtime.
  */
 
-import { internalQuery, internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalQuery, internalMutation, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
 import { calendarSyncCase } from "./lib/caseDates";
@@ -42,24 +43,19 @@ export const getCaseForCalendarSync = internalQuery({
   },
 });
 
-/**
- * Get user calendar preferences
- *
- * Internal query to fetch user's calendar sync preferences.
- * Returns default preferences if profile not found.
- */
+/** The person's calendar switches as the sync reads them: the defaults with no profile, and only what they've allowed. */
+export async function calendarPreferencesFor(ctx: QueryCtx, userId: Id<"users">): Promise<UserCalendarPreferences> {
+  const profile = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_user_id", (q) => q.eq("userId", userId))
+    .unique();
+  const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
+  return savedFactCalendars(prefs, await ctx.db.get("users", userId));
+}
+
 export const getUserCalendarPreferences = internalQuery({
   args: { userId: v.id("users") },
-  handler: async (ctx, args): Promise<UserCalendarPreferences> => {
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user_id", (q) => q.eq("userId", args.userId))
-      .unique();
-
-    // Defaults if no profile found.
-    const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
-    return savedFactCalendars(prefs, await ctx.db.get(args.userId));
-  },
+  handler: (ctx, args): Promise<UserCalendarPreferences> => calendarPreferencesFor(ctx, args.userId),
 });
 
 /**

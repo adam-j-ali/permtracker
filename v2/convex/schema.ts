@@ -260,6 +260,8 @@ export default defineSchema({
     googleTokenExpiry: v.optional(v.number()),
     googleScopes: v.optional(v.array(v.string())),
     googleCalendarConnected: v.boolean(),
+    /** When a sync of every case was last asked for (lib/calendarSyncHelpers.ts scheduleEveryCaseSync): only the newest one runs. */
+    calendarResyncAt: v.optional(v.number()),
     gmailConnected: v.boolean(),
 
     // UI preferences

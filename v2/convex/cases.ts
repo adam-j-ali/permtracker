@@ -14,6 +14,8 @@ import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } fro
 import { validateCaseText } from "./lib/validation";
 import { blanksCleared, withoutBlanks } from "./lib/emptied";
 import { easternDay } from "./lib/time";
+import { calendarPreferencesFor } from "./googleCalendarSync";
+import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { calendarSyncCase } from "./lib/caseDates";
 import { readUserCases, USER_CASES_MAX } from "./lib/userCases";
 import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
@@ -3936,37 +3938,25 @@ export const getSyncEligibleCaseCount = query({
 });
 
 /**
- * Get count of cases with calendar events (for "Clear All" button UX)
- *
- * Returns the count of cases that have at least one calendar event synced.
- * Used by CalendarSyncSection to show "Clearing X cases..." during clear operation.
+ * What's on the person's Google Calendar and what would go there: the cases and dates on it now, and `ahead`, the dates
+ * their live cases have to put on it under their own switches (extractCalendarEvents, the sync's own reading).
  */
 export const getCasesWithEventsCount = query({
   args: {},
-  handler: async (ctx): Promise<{ caseCount: number; estimatedEventCount: number }> => {
+  handler: async (ctx): Promise<{ caseCount: number; estimatedEventCount: number; ahead: number }> => {
     const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) {
-      return { caseCount: 0, estimatedEventCount: 0 };
-    }
+    if (userId === null) return { caseCount: 0, estimatedEventCount: 0, ahead: 0 };
 
     const { cases } = await readUserCases(ctx, userId);
-
-    // Count live cases with calendar events
-    let caseCount = 0;
-    let estimatedEventCount = 0;
-
+    const preferences = await calendarPreferencesFor(ctx, userId);
+    const count = { caseCount: 0, estimatedEventCount: 0, ahead: 0 };
     for (const c of cases) {
-      if (c.deletedAt === undefined && c.calendarEventIds) {
-        const eventIds = c.calendarEventIds;
-        const eventCount = Object.values(eventIds).filter(Boolean).length;
-        if (eventCount > 0) {
-          caseCount++;
-          estimatedEventCount += eventCount;
-        }
-      }
+      const on = Object.values(c.calendarEventIds ?? {}).filter(Boolean).length;
+      if (on > 0) count.caseCount++;
+      count.estimatedEventCount += on;
+      if (c.isSample !== true) count.ahead += extractCalendarEvents(calendarSyncCase(c), preferences).events.length;
     }
-
-    return { caseCount, estimatedEventCount };
+    return count;
   },
 });
 
