@@ -107,6 +107,8 @@ STEPS = (
     _s("interview-gc", "Interview to green card", "interview", "i485_decided", "i485"),
     _s("gc-card", "Green card approved to the card in the mail", "i485_decided", "card", "i485"),
     _s("nvc-complete", "NVC case created to documents accepted", "nvc_case", "nvc_complete", "consular"),
+    _s("nvc-letter", "NVC case created to its welcome letter", "nvc_case", "nvc_welcome", "consular"),
+    _s("fees-complete", "NVC fees paid to documents accepted", "nvc_fees_paid", "nvc_complete", "consular"),
     _s("ds260-complete", "DS-260 submitted to NVC documents accepted", "ds260_submitted", "nvc_complete", "consular"),
     _s("nvc-interview", "NVC documents accepted to the consulate interview", "nvc_complete", "consular_interview", "consular"),
     # Employment cases only (an EB category), for the green card planner: the step above is mostly family visas.
