@@ -152,11 +152,11 @@ describe("roadEstimateLines", () => {
     const perm = (today: string) =>
       roadEstimateLines({ step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01", earliestDate: "2026-04-01", latestDate: "2026-06-15" } } }, day, today).perm;
     expect(perm("2026-04-01")).toBe("Likely decided around 2026-05-01, and by 2026-06-15.");
-    expect(perm("2026-05-01")).toBe("A decision is likely any day now, and by 2026-06-15.");
-    expect(perm("2026-06-15")).toBe("A decision is likely any day now.");
+    expect(perm("2026-05-01")).toBe("Likely decided by 2026-06-15.");
+    expect(perm("2026-06-15")).toBe("Likely decided by 2026-06-15.");
     expect(perm("2026-06-16")).toBe("A decision was likely by 2026-06-15. That day has passed.");
     const pwd = (today: string) => roadEstimateLines({ step: "pwd", pwd: { date: "2026-02-10" } }, day, today).pwd;
-    expect(pwd("2026-02-10")).toBe("A determination is likely any day now.");
+    expect(pwd("2026-02-10")).toBe("Likely determined around 2026-02-10.");
     expect(pwd("2026-02-11")).toBe("A determination was likely by 2026-02-10. That day has passed.");
   });
 
@@ -220,7 +220,7 @@ describe("roadStepLines", () => {
 
   it("says a posted window has passed once its last day is behind the reader, never as days to come", () => {
     const filed = { i485FilingDate: "2024-07-15" };
-    expect(roadStepLines(figures, filed, day, "2026-07-15").i485).toBe("By USCIS's posted time (as of 2026-11-03), a decision is likely any day now, and by 2026-07-16.");
+    expect(roadStepLines(figures, filed, day, "2026-07-15").i485).toBe("By USCIS's posted time (as of 2026-11-03), 8 in 10 are decided by 2026-07-16 at the slowest office.");
     expect(roadStepLines(figures, filed, day, "2026-07-17").i485).toBe("By USCIS's posted time (as of 2026-11-03), a decision was likely by 2026-07-16. That day has passed.");
   });
 
@@ -343,6 +343,8 @@ describe("roadEstimateWindow: the road's estimate as days a timeline can draw", 
   });
 
   it("reads the wage request's day, and USCIS's posted window for a pending I-485 on the same days as its line", () => {
+    // One DOL's line has passed has no day to name.
+    expect(roadEstimateWindow({ step: "pwd", pwd: { date: "2026-02-10", passed: true } }, null, {})).toBeNull();
     expect(roadEstimateWindow({ step: "pwd", pwd: { date: "2026-02-10" } }, null, {})).toEqual({
       step: "pwd",
       from: "2026-02-10",
@@ -470,8 +472,8 @@ describe("roadWindowWords", () => {
   const words = (today: string) => roadWindowWords(w, (d) => d, today);
   it("gives both ends before the range opens, and only its end once it has", () => {
     expect(words("2026-12-10")).toBe("2026-12-11 to 2027-04-12");
-    expect(words("2026-12-11")).toBe("Any day now, likely by 2027-04-12");
-    expect(words("2027-04-12")).toBe("Any day now, likely by 2027-04-12");
+    expect(words("2026-12-11")).toBe("Likely by 2027-04-12");
+    expect(words("2027-04-12")).toBe("Likely by 2027-04-12");
     expect(words("2027-04-13")).toBe("Was likely by 2027-04-12");
   });
 });

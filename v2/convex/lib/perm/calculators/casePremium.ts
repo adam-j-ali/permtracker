@@ -24,6 +24,7 @@ import {
   i140PremiumClock,
   premiumBusinessDays,
   premiumClock,
+  premiumDeadline,
   premiumEvents,
   premiumRequestsOn,
   type PremiumClockState,
@@ -180,6 +181,21 @@ export function casePremium(c: CasePremiumFacts, today: string | null): CasePrem
       : premiumRequestsOn(rfeEntriesOn(c.rfeEntries, kind === 'opt' ? 'I-765' : 'I-129'));
   const clock = premiumClock(premiumEvents(start.on, requests, decided), premiumBusinessDays(spec.form), today);
   return { kind, form: spec.form, from: clock.restarts > 0 ? 'answer' : start.from, clock };
+}
+
+/**
+ * The first and last usual day for a premium I-140's approval, from the usual count of business days, or null unless its
+ * first 15-day period is running from the filing: the count has no 45-day petitions, none asked for evidence and none
+ * moved to premium later.
+ */
+export function premiumUsualDays(facts: CasePremiumFacts, usual: readonly [number, number] | null | undefined, today: string): [string, string] | null {
+  const premium = usual ? casePremium(facts, today) : null;
+  if (!usual || !premium || premium.kind !== 'i140' || premium.from === 'answer') return null;
+  const received = facts.i140ReceiptDate || facts.i140FilingDate;
+  if (facts.i140I907ReceivedDate && received && facts.i140I907ReceivedDate > received) return null;
+  const { phase, periodStart, days } = premium.clock;
+  if (phase !== 'running' || !periodStart || days !== premiumBusinessDays('I-140')) return null;
+  return [premiumDeadline(periodStart, usual[0]), premiumDeadline(periodStart, usual[1])];
 }
 
 /** What USCIS's premium day is called wherever a list names it, by the form its clock is on. */

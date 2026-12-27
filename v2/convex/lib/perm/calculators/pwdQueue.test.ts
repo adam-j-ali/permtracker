@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PWD_PASSED_AHEAD } from '../../expectedStage';
 import {
   estimatePwdDay,
   estimatePwdDetermination,
@@ -252,6 +253,15 @@ describe('estimatePwdDay', () => {
     // 3,250 ahead: 6.5 rounds to 7 working days; 3,250 / 800 is 4, 3,250 / 300 is 11.
     expect([r.earliest, r.date, r.latest]).toEqual(['2026-10-14', '2026-10-19', '2026-10-23']);
     expect(r.rangeFrom).toBe('pace');
+  });
+
+  it('says DOL has passed a request once almost nothing filed before it is left', () => {
+    const left = (byDay: PwdDayQueue['byDay']) => {
+      const r = ask('2026-07-02', { queue: { asOf: '2026-10-08', byDay, pace } });
+      return r.kind === 'estimate' && r.passed;
+    };
+    expect(left([['2026-07-01', PWD_PASSED_AHEAD]])).toBe(true);
+    expect(left([['2026-07-01', PWD_PASSED_AHEAD + 1]])).toBe(false);
   });
 
   it('never dates a request on a day DOL does not work', () => {

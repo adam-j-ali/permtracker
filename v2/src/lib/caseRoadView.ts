@@ -4,6 +4,7 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
+import { permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState } from "@convex/lib/road/caseRoadView";
 import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
@@ -88,17 +89,15 @@ export function roadStepWindow(
   c: EstimateCaseDates,
   step: CaseRoadStepId,
   today?: string,
-): { from: string; to: string; basis: WindowBasis } | null {
+): BestWindow | null {
   if (!figures) return null;
   const own = ownEstimatesOf(c);
   if (own) {
     const mine = saidNow(own, ownRoadStepStates(c as unknown as RoadCase) ?? {}).find((o) => o.step === step);
-    const w = mine ? bestWindow(mine.estimate, figures, c, today) : null;
-    return w ? { from: w.from, to: w.to, basis: w.basis } : null;
+    return mine ? bestWindow(mine.estimate, figures, c, today) : null;
   }
   if (step !== "i130" && step !== "i140" && step !== "i485") return null;
-  const w = bestWindow(step, figures, c, today);
-  return w ? { from: w.from, to: w.to, basis: w.basis } : null;
+  return bestWindow(step, figures, c, today);
 }
 
 /**
@@ -166,17 +165,18 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
 function ownWindowLine(w: BestWindow, words: string, day: (iso: string) => string, today: string): string {
   const posted = postedTimeWords(w.postedOn, day);
   if (w.to < today) return `By ${posted}, ${words} was likely by ${day(w.to)}. That day has passed.`;
-  if (w.from <= today) return `By ${posted}, ${words} is likely any day now${w.from < w.to ? `, and by ${day(w.to)}` : ""}.`;
-  return postedAhead(w, words, day, posted);
+  return postedAhead(w, words, day, posted, today);
 }
 
 /**
  * A posted time still ahead, said as what it is: the time 8 in 10 of USCIS's decisions took, so most people hear before
- * that day. A span is its quickest office's figure and its slowest's.
+ * that day. A span is its quickest office's figure and its slowest's; once the quickest office's day is behind the
+ * reader, only the slowest's is said.
  */
-function postedAhead(w: BestWindow, words: string, day: (iso: string) => string, posted: string): string {
-  const done = words === "the decision" ? "are decided" : `have ${words}`;
-  return `By ${posted}, 8 in 10 ${done} by ${day(w.from)}${w.from === w.to ? "" : ` at the quickest office and by ${day(w.to)} at the slowest`}.`;
+function postedAhead(w: BestWindow, words: string, day: (iso: string) => string, posted: string, today: string): string {
+  const done = `By ${posted}, 8 in 10 ${words === "the decision" ? "are decided" : `have ${words}`}`;
+  if (w.from === w.to) return `${done} by ${day(w.to)}.`;
+  return w.from < today ? `${done} by ${day(w.to)} at the slowest office.` : `${done} by ${day(w.from)} at the quickest office and by ${day(w.to)} at the slowest.`;
 }
 
 /** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
@@ -189,13 +189,9 @@ function windowLine(w: BestWindow, day: (iso: string) => string, today: string):
     if (w.basis === "premium") return `A decision was likely by ${day(w.to)}. That day has passed. ${w.note}.`;
     return `Based on ${lowerFirst(w.note)}, a decision was likely by ${day(w.to)}. That day has passed.`;
   }
-  // One posted figure is one day, in the words a road of its own uses.
-  if (w.basis === "posted" && w.from === w.to) return ownWindowLine(w, "the decision", day, today);
-  if (w.basis === "posted") {
-    return begun ? `By ${posted}, a decision is likely any day now, and by ${day(w.to)}.` : postedAhead(w, "the decision", day, posted);
-  }
+  if (w.basis === "posted") return postedAhead(w, "the decision", day, posted, today);
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
-  if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${lowerFirst(w.note)}.`;
+  if (begun) return `Likely decided by ${day(w.to)}, based on ${lowerFirst(w.note)}.`;
   return `Likely decided between ${day(w.from)} and ${day(w.to)}, based on ${lowerFirst(w.note)}.`;
 }
 
@@ -300,15 +296,14 @@ export function needsStepFigures(c: Record<string, unknown>): boolean {
 
 /** The estimate's shape the road reads (src/lib/caseStepEstimate.ts's result, narrowed to what it shows). */
 export type RoadEstimate =
-  | { step: "perm"; perm: { estimate: { kind: string; estimatedDate?: string; earliestDate?: string | null; latestDate?: string | null } | null } }
-  | { step: "pwd"; pwd: { date: string } }
+  | { step: "perm"; perm: { estimate: { kind: string; estimatedDate?: string; earliestDate?: string | null; latestDate?: string | null; opens?: string | null; passed?: boolean } | null } }
+  | { step: "pwd"; pwd: { date: string; earliest?: string; passed?: boolean } }
   | { step: null };
 
 /** When the step a case is on is likely decided, as days: our estimate (DOL's steps) or USCIS's posted time (the I-485). */
-export interface RoadWindow {
+export interface RoadWindow extends ExpectedWindow {
   step: CaseRoadStepId;
   from: string;
-  to: string;
   source: "estimate" | "posted" | "reported";
   /**
    * What dated it exactly, for scoring each kind (convex/estimateRecords.ts): DOL's line model, or bestWindow's basis.
@@ -334,6 +329,17 @@ export function windowSourceWords(w: RoadWindow, day: (iso: string) => string): 
   return w.basis === "premium" ? "Premium processing's clock" : postedTimeWords(w.postedOn, day);
 }
 
+/** A USCIS step's window on the road. */
+const ofUscis = (step: CaseRoadStepId, w: BestWindow): RoadWindow => ({
+  step,
+  from: w.from,
+  to: w.to,
+  opens: w.opens,
+  source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported",
+  basis: w.basis,
+  postedOn: w.postedOn,
+});
+
 /**
  * The same estimate the road's lines say (roadEstimateLines, roadStepLines), as the window a timeline can draw: the
  * PERM's range (or its one likely day), the wage request's likely day, or USCIS's posted window for a pending I-485.
@@ -346,55 +352,60 @@ export function roadEstimateWindow(
   states: Partial<Record<CaseRoadStepId, RoadStepState>> = ownRoadStepStates(c as unknown as RoadCase) ?? {},
 ): RoadWindow | null {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
-    const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
-    return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate", basis: "line", likely: estimatedDate };
+    const { estimatedDate, earliestDate, latestDate, opens, passed } = e.perm.estimate;
+    return { step: "perm", from: earliestDate || estimatedDate, ...permExpected({ estimatedDate, latestDate, opens, passed }), source: "estimate", basis: "line", likely: estimatedDate };
   }
-  if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate", basis: "line", likely: e.pwd.date };
+  if (e.step === "pwd") {
+    // DOL's line has passed it: about half came in the next two weeks, so no day is named (longWait says how long).
+    if (e.pwd.passed) return null;
+    return { step: "pwd", from: e.pwd.date, ...pwdExpected(e.pwd), source: "estimate", basis: "line", likely: e.pwd.date };
+  }
   const own = ownEstimatesOf(c);
   if (own) {
     // The first pending step the road dates, in its order: the work permit, then the decision.
     for (const { step, estimate } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis, postedOn: w.postedOn };
+      if (w) return ofUscis(step, w);
     }
     return null;
   }
   // The later pending step: the I-485 once it's filed, else the petition (the I-140, or a family road's I-130).
   for (const step of ["i485", "i140", "i130"] as const) {
     const w = figures ? bestWindow(step, figures, c) : null;
-    if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis, postedOn: w.postedOn };
+    if (w) return ofUscis(step, w);
   }
   return null;
 }
 
 /**
  * A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. Once it has begun its
- * first day says nothing about what's ahead: "Any day now, likely by Apr 3, 2027". Once it's over: "Was likely by Apr 3, 2027".
+ * first day says nothing about what's ahead: "Likely by Apr 3, 2027". Once it's over: "Was likely by Apr 3, 2027".
  */
 export function roadWindowWords(w: RoadWindow, day: (iso: string) => string, today: string): string {
   if (w.to < today) return `Was likely by ${day(w.to)}`;
-  if (w.from === w.to) return w.from === today ? "Any day now" : `Around ${day(w.from)}`;
-  return w.from <= today && today <= w.to ? `Any day now, likely by ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
+  if (w.from === w.to) return `Around ${day(w.from)}`;
+  return w.from <= today ? `Likely by ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
 }
 
 /**
  * The line under the step a case is on, from the same estimate as the DOL decision card: when DOL likely decides the
- * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate. A day that
- * has come is "any day now", and one that has passed is said so, as windowLine says a USCIS step's.
+ * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate. One that
+ * has passed is said so, as windowLine says a USCIS step's; how near the day is, is the stage's to say (expectedStage).
  */
 export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string, today: string = readerToday()): Partial<Record<CaseRoadStepId, string>> {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
     const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
     const last = latestDate && latestDate > estimatedDate ? latestDate : estimatedDate;
     if (last < today) return { perm: `A decision was likely by ${day(last)}. That day has passed.` };
-    if (estimatedDate <= today) return { perm: `A decision is likely any day now${last > today ? `, and by ${day(last)}` : ""}.` };
+    if (estimatedDate <= today) return { perm: `Likely decided by ${day(last)}.` };
     const range = earliestDate && latestDate ? (earliestDate <= today ? `, and by ${day(latestDate)}` : `, between ${day(earliestDate)} and ${day(latestDate)}`) : "";
     return { perm: `Likely decided around ${day(estimatedDate)}${range}.` };
   }
   if (e.step === "pwd") {
+    if (e.pwd.passed) return { pwd: "DOL has decided most of the requests filed around the same day as this one." };
     if (e.pwd.date < today) return { pwd: `A determination was likely by ${day(e.pwd.date)}. That day has passed.` };
-    return { pwd: e.pwd.date === today ? "A determination is likely any day now." : `Likely determined around ${day(e.pwd.date)}.` };
+    return { pwd: `Likely determined around ${day(e.pwd.date)}.` };
   }
   return {};
 }

@@ -7,9 +7,10 @@ import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { roadEstimateWindow, type RoadViewStep, type RoadWindow } from "@/lib/caseRoadView";
-import { stepEnd, windowBrief } from "@/lib/greenCard/answer";
+import { longWait, stepEnd, waitingSince, windowBrief } from "@/lib/greenCard/answer";
+import { expectedStage, type ExpectedStage } from "@convex/lib/expectedStage";
 import { daysBetween } from "@convex/lib/time";
-import { MONTH_ABBR, monthTick, shiftMonth, shortDate } from "@convex/lib/months";
+import { MONTH_ABBR, monthTick, shiftMonth } from "@convex/lib/months";
 
 /** A case as dashboard.getWaitingCases sends it (convex/lib/waitingCase.ts), as far as its days go. */
 export type DatedCase = CaseStepCase & { atDol: boolean; steps: readonly Pick<RoadViewStep, "id" | "name" | "state">[] };
@@ -19,28 +20,12 @@ export interface DecisionAhead<T> {
   agency: "DOL" | "USCIS";
   /** What's decided: "PERM decision", "Wage determination". */
   what: string;
-  /** When, in a few words: "Likely around Jan 13, 2027", "Any day now", "Longer than most". */
+  /** When, in a few words: "Likely around Jan 13, 2027", "Was likely by Dec 12, 2026", "Waiting since Nov 3, 2025". */
   when: string;
+  /** How near it is, for its sign. */
+  stage: ExpectedStage | null;
   /** Its likely days; null once they're over, or once DOL's line has passed the case. */
   w: RoadWindow | null;
-  /** Under a case running long: the day it was likely by, or since when it has waited. */
-  long: string | null;
-}
-
-const day = (iso: string): string => shortDate(iso) ?? iso;
-
-/** What windowBrief calls a case past its likely days. */
-const LONG = "Longer than most";
-
-/**
- * A PERM the estimate can't date because DOL's line has gone past it: since when it has waited, as the dashboard's
- * list and the case's own page say it. One at a stage no one can date (an appeal) is measured by its stage instead, and
- * isn't running long.
- */
-export function longWait(e: CaseStepResult): string | null {
-  const est = e.step === "perm" ? e.perm.estimate : null;
-  if (e.step !== "perm" || est?.kind !== "no-date" || est.age.of !== "this-case") return null;
-  return `Filed ${day(e.filingDate)}, ${est.age.days.toLocaleString("en-US")} days ago`;
 }
 
 /** The day a decision is listed by: its likeliest, else the last of its likely days. */
@@ -55,33 +40,31 @@ export function decisionsAhead<T extends DatedCase>(
   const out: DecisionAhead<T>[] = [];
   for (const c of rows) {
     const e: CaseStepResult = c.atDol ? caseStepEstimate(caseStepInputOf(c, corpus, today)) : { step: null };
-    if (e.step === "perm" && e.perm.estimate?.kind === "no-date") {
-      const long = longWait(e);
-      if (long) {
-        const name = c.steps.find((s) => s.id === "perm")?.name ?? "PERM";
-        out.push({ c, agency: "DOL", what: stepEnd("perm", name), when: LONG, w: null, long });
-      }
+    const long = longWait(e, today);
+    if (long) {
+      out.push({ c, agency: "DOL", what: stepEnd(long.step, ""), when: waitingSince(long), stage: "late", w: null });
       continue;
     }
+    if (e.step === "perm" && e.perm.estimate?.kind === "no-date") continue;
     const w = roadEstimateWindow(e, figuresOf(c), c as never, Object.fromEntries(c.steps.map((s) => [s.id, s.state])));
     const step = w ? c.steps.find((s) => s.id === w.step) : undefined;
     if (!w || !step) continue;
     const over = w.to < today;
     // A window that has passed is said only while the case is still at that step, as the calendar says it.
     if (over && step.state !== "now") continue;
-    out.push({ c, agency: e.step ? "DOL" : "USCIS", what: stepEnd(w.step, step.name), when: windowBrief(w, today), w: over ? null : w, long: over ? `Was likely by ${day(w.to)}` : null });
+    out.push({ c, agency: e.step ? "DOL" : "USCIS", what: stepEnd(w.step, step.name), when: windowBrief(w, today), stage: expectedStage(w, today), w: over ? null : w });
   }
   return out.sort((a, b) => listedBy(a.w).localeCompare(listedBy(b.w)));
 }
 
 const many = (n: number, one: string, more: string): string => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-US")} ${more}`);
 
-/** The line over the list: how many are running long, how many could come now, and when the next is likely. */
-export function decisionsAnswer(list: readonly Pick<DecisionAhead<unknown>, "w" | "when">[]): string {
-  const long = list.filter((d) => d.w === null).length;
-  const now = list.filter((d) => d.when === "Any day now").length;
-  const next = list.find((d) => d.w !== null && d.when !== "Any day now")?.when.replace(/^Likely/, "likely");
-  const longWords = long > 0 ? `${many(long, "case is", "cases are")} taking longer than most` : "";
+/** The line over the list: how many are later than expected, how many could come now, and when the next is likely. */
+export function decisionsAnswer(list: readonly Pick<DecisionAhead<unknown>, "stage" | "when">[]): string {
+  const long = list.filter((d) => d.stage === "late").length;
+  const now = list.filter((d) => d.stage === "any-day").length;
+  const next = list.find((d) => d.stage !== "late" && d.stage !== "any-day")?.when.replace(/^Likely/, "likely");
+  const longWords = long > 0 ? `${many(long, "case is", "cases are")} later than expected` : "";
   const nowWords = now > 0 ? `${many(now, "decision", "decisions")} could come any day now` : "";
   if (longWords && nowWords) return `${longWords}, and ${nowWords}`;
   if (nowWords) return next ? `${nowWords}, and the next is ${next}` : nowWords;

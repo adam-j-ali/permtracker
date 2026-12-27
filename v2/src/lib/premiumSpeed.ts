@@ -4,7 +4,7 @@
  * identifies one, and every place that shows this says so.
  */
 import { formatInt } from "@/lib/format";
-import { casePremium, premiumBusinessDays, premiumDeadline, type CasePremiumFacts } from "@/lib/perm";
+import { premiumUsualDays, type CasePremiumFacts } from "@/lib/perm";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate } from "@convex/lib/months";
 
@@ -124,20 +124,11 @@ export function premiumSpeedLimits(doc: PremiumSpeedDoc): string[] {
   ];
 }
 
-/**
- * The usual days for a saved case with a premium I-140, beside the clock it never changes. Null unless its first
- * 15-day period is running from the filing: the count has no 45-day petitions, none asked for evidence and none moved
- * to premium later. Null too once the usual days have passed.
- */
+/** The usual days for a saved case's premium I-140 (premiumUsualDays) in a sentence, beside the clock they never change; null once they've passed. */
 export function premiumUsualFor(facts: CasePremiumFacts, usual: readonly [number, number] | null | undefined, today: string): string | null {
-  const premium = usual ? casePremium(facts, today) : null;
-  if (!usual || !premium || premium.kind !== "i140" || premium.from === "answer") return null;
-  const received = facts.i140ReceiptDate || facts.i140FilingDate;
-  if (facts.i140I907ReceivedDate && received && facts.i140I907ReceivedDate > received) return null;
-  const { phase, periodStart, days } = premium.clock;
-  if (phase !== "running" || !periodStart || days !== premiumBusinessDays("I-140")) return null;
-  const [first, last] = [premiumDeadline(periodStart, usual[0]), premiumDeadline(periodStart, usual[1])];
-  if (today > last) return null;
+  const days = premiumUsualDays(facts, usual, today);
+  if (!usual || !days || today > days[1]) return null;
+  const [first, last] = days;
   const when = first === last ? `on ${longDate(last)}` : `between ${longDate(first)} and ${longDate(last)}`;
   return `Most premium I-140s are approved in ${businessDays(usual[0], usual[1])}. For this one, that's ${when}.`;
 }

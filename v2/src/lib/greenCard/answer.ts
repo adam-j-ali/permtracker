@@ -3,12 +3,15 @@
  * months it should come in, large, and the sentence it rests on, small. Read from the estimate's own line and window
  * (homeForecast), never a second estimate. With no window the line is the answer.
  */
+import { expectedStage, type ExpectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { datedByEstimate, type RoadWindow } from "@/lib/caseRoadView";
+import type { CaseStepResult } from "@/lib/caseStepEstimate";
 import { NVC_REACHES } from "@/lib/nvcOwnDay";
+import { daysBetween } from "@convex/lib/time";
 import { monthWindow, type GreenCardHomeData } from "./home";
-import { windowDays } from "./window";
+import { windowDays, type StepWindow } from "./window";
 
 export interface StepAnswer {
   /** What the figure is the day of; null when the line stands alone. */
@@ -18,7 +21,30 @@ export interface StepAnswer {
   note: string | null;
   /** The answer is a question back: the case is missing the fact that would date it. */
   asks: boolean;
+  /** How near the day is, for the sign beside it (components/data/ExpectedSign.tsx). */
+  stage: ExpectedStage | null;
 }
+
+/** A case DOL's line has passed with no day to name: the day it was filed, and how long it has waited. */
+export interface LongWait {
+  step: "perm" | "pwd";
+  since: string;
+  days: number;
+}
+
+/**
+ * Whether DOL's line has gone past a case the estimate can't date: a wage request behind the line, or a PERM out of
+ * filing order. One at a stage no one can date (an appeal) is measured by its stage instead, and isn't running long.
+ */
+export function longWait(e: CaseStepResult, today: string): LongWait | null {
+  if (e.step === "pwd") return e.pwd.passed ? { step: "pwd", since: e.filingDate, days: daysBetween(e.filingDate, today) } : null;
+  const est = e.step === "perm" ? e.perm.estimate : null;
+  if (e.step !== "perm" || est?.kind !== "no-date" || est.age.of !== "this-case") return null;
+  return { step: "perm", since: e.filingDate, days: est.age.days };
+}
+
+/** "Waiting since Nov 3, 2025". */
+export const waitingSince = (long: LongWait): string => `Waiting since ${shortDate(long.since) ?? long.since}`;
 
 /** What ends each step, as the label over its day. Any other step is named by itself. */
 const ENDS: Partial<Record<CaseRoadStepId, string>> = {
@@ -32,43 +58,59 @@ const ENDS: Partial<Record<CaseRoadStepId, string>> = {
 };
 
 export function stepAnswer(
-  data: Pick<GreenCardHomeData, "nowLine" | "nowWindow" | "nvc">,
+  data: Pick<GreenCardHomeData, "nowLine" | "nowWindow" | "nvc" | "nowLong">,
   step: { id: CaseRoadStepId; name: string } | null,
 ): StepAnswer | null {
+  const long = data.nowLong;
+  if (long) {
+    return { label: stepEnd(long.step, step?.name ?? ""), figure: waitingSince(long), note: [`${long.days.toLocaleString("en-US")} days so far.`, data.nowLine?.trim()].filter(Boolean).join(" "), asks: false, stage: "late" };
+  }
   const line = data.nowLine;
   if (!line) return null;
   const w = data.nowWindow;
-  if (!w) return { label: null, figure: line, note: null, asks: /^(Add|Say) /.test(line) };
+  if (!w) return { label: null, figure: line, note: null, asks: /^(Add|Say) /.test(line), stage: null };
   const { today } = w;
   const what = data.nvc ? NVC_REACHES : step ? stepEnd(step.id, step.name) : "Next";
   const day = (iso: string) => shortDate(iso) ?? iso;
-  if (w.to < today) return { label: what, figure: "Taking longer than most", note: line, asks: false };
+  const stage = expectedStage(w, today);
+  if (w.to < today) return { label: `${what}, was likely by`, figure: day(w.to), note: line, asks: false, stage };
   if (w.likely && w.likely > today) {
     // The estimate's line says these same days, so the range is all that's left to print.
     const note = w.from === w.to ? null : w.from > today ? `Between ${windowDays(w).join(" and ")}` : `By ${day(w.to)} at the latest`;
-    return { label: `${what}, likely around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false };
+    return { label: `${what}, likely around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
   }
-  if (w.likely) return { label: what, figure: "Any day now", note: w.to > today ? `Likely by ${day(w.to)}` : null, asks: false };
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
-  return { label: `${what}, likely`, figure, note: line, asks: false };
+  // Once the likeliest day has come, the figure is all the estimate's sentence says.
+  return { label: `${what}, likely`, figure, note: w.likely && !data.nvc ? null : line, asks: false, stage };
 }
 
 /** The same answer for a case with no sentence beside it: its card on the calendar, its card on the cases page. */
-export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: string): { label: string; figure: string; range: string | null } {
+export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: string): { label: string; figure: string; range: string | null; stage: ExpectedStage | null } {
   const a = stepAnswer(
-    { nowLine: " ", nowWindow: { started: null, from: w.from, to: w.to, likely: w.likely ?? null, today }, nvc: null },
+    { nowLine: " ", nowWindow: { ...stepWindow(w, null), today }, nvc: null },
     { id: w.step, name: w.basis === "nvc" ? NVC_REACHES : (datedByEstimate(c, w.step) ?? stepName) },
   )!;
-  return { label: a.label!, figure: a.figure, range: a.note?.trim() || null };
+  return { label: a.label!, figure: a.figure, range: a.note?.trim() || null, stage: a.stage };
 }
+
+/** A road's window as the bar and the answer read it, counted from the day its wait began. */
+export const stepWindow = (w: RoadWindow, started: string | null): StepWindow => ({
+  started: w.started ?? started,
+  startedAs: w.startedAs,
+  from: w.from,
+  to: w.to,
+  likely: w.likely ?? null,
+  opens: w.opens,
+  passed: w.passed,
+});
 
 /** What ends a step, by itself: "PERM decision", "Wage determination". */
 export const stepEnd = (step: CaseRoadStepId, name: string): string => ENDS[step] ?? name;
 
-/** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Longer than most". */
+/** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Was likely by Dec 12, 2026". */
 export function windowBrief(w: RoadWindow, today: string): string {
   const { label, figure } = windowAnswer({}, w, "", today);
   if (label.endsWith("likely around")) return `Likely around ${figure}`;
-  if (label.endsWith("likely")) return `Likely ${figure.startsWith("By ") ? `by ${figure.slice(3)}` : figure}`;
-  return figure === "Taking longer than most" ? "Longer than most" : figure;
+  if (label.endsWith("was likely by")) return `Was likely by ${figure}`;
+  return `Likely ${figure.replace(/^By /, "by ")}`;
 }

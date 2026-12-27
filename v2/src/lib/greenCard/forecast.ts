@@ -1,5 +1,6 @@
+import { longWait, stepWindow, type LongWait } from "@/lib/greenCard/answer";
 import { IMMEDIATE_RELATIVE_LINE } from "@/lib/greenCard/bulletinWhen";
-import { immediateRelative, roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
+import { immediateRelative, roadEstimateLines, roadEstimateWindow, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -361,6 +362,8 @@ export interface Forecast {
   nowLine: string | null;
   /** The window `nowLine` says, as days for the bar against today (./window.ts); null when the line has no window. */
   nowWindow: StepWindow | null;
+  /** The step DOL's line has passed with no day to name (longWait). */
+  nowLong: LongWait | null;
   /** `nowLine` is the National Visa Center's: its answer, for whether it's getting faster and the link to its page. */
   nvc: NvcOwnDay | null;
   next: HomeNextStep[];
@@ -390,12 +393,11 @@ export function homeForecast(input: ForecastInput): Forecast {
   let fromToday = false;
   if (nowId && caseLines[nowId]) {
     nowLine = caseLines[nowId]!;
-    const e = dol.step === "perm" ? dol.perm.estimate : null;
-    if (nowId === "perm" && e?.kind === "date" && e.earliestDate && e.latestDate) {
-      nowWindow = { started, from: e.earliestDate, to: e.latestDate, likely: e.estimatedDate ?? null };
-    } else {
-      const w = roadStepWindow(stepFigures, main as EstimateCaseDates, nowId, today);
-      if (w) nowWindow = { started, from: w.from, to: w.to, likely: null };
+    const w = dol.step === nowId ? roadEstimateWindow(dol, null, main as EstimateCaseDates) : null;
+    if (w) nowWindow = stepWindow(w, started);
+    else {
+      const posted = roadStepWindow(stepFigures, main as EstimateCaseDates, nowId, today);
+      if (posted) nowWindow = { started, from: posted.from, to: posted.to, likely: null, opens: posted.opens };
     }
   }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
@@ -454,7 +456,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       return { label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
-  return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), datesClash: run.kind === "none" ? (run.clash ?? null) : null };
+  return { nowLine, nowWindow, nowLong: dol.step === nowId ? longWait(dol, today) : null, nvc, next, places: placesFor(input, dol, run, nowId), datesClash: run.kind === "none" ? (run.clash ?? null) : null };
 }
 
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */

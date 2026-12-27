@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { premiumSpeed, premiumSpeedHow, premiumSpeedLimits, premiumSpeedMove, premiumSpeedTitle, premiumSpeedWeek, premiumUsualFor, type PremiumSpeedDoc } from "@/lib/premiumSpeed";
-import { premiumDeadline } from "@/lib/perm";
+import { premiumDeadline, premiumUsualDays } from "@/lib/perm";
 
 /** Approvals by business day, from {day: count}. */
 const by = (days: Record<number, number>) => Array.from({ length: 17 }, (_, d) => days[d] ?? 0);
@@ -72,6 +72,7 @@ describe("premiumUsualFor", () => {
   it("says nothing where the count doesn't speak for the case", () => {
     expect(premiumUsualFor(facts, null, "2026-11-20")).toBeNull();
     expect(premiumUsualFor(facts, usual, "2026-12-05")).toBeNull(); // the usual days have passed
+    expect(premiumUsualDays(facts, usual, "2026-12-05")).toEqual(["2026-11-30", "2026-12-04"]); // but they still say how near it is
     expect(premiumUsualFor({ ...facts, ebCategory: "EB-2-NIW" }, usual, "2026-11-20")).toBeNull(); // 45 business days
     expect(premiumUsualFor({ ...facts, ebCategory: "EB-1C" }, usual, "2026-11-20")).toBeNull();
     expect(premiumUsualFor({ ...facts, i140I907ReceivedDate: "2026-11-18" }, usual, "2026-11-20")).toBeNull(); // moved to premium later

@@ -15,9 +15,10 @@ import type { CaseMonth } from "@/lib/uscisMonthPace";
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
+import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 import { daysBetween } from "@convex/lib/time";
-import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
+import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, premiumUsualDays, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -632,9 +633,8 @@ export const REPORTED_MIN_PEOPLE = 20;
 export type WindowBasis = "office-interview" | "office-transfer" | "office" | "reported" | "premium" | "rfe" | "posted";
 
 /** A pending step's likely decision, the source that dated it, and that source in a sentence. */
-export interface BestWindow {
+export interface BestWindow extends ExpectedWindow {
   from: string;
-  to: string;
   basis: WindowBasis;
   note: string;
   /** On a window from USCIS's posted time, the day USCIS posted it. */
@@ -847,7 +847,9 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
     );
     if (!clock || clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
     const from = clock.restarts > 0 ? "your answer" : c.i140I907ReceivedDate ? "USCIS receiving the I-907" : "filing";
-    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Under premium processing, USCIS decides within ${clock.days} business days of ${from}, unless USCIS requests further evidence` };
+    // Its usual first day is counted from USCIS's own approvals each night, so a premium petition can be said to be near.
+    const opens = premiumUsualDays({ ...c, caseType: null }, figures.premiumI140, today)?.[0];
+    return { from: clock.periodStart, to: clock.deadline, opens, basis: "premium", note: `Under premium processing, USCIS decides within ${clock.days} business days of ${from}, unless USCIS requests further evidence` };
   }
   const lane = i140LaneOf(figures, c);
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;

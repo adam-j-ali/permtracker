@@ -101,7 +101,7 @@ describe("the decisions coming", () => {
 
   it("puts a PERM DOL's line has gone past first, with how long it has waited and no day", () => {
     const [first, second] = list([perm("in line", "2026-01-15"), perm("passed", "2025-06-10")]);
-    expect(first).toMatchObject({ c: { employerName: "passed" }, when: "Longer than most", w: null, long: "Filed Jun 10, 2025, 507 days ago" });
+    expect(first).toMatchObject({ c: { employerName: "passed" }, when: "Waiting since Jun 10, 2025", stage: "late", w: null });
     expect(second!.c).toMatchObject({ employerName: "in line" });
   });
 
@@ -114,16 +114,15 @@ describe("the decisions coming", () => {
 });
 
 describe("the line over them", () => {
-  const w = { step: "perm", from: "2026-12-01", to: "2027-01-10", source: "estimate" } as const;
-  const next = { w, when: "Likely around Jan 2, 2027" };
-  const now = { w, when: "Any day now" };
-  const long = { w: null, when: "Longer than most" };
+  const next = { stage: "soon", when: "Likely around Jan 2, 2027" } as const;
+  const now = { stage: "any-day", when: "Likely around Dec 29, 2026" } as const;
+  const long = { stage: "late", when: "Waiting since Nov 3, 2025" } as const;
   it.each([
     [[next], "The next decision is likely around Jan 2, 2027"],
     [[now, now, next], "2 decisions could come any day now, and the next is likely around Jan 2, 2027"],
-    [[long, next], "1 case is taking longer than most, and the next decision is likely around Jan 2, 2027"],
-    [[long, long, now], "2 cases are taking longer than most, and 1 decision could come any day now"],
-    [[long], "1 case is taking longer than most"],
+    [[long, next], "1 case is later than expected, and the next decision is likely around Jan 2, 2027"],
+    [[long, long, now], "2 cases are later than expected, and 1 decision could come any day now"],
+    [[long], "1 case is later than expected"],
   ])("%#", (rows, words) => expect(decisionsAnswer(rows)).toBe(words));
 });
 

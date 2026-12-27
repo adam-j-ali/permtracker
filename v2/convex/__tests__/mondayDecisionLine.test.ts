@@ -134,7 +134,7 @@ describe("the Monday email's decision line", () => {
       office: { code: "PHI", name: "Philadelphia", summary: parseSummary<PlaceSummary>(SUMMARY_BODIES["office-family:PHI"]) },
     });
     const onScreen = roadStepLines(figures, FAMILY_I485, (d) => shortDate(d) ?? d, TODAY).i485;
-    expect(onScreen).toBe("A decision is likely any day now, and by Apr 1, 2027, based on 9 people's reported cases at Philadelphia.");
+    expect(onScreen).toBe("Likely decided by Apr 1, 2027, based on 9 people's reported cases at Philadelphia.");
     expect(road.notes).toEqual([onScreen]);
     // Family figures only: never the employment ones, the office's or everyone's.
     expect(mirror.read).toContain("office-family:PHI");

@@ -304,6 +304,7 @@ export {
   premiumKindOf,
   premiumNoun,
   premiumReceiptField,
+  premiumUsualDays,
   type CasePremium,
   type CasePremiumFacts,
   type CasePremiumKind,

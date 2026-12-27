@@ -6,6 +6,7 @@ import type { LineAheadRow } from "@/lib/queueAhead";
 import type { BlockMix } from "@/lib/uscisSample";
 import type { CaseName } from "@/lib/myCase/whose";
 import type { FinalActionReading, PeerSpread } from "@/lib/greenCard/pictures";
+import type { LongWait } from "@/lib/greenCard/answer";
 import type { StepWindow } from "@/lib/greenCard/window";
 import type { NvcOwnDay } from "@/lib/nvcOwnDay";
 import { formatInt } from "@/lib/format";
@@ -158,6 +159,8 @@ export interface GreenCardHomeData {
   nowLine?: string | null;
   /** The window `nowLine` says, as days, with the day it was read against: the bar under the line (./window.ts). */
   nowWindow?: (StepWindow & { today: string }) | null;
+  /** DOL's line has passed the step they're at and no day can be named: since when it has waited. */
+  nowLong?: LongWait | null;
   /** `nowLine` is the National Visa Center's answer for the case's own day (src/lib/nvcOwnDay.ts). */
   nvc?: NvcOwnDay | null;
   /** Their place in the lines ahead of them (src/lib/greenCard/forecast.ts). */

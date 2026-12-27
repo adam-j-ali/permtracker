@@ -3,17 +3,17 @@
  * the window shaded, its likeliest day marked where the estimate has one, and today as a line. The home's hero and the
  * case page draw the same bar (src/components/data/WindowBar.tsx); the words beside it are the estimate's own line.
  */
+import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { daysBetween } from "@/lib/time";
 import { monthDay, shortDate } from "@convex/lib/months";
 
 /** A step's likely window: days are "YYYY-MM-DD". */
-export interface StepWindow {
+export interface StepWindow extends ExpectedWindow {
   /** The day the step started (its filing), when the case holds it. */
   started: string | null;
   /** What happened that day, when it wasn't a filing ("Sent"). */
   startedAs?: string;
   from: string;
-  to: string;
   /** The likeliest day, when the estimate gives one (DOL's PERM estimate does; USCIS's posted spans don't). */
   likely: string | null;
 }

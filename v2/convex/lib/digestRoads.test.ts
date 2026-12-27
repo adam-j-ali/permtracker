@@ -325,7 +325,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
     expect(emailed(family).line).toBe("Likely decided between Mar 22, 2027 and Jun 20, 2027, based on 21 people's reported cases, counted from your I-485 filing.");
     const atPhiladelphia = { ...family, i485FieldOffice: "PHI" };
     expect(emailed(atPhiladelphia).line).toBe(
-      "A decision is likely any day now, and by Apr 1, 2027, based on 9 people's reported cases at Philadelphia.",
+      "Likely decided by Apr 1, 2027, based on 9 people's reported cases at Philadelphia.",
     );
     expect(emailed(atPhiladelphia).line).toBe(onScreen(atPhiladelphia));
   });
