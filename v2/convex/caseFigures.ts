@@ -3,7 +3,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
-import { OFFICE_OUTCOMES, type OfficeOutcome } from "./lib/caseOutcomes";
+import { savedAsylumOnce, type AsylumSource, type SavedAsylum } from "./lib/asylumTimeline";
+import { personKey } from "./lib/caseLabel";
+import { OFFICE_OUTCOMES } from "./lib/caseOutcomes";
 import { asylumReceiptOf, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
 import { countedFacts, countsFacts, countsPermReviews, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
@@ -192,29 +194,18 @@ export const exportForMerge = internalQuery({
   },
 });
 
-/** One counted asylum case's days at the asylum office, in the shape the asylum totals read (lib/asylumTimeline.ts). */
-export interface CountedAsylumCase {
-  i589FiledOn?: string;
-  asylumBiometricsOn?: string;
-  asylumInterviewOn?: string;
-  asylumDecidedOn?: string;
-  asylumOutcome?: OfficeOutcome;
-  asylumOffice?: string;
-  /** Who counts as one person in the totals: the account, never sent on. */
-  ipHash: string;
-}
-
 /**
  * The saved asylum cases of accounts whose facts count, for the asylum totals alone (communityTimelines.exportAsylum). A
- * judge's decision is never read: only the asylum office's own days, office and outcome.
+ * judge's decision is never read: only the asylum office's own days, office and outcome. Each case is its own person, or the
+ * same one where its account names them the same; a spouse's or child's on the main applicant's I-589 is that claim again.
  */
-export async function countedAsylumCases(ctx: QueryCtx): Promise<CountedAsylumCase[]> {
+export async function countedAsylumCases(ctx: QueryCtx): Promise<AsylumSource[]> {
   if (!factsOpen()) return [];
   const profiles = await ctx.db
     .query("userProfiles")
     .withIndex("by_count_case_dates", (q) => q.eq("countCaseDates", true))
     .take(PROFILES_CAP);
-  const out: CountedAsylumCase[] = [];
+  const copies: SavedAsylum[] = [];
   for (const p of profiles) {
     if (p.deletedAt !== undefined || !countsFacts({ user: await ctx.db.get(p.userId), profile: p })) continue;
     const cases = await ctx.db
@@ -222,19 +213,21 @@ export async function countedAsylumCases(ctx: QueryCtx): Promise<CountedAsylumCa
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
       .take(CASES_CAP);
     for (const c of cases) {
-      if (c.isSample || c.duplicateOf !== undefined || caseBasisOf(c) !== "asylum") continue;
+      if (c.isSample || c.duplicateOf !== undefined || c.derivative || caseBasisOf(c) !== "asylum") continue;
       const outcome = OFFICE_OUTCOMES.find((o) => o.value === c.asylumOfficeOutcome)?.value;
       const day = (v: string | undefined) => v || undefined;
-      out.push({
+      copies.push({
         i589FiledOn: day(c.i589FilingDate),
         asylumBiometricsOn: day(c.asylumBiometricsDate),
         asylumInterviewOn: day(c.asylumInterviewDate),
         asylumDecidedOn: day(c.asylumDecisionDate),
         asylumOutcome: outcome,
         asylumOffice: day(c.asylumOffice),
-        ipHash: `account:${p.userId}`,
+        person: `${p.userId}|${personKey(c.beneficiaryIdentifier) ?? c._id}`,
+        heldBy: [p.userId],
+        receipt: asylumReceiptOf(c) ?? undefined,
       });
     }
   }
-  return out;
+  return savedAsylumOnce(copies);
 }

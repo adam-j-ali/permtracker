@@ -1712,7 +1712,7 @@ def detail_view(rows: list[dict], today: dt.date) -> dict:
     return out
 
 
-# Shared asylum timelines (convex/lib/asylumTimeline.ts), whose totals follow stricter rules than any other report's. The
+# Asylum cases, shared or saved (convex/lib/asylumTimeline.ts), whose totals follow stricter rules than any other report's. The
 # rules are set once, in scripts/data/asylum_figure_rules.json, with what the Privacy Policy promises.
 ASYLUM_KEY = "asylum"
 ASYLUM_WAITS = ("filedToFingerprints", "filedToInterview", "interviewToDecision", "filedToDecision")
@@ -1721,23 +1721,35 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "asyl
     ASYLUM_RULES = json.load(_f)
 
 
+def _asylum_people(rows: list[dict]) -> int:
+    """How many people a figure over these cases is from, or 0 where it may not show: fewer than `minPeople`, or fewer than
+    `minOutside` of them outside any one account or connection, since a firm's own clients alone are no public figure.
+    People, never timelines: one connection may have shared up to three. Rows from before `heldBy` count an account as one
+    person, so each person is their own holder."""
+    held_by: dict[int, set[int]] = {}
+    for r in rows:
+        for holder in r.get("heldBy") or [r["person"]]:
+            held_by.setdefault(holder, set()).add(r["person"])
+    people = {r["person"] for r in rows}
+    enough = len(people) >= ASYLUM_RULES["minPeople"] and all(len(people - own) >= ASYLUM_RULES["minOutside"] for own in held_by.values())
+    return len(people) if enough else 0
+
+
 def _asylum_wait(rows: list[dict], wait: str) -> tuple[int, int] | None:
-    """The median in whole weeks and how many people it's over, or None under the floor. People, never timelines: one
-    connection may have shared up to three."""
+    """The median in whole weeks and how many people it's over, or None where it may not show."""
     took = [r for r in rows if isinstance(r.get(wait), int)]
-    people = len({r["person"] for r in took})
-    if people < ASYLUM_RULES["minPeople"]:
-        return None
-    return round(statistics.median(r[wait] for r in took) / 7), people
+    people = _asylum_people(took)
+    return (round(statistics.median(r[wait] for r in took) / 7), people) if people else None
 
 
 def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[dict | None, int]:
-    """How the shared cases ended, and how many decisions the last published version held. A new version is published only
+    """How the cases ended, and how many decisions the last published version held. A new version is published only
     once the count has moved far enough from that one, up or down, so one report shared or removed never shows as one
     changed number: a removed one leaves the published count once the total has moved by five (minDecisionsMoved)."""
-    count = {o: sum(1 for r in rows if r.get("outcome") == o) for o in ASYLUM_OUTCOMES}
-    total, last = sum(count.values()), int(stored.get("lastDecisions") or 0)
-    if total < ASYLUM_RULES["minDecisions"]:
+    decided = [r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES]
+    count = {o: sum(1 for r in decided if r["outcome"] == o) for o in ASYLUM_OUTCOMES}
+    total, last = len(decided), int(stored.get("lastDecisions") or 0)
+    if total < ASYLUM_RULES["minDecisions"] or not _asylum_people(decided):
         return None, last
     if last and abs(total - last) < ASYLUM_RULES["minDecisionsMoved"]:
         return stored.get("outcomes"), last

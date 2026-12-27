@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""When a figure over shared asylum timelines may show. Loosening any of the four numbers, or working a figure out any
+"""When a figure over asylum cases, shared or saved, may show. Loosening any of the numbers, or working a figure out any
 other way than the Privacy Policy's "Timelines You Share" says, fails here."""
 from __future__ import annotations
 
@@ -38,9 +38,10 @@ def decided(granted: int, referred: int, denied: int) -> list[dict]:
     return [row(i, office=None, outcome=o, filedToDecision=800 + i) for i, o in enumerate(each)]
 
 
-print("the four numbers, as approved")
+print("the numbers, as approved")
 check({k: v for k, v in rs.ASYLUM_RULES.items() if k != "_"} ==
-      {"minPeople": 5, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7}, "5 people, 20 decisions, 5 decisions up or down, 7 days")
+      {"minPeople": 5, "minOutside": 1, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7},
+      "5 people, 1 of them outside any one account, 20 decisions, 5 decisions up or down, 7 days")
 
 print("the waits")
 four, five = rs.asylum_view(people(4), DAY, None), rs.asylum_view(people(5), DAY, None)
@@ -51,6 +52,29 @@ three_each = [row(p, filedToInterview=700 + 10 * p + k) for p in (1, 2) for k in
 check(rs.asylum_view(three_each, DAY, None)["all"] == [], "6 timelines from 2 connections are 2 people")
 check(rs.asylum_view(people(4) + people(1, 9, office="miami"), DAY, None)["offices"] == [], "no office shows on another's people")
 check(len(rs.asylum_view(people(4) + people(1, 9, office="miami"), DAY, None)["all"]) == 1, "while everyone together does")
+
+print("one account alone")
+outside = rs.ASYLUM_RULES["minOutside"]
+
+
+def kept(cases: list[dict], *accounts: int) -> list[dict]:
+    """The same cases, each held by these accounts."""
+    return [{**c, "heldBy": list(accounts)} for c in cases]
+
+
+for n in (5, 30):
+    firm = kept(people(n, outcome="granted"), 1)
+    alone = rs.asylum_view(firm, DAY, None)
+    check((alone["all"], alone["offices"], alone["outcomes"]) == ([], [], None), f"a firm's {n} cases show nothing: no wait, no office, no outcome")
+    short = rs.asylum_view(firm + kept(people(outside - 1, 101), 2), DAY, None) if outside > 1 else alone
+    check(short["all"] == [], "nor one person short of enough outside it")
+    enough = rs.asylum_view(firm + [c for i in range(outside) for c in kept(people(1, 101 + i), 2 + i)], DAY, None)
+    check(enough["all"][0]["people"] == n + outside and len(enough["offices"]) == 1, "with enough people outside it, every one of its cases counts")
+shared_out = [{**c, "heldBy": [1, 2 + i]} for i, c in enumerate(people(5))]
+check(rs.asylum_view(shared_out, DAY, None)["all"] == [], "nor when each of its clients keeps the case too")
+elsewhere = kept(people(5), 1) + kept(people(outside, 101, office="miami"), 2)
+check(rs.asylum_view(elsewhere, DAY, None)["offices"] == [], "an office's figure needs its own people outside the account")
+check(rs.asylum_view([{**c, "heldBy": [c["person"]]} for c in people(5)], DAY, None) == five, "five people who each hold their own show as before")
 
 print("once a week")
 check(rs.asylum_view(people(9), DAY + WEEK - dt.timedelta(days=1), five) == five, "six days on, nothing moves whatever came in")

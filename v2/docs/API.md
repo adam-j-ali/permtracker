@@ -216,7 +216,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **Asylum (1.29.0).** `/v1/uscis/asylum` answers `byOffice` from `src/lib/asylumOfficeHistory.json` (USCIS's workbook, to
 > December 31, 2024; no database read) and `reportedWaits` from the `asylum` row of `reported_summary`, by the page's own
-> parser (`src/lib/asylumFigures.ts`): five people for a wait, 20 decisions for the outcomes, null until then. A timeline
+> parser (`src/lib/asylumFigures.ts`): five people for a wait, 20 decisions for the outcomes, null until then. A case
 > is never sent by itself; `asylum-timeline-reach.test.ts` holds who may read the totals.
 > `/v1/records/uscis-asylum-offices` is the same history as rows.
 >

@@ -10,8 +10,8 @@ import { useAsylumFigures } from "@/hooks/useAsylumFigures";
 
 /**
  * Under the asylum step of a case the asylum office still has, on the person's own page and a firm's: how long each step
- * took for the people who shared theirs, the same bars the I-589's page draws. Nothing is counted from the case's days,
- * which stay on the step's line above. Nothing until enough people have shared (src/lib/asylumFigures.ts).
+ * took for the people reported here, the same bars the I-589's page draws. The case's own days stay on the step's line above.
+ * Nothing until there's enough to show (src/lib/asylumFigures.ts).
  */
 export function AsylumStepWaits({ caseData, className }: { caseData: Record<string, unknown>; className?: string }) {
   const figures = useAsylumFigures(atAsylumOffice(caseData));

@@ -1097,6 +1097,7 @@ export const exportAsylum = internalQuery({
   returns: v.array(
     v.object({
       person: v.number(),
+      heldBy: v.array(v.number()),
       office: v.optional(v.string()),
       outcome: v.optional(v.union(v.literal("granted"), v.literal("referred"), v.literal("denied"))),
       filedToFingerprints: v.optional(v.number()),
@@ -1108,7 +1109,7 @@ export const exportAsylum = internalQuery({
   handler: async (ctx) => {
     if (!ASYLUM_TIMELINES_OPEN) return [];
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors, and a person who did both
+    // Saved asylum cases that count (caseFigures.ts) join the same totals, under the same floors, and a case told both ways
     // counts once.
     return asylumTotalsRows(asylumCasesOnce(rows.filter((r) => shows(r) && r.category === "asylum"), await countedAsylumCases(ctx)));
   },

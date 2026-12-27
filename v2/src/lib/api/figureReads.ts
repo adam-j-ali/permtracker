@@ -911,8 +911,8 @@ const asylumCounts = ({ waiting, quarter }: (typeof ASYLUM_COUNTS)["all"]) => ({
 
 /**
  * Asylum at USCIS (Form I-589): each asylum office's counts up to the last day USCIS published by office, and what the
- * asylum timelines people shared add up to. Those are totals alone, by the page's own rules (src/lib/asylumFigures.ts):
- * a timeline is never listed or sent by itself.
+ * asylum cases people share or save here add up to. Those are totals alone, by the page's own rules (src/lib/asylumFigures.ts):
+ * a case is never listed or sent by itself.
  */
 export async function readUscisAsylum(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("asylum", async () => {
@@ -944,7 +944,7 @@ export async function readUscisAsylum(): Promise<ReadResult<Record<string, unkno
         unreadable,
       },
       meta: {
-        source: `${USCIS}: the asylum office workbook for October to December 2024, the newest it has published by office. reportedWaits is self-reported, from the asylum timelines people shared with PERM Tracker.`,
+        source: `${USCIS}: the asylum office workbook for October to December 2024, the newest it has published by office. reportedWaits is self-reported, from the asylum cases reported to PERM Tracker.`,
         asOf: ASYLUM_COUNTS.end,
         url: `${SITE_URL}/uscis-processing-times/i-589`,
       },

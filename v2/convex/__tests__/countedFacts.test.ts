@@ -193,7 +193,7 @@ describe("whose cases count", () => {
     const w = await world({ me: { ...NEW, cases: [asylum] }, older: { cases: [asylum] } });
     const got = await w.read();
     expect(got.cases.map((c) => c.facts)).toEqual([{ basis: "asylum", eadApprovalDate: "2025-08-01" }]);
-    expect(got.asylum).toEqual([{ person: 1, office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
+    expect(got.asylum).toEqual([{ person: 1, heldBy: [1], office: "newark", outcome: "referred", filedToInterview: 30, interviewToDecision: 10, filedToDecision: 40 }]);
     expect(JSON.stringify(got)).not.toContain("2026-06-06");
   });
 
@@ -211,6 +211,34 @@ describe("whose cases count", () => {
     expect(new Set(asylum.map((r) => r.person)).size).toBe(2);
     expect(asylum).toContainEqual(expect.objectContaining({ outcome: "referred", filedToInterview: 30, interviewToDecision: 10 }));
     expect(asylum).toContainEqual(expect.objectContaining({ filedToInterview: 60 }));
+  });
+
+  const claim = (n: number, over: Record<string, unknown> = {}) => ({
+    caseBasis: "asylum", i589FilingDate: `2025-01-0${n}`, asylumInterviewDate: `2025-02-0${n}`, beneficiaryIdentifier: `Client ${n}`, ...over,
+  });
+  const people = (rows: Record<string, unknown>[]) => new Set(rows.map((r) => r.person)).size;
+
+  it("a firm's asylum clients are each their own person, all held by the one account, and a client who saves theirs too adds nobody", async () => {
+    const receipt = { i589ReceiptNumber: "IOE0000000011" };
+    const firm = [claim(1, receipt), claim(2), claim(3), claim(4), claim(5)];
+    const alone = (await (await world({ firm: { ...NEW, cases: firm } })).read()).asylum;
+    expect(people(alone)).toBe(5);
+    expect(alone.map((r) => r.heldBy)).toEqual(Array(5).fill([1]));
+    const { asylum } = await (await world({ firm: { ...NEW, cases: firm }, client: { ...NEW, cases: [claim(1, { ...receipt, beneficiaryIdentifier: "Me" })] } })).read();
+    expect(people(asylum)).toBe(5);
+    const holders = asylum.map((r) => r.heldBy as number[]);
+    expect(holders[0]!.some((firm) => holders.every((h) => h.includes(firm)))).toBe(true);
+    expect(JSON.stringify(asylum)).not.toMatch(/IOE|Client|Me/);
+  });
+
+  it("one person's two asylum cases, a spouse's on the same claim and an older account's never add a person", async () => {
+    const w = await world({
+      home: { ...NEW, cases: [claim(1), claim(2, { beneficiaryIdentifier: "client 1" }), claim(3, { derivative: true })] },
+      older: { cases: [claim(4)] },
+    });
+    const { asylum } = await w.read();
+    expect(asylum).toHaveLength(2);
+    expect(people(asylum)).toBe(1);
   });
 
   it("a case a firm and its client both keep counts once, from the copy holding more of it", async () => {

@@ -187,8 +187,8 @@ describe("the server's export", () => {
     await seed(t);
     const rows = await t.query(internal.communityTimelines.exportAsylum, {});
     expect(rows).toEqual([
-      { person: 1, filedToFingerprints: 30 },
-      { person: 1, office: "newark", outcome: "referred", filedToFingerprints: 22, filedToInterview: 785, interviewToDecision: 28, filedToDecision: 813 },
+      { person: 1, heldBy: [1], filedToFingerprints: 30 },
+      { person: 1, heldBy: [1], office: "newark", outcome: "referred", filedToFingerprints: 22, filedToInterview: 785, interviewToDecision: 28, filedToDecision: 813 },
     ]);
     expect(JSON.stringify(rows)).not.toMatch(/20\d\d-|ip-/);
   });

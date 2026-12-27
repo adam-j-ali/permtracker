@@ -789,7 +789,7 @@ export const UscisAsylumSchema = z
               .looseObject({
                 id: asylumStepId,
                 label: z.string().describe("The step in words."),
-                medianWeeks: count("The middle wait in whole weeks, over everyone who shared both days."),
+                medianWeeks: count("The middle wait in whole weeks, over everyone reported with both days."),
                 people: count("How many people it's over: five or more."),
               })
               .describe("One step."),
@@ -801,7 +801,7 @@ export const UscisAsylumSchema = z
               .looseObject({
                 id: z.string().describe("The office's id here."),
                 name: z.string().describe("The office."),
-                steps: z.array(z.looseObject({ id: asylumStepId, medianWeeks: count("The middle wait in whole weeks, from five or more people.") }).describe("One step.")).describe("The steps enough people shared there."),
+                steps: z.array(z.looseObject({ id: asylumStepId, medianWeeks: count("The middle wait in whole weeks, from five or more people.") }).describe("One step.")).describe("The steps with enough people there."),
               })
               .describe("One asylum office."),
           )
@@ -809,19 +809,19 @@ export const UscisAsylumSchema = z
         outcomes: z
           .looseObject({
             asOf: day("The day these were counted"),
-            decisions: count("Decisions shared: 20 or more."),
+            decisions: count("Decisions reported: 20 or more."),
             granted: count("Granted."),
             referredToJudge: count("Sent to an immigration judge."),
             denied: count("Denied."),
           })
           .nullable()
-          .describe("How the shared cases ended, at every office together. These are the people who chose to share, so never a grant rate. Null under 20 decisions."),
+          .describe("How the reported cases ended, at every office together. Only the cases reported here, so never a grant rate. Null under 20 decisions."),
       })
       .nullable()
-      .describe("How long each step took for people who shared an asylum timeline. Totals only, self-reported. Null while too few have shared, or when unreadable names it."),
+      .describe("How long each step took for the people reported here. Totals only, self-reported. Null while there are too few, or when unreadable names it."),
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
   })
-  .describe("Asylum at USCIS (Form I-589): each asylum office's counts, and the waits people shared.");
+  .describe("Asylum at USCIS (Form I-589): each asylum office's counts, and the waits people reported.");
 
 export const H1bLimitSchema = z
   .looseObject({

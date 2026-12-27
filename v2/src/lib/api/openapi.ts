@@ -851,7 +851,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/asylum",
     summary: "Get asylum office counts and reported waits",
     description:
-      "Asylum at USCIS (Form I-589). byOffice is USCIS's own count at each asylum office: the cases waiting on each day it published, and what the office did in the last three months it published (October to December 2024, so it's history). reportedWaits is how long each step took for people who shared an asylum timeline here: middle waits in weeks for everyone and for each office with five or more people, and how the shared cases ended, all offices together, from 20 decisions. It's null while too few have shared. A timeline is never sent by itself.",
+      "Asylum at USCIS (Form I-589). byOffice is USCIS's own count at each asylum office: the cases waiting on each day it published, and what the office did in the last three months it published (October to December 2024, so it's history). reportedWaits is how long each step took for the people reported here: middle waits in weeks for everyone and for each office with five or more people, and how the reported cases ended, all offices together, from 20 decisions. It's null while there are too few. A case is never sent by itself.",
     example: "/uscis/asylum",
     counted: true,
     response: { schema: UscisAsylumSchema, schemaName: "UscisAsylum", ...sample("/uscis/asylum") },
