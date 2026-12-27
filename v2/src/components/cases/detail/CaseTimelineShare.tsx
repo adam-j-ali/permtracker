@@ -53,7 +53,7 @@ export function CaseTimelineShare({ caseData, own = false, caseId }: { caseData:
   if (!dated || !road) return null;
   return (
     <section aria-labelledby="case-share-timeline-title" className="detail-card">
-      <div className="detail-card-head ch-muted">
+      <div className="detail-card-head">
         <h2 id="case-share-timeline-title" className="flex items-center gap-1.5">
           <UsersThreeIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Share your timeline

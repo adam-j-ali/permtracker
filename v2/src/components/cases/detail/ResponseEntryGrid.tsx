@@ -48,7 +48,7 @@ export function ResponseEntryGrid({
   return (
     <div>
       <div className="detail-card">
-        <div className="detail-card-head ch-muted">
+        <div className="detail-card-head">
           <h2 className="flex items-center gap-1.5">
             {alertTriangleIcon}
             {keepWhole(fullLabel)}

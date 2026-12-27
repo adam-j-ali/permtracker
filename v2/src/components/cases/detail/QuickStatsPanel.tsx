@@ -119,7 +119,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
 
   return (
     <div className="detail-card">
-      <div className="detail-card-head ch-muted">
+      <div className="detail-card-head">
         <h2 className="flex items-center gap-1.5">
           <TrendingUp className="h-3.5 w-3.5" />
           Quick stats

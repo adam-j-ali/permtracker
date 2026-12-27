@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
+import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, ChartBarHorizontalIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline, nextUpSection, withNvcDay } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
@@ -351,7 +351,12 @@ export function OverviewTab({
       {/* Case Timeline (Gantt) */}
       <div>
         <div className="gantt-wrap">
-          <div className="detail-card-head"><h2>Case timeline</h2></div>
+          <div className="detail-card-head">
+            <h2>
+              <ChartBarHorizontalIcon aria-hidden="true" />
+              Case timeline
+            </h2>
+          </div>
           {/* The timeline scrolls its own months under a sticky stage column. */}
           <InlineCaseTimeline caseData={caseData} />
         </div>

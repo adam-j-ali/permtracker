@@ -78,6 +78,7 @@ import { CourtHearingsCard } from "./CourtHearingsCard";
 import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { cn } from "@/lib/utils";
 
 interface GreenCardTabProps {
   caseData: CaseDetailData;
@@ -282,7 +283,7 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
 
   return (
     <section aria-label="Visa bulletin line" className="detail-card">
-      <div className="detail-card-head ch-muted">
+      <div className="detail-card-head">
         <h2 className="flex items-center gap-1.5">
           <CalendarCheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Visa bulletin line
@@ -374,7 +375,7 @@ export function I130Card({ caseData }: { caseData: CaseDetailData }) {
 
 export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const path = greenCardPathOf(caseData);
-  const head = path === "consular" ? "ch-consular" : path === "adjustment" ? "ch-i485" : "ch-muted";
+  const head = path === "consular" ? "ch-consular" : path === "adjustment" ? "ch-i485" : "";
   const Icon = path === "consular" ? AirplaneTiltIcon : IdentificationCardIcon;
   const chargeability = chargeabilityOf(caseData);
   const family = isFamilyBased(caseData);
@@ -388,7 +389,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
 
       {/* A plain card with its own edit link: the receipt numbers inside are links, and a link can't hold a link. */}
       <div className="detail-card">
-          <div className={`detail-card-head ${head}`}>
+          <div className={cn("detail-card-head", head)}>
             <h2 className="flex items-center gap-1.5">
               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               <KeepWhole>{path ? GREEN_CARD_PATH_LABELS[path] : "The green card"}</KeepWhole>
