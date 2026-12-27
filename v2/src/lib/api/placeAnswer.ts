@@ -7,8 +7,8 @@
 import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
-import { postSlug } from "@/lib/consular/scheduling";
-import { getConsularIndex } from "@/lib/db/consularPosts";
+import { postNameFromSlug } from "@/lib/consular/postName";
+import { postsNamed } from "@/lib/consular/postNamed";
 import { getStepPlaces } from "@/lib/db/reportedSummary";
 import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
 import { captureError } from "@/lib/sentry";
@@ -23,8 +23,10 @@ export interface PlaceAsk {
   basis?: "employment" | "family" | null;
 }
 
-type Post = { slug: string; name: string };
-export type FoundPlace = { office: UscisOffice } | { post: Post } | { choices: string[] } | null;
+/** `post` is a consulate's page address. */
+export type FoundPlace = { office: UscisOffice } | { post: string } | { choices: string[] } | null;
+
+const consulateIn = (post: string) => `the consulate in ${postNameFromSlug(post)}`;
 
 const plain = (s: string) =>
   s
@@ -34,27 +36,23 @@ const plain = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** The office or consulate a person named: a code, or a name in full or in part. Several that fit come back as choices. */
-export function findPlace(raw: string, posts: readonly Post[], form: string | null): FoundPlace {
+/** The office or consulate a person named: a code, or a name in full or in part. Several that fit, or a country's several consulates, come back as choices. */
+export function findPlace(raw: string, form: string | null): FoundPlace {
   const typed = raw.slice(0, 80).trim();
   const consular = /\b(consulate|embassy)\b/i.test(typed);
   const uscis = /\b(uscis|field office|service center|asylum office)\b/i.test(typed);
   const words = plain(typed.replace(/\b(the|us|u\.s\.|uscis|consulate|embassy|general|field office|office|in|at)\b/gi, " "));
   if (!words) return null;
   const code = officeCode(officeKey(typed.toUpperCase()));
-  const offices = consular
-    ? []
-    : code
-      ? USCIS_OFFICES.filter((o) => o.code === code)
-      : (() => {
-          const whole = USCIS_OFFICES.filter((o) => plain(officePlace(o)) === words || plain(o.name) === words);
-          return whole.length ? whole : USCIS_OFFICES.filter((o) => ` ${plain(officePlace(o))} `.includes(` ${words} `));
-        })();
-  const at = (form || uscis) && !consular ? [] : posts.filter((p) => plain(p.name) === words || p.slug === postSlug(words));
-  const found = [...offices.map((office) => ({ office })), ...at.map((post) => ({ post }))];
+  const named = consular ? [] : USCIS_OFFICES.filter((o) => (code ? o.code === code : plain(officePlace(o)) === words || plain(o.name) === words));
+  // An office's own name can be a consulate's too ("San Jose"): both are offered.
+  const at = (form || uscis) && !consular ? null : postsNamed(typed, { consular: consular || named.length > 0 });
+  if (at?.country && at.posts.length > 1 && !named.length) return { choices: at.posts.map(consulateIn) };
+  const offices = named.length || consular || at ? named : USCIS_OFFICES.filter((o) => ` ${plain(officePlace(o))} `.includes(` ${words} `));
+  const found = [...offices.map((office) => ({ office })), ...(at?.posts ?? []).map((post) => ({ post }))];
   if (found.length === 1) return found[0]!;
   if (found.length === 0) return null;
-  return { choices: found.slice(0, 8).map((f) => ("office" in f ? theOffice(f.office) + (f.office.state ? ` (${f.office.state})` : "") : `the consulate in ${f.post.name}`)) };
+  return { choices: found.slice(0, 8).map((f) => ("office" in f ? theOffice(f.office) + (f.office.state ? ` (${f.office.state})` : "") : consulateIn(f.post))) };
 }
 
 const REPORTS = "People's own reports of their cases, counted once each. Self-reported.";
@@ -77,8 +75,7 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
       return null;
     }
   };
-  const posts = (await part("the consulates' names", getConsularIndex))?.posts ?? [];
-  const found = findPlace(ask.place, posts, form);
+  const found = findPlace(ask.place, form);
   if (!found) {
     return { ok: false, status: 404, code: "not_found", message: "No USCIS office or consulate by that name.", url: `${SITE_URL}/i485-by-field-office` };
   }
@@ -89,7 +86,7 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
   const office = "office" in found ? found.office : null;
   const kinds: { kind: PlaceRow["kind"]; code: string }[] = office
     ? sourceCodes(office.code).flatMap((code) => [{ kind: "office" as const, code }, ...(isCenter(office) ? [{ kind: "center" as const, code }] : [])])
-    : [{ kind: "post", code: (found as { post: Post }).post.slug }];
+    : [{ kind: "post", code: (found as { post: string }).post }];
   const page = office ? placeHref(office.code) : placeName("post", kinds[0]!.code).href;
 
   let asOf = "";
@@ -147,7 +144,7 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
 
   const parts = { reported, uscisPosted: posted, receiptSample: sample };
   if (!reported && !posted && !sample && unreadable.length) throw new Error(`times at a place: nothing could be read (${unreadable.join(", ")})`);
-  const name = office ? theOffice(office) : `the consulate in ${(found as { post: Post }).post.name}`;
+  const name = office ? theOffice(office) : consulateIn((found as { post: string }).post);
   return {
     ok: true,
     data: {

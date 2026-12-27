@@ -963,7 +963,7 @@ describe("the consulates", () => {
     expect(r.ok && r.data.monthlyIssuances).toEqual([{ month: "2026-08", byCategory: { "EB-2": 30 } }]);
     expect(r.ok && r.data.interviewPause).toMatchObject({ status: "paused", scope: "worldwide", since: "2026-08-25" });
     expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
-    expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
+    expect(await readConsulate("???")).toMatchObject({ ok: false, status: 400 });
     expect(await readConsulate("mumbai-india")).toMatchObject({ ok: true, data: { slug: "mumbai" } });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
   });
@@ -982,6 +982,15 @@ describe("the consulates", () => {
     fits("listConsulates", list);
     expect(list.ok && list.data.workVisaPosts).toMatchObject([{ slug: "hyderabad" }]);
     expect((await readConsulate("mumbai"))).toMatchObject({ data: { administrativeProcessing: null, issuesImmigrantVisas: true } });
+  });
+
+  it("takes a country: its one consulate, or the slugs of the several it has", async () => {
+    getPostDetail.mockClear();
+    await readConsulate("Mongolia");
+    expect(getPostDetail).toHaveBeenCalledWith("ulaanbaatar");
+    const several = { ok: false, status: 404, message: expect.stringMatching(/^India has 5 US consulates\..*hyderabad/), choices: expect.arrayContaining(["mumbai", "hyderabad"]) };
+    expect(await readConsulate("India")).toMatchObject(several);
+    expect(await readTimelines({ consulate: "India" })).toMatchObject(several);
   });
 
   it("names the K-1 visas as unread rather than sending none", async () => {

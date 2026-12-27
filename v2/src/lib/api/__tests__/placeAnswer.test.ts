@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
-const getConsularIndex = vi.fn();
-vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex }));
 const getStepPlaces = vi.fn();
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepPlaces }));
 const readStepTimes = vi.fn();
@@ -15,11 +13,6 @@ vi.mock("../figureReads", () => ({
 }));
 
 const { findPlace, readTimesAtPlace } = await import("../placeAnswer");
-const POSTS = [
-  { slug: "mumbai", name: "Mumbai" },
-  { slug: "san-jose", name: "San Jose" },
-  { slug: "kuwait-city", name: "Kuwait City" },
-];
 const row = (kind: string, code: string, n: number, median: number | null) => ({ kind, code, n, median, p90: median, windowDays: median === null ? null : 183 });
 const NONE = { ok: false, status: 404, code: "not_found", message: "nothing there" };
 const answer = async (ask: Parameters<typeof readTimesAtPlace>[0]) => {
@@ -29,7 +22,6 @@ const answer = async (ask: Parameters<typeof readTimesAtPlace>[0]) => {
 };
 
 beforeEach(() => {
-  getConsularIndex.mockReset().mockResolvedValue({ posts: POSTS });
   getStepPlaces.mockReset().mockResolvedValue({
     today: "2026-12-23",
     employment: [
@@ -53,18 +45,22 @@ describe("the place a person names", () => {
     ["TSC", "SSC"],
     ["Portland, Oregon", "POO"],
   ])("%s", (typed, code) => {
-    expect(findPlace(typed, POSTS, null)).toMatchObject({ office: { code } });
+    expect(findPlace(typed, null)).toMatchObject({ office: { code } });
   });
 
   it("asks which when a name is two places, and takes a consulate when told it's one", () => {
-    expect(findPlace("Portland", POSTS, null)).toMatchObject({ choices: [expect.stringContaining("Maine"), expect.stringContaining("Oregon")] });
-    expect(findPlace("the US consulate in Mumbai", POSTS, null)).toMatchObject({ post: { slug: "mumbai" } });
-    expect(findPlace("the US embassy in Kuwait", POSTS, null)).toMatchObject({ post: { slug: "kuwait-city" } });
-    expect(findPlace("San Jose", POSTS, null)).toHaveProperty("choices");
-    expect(findPlace("San Jose", POSTS, "I-485")).toHaveProperty("office");
-    expect(findPlace("the San Jose field office", POSTS, null)).toHaveProperty("office");
-    expect(findPlace("Atlantis", POSTS, null)).toBeNull();
-    expect(findPlace("the office", POSTS, null)).toBeNull();
+    expect(findPlace("Portland", null)).toMatchObject({ choices: [expect.stringContaining("Maine"), expect.stringContaining("Oregon")] });
+    expect(findPlace("the US consulate in Mumbai", null)).toMatchObject({ post: "mumbai" });
+    expect(findPlace("the US embassy in Kuwait", null)).toMatchObject({ post: "kuwait-city" });
+    expect(findPlace("San Jose", null)).toHaveProperty("choices");
+    expect(findPlace("San Jose", "I-485")).toHaveProperty("office");
+    expect(findPlace("the San Jose field office", null)).toHaveProperty("office");
+    expect(findPlace("Hyderabad", null)).toEqual({ post: "hyderabad" });
+    expect(findPlace("Mongolia", null)).toEqual({ post: "ulaanbaatar" });
+    expect(findPlace("the embassy in India", null)).toEqual({ choices: expect.arrayContaining(["the consulate in Mumbai", "the consulate in Hyderabad"]) });
+    expect(findPlace("Mexico", null)).toEqual({ choices: expect.not.arrayContaining([expect.stringContaining("office")]) });
+    expect(findPlace("Atlantis", null)).toBeNull();
+    expect(findPlace("the office", null)).toBeNull();
   });
 });
 
