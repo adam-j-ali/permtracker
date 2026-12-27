@@ -2,7 +2,7 @@
 title: "What Emma told you, and which form it meant"
 description: "USCIS's virtual assistant and its live agents quote dates without naming forms. How to work out which of your receipt numbers an approval belonged to."
 date: "2026-09-22"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/what-emma-told-you.webp"
 imageAlt: "The USCIS waiting room in the John E. Moss Federal Building, Sacramento"
@@ -15,50 +15,86 @@ seoDescription: "USCIS's Emma and its agents quote an approval date without nami
 published: true
 ---
 
-"An approval notice was sent on Sep 16." That's the whole message someone got from USCIS's chat in September 2026. It named no form and quoted no receipt number. They had several filings in, so the sentence was true of exactly one of them and they had to work out which. PERM Tracker's [visa bulletin page](/visa-bulletin) settles part of it fast: if your line wasn't current that month, the approval wasn't the I-485.
+"An approval notice was sent on Sep 16." That's the whole message someone got from USCIS's chat in September 2026. It named no form and quoted no receipt number. They had several filings in, so the sentence was true of exactly one of them, and they had to work out which.
 
-## Who Emma is
-
-USCIS describes Emma on [its own page](https://www.uscis.gov/tools/meet-emma-our-virtual-assistant) (last reviewed Jun 3, 2026) as "a computer-generated virtual assistant", named after Emma Lazarus. The same page gives an address for feedback about Emma, and says not to send questions about your own case to that mailbox.
-
-The USCIS Contact Center page (https://www.uscis.gov/contactcenter) explains the hand-off: "Emma, our online virtual assistant, answers questions in English and Spanish, and guides you through our website. If Emma cannot answer your question, she may connect you to live chat with an agent."
-
-It also says that "individuals who inquire about case status will be directed to check Case Status Online or to check their USCIS online account". It adds that live assistance about a specific case is generally for the applicant or petitioner, their attorney or accredited representative of record, or a parent or legal guardian.
-
-So the sentence that started this guide came from a live agent reached through Emma. The agent read whatever record holds your filings and summarized one of them.
+PERM Tracker's [visa bulletin page](/visa-bulletin) settles part of it fast: if your line wasn't current that month, the approval wasn't the I-485.
 
 ## Why the form matters more than the date
 
-[USCIS's glossary](https://www.uscis.gov/tools/glossary) defines the receipt number as "a unique 13-character identifier USCIS provides for each application or petition it receives". There's one per form. An employment-based adjustment package typically has an I-140, an I-485, an I-765 for the work permit and an I-131 for advance parole, and a Supplement J riding with the I-485. Any of those can produce "an approval notice" on a given day, and they mean very different things.
+There's one receipt number per form. An employment green card package can have five of them, and any one can produce "an approval notice":
 
-| If the approval was | What actually happened |
-|---|---|
-| I-140 | The petition is approved. You still need a visa number before the green card. See [the EB-2 India wait](/guides/approved-i140-no-visa-number-eb2-india). |
-| I-485 | It's the green card. This is the one you're hoping the agent meant. |
-| I-765 | A work permit card is coming. Nothing about the green card changed. |
-| I-131 | An advance parole document is coming. Nothing about the green card changed. |
-| Supplement J | USCIS confirmed the job offer or approved a port. The I-485 is still pending. See [I-485 vs I-485J](/guides/i485-vs-i485j-supplement-j). |
+<StopsFigure
+  loose
+  stops={[
+    { picture: "card", words: "I-485", note: "It's the green card. This is the one you're hoping for" },
+    { picture: "certificate", words: "I-140", note: "The petition is approved. You still need a visa number before the green card" },
+    { picture: "practice", words: "I-765", note: "A work permit card is coming. Nothing about the green card changed" },
+    { picture: "plane", words: "I-131", note: "A travel document, called advance parole, is coming. Nothing about the green card changed" },
+    { picture: "employer", words: "Supplement J", note: "USCIS confirmed the job offer or approved a job change. The I-485 is still pending" }
+  ]}
+/>
+
+After an I-140 approval, [the EB-2 India wait](/guides/approved-i140-no-visa-number-eb2-india) shows what a missing visa number means. [I-485 vs I-485J](/guides/i485-vs-i485j-supplement-j) explains the supplement.
 
 <UscisSampleNow form="I-485" />
 
+## Who Emma is
+
+USCIS describes Emma on [its own page](https://www.uscis.gov/tools/meet-emma-our-virtual-assistant) (last reviewed Jun 3, 2026) as "a computer-generated virtual assistant", named after Emma Lazarus.
+
+<StopsFigure
+  stops={[
+    { picture: "phone", words: "Emma answers first", note: "In English and Spanish, about USCIS's website" },
+    { picture: "interview", words: "Then a live agent", note: "\"If Emma cannot answer your question, she may connect you to live chat with an agent\"" },
+    { picture: "folder", words: "The agent reads your record", note: "And sums up one of your filings, which may not be the one you meant" }
+  ]}
+  note="The quotation is from the USCIS Contact Center page, uscis.gov/contactcenter."
+/>
+
+So the sentence that started this guide came from a live agent reached through Emma.
+
+<FinePrint summary="What USCIS says about asking the chat for your status">
+
+The Contact Center page says "individuals who inquire about case status will be directed to check Case Status Online or to check their USCIS online account". It adds that live help about a specific case is generally for the applicant or petitioner, their attorney or accredited representative of record, or a parent or legal guardian.
+
+Emma's page also gives an address for feedback about Emma, and says not to send questions about your own case to it.
+
+</FinePrint>
+
 ## Four steps to tell which one it was
 
-Check the visa bulletin and look up every receipt number. Then read the notice when it arrives, and match the date to what was recently filed.
+Look up every receipt number you have. The one whose status just changed is almost always the one the agent meant.
 
-1. Check the visa bulletin first. USCIS's Policy Manual ([Volume 7, Part A, Chapter 6](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-6)) says "an immigrant visa must be available at the time of filing the adjustment application and at the time of final adjudication".
+<StepByStep>
+<Step number={1} title="Check the visa bulletin first">
 
-   If your category and country are "U" on the Final Action Dates chart for that month, the I-485 wasn't approved, whatever the sentence sounded like.
+An I-485 can't be approved unless a visa is available. USCIS's Policy Manual ([Volume 7, Part A, Chapter 6](https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-6)) says one "must be available at the time of filing the adjustment application and at the time of final adjudication".
 
-   EB-2 India was "U" on that chart in the July, August and September 2026 bulletins, so a September 16 approval for EB-2 India wasn't the I-485. It opened again in October, and [the visa bulletin page](/visa-bulletin) has the history.
-2. Look up every receipt number. Case Status Online answers per number. Put in all of them. The one whose text changed on or after the quoted date is the one the agent meant. [USCIS case status](/uscis-case-status) here shows the last status our sample of Case Status Online saw for each number, with the day it saw it, and links Case Status Online for today's.
-3. Read the notice when it arrives. The I-797 names the form it's about, and [the receipt number guide](/guides/uscis-receipt-number) covers the notice types. An approval of a supplement arrives as a notice about the supplement.
-4. Match the date to what was recently filed or pending. Say a Supplement J went in a few weeks ago and the I-485 is pending in a closed category. Then the approval on Sep 16 is the supplement. That's what it was in the Reddit thread, and the person confirmed it the next day.
+So if your category and country were "U" (unavailable) on the Final Action Dates chart that month, the approval wasn't the I-485. EB-2 India was "U" in the July, August and September 2026 bulletins, and opened again in October. [The visa bulletin page](/visa-bulletin) has the history.
+
+</Step>
+<Step number={2} title="Look up every receipt number">
+
+Case Status Online answers one number at a time, so put in all of them. The one whose text changed on or after the date you were given is the one the agent meant. [USCIS case status](/uscis-case-status) here shows the last status our sample saw for each number, and links Case Status Online for today's.
+
+</Step>
+<Step number={3} title="Read the notice when it arrives">
+
+The notice, Form I-797, names the form it's about. [The receipt number guide](/guides/uscis-receipt-number) covers the kinds of notice.
+
+</Step>
+<Step number={4} title="Match the date to what you filed lately">
+
+Say a Supplement J went in a few weeks ago, and the I-485 is pending in a closed category. Then the approval on Sep 16 is the supplement. That's what it was in the Reddit thread, and the person confirmed it the next day.
+
+</Step>
+</StepByStep>
 
 ## Codes you'll see in your online account
 
-If you open your USCIS online account with the browser's developer tools running, you'll see short status codes in the traffic behind the page. Forums try to decode them. USCIS has never published a key to the codes in your account, but most of them, the common FTA0, IAF and FJ among them, appear under plain names in older official code lists.
+Some people open their USCIS account with the browser's developer tools and see short codes such as FTA0, IAF and FJ. USCIS has never published a key to them, but most appear under plain names in older official code lists.
 
-[The guide to silent updates](/guides/uscis-silent-updates) has the table, and what each code can't tell you. Paste what your account shows into the [USCIS account reader](/uscis-account-reader) and it lays the updates out by date, with each code's meaning and where that meaning comes from. The status text is what USCIS chose to publish, and that's what the receipt lookup reads.
+Paste what your account shows into the [USCIS account reader](/uscis-account-reader), and it lays the updates out by date with what each code means. [The guide to silent updates](/guides/uscis-silent-updates) has the table, and what a code can't tell you.
 
 <ScreenshotFigure
   src="/images/content/shots/uscis-case-status-result.webp"
@@ -69,10 +105,11 @@ If you open your USCIS online account with the browser's developer tools running
 
 ## What this can't tell you
 
-- USCIS doesn't publish what its agents see, and this guide can't reconstruct what the agent was looking at.
-- Only the notice or your account says whether the approval was the I-485. Step 1 can rule it out, but it can't rule it in.
-- An approval notice and a card in the mail are separate events. USCIS's pages give no interval for when the card arrives.
-- A DOL case number leads somewhere else. PERM, wage request and LCA statuses come from DOL rather than USCIS, and [the DOL case status page](/perm-case-status) has them.
+- **What the agent was looking at.** USCIS doesn't publish what its agents see.
+- **That it was the I-485.** Step 1 can rule it out. Only the notice or your account can confirm it.
+- **When the card arrives.** The notice and the card come separately, and USCIS's pages give no interval between them.
+
+A PERM, wage request or LCA status comes from the Department of Labor instead, on [the DOL case status page](/perm-case-status).
 
 ## Related
 

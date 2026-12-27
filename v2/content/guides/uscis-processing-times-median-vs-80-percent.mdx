@@ -2,7 +2,7 @@
 title: "Median vs 80%: the two USCIS processing times"
 description: "USCIS publishes two processing times for one form: a quarterly-file median and the time to finish 80% of cases. Why they differ and which one to read."
 date: "2026-09-22"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/uscis-processing-times-median-vs-80-percent.webp"
 imageAlt: "An open office floor at the USCIS National Benefits Center, staff at their desks beside long rows of shelves for case files"
@@ -15,31 +15,68 @@ seoDescription: "USCIS's processing times page shows the time to finish 80% of c
 published: true
 ---
 
-Ask "how long does USCIS take on an I-140" and you'll get two answers that disagree by months. Both come from USCIS. They measure different things. PERM Tracker's [USCIS processing times page](/uscis-processing-times) shows the median for every form, and both figures side by side for the I-140.
+Ask "how long does USCIS take on an I-140" and you'll get two answers that disagree by months. Both come from USCIS, and they measure different things.
 
-## The number on the processing times page
+<SideBySide
+  sides={[
+    { name: "The processing times page", sub: "Updated through the year", picture: "globe" },
+    { name: "The quarterly file", sub: "Once a quarter", picture: "bars" }
+  ]}
+  rows={[
+    { what: "What it measures", cells: ["80%: how long until 8 in 10 finished cases were done", "The median: how long until half of them were done"] },
+    { what: "I-140", cells: ["4 to 36 months, by type", "3.3 months"] },
+    { what: "Employment I-485", cells: ["11 months across field offices", "7.2 months"] }
+  ]}
+  note="The 80% figures are USCIS's posting of Dec 15, 2026. The medians are its FY2026 fourth-quarter file, July to September 2026."
+/>
 
-The figure on [USCIS's processing times page](https://egov.uscis.gov/processing-times/) is defined on [USCIS's own explanation page](https://egov.uscis.gov/processing-times/more-info). That page answers scripts with a bot challenge, so the wording below was read from the Internet Archive's capture of it dated Jan 30, 2024, and hasn't been re-verified against the live page.
+PERM Tracker's [USCIS processing times page](/uscis-processing-times) shows the median for every form, and both figures side by side for the I-140.
 
-"The processing time displayed on the USCIS website is the amount of time it took us to complete 80% of adjudicated cases over the last six months."
+## Why they differ
 
-USCIS's own worked example: "if we completed 1,000 Form N-400 applications in the previous six months, and 80% (or 800) of them were completed within 60 days (or two months), then the processing times webpage will display two months as the processing time for Form N-400 in May 2022."
+The I-140 shows the gap most clearly. Its median puts every type of I-140 into one number, and the 80% page splits them:
 
-So it's an 80th percentile of completion times over a rolling six months. USCIS publishes it per form and subtype, and per office where it still lists one.
+<BarsFigure
+  label="The I-140, in months"
+  bars={[
+    { label: "Median, every type together", value: 3.3, text: "3.3", tone: "blue" },
+    { label: "80%, EB-2 advanced degree", value: 4, text: "4", tone: "yellow" },
+    { label: "80%, national interest waiver", value: 32.5, text: "32.5", tone: "yellow" }
+  ]}
+  counted="The median is from USCIS's FY2026 fourth-quarter file. The 80% figures are its Dec 15, 2026 posting."
+/>
 
-On Sep 26, 2026 the page said it's moving every service-center form to a single listing, Service Center Operations. Every I-140 subtype is already there. The same page notes that "some forms use an older methodology known as 'cycle time'", which "measures how many months' worth of cases are awaiting a decision".
+Half of all I-140s finish inside 3.3 months because the ordinary EB-2 and EB-3 petitions are quick. Someone waiting more than two and a half years on a national interest waiver is inside the same median.
 
-## The number in the quarterly files
+Three things set the two figures apart:
 
-Every quarter USCIS posts a spreadsheet of receipts, approvals, denials, pending and a processing time for every form, listed on [USCIS's data page](https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data). Here's [the FY2026 fourth-quarter file](https://www.uscis.gov/sites/default/files/document/data/quarterly_all_forms_fy2026_q4_v1.xlsx) (Jul 1 to Sep 30, 2026).
+- **The share.** When some cases take very long, the 80% point sits well above the middle one.
+- **The time covered.** The page looks at the last six months of finished cases. The file covers one quarter.
+- **The detail.** The page splits its figures by type and office. The file gives one national number per form.
 
-[USCIS's historical fact sheet](https://www.uscis.gov/sites/default/files/document/fact-sheets/historical_pt_factsheet_fy16_to_fy24.pdf) (data as of Mar 5, 2024), defines that column: "the number of months shown is the median. It represents the time it took to complete half of the cases in a given time period."
+Both count finished cases only. Neither says how many are still waiting: 223,781 I-140s and 274,071 employment-based I-485s on September 30, 2026.
 
-The same fact sheet carries a note that the historical figures "are not comparable to the processing times posted on the USCIS processing times webpage" because of "different methodologies (cycle time methodology versus processing time methodology)". That note and the median definition sit in the same document, and this guide quotes both rather than reconciling them.
+## Which to read
+
+Read the 80% page for a case like yours, and the medians for whether USCIS is speeding up.
+
+<Fork
+  ask="What are you asking?"
+  ways={[
+    { when: "Are most cases like mine done by now?", then: "The 80% page", note: "For your form and type, and your office where it still lists one", picture: "globe" },
+    { when: "Is USCIS getting faster on this form?", then: "The medians, quarter by quarter", note: "USCIS's series starts in FY2016", picture: "bars" }
+  ]}
+/>
+
+Neither number is a forecast for your case.
+
+- [The USCIS case inquiry date tool](/tools/uscis-case-inquiry) puts both on one calendar for your own receipt date, with the day USCIS takes a question about the case.
+- [The I-140 queue by category](/uscis-processing-times/i-140#queue) and [I-140 trends](/tools/i140-trends) go further into the I-140.
+- The Department of Labor has the same split. [PERM processing times](/perm-queue#wait) shows its averages over decided cases, with the queue as a separate figure.
 
 ## The same forms, both ways
 
-The two measures give different answers for the same form. The employment-based I-485's median is 7.2 months in the FY2026 Q4 file, and its 80% figure across all field offices was 11 months in USCIS's Dec 15, 2026 posting.
+USCIS posts both figures for these forms, and the 80% one is split further.
 
 | Form | Median, FY2026 Q4 file | 80% figure, posted Dec 15, 2026 |
 |---|---|---|
@@ -47,29 +84,6 @@ The two measures give different answers for the same form. The employment-based 
 | I-485, employment-based | 7.2 months | 11 months across all field offices and 47.5 at Service Center Operations |
 | I-765, adjustment of status based | 8.7 months | per office |
 | I-131, advance parole inside the US | 6.7 months | per office |
-
-The I-140 row shows the gap most clearly. Its median lumps every I-140 subtype into one number.
-
-The 80% page splits them, and its Dec 15, 2026 posting showed EB-2 advanced degree at 4 months and the national interest waiver at 32.5 months. Both facts are true at once.
-
-Half of all I-140s finish inside 3.3 months because the ordinary EB-2 and EB-3 petitions are quick. An NIW filer waiting more than two and a half years is inside the same average. [The I-140 queue by category](/uscis-processing-times/i-140#queue) uses the per-subtype figures for that reason, and [I-140 trends](/tools/i140-trends) charts the quarterly counts behind the median.
-
-## Why they differ
-
-They use a different percentile, a different time window and a different level of detail.
-
-- The median is the 50th percentile, and the page uses the 80th. On any skewed queue the 80th is well above the 50th.
-- The page's window is the last six months of completions. The file's is one quarter.
-- The page splits its figures by subtype and office. The file gives one national number per form.
-- Both figures count completed cases only. Neither says anything about the cases still pending, which is the number that decides how long a new filing waits. The file gives that count separately: 223,781 I-140s and 274,071 employment-based I-485s pending at Sep 30, 2026.
-
-## Which to read
-
-For "are most cases like mine done by now", read the 80% page for your form and subtype, and your office where it still lists one. For "is USCIS getting faster or slower on this form", read the medians across quarters. The fact sheet's series runs FY2016 to FY2024, and the quarterly files continue it.
-
-[This site's USCIS processing times page](/uscis-processing-times) shows the file medians with the quarter each one describes. The [USCIS case inquiry date tool](/tools/uscis-case-inquiry) puts both figures on one calendar for your own receipt date, with the day USCIS takes a question about the case. [The EAD and advance parole guide](/guides/ead-and-advance-parole-timelines) reads the same file for the two forms many applicants wait on while an I-485 is pending.
-
-Neither number is a forecast for your case. The DOL side has the same split. [PERM processing times](/perm-queue#wait) publishes averages over decided cases, which carry the audit tail, and the queue position is a separate figure.
 
 <ScreenshotFigure
   src="/images/content/shots/uscis-processing-times-table.webp"
@@ -80,12 +94,42 @@ Neither number is a forecast for your case. The DOL side has the same split. [PE
 
 <UscisSampleNow form="I-485" />
 
+## The number on the processing times page
+
+"The processing time displayed on the USCIS website is the amount of time it took us to complete 80% of adjudicated cases over the last six months." That's [USCIS's own explanation](https://egov.uscis.gov/processing-times/more-info) of [its processing times page](https://egov.uscis.gov/processing-times/).
+
+Its example: if 80% of the N-400s it finished in six months were done within two months, the page shows two months.
+
+<FinePrint summary="Where that wording was read, and the forms that work differently">
+
+The wording is from the Internet Archive's capture of Jan 30, 2024. It hasn't been checked again against the live page.
+
+On Sep 26, 2026 the page said it's moving every service-center form to a single listing, Service Center Operations. Every I-140 type is already there. The same page notes that "some forms use an older methodology known as 'cycle time'", which "measures how many months' worth of cases are awaiting a decision".
+
+</FinePrint>
+
+## The number in the quarterly files
+
+Every quarter USCIS posts a spreadsheet of every form's receipts, approvals, denials, pending cases and processing time, listed on [its data page](https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data). The newest is [the FY2026 fourth-quarter file](https://www.uscis.gov/sites/default/files/document/data/quarterly_all_forms_fy2026_q4_v1.xlsx) (Jul 1 to Sep 30, 2026).
+
+[USCIS's historical fact sheet](https://www.uscis.gov/sites/default/files/document/fact-sheets/historical_pt_factsheet_fy16_to_fy24.pdf) defines that column: "the number of months shown is the median. It represents the time it took to complete half of the cases in a given time period."
+
+<FinePrint summary="USCIS's own warning about comparing the two">
+
+The same fact sheet (data as of Mar 5, 2024) says its historical figures "are not comparable to the processing times posted on the USCIS processing times webpage" because of "different methodologies (cycle time methodology versus processing time methodology)". That note and the median definition sit in one document, and this guide quotes both rather than reconciling them.
+
+</FinePrint>
+
 ## What this can't tell you
 
-- Your case's time isn't in either figure. Both are distributions over other people's cases.
-- The pages read for this guide don't say whether premium processing cases are inside the 80% figure.
-- The current quarter isn't covered. The file for Jul to Sep 2026 is the newest, and Oct to Dec comes later.
-- The live 80% figures are read from USCIS's page, so the date they were read is part of the number.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "card", words: "Your case's time", note: "Both figures describe other people's finished cases" },
+    { picture: "wait", words: "Premium processing", note: "The pages read for this guide don't say whether those cases are inside the 80% figure" },
+    { picture: "month", words: "The current quarter", note: "The file for July to September 2026 is the newest" }
+  ]}
+/>
 
 ## Related
 
