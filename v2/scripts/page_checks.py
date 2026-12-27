@@ -62,6 +62,18 @@ PAGES = [
     "/signup",
 ]
 
+# One page per kind of chart, for the touch walk: about half a minute each on the live site.
+TOUCHED = [
+    "/today",
+    "/perm-processing-times",
+    "/perm-by-the-numbers",
+    "/perm-queue",
+    "/uscis-processing-times/i-485",
+    "/perm-employers/google-llc",
+    "/visa-bulletin",
+    "/green-card-timelines",
+]
+
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 LOCAL_WORKERS = 3
@@ -145,6 +157,9 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         {"key": "phone", "title": "Phone widths (overflow, text size, tap size, split names)", "cmd": ["node", "scripts/phone_sweep.mjs", base, *swept, *workers], "limit": 900,
          # A page with nothing wrong prints a line too; the report keeps the lines with findings.
          "clean": r"overflow=0px\s+(past=0\s+)?small=0\s+taps=0(\s+covered=0)?(\s+split=0)?(\s+pieces=0)?(\s+\([\d.]+ s\))?\s*$"},
+        # Taps every bar, point and ring at a phone's width and reads back what each one says.
+        {"key": "touch", "title": "Charts and folds by touch", "cmd": ["node", "scripts/touch_walk.mjs", "--quick", base, *TOUCHED], "limit": 900,
+         "clean": r"\bfaults=0\b"},
         # A figure reading 0, a link that leads nowhere, a long list with no pager, a page far longer on a phone. It
         # warns and never fails a page for them (exit 1 only when a page didn't load).
         {"key": "controls", "title": "Zeros, dead links, long lists, phone length", "cmd": ["node", "scripts/audit_controls.mjs", base, *pages, *workers], "limit": 300,

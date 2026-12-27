@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Use every page the way a finger does: tap each chart, scroll each sideways box, open each fold, menu and picker, and
- * say what a still picture can't show. A stand-alone tool for a dev server; phone_sweep.mjs measures the page at rest.
+ * say what a still picture can't show. Run each morning on the live site (scripts/page_checks.py, --quick) and by hand on a dev server;
+ * phone_sweep.mjs measures the page at rest.
  *
  *   node scripts/touch_walk.mjs http://localhost:3223 /perm-queue /visa-bulletin
  *   node scripts/touch_walk.mjs --quick http://localhost:3223 /perm-queue    # 390 wide only, no menus or pickers
