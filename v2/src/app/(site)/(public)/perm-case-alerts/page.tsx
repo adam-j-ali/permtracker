@@ -233,7 +233,7 @@ export default function Page() {
           <BulletinAlertForm source="alerts-page" bare />
         </div>
       </PageSection>{" "}
-      <PageSection id="employer" title="An employer" lede="Hear about every status change of an employer's PERM cases, or only the days DOL moves them as a group.">
+      <PageSection id="employer" title="An employer" lede="Hear about every status change of an employer's PERM cases, only the days DOL moves them as a group, or its new jobs.">
         <p className="max-w-2xl text-base leading-relaxed">
           Each employer&apos;s page has a Follow box.{" "}
           <PendingLink href="/perm-employers" className="link">

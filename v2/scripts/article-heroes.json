@@ -2214,5 +2214,15 @@
     "drawing": "family",
     "credit": "Drawing: PERM Tracker",
     "alt": "Two adults and a child"
+  },
+  "changelog/new-jobs-at-an-employer-by-email": {
+    "drawing": "news",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded newspaper"
+  },
+  "changelog/when-uscis-posts-the-i-485-count": {
+    "drawing": "calculator",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A calculator"
   }
 }
