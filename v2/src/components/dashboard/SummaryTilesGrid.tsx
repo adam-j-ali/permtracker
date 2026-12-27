@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -74,12 +75,22 @@ function StageBar({ cells }: { cells: readonly Cell[] }) {
   );
 }
 
+/**
+ * A stage's box: two across on a phone, three on a tablet, and on a computer every one in a single row up to six, then
+ * two rows. A row that comes out short stretches to the edge, so none is left standing beside an empty box.
+ */
+const STAGE_BOX = "min-w-0 grow basis-1/2 sm:basis-1/3 lg:basis-[calc(100%/var(--across))]";
+
+function acrossOf(boxes: number): CSSProperties {
+  return { "--across": boxes <= 6 ? boxes : Math.ceil(boxes / 2) } as CSSProperties;
+}
+
 function StageList({ cells }: { cells: readonly Cell[] }) {
   return (
-    // Each cell draws its own right and lower line and the box hides the outermost, so a short last row leaves no line hanging.
-    <ul className="grid grid-cols-2 overflow-hidden [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-5">
+    // Each cell draws its own right and lower line, and the box hides the outermost.
+    <ul className="flex flex-wrap overflow-hidden" style={acrossOf(cells.length)}>
       {cells.map((c) => (
-        <li key={c.key} data-status={c.key} className="-mb-px -mr-px border-b border-r border-border">
+        <li key={c.key} data-status={c.key} className={cn(STAGE_BOX, "-mb-px -mr-px border-b border-r border-border")}>
           <Link
             href={c.href}
             className="group flex h-full min-h-16 flex-col px-2.5 py-2.5 transition-colors min-[360px]:px-3 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4"
@@ -115,9 +126,9 @@ export function SummaryTilesSkeleton() {
         <div className="p-3 sm:p-4">
           <Skeleton variant="block" className="h-12" />
         </div>
-        <div className="grid grid-cols-2 border-t-2 border-border sm:grid-cols-3 lg:grid-cols-5">
+        <div className="flex flex-wrap border-t-2 border-border" style={acrossOf(6)}>
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="min-h-16 px-3 py-2.5 sm:px-4">
+            <div key={i} className={cn(STAGE_BOX, "min-h-16 px-3 py-2.5 sm:px-4")}>
               <Skeleton variant="line" className="h-5 w-24" />
               <Skeleton variant="line" className="mt-2 h-4 w-20" />
             </div>
