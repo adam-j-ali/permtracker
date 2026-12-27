@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useEffect, useState } from "react";
 import { ArrowCounterClockwiseIcon as RotateCcw, ChecksIcon as CheckCheck, PrinterIcon } from "@phosphor-icons/react";
-import { boxesIn, ChecklistTicks, countTicks, type Ticks } from "@/components/content/checklistTicks";
+import { boxesIn, ChecklistTicks, countTicks, restoreTicks, type Ticks } from "@/components/content/checklistTicks";
 import { buttonVariants } from "@/components/ui/button";
 
 /**
@@ -47,10 +47,7 @@ export default function PrintableChecklist({
     const container = contentRef.current;
     if (!container) return;
     try {
-      const saved: boolean[] = JSON.parse(localStorage.getItem(key) ?? "[]");
-      boxesIn(container).forEach((box, i) => {
-        box.checked = saved[i] ?? box.checked;
-      });
+      restoreTicks(container, JSON.parse(localStorage.getItem(key) ?? "null"));
     } catch {
       // Storage blocked or unreadable: the list starts as it was written.
     }
