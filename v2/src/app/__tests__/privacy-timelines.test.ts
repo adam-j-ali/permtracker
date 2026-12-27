@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
+
 /**
  * The Privacy Policy's section on timelines people share says what the form and the backend do, in the form's own
  * words. Its floors are read from the code's constants, so a changed floor changes the policy with it; a number
@@ -29,6 +31,9 @@ describe("the privacy page and the timelines people share", () => {
     for (const name of ["BOARD_OPENS_AT", "OFFICE_LIST_OPENS_AT", "METRIC_MIN_N", "MIN_CASE_REPORTERS"]) {
       expect(section, name).toContain(`{${name}}`);
     }
+    const built = Number(readFileSync("scripts/lib_reported_summary.py", "utf8").match(/^TPS_COUNTRY_FLOOR = (\d+)/m)![1]);
+    expect(section).toContain("${TPS_COUNTRY_FLOOR} people");
+    expect(TPS_COUNTRY_FLOOR).toBe(built);
     expect(section).not.toMatch(/until \d+ people|fewer than \d+ timelines|at least \d+ people/);
   });
 

@@ -51,7 +51,8 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
  * window's end (or today, when the window has passed). Null for a window that isn't one: missing or reversed days.
  *
  * One straight scale would leave the likely days a sliver after a long wait, so when the time gone is more than twice
- * what's left to the window's end, the time gone takes PAST_SHARE of the bar and the rest is to scale.
+ * what's left to the window's end, the time gone takes PAST_SHARE of the bar and the rest is to scale. One likely day has
+ * no span to make room for, so its bar is always to scale: a case 9 months into 10 looks it.
  */
 export function windowPicture(w: StepWindow, today: string): WindowPicture | null {
   if (!ISO.test(w.from) || !ISO.test(w.to) || !ISO.test(today) || w.to < w.from) return null;
@@ -61,7 +62,7 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
   const span = Math.max(1, daysBetween(first, last));
   const gone = started ? daysBetween(started, today) : 0;
   const ahead = daysBetween(today, w.to);
-  const squeezed = started !== null && ahead > 0 && gone > 2 * ahead;
+  const squeezed = started !== null && w.from < w.to && ahead > 0 && gone > 2 * ahead;
   const clamp = (n: number) => Math.min(100, Math.max(0, n));
   const at = (d: string) => {
     if (!squeezed) return clamp((daysBetween(first, d) / span) * 100);

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { cn } from "@/lib/utils";
-import { likelyLabel, waitedWords, windowDays, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
+import { likelyLabel, PAST_SHARE, waitedWords, windowDays, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { daysBetween } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
 
@@ -10,7 +10,7 @@ import { shortDate } from "@convex/lib/months";
  * The step a case is at, against today (src/lib/greenCard/window.ts): the span since the step started, the likely
  * window shaded in the waiting colour, its likeliest day as an ink tick, and today as the lime line (lime marks now).
  * The whole bar is one image to a screen reader, read as a sentence; the dates under it are the bar's two ends.
- * On a squeezed bar the time gone isn't to scale, so it's filled and says how long it's been.
+ * The time gone says how long it's been wherever it has the room; on a squeezed bar it isn't to scale.
  */
 export function WindowBar({ w, today, className }: { w: StepWindow; today: string; className?: string }) {
   const pic = windowPicture(w, today);
@@ -28,6 +28,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const started = w.started && w.started === pic.first;
   const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : day(pic.first);
   const last = said.includes(pic.last) ? "" : day(pic.last);
+  const waited = w.started && pic.today >= PAST_SHARE ? waitedWords(daysBetween(w.started, today)) : null;
   return (
     <ChartTips label="When this step is likely to end" className={cn("@container", className)}>
     <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>
@@ -37,7 +38,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
             Today
           </span>
         </div>
-        <div className={cn("relative mt-1 border-2 border-foreground bg-muted", pic.squeezed ? "h-6" : "h-4")}>
+        <div className={cn("relative mt-1 border-2 border-foreground bg-muted", waited ? "h-6" : "h-4")}>
           {/* Since the step started: the time already waited. */}
           <span className="absolute inset-y-0 bg-foreground/15" style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
           {/* The likely window, in the waiting colour, its edges in the colour's ink so the band holds 3:1. */}
@@ -45,12 +46,12 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
             className="absolute inset-y-0 border-x-2 border-data-warn-ink bg-[var(--chart-yellow)]"
             style={{ left: `${pic.from}%`, width: `${Math.max(1, pic.to - pic.from)}%` }}
           />
-          {pic.squeezed && w.started ? (
+          {waited ? (
             <span
               className="absolute inset-y-0 left-0 hidden items-center justify-center overflow-hidden whitespace-nowrap text-sm font-semibold text-foreground @md:flex"
               style={{ width: `${pic.today}%` }}
             >
-              {waitedWords(daysBetween(w.started, today))} so far
+              {waited} so far
             </span>
           ) : null}
           {pic.likely !== null ? (
