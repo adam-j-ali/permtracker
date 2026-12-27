@@ -5,6 +5,7 @@
  * @module
  */
 import { describe, expect, it } from "vitest";
+import rules from "../../scripts/data/asylum_figure_rules.json";
 import { asylumCasesOnce, asylumTotalsRows, sameAsylumCase, savedAsylumOnce, type AsylumFacts, type AsylumSource, type SavedAsylum, type SharedAsylum } from "../lib/asylumTimeline";
 
 const FACTS: AsylumFacts = {
@@ -64,6 +65,20 @@ describe("one case, once", () => {
     const rows = asylumCasesOnce([WHOLE, { ...WHOLE, ...early, i589FiledOn: "2020-05-01", asylumInterviewOn: "2021-05-01" }],
       [saved(), saved({ ...early, person: "person-2", i589FiledOn: "2019-01-01", asylumInterviewOn: "2019-06-01" })]);
     expect(rows.map((r) => [r.person, r.heldBy])).toEqual([["person-1", ["account-1"]], ["person-2", ["account-1"]], ["person-1", ["account-1"]]]);
+  });
+
+  it("never makes a firm's saved cases a figure with one connection's timelines, whichever cases they tell of", () => {
+    const clients = [1, 2, 3, 4, 5].map((n) => saved({ person: `client-${n}`, heldBy: ["firm"], marks: [`case-${n}`], i589FiledOn: `2024-01-0${n}`, asylumBiometricsOn: `2024-02-0${n}`, asylumInterviewOn: `2026-03-0${n}`, asylumDecidedOn: `2026-04-0${n}` }));
+    const told = (n: number): SharedAsylum => ({ ipHash: "the firm's", mark: `timeline-${n}`, i589FiledOn: `2022-05-0${n}`, asylumInterviewOn: `2023-06-0${n}`, asylumDecidedOn: `2023-07-0${n}`, asylumOutcome: "granted" });
+    const ofClient = (n: number): SharedAsylum => ({ ipHash: "the firm's", mark: `client-timeline-${n}`, i589FiledOn: `2024-01-0${n}`, asylumInterviewOn: `2026-03-0${n}` });
+    // Three of its clients, three of nobody saved, and every mix of the two.
+    for (const [timelines, outside] of [[[1, 2, 3].map(ofClient), 0], [[1, 2, 3].map(told), 1], [[ofClient(1), told(1), told(2)], 0], [[told(1), ofClient(1), ofClient(2)], 0]] as const) {
+      const rows = asylumTotalsRows(asylumCasesOnce(timelines, clients));
+      const firm = rows.map((r) => r.heldBy).find((h) => rows.filter((r) => r.heldBy[0] === h[0]).length >= clients.length)![0]!;
+      const others = new Set(rows.filter((r) => !r.heldBy.includes(firm)).map((r) => r.person));
+      expect(others.size).toBe(outside);
+      expect(others.size).toBeLessThan(rules.minOutside);
+    }
   });
 
   it("counts a couple's two cases once each when one of them shared both", () => {

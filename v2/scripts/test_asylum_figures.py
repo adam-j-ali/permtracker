@@ -79,6 +79,12 @@ for n in (5, 30):
     check(enough["all"][0]["people"] == n + outside and len(enough["offices"]) == 1, "with enough people outside it, every one of its cases counts")
 shared_out = [{**c, "heldBy": [1, 2 + i]} for i, c in enumerate(people(5))]
 check(rs.asylum_view(shared_out, DAY, None)["all"] == [], "nor when each of its clients keeps the case too")
+# A connection's three timelines are one person's, so a firm that also shares from its own needs as many others as before.
+clients = kept(people(30, outcome="granted"), 1)
+connections = [[{**row(200 + i, outcome="granted", filedToInterview=500 + 10 * i + k), "marks": [f"told-{i}-{k}"], "heldBy": [200 + i]} for k in range(3)] for i in range(outside)]
+short_of = rs.asylum_view(clients + sum(connections[:-1], []), DAY, None)
+check(shown(short_of) == {"all": [], "offices": [], "outcomes": None}, f"a firm's cases with {3 * (outside - 1)} timelines from {outside - 1} connections show nothing")
+check(len(rs.asylum_view(clients + sum(connections, []), DAY, None)["all"]) == 1, "and show with one connection more")
 elsewhere = kept(people(5), 1) + kept(people(outside, 101, office="miami"), 2)
 check(rs.asylum_view(elsewhere, DAY, None)["offices"] == [], "an office's figure needs its own people outside the account")
 check(rs.asylum_view([{**c, "heldBy": [c["person"]]} for c in people(5)], DAY, None) == five, "five people who each hold their own show as before")
