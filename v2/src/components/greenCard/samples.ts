@@ -52,10 +52,8 @@ export const PERM_WAITING: GreenCardHomeData = {
       key: "perm",
       title: "DOL's PERM line",
       ahead: { figure: "21,380", words: "cases ahead of yours" },
-      lines: [
-        "Likely decided around Jan 12, 2027, between Dec 18, 2026 and Feb 9, 2027.",
-        "Counted from our check of DOL's case records on Dec 8, 2026. DOL decides about 620 cases a day.",
-      ],
+      lines: ["Likely decided around Jan 12, 2027, between Dec 18, 2026 and Feb 9, 2027."],
+      source: "Counted from our check of DOL's case records on Dec 8, 2026. DOL decides about 620 cases a day.",
       months: [
         { key: "before:2026-01", label: "Before Jan 2026", n: 3120, own: false },
         { key: "2026-01", label: "Jan 2026", n: 4210, own: false },
@@ -72,8 +70,8 @@ export const PERM_WAITING: GreenCardHomeData = {
       ahead: { figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" },
       lines: [
         "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
-        "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
       ],
+      source: "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
       // An illustrative two years of the line's cells for the story, its last the newest bulletin's.
       bulletin: {
         priorityDate: "2026-04-14",

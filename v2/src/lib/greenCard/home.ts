@@ -77,9 +77,11 @@ export interface HomePlace {
   ahead: { figure: string; words: string } | null;
   /** The share of DOL's line they're ahead of ("72%") and what it's a share of; absent when it can't be counted. */
   behind?: { figure: string; words: string } | null;
-  /** The estimate and what it rests on, dated, a sentence or two each. */
+  /** The estimate, or why there's none, a sentence or two each. */
   lines: string[];
-  /** The filing months ahead of a PERM in DOL's analyst queue, the case page's queue bar, with DOL's pace a day. */
+  /** How the figures were counted, dated: small print under them, never a card's only words. */
+  source?: string;
+  /** The filing months ahead of a PERM or a wage request in DOL's line, the case page's queue bar, with DOL's pace a day. */
   months?: LineAheadRow[] | null;
   perDay?: number | null;
   /** The green card line's priority date against this month's Final Action cutoff, for its bar (src/lib/greenCard/pictures.ts). */
@@ -91,6 +93,15 @@ export interface HomePlace {
   asks?: HomeFact | "filed" | "later";
   href: string;
 }
+
+/** Every sentence a place holds, how it was counted last. */
+export const placeWords = (p: Pick<HomePlace, "lines" | "source">): string[] => (p.source ? [...p.lines, p.source] : p.lines);
+
+/**
+ * Whether a place has anything to show in a card of its own, under an answer card that said `said` and the count ahead:
+ * a picture, or a sentence not said yet. How it was counted is never enough: a card holding only that is an empty box.
+ */
+export const placeShows = (p: HomePlace, said: string | null): boolean => !!p.months?.length || !!p.bulletin || p.lines.some((l) => l !== said);
 
 /** The cases like this person's at the step they're at. */
 export interface HomePeers {
