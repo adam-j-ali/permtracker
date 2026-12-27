@@ -5,6 +5,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ETA9089Section } from '../ETA9089Section';
 import { CaseFormProvider } from '../../CaseFormContext';
 import type { CaseFormData } from '@/lib/forms/case-form-schema';
+import { InCaseForm } from '../../../../../test-utils/form-section';
 import { addDays } from 'date-fns';
 
 // Test Utilities
@@ -77,14 +78,9 @@ describe('ETA9089Section', () => {
   ) => {
     return render(
       <TestWrapper values={values}>
-        <ETA9089Section
-          values={values}
-          errors={props?.errors}
-          warnings={props?.warnings}
-          autoCalculatedFields={props?.autoCalculatedFields}
-          onChange={mockOnChange}
-          onDateChange={mockOnDateChange}
-        />
+        <InCaseForm values={values} {...props} onChange={mockOnChange} onDateChange={mockOnDateChange}>
+          <ETA9089Section />
+        </InCaseForm>
       </TestWrapper>
     );
   };

@@ -6,7 +6,7 @@ import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
 import { caseTitle } from "@convex/lib/caseLabel";
 
 import { PrintWeek } from "@/components/dashboard/PrintWeek";
-import { Fold } from "@/components/greenCard/LaneAnswer";
+import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
 import type { CaseName } from "@/lib/myCase/whose";

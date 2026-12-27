@@ -340,6 +340,8 @@ export function useFormCalculations(
         // Empty strings pass through as real values: "" ?? oldValue === ""
         const persistableUpdates: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(updates)) {
+          // A field that held nothing has nothing to clear: marked cleared, it read as a change nobody made.
+          if (value === undefined && !formData[key as keyof CaseFormData]) continue;
           persistableUpdates[key] = value === undefined ? "" : value;
         }
         setFormData({ ...effective, ...persistableUpdates } as CaseFormData);

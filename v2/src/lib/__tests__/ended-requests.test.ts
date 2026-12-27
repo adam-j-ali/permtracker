@@ -26,7 +26,7 @@ const rfi = { _id: "c2", caseStatus: "eta9089", progressStatus: "rfi_rfe", eta90
 const certified = { ...rfi, eta9089CertificationDate: "2026-12-20" };
 const onH1b = { caseType: "h1b", h1bFilingDate: "2026-04-01", rfeEntries: [asked("I-129")] };
 
-const answers = (c: object) => roadDeadlines(c as never, TODAY).filter((d) => d.what.startsWith("Answer"));
+const answers = (c: object) => roadDeadlines(c as never, TODAY).filter((d) => /\banswer\b/i.test(d.what));
 const deadlines = (c: object) => extractActiveDeadlines(buildDeadlineInput(c as never), TODAY).filter((d) => d.type === "rfe_due" || d.type === "rfi_due");
 const card = (c: object) => projectCaseForCard({ _creationTime: 0, updatedAt: 0, employerName: "", positionTitle: "", ...c } as never, TODAY);
 

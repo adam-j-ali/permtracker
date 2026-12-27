@@ -5,7 +5,7 @@ import { BellIcon, BellSlashIcon, PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { FoldCaret } from "@/components/data/Fold";
-import { Fold } from "@/components/greenCard/LaneAnswer";
+import { Fold } from "@/components/ui/fold";
 import { sentenceCase } from "@/components/greenCard/sentenceCase";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { KeepWhole } from "@/components/ui/keep-whole";

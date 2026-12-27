@@ -23,6 +23,7 @@
 "use client";
 
 import { useMemo, createContext, useContext, type ReactNode } from "react";
+import type { CaseSide } from "@/lib/forms/caseSide";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
@@ -60,7 +61,7 @@ export interface FormSectionContextValue {
   mode: "add" | "edit";
 
   /** Whose words the fields use: a case manager's, or the person's whose case it is (fieldWords.ts). */
-  side: "firm" | "own";
+  side: CaseSide;
 
   /**
    * Full form data (watched values)
@@ -368,37 +369,6 @@ export function useBasicInfoSection(props?: {
     suggestedCaseStatus,
     isAutoStatusEnabled,
     onAutoStatusToggle,
-  };
-}
-
-/**
- * useETA9089Section - Hook for ETA9089Section component
- */
-export function useETA9089Section(props?: {
-  values?: Partial<CaseFormData>;
-  errors?: Record<string, string>;
-  warnings?: Record<string, string>;
-  autoCalculatedFields?: Set<string>;
-  dateConstraints?: Record<string, DateConstraint>;
-  validationStates?: Record<string, ValidationState>;
-  fieldDisabledStates?: Record<string, FieldDisabledState>;
-  onChange?: (field: keyof CaseFormData, value: string | undefined) => void;
-  onDateChange?: (field: keyof CaseFormData, value: string) => void;
-  onBlur?: (field: string, value: string | undefined) => void;
-}) {
-  const context = useFormSectionContextOptional();
-
-  return {
-    values: props?.values || context?.formData || {},
-    errors: props?.errors || context?.errors || {},
-    warnings: props?.warnings || context?.warnings || {},
-    autoCalculatedFields: props?.autoCalculatedFields || context?.autoCalculatedFields || new Set(),
-    dateConstraints: props?.dateConstraints || context?.dateConstraints || {},
-    validationStates: props?.validationStates || context?.validationStates || {},
-    fieldDisabledStates: props?.fieldDisabledStates || context?.fieldDisabledStates || {},
-    onChange: props?.onChange || context?.onChange || (() => {}),
-    onDateChange: props?.onDateChange || context?.onDateChange || (() => {}),
-    onBlur: props?.onBlur || context?.onBlur || (() => {}),
   };
 }
 

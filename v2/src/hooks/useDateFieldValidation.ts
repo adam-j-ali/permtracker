@@ -7,7 +7,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { differenceInCalendarDays } from "date-fns";
-import { formatDateForDisplay, getAllDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
+import { getAllDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
+import { NOT_A_SUNDAY, outsideLimits } from "@/lib/forms/dayLimits";
 import { isSunday, isISODateString } from "@/lib/forms/case-form-schema";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
@@ -99,23 +100,12 @@ export function validateDateField(
   // Sunday ad fields must be on Sunday, unless the second is a professional journal ad (perm/recruitment/journalAd.ts)
   const journal = secondAdInJournal(formValues);
   if ((field === "sundayAdFirstDate" || (field === "sundayAdSecondDate" && !journal)) && !isSunday(value)) {
-    return { error: "This date must be a Sunday." };
+    return { error: NOT_A_SUNDAY };
   }
 
   // Check min/max constraints
-  if (constraint?.min) {
-    const minDate = new Date(constraint.min + "T00:00:00");
-    if (date < minDate) {
-      return { error: `Date must be on or after ${formatDateForDisplay(constraint.min)}.` };
-    }
-  }
-
-  if (constraint?.max) {
-    const maxDate = new Date(constraint.max + "T00:00:00");
-    if (date > maxDate) {
-      return { error: `Date must be on or before ${formatDateForDisplay(constraint.max)}.` };
-    }
-  }
+  const outside = constraint && outsideLimits(value, constraint);
+  if (outside) return { error: outside };
 
   // Cross-field validation
   if (field === "sundayAdSecondDate" && !journal && formValues.sundayAdFirstDate) {

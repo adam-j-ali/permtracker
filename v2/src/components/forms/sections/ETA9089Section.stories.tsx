@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ETA9089Section } from './ETA9089Section';
 import { CaseFormProvider } from '../CaseFormContext';
+import { InCaseForm } from '../../../../test-utils/form-section';
 import { addDays } from 'date-fns';
 
 /**
@@ -12,7 +13,12 @@ function toISODate(date: Date): string {
 
 const meta = {
   title: 'Forms/Sections/ETA9089Section',
-  component: ETA9089Section,
+  component: InCaseForm,
+  render: (args) => (
+    <InCaseForm {...args}>
+      <ETA9089Section />
+    </InCaseForm>
+  ),
   parameters: {
     layout: 'padded',
     docs: {
@@ -45,11 +51,7 @@ ETA 9089 form section with filing window indicator.
       </CaseFormProvider>
     ),
   ],
-  argTypes: {
-    onChange: { action: 'onChange' },
-    onDateChange: { action: 'onDateChange' },
-  },
-} satisfies Meta<typeof ETA9089Section>;
+} satisfies Meta<typeof InCaseForm>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

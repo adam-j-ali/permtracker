@@ -7,25 +7,18 @@ import {
   SUPERVISED_FIELDS,
   SUPERVISED_LABELS,
   type DolReviewFacts,
-  type DolReviewField,
   type PwdReviewStep,
   type SupervisedField,
 } from "@convex/lib/dolReviewSteps";
+import { SUPERVISED_ANSWER_DAYS } from "@convex/lib/perm/deadlines/dolReviewDeadlines";
 import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiFacts, type PwdRfiField } from "@convex/lib/perm/deadlines/pwdRfi";
 import { easternDay } from "@convex/lib/time";
 import { DateInput } from "@/components/forms/DateInput";
 import { FormField } from "@/components/forms/FormField";
-import { useFormSectionContext, type FormSectionContextValue } from "@/components/forms/useCaseFormSection";
+import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
+import type { CaseSide } from "@/lib/forms/caseSide";
 import { cn } from "@/lib/utils";
 import { SELECT_CLASS } from "./caseFieldRenderers";
-
-interface DolReviewFieldsProps {
-  /** Whether a case may keep a new one yet (DOL_REVIEW_STEPS_OPEN); one already held always shows. */
-  open: boolean;
-  values: DolReviewFacts;
-  errors?: Record<string, string>;
-  onChange: (field: DolReviewField, value: string | undefined) => void;
-}
 
 function Day<F extends string>({
   field,
@@ -64,7 +57,7 @@ function Day<F extends string>({
 }
 
 /** DOL's request for more information on the wage request, in a case manager's words and in the person's own. */
-const RFI_WORDS: Record<FormSectionContextValue["side"], Record<PwdRfiField, { label: string; hint: string }>> = {
+const RFI_WORDS: Record<CaseSide, Record<PwdRfiField, { label: string; hint: string }>> = {
   firm: {
     pwdRfiReceivedDate: { label: PWD_RFI_LABELS.pwdRfiReceivedDate, hint: "If DOL asked for more information" },
     pwdRfiDueDate: { label: PWD_RFI_LABELS.pwdRfiDueDate, hint: "The day printed on DOL's notice. We'll remind you before it" },
@@ -118,7 +111,7 @@ interface ReviewWords {
 }
 
 /** One look at a disputed wage, in a case manager's words and in the person's own. */
-const REVIEW_WORDS: Record<FormSectionContextValue["side"], (step: PwdReviewStep) => ReviewWords> = {
+const REVIEW_WORDS: Record<CaseSide, (step: PwdReviewStep) => ReviewWords> = {
   firm: ({ key, name }) => ({
     heading: null,
     asked: `${name} requested`,
@@ -182,25 +175,43 @@ export function PwdReviewFields({ open }: { open: boolean }) {
   );
 }
 
-const SUPERVISED_HINTS: Record<SupervisedField, string> = {
-  supervisedNoticeDate: "The date on DOL's letter requiring it, if it sent one (optional)",
-  supervisedAdDueDate: "If the letter or an extension names a day. Otherwise it's 30 days from the letter",
-  supervisedAdSentDate: "Stops the reminders",
-  supervisedReportAskedDate: "The date on DOL's request for the recruitment report",
-  supervisedReportDueDate: "If the request or an extension names a day. Otherwise it's 30 days from the request",
-  supervisedReportSentDate: "Stops the reminders",
+/** Supervised recruitment's days, in a case manager's words and in the person's own. */
+const SUPERVISED_WORDS: Record<CaseSide, Record<SupervisedField, { label: string; hint: string }>> = {
+  firm: {
+    supervisedNoticeDate: { label: SUPERVISED_LABELS.supervisedNoticeDate, hint: "The date on DOL's letter requiring it, if it sent one (optional)" },
+    supervisedAdDueDate: { label: SUPERVISED_LABELS.supervisedAdDueDate, hint: "If the letter or an extension names a day. Otherwise it's 30 days from the letter" },
+    supervisedAdSentDate: { label: SUPERVISED_LABELS.supervisedAdSentDate, hint: "Stops the reminders" },
+    supervisedReportAskedDate: { label: SUPERVISED_LABELS.supervisedReportAskedDate, hint: "The date on DOL's request for the recruitment report" },
+    supervisedReportDueDate: { label: SUPERVISED_LABELS.supervisedReportDueDate, hint: "If the request or an extension names a day. Otherwise it's 30 days from the request" },
+    supervisedReportSentDate: { label: SUPERVISED_LABELS.supervisedReportSentDate, hint: "Stops the reminders" },
+  },
+  own: {
+    supervisedNoticeDate: { label: "DOL's letter", hint: "The date on it. DOL then checks each ad before your employer runs it." },
+    supervisedAdDueDate: { label: "Draft ad due", hint: `Leave it empty for ${SUPERVISED_ANSWER_DAYS} days from the letter. Add a day only if the letter names another.` },
+    supervisedAdSentDate: { label: "Draft ad sent", hint: "The day it went to DOL. It stops the reminders." },
+    supervisedReportAskedDate: { label: "Report asked for", hint: "The day DOL asked your employer how the recruitment went." },
+    supervisedReportDueDate: { label: "Report due", hint: `Leave it empty for ${SUPERVISED_ANSWER_DAYS} days from the day DOL asked.` },
+    supervisedReportSentDate: { label: "Report sent", hint: "The day it went to DOL. It stops the reminders." },
+  },
 };
 
+/** Whether the case can hold supervised recruitment: once the PERM is filed and it may keep it, or while it holds any of it. */
+export const takesSupervised = (c: DolReviewFacts & { eta9089FilingDate?: string }, open: boolean): boolean =>
+  SUPERVISED_FIELDS.some((f) => c[f]) || (open && !!c.eta9089FilingDate);
+
 /** Supervised recruitment on a filed ETA 9089: DOL's letter first, and the rest once the case holds any of it. */
-export function SupervisedRecruitmentFields({ open, filed, ...rest }: DolReviewFieldsProps & { filed: boolean }) {
-  const begun = SUPERVISED_FIELDS.some((f) => rest.values[f]);
-  if (!begun && !(open && filed)) return null;
+export function SupervisedRecruitmentFields({ open }: { open: boolean }) {
+  const { side, formData: values, errors, onChange } = useFormSectionContext();
+  if (!takesSupervised(values, open)) return null;
+  const begun = SUPERVISED_FIELDS.some((f) => values[f]);
+  // The report's own days come once DOL has asked for it: on a person's own case they wait until then.
+  const early = (f: SupervisedField) => side === "own" && !values[f] && !values.supervisedReportAskedDate && (f === "supervisedReportDueDate" || f === "supervisedReportSentDate");
   return (
     <div className="space-y-3 pt-2">
-      <h3 className="text-sm font-semibold text-muted-foreground">Supervised recruitment</h3>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
-        {(begun ? SUPERVISED_FIELDS : (["supervisedNoticeDate"] as const)).map((f) => (
-          <Day key={f} {...rest} field={f} label={SUPERVISED_LABELS[f]} hint={SUPERVISED_HINTS[f]} ahead={f.endsWith("DueDate")} />
+      {side === "firm" ? <h3 className="text-sm font-semibold text-muted-foreground">Supervised recruitment</h3> : null}
+      <div className={cn("grid grid-cols-1 gap-4 @2xl:grid-cols-3 [&>*]:min-w-0", side === "own" && "@md:grid-cols-2")}>
+        {SUPERVISED_FIELDS.filter((f) => (begun ? !early(f) : f === "supervisedNoticeDate")).map((f) => (
+          <Day key={f} values={values} errors={errors} onChange={onChange} field={f} {...SUPERVISED_WORDS[side][f]} ahead={f.endsWith("DueDate")} />
         ))}
       </div>
     </div>

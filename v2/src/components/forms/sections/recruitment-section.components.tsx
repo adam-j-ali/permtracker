@@ -40,7 +40,7 @@ import { CLOSING_SOON_DAYS, DEADLINE_WARNING_DAYS } from "@/components/forms/Fil
  *
  * The earlier of the two overall constraints is shown, with indication of which is limiting.
  */
-export function RecruitmentDeadlineIndicator({ days }: { days: RecruitmentDays }) {
+export function RecruitmentDeadlineIndicator({ days, filed }: { days: RecruitmentDays; /** The PERM is in: no day is left to count to, and none was missed. */ filed: boolean }) {
   const { pwdDeterminationDate, pwdExpirationDate, isProfessionalOccupation } = days;
   const note = (text: string) => <p className="bg-tint p-3 text-sm text-muted-foreground">{text}</p>;
 
@@ -97,7 +97,7 @@ export function RecruitmentDeadlineIndicator({ days }: { days: RecruitmentDays }
             ? `The last step ended ${format(parseISO(overOn), "MMM d, yyyy")}, which leaves no day to file`
             : `Every step was done by ${format(parseISO(overOn), "MMM d, yyyy")}`}
         </p>
-      ) : daysRemaining >= 0 ? (
+      ) : filed ? null : daysRemaining >= 0 ? (
         <p className="text-sm text-muted-foreground">
           <span className={cn("font-heading text-lg font-bold tabular-nums", ink)}>{daysRemaining}</span>{daysRemaining === 1 ? " day remaining" : " days remaining"}
         </p>

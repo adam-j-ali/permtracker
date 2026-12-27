@@ -4,7 +4,8 @@ import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from "react";
 
 import type { Id } from "@convex/_generated/dataModel";
-import { PWD_REVIEW_FIELDS } from "@convex/lib/dolReviewSteps";
+import { PWD_REVIEW_FIELDS, SUPERVISED_FIELDS } from "@convex/lib/dolReviewSteps";
+import { shortDate } from "@convex/lib/months";
 import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
 import { DraftOffer } from "@/components/forms/DraftOffer";
 import { ErrorSummary } from "@/components/forms/ErrorSummary";
@@ -12,14 +13,16 @@ import { askForAValue } from "@/components/forms/notYetAValue";
 import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import { CaseFormStateProvider, storedCaseValues, useCaseFormState } from "@/components/forms/useCaseFormState";
 import { ExtraSteps, ProfessionalQuestion } from "@/components/forms/sections/ExtraStepsFields";
-import { PwdReviewFields, PwdRfiFields, takesPwdReview, takesPwdRfi } from "@/components/forms/sections/DolReviewFields";
+import { PwdReviewFields, PwdRfiFields, SupervisedRecruitmentFields, takesPwdReview, takesPwdRfi, takesSupervised } from "@/components/forms/sections/DolReviewFields";
 import { JobStateField, JobTitleField } from "@/components/forms/sections/JobFields";
 import { JobOrderDays } from "@/components/forms/sections/JobOrderDays";
 import { NoticeOfFilingFields } from "@/components/forms/sections/NoticeOfFilingFields";
+import { AuditDays, DenialDays, DenialLine, DolRequests, PermDay } from "@/components/forms/sections/PermFields";
+import { SectionDateField } from "@/components/forms/sections/SectionDateField";
 import { PwdDays, PwdNumberField, PwdWageFields } from "@/components/forms/sections/PwdFields";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
 import { JournalAdFields, NewspaperField, SundayAdDates } from "@/components/forms/sections/SundayAdsFields";
-import { Fold } from "@/components/greenCard/LaneAnswer";
+import { Fold } from "@/components/ui/fold";
 import { JobDescriptionText } from "@/components/job-description/JobDescriptionText";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button } from "@/components/ui/button";
@@ -31,12 +34,20 @@ import { useDolReviewStepsOpen } from "@/hooks/useDolReviewStepsOpen";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { useOwnJobDescriptionOpen } from "@/hooks/useOwnJobDescriptionOpen";
 import { usePublishBottomBar } from "@/hooks/usePublishBottomBar";
+import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { focusField } from "@/lib/forms/focusField";
 import { tileId } from "@/lib/myCase/fields";
-import { GUIDE_PAGES, guidePageOf, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
+import { PERM_AUDIT_DAYS, PERM_DENIAL_DAYS } from "@/lib/myCase/permDays";
+import { PERM_SUBJECTS, permRows, type PermFacts, type PermSubject } from "@/lib/myCase/permRows";
+import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
+import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePage, guidePageOf, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
+import { easternDay } from "@/lib/time";
 
 import { FilingDays } from "./FilingDays";
 import { fieldAsked, openedForOneBox } from "./useGuideAddress";
+
+/** Whether a field holds something: an empty list is as empty as a blank box. */
+const holds = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : !!value);
 
 const PAIR = "grid grid-cols-1 gap-5 [&>*]:min-w-0 @md:grid-cols-2";
 
@@ -119,8 +130,86 @@ function ExtraStepsPage() {
   );
 }
 
+const PERM_FOLDS: Record<PermSubject, { fields: readonly (keyof CaseFormData)[]; Body: ComponentType }> = {
+  audit: {
+    fields: PERM_AUDIT_DAYS,
+    Body: () => (
+      <div className={PAIR}>
+        <AuditDays />
+      </div>
+    ),
+  },
+  questions: { fields: ["rfiEntries"], Body: DolRequests },
+  denial: {
+    fields: PERM_DENIAL_DAYS,
+    Body: () => (
+      <div className="space-y-4">
+        <DenialLine />
+        <div className={PAIR}>
+          <DenialDays />
+        </div>
+      </div>
+    ),
+  },
+  supervised: { fields: SUPERVISED_FIELDS, Body: () => <SupervisedRecruitmentFields open={useDolReviewStepsOpen()} /> },
+};
+
+/** A filing day the recruitment days don't allow: which days say so, and the way to them, since either could be the wrong one. */
+function FilingDayAgainstRecruitment({ onOpen }: { onOpen: (key: GuidePageKey) => void }) {
+  const { formData, errors } = useFormSectionContext();
+  const { opens, closes } = recruitmentStanding(recruitmentDaysOf(formData), easternDay());
+  const filed = formData.eta9089FilingDate;
+  if (!filed || !errors.eta9089FilingDate || !opens || !closes || (filed >= opens && filed <= closes)) return null;
+  return (
+    <p className="text-base">
+      {`By your recruitment days, the PERM could be filed from ${shortDate(opens)} to ${shortDate(closes)}. If this day is right, one of those is off. `}
+      <button type="button" className="link min-h-11 font-semibold" onClick={() => onOpen(FILING_DAYS_PAGE)}>
+        See your recruitment days
+      </button>
+    </p>
+  );
+}
+
+function PermPage({ onOpen }: { onOpen: (key: GuidePageKey) => void }) {
+  const { formData } = useFormSectionContext();
+  const reviewOpen = useDolReviewStepsOpen();
+  const filed = !!formData.eta9089FilingDate;
+  // A denied PERM can only be certified by a review, so its day waits until one is asked for.
+  const canCertify = filed && (!formData.eta9089DenialDate || !!formData.eta9089ReconsiderationDate || !!formData.eta9089BalcaRequestDate);
+  const rows = permRows(formData as PermFacts, easternDay());
+  // One subject in view: each fold says what it holds, and only one that's alone opens by itself.
+  const subjects = (Object.keys(PERM_FOLDS) as PermSubject[]).map((subject) => ({ subject, held: PERM_FOLDS[subject].fields.some((field) => holds(formData[field])) }));
+  const alone = subjects.filter((s) => s.held).length === 1;
+  return (
+    <div className="space-y-5">
+      <div className={PAIR}>
+        <PermDay field="eta9089FilingDate" />
+        {canCertify || formData.eta9089CertificationDate ? <PermDay field="eta9089CertificationDate" /> : null}
+      </div>
+      <FilingDayAgainstRecruitment onOpen={onOpen} />
+      {formData.eta9089CertificationDate ? (
+        <SectionDateField field="eta9089ExpirationDate" label="Certified until" ownHint="Your employer has to file the I-140 by this day." workedOut />
+      ) : null}
+      <div>
+        {subjects
+          .filter(({ subject, held }) => held || (subject === "supervised" ? takesSupervised(formData, reviewOpen) : filed))
+          .map(({ subject, held }) => {
+            const { Body } = PERM_FOLDS[subject];
+            return (
+              <Fold key={subject} name={subject} summary={PERM_SUBJECTS[subject].ask} said={rows.filter((row) => row.subject === subject).map((row) => row.said).join(" ") || undefined} filled={held && alone}>
+                <div className="mt-2 pb-3">
+                  <Body />
+                </div>
+              </Fold>
+            );
+          })}
+      </div>
+    </div>
+  );
+}
+
 /** The case form's own part that fills in each page. The last page asks nothing: it answers. */
-const PAGE_FIELDS: Record<Exclude<GuidePageKey, "filing-days">, ComponentType> = {
+const PAGE_FIELDS: Record<Exclude<GuidePageKey, "filing-days">, ComponentType<{ onOpen: (key: GuidePageKey) => void }>> = {
   "the-job": TheJobPage,
   "wage-request": WageRequestPage,
   "job-order": () => (
@@ -135,13 +224,14 @@ const PAGE_FIELDS: Record<Exclude<GuidePageKey, "filing-days">, ComponentType> =
     </div>
   ),
   "extra-steps": ExtraStepsPage,
+  perm: PermPage,
 };
 
 function PageBody({ page, onOpen }: { page: GuidePage; onOpen: (key: GuidePageKey) => void }) {
   const { formData } = useFormSectionContext();
   if (page.key === "filing-days") return <FilingDays values={formData as unknown as Record<string, unknown>} onOpen={onOpen} />;
   const Fields = PAGE_FIELDS[page.key];
-  return <Fields />;
+  return <Fields onOpen={onOpen} />;
 }
 
 /** Back and forward, at the foot of every page. A part of its own: the dialog draws its inside a moment after the panel. */
@@ -160,9 +250,6 @@ function Foot({ forward, last, saving, onBack }: { forward: string; last: boolea
     </div>
   );
 }
-
-/** Whether a field holds something: an empty list is as empty as a blank box. */
-const holds = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : !!value);
 
 /**
  * The recruitment guide's panel: one page at a time, the whole screen on a phone and the page's right side on a
@@ -187,12 +274,14 @@ export function GuidePanel({
   onClose: () => void;
   onUnsaved: (unsaved: boolean) => void;
 }) {
-  const index = GUIDE_PAGES.findIndex((p) => p.key === at);
-  const page = GUIDE_PAGES[index]!;
-  // Opened from the case page to fill in one fact, it goes back there: only someone going through the guide is led on.
+  const page = guidePage(at)!;
+  const index = GUIDE_PAGES.indexOf(page);
+  // Opened from the case page to fill in one fact, or on a page outside the run, it goes back there: only someone going
+  // through the guide is led on.
   const [oneBox] = useState(openedForOneBox);
-  const next = oneBox ? undefined : GUIDE_PAGES[index + 1];
-  const before = oneBox ? undefined : GUIDE_PAGES[index - 1];
+  const alone = oneBox || index < 0;
+  const next = alone ? undefined : GUIDE_PAGES[index + 1];
+  const before = alone ? undefined : GUIDE_PAGES[index - 1];
   const form = useRef<HTMLFormElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -275,7 +364,7 @@ export function GuidePanel({
           <CaseFormStateProvider state={state}>
             <form ref={form} onSubmit={submit} onClickCapture={draft.touch} onKeyDownCapture={draft.touch} noValidate className="flex min-h-0 flex-1 flex-col">
               <div className="flex items-start gap-3 border-b-2 border-foreground px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-                {oneBox ? (
+                {alone ? (
                   <span className="flex-1" />
                 ) : (
                   <ProgressStrip

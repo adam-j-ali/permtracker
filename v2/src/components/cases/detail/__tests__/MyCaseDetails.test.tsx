@@ -114,15 +114,23 @@ describe("a person's own case, edited as their road", () => {
     await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, ebCategory: null, i140Category: null }));
   });
 
-  it("lights the person's step and opens any saved date in place to change or remove it", async () => {
+  it("lights the person's step and opens its saved day on the PERM's own page", () => {
     render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
     const perm = screen.getByRole("heading", { name: "PERM" }).closest("li")!;
     expect(perm).toHaveAttribute("aria-current", "step");
     expect(within(perm).getByText("Apr 14, 2026")).toBeInTheDocument();
     expect(within(perm).getByText("You're here")).toBeInTheDocument();
     fireEvent.click(within(perm).getByRole("button", { name: /^Change Apr 14, 2026 Filed/ }));
-    fireEvent.click(within(perm).getByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, eta9089FilingDate: null }));
+    expect(window.location.search).toBe("?guide=recruitment&at=perm");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("opens any other saved date in place to change or remove it", async () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, eta9089CertificationDate: "2026-05-01", i140FilingDate: "2026-06-02" }} />);
+    const petition = screen.getByRole("heading", { name: "I-140" }).closest("li")!;
+    fireEvent.click(within(petition).getByRole("button", { name: /^Change Jun 2, 2026 Filed/ }));
+    fireEvent.click(within(petition).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, i140FilingDate: null }));
   });
 
   it("promises an email about DOL's step only while the account sends them", () => {

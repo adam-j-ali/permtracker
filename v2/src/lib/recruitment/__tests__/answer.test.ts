@@ -4,7 +4,7 @@ import { shortDate } from "@convex/lib/months";
 import { recruitmentStanding } from "@/lib/perm";
 
 import { partDays, recruitmentAnswer } from "../answer";
-import { GUIDE_PAGES, guidePageOf } from "../guide";
+import { GUIDE_PAGES, guidePageOf, PERM_PAGE } from "../guide";
 
 const DAYS = {
   pwdDeterminationDate: "2026-06-01",
@@ -57,11 +57,12 @@ describe("the guide's pages", () => {
   it("find a mistake's page by its field or the path under it", () => {
     expect(guidePageOf("sundayAdSecondDate")?.key).toBe("sunday-ads");
     expect(guidePageOf("additionalRecruitmentMethods.1.endDate")?.key).toBe("extra-steps");
-    expect(guidePageOf("eta9089FilingDate")).toBeUndefined();
+    expect(guidePageOf("rfiEntries.0.receivedDate")?.key).toBe("perm");
+    expect(guidePageOf("i140FilingDate")).toBeUndefined();
   });
 
   it("ask each field once", () => {
-    const fields = GUIDE_PAGES.flatMap((p) => p.fields);
+    const fields = [...GUIDE_PAGES, PERM_PAGE].flatMap((p) => p.fields);
     expect(new Set(fields).size).toBe(fields.length);
   });
 });
