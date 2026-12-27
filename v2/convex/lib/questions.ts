@@ -14,8 +14,7 @@ import { MONTH_FORMS } from "./monthAlerts";
 import { MONTH_NAMES } from "./months";
 import { postNameFromSlug } from "./consularReport";
 import { premiumDeadlineSaid } from "./premiumQuestion";
-import { POST_COUNTRY } from "../../src/lib/consular/postCountries";
-import { WORK_POST_COUNTRY } from "../../src/lib/consular/waitPosts";
+import { postNamed } from "../../src/lib/consular/postNamed";
 import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
 
 import questionMap from "../../scripts/data/question_map.json";
@@ -79,12 +78,6 @@ const OFFICE_PARTS: Readonly<Record<string, { hash: string; question: (office: s
   "interview-wait": { hash: "#reported-figures", question: (o) => `How long after filing the I-485 is the interview at the ${o} field office?` },
 };
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
-
-/** Every consulate with a page, by the words a line names it with, the longest first ("new delhi" before "delhi"). */
-const POST_NAMES: readonly { slug: string; text: string }[] = [
-  ...[...Object.keys(POST_COUNTRY), ...Object.keys(WORK_POST_COUNTRY)].map((slug) => ({ slug, text: ` ${slug.replaceAll("-", " ")} ` })),
-  { slug: "new-delhi", text: " delhi " },
-].sort((a, b) => b.text.length - a.text.length);
 
 /** The questions a named consulate answers with its own 221(g) figures. */
 const CONSULATE_ANSWERS: ReadonlySet<string> = new Set(["admin-processing", "221g-social-media", "passport-back"]);
@@ -195,9 +188,9 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
     if (said) return { ...asked, question: said.question, says: { short: said.short, full: said.full } };
   }
   if (asked && CONSULATE_ANSWERS.has(asked.id)) {
-    const post = POST_NAMES.find((p) => text.includes(p.text));
+    const post = postNamed(text);
     if (!post) return asked;
-    return { ...asked, question: `How long does a 221(g) take at the ${postNameFromSlug(post.slug)} consulate?`, page: `/consular-posts/${post.slug}#221g` };
+    return { ...asked, question: `How long does a 221(g) take at the ${postNameFromSlug(post)} consulate?`, page: `/consular-posts/${post}#221g` };
   }
   if (asked?.id === "approvals-this-week") {
     const named = MONTH_FORMS.filter((f) => text.includes(` i${f.slice(2)} `) || text.includes(` i${f.slice(2)}s `));

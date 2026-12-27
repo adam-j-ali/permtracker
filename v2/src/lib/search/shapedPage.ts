@@ -7,8 +7,7 @@ import { normalizeText } from "@/lib/fuzzy";
 import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
-import { POST_COUNTRY } from "@/lib/consular/postCountries";
-import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
+import { postNamed } from "@/lib/consular/postNamed";
 import { postNameFromSlug } from "@convex/lib/consularReport";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -133,7 +132,7 @@ export function shapedPage(
   }
 
   if (/\b(consulate|221g|interview)\b/.test(text)) {
-    const post = [...Object.keys(POST_COUNTRY), ...Object.keys(WORK_POST_COUNTRY)].find((slug) => ` ${text} `.includes(` ${slug.replaceAll("-", " ")} `));
+    const post = postNamed(text);
     if (post) return { href: `/consular-posts/${post}`, label: `${postNameFromSlug(post)} consulate` };
   }
 

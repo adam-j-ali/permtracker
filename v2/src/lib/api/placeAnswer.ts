@@ -7,6 +7,7 @@
 import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
+import { postSlug } from "@/lib/consular/scheduling";
 import { getConsularIndex } from "@/lib/db/consularPosts";
 import { getStepPlaces } from "@/lib/db/reportedSummary";
 import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
@@ -49,7 +50,7 @@ export function findPlace(raw: string, posts: readonly Post[], form: string | nu
           const whole = USCIS_OFFICES.filter((o) => plain(officePlace(o)) === words || plain(o.name) === words);
           return whole.length ? whole : USCIS_OFFICES.filter((o) => ` ${plain(officePlace(o))} `.includes(` ${words} `));
         })();
-  const at = (form || uscis) && !consular ? [] : posts.filter((p) => plain(p.name) === words || p.slug === words.replaceAll(" ", "-"));
+  const at = (form || uscis) && !consular ? [] : posts.filter((p) => plain(p.name) === words || p.slug === postSlug(words));
   const found = [...offices.map((office) => ({ office })), ...at.map((post) => ({ post }))];
   if (found.length === 1) return found[0]!;
   if (found.length === 0) return null;

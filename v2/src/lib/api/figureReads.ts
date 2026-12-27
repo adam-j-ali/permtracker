@@ -27,6 +27,7 @@ import { getVisaHolds } from "@/lib/db/visaHolds";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { postNiv } from "@/lib/db/nivIssuances";
 import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, SEVENTY_FIVE_KEYS, type ConsularPause } from "@/lib/consular/facts";
+import { postPage } from "@/lib/consular/postCountries";
 import { PAUSE_CHART_FROM } from "@/lib/consular/seventyFive";
 import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
 import { TRAVEL_BAN, TRAVEL_BAN_COUNTRIES } from "@/lib/travelBan";
@@ -1487,8 +1488,11 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
   });
 }
 
+/** A consulate's slug as asked for, State's other spelling of it ("kuwait") read as its page's. */
+const consulateSlug = (asked: string | null | undefined): string => postPage((asked ?? "").slice(0, 121).trim().toLowerCase());
+
 export async function readConsulate(slugInput: string): Promise<ReadResult<Record<string, unknown>>> {
-  const slug = slugInput.slice(0, 121).trim().toLowerCase();
+  const slug = consulateSlug(slugInput);
   if (!SLUG_RE.test(slug)) return bad("That isn't a consulate's slug. The consulates list gives each one's.");
   return keep(`consulate:${slug}`, async () => {
     const post = await getPostDetail(slug);
@@ -1644,7 +1648,7 @@ async function readPlaces(args: TimelineArgs): Promise<ReadResult<Record<string,
   const step = (args.step ?? "").slice(0, 31).trim().toLowerCase();
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   const center = (args.center ?? "").slice(0, 8).trim().toUpperCase();
-  const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
+  const consulate = consulateSlug(args.consulate);
   const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
   if ([step, office, center, consulate].filter(Boolean).length !== 1) {
     return bad("view=places takes one of step (every place for it), office, center or consulate (every step there).");
@@ -1728,7 +1732,7 @@ export async function readTimelines(args: TimelineArgs = {}): Promise<ReadResult
   if (args.center) return bad("center goes with view=places.");
   if (args.step || args.time || args.countedBy) return readStepOverTime(args);
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
-  const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
+  const consulate = consulateSlug(args.consulate);
   const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
   if (office && consulate) return bad("Give office or consulate, not both.");
   if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like SFV.");

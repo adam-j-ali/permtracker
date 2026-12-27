@@ -18,6 +18,7 @@ const { findPlace, readTimesAtPlace } = await import("../placeAnswer");
 const POSTS = [
   { slug: "mumbai", name: "Mumbai" },
   { slug: "san-jose", name: "San Jose" },
+  { slug: "kuwait-city", name: "Kuwait City" },
 ];
 const row = (kind: string, code: string, n: number, median: number | null) => ({ kind, code, n, median, p90: median, windowDays: median === null ? null : 183 });
 const NONE = { ok: false, status: 404, code: "not_found", message: "nothing there" };
@@ -58,6 +59,7 @@ describe("the place a person names", () => {
   it("asks which when a name is two places, and takes a consulate when told it's one", () => {
     expect(findPlace("Portland", POSTS, null)).toMatchObject({ choices: [expect.stringContaining("Maine"), expect.stringContaining("Oregon")] });
     expect(findPlace("the US consulate in Mumbai", POSTS, null)).toMatchObject({ post: { slug: "mumbai" } });
+    expect(findPlace("the US embassy in Kuwait", POSTS, null)).toMatchObject({ post: { slug: "kuwait-city" } });
     expect(findPlace("San Jose", POSTS, null)).toHaveProperty("choices");
     expect(findPlace("San Jose", POSTS, "I-485")).toHaveProperty("office");
     expect(findPlace("the San Jose field office", POSTS, null)).toHaveProperty("office");

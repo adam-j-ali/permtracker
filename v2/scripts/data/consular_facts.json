@@ -122,12 +122,5 @@
       ["Thailand", "thailand"], ["Togo", "togo"], ["Tunisia", "tunisia"], ["Uganda", "uganda"],
       ["Uruguay", "uruguay"], ["Uzbekistan", "uzbekistan"], ["Yemen", "yemen"]
     ]
-  },
-  "postAliases": {
-    "_about": "Where State's scheduling table spells a post differently from its issuance tables: the table's name, folded, to the issuance key.",
-    "kuwait": "kuwait city",
-    "port au prince": "port - au - prince",
-    "taipei": "ait taipei",
-    "ulaanbataar": "ulaanbaatar"
   }
 }
