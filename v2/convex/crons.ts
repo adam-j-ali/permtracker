@@ -463,6 +463,15 @@ crons.cron(
   {}
 );
 
+// New jobs at a followed employer (convex/jobFollows.ts): once a day, hours after the job lists are read (8:45 AM ET),
+// after the evening's other alerts and before the bundle. Does nothing while JOBS_FOLLOW_OPEN is off.
+crons.cron(
+  "job-follows",
+  "22 23 * * *",
+  internal.jobFollows.sweep,
+  {}
+);
+
 /**
  * Send what the sweeps queued: one email per address per Eastern day. Half an
  * hour after each sweep, and once after the 17:30 bulletin sweep, so an

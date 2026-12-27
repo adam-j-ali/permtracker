@@ -28,7 +28,7 @@ describe("/api/revalidate-switches", () => {
   });
 
   it("lists every switch a page reads through queryStatic", () => {
-    const hits = execFileSync("grep", ["-rhoE", "queryStatic\\(\\s*api\\.[A-Za-z]+\\.[A-Za-z]*([oO]pen)\\b", "src", "--include=*.tsx", "--include=*.ts"], { encoding: "utf8" });
+    const hits = execFileSync("grep", ["-rhoE", "queryStatic\\(\\s*api\\.[A-Za-z]+\\.[A-Za-z0-9]*([oO]pen)\\b", "src", "--include=*.tsx", "--include=*.ts"], { encoding: "utf8" });
     const read = [...hits.matchAll(/api\.(\w+)\.(\w+)/g)].map((m) => `${m[1]}:${m[2]}`);
     expect(read.length).toBeGreaterThan(4);
     expect([...new Set(read)].sort()).toEqual([...SWITCH_READS]);

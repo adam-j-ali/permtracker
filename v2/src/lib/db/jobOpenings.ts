@@ -1,6 +1,6 @@
 import "server-only";
 
-import { OPEN_FOR_DAYS } from "@/lib/openJobs";
+import { OPEN_FOR_DAYS } from "@convex/lib/jobMatch";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 import { rows } from "./client";

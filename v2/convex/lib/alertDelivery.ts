@@ -25,7 +25,7 @@
  *
  * - On a paid email plan (EMAIL_DAILY_LIMIT above 100), an employer's move
  *   goes now too (owner's call, Nov 18 2026: its PERM moves alone, so a law
- *   firm's quarter, H-1B filings and a court's month say `waits`), and so do the queue reaching a
+ *   firm's quarter, H-1B filings, new jobs and a court's month say `waits`), and so do the queue reaching a
  *   person's month and a visa bulletin's move (owner's call, Nov 20 2026: news
  *   people wait months for, at most once a month each). The free plan keeps
  *   them for the day's one email. A receipt block's move, a filing month

@@ -8,6 +8,8 @@ export const SWITCH_READS = [
   "consularReports:petitionOpen",
   "employerAlerts:courtOpen",
   "employerAlerts:firmOpen",
+  "employerAlerts:h1bOpen",
+  "employerAlerts:jobsOpen",
   "monthAlerts:consulateOpen",
   "monthAlerts:isOpen",
   "policyAlerts:tpsOpen",

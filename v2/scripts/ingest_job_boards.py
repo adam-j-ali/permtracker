@@ -50,15 +50,29 @@ TABLE = "job_openings"
 DDL = [
     f"CREATE TABLE IF NOT EXISTS {TABLE} (system TEXT NOT NULL, board TEXT NOT NULL, job_id TEXT NOT NULL, title TEXT NOT NULL, "
     "place TEXT, states TEXT NOT NULL, us INTEGER, posted TEXT, url TEXT NOT NULL, sponsor TEXT, open INTEGER NOT NULL, "
-    "first_day TEXT NOT NULL, read_day TEXT NOT NULL, read_at INTEGER NOT NULL, PRIMARY KEY (system, board, job_id))",
+    "first_day TEXT NOT NULL, read_day TEXT NOT NULL, read_at INTEGER NOT NULL, first_at INTEGER, PRIMARY KEY (system, board, job_id))",
     # Only the open ones, in the order the list of open jobs shows them.
     f"CREATE INDEX IF NOT EXISTS job_openings_open ON {TABLE} (posted DESC, title, system, board, job_id, states, us, sponsor, read_day) WHERE open = 1",
     "CREATE TABLE IF NOT EXISTS job_lists (employer_slug TEXT NOT NULL, system TEXT NOT NULL, board TEXT NOT NULL, name TEXT NOT NULL, "
-    "main INTEGER NOT NULL, listed INTEGER NOT NULL, PRIMARY KEY (employer_slug, system, board))",
+    "main INTEGER NOT NULL, listed INTEGER NOT NULL, first_read_at INTEGER, read_at INTEGER, PRIMARY KEY (employer_slug, system, board))",
     "CREATE INDEX IF NOT EXISTS job_lists_board ON job_lists (system, board, main, listed, employer_slug)",
     "CREATE TABLE IF NOT EXISTS job_boards_stopped (system TEXT NOT NULL, board TEXT NOT NULL, day TEXT NOT NULL, why TEXT NOT NULL, "
     "PRIMARY KEY (system, board))",
 ]
+# Times in milliseconds, for the emails that follow an employer's jobs (convex/jobFollows.ts). `first_at`: when a job
+# first reached this table; a job held before the column has none, which reads as never new. `first_read_at`: a list's
+# first whole read, whose jobs are what was already there; `read_at`: its newest.
+ADDED = {TABLE: ("first_at",), "job_lists": ("first_read_at", "read_at")}
+
+
+def ensure_tables(db) -> None:
+    for sql in DDL:
+        db.execute(sql, [])
+    for table, columns in ADDED.items():
+        held = {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({table})")}
+        for column in columns:
+            if column not in held:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER", [])
 WHOLE = "*"  # a refusal is the system's, not one list's
 CHECK = re.compile(r"cf-challenge|challenge-platform/h/|Just a moment\.\.\.|captcha-delivery|px-captcha|Access Denied</")
 # An invitation to leave your details, or a page the employer made for itself: no job is open behind it.
@@ -168,8 +182,9 @@ def placed(db, system: str, openings: list[dict]) -> list[dict]:
 
 
 def store_lists(db, boards: list[dict]) -> None:
-    """Which employers each list belongs to, as the file has it now."""
-    run_stmts(db, (stmt("INSERT OR REPLACE INTO job_lists (employer_slug, system, board, name, main, listed) VALUES (?, ?, ?, ?, ?, 1)",
+    """Which employers each list belongs to, as the file has it now. An upsert, so a list keeps the times it was read."""
+    run_stmts(db, (stmt("INSERT INTO job_lists (employer_slug, system, board, name, main, listed) VALUES (?, ?, ?, ?, ?, 1) "
+                        "ON CONFLICT (employer_slug, system, board) DO UPDATE SET name = excluded.name, main = excluded.main, listed = 1",
                         [slug, e["system"], e["board"], e["name"], int(i == 0)]) for e in boards for i, slug in enumerate(e["employers"])), per_request=200)
     here = {(slug, e["system"], e["board"]) for e in boards for slug in e["employers"]}
     for row in query_rows(db, "SELECT employer_slug, system, board FROM job_lists WHERE listed = 1"):
@@ -180,12 +195,14 @@ def store_lists(db, boards: list[dict]) -> None:
 def store(db, entry: dict, openings: list[dict], read_day: str, read_at: int) -> None:
     """One list as it reads now: its jobs open, and the ones it no longer shows closed."""
     cols = ("title", "place", "states", "us", "posted", "url", "sponsor", "read_day", "read_at")
-    sql = (f"INSERT INTO {TABLE} (system, board, job_id, open, first_day, {', '.join(cols)}) VALUES (?, ?, ?, 1, ?, {', '.join('?' * len(cols))}) "
+    sql = (f"INSERT INTO {TABLE} (system, board, job_id, open, first_day, first_at, {', '.join(cols)}) VALUES (?, ?, ?, 1, ?, ?, {', '.join('?' * len(cols))}) "
            f"ON CONFLICT (system, board, job_id) DO UPDATE SET open = 1, {', '.join(f'{c} = excluded.{c}' for c in cols)}")
     key = [entry["system"], entry["board"]]
     rows = [{**o, "read_day": read_day, "read_at": read_at} for o in openings]
-    run_stmts(db, (stmt(sql, [*key, r["job_id"], read_day, *(r[c] for c in cols)]) for r in rows), per_request=200)
+    run_stmts(db, (stmt(sql, [*key, r["job_id"], read_day, read_at, *(r[c] for c in cols)]) for r in rows), per_request=200)
     db.execute(f"UPDATE {TABLE} SET open = 0 WHERE system = ? AND board = ? AND open = 1 AND read_at < ?", [*key, read_at])
+    # Last, so a first read that broke off halfway is still the first read when it runs again.
+    db.execute("UPDATE job_lists SET first_read_at = COALESCE(first_read_at, ?), read_at = ? WHERE system = ? AND board = ?", [read_at, read_at, *key])
 
 
 def refresh(db, slugs: list[str]) -> str:
@@ -237,8 +254,7 @@ def read_all(db, boards: list[dict], today: str) -> tuple[int, list[str], list[s
 def main() -> int:
     started = time.time()
     db = Database()
-    for sql in DDL:
-        db.execute(sql, [])
+    ensure_tables(db)
     boards = json.loads(BOARDS.read_text())
     today = today_et().isoformat()
     store_lists(db, boards)

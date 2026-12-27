@@ -1,3 +1,4 @@
+import { JobsFollow } from "@/components/employers/JobsFollow";
 import { jobOpenings } from "@/lib/db/jobOpenings";
 import type { EmployerMatch } from "@/lib/db/employerSlugs";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
@@ -13,15 +14,23 @@ import { JobOpeningList } from "./JobOpeningList";
 export async function JobOpenings({
   slug,
   match,
+  revalidate,
   className,
 }: {
   /** The page's own slug. */
   slug: string;
   match: Pick<EmployerMatch, "where" | "args"> | null;
+  /** The page's own, in seconds: how long the follow form's switch is kept. */
+  revalidate: number;
   className?: string;
 }) {
   if (!match || neutralPageEntry("employer", slug)) return null;
   const today = easternDay();
   const got = await jobOpenings(match, today).catch(softFail("JobOpenings.jobOpenings", null));
-  return got?.openings.length ? <JobOpeningList {...got} drawnOn={today} className={className} /> : null;
+  if (!got?.openings.length) return null;
+  return (
+    <JobOpeningList {...got} drawnOn={today} className={className}>
+      <JobsFollow slug={slug} revalidate={revalidate} />
+    </JobOpeningList>
+  );
 }

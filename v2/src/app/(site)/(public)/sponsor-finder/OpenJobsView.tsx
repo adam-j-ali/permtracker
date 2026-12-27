@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
+import { SAYS_SPONSOR } from "@convex/lib/jobMatch";
 import { longDate, shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { ROW_LINK } from "@/components/entities/caseRows";
@@ -33,12 +34,12 @@ const FIELD = `mt-1 w-full ${FIELD_BOX}`;
 const CHOICES: Record<Says, string> = { yes: "Says yes", no: "Says no", unsaid: "Doesn't say plainly" };
 
 function SponsorLine({ says }: { says: Says }) {
-  if (says === "unsaid") return <span className="text-muted-foreground">Doesn&apos;t say plainly if it sponsors</span>;
+  if (says === "unsaid") return <span className="text-muted-foreground">{SAYS_SPONSOR.unsaid}</span>;
   const Icon = says === "yes" ? CheckCircleIcon : XCircleIcon;
   return (
     <span className={`inline-flex items-start gap-1.5 font-semibold ${says === "yes" ? "text-data-good-ink" : "text-data-bad-ink"}`}>
       <Icon aria-hidden="true" weight="fill" className="mt-1 size-4 shrink-0" />
-      {says === "yes" ? "Says it sponsors visas" : "Says it doesn't sponsor visas"}
+      {SAYS_SPONSOR[says]}
     </span>
   );
 }

@@ -2949,7 +2949,7 @@ export default defineSchema({
 
   employerAlerts: defineTable({
     email: v.string(),
-    /** The `/perm-employers/<slug>` slug, or a law firm's, H-1B or court follow's key (convex/lib/followKinds.ts). */
+    /** The `/perm-employers/<slug>` slug, or a law firm's, H-1B, open jobs or court follow's key (convex/lib/followKinds.ts). */
     slug: v.string(),
     /** The employer's name as the page printed it at subscribe time. */
     employerName: v.string(),
@@ -2959,11 +2959,23 @@ export default defineSchema({
     /** Staged by an unauthenticated POST; made live only by a confirm click. */
     pendingSlug: v.optional(v.string()),
     pendingName: v.optional(v.string()),
-    /** What to send: bulk moves only, or every case. Absent on a row from before the choice existed: a group follow. */
+    /**
+     * What to send: bulk moves only, or every case. Absent on a row from before the choice existed: a group follow. On
+     * a follow of open jobs it's how often: "group" once a week at most, "each" once a day at most.
+     */
     scope: v.optional(v.union(v.literal("group"), v.literal("each"))),
     /** Staged with `pendingSlug`, so a form can't change what a confirmed follower gets without their click. */
     pendingScope: v.optional(v.union(v.literal("group"), v.literal("each"))),
-    /** An "each" follow's change detector: the newest case move already told, in milliseconds. */
+    /** A follow of open jobs may keep to a job title the reader typed and a state's code (convex/lib/jobsFollow.ts). */
+    jobTitle: v.optional(v.string()),
+    jobState: v.optional(v.string()),
+    /** The same, staged with `pendingSlug`. The typed words go in no email until the address confirms. */
+    pendingJobTitle: v.optional(v.string()),
+    pendingJobState: v.optional(v.string()),
+    /**
+     * An "each" follow's change detector: the newest case move already told, in milliseconds. On a follow of open jobs,
+     * weekly or daily, it's the newest `job_openings.first_at` told.
+     */
     caseToldThrough: v.optional(v.number()),
     /** Throttles repeat confirmations to this address. Records intent. */
     lastConfirmationSentAt: v.optional(v.number()),
@@ -2992,6 +3004,8 @@ export default defineSchema({
     .index("by_email_slug", ["email", "slug"])
     /** Live rows first, least recently checked first: the sweep's round-robin. */
     .index("by_alert_sweep", ["unsubscribedAt", "lastCheckedAt"])
+    /** The live follows of one kind, by its key's range: the open jobs' run (convex/jobFollows.ts). */
+    .index("by_live_slug", ["unsubscribedAt", "slug"])
     .index("by_created", ["createdAt"])
     /** Retention's read of unconfirmed sign-ups past the horizon, so confirmed rows never stand in front. */
     .index("by_confirmed_created", ["confirmedAt", "createdAt"]),

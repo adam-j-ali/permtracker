@@ -962,6 +962,11 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                {"If you follow an employer’s open jobs, we keep your email address, the employer, how often you want " +
+                  "to hear, and the job title and state if you pick them, to email you when it posts new ones. You " +
+                  "can stop it from any email or your email settings."}
+              </li>{" "}
+              <li>
                 <KeepWhole>
                   {"If you follow the month the National Visa Center is scheduling at a consulate, we keep your email " +
                     "address, the consulate, the kind of case and the month your case was complete, to send you one " +

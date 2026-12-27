@@ -88,6 +88,7 @@ import { dropQueued, dropRetries } from "./lib/alertOutboxStore";
 import { turnOffAlerts, turnOffNewsAndDigest } from "./lib/listMailOff";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { bulletinStopped } from "./lib/bulletinDate";
+import { followStopped } from "./lib/followRow";
 import { deleteWatch, watchStateFor } from "./lib/uscisWatchStore";
 import { openMoveFrom, stopsReach } from "./lib/movedFrom";
 
@@ -434,6 +435,9 @@ export const stateValidator = v.object({
       employerName: v.string(),
       /** The size of the follow: every case, or group moves only. */
       scope: v.union(v.literal("group"), v.literal("each")),
+      /** What a follow of open jobs keeps to. */
+      jobTitle: v.optional(v.string()),
+      jobState: v.optional(v.string()),
       confirmed: v.boolean(),
       active: v.boolean(),
     }),
@@ -588,6 +592,8 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
       slug: r.slug,
       employerName: r.employerName,
       scope: followScope(r.scope),
+      jobTitle: r.jobTitle,
+      jobState: r.jobState,
       confirmed: r.confirmedAt !== undefined,
       active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
     })),
@@ -785,7 +791,7 @@ export async function disableForEmail(
     const wanted = ctx.db.normalizeId("employerAlerts", id);
     const row = wanted ? await ctx.db.get(wanted) : null;
     if (row && row.email === email && row.unsubscribedAt === undefined) {
-      await ctx.db.patch(row._id, { unsubscribedAt: now, pendingSlug: undefined, pendingName: undefined });
+      await ctx.db.patch(row._id, followStopped(now));
       await dropQueued(ctx, email, `employer:${row._id}`);
     }
   }

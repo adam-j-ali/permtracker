@@ -5,18 +5,15 @@
  * Only jobs in the United States, or whose place doesn't settle it, are here. A state is what the posting's own place
  * says; nothing guesses one.
  */
-import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
 import { PAGE_SIZE, PATH, PER_STEPS } from "@/lib/sponsorFinder";
+import { OPEN_FOR_DAYS, placeMatches, titleMatches } from "@convex/lib/jobMatch";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 export const VIEW = "jobs";
 /** Where a page of results lands: the list, below the count and the form. */
 export const LIST_ID = "jobs";
-/** A list read longer ago than this isn't shown as open. */
-export const OPEN_FOR_DAYS = 3;
 const MAX_PAGE = 400;
-const MAX_WORDS = 6;
 
 /** Places that aren't a state: a job done from home, and one whose posting doesn't make its state clear. */
 export const REMOTE = "remote";
@@ -66,22 +63,6 @@ export function openJobsHref(f: OpenJobsFilters, page = f.page): string {
   return `${PATH}?${q}${page > 1 || f.per !== null ? `#${LIST_ID}` : ""}`;
 }
 
-/** A title with its slashes, brackets, hyphens and commas as spaces, so every word in it follows one. */
-const TITLE_WORDS = "' ' || replace(replace(replace(replace(replace(title, '/', ' '), '(', ' '), '-', ' '), ',', ' '), '&', ' ')";
-
-/** A typed word as titles open one: "engineers" finds Engineer and Engineering, "secretaries" finds Secretary. */
-const stem = (word: string) => (word.length > 6 && /ies$/i.test(word) ? word.slice(0, -3) : word.length > 3 && /[^s]s$/i.test(word) ? word.slice(0, -1) : word);
-
-/** The typed text as one run anywhere in the title, or every typed word opening a word of it, in any order. */
-function titleMatches(typed: string): { sql: string; args: string[] } | null {
-  const words = typed.split(/[\s/(),&-]+/).filter(Boolean).slice(0, MAX_WORDS).map(stem);
-  if (!words.length) return null;
-  return {
-    sql: `(title LIKE ? ${LIKE_ESCAPE} OR (${words.map(() => `${TITLE_WORDS} LIKE ? ${LIKE_ESCAPE}`).join(" AND ")}))`,
-    args: [likeContains(typed), ...words.map((w) => likeContains(` ${w}`))],
-  };
-}
-
 const SAYS_SQL: Record<Says, string> = { yes: "sponsor = 'yes'", no: "sponsor = 'no'", unsaid: "sponsor IS NULL" };
 // Only this index: it holds the open jobs alone, in this order, with every column a filter asks about.
 const OPEN = "FROM job_openings INDEXED BY job_openings_open WHERE open = 1 AND us IS NOT 0 AND read_day >= ?";
@@ -106,8 +87,9 @@ export function openJobsSql(f: OpenJobsFilters, today: string, lists: readonly s
   }
   if (f.place === UNCLEAR) conds.push("states = ''");
   else if (f.place) {
-    conds.push(`states LIKE ? ${LIKE_ESCAPE}`);
-    args.push(likeContains(`,${f.place},`));
+    const place = placeMatches(f.place);
+    conds.push(place.sql);
+    args.push(...place.args);
   }
   const where = [OPEN, ...conds].join(" AND ");
   const size = f.per ?? PAGE_SIZE;

@@ -125,7 +125,8 @@
  * kind of limit that cannot be rotated around: a per-address cooldown does
  * nothing against an attacker cycling fresh addresses, and a per-IP limit does
  * nothing against a proxy pool. The prevailing wage and LCA programs and
- * employer follows share the case pools. Every limit above lives once in
+ * employer follows share the case pools, and the news of an employer's open
+ * jobs (convex/jobFollows.ts) leaves half of its pool to the rest. Every limit above lives once in
  * convex/lib/alertBudgets.ts, which the senders enforce and the admin panel
  * reports, and a test holds that table to this one. Every ALERT (not
  * confirmation) leaves through `deliverAlert` (convex/lib/alertDelivery.ts): a
