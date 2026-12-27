@@ -126,11 +126,11 @@ const LAST_DAY = /^Marry by$|^Last day to |\bdue$/i;
 const COMES_ON_THE_DAY = /^Marry by$|^Last day |\bdue$|interview|biometrics|\bends$|\bexpires$/i;
 
 /**
- * An event in a few words: "PERM: certified". A label that already names its form ("I-129 filed", "LCA certified")
- * stands alone, and a form's or an agency's capitals ("DS-260 sent", "NVC case created") are never lowered.
+ * An event in a few words: "PERM: certified". A label that already names its form ("I-129 filed", "LCA certified",
+ * "H-1B status ends") stands alone, and a form's or an agency's capitals ("DS-260 sent", "NVC case created") are never lowered.
  */
 function eventWords(e: Pick<TimelineEvent, "label" | "step">): string {
-  const form = e.step.split(" ")[0] ?? "";
+  const form = e.step.replace(/^In /, "").split(" ")[0] ?? "";
   if (form && e.label.startsWith(form)) return e.label;
   const label = lowerFirst(e.label);
   return `${e.step}: ${label}`;

@@ -2300,16 +2300,17 @@ export function withoutUpdates(form: TimelineInput, added: readonly AccountEvent
 }
 
 /**
- * The line beside a form: how many have shared, and how many more open the list it joins. `list` names that list
- * ("this office's list", "the board's list").
+ * The line beside a form: how many have shared (`total`), and how many more open the list it joins, which counts only
+ * the ones who let theirs be listed (`shared`). `list` names that list ("this office's list", "the board's list").
  */
-export function shareProgress(shared: number, opensAt: number, list: string): string {
+export function shareProgress({ total, shared, opensAt }: { total: number; shared: number; opensAt: number }, list: string): string {
   // None yet: an invitation, never a zero said for its own sake.
-  if (shared <= 0) return opensAt > 0 ? `Be the first: ${opensAt} ${opensAt === 1 ? "timeline opens" : "timelines open"} ${list}.` : "Be the first to share.";
-  const people = `${shared} ${shared === 1 ? "person has" : "people have"} shared so far.`;
-  if (shared >= opensAt) return people;
+  if (total <= 0) return opensAt > 0 ? `Be the first: ${opensAt} ${opensAt === 1 ? "timeline opens" : "timelines open"} ${list}.` : "Be the first to share.";
+  // Timelines, never people: one person can share more than one.
+  const sofar = `${total} ${total === 1 ? "timeline" : "timelines"} shared so far.`;
+  if (shared >= opensAt) return sofar;
   const more = opensAt - shared;
-  return `${people} ${more} more ${more === 1 ? "opens" : "open"} ${list}.`;
+  return `${sofar} ${more} more ${total > shared ? "listed " : ""}${more === 1 ? "opens" : "open"} ${list}.`;
 }
 
 /**

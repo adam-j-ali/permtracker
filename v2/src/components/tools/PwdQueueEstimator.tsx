@@ -18,7 +18,7 @@ import { estimatePwdDetermination, type PwdBacklogMonth } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import type { PwdDayData } from "@/lib/pwdDay";
 import { formatMonth } from "@/lib/dolFormat";
-import { pwdExpected } from "@convex/lib/expectedStage";
+import { expectedStage, pwdExpected } from "@convex/lib/expectedStage";
 import { longDate } from "@convex/lib/months";
 import { PwdBacklogChart } from "@/components/tools/PwdBacklogChart";
 import { Label } from "@/components/ui/label";
@@ -229,7 +229,7 @@ export function PwdQueueEstimator({
           <p className="mt-2 font-heading text-3xl font-bold leading-none sm:text-4xl">
             {dated.passed ? "DOL has reached that day" : `Around ${longDate(dated.date)}`}
           </p>{" "}
-          <ExpectedSign w={pwdExpected(dated)} today={today || ""} className="mt-3" />{" "}
+          <ExpectedSign w={dated.passed ? null : pwdExpected(dated)} stage={expectedStage(pwdExpected(dated), today || "")} today={today || ""} className="mt-3" />{" "}
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             {`For a request filed ${longDate(filedOn)}${filedOn === middle ? ", the middle of the month" : ""}: `}
             {dated.passed

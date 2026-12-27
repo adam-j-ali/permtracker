@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { stageFill } from "@/components/data/ExpectedSign";
+import { roadStepColors } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
-import { likelyLabel, PAST_SHARE, spanLabel, waitedWords, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
-import { daysBetween } from "@/lib/time";
+import { likelyLabel, spanLabel, waitedInBar, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { expectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 
@@ -12,9 +12,9 @@ import { shortDate } from "@convex/lib/months";
 const LEAST_BAND = 1;
 
 /**
- * The step a case is at, against today (src/lib/greenCard/window.ts): the span since the step started, the likely
- * window shaded by how near it is (stageFill), its likeliest day as an ink tick, and today as the lime line (lime marks
- * now). A window that's over keeps its own shade, and the days since are the warning colour.
+ * The step a case is at, against today (src/lib/greenCard/window.ts): the days waited in the step's own colour, the
+ * likely window shaded by how near it is (stageFill), its likeliest day as an ink tick, and today as the lime line with a
+ * black edge, so it reads on any of them (lime marks now). A window that's over keeps its own shade, and the days since are the warning colour.
  * The whole bar is one image to a screen reader, read as a sentence; the dates under it are the bar's two ends.
  * The time gone says how long it's been wherever it has the room; on a squeezed bar it isn't to scale.
  */
@@ -34,7 +34,8 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const started = w.started && w.started === pic.first;
   const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : day(pic.first);
   const last = said.includes(pic.last) ? "" : day(pic.last);
-  const waited = w.started && pic.today >= PAST_SHARE ? waitedWords(daysBetween(w.started, today)) : null;
+  const waited = waitedInBar(w, pic, today);
+  const { fill, onFill } = roadStepColors(w.step);
   return (
     <ChartTips label="When this step is likely to end" className={cn("@container", className)}>
     <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>
@@ -44,27 +45,27 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
             Today
           </span>
         </div>
-        <div className={cn("relative mt-1 border-2 border-foreground bg-muted", waited ? "h-6" : "h-4")}>
-          {/* Since the step started: the time already waited. */}
-          <span className="absolute inset-y-0 bg-foreground/15" style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
+        <div className={cn("relative mt-1 border-2 border-foreground bg-background", waited ? "h-6" : "h-4")}>
+          {/* Since the step started: the time already waited, in the step's own colour. */}
+          <span className={cn("absolute inset-y-0", fill)} style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
           {over ? <span className="absolute inset-y-0" style={{ background: stageFill("late"), left: `${pic.to}%`, width: `${Math.max(0, pic.today - pic.to)}%` }} /> : null}
-          {/* The likely window, its edges in ink so the band holds 3:1. */}
+          {/* The likely window, its edges near-black in both themes: 3:1 against any step's colour and its own shade. */}
           <span
-            className="absolute inset-y-0 border-x-2 border-data-warn-ink"
+            className="absolute inset-y-0 border-x-2 border-primary-foreground"
             style={{ background: stageFill(over ? null : expectedStage(w, today)), left: `${Math.min(pic.from, 100 - LEAST_BAND)}%`, width: `${Math.max(LEAST_BAND, pic.to - pic.from)}%` }}
           />
           {waited ? (
             <span
-              className="absolute inset-y-0 left-0 hidden items-center justify-center overflow-hidden whitespace-nowrap text-sm font-semibold text-foreground @md:flex"
+              className={cn("absolute inset-y-0 left-0 hidden items-center justify-center overflow-hidden whitespace-nowrap text-sm font-semibold @md:flex", onFill)}
               style={{ width: `${pic.today}%` }}
             >
-              {waited} so far
+              {waited}
             </span>
           ) : null}
           {pic.likely !== null ? (
             <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground" style={{ left: `${pic.likely}%` }} />
           ) : null}
-          <span className="absolute -inset-y-2 w-1 -translate-x-1/2 bg-primary ring-2 ring-card" style={{ left: `${pic.today}%` }} />
+          <span className="absolute -inset-y-2 w-1 -translate-x-1/2 bg-primary ring-2 ring-primary-foreground" style={{ left: `${pic.today}%` }} />
         </div>
         <div className="relative mt-1 min-h-6 text-sm text-muted-foreground">
           {pic.likely !== null ? (

@@ -14,7 +14,7 @@ describe("the person's own H-1B by date", () => {
       ["In H-1B status", "now"],
     ]);
     expect(t.rows[2]!.bar).toEqual({ start: "2026-10-01", end: "2026-12-09", open: true });
-    expect(t.rows[2]!.marks.map((m) => m.label)).toEqual(["Status ends", "Six-year limit"]);
+    expect(t.rows[2]!.marks.map((m) => m.label)).toEqual(["H-1B status ends", "Six-year limit"]);
     expect(t.months.at(-1)! >= "2032-09").toBe(true);
   });
   it("gives a request for evidence its own step: open to today with the due day marked, then closed by the answer", () => {

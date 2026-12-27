@@ -3,7 +3,8 @@
  * months it should come in, large, and the sentence it rests on, small. Read from the estimate's own line and window
  * (homeForecast), never a second estimate. With no window the line is the answer.
  */
-import { expectedStage, withStage, type ExpectedStage } from "@convex/lib/expectedStage";
+import { expectedStage, likelyLead, withStage, type ExpectedStage } from "@convex/lib/expectedStage";
+import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { datedByEstimate, type RoadWindow } from "@/lib/caseRoadView";
@@ -77,11 +78,11 @@ export function stepAnswer(
   if (w.likely && w.likely > today) {
     // The estimate's line says these same days, so the range is all that's left to print.
     const note = w.from === w.to ? null : w.from > today ? `Between ${windowDays(w).join(" and ")}` : `By ${day(w.to)} at the latest`;
-    return { label: `${what}, ${w.passed ? "now " : ""}likely around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
+    return { label: `${what}, ${lowerFirst(likelyLead(w))} around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
   }
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
-  // Once the likeliest day has come, the figure is all the estimate's sentence says.
-  return { label: `${what}, likely`, figure, note: w.likely && !data.nvc ? null : line, asks: false, stage };
+  // A planner's sentence, and an estimate's once its likeliest day has come, say only what the figure does.
+  return { label: `${what}, likely`, figure, note: w.sentenceRepeats || (w.likely && !data.nvc) ? null : line, asks: false, stage };
 }
 
 /** The answer as one text, for a chat: how near the day is, then the step's own sentence. */
@@ -101,6 +102,7 @@ export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: 
 
 /** A road's window as the bar and the answer read it, counted from the day its wait began. */
 export const stepWindow = (w: RoadWindow, started: string | null): StepWindow => ({
+  step: w.step,
   started: w.started ?? started,
   startedAs: w.startedAs,
   from: w.from,
@@ -113,10 +115,10 @@ export const stepWindow = (w: RoadWindow, started: string | null): StepWindow =>
 /** What ends a step, by itself: "PERM decision", "Wage determination". */
 export const stepEnd = (step: CaseRoadStepId, name: string): string => ENDS[step] ?? name;
 
-/** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Was likely by Dec 12, 2026". */
+/** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Now likely around Jan 30, 2027", "Was likely by Dec 12, 2026". */
 export function windowBrief(w: RoadWindow, today: string): string {
   const { label, figure } = windowAnswer({}, w, "", today);
-  if (label.endsWith("likely around")) return `Likely around ${figure}`;
+  if (label.endsWith("likely around")) return `${likelyLead(w)} around ${figure}`;
   if (label.endsWith("was likely by")) return `Was likely by ${figure}`;
-  return `Likely ${figure.replace(/^By /, "by ")}`;
+  return `${likelyLead(w)} ${figure.replace(/^By /, "by ")}`;
 }

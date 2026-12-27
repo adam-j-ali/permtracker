@@ -315,7 +315,7 @@ export default async function GreenCardTimelinesPage() {
             asylum
             sharePath="/green-card-timelines"
             shareLabel="the green card timelines"
-            progress={board && board.shared > 0 ? shareProgress(board.shared, board.opensAt, "the board's list") : undefined}
+            progress={board && board.total > 0 ? shareProgress(board, "the board's list") : undefined}
             className="mt-3"
           />{" "}
           {ASYLUM_TIMELINES_OPEN ? ASYLUM_LINE : null}

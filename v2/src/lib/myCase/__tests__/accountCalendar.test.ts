@@ -22,7 +22,7 @@ describe("every live case of the account on one calendar", () => {
       ["perm", "2027-01-05", "Your employer has to answer DOL's request for information"],
       ["child", "2027-01-15", "I-485: interview"],
       ["k1", "2027-02-28", "Marry by"],
-      ["h1b", "2027-09-30", "In H-1B status: status ends"],
+      ["h1b", "2027-09-30", "H-1B status ends"],
     ]);
     expect(ahead.map((r) => r.of?.title)).toEqual([
       "Your asylum case", "Your green card through a job", "Your child's case", "Your K-1 fiancé(e) visa", "Your H-1B",
