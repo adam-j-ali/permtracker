@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
+import { Gauge } from "@/components/data/Gauge";
+import { RingFigure } from "@/components/data/RingChart";
 import { DateInput } from "@/components/forms/DateInput";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -135,7 +137,30 @@ export function CapGapPart() {
 /** The most jobs the form takes: enough for a year of short contracts, few enough to read on a phone. */
 const MAX_JOBS = 8;
 
-/** The days used, as a bar against the limit, and what's left: the same figure for either way of counting. */
+/** Days used of a limit as a gauge, with what they leave beside it; an empty gauge and what to type before there's a count. */
+function LimitGauge({ name, count, emptyHint, children }: { name: string; count: { used: number; limit: number; full: boolean } | null; emptyHint: string; children: ReactNode }) {
+  const said = count ? `${formatInt(count.used)} of ${formatInt(count.limit)}` : "";
+  return (
+    <figure className="mt-6 grid grid-cols-1 items-center gap-x-7 gap-y-4 border-2 border-border bg-tint p-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:p-5 [&>*]:min-w-0">
+      <Gauge
+        className="mx-auto"
+        share={count ? count.used / count.limit : 0}
+        color={count?.full ? "var(--chart-red)" : undefined}
+        rest="var(--background)"
+        label={count ? `${name}: ${said}` : `${name}. ${emptyHint}`}
+        tip={count ? `${name}\n${said}` : emptyHint}
+      >
+        {count ? <RingFigure figure={formatInt(count.used)} words={`of ${formatInt(count.limit)} days`} /> : null}
+      </Gauge>{" "}
+      <div className="text-base">
+        <p className="text-sm text-muted-foreground">{name}</p>{" "}
+        {count ? children : <p className="mt-1 font-bold">{emptyHint}</p>}
+      </div>
+    </figure>
+  );
+}
+
+/** The unemployment days used of the limit, and what's left: the same figure for either way of counting. */
 function DaysFigure({
   r,
   emptyHint,
@@ -143,26 +168,10 @@ function DaysFigure({
   r: { used: number; limit: number; left: number; over: boolean; lastDay: string | null; firstDayOver?: string | null } | null;
   emptyHint: string;
 }) {
-  const share = r ? Math.min(1, r.used / r.limit) : 0;
   return (
-    <figure className="mt-6 bg-tint p-4 sm:p-5 border-2 border-border">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <p className="text-sm text-muted-foreground">Unemployment days used</p>{" "}
-        <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">
-          {r ? `${formatInt(r.used)} of ${formatInt(r.limit)}` : <span aria-hidden="true" className="inline-block h-6 w-28 bg-foreground/10 align-middle" />}
-        </p>
-      </div>{" "}
-      <div aria-hidden="true" className="relative mt-4 h-10 border border-input">
-        {r ? (
-          <div className={cn("absolute inset-y-0 left-0", r.over ? "bg-data-bad" : "bg-foreground")} style={{ width: `${share * 100}%` }} />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-hatch">
-            <span className="bg-background px-2 text-sm font-bold text-muted-foreground">{emptyHint}</span>
-          </div>
-        )}
-      </div>{" "}
+    <LimitGauge name="Unemployment days used" count={r ? { used: r.used, limit: r.limit, full: r.over } : null} emptyHint={emptyHint}>
       {r ? (
-        <p className="mt-4 border-t-2 border-border pt-3 text-base">
+        <p className="mt-1">
           {r.over ? (
             <>
               <strong>Over the limit</strong> by {formatInt(r.used - r.limit)} {r.used - r.limit === 1 ? "day" : "days"}
@@ -188,7 +197,7 @@ function DaysFigure({
           )}
         </p>
       ) : null}
-    </figure>
+    </LimitGauge>
   );
 }
 
@@ -566,7 +575,6 @@ export function CptPart() {
   }, [rows, backwards]);
   const setRow = (key: number, patch: Partial<{ start: string; end: string; time: "full" | "part" }>) =>
     setRows((list) => list.map((p) => (p.key === key ? { ...p, ...patch } : p)));
-  const share = r ? Math.min(1, r.fullTimeDays / CPT_ONE_YEAR_DAYS) : 0;
 
   return (
     <div className="object p-5 sm:p-8">
@@ -620,24 +628,9 @@ export function CptPart() {
       </fieldset>{" "}
       {backwards >= 0 ? <Note>CPT {backwards + 1} ends before it starts. Check its dates.</Note> : null}{" "}
       <div aria-live="polite">
-        <figure className="mt-6 bg-tint p-4 sm:p-5 border-2 border-border">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <p className="text-sm text-muted-foreground">Full-time CPT days</p>{" "}
-            <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">
-              {r ? `${formatInt(r.fullTimeDays)} of ${formatInt(CPT_ONE_YEAR_DAYS)}` : <span aria-hidden="true" className="inline-block h-6 w-28 bg-foreground/10 align-middle" />}
-            </p>
-          </div>{" "}
-          <div aria-hidden="true" className="relative mt-4 h-10 border border-input">
-            {r ? (
-              <div className={cn("absolute inset-y-0 left-0", r.reachesOneYear ? "bg-data-bad" : "bg-foreground")} style={{ width: `${share * 100}%` }} />
-            ) : (
-              <div className="flex h-full items-center justify-center bg-hatch">
-                <span className="bg-background px-2 text-sm font-bold text-muted-foreground">Enter a CPT authorization&apos;s dates</span>
-              </div>
-            )}
-          </div>{" "}
+        <LimitGauge name="Full-time CPT days" count={r ? { used: r.fullTimeDays, limit: CPT_ONE_YEAR_DAYS, full: r.reachesOneYear } : null} emptyHint="Enter a CPT authorization's dates">
           {r ? (
-            <div className="mt-4 border-t-2 border-border pt-3 text-base">
+            <>
               {r.reachesOneYear && r.yearReachedOn ? (
                 <>
                   <Verdict direction="bad">A year reached</Verdict>{" "}
@@ -660,9 +653,9 @@ export function CptPart() {
                   {formatInt(r.partTimeDays)} {r.partTimeDays === 1 ? "day" : "days"} of part-time CPT, not counted.
                 </p>
               ) : null}
-            </div>
+            </>
           ) : null}
-        </figure>
+        </LimitGauge>
       </div>{" "}
       <div className="mt-4">
         <RuleNotes
