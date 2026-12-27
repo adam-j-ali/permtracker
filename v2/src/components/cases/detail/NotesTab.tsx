@@ -36,6 +36,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { longDate } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { cn } from "@/lib/utils";
 
 const PRIORITY_LABELS: Record<NotePriority, string> = {
   high: "High",
@@ -262,36 +263,26 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
     <div className="space-y-6">
       <div>
         <div className="detail-card" style={{ overflow: "hidden" }}>
-          <div className="detail-card-head" style={{ gap: 8 }}>
+          <div className="detail-card-head">
             <h2 className="flex items-center gap-1.5">
               <ChatCircleIcon className="h-3.5 w-3.5" />
               Case notes
             </h2>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="flex min-w-0 items-center gap-2">
               <label className="sr-only" htmlFor="notes-filter">Show</label>
               <select
                 ref={filterRef}
                 id="notes-filter"
                 value={filterCategory}
                 onChange={(e) => { setFilterCategory(e.target.value as NoteCategory | "all"); setPage(0); }}
-                className={SELECT}
+                className={cn(SELECT, "min-w-0")}
               >
                 <option value="all">All</option>
                 {NOTE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>{NOTE_CATEGORY_LABELS[c]}</option>
                 ))}
               </select>
-              <span
-                style={{
-                  fontSize: "0.875rem",
-                  background: "var(--card)",
-                  border: "1px solid var(--border)",
-                  padding: "1px 8px",
-                  color: "var(--foreground)",
-                }}
-              >
-                {visibleNotes.length}
-              </span>
+              <span className="head-badge">{visibleNotes.length}</span>
             </div>
           </div>
           <div className={`split-wrap${isOpen ? " preview-open" : ""}`}>
