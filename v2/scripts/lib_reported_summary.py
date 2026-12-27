@@ -1750,6 +1750,14 @@ def _rounded(count: int) -> int:
     return count - count % ASYLUM_RULES["countsTo"]
 
 
+def _enough_moved(total: int, last: int) -> bool:
+    """Whether `minDecisionsMoved` decisions or more, net, came or went since the version that gave `last`. `last` is rounded
+    down, so that version may have held up to `countsTo` - 1 more: a rise has to clear those too, or one report that takes
+    24 to 25 would publish a version that shows how its case ended."""
+    moved = ASYLUM_RULES["minDecisionsMoved"]
+    return total <= last - moved or total >= last + moved + ASYLUM_RULES["countsTo"] - 1
+
+
 def _marks(rows: list[dict], inputs: tuple[str, ...]) -> list[str]:
     """The mark of each fact these rows give a figure made from `inputs` (asylumFactMarks in convex/caseFigures.ts)."""
     return sorted({m for r in rows for i in inputs for m in r["factMarks"][i]})
@@ -1787,9 +1795,9 @@ def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[di
     total, last = len(decided), int(stored.get("lastDecisions") or 0)
     if total < ASYLUM_RULES["minDecisions"] or not _asylum_people(decided):
         return None, last
-    told = _rounded(total)
-    if last and abs(told - last) < ASYLUM_RULES["minDecisionsMoved"]:
+    if last and not _enough_moved(total, last):
         return stored.get("outcomes"), last
+    told = _rounded(total)
     return {"asOf": today.isoformat(), **{o: _rounded(n) for o, n in count.items()}, "total": told, "held": _marks(ended, ("outcome",))}, told
 
 
