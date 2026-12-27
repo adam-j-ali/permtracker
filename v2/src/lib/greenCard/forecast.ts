@@ -421,7 +421,8 @@ export function homeForecast(input: ForecastInput): Forecast {
     } else if (d.window && d.window.high < today && end && run.kind === "plan") {
       // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
       // the step a case stands at.
-      nowLine = `Most cases are past this step by ${monthYear(d.window.high.slice(0, 7)) ?? d.window.high}, so yours is taking longer than most.`;
+      nowLine = `Most cases are past this step by ${monthYear(d.window.high.slice(0, 7)) ?? d.window.high}.`;
+      nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
       run = runPlan(main, nowId, input.plan, dol, perDay, today, end);
       fromToday = true;
     } else if (w && END_WORD[nowId]) {

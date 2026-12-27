@@ -3,7 +3,7 @@
  * months it should come in, large, and the sentence it rests on, small. Read from the estimate's own line and window
  * (homeForecast), never a second estimate. With no window the line is the answer.
  */
-import { expectedStage, type ExpectedStage } from "@convex/lib/expectedStage";
+import { expectedStage, withStage, type ExpectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { datedByEstimate, type RoadWindow } from "@/lib/caseRoadView";
@@ -82,6 +82,12 @@ export function stepAnswer(
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
   // Once the likeliest day has come, the figure is all the estimate's sentence says.
   return { label: `${what}, likely`, figure, note: w.likely && !data.nvc ? null : line, asks: false, stage };
+}
+
+/** The answer as one text, for a chat: how near the day is, then the step's own sentence. */
+export function answerSaid(data: Parameters<typeof stepAnswer>[0]): string | null {
+  const a = stepAnswer(data, null);
+  return a && withStage(a.stage, data.nowLong ? `${a.figure}. ${a.note}` : (data.nowLine ?? a.figure));
 }
 
 /** The same answer for a case with no sentence beside it: its card on the calendar, its card on the cases page. */

@@ -164,7 +164,7 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
 /** A posted time on a road of its own, in a sentence naming what it dates ("the work permit", "the decision"). */
 function ownWindowLine(w: BestWindow, words: string, day: (iso: string) => string, today: string): string {
   const posted = postedTimeWords(w.postedOn, day);
-  if (w.to < today) return `By ${posted}, ${words} was likely by ${day(w.to)}. That day has passed.`;
+  if (w.to < today) return `By ${posted}, ${words} was likely by ${day(w.to)}.`;
   return postedAhead(w, words, day, posted, today);
 }
 
@@ -185,9 +185,9 @@ function windowLine(w: BestWindow, day: (iso: string) => string, today: string):
   const posted = postedTimeWords(w.postedOn, day);
   if (w.to < today) {
     // The whole window is behind the reader: say so, never as days still to come.
-    if (w.basis === "posted") return `By ${posted}, a decision was likely by ${day(w.to)}. That day has passed.`;
-    if (w.basis === "premium") return `A decision was likely by ${day(w.to)}. That day has passed. ${w.note}.`;
-    return `Based on ${lowerFirst(w.note)}, a decision was likely by ${day(w.to)}. That day has passed.`;
+    if (w.basis === "posted") return `By ${posted}, a decision was likely by ${day(w.to)}.`;
+    if (w.basis === "premium") return `A decision was likely by ${day(w.to)}. ${w.note}.`;
+    return `Based on ${lowerFirst(w.note)}, a decision was likely by ${day(w.to)}.`;
   }
   if (w.basis === "posted") return postedAhead(w, "the decision", day, posted, today);
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
@@ -397,14 +397,14 @@ export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string,
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
     const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
     const last = latestDate && latestDate > estimatedDate ? latestDate : estimatedDate;
-    if (last < today) return { perm: `A decision was likely by ${day(last)}. That day has passed.` };
+    if (last < today) return { perm: `A decision was likely by ${day(last)}.` };
     if (estimatedDate <= today) return { perm: `Likely decided by ${day(last)}.` };
     const range = earliestDate && latestDate ? (earliestDate <= today ? `, and by ${day(latestDate)}` : `, between ${day(earliestDate)} and ${day(latestDate)}`) : "";
     return { perm: `Likely decided around ${day(estimatedDate)}${range}.` };
   }
   if (e.step === "pwd") {
     if (e.pwd.passed) return { pwd: "DOL has decided most of the requests filed around the same day as this one." };
-    if (e.pwd.date < today) return { pwd: `A determination was likely by ${day(e.pwd.date)}. That day has passed.` };
+    if (e.pwd.date < today) return { pwd: `A determination was likely by ${day(e.pwd.date)}.` };
     return { pwd: `Likely determined around ${day(e.pwd.date)}.` };
   }
   return {};

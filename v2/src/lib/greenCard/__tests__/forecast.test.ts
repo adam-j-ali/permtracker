@@ -137,7 +137,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     // Recruitment from a wage determination of Jul 1: most file 60 to 150 days on, by late November.
     const recruiting: HomeCaseInput = { _id: "r", caseStatus: "recruitment", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2026-01-01", pwdDeterminationDate: "2026-07-01" };
     const h = home({ cases: [recruiting], plan: PLAN });
-    expect(h.nowLine).toBe("Most cases are past this step by November 2026, so yours is taking longer than most.");
+    expect(h.nowLine).toBe("Most cases are past this step by November 2026.");
     // The PERM counted from today, Dec 9: DOL's 430 to 520 days.
     expect(h.next[0]).toMatchObject({ label: "PERM", window: "February to May 2028", note: "Counted from today, since the step you're at usually ends by now" });
   });

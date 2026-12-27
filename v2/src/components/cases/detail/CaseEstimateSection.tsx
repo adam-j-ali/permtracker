@@ -48,7 +48,10 @@ import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { caseStepEstimate, caseStepInputOf, waitsOnDol } from "@/lib/caseStepEstimate";
 import { holidayLine, type CaseEstimate } from "@/lib/caseEstimate";
 import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
+import { longWait, waitingSince } from "@/lib/greenCard/answer";
+import { permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { waitedWords, windowPicture } from "@/lib/greenCard/window";
 import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -174,21 +177,23 @@ function DecisionBar({
   date,
   earliest,
   latest,
+  expected,
   today,
 }: {
   filed: string;
   date: string;
   earliest: string | null;
   latest: string | null;
+  expected: ExpectedWindow;
   today: string;
 }) {
   const from = earliest && earliest < date ? earliest : date;
   const to = latest && latest > date ? latest : date;
   const gone = Math.max(0, daysBetween(filed, today));
   const toGo = daysBetween(today, date);
-  const left = toGo > 0 ? `about ${int(toGo)} ${toGo === 1 ? "day" : "days"} to go` : to < today ? `was expected by ${day(to)}` : "any day now";
+  const left = toGo > 0 ? `about ${int(toGo)} ${toGo === 1 ? "day" : "days"} to go` : `${to < today ? "was expected" : "likely"} by ${day(to)}`;
 
-  const w = { started: filed, from, to, likely: date };
+  const w = { ...expected, started: filed, from, to, likely: date };
   const alone = `${left.charAt(0).toUpperCase()}${left.slice(1)}`;
   const both = gone > 0 ? `${waitedWords(gone)} so far, ${left}` : alone;
   return (
@@ -210,20 +215,20 @@ function DecisionBar({
 }
 
 /**
- * The date, its range and what the range means, set as the card's lead figure. A day that has come is "Any day now", and
- * once the whole range is behind the reader the card says the day has passed.
+ * The date, its range, how near it is and what the range means, set as the card's lead figure. Once the likely day has
+ * come the range's last day stands in its place, and once that's behind the reader the card says it was likely by then.
  */
-export function DateLead({ date, earliest, latest, caption, today }: { date: string; earliest: string | null; latest: string | null; caption: string; today: string }) {
+export function DateLead({ date, earliest, latest, expected, caption, today }: { date: string; earliest: string | null; latest: string | null; expected: ExpectedWindow; caption: string; today: string }) {
   const last = latest && latest > date ? latest : date;
   const over = last < today;
   const due = !over && date <= today;
   // Once a range has begun, its first day is behind the reader and isn't said.
-  const range = over || (due && last === date) ? null : earliest && latest ? (earliest <= today ? `By ${day(latest)}` : `${day(earliest, earliest.slice(0, 4) !== latest.slice(0, 4))} to ${day(latest)}`) : null;
+  const range = over || due ? null : earliest && latest ? (earliest <= today ? `By ${day(latest)}` : `${day(earliest, earliest.slice(0, 4) !== latest.slice(0, 4))} to ${day(latest)}`) : null;
   return (
     <div className="min-w-0">
-      {due ? null : <p className="text-sm text-muted-foreground">{over ? "Was likely by" : "Around"}</p>}{" "}
-      <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{due ? "Any day now" : day(over ? last : date)}</p>{" "}
-      {over ? <p className="mt-1 text-sm text-muted-foreground">That day has passed.</p> : null}{" "}
+      <p className="text-sm text-muted-foreground">{over ? "Was likely by" : due && last > date ? "Likely by" : "Around"}</p>{" "}
+      <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{day(over || due ? last : date)}</p>{" "}
+      <ExpectedSign w={expected} today={today} className="mt-2" />{" "}
       {range ? (
         <>
           <p className="mt-1 text-sm font-semibold tabular-nums">{range}</p>{" "}
@@ -275,6 +280,8 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
 
   const est = result.step === "perm" ? result.perm.estimate : null;
   const pwd = result.step === "pwd" ? result.pwd : null;
+  // DOL's line has passed the case and there's no day to name: how long it has waited stands in its place.
+  const long = longWait(result, today);
   const lineAhead =
     result.step === "perm" && live === "ANALYST REVIEW" && result.perm.lineAhead && result.perm.lineAhead.length > 0
       ? result.perm.lineAhead
@@ -363,6 +370,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             date={est.estimatedDate}
             earliest={est.earliestDate}
             latest={est.latestDate}
+            expected={permExpected(est)}
             caption={rangeCaption(est)}
             today={today}
           />{" "}
@@ -371,6 +379,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             date={est.estimatedDate}
             earliest={est.earliestDate}
             latest={est.latestDate}
+            expected={permExpected(est)}
             today={today}
           />
         </div>
@@ -382,6 +391,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
 
       {est && est.kind === "no-date" ? (
         <div className="space-y-2 px-5 py-4 text-sm">
+          <ExpectedSign w={null} stage={long ? "late" : null} today={today} />{" "}
           <p className="text-base">{keepWhole(est.note)}</p>{" "}
           <p className="text-muted-foreground">
             {est.age.of === "stage" ? "Cases at this stage have been pending a measured average of " : "This case has been pending "}
@@ -398,12 +408,19 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         </div>
       ) : null}
 
-      {pwd ? (
+      {pwd && long ? (
+        <div className="px-5 py-4">
+          <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{waitingSince(long)}</p>{" "}
+          <ExpectedSign w={null} stage="late" today={today} className="mt-2" />{" "}
+          <p className="mt-2 text-base">{`${int(long.days)} days so far.`}</p>
+        </div>
+      ) : pwd ? (
         <div className="grid grid-cols-1 items-end gap-x-8 gap-y-4 px-5 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] [&>*]:min-w-0">
           <DateLead
             date={pwd.date}
             earliest={pwd.earliest}
             latest={pwd.latest}
+            expected={pwdExpected(pwd)}
             caption={pwd.rangeFrom === "measured" ? "where recent determinations landed" : "if DOL keeps its recent pace"}
             today={today}
           />{" "}
@@ -412,6 +429,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             date={pwd.date}
             earliest={pwd.earliest}
             latest={pwd.latest}
+            expected={pwdExpected(pwd)}
             today={today}
           />
         </div>

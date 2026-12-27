@@ -12,7 +12,7 @@ import { laneWhen, type LaneFacts } from "../laneWhen";
 const TODAY = "2026-12-25";
 const day = (d: string) => longDate(d) ?? d;
 const none: LaneFacts = { estimate: { step: null }, figures: null, courtOpen: false, premiumKept: true, household: false };
-const when = (c: Record<string, unknown>, facts: Partial<LaneFacts> = {}) => laneWhen(c, { ...none, ...facts }, TODAY, day);
+const when = (c: Record<string, unknown>, facts: Partial<LaneFacts> = {}) => laneWhen(c, { ...none, ...facts }, TODAY, day)?.text ?? null;
 
 describe("when, on each road of the home", () => {
   it("says the K-1's day to marry by, as its case page does", () => {
@@ -114,9 +114,9 @@ describe("when, on an H-2A, H-2B or CW-1 road", () => {
     const window = h2bApplicationWindow("2027-04-01");
     expect(when(h2b)).toBe(`Labor certification filing opens ${day(window.opens)}.`);
     // From the day it opens, the day that matters is the last one.
-    expect(laneWhen(h2b, none, window.opens, day)).toBe(`H-2B application window closes ${day(window.closes)}.`);
-    expect(laneWhen(h2b, none, "2027-01-10", day)).toBe(`H-2B application window closes ${day(window.closes)}.`);
-    expect(laneWhen(h2b, none, "2027-02-10", day)).toBe(`H-2B application window closed ${day(window.closes)}.`);
+    expect(laneWhen(h2b, none, window.opens, day)?.text).toBe(`H-2B application window closes ${day(window.closes)}.`);
+    expect(laneWhen(h2b, none, "2027-01-10", day)?.text).toBe(`H-2B application window closes ${day(window.closes)}.`);
+    expect(laneWhen(h2b, none, "2027-02-10", day)?.text).toBe(`H-2B application window closed ${day(window.closes)}.`);
     expect(when({ caseType: "cw1", h2DateOfNeed: "2027-01-15" })).toBe("Labor certification filing is open now.");
   });
 

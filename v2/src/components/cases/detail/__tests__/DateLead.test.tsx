@@ -8,13 +8,14 @@ import { likelyLabel, windowPicture, windowWords } from "@/lib/greenCard/window"
 import { CaseEstimateSection, DateLead } from "../CaseEstimateSection";
 
 const said = (today: string) =>
-  render(<DateLead date="2026-05-01" earliest="2026-04-01" latest="2026-06-15" caption="where recent decisions landed" today={today} />).container.textContent!.replace(/\s+/g, " ").trim();
+  render(<DateLead date="2026-05-01" earliest="2026-04-20" latest="2026-06-15" expected={{ opens: "2026-04-20", to: "2026-06-15" }} caption="where recent decisions landed" today={today} />).container.textContent!.replace(/\s+/g, " ").trim();
 
 it("the DOL card's lead never names a day behind the reader as one ahead", () => {
-  expect(said("2026-03-01")).toBe("Around May 1, 2026 Apr 1 to Jun 15, 2026 where recent decisions landed");
-  expect(said("2026-04-10")).toBe("Around May 1, 2026 By Jun 15, 2026 where recent decisions landed");
-  expect(said("2026-05-20")).toBe("Any day now By Jun 15, 2026 where recent decisions landed");
-  expect(said("2026-06-16")).toBe("Was likely by Jun 15, 2026 That day has passed.");
+  expect(said("2026-03-01")).toBe("Around May 1, 2026 Apr 20 to Jun 15, 2026 where recent decisions landed");
+  expect(said("2026-04-10")).toBe("Around May 1, 2026 Expected soon First likely day in 10 days Apr 20 to Jun 15, 2026 where recent decisions landed");
+  expect(said("2026-04-25")).toBe("Around May 1, 2026 Could come any day now By Jun 15, 2026 where recent decisions landed");
+  expect(said("2026-05-20")).toBe("Likely by Jun 15, 2026 Could come any day now");
+  expect(said("2026-06-16")).toBe("Was likely by Jun 15, 2026 Later than expected 1 day past the last likely day");
 });
 
 it("says the estimate couldn't be loaded, only for a case waiting on DOL", () => {

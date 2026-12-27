@@ -145,7 +145,7 @@ describe("the DACA road's estimate, counted from its own filing", () => {
     const line = (today: string) => roadStepLines(figures, c, (d) => d, today).dacaDecision;
     expect(line("2026-02-01")).toBe("By USCIS's posted time (as of 2026-12-09), 8 in 10 are decided by 2026-04-18.");
     expect(line("2026-04-18")).toBe("By USCIS's posted time (as of 2026-12-09), 8 in 10 are decided by 2026-04-18.");
-    expect(line("2026-04-19")).toBe("By USCIS's posted time (as of 2026-12-09), the decision was likely by 2026-04-18. That day has passed.");
+    expect(line("2026-04-19")).toBe("By USCIS's posted time (as of 2026-12-09), the decision was likely by 2026-04-18.");
   });
 
   it("names a first request that waits, so USCIS's own sentence on first requests shows beside it", () => {

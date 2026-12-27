@@ -1007,11 +1007,11 @@ export function ownH1bPace(
 }
 
 /**
- * When a pending work visa petition is likely decided by USCIS's posted time for its visa, in a sentence. An H-1B's time
+ * When a pending work visa petition is likely decided by USCIS's posted time for its visa, as days and in a sentence. An H-1B's time
  * differs by what the petition asks for: a case that says which gets that kind's own time, and any other both ends. Null
  * once decided, or for a premium petition, which its own clock dates.
  */
-export function visaPetitionLine(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): string | null {
+export function visaPetitionWhen(c: Record<string, unknown>, figures: StepFiguresPayload | null, today: string, day: (iso: string) => string): { line: string; w: ExpectedWindow } | null {
   const visa = c.caseType === "h1b" || c.caseType === "h2a" || c.caseType === "h2b" || c.caseType === "cw1" ? c.caseType : null;
   const kind = visa === "h1b" ? petitionKindOf(c) : null;
   const ofKind = kind ? kindTime(figures, c as EstimateCaseDates) : null;
@@ -1023,14 +1023,14 @@ export function visaPetitionLine(c: Record<string, unknown>, figures: StepFigure
   if (Array.isArray(c.rfeEntries) && c.rfeEntries.length > 0) return null;
   const [from, to] = [plusDays(filed, time.min * DAYS_PER_MONTH), plusDays(filed, time.max * DAYS_PER_MONTH)];
   const posted = postedTimeWords(time.postedOn, day);
+  const said = (line: string) => ({ line, w: { to } });
   if (kind && ofKind) {
     const within = postedKindWords(figures, c as EstimateCaseDates, day);
-    if (to < today) return `${within} From this filing, that was ${day(to)}, and it has passed.`;
-    return `${within} From this filing, that's ${from === to ? day(to) : `${day(from)} to ${day(to)}`}.`;
+    return said(`${within} From this filing, that${to < today ? ` was ${day(to)}` : `'s ${from === to ? day(to) : `${day(from)} to ${day(to)}`}`}.`);
   }
-  if (to < today) return `By ${posted}, a decision was likely by ${day(to)}. That day has passed.`;
-  if (from === to) return `By ${posted}, 8 in 10 are decided by ${day(to)}.`;
-  return `By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`;
+  if (to < today) return said(`By ${posted}, a decision was likely by ${day(to)}.`);
+  if (from === to) return said(`By ${posted}, 8 in 10 are decided by ${day(to)}.`);
+  return said(`By ${posted}, 8 in 10 are decided by ${day(from)} for the quickest kind of H-1B petition and by ${day(to)} for the slowest: a change of status, an extension or a visa from abroad.`);
 }
 
 /** DOL's legal limit on an LCA (20 CFR 655.740(a)(1)). */

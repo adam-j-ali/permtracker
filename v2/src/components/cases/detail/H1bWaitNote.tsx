@@ -11,10 +11,11 @@
  */
 import { Fragment, type ReactNode } from "react";
 
+import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, visaPetitionLine, type ReportedStep } from "@/lib/caseStepEstimates";
+import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, visaPetitionWhen, type ReportedStep } from "@/lib/caseStepEstimates";
 import { PETITION_KIND_HINTS, PETITION_KIND_LABEL, petitionKindChoices, petitionKindOf } from "@convex/lib/petitionKind";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
@@ -45,8 +46,9 @@ export function H1bWaitNote({ caseData, today, premiumKept = false, kindOpen = f
   const parts = petitionWaiting && !own ? [median(figures?.h1b?.premium, "with premium processing"), median(figures?.h1b?.regular, "without")].flatMap((x) => x ?? []) : [];
   // USCIS's time for the very kind stands beside what people reported; the range over every kind only in its place.
   const kind = petitionKindOf(caseData);
-  const posted = own && !kind ? null : visaPetitionLine(caseData, figures, today, fmtISODate);
-  const ask = kindOpen && caseId && !kind && visaPetitionLine(caseData, figures, today, fmtISODate) !== null;
+  const when = visaPetitionWhen(caseData, figures, today, fmtISODate);
+  const posted = own && !kind ? null : when;
+  const ask = kindOpen && caseId && !kind && when !== null;
   const passed = own !== null && own.by < today;
   return (
     <div ref={root} className="space-y-2 text-base">
@@ -71,9 +73,10 @@ export function H1bWaitNote({ caseData, today, premiumKept = false, kindOpen = f
       {posted ? (
         // Once the kind is picked, its own time takes the button's place and the focus.
         <p {...(kind ? { "data-private": true, "data-fact": "petitionKind", tabIndex: -1 } : {})}>
-          <KeepWhole>{posted}</KeepWhole>
+          <KeepWhole>{posted.line}</KeepWhole>
         </p>
       ) : null}{" "}
+      {posted ? <ExpectedSign w={posted.w} today={today} /> : null}{" "}
       {ask && asking ? (
         <div>
           <p className="mb-2 text-sm text-soft">

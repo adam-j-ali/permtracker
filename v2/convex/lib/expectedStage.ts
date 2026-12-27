@@ -77,7 +77,4 @@ export function stageDetail(w: ExpectedWindow, today: string): string | null {
 }
 
 /** A sentence with its stage said first, for an email, a chat or a line with no sign beside it. */
-export function withStage(line: string, w: ExpectedWindow | null | undefined, today: string): string {
-  const stage = expectedStage(w, today);
-  return stage ? `${STAGE_WORDS[stage]}. ${line}` : line;
-}
+export const withStage = (stage: ExpectedStage | null, line: string): string => (stage ? `${STAGE_WORDS[stage]}. ${line}` : line);

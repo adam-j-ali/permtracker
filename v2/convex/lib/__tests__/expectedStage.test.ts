@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { expectedStage, SOON_DAYS } from "../expectedStage";
+import { expectedStage, SOON_DAYS, withStage } from "../expectedStage";
 import { MAX_BAND_DAYS } from "../perm/calculators/decisionPace";
 import { addDaysToISO } from "../dateValidation";
 
@@ -44,6 +44,11 @@ describe("expectedStage", () => {
 
   it("calls a case DOL's line has passed late, though its range opens tomorrow", () => {
     expect(expectedStage({ ...opening(1, 20), passed: true }, TODAY)).toBe("late");
+  });
+
+  it("puts the stage's words before a line that has no room for the sign", () => {
+    expect(withStage("late", "A decision was likely by Dec 1, 2026.")).toBe("Later than expected. A decision was likely by Dec 1, 2026.");
+    expect(withStage(null, "Likely decided around March 2027.")).toBe("Likely decided around March 2027.");
   });
 
   it("says nothing with no window: a decided case, one nothing dates", () => {

@@ -154,10 +154,10 @@ describe("roadEstimateLines", () => {
     expect(perm("2026-04-01")).toBe("Likely decided around 2026-05-01, and by 2026-06-15.");
     expect(perm("2026-05-01")).toBe("Likely decided by 2026-06-15.");
     expect(perm("2026-06-15")).toBe("Likely decided by 2026-06-15.");
-    expect(perm("2026-06-16")).toBe("A decision was likely by 2026-06-15. That day has passed.");
+    expect(perm("2026-06-16")).toBe("A decision was likely by 2026-06-15.");
     const pwd = (today: string) => roadEstimateLines({ step: "pwd", pwd: { date: "2026-02-10" } }, day, today).pwd;
     expect(pwd("2026-02-10")).toBe("Likely determined around 2026-02-10.");
-    expect(pwd("2026-02-11")).toBe("A determination was likely by 2026-02-10. That day has passed.");
+    expect(pwd("2026-02-11")).toBe("A determination was likely by 2026-02-10.");
   });
 
   it("says nothing without a dated estimate", () => {
@@ -221,7 +221,7 @@ describe("roadStepLines", () => {
   it("says a posted window has passed once its last day is behind the reader, never as days to come", () => {
     const filed = { i485FilingDate: "2024-07-15" };
     expect(roadStepLines(figures, filed, day, "2026-07-15").i485).toBe("By USCIS's posted time (as of 2026-11-03), 8 in 10 are decided by 2026-07-16 at the slowest office.");
-    expect(roadStepLines(figures, filed, day, "2026-07-17").i485).toBe("By USCIS's posted time (as of 2026-11-03), a decision was likely by 2026-07-16. That day has passed.");
+    expect(roadStepLines(figures, filed, day, "2026-07-17").i485).toBe("By USCIS's posted time (as of 2026-11-03), a decision was likely by 2026-07-16.");
   });
 
   it("says nothing before the figures come, before the filing, or once it's decided", () => {
