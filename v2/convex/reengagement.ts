@@ -31,6 +31,7 @@ import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { countLiveCases } from "./lib/liveCases";
 import { loggers } from "./lib/logging";
 import { MS_PER_DAY } from "./lib/time";
+import { accountFirstName } from "./lib/replyName";
 
 const log = loggers.scheduler;
 
@@ -117,7 +118,7 @@ export const claimFor = internalMutation({
     await ctx.db.patch(profileId, { reengagementNudgeSentAt: now, updatedAt: now });
     await ctx.scheduler.runAfter(delayMs, internal.notificationActions.sendReengagementNudge, {
       to: user.email,
-      userName: profile.fullName || user.name || user.email.split("@")[0] || "there",
+      userName: accountFirstName(profile, user) ?? (user.email.split("@")[0] || "there"),
       activeCaseCount: liveCases,
     });
     return "nudged";

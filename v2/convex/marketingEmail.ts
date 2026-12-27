@@ -21,6 +21,7 @@ import { extractUserIdFromAction } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
 import { sendsRealMail } from "./lib/realMail";
 import { withoutEmails } from "./lib/redactEmails";
+import { firstNameOf } from "./lib/replyName";
 
 // Resend rate limit: 2 req/s free, 10 req/s paid. Stay safe at 2/s.
 const RATE_LIMIT_DELAY_MS = 600;
@@ -107,24 +108,6 @@ async function resolveCallerEmail(ctx: ActionCtx): Promise<string | null> {
   return await ctx.runQuery(internal.marketingEmailHelpers.getUserEmailById, {
     userId,
   });
-}
-
-/**
- * Extract and normalize first name from a full name string.
- * - Takes first word (split on space)
- * - Capitalizes first letter, lowercases rest (title case)
- * - Handles empty, whitespace-only, unicode names
- * - Returns empty string if no usable name
- */
-function extractFirstName(fullName: string | undefined | null): string {
-  if (!fullName) return "";
-  const first = fullName.trim().split(/\s+/)[0] || "";
-  if (!first) return "";
-  // Don't title-case non-Latin scripts (CJK, Arabic, etc.)
-  if (/^[a-zA-Z]/.test(first)) {
-    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
-  }
-  return first; // Return as-is for non-Latin names
 }
 
 // ============================================================================
@@ -429,7 +412,7 @@ export const syncContacts = internalAction({
     for (const user of allUsers) {
       if (!user.email) continue;
       const emailLower = user.email.toLowerCase();
-      const firstName = extractFirstName(user.name);
+      const firstName = firstNameOf(user.name) ?? "";
 
       // Skip deleted users AND blocklisted emails — remove from Resend if present
       if (user.deletedAt || isEmailBlocked(emailLower)) {
