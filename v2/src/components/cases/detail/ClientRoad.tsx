@@ -19,6 +19,8 @@ import { plainLegs } from "@/components/timeline/useRoadLegs";
 import { I751WindowNote } from "./I751Note";
 import { Facts } from "./CaseField";
 import { CaseStep } from "./CaseStep";
+import type { CaseDetailData } from "./case-detail-types";
+import { CourtHearingsCard } from "./CourtHearingsCard";
 import { O1PeriodNote } from "./O1Note";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { SavedFactAsk } from "./SavedFactAsk";
@@ -38,7 +40,8 @@ const INQUIRY_STEPS: ReadonlySet<string> = new Set(Object.values(MY_ROAD_STEP));
  * road a person's own case shows (src/lib/myCase/road.ts), without the questions and alerts written to the person. Beside
  * each step USCIS decides, its posted time (src/lib/firmRoadFigures.ts) and, once the account allows it, when it may be decided.
  * An I-751's 90 days to file and an O-1's period are said by the same rules as on the person's own page, the period as
- * soon as its last day is saved: the extension is due by it whether or not the visa's day was typed.
+ * soon as its last day is saved: the extension is due by it whether or not the visa's day was typed. The immigration
+ * court, once the case has one, comes after the steps: these kinds have no Green card tab, where the others keep it.
  */
 export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }): ReactNode {
   const [open, setOpen] = useState<string | null>(null);
@@ -86,7 +89,8 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
             </CaseStep>
           );
         })}
-      </ol>
+      </ol>{" "}
+      <CourtHearingsCard caseData={caseData as unknown as CaseDetailData} />
     </section>
   );
 }

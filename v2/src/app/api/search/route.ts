@@ -19,7 +19,9 @@ import { withPermsUsing } from "@/lib/search/usedOn";
 import { readCovers, type Cover } from "@/lib/search/covers";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
-import { courtCsv, courtNameLabel, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/search/courts";
+import { CaseFileMissing, readCourtCases } from "@/lib/db/courtCases";
+import { courtCsv, courtNameLabel, courtValueLabel, NAME_DIMS, type CourtDim, type CourtName } from "@/lib/search/courts";
+import { caseCsv, PICK_FIRST } from "@/lib/search/courtCases";
 import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
@@ -42,7 +44,10 @@ import { SITE_URL } from "@/lib/constants/site";
  * `view=courts` answers one page of the decision counts grouped, filtered and sorted as the address asks
  * (src/lib/search/courts.ts), with the group count, the totals and the shown values' names; `format=csv` the same view
  * as a file of at most CSV_ROW_CAP groups; `view=court-names` every court, judge, nationality, case type and custody
- * code by name (`q` keeps those whose names hold the words). A search of the courts alone asks no DOL view. The search
+ * code by name (`q` keeps those whose names hold the words). `view=court-cases` lists the cases themselves (Dec 27 2026,
+ * src/lib/search/courtCases.ts), decided or waiting (`court_cases`), a page or a file at a time, once a court, a judge, a
+ * nationality or a range of days narrows them; it's kept out of search engines. A search of the courts alone asks no DOL
+ * view. The search
  * itself is the address the master search page writes (src/lib/search/query.ts), and the answer carries it back in its
  * shortest form.
  *
@@ -143,6 +148,12 @@ function namedValue(n: CourtName) {
   return { dim: n.dim, code: n.code, label: courtNameLabel(n), ...(n.href ? { href: n.href } : {}) };
 }
 
+/** A coded value's label from an answer's own names, or its code where EOIR names none. */
+function namer(names: readonly CourtName[]): (dim: CourtDim, code: string) => string {
+  const named = new Map(names.map((n) => [`${n.dim}\u0000${n.code}`, courtNameLabel(n)]));
+  return (dim, code) => named.get(`${dim}\u0000${code}`) ?? courtValueLabel(dim, code);
+}
+
 async function courtsView(request: Request, p: URLSearchParams, query: SearchQuery, refused: string[]): Promise<NextResponse> {
   if (!query.court.on) return bad('Pick the immigration courts ("programs=courts") to count their decisions');
   const csv = p.get("format") === "csv";
@@ -154,8 +165,7 @@ async function courtsView(request: Request, p: URLSearchParams, query: SearchQue
   if (!taken.ok) return listPagingRefusal(taken.retryAfter);
   const answer = await sourced("The immigration court figures", readCourtDecisions(query.court, query.text, page, per));
   if (csv) {
-    const named = new Map(answer.names.map((n) => [`${n.dim}\u0000${n.code}`, courtNameLabel(n)]));
-    const spec = courtCsv(query.court.group, (dim, code) => named.get(`${dim}\u0000${code}`) ?? courtValueLabel(dim, code));
+    const spec = courtCsv(query.court.group, namer(answer.names));
     const name = csvFilename("immigration-court-decisions.csv", answer.groups);
     return new NextResponse(toCsv({ filename: name, ...spec }, answer.rows) + "\n", {
       headers: { ...CACHE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },
@@ -175,6 +185,31 @@ async function courtsView(request: Request, p: URLSearchParams, query: SearchQue
       query: searchToParams(query).toString(),
     },
     { headers: CACHE },
+  );
+}
+
+/** Single cases stay out of search engines, whatever links to this answer. */
+const CASE_HEADERS = { ...CACHE, "X-Robots-Tag": "noindex" };
+
+async function courtCasesView(request: Request, p: URLSearchParams, query: SearchQuery, refused: string[]): Promise<NextResponse> {
+  const { kind } = query.court.cases;
+  if (!kind) return bad("Say which court cases to list (court_cases=decided or court_cases=waiting)");
+  const csv = p.get("format") === "csv";
+  const page = csv ? 1 : query.page;
+  const per = csv ? CSV_ROW_CAP : query.per;
+  const taken = takeListPage("caseSearch", request, csv ? 0 : (page - 1) * per, per);
+  if (!taken.ok) return listPagingRefusal(taken.retryAfter);
+  const answer = await sourced("The immigration court cases", readCourtCases(query.court, query.text, page, per));
+  if (csv) {
+    if (answer.needs) return bad(PICK_FIRST);
+    const name = csvFilename(`immigration-court-cases-${kind}.csv`, answer.total);
+    return new NextResponse(toCsv({ filename: name, ...caseCsv(kind, namer(answer.names)) }, answer.rows) + "\n", {
+      headers: { ...CASE_HEADERS, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },
+    });
+  }
+  return NextResponse.json(
+    { ...answer, names: answer.names.map(namedValue), refused: [...refused, ...answer.refused], query: searchToParams(query).toString() },
+    { headers: CASE_HEADERS },
   );
 }
 
@@ -247,13 +282,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     let query: SearchQuery = { ...parsed.query, withheld: await withheldForBuiltIndexes(HIDDEN) };
     const refused = [...occupationRefused, ...parsed.refused];
     if (view === "courts") return await courtsView(request, p, query, refused);
+    if (view === "court-cases") return await courtCasesView(request, p, query, refused);
     if (view === "court-names") return await courtNamesView(query);
     if (view === "records") return await recordsView(request, p, query, refused);
     // The courts or a list of records picked alone ask no DOL view: view=courts and view=records read them.
     if (!dolAsked(query) && view !== "compare") {
       const note = query.records.set
         ? `${recordSet(query.records.set)!.label} aren't DOL cases: view=records reads them`
-        : "Immigration court decisions are counted, not listed as cases: view=courts reads them";
+        : "Immigration court decisions aren't DOL cases: view=courts counts them and view=court-cases lists them";
       if (view === "list") {
         return NextResponse.json(
           { rows: [], total: 0, page: query.page, per: query.per, refused: [...refused, note], query: searchToParams(query).toString() },
@@ -340,9 +376,15 @@ export async function GET(request: Request): Promise<NextResponse> {
         { headers: { ...CACHE, ...robotsFor(query) } },
       );
     }
-    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, covers, courts, court-names or records`);
+    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, covers, courts, court-cases, court-names or records`);
   } catch (err) {
     if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
+    if (err instanceof CaseFileMissing) {
+      return NextResponse.json(
+        { error: "The immigration court cases are being added: they'll be here once EOIR's file is next loaded. Their counts are here now." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     // The courts' counts arrive with the monthly court load's first run that writes them: said in words until then.
     if (countsMissing(err)) {
       return NextResponse.json(

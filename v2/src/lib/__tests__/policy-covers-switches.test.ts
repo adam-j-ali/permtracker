@@ -922,7 +922,7 @@ describe("the pages the policy keeps out of search engines", () => {
   it("a search that lists receipts is noindex, by its address, its page and its answers", () => {
     const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
     expect(read("next.config.ts")).toMatch(/\.\.\.RECEIPT_SEARCH_KEYS\.map\(\(has\) => \(\{\s+source: "\/case-search"/);
-    expect(read("src/components/search/MasterSearch.tsx")).toContain('{readsReceipts ? <meta name="robots" content="noindex, follow" /> : null}');
+    expect(read("src/components/search/MasterSearch.tsx")).toContain('{readsReceipts || caseKind ? <meta name="robots" content="noindex, follow" /> : null}');
     expect(read("src/app/api/search/route.ts")).toContain('tablesFor(query).includes("uscis_search") ? { "X-Robots-Tag": "noindex" } : {}');
   });
 });

@@ -382,9 +382,10 @@ case "$job" in
     timeout 90m nice -n 10 python3 scripts/ingest_ppp.py || { rc=1; fail ingest_ppp.py "exited non-zero or ran past 90m"; } ;;
   # EOIR's immigration court figures (Dec 6 2026): the monthly case file linked from EOIR's FOIA Library page, a 4.6 GB
   # zip read by Range requests and never saved, only its proceedings, applications and representatives (about 1.2 GB),
-  # into court totals in perm_docs['eoir_courts']. It writes its own run row; a file unchanged since the last load is
-  # read no further than its directory. Three hours at most: its unit's start limit is four
-  # (systemd/dropins/eoir-courts-limit.conf), over the template's two.
+  # into court totals in perm_docs['eoir_courts'], and since Dec 27 2026 every case as a row in the court cases' own file
+  # (DATABASE_COURTS_LOCAL_PATH). It writes its own run row; a file unchanged since the last load is read no further
+  # than its directory, unless the case rows are missing or another month's. Three hours at most: its unit's start
+  # limit is four (systemd/dropins/eoir-courts-limit.conf), over the template's two.
   eoir-courts)
     timeout 3h nice -n 10 python3 scripts/ingest_eoir_courts.py || { rc=1; fail ingest_eoir_courts.py "exited non-zero or ran past 3h"; } ;;
   # Appeals to the Board of Immigration Appeals (Dec 23 2026), from the same monthly file: one table of about 37 MB, into

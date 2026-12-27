@@ -6,6 +6,7 @@
  * The dates are the case's own. Where the receipt alert has read a newer status from USCIS, its words and day stand
  * beside them, and a decision it read counts as one, without a day: only the case says which day USCIS decided.
  */
+import { claimDecidedOn, type CaseOutcomeFacts } from "@convex/lib/caseOutcomes";
 import { holdsPermNumber, holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { eta9089Filed, i140Filed, withoutPlannedFilings, type FiledInput } from "@convex/lib/perm/filed";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
@@ -53,7 +54,8 @@ interface FormRow {
   form: string;
   name: string;
   filed: string;
-  yes: string;
+  /** The field that holds its approval, or how the case gives the day (asylum: the office's or a judge's). */
+  yes: string | ((c: Row) => string | null);
   no?: string;
   receipt?: string;
   /** The word for its good end. */
@@ -88,7 +90,7 @@ const FORMS: readonly FormRow[] = [
   { form: "I-485", name: "Green card", filed: "i485FilingDate", yes: "i485ApprovalDate", no: "i485DenialDate", receipt: "i485ReceiptNumber", step: "i485" },
   { form: "I-765", name: "Work permit", filed: "eadFilingDate", yes: "eadApprovalDate", no: "eadDenialDate", receipt: "eadReceiptNumber", beside: true },
   { form: "I-131", name: "Travel document", filed: "apFilingDate", yes: "apApprovalDate", no: "apDenialDate", receipt: "apReceiptNumber", beside: true },
-  { form: "I-589", name: "Asylum", filed: "i589FilingDate", yes: "asylumDecisionDate", receipt: "i589ReceiptNumber", word: "Decided", eitherWay: true },
+  { form: "I-589", name: "Asylum", filed: "i589FilingDate", yes: (c) => claimDecidedOn(c as CaseOutcomeFacts), receipt: "i589ReceiptNumber", word: "Decided", eitherWay: true },
   { form: "I-821", name: "TPS", filed: "i821FilingDate", yes: "i821ApprovalDate", no: "i821DenialDate", receipt: "i821ReceiptNumber" },
   { form: "I-821D", name: "DACA", filed: "i821dFilingDate", yes: "i821dApprovalDate", no: "i821dDenialDate", receipt: "i821dReceiptNumber" },
   { form: "N-400", name: "Citizenship", filed: "n400FilingDate", yes: "n400ApprovalDate", no: "n400DenialDate", receipt: "n400ReceiptNumber" },
@@ -152,7 +154,7 @@ export function caseCards(cases: readonly Row[], today: string, watches: Readonl
       const filed = day(c[f.filed]);
       const receipt = f.receipt && typeof c[f.receipt] === "string" ? watchableReceipt(c[f.receipt] as string) : null;
       if (filed ? filed > today : !receipt && !f.numbered?.(c)) continue;
-      const yes = day(c[f.yes]);
+      const yes = day(typeof f.yes === "string" ? c[f.yes] : f.yes(c));
       const no = f.no ? day(c[f.no]) : null;
       const approved = yes && yes <= today ? yes : null;
       const denied = !approved && no && no <= today && (!f.step || denialStands(c as never, f.step)) ? no : null;

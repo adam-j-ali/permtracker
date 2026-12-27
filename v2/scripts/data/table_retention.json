@@ -940,6 +940,36 @@
    "by": "scripts/ingest_eoir_appeals.py",
    "fresh": "dataset:eoir-appeals"
   },
+  "courts:eoir_cases_decided": {
+   "kind": "mirror",
+   "rule": "one row per decision of EOIR's ten newest fiscal years, in the case file's own SQLite file on the server (DATABASE_COURTS_LOCAL_PATH, not libSQL); the whole file is replaced at each monthly load",
+   "by": "scripts/ingest_eoir_courts.py",
+   "fresh": "dataset:eoir-courts"
+  },
+  "courts:eoir_cases_waiting": {
+   "kind": "mirror",
+   "rule": "one row per case still waiting on the file's date, in the same file; replaced with it",
+   "by": "scripts/ingest_eoir_courts.py",
+   "fresh": "dataset:eoir-courts"
+  },
+  "courts:eoir_case_codes": {
+   "kind": "mirror",
+   "rule": "each number the case rows use, with EOIR's code and name for it, in the same file; replaced with it",
+   "by": "scripts/ingest_eoir_courts.py",
+   "fresh": "dataset:eoir-courts"
+  },
+  "courts:eoir_case_days": {
+   "kind": "mirror",
+   "rule": "each day's first row number and count, in the same file; replaced with it",
+   "by": "scripts/ingest_eoir_courts.py",
+   "fresh": "dataset:eoir-courts"
+  },
+  "courts:eoir_case_file": {
+   "kind": "mirror",
+   "rule": "one row saying which month's file the case rows are from and how many there are, in the same file; replaced with it",
+   "by": "scripts/ingest_eoir_courts.py",
+   "fresh": "dataset:eoir-courts"
+  },
   "search:case_search": {
    "kind": "derived",
    "rule": "rebuilt from the case tables, whole each night and by what moved every 15 minutes",

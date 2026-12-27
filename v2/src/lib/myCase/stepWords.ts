@@ -12,7 +12,7 @@
  * - The country's TPS designation (convex/lib/tps.ts) and USCIS's sentence on first DACA requests (convex/lib/daca.ts).
  */
 import { DACA_PAGE, INITIAL_REQUESTS_WORDS, initialRequestWaiting } from "@convex/lib/daca";
-import { asylumClaimNext, asylumStanding } from "@convex/lib/caseOutcomes";
+import { asylumClaimNext, asylumStanding, claimDecidedOn } from "@convex/lib/caseOutcomes";
 import { isDerivative } from "@convex/lib/derivative";
 import { K1_MARRIAGE_DAYS } from "@convex/lib/perm/calculators/k1Marriage";
 import { standingVisaRefusal } from "@convex/lib/visaRefusal";
@@ -58,7 +58,7 @@ function asylumWait(c: Facts, today: string): StepWords | null {
 function asyleeFiling(c: Facts, today: string): StepWords | null {
   // "Decided" with no outcome saved could be a denial, so only a grant is told it can file.
   if (c.caseBasis !== "asylum" || asylumStanding(c) !== "granted" || c.i485FilingDate || c.i485ReceiptNumber || c.i485DenialDate) return null;
-  const granted = [dateIn(c, "asylumDecisionDate"), dateIn(c, "asylumJudgeDecisionDate")].filter((d) => d !== null).sort().at(-1);
+  const granted = claimDecidedOn(c);
   const inYear = granted && today < `${Number(granted.slice(0, 4)) + 1}${granted.slice(4)}`;
   const year = "USCIS needs a full year in the US since the grant by the time it decides";
   return say(`The I-485 can be filed now. ${year}${inYear ? ", and says it may go faster filed after that year" : ""}.`, { href: ASYLEE_PAGE, words: "USCIS on green cards for asylees" });

@@ -61,10 +61,10 @@ export function ServerPager({
                   <Link
                     href={href(item, per)}
                     aria-current={item === page ? "page" : undefined}
-                    aria-label={`Page ${item}`}
+                    aria-label={`Page ${item.toLocaleString("en-US")}`}
                     className={`${box} ${item === page ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card"}`}
                   >
-                    {item}
+                    {item.toLocaleString("en-US")}
                   </Link>
                 </li>
               ),

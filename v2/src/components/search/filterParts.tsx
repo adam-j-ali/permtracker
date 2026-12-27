@@ -156,3 +156,34 @@ export function Fold({
     </details>
   );
 }
+
+/** A day range, either end open. */
+export function DateRange({
+  legend,
+  id,
+  from,
+  to,
+  onChange,
+}: {
+  legend: string;
+  id: string;
+  from: string | null;
+  to: string | null;
+  onChange: (from: string | null, to: string | null) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="font-heading text-base font-bold">{legend}</legend>{" "}
+      <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
+        <label htmlFor={`${id}-from`} className="text-sm">
+          From{" "}
+          <input id={`${id}-from`} type="date" value={from ?? ""} onChange={(e) => onChange(e.target.value || null, to)} className={cn(FIELD, "mt-1 block min-w-0")} />
+        </label>{" "}
+        <label htmlFor={`${id}-to`} className="text-sm">
+          Through{" "}
+          <input id={`${id}-to`} type="date" value={to ?? ""} onChange={(e) => onChange(from, e.target.value || null)} className={cn(FIELD, "mt-1 block min-w-0")} />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
