@@ -164,7 +164,8 @@ import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
-import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
+import { isMonthForm } from "@convex/lib/monthAlerts";
+import { formFollow } from "@/lib/monthFollow";
 import { queryStatic } from "@/lib/convexStatic";
 import { sampleMix } from "@/lib/uscisMonthShare";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
@@ -655,7 +656,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The queue by category and when premium is worth paying for, once a calculator page of their own.
   const isI140 = page.form === "I-140";
   // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
-  const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
+  const follow = monthAlertsOpen && sample ? formFollow(sample, page.form) : null;
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
   // Which filing month USCIS has reached, answered under the lead as well as in the sample's section below.
@@ -966,9 +967,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </div>
           </PhonePart>
         ) : null}{" "}
-        {followMonths.length > 0 ? (
+        {follow ? (
           <MonthFollowForm
-            forms={[{ form: page.form, name: page.form, months: followMonths }]}
+            forms={[follow]}
             source="uscis-form-page"
             className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
           />
@@ -1551,7 +1552,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <UscisReceiptForm compact />
           </div>{" "}
           {/* A form with no posted time and no filing month to follow still has its receipt to watch. */}
-          {categories.length === 0 && followMonths.length === 0 ? (
+          {categories.length === 0 && !follow ? (
             <div id="receipt-alert" className="mt-5 max-w-3xl scroll-mt-24 border-2 border-border bg-card p-5">
               <UscisWatchForm source="uscis-form-page" />
             </div>

@@ -19,7 +19,7 @@ import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { pwdRecords } from "@/lib/step/pwdRecords";
 import { PWD_STEP } from "@/lib/step/schemes";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { BOARD_GRAINS, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
 import { aboutMonths, rulerOf } from "@/lib/board";
@@ -30,7 +30,7 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getPwdDisclosureSummary, getPwdSummary, permScope, type PwdDisclosureSummary, type PwdSummary } from "@/lib/db/pwdCases";
 import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { getPwdTodaySoFar } from "@/lib/db/pwdToday";
-import { currentMonthEastern, formatMonth } from "@/lib/dolFormat";
+import { formatMonth } from "@/lib/dolFormat";
 import { dolPwdNow, pwdLine } from "@/lib/dolNow";
 import { waitingSplit } from "@/lib/figureVisuals";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -307,7 +307,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
 
           {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
           <section id="month-alert" className="mt-8 scroll-mt-24">
-            <QueueAlertForm source="pwd-cases" newestMonth={currentMonthEastern()} queue="pwd-oews" allowPwdChoice />
+            <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
           </section>{" "}
           <SectionNext
             label="Next steps for a filing month"

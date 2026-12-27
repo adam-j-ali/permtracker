@@ -26,12 +26,11 @@ import {
   lookupPwdDetermination,
   type PwdDisclosedRow,
 } from "@/lib/db/pwdCases";
-import { currentMonthEastern } from "@/lib/dolFormat";
 import { wageRequestFileFacts } from "@/lib/dolCarried";
 import { calculatePWDExpiration } from "@/lib/perm";
 import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { cleanCarriedNumber } from "@/lib/carriedCase";
@@ -636,7 +635,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           tag says which page asked. */}
       {pending && (!notPerm || h1bJob) ? (
         <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
-          <QueueAlertForm source="pwd-status" newestMonth={currentMonthEastern()} queue={h1bJob ? "h1b-oews" : "pwd-oews"} allowPwdChoice bare />
+          <QueueAlert source="pwd-status" queue={h1bJob ? "h1b-oews" : "pwd-oews"} allowPwdChoice bare />
         </PageSection>
       ) : null}
 

@@ -14,6 +14,7 @@ const HOLDS_SOMETHING_PRIVATE = new RegExp(
     'autoComplete="(?:current-password|new-password|one-time-code|email)"',
     // The email box every alert form shares (components/alerts/AlertParts.tsx).
     "<EmailField\\b",
+    "<AlertSend\\b",
     // A plain text box that takes a code or an address. (A state's code in a menu isn't one.)
     "<[iI]nput\\b[^>]*\\bvalue=\\{(?:code|email|confirmEmail)\\}",
   ].join("|"),

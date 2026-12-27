@@ -23,11 +23,10 @@ import { DigestSignupForm } from "@/components/tools/DigestSignupForm";
 import { FaqList } from "@/components/tools/FaqList";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
-import { currentMonthEastern } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
@@ -220,12 +219,12 @@ export default function Page() {
       </PageSection>{" "}
       <PageSection id="month" title="Your filing month">
         <div className="max-w-2xl">
-          <QueueAlertForm source="alerts-page" newestMonth={currentMonthEastern()} bare />
+          <QueueAlert source="alerts-page" bare />
         </div>
       </PageSection>{" "}
       <PageSection id="wage" title="Your wage request">
         <div className="max-w-2xl">
-          <QueueAlertForm source="alerts-page" newestMonth={currentMonthEastern()} queue="pwd-oews" allowPwdChoice bare />
+          <QueueAlert source="alerts-page" queue="pwd-oews" allowPwdChoice bare />
         </div>
       </PageSection>{" "}
       <PageSection id="bulletin" title="The visa bulletin">

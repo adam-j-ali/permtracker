@@ -38,6 +38,8 @@ export const SWEEP_PAGES = [
   // Opens with today's holds, from the same document as the page above.
   "/press",
   "/tools/perm-timeline-calculator",
+  // The PERM month alert answers with our check's month and its day.
+  "/perm-case-alerts",
   "/estimate-scorecard",
   // The PERM board: where DOL is by our daily check (lib/permLine.ts), today's decisions so far, the decisions and
   // the filings by day, and the wait. Each day's own page (/perm-updates/<day>) keeps its half-hour window.

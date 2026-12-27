@@ -12,7 +12,8 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
 import { LinePicture } from "@/components/tools/LinePicture";
-import { consulateKey, followableConsulateMonths } from "@convex/lib/monthAlerts";
+import { consulateKey } from "@convex/lib/monthAlerts";
+import { consulateFollow } from "@/lib/monthFollow";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -244,7 +245,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   // The months a case here can be followed for, by kind: those after the month State's table shows.
   const thisMonth = easternDay().slice(0, 7);
   const monthFollows = monthFollowsOpen && now
-    ? IV_CATEGORIES.map((c) => ({ form: consulateKey(c, post.slug), name: IV_CATEGORY_LABEL[c], months: followableConsulateMonths(now[c].month, thisMonth) })).filter((f) => f.months.length > 0)
+    ? IV_CATEGORIES.flatMap((c) => consulateFollow(consulateKey(c, post.slug), IV_CATEGORY_LABEL[c], now[c].month, asOf, thisMonth) ?? [])
     : [];
   // The page's figure as one line for a group chat, its dates and the page's address typed out: the visas the post
   // issued, else the month NVC is scheduling.
